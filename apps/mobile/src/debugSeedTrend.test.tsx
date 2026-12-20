@@ -5,13 +5,15 @@ import { useState } from 'react'
 import { setUpCheckIn } from './checkInTestHarness'
 import { checkInHistoryFor } from './checkInScore'
 import HomeRoute from './app/(tabs)/index'
-import { DebugSeedScreen, HomeScreen, WhyScoreMovedScreen } from './components'
+import { DebugSeedScreen, HomeScreen, WeeklyReviewScreen, WhyScoreMovedScreen } from './components'
 import {
+  seedScenarios,
   seedClockOffsetMs,
   seedOldConfigVersion,
   seedOnboardingFinishFor,
   seedReviewDayFor,
   trendReviewDayFor,
+  type SeedScenario,
   type SeedScenarioName,
 } from './debugSeed'
 import { addDays } from './checkInAnswers'
@@ -22,6 +24,7 @@ import { emptyAnswers, parseAnswers, type OnboardingAnswers } from './onboarding
 import type { SyncedProfile } from './onboardingStore'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
+import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // Home's route (app/(tabs)/index.tsx) pushes through the router: `mockPush` records the href, and the test's navigator
 // swaps Home for the pushed screen.
@@ -334,5 +337,109 @@ describe('Home trend seed scenarios', () => {
     const harness = await seed('trendUp', { withSnapshots: false })
     expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
     expect(harness.onFinished).not.toHaveBeenCalled()
+  })
+})
+
+// Weekly review step 1 with Home's trend (#447): the review opens only on the review day, so these scenarios move the
+// clock there (as `reviewDay`) and write the row for the review day a week back (as the trend scenarios). Maestro:
+// apps/e2e/flows/weeklyreview-trend.yaml. Real time Tuesday 1 December 15:00; the clock moves to Sunday 6 December
+// 15:00, onboarding to Thursday 26 November, noon (10 days back), and the row is for Sunday 29 November.
+describe('Weekly review trend seed scenarios', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+  const reviewToday = '2026-12-06'
+  const weekBack = '2026-11-29'
+  const movedNow = new Date(2026, 11, 6, 15, 0)
+
+  it.each(['reviewDayTrendDown', 'reviewDayAreaAdded'] as const)('%s moves the clock to Sunday and onboarding 10 days before it; the row is for the Sunday a week back', (name) => {
+    expect(seedClockOffsetMs(name, realNow)).toBe(5 * dayMs)
+    expect(seedReviewDayFor(name, reviewToday)).toBe('sun')
+    expect(seedOnboardingFinishFor(name, reviewToday)).toBe(new Date(2026, 10, 26, 12, 0).toISOString())
+    expect(lastReviewDayBefore(reviewToday, 'sun')).toBe(weekBack)
+  })
+
+  // `onboardingDaysAgo` is read from `reviewDay` first: a scenario with both must not say two things.
+  it('every scenario with a review day and a trend row moves onboarding the same number of days for both', () => {
+    const both = Object.entries(seedScenarios).flatMap(([name, scenario]: [string, SeedScenario]) =>
+      scenario.reviewDay && scenario.trend ? [[name, scenario.reviewDay.onboardingDaysAgo, scenario.trend.onboardingDaysAgo] as const] : [],
+    )
+    expect(both.map(([name]) => name)).toEqual(['reviewDayTrendDown', 'reviewDayAreaAdded'])
+    for (const [, reviewDays, trendDays] of both) expect(reviewDays).toBe(trendDays)
+  })
+
+  // Seeds on the weekly review harness (real weekly review stores over SQLite), then opens the review as the app does
+  // once the seed hands back: step 1 is worked out from what the seed stored.
+  const seedAndOpenReview = async (scenario: 'reviewDayTrendDown' | 'reviewDayAreaAdded') => {
+    const storage = memoryStorage(null)
+    const clock = createDevClock({ storage, realNow: () => realNow })
+    // A fresh install: onboarding finished on the real today (Tuesday 1 December).
+    const harness = await setUpWeeklyReview({ onboarding: { ...emptyAnswers }, consent: false, now: movedNow, completedAt: realNow.toISOString(), services: { now: clock.now } })
+    repository = createScoreSnapshotRepository(harness.db)
+    harness.checkInStore.scoreSnapshots = createScoreSnapshotStore(repository, { now: clock.now, newId: () => `s-${(ids += 1)}` })
+    const moveOnboardingFinish = jest.fn(async (completedAt: string) => {
+      const state = harness.onboardingRepository.state
+      if (!state) throw new Error('no onboarding state')
+      harness.onboardingRepository.state = { ...state, completedAt }
+    })
+    const onOpenScoreReason = jest.fn()
+    let finish: () => void = () => undefined
+    const SeedThenReview = () => {
+      const [isSeeded, setSeeded] = useState(false)
+      finish = () => setSeeded(true)
+      return isSeeded ? (
+        <WeeklyReviewScreen mode="review" onClose={jest.fn()} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={onOpenScoreReason} />
+      ) : (
+        <DebugSeedScreen scenario={scenario} openCheckInStore={async () => harness.checkInStore} onFinished={() => finish()} clock={clock} moveOnboardingFinish={moveOnboardingFinish} />
+      )
+    }
+    await render(
+      <harness.Providers>
+        <SeedThenReview />
+      </harness.Providers>,
+    )
+    await screen.findByTestId('weeklyReview.week.score', {}, { timeout: 4000 })
+    const today = scoreForDay(reviewToday, {
+      answers: parseAnswers(harness.onboardingRepository.state?.answers),
+      records: harness.checkInStore.records.filter((record) => checkInHistoryFor(reviewToday).includes(record.day)),
+      country: '',
+      health: null,
+      weekly: null,
+      quitPlan: null,
+      tobaccoRow: null,
+    })
+    return { storage, onOpenScoreReason, harness, today }
+  }
+
+  it('reviewDayTrendDown: step 1 says "2 lower than last week" with See why to Why your score moved', async () => {
+    const { storage, onOpenScoreReason, harness, today } = await seedAndOpenReview('reviewDayTrendDown')
+    expect(storage.value).toBe(String(5 * dayMs))
+    expect(parseAnswers(harness.onboardingRepository.state?.answers).rhythm.reviewDay).toBe('sun')
+    expect(harness.onboardingRepository.state?.completedAt).toBe(new Date(2026, 10, 26, 12, 0).toISOString())
+    // One seeded row, a week back; today's 37 days of check-ins end on the moved today.
+    expect(harness.checkInStore.records.map((record) => record.day).at(-1)).toBe(reviewToday)
+    expect(await repository.listScoreSnapshots(weekBack, weekBack)).toMatchObject([{ score: today.score! + 2, configVersion: currentScoringConfig.version }])
+    expect(toScoreSnapshotInput(today).measuredCount).toBe(6)
+
+    // Not the first review: Home's trend, never the baseline line.
+    expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('2 lower than last week')
+    expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toBe(`To-the-100 score ${today.score} out of 100. 2 lower than last week.`)
+    expect(screen.queryByText(/Your first week/)).toBeNull()
+    await fireEvent.press(screen.getByTestId('weeklyReview.week.seeWhy'))
+    expect(onOpenScoreReason).toHaveBeenCalledWith({ to: 'whyScoreMoved' })
+  })
+
+  it('reviewDayAreaAdded: Mood added since last week (7 areas, the row has 6); See why goes to What changed this week', async () => {
+    const { onOpenScoreReason, today } = await seedAndOpenReview('reviewDayAreaAdded')
+    const todayFractions = toScoreSnapshotInput(today).pillarFractions as Partial<Record<PillarId, number>>
+    expect(todayFractions).toEqual({ food: 0.78, smokeFree: 1, sleep: 1, familyFriends: 0.75, alcohol: 1, body: 1, mood: 0.75 })
+    const [row] = await repository.listScoreSnapshots(weekBack, weekBack)
+    const { mood: _mood, ...withoutMood } = todayFractions
+    expect(row?.pillarFractions).toEqual(withoutMood)
+    expect(row).toMatchObject({ measuredCount: 6, score: 91, configVersion: currentScoringConfig.version })
+    expect(today.score).toBe(89)
+
+    expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('2 lower than last week')
+    expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toBe('To-the-100 score 89 out of 100. 2 lower than last week.')
+    await fireEvent.press(screen.getByTestId('weeklyReview.week.seeWhy'))
+    expect(onOpenScoreReason).toHaveBeenCalledWith({ to: 'whatChanged' })
   })
 })

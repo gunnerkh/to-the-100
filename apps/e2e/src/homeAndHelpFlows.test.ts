@@ -99,7 +99,17 @@ describe('Home and Need help flows', () => {
         expect(inApp(scenario), `${flow.name}: unknown seed scenario ${scenario}`).toBe(true)
       }
     }
-    expect([...used].sort()).toEqual(['reviewDay', 'sixAreas', 'trendDown', 'trendDownAreas', 'trendOldConfig', 'trendUp', 'trendWaiting'])
+    expect([...used].sort()).toEqual([
+      'reviewDay',
+      'reviewDayAreaAdded',
+      'reviewDayTrendDown',
+      'sixAreas',
+      'trendDown',
+      'trendDownAreas',
+      'trendOldConfig',
+      'trendUp',
+      'trendWaiting',
+    ])
   })
 
   // iOS reads a button with a label as one element and hides what is inside it, so these IDs can never be found

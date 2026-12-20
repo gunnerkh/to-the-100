@@ -104,8 +104,8 @@ describe('seed link guard', () => {
     expect(store.records).toEqual([])
   })
 
-  // The Home trend scenarios write check-ins, move onboarding and write score rows: none of it may happen without the gate.
-  // The check-in store (and its score snapshot store) is never opened, and the dev clock's file is never opened either
+  // The Home and weekly review trend scenarios write check-ins, move onboarding and write score rows (the weekly review
+  // ones move the clock too): none of it may happen without the gate. The check-in store (and its score snapshot store) is never opened, and the dev clock's file is never opened either
   // (its mock above throws).
   it.each([
     ['trendUp', false, '1'],
@@ -118,6 +118,10 @@ describe('seed link guard', () => {
     ['trendWaiting', true, 'true'],
     ['trendOldConfig', false, '1'],
     ['trendOldConfig', true, undefined],
+    ['reviewDayTrendDown', false, '1'],
+    ['reviewDayTrendDown', true, undefined],
+    ['reviewDayAreaAdded', false, '1'],
+    ['reviewDayAreaAdded', true, ''],
   ])('%s with __DEV__ %s and EXPO_PUBLIC_E2E_SEED %p only goes Home and writes nothing', async (scenario, isDev, flag) => {
     setBuild(isDev, flag)
     mockScenario = scenario

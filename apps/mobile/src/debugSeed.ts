@@ -44,15 +44,18 @@ export type SeedScenario = {
   // Stored as a new consent decision (score and health data). True for every scenario that shows a score.
   healthConsent: boolean
   days: SeedDay[]
-  // Only the review scenarios (`reviewDay`, `monthlyReviewDue`, `monthlyReviewDueHideWeight`): the user's review day;
+  // Only the review scenarios (`reviewDay`, `monthlyReviewDue`, `monthlyReviewDueHideWeight`, `reviewDayTrendDown`,
+  // `reviewDayAreaAdded`): the user's review day;
   // the app's clock moves forward to the next one (devClock.ts), and onboarding is moved back so that it finished
   // `onboardingDaysAgo` days before that day. Every other scenario sets the clock back to the real time and leaves the
   // onboarding day alone.
   reviewDay?: { day: ReviewDay; onboardingDaysAgo: number }
-  // Only the Home trend scenarios (score display rules rows 4b and 7; RF-23). The clock is not moved: the review day is
-  // picked from the real weekday (`trendReviewDayFor`), onboarding is moved `onboardingDaysAgo` days back (the 7
-  // baseline days are over), and `row` is the score row the seed writes for the last review day, after the check-ins,
-  // through the app's score snapshot store.
+  // Only the Home trend scenarios (score display rules rows 4b, 7 and 8; RF-23). Onboarding is moved `onboardingDaysAgo`
+  // days back (the 7 baseline days are over), and `row` is the score row the seed writes for the last review day before
+  // today, after the check-ins, through the app's score snapshot store. Without `reviewDay` the clock is not moved and
+  // the review day is picked from the real weekday (`trendReviewDayFor`, 2 to 6 days back). With `reviewDay` too (the
+  // weekly review trend scenarios), today is the review day (the moved clock) and the row is for the review day a
+  // week back; both `onboardingDaysAgo` are then the same.
   trend?: { row: SeedTrendRow; onboardingDaysAgo: number }
 }
 
@@ -67,13 +70,17 @@ export type SeedScenario = {
  *   Home shows the waiting line (row 4b);
  * - `areas`: today's areas, with these pillars at these fractions on the review day. The row's score is what
  *   core-scoring's `combinePillars` gives for them (never a hand-set total), so Why your score moved (part 4) has real
- *   area moves to show. Every pillar named must be measured today (else it would be an added area, not a move).
+ *   area moves to show. Every pillar named must be measured today (else it would be an added area, not a move);
+ * - `areaAdded`: today's areas without `pillar` (row 8: an area added since the review day, so "See why" opens How
+ *   your score works at What changed this week). Scored by `combinePillars` too; today needs 7 areas, so the row
+ *   still has a number.
  */
 export type SeedTrendRow =
   | { kind: 'change'; change: number }
   | { kind: 'oldConfig' }
   | { kind: 'none' }
   | { kind: 'areas'; fractions: PillarFractionMap }
+  | { kind: 'areaAdded'; pillar: PillarId }
 
 /** The config version of the `oldConfig` row: never a real one. */
 export const seedOldConfigVersion = 'seed-old-config'
@@ -107,6 +114,12 @@ const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
 // as today's.
 const steadyDays: SeedDay[] = Array.from({ length: 37 }, (_, index) => ({ daysAgo: 36 - index, sleep: true, answers: foodAnswers, done: false }))
 const trendOnboardingDaysAgo = 10
+// The steady data with a mood tap (4 of 5) every day too: Mood is a 7th area (8 taps in 30 days measure it).
+const steadyDaysWithMood: SeedDay[] = steadyDays.map((day) => ({ ...day, answers: { ...day.answers, mood: 4 } }))
+// The weekly review trend scenarios: today is the review day (Sunday, the moved clock), onboarding 10 days before it.
+// The first review was the Sunday a week back (onboarding day 4), so today's is not the first one and step 1 shows
+// Home's trend line; the row is written for that Sunday a week back, the day Home and step 1 compare with.
+const reviewTrendDays = { reviewDay: { day: 'sun', onboardingDaysAgo: trendOnboardingDaysAgo } } as const
 
 export const seedScenarios = {
   // 4 areas from onboarding, sleep on the last 4 mornings, food on the last 3 days: 6 of 11, the number shows.
@@ -193,6 +206,26 @@ export const seedScenarios = {
     days: steadyDays,
     trend: { row: { kind: 'oldConfig' }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
+  // Weekly review step 1 with Home's trend (RF-23, #447; weekly review section 4): `trendDown` on the review day. The
+  // review card shows on Home; step 1 says "2 lower than last week" with "See why", which opens Why your score moved
+  // (row 7: no area added or paused). Every day of the review week has a check-in, so "Fill in other days" is not first.
+  reviewDayTrendDown: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    ...reviewTrendDays,
+    trend: { row: { kind: 'change', change: -2 }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
+  // The same with an area added since last week (row 8): the steady data with a mood tap every day, so today has 7
+  // areas, and the row a week back has the 6 without Mood. Step 1's "See why" opens How your score works at What
+  // changed this week.
+  reviewDayAreaAdded: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDaysWithMood,
+    ...reviewTrendDays,
+    trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
@@ -266,8 +299,8 @@ export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewD
 }
 
 /**
- * The row a Home trend scenario writes for the last review day before `today`, or null (`none`, or not a trend
- * scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
+ * The row a Home trend scenario writes for the last review day before `today` (`seedReviewDayFor`: on the review day
+ * itself, the one a week back), or null (`none`, or not a trend scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
  * and the seeded onboarding answers, so the change Home shows is known. Throws when today has no number or the row's
  * score would leave 0 to 100: the seed then shows its error instead of a wrong state.
  */
@@ -280,8 +313,9 @@ export const seedTrendRowFor = (
   if (!trend || trend.kind === 'none') return null
   const current = scoreForDay(today, sources)
   if (current.score === null) throw new Error('No score today')
-  const day = lastReviewDayBefore(today, trendReviewDayFor(today))
+  const day = lastReviewDayBefore(today, seedReviewDayFor(name, today) ?? trendReviewDayFor(today))
   if (trend.kind === 'areas') return { day, result: withFractions(current, trend.fractions) }
+  if (trend.kind === 'areaAdded') return { day, result: withoutPillar(current, trend.pillar) }
   const score = trend.kind === 'change' ? current.score - trend.change : current.score >= 50 ? current.score - 30 : current.score + 30
   if (score < 0 || score > 100) throw new Error('The row would leave 0 to 100')
   const configVersion = trend.kind === 'oldConfig' ? seedOldConfigVersion : current.configVersion
@@ -306,6 +340,18 @@ export const withFractions = (current: ScoreResult, fractions: PillarFractionMap
   })
   const result = combinePillars(pillars, currentScoringConfig)
   if (result.score === null || result.configVersion !== current.configVersion) throw new Error('The row has no score under today\'s config')
+  return result
+}
+
+/**
+ * Today's score without one measured pillar, scored again by core-scoring (`combinePillars`): the review day's row when
+ * that area was added since. Throws when the pillar is not measured today or the rest has no number.
+ */
+export const withoutPillar = (current: ScoreResult, id: PillarId): ScoreResult => {
+  if (!current.pillars.some((pillar) => pillar.id === id && pillar.measured && pillar.fraction !== null)) throw new Error(`${id} is not measured today`)
+  const pillars = current.pillars.map((pillar) => (pillar.id === id ? { ...pillar, measured: false, fraction: null, earned: 0, level: 'notMeasured' as const } : pillar))
+  const result = combinePillars(pillars, currentScoringConfig)
+  if (result.score === null) throw new Error(`Without ${id} the row has no score`)
   return result
 }
 

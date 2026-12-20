@@ -33,8 +33,9 @@ export type DebugSeedScreenProps = {
   // fails and the others leave the clock alone.
   clock?: Pick<DevClock, 'realNow' | 'offsetMs' | 'setOffsetMs'>
   // Rewrites when onboarding finished (debugSeedServices.ts). Needed by the review scenarios (`reviewDay`,
-  // `monthlyReviewDue`, `monthlyReviewDueHideWeight`) and the Home trend ones (`trendUp`, `trendDown`,
-  // `trendDownAreas`, `trendWaiting`, `trendOldConfig`).
+  // `monthlyReviewDue`, `monthlyReviewDueHideWeight`), the Home trend ones (`trendUp`, `trendDown`,
+  // `trendDownAreas`, `trendWaiting`, `trendOldConfig`) and the weekly review trend ones (`reviewDayTrendDown`,
+  // `reviewDayAreaAdded`).
   moveOnboardingFinish?: (completedAt: string) => Promise<void>
   // Writes the scenario's profile to the synced profile row (debugSeedServices.ts). Every load lays that row over the
   // answers (RF-89), so without it a fresh install's empty row blanks the seeded birth year, sex and height.

@@ -1,0 +1,79 @@
+# Weekly review step 1 with an area added since last week (weekly review section 4, #447; score display rules row 8;
+# RF-23).
+# Expected:
+#   - On the review day Home's card reads "To-the-100 score N out of 100. 2 lower than last week. 7 of 11 areas
+#     measured." (89 against 91 on the seed's steady data).
+#   - Step 1's score row reads "To-the-100 score N out of 100. 2 lower than last week.", "See why" under it.
+#   - "See why" opens How your score works at What changed this week (row 8: an area added, either direction), not Why
+#     your score moved. Back returns to step 1, unchanged.
+# Data: `reviewDayAreaAdded` (apps/mobile/src/debugSeed.ts): as `reviewDayTrendDown` (weeklyreview-trend.yaml), with a
+# mood tap (4 of 5) on each of the 37 days too, so Mood is a 7th area today; the row for the Sunday a week back has
+# today's other 6 areas and no Mood, its score worked out by core-scoring from them.
+# Setup and tag `seed`: as weeklyreview-trend.yaml. The trend is read from the score row's label (iOS hides what is
+# inside it); `weeklyReview.week.status` itself is checked on Android only.
+appId: com.tothe100.app
+name: Weekly review - step 1 with an area added, See why to What changed
+tags:
+  - weeklyReview
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=reviewDayAreaAdded
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\. 7 of 11 areas measured\.'
+    timeout: 20000
+- assertNotVisible:
+    id: debug.seed.state.error
+
+- runFlow: subflows/weeklyreview-open.yaml
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.week.score
+      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
+    timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: weeklyReview.week.status
+          text: '2 lower than last week'
+- assertVisible:
+    id: weeklyReview.week.seeWhy
+    text: 'See why'
+- takeScreenshot: weeklyreview-trend-area-added-01-week-${LANGUAGE}
+
+# See why: How your score works at What changed this week.
+- tapOn:
+    id: weeklyReview.week.seeWhy
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.section.whatChanged
+    timeout: 10000
+- assertVisible:
+    text: 'What changed this week'
+- assertNotVisible:
+    id: progress.why.state.number
+- takeScreenshot: weeklyreview-trend-area-added-02-what-changed-${LANGUAGE}
+
+- tapOn:
+    id: scoreInfo.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.week
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.week.score
+    text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
+- assertVisible:
+    id: weeklyReview.week.seeWhy
+    text: 'See why'

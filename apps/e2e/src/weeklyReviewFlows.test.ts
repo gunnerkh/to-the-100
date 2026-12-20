@@ -31,23 +31,31 @@ const fullText = (flow: FlowFile): string => withSubflows(flow.path, flow.text).
 const idsUsedBy = (flow: FlowFile): string[] => [...new Set(withSubflows(flow.path, flow.text).flatMap(extractTestIds))]
 
 const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
-const usesReviewDaySeed = (flow: FlowFile) => fullText(flow).includes('seed-home?scenario=reviewDay')
+// The `reviewDay` scenario itself, not `reviewDayTrendDown` or `reviewDayAreaAdded`.
+const usesReviewDaySeed = (flow: FlowFile) => /seed-home\?scenario=reviewDay$/m.test(fullText(flow))
+const usesReviewTrendSeed = (flow: FlowFile) => /seed-home\?scenario=reviewDay(TrendDown|AreaAdded)$/m.test(fullText(flow))
 const mobileSeed = readFileSync(join(mobileSource, 'debugSeed.ts'), 'utf8')
 
 describe('Weekly review flows', () => {
-  it('cover the Home card, the questions, other days, the focus picker and Starts tomorrow', () => {
+  it('cover the Home card, the questions, other days, the focus picker, Starts tomorrow and step 1\'s trend', () => {
     expect(reviewFlows.map((flow) => flow.name)).toEqual([
       'weeklyreview-focus-picker.yaml',
       'weeklyreview-home-card.yaml',
       'weeklyreview-other-days.yaml',
       'weeklyreview-questions.yaml',
       'weeklyreview-starts-tomorrow.yaml',
+      'weeklyreview-trend-area-added.yaml',
+      'weeklyreview-trend.yaml',
     ])
   })
 
   // A fresh install is on onboarding day 1, and the review starts on day 3 on a review day: only a seed reaches it.
-  // The `reviewDay` scenario moves the development build's clock to the next Sunday and onboarding 6 days back.
-  it('all run by default with the seed link; every flow but the focus picker uses the reviewDay scenario', () => {
+  // The `reviewDay` scenario moves the development build's clock to the next Sunday and onboarding 6 days back; the
+  // step 1 trend flows use `reviewDayTrendDown` and `reviewDayAreaAdded` (the same clock, onboarding 10 days back and a
+  // score row a week back: the first review has no trend).
+  it('all run by default with the seed link; every flow but the focus picker uses the reviewDay scenario or a review trend one', () => {
+    expect(mobileSeed).toMatch(/^ {2}reviewDayTrendDown: \{$/m)
+    expect(mobileSeed).toMatch(/^ {2}reviewDayAreaAdded: \{$/m)
     expect(mobileSeed).toMatch(/^ {2}reviewDay: \{$/m)
     expect(reviewFlows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)).toEqual([])
     expect(reviewFlows.filter(usesReviewDaySeed).map((flow) => flow.name)).toEqual([
@@ -56,6 +64,7 @@ describe('Weekly review flows', () => {
       'weeklyreview-questions.yaml',
       'weeklyreview-starts-tomorrow.yaml',
     ])
+    expect(reviewFlows.filter(usesReviewTrendSeed).map((flow) => flow.name)).toEqual(['weeklyreview-trend-area-added.yaml', 'weeklyreview-trend.yaml'])
     for (const flow of reviewFlows) expect(needsSeedLink(flow), flow.name).toBe(true)
   })
 
@@ -130,6 +139,20 @@ const expectedTexts: Record<string, (t: T) => string[]> = {
       area: t('term.pillar.sleep'),
       progress: `${t('focusIdea.sleep.sameBedtime')}. ${t('home.focus.startsToday', { done: 0, target: 5 })}`,
     }),
+  ],
+  // Step 1's trend (#447): Home's label, step 1's row label and status line, See why, and where it goes.
+  'weeklyreview-trend.yaml': (t) => [
+    `${t('home.score.a11y.number', { score: 89 })} ${t('home.score.a11y.trendDown', { count: 2 })} ${t('home.score.a11y.areas', { count: 6, total: 11 })}`,
+    `${t('home.score.a11y.number', { score: 89 })} ${t('home.score.a11y.trendDown', { count: 2 })}`,
+    t('home.score.trendDown', { count: 2 }),
+    t('home.score.seeWhy'),
+  ],
+  'weeklyreview-trend-area-added.yaml': (t) => [
+    `${t('home.score.a11y.number', { score: 89 })} ${t('home.score.a11y.trendDown', { count: 2 })} ${t('home.score.a11y.areas', { count: 7, total: 11 })}`,
+    `${t('home.score.a11y.number', { score: 89 })} ${t('home.score.a11y.trendDown', { count: 2 })}`,
+    t('home.score.trendDown', { count: 2 }),
+    t('home.score.seeWhy'),
+    t('scoreInfo.whatChanged'),
   ],
   'weeklyreview-starts-tomorrow.yaml': (t) => [
     t('weeklyReview.step.last'),

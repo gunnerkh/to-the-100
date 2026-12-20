@@ -48,6 +48,8 @@ apps/e2e/
     weeklyreview-questions.yaml       SEED: typical day, social stepper and follow-up, 0 and Clear, strength Skip, sitting 6.5, Back keeps answers
     weeklyreview-other-days.yaml      SEED: "Fill in other days": rows newest first, one open at a time, reopens there (answer taps wait for an ID rename)
     weeklyreview-starts-tomorrow.yaml SEED: focus step, Save my week, toast, review card gone, focus card "Starts tomorrow" after a restart
+    weeklyreview-trend.yaml           SEED: step 1 "2 lower than last week" (Home's trend) and See why to Why your score moved, Back to step 1
+    weeklyreview-trend-area-added.yaml  SEED: step 1 with Mood added since last week, See why to How your score works at What changed, Back
     area-entry-points.yaml       PENDING, SEED: every Home area row and the Today Sleep and Steps rows open their area; Back keeps the scroll
     area-building.yaml           PENDING, SEED: "Building · 2 of 4 nights" (#95 progress), "Start check-in" from Food returns to Food
     area-smoke-free.yaml         PENDING: smoker sees no points (K5, Dr. Fatima's #94 wording), quit plan from area detail (K6)
@@ -122,6 +124,7 @@ apps/e2e/
 | snap-paid-ceiling-24h, snap-upgrade-same-day | snap, seed, backend, ai | Only with `--dev-server` | Tests 6d and 6e of snap-confirm 11, against the fake client's copy of the limits through the snap-fake link (`plan=plus`, `countedYesterday=N`). The limits are enforced by the server (`ai_log_reserve`), so the release check is still owed: local Supabase, real client, Plus test account (Gunduz). Details: [Weekly review flows](#weekly-review-flows-malik-30-nov-2026). |
 | weeklyreview-focus-picker | weeklyReview, seed | Only with `--dev-server` | Runs now: fresh install, then the `sixAreas` seed. |
 | weeklyreview-home-card, -questions, -other-days, -starts-tomorrow | weeklyReview, seed | Only with `--dev-server` | Use the `reviewDay` seed scenario, which moves the development build's clock to the next Sunday (section 2, "Seed link"). |
+| weeklyreview-trend, -trend-area-added | weeklyReview, seed | Only with `--dev-server` | RF-23, #447: weekly review step 1 shows Home's trend line and "See why". The `reviewDayTrendDown` and `reviewDayAreaAdded` seeds (section 2, "Seed link"): the `reviewDay` clock plus a score row for the review day a week back. Step 1's row label "To-the-100 score N out of 100. 2 lower than last week."; See why opens Why your score moved (row 7) or How your score works at What changed this week (row 8, Mood added); Back returns to step 1. The status line sits inside the labelled score row, so `weeklyReview.week.status` is asserted on Android only (iOS hides it). Fresh install; English only. Jest twin: `apps/mobile/src/debugSeedTrend.test.tsx`. Not run on a device yet. |
 | journey-main | journey, seed, ai | Only with `--dev-server` | RF-42: one person from onboarding (with consent) through check-in, Say it, the weekly review (the `reviewDay` seed) to Delete my health information, with no reset in between. `journeyFlows.test.ts` checks the order and that nothing clears the app. Not run on a device yet. |
 | focus-detail | focus, seed | Only with `--dev-server` | RF-42: the `sixAreas` seed, Make it my focus, then Done today, Undo, Done today again and a restart. "Done yesterday" is left to app tests (it depends on the time of the run). Not run on a device yet. |
 | checkin-happy-path, -unanswered-vs-no, -edit-after-done, -quit-mode | checkIn | Yes | The check-in is on main; not `pending` since RF-41 (T-RS4). `checkInFlows.test.ts` checks every ID they select against `apps/mobile/src`. First device run still to do. |
@@ -227,8 +230,10 @@ reset to it, since the live row is the scoring base.
 | `trendDownAreas` | The same as `trendUp`, but the row is today's areas with Food 0.89 (today 0.78), Family and friends 1 (today 0.75) and Sleep 0.97 (today 1), its score worked out by core-scoring (`combinePillars`) from those fractions, 97 against 91 on the steady data | "6 lower than last week" and "See why"; Why your score moved shows "Family and friends · 4 lower" then "Food · 3 lower" (Sleep moved under half a point: no line) |
 | `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row) | "First comparison after your review on Saturday/Sunday/Monday" |
 | `trendOldConfig` | The same as `trendUp`, with the row stored under config `seed-old-config`, 30 points away from today | "Same as last week" (the day is recalculated in memory; the old number never shows) |
+| `reviewDayTrendDown` | `trendDown` on the review day: review day Sunday and **the app's clock moved forward to the next Sunday** (as `reviewDay`); onboarding with 4 areas moved to **10 days before that Sunday** (the first review was the Sunday a week back, so this one is not the first); sleep and food on each of the last 37 days; **the score row for the Sunday a week back** 2 points over today's score | Home: "2 lower than last week", "See why" and the review card. Weekly review step 1: "2 lower than last week" and "See why" (to Why your score moved); no "Fill in other days" first (every day of the week has a check-in) |
+| `reviewDayAreaAdded` | The same, with a mood tap (4 of 5) on each of the 37 days too (Mood is a 7th area), and the row a week back is today's other 6 areas without Mood, its score worked out by core-scoring (91; today 89) | Home: "2 lower than last week", 7 of 11 areas. Step 1: "2 lower than last week" and "See why", which opens How your score works at What changed this week (row 8: an area added) |
 
-**The `reviewDay` clock** (also `monthlyReviewDue` and `monthlyReviewDueHideWeight`). The weekly review runs only on the review day, and the iOS simulator follows the Mac's
+**The `reviewDay` clock** (also `monthlyReviewDue`, `monthlyReviewDueHideWeight`, `reviewDayTrendDown` and `reviewDayAreaAdded`). The weekly review runs only on the review day, and the iOS simulator follows the Mac's
 clock, so this scenario moves the app's "now" (`services.now()`) forward by whole days, keeping the time of day
 (`apps/mobile/src/devClock.ts`). The offset is kept in a small key-value file (`tothe100-dev-clock.db`, the number
 only) so a restart keeps it; a fresh install (clearing the app's data) or any other seed scenario sets it back to the
@@ -249,6 +254,15 @@ SQL). So Health data or weekly answers already on the device count on both sides
 fresh simulator is still the usual start. The scenario
 rewrites `onboarding_state.completed_at` and leaves it moved, so a later flow that keeps state sees an onboarding 10
 days old. Jest twin: `apps/mobile/src/debugSeedTrend.test.tsx` (real SQLite snapshot repository).
+
+**Weekly review trend scenarios** (`reviewDayTrendDown`, `reviewDayAreaAdded`). Step 1 shows Home's trend only on a
+review past the first one, and the review exists only on the review day, so these are both: the `reviewDay` clock
+(today is the review day, Sunday) and a trend row. The row is written for the review day **a week back**
+(`lastReviewDayBefore` on the review day itself), the day Home and step 1 compare with; it is never yesterday, so the
+app's rescoring of yesterday leaves it alone. Onboarding is 10 days before today, so the first review was that Sunday a
+week back and the 7 baseline days are over. To check by hand: `xcrun simctl openurl booted
+'tothe100://debug/seed-home?scenario=reviewDayTrendDown'`, then Home's review card (or
+`tothe100://weekly-review`).
 
 **Trend states at large text and in AZ/JA.** The trend flows and `home-why-moved-areas` assert English text and start from a fresh install,
 which on Android also clears the per-app language, so they run in English only. For the other checks, seed by hand
