@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 20 December 2026 (late): #444-#446 added; follow-ups updated; RF-113 items 7-11 have owners. Earlier on 20 December: #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 20 December 2026 (late): #444-#448 added; follow-ups updated; RF-113 items 7-11 have owners. Earlier on 20 December: #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (20 Dec 2026)
 
