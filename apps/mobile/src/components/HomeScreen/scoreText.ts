@@ -34,7 +34,7 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   return null
 }
 
-const statusA11y = (t: TFunction, status: ScoreStatus): string | null => {
+export const statusA11y = (t: TFunction, status: ScoreStatus): string | null => {
   switch (status.kind) {
     case 'pending':
       return null
