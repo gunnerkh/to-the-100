@@ -97,7 +97,7 @@ env:
 - assertNotVisible:
     id: home.score.state.off
 - assertNotVisible:
-    text: '.*\d+ h \d+ min.*'
+    text: '.*\d+.h \d+.min.*'
 - takeScreenshot: privacy-delete-health-on-04-home-${LANGUAGE}
 
 # After a restart, keeping the app's data: still nothing back.
@@ -113,5 +113,5 @@ env:
 - assertNotVisible:
     id: home.score.state.number
 - assertNotVisible:
-    text: '.*\d+ h \d+ min.*'
+    text: '.*\d+.h \d+.min.*'
 - takeScreenshot: privacy-delete-health-on-05-after-restart-${LANGUAGE}
