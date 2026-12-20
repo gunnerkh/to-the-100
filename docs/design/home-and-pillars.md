@@ -113,7 +113,7 @@ Not in this build: the scoring-updated line (H6, row 6) and the waiting line (H5
 **3.2 Text column**
 
 1. Label "To-the-100 score" (G02), body bold. Uses non-breaking hyphens so the name never splits.
-2. **One status line**, body size, from the [decision table](score-display-rules.md#decision-table): trend with a grey arrow ("3 higher than last week" / "Same as last week" / "2 lower than last week · See why"), baseline line ("Building your baseline · day 4 of 7"), building line ("Building your score · add 1 more area"), "Scoring updated · See what changed", the waiting line, or "Your score is off · Turn it on". Wraps to 2 lines; never stacked with a second status line.
+2. **One status line**, body size, from the [decision table](score-display-rules.md#decision-table): trend with a grey arrow (up, flat or down: [trend icon](score-display-rules.md#trend-icon-rows-7-and-8); "3 higher than last week" / "Same as last week" / "2 lower than last week · See why"), baseline line ("Building your baseline · day 4 of 7"), building line ("Building your score · add 1 more area"), "Scoring updated · See what changed", the waiting line, or "Your score is off · Turn it on". Wraps to 2 lines; never stacked with a second status line.
 3. **Third line**, secondary: "8 of 11 areas · How it works" as one string so it wraps as a unit. Building and consent-off states: "How it works" only. At 150% and up: "How it works" only.
 
 Default layout: ring at the start, text column beside it, vertically centred; the card grows to the taller of the two.

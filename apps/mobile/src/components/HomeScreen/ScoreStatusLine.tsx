@@ -3,14 +3,17 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { ScoreStatus } from '../../homeState'
+import type { WhyTrend } from '../../whyScoreMoved'
 
-export type TrendIconName = 'arrow-up' | 'arrow-down' | 'remove'
+export type TrendIconName = 'arrow-up' | 'arrow-down' | 'arrow-forward'
 
-export const trendIconFor = (status: ScoreStatus): TrendIconName | null => {
+// One arrow for Home, weekly review step 1 and Why your score moved, so the three never drift. "Same" is a level arrow,
+// never a minus sign: that reads as "lower" and is the steppers' "Less" (score display rules, trend icon, RF-113 item 10).
+export const trendIconFor = (status: ScoreStatus | WhyTrend): TrendIconName | null => {
   if (status.kind !== 'trend') return null
   if (status.change > 0) return 'arrow-up'
   if (status.change < 0) return 'arrow-down'
-  return 'remove'
+  return 'arrow-forward'
 }
 
 const statusLineHeight = typography.body * 1.3

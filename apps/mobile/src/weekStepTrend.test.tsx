@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { AppState, StyleSheet, type AppStateStatus } from 'react-native'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
@@ -10,6 +11,12 @@ import { useCheckIn } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
+
+// The icon font renders its glyph as text: the character for an Ionicons name.
+const glyph = (name: keyof typeof Ionicons.glyphMap): string => {
+  const code = Ionicons.glyphMap[name]
+  return typeof code === 'number' ? String.fromCodePoint(code) : code
+}
 
 // Weekly review step 1 (weekly-review 4): Home's trend line and "See why" (score display rules rows 7 and 8), worked
 // out when step 1 opens and fixed while the review is open.
@@ -268,6 +275,8 @@ describe('weekly review step 1 trend (RF-23)', () => {
 
     expect(shownScore()).toBe(score)
     expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('Same as last week')
+    // A level arrow, never a minus sign (RF-113 item 10).
+    expect(screen.getByTestId('weeklyReview.week.trendIcon', { includeHiddenElements: true })).toHaveTextContent(glyph('arrow-forward'))
     expect(cardLabel()).toBe(`To-the-100 score ${score} out of 100. Same as last week.`)
     expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
   })

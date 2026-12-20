@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import {
@@ -19,6 +20,12 @@ import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type Onboardin
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import type { WeeklyScoringData } from './weeklyReviewScore'
+
+// The icon font renders its glyph as text: the character for an Ionicons name.
+const glyph = (name: keyof typeof Ionicons.glyphMap): string => {
+  const code = Ionicons.glyphMap[name]
+  return typeof code === 'number' ? String.fromCodePoint(code) : code
+}
 
 // RF-23 reader 1: Home's trend reads the last review day's daily score row (score display rules rows 4b, 7 and 8).
 
@@ -189,6 +196,17 @@ describe('Home trend from the daily score rows', () => {
     expect(await statusLine()).toHaveTextContent('3 higher than last week')
     expect(cardLabel()).toBe(`To-the-100 score ${current} out of 100. 3 higher than last week. ${todayScore.measuredCount} of 11 areas measured.`)
     expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
+  })
+
+  it('row 7, same: "Same as last week" with a level arrow, never a minus sign (RF-113 item 10)', async () => {
+    const current = todayScore.score!
+    await seedReviewDay(current)
+    await renderHome()
+
+    expect(await statusLine()).toHaveTextContent('Same as last week')
+    const icon = screen.getByTestId('home.score.trendIcon', { includeHiddenElements: true })
+    expect(icon).toHaveTextContent(glyph('arrow-forward'))
+    expect(icon.props.accessibilityElementsHidden).toBe(true)
   })
 
   it('row 7: lower shows "See why", which opens Why my score moved', async () => {
