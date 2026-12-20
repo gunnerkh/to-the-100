@@ -22,7 +22,10 @@ export type ScoreStatus =
   | { kind: 'updated' }
   // Rows 7 and 8 (H7). "See why" shows when the score went down, or in both directions when an area changed.
   // `areasChanged` (row 8) sends "See why" to What changed this week instead of Why your score moved (#424).
-  | { kind: 'trend'; change: number; seeWhy: boolean; areasChanged: boolean }
+  | TrendStatus
+
+// Rows 7 and 8 (H7): the change against the last weekly score. Home's score card and weekly review step 1 show it.
+export type TrendStatus = { kind: 'trend'; change: number; seeWhy: boolean; areasChanged: boolean }
 
 export type ScoreCardView =
   // Build spec 3.4: only the very first time, before any score exists. Never a 0.
@@ -105,8 +108,13 @@ const statusFor = (score: number, input: HomeInput): ScoreStatus => {
   if (input.lastWeeklyScore === 'pending') return { kind: 'pending' }
   if (input.lastWeeklyScore === null) return { kind: 'waiting', reviewDay: input.reviewDay }
   if (input.scoringUpdated) return { kind: 'updated' }
-  const change = score - input.lastWeeklyScore.score
-  const { areasChanged } = input.lastWeeklyScore
+  return trendStatusFor(score, input.lastWeeklyScore)
+}
+
+// Rows 7 and 8: "See why" on a fall, or in both directions when an area was added or paused (row 8 wins).
+export const trendStatusFor = (score: number, lastWeeklyScore: LastWeeklyScore): TrendStatus => {
+  const change = score - lastWeeklyScore.score
+  const { areasChanged } = lastWeeklyScore
   return { kind: 'trend', change, seeWhy: areasChanged || change < 0, areasChanged }
 }
 

@@ -1,4 +1,4 @@
-import { checkInDayFor, type FocusDay } from '@tothe100/core-scoring'
+import { checkInDayFor, type FocusDay, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import { supportedLanguages } from '@tothe100/core-i18n'
 import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
@@ -6,9 +6,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
+import type { LastWeeklyScore } from '../../homeState'
+import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   useCheckIn,
+  useDelayedFlag,
   useFocusOffer,
   useRecentFocusDaysLoaded,
   useIsOffline,
@@ -36,6 +39,7 @@ import {
   type ReviewWeek,
   type ScreenId,
 } from '../../weeklyReview'
+import type { ScoreReasonLink } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
 import { OtherDaysQuestion } from './OtherDaysQuestion'
@@ -54,12 +58,21 @@ export type WeeklyReviewScreenProps = {
   onNeedHelp: () => void
   onOpenQuitPlan: () => void
   onOpenPaywall: () => void
+  // Step 1's "See why" (section 4): Why your score moved, or How your score works at What changed this week.
+  onOpenScoreReason: (link: ScoreReasonLink) => void
 }
 
 const answerButtonScreens = (screen: ScreenId) =>
   screen === 'typicalDay' || screen.startsWith('who5') || screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups'
 
 const noFocusDays: readonly FocusDay[] = []
+
+// Home's comparison for step 1 (rows 7 and 8); none while it is still read or without a score.
+const weeklyScoreFor = (state: WeeklyScoreState, result: ScoreResult | null): LastWeeklyScore | null => {
+  if (!result) return null
+  const weekly = lastWeeklyScoreFor(state, result)
+  return weekly === 'pending' ? null : weekly
+}
 
 const itemIndexOf = (screen: ScreenId) => Number(screen.split('.')[1] ?? 0)
 
@@ -78,13 +91,22 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
   // does not block the review: the card then shows the action only, as with 0 days.
   const isFocusDaysLoading = useOptionalFocusDays()?.status === 'loading'
+  // Step 1's trend is fixed when it opens too, so a review waits for the last weekly score Home compares with (a moment
+  // after load); otherwise a review opened at once would never show the trend. Only before it opens, and for at most
+  // `weeklyScoreWaitMs`: then step 1 shows the number alone. Once open, a quiet reload (a new check-in day) makes the
+  // score pending again, and that must never take the open review down to the spinner (Hirao, #447).
+  const hasOpened = useRef(false)
+  const isWeeklyScorePending = props.mode === 'review' && checkIn.score.status === 'ready' && checkIn.lastWeeklyScore.status === 'pending'
+  const isWeeklyWaitOver = useDelayedFlag(isWeeklyScorePending && !hasOpened.current, weeklyReviewConfig.weeklyScoreWaitMs)
+  const isWeeklyScoreLoading = isWeeklyScorePending && !hasOpened.current && !isWeeklyWaitOver
 
   // Section 14: with consent off (or no review today) a reminder tap or a stale link just goes back to Home.
   useEffect(() => {
     if (isUnavailable) props.onClose(null)
   }, [isUnavailable, props])
 
-  if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay && !isFocusDaysLoading) {
+  if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay && !isFocusDaysLoading && !isWeeklyScoreLoading) {
+    hasOpened.current = true
     return <ReviewContent {...props} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
   }
   const failed = weekly.status === 'error' || checkIn.status === 'error'
@@ -115,7 +137,7 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
 
 type ReviewContentProps = WeeklyReviewScreenProps & { week: ReviewWeek; onboardingDay: string; isFirstReview: boolean }
 
-const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall }: ReviewContentProps) => {
+const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
   const { t, i18n } = useTranslation()
   const weekly = useWeeklyReview()
   const checkIn = useCheckIn()
@@ -147,6 +169,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       mealLogFor: (day) => mealLogs?.forDay(day) ?? null,
       health: checkIn.health,
       result,
+      // Home's comparison (rows 7 and 8), read with the score above; the screen waited for it.
+      lastWeeklyScore: weeklyScoreFor(checkIn.lastWeeklyScore, result),
       language: languageOf(i18n.language),
       isOffline,
       quitMode,
@@ -362,7 +386,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     const firstQuarterly = screens.find((entry) => blockOf(entry) === 'quarterly') === screen
     switch (screen) {
       case 'week':
-        return <WeekStep view={session.weekView} locale={i18n.language} onOpenTeaser={onOpenPaywall} />
+        return <WeekStep view={session.weekView} locale={i18n.language} onOpenTeaser={onOpenPaywall} onOpenScoreReason={onOpenScoreReason} />
       case 'typicalDay':
         return (
           <TypicalDayQuestion

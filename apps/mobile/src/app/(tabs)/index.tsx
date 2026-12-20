@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { HomeScreen, type HomeLink } from '../../components'
 import { notBuiltHref } from '../../notBuiltTarget'
+import { scoreReasonHref } from '../../scoreReasonHref'
 
 const HomeRoute = () => {
   const router = useRouter()
@@ -39,14 +40,13 @@ const HomeRoute = () => {
       router.push({ pathname: '/area/[pillar]', params: { pillar: link.pillar } })
       return
     }
-    // "See why" (score display rules rows 7 and 8): a fall with no area added or paused opens Why your score moved; row 8
-    // sends `whatChanged` instead (ScoreCard).
-    if (link.to === 'whyScoreMoved') {
-      router.push('/why-score-moved')
+    // "See why" (score display rules rows 7 and 8) and "See what changed" (row 6).
+    if (link.to === 'whyScoreMoved' || link.to === 'whatChanged') {
+      router.push(scoreReasonHref(link))
       return
     }
-    if (link.to === 'howScoreWorks' || link.to === 'whatChanged') {
-      router.push(link.to === 'whatChanged' ? { pathname: '/how-score-works', params: { section: 'whatChanged' } } : '/how-score-works')
+    if (link.to === 'howScoreWorks') {
+      router.push('/how-score-works')
       return
     }
     // Only the not-built links are left here; a new Home link that isn't one of them fails to compile.
