@@ -251,13 +251,40 @@ export type ScoreSnapshotStoreDependencies = {
   /** appSync's `onFirstPullFinished`. Left out: nothing to pull. */
   onFirstPullFinished?: (listener: () => void) => () => void
   /**
-   * The empty-Health load count on the phone (platform-storage `healthEmptyLoads.ts`), so it survives a restart
-   * (RF-113 12). Left out: kept in memory for this store only (tests).
+   * The empty-Health load count (`createHealthEmptyLoadCount`), built once for the app and shared by every store: the
+   * app opens a new store on each load (RF-113 12). Left out: kept in memory for this store only (tests).
    */
-  healthEmptyLoads?: { record: (day: string) => Promise<HealthEmptyLoads>; clear: () => Promise<void> }
+  healthEmptyLoads?: HealthEmptyLoadCount
 }
 
-const memoryHealthEmptyLoads = (): NonNullable<ScoreSnapshotStoreDependencies['healthEmptyLoads']> => {
+/** The empty-Health load count as the score writer uses it (RF-113 12). */
+export type HealthEmptyLoadCount = { record: (day: string) => Promise<HealthEmptyLoads>; clear: () => Promise<void> }
+
+/**
+ * The empty-Health load count over the phone's stored one (platform-storage `healthEmptyLoads.ts`, which survives a
+ * restart). Build it once and pass the same object to every `createScoreSnapshotStore`: it remembers a clear that
+ * failed after a load with Health data and clears again before the next empty load is counted, so that load starts
+ * from 1, never from the old count (Hirao's #466 review, note 3). The memory is lost on a restart: accepted, as nothing
+ * can be stored while storage fails. If the second clear fails too, nothing is counted and the error reaches the
+ * writer, which keeps the past days waiting.
+ */
+export const createHealthEmptyLoadCount = (stored: HealthEmptyLoadCount): HealthEmptyLoadCount => {
+  let isClearPending = false
+  return {
+    record: async (day) => {
+      if (isClearPending) await stored.clear()
+      isClearPending = false
+      return stored.record(day)
+    },
+    clear: async () => {
+      isClearPending = true
+      await stored.clear()
+      isClearPending = false
+    },
+  }
+}
+
+const memoryHealthEmptyLoads = (): HealthEmptyLoadCount => {
   let count: HealthEmptyLoads | null = null
   return {
     record: async (day) => {
@@ -285,47 +312,33 @@ export const createScoreSnapshotStore = (
     onFirstPullFinished,
     healthEmptyLoads = memoryHealthEmptyLoads(),
   }: ScoreSnapshotStoreDependencies,
-): ScoreSnapshotStore => {
-  // Set when Health returned data, until the stored count is cleared: a clear that failed is tried again before the
-  // next empty load is counted, so that load starts from 1, never from the old count (Hirao's #466 review, note 3).
-  let isClearPending = false
-  return {
-    save: async (day, result) => {
-      const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
-      if (outcome === 'stored' || outcome === 'updated') onSaved?.()
-      return outcome
-    },
-    rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
-    storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
-    earliestDay: () => repository.earliestSnapshotDay(),
-    eraseFloorDay: async () => {
-      const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null
-      return since === null ? null : toLocalDateKey(new Date(since))
-    },
-    hasFinishedFirstPull: async () => (hasFinishedFirstPull ? hasFinishedFirstPull() : true),
-    onFirstPullFinished: (listener) => onFirstPullFinished?.(listener) ?? (() => undefined),
-    pastDaysFloor: async () => {
-      try {
-        if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
-        if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
-        return pastDaysFloorFor(await readHealthImportFloor())
-      } catch {
-        return { canWrite: false }
-      }
-    },
-    noteHealthEmptyLoad: async (day) => {
-      // If this clear fails too, nothing is counted and the error reaches the writer, which keeps the past days waiting.
-      if (isClearPending) await healthEmptyLoads.clear()
-      isClearPending = false
-      return isHealthWaitOver(await healthEmptyLoads.record(day))
-    },
-    clearHealthEmptyLoads: async () => {
-      isClearPending = true
-      await healthEmptyLoads.clear()
-      isClearPending = false
-    },
-  }
-}
+): ScoreSnapshotStore => ({
+  save: async (day, result) => {
+    const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
+    if (outcome === 'stored' || outcome === 'updated') onSaved?.()
+    return outcome
+  },
+  rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
+  storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
+  earliestDay: () => repository.earliestSnapshotDay(),
+  eraseFloorDay: async () => {
+    const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null
+    return since === null ? null : toLocalDateKey(new Date(since))
+  },
+  hasFinishedFirstPull: async () => (hasFinishedFirstPull ? hasFinishedFirstPull() : true),
+  onFirstPullFinished: (listener) => onFirstPullFinished?.(listener) ?? (() => undefined),
+  pastDaysFloor: async () => {
+    try {
+      if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
+      if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
+      return pastDaysFloorFor(await readHealthImportFloor())
+    } catch {
+      return { canWrite: false }
+    }
+  },
+  noteHealthEmptyLoad: async (day) => isHealthWaitOver(await healthEmptyLoads.record(day)),
+  clearHealthEmptyLoads: () => healthEmptyLoads.clear(),
+})
 
 /**
  * Writes past days: each is scored with `scoreForDay` and saved, except a day whose row is from another scoring config

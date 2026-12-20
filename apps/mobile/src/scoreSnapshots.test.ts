@@ -17,6 +17,7 @@ import { checkInRecord } from './checkInTestHarness'
 import { emptyAnswers, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import {
   checkInDayEnd,
+  createHealthEmptyLoadCount,
   createScoreSnapshotStore,
   daysAfterWeeklyChanges,
   daysToBackfill,
@@ -302,37 +303,36 @@ describe('isHealthWaitOver (RF-113 12)', () => {
   it('a clear that failed after Health data is tried again first, so the next empty load counts from 1 (#466 note 3)', async () => {
     const db = await openTestDatabase()
     let clearFailures = 0
-    const store = createScoreSnapshotStore(createScoreSnapshotRepository(db), {
-      now: () => new Date(),
-      newId: () => 'id',
-      healthEmptyLoads: {
-        record: (day) => recordHealthEmptyLoad(db, day),
-        clear: async () => {
-          if (clearFailures > 0) {
-            clearFailures -= 1
-            throw new Error('disk full')
-          }
-          await clearHealthEmptyLoads(db)
-        },
+    // One count for the app, shared by the store each load opens (#466).
+    const count = createHealthEmptyLoadCount({
+      record: (day) => recordHealthEmptyLoad(db, day),
+      clear: async () => {
+        if (clearFailures > 0) {
+          clearFailures -= 1
+          throw new Error('disk full')
+        }
+        await clearHealthEmptyLoads(db)
       },
     })
-    expect(await store.noteHealthEmptyLoad('2026-12-20')).toBe(false)
-    expect(await store.noteHealthEmptyLoad('2026-12-20')).toBe(false)
+    const repository = createScoreSnapshotRepository(db)
+    const store = () => createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id', healthEmptyLoads: count })
+    expect(await store().noteHealthEmptyLoad('2026-12-20')).toBe(false)
+    expect(await store().noteHealthEmptyLoad('2026-12-20')).toBe(false)
     // A load with Health data, whose clear fails: the old count (2 loads) is still stored.
     clearFailures = 1
-    await expect(store.clearHealthEmptyLoads()).rejects.toThrow('disk full')
+    await expect(store().clearHealthEmptyLoads()).rejects.toThrow('disk full')
     expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: '2026-12-20', lastDay: '2026-12-20' })
     // The next empty load, on another day, is the first of a new count: the wait goes on.
-    expect(await store.noteHealthEmptyLoad('2026-12-21')).toBe(false)
+    expect(await store().noteHealthEmptyLoad('2026-12-21')).toBe(false)
     expect(await readHealthEmptyLoads(db)).toEqual({ loads: 1, firstDay: '2026-12-21', lastDay: '2026-12-21' })
 
     // When the retried clear fails too, nothing is counted and the error reaches the writer (which keeps waiting).
-    await store.noteHealthEmptyLoad('2026-12-21')
+    await store().noteHealthEmptyLoad('2026-12-21')
     clearFailures = 2
-    await expect(store.clearHealthEmptyLoads()).rejects.toThrow('disk full')
-    await expect(store.noteHealthEmptyLoad('2026-12-22')).rejects.toThrow('disk full')
+    await expect(store().clearHealthEmptyLoads()).rejects.toThrow('disk full')
+    await expect(store().noteHealthEmptyLoad('2026-12-22')).rejects.toThrow('disk full')
     expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: '2026-12-21', lastDay: '2026-12-21' })
-    expect(await store.noteHealthEmptyLoad('2026-12-22')).toBe(false)
+    expect(await store().noteHealthEmptyLoad('2026-12-22')).toBe(false)
     expect(await readHealthEmptyLoads(db)).toEqual({ loads: 1, firstDay: '2026-12-22', lastDay: '2026-12-22' })
   })
 })
