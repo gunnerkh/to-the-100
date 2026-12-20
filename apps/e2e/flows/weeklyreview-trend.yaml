@@ -1,0 +1,98 @@
+# Weekly review step 1 with Home's trend line and "See why" (weekly review section 4, #447; score display rules row 7;
+# RF-23).
+# Expected:
+#   - On the review day Home's card reads "To-the-100 score N out of 100. 2 lower than last week. 6 of 11 areas
+#     measured." and the review card shows.
+#   - Step 1 "Your week" (not the first review, so never "Your first week · here's your baseline"): the score row reads
+#     "To-the-100 score N out of 100. 2 lower than last week." (the same N and trend as Home), "See why" under it.
+#   - "See why" opens Why your score moved (row 7: a fall, no area added or paused) with Home's trend line, word for word.
+#   - Back returns to step 1, unchanged.
+# Data: `reviewDayTrendDown` (apps/mobile/src/debugSeed.ts): `trendDown` on the review day. Review day Sunday and the
+# development build's clock moved forward to the next Sunday (0 to 6 days, as `reviewDay`); onboarding with 4 areas
+# moved 10 days before that Sunday (the first review was the Sunday a week back); sleep and food on each of the last
+# 37 days (6 of 11 areas, every day of the review week, so "Fill in other days" is not first); the row for the Sunday a
+# week back is 2 points over today's score.
+# Setup: a fresh install (subflows/snap-fresh-user.yaml, English only: clearing the data also clears the Android
+# per-app language), then the seed link. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server
+# (docs/qa/e2e.md, "Seed link").
+# The status line sits inside the score row, which is one labelled element: iOS hides what is inside it, so the trend
+# is read from the row's label; `weeklyReview.week.status` itself is checked on Android only.
+appId: com.tothe100.app
+name: Weekly review - step 1 trend down with See why
+tags:
+  - weeklyReview
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=reviewDayTrendDown
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\. 6 of 11 areas measured\.'
+    timeout: 20000
+- assertNotVisible:
+    id: debug.seed.state.error
+- takeScreenshot: weeklyreview-trend-01-home-${LANGUAGE}
+
+# Step 1: the trend and See why, never the first review's baseline line.
+- runFlow: subflows/weeklyreview-open.yaml
+- assertVisible:
+    id: weeklyReview.week
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.week.score
+      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
+    timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: weeklyReview.week.status
+          text: '2 lower than last week'
+- assertVisible:
+    id: weeklyReview.week.seeWhy
+    text: 'See why'
+- assertNotVisible:
+    text: ".*Your first week.*"
+- takeScreenshot: weeklyreview-trend-02-week-${LANGUAGE}
+
+# See why: Why your score moved, pushed over the review.
+- tapOn:
+    id: weeklyReview.week.seeWhy
+- extendedWaitUntil:
+    visible:
+      id: progress.why.state.number
+    timeout: 10000
+- assertVisible:
+    id: progress.why.trend
+    text: '2 lower than last week'
+- takeScreenshot: weeklyreview-trend-03-why-${LANGUAGE}
+
+# Back: step 1 again, as it was.
+- tapOn:
+    id: progress.why.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.week
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.week.score
+    text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: weeklyReview.week.status
+          text: '2 lower than last week'
+- assertVisible:
+    id: weeklyReview.week.seeWhy
+    text: 'See why'
