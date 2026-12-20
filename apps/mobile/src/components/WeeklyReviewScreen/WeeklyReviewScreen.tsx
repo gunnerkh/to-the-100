@@ -11,6 +11,7 @@ import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   useCheckIn,
+  useDelayedFlag,
   useFocusOffer,
   useRecentFocusDaysLoaded,
   useIsOffline,
@@ -90,9 +91,14 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
   // does not block the review: the card then shows the action only, as with 0 days.
   const isFocusDaysLoading = useOptionalFocusDays()?.status === 'loading'
-  // Step 1's trend is fixed when it opens too, so it waits for the last weekly score Home compares with (a moment after
-  // load); otherwise a review opened at once would never show the trend.
-  const isWeeklyScoreLoading = checkIn.score.status === 'ready' && checkIn.lastWeeklyScore.status === 'pending'
+  // Step 1's trend is fixed when it opens too, so a review waits for the last weekly score Home compares with (a moment
+  // after load); otherwise a review opened at once would never show the trend. Only before it opens, and for at most
+  // `weeklyScoreWaitMs`: then step 1 shows the number alone. Once open, a quiet reload (a new check-in day) makes the
+  // score pending again, and that must never take the open review down to the spinner (Hirao, #447).
+  const hasOpened = useRef(false)
+  const isWeeklyScorePending = props.mode === 'review' && checkIn.score.status === 'ready' && checkIn.lastWeeklyScore.status === 'pending'
+  const isWeeklyWaitOver = useDelayedFlag(isWeeklyScorePending && !hasOpened.current, weeklyReviewConfig.weeklyScoreWaitMs)
+  const isWeeklyScoreLoading = isWeeklyScorePending && !hasOpened.current && !isWeeklyWaitOver
 
   // Section 14: with consent off (or no review today) a reminder tap or a stale link just goes back to Home.
   useEffect(() => {
@@ -100,6 +106,7 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   }, [isUnavailable, props])
 
   if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay && !isFocusDaysLoading && !isWeeklyScoreLoading) {
+    hasOpened.current = true
     return <ReviewContent {...props} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
   }
   const failed = weekly.status === 'error' || checkIn.status === 'error'

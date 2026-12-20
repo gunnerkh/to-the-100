@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { WeeklyReviewScreen } from './components'
+import { weeklyReviewConfig } from './consts'
 import { useCheckIn } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
@@ -58,6 +60,7 @@ let ids = 0
 // What Home would compare with right now, render by render (the probe below).
 let liveWeekly: number | null | 'pending' = 'pending'
 let answerToday: ((drinks: number) => void) | null = null
+let liveDay: string | null = null
 
 beforeEach(() => {
   mockFontScale = 1
@@ -65,6 +68,7 @@ beforeEach(() => {
   ids = 0
   liveWeekly = 'pending'
   answerToday = null
+  liveDay = null
 })
 
 // Reads the live comparison and can answer today's check-in, as Home and the check-in sheet would during the review.
@@ -72,26 +76,43 @@ const Probe = () => {
   const checkIn = useCheckIn()
   liveWeekly = checkIn.lastWeeklyScore.status === 'pending' ? 'pending' : (checkIn.lastWeeklyScore.weekly?.score ?? null)
   answerToday = (drinks) => checkIn.answer(today, { drinks })
+  liveDay = checkIn.checkInDay
   return null
 }
 
 type ReviewDayRow = { score: number; pillarFractions?: Record<string, number> } | null
 
-const renderReview = async ({ row, setupOverride = {} }: { row: ReviewDayRow; setupOverride?: Partial<WeeklyReviewSetup> }) => {
-  const harness = await setUpWeeklyReview({ ...setup, ...setupOverride })
+type RenderOptions = {
+  row: ReviewDayRow
+  setupOverride?: Partial<WeeklyReviewSetup>
+  mode?: 'review' | 'edit'
+  // The time the app reads, moved by a test (a new check-in day).
+  clock?: { now: Date }
+  // The review day's row can't be read, or the read never finishes.
+  rowRead?: 'fails' | 'never'
+  // Wait for step 1 before returning.
+  awaitsStep1?: boolean
+}
+
+const renderReview = async ({ row, setupOverride = {}, mode = 'review', clock, rowRead, awaitsStep1 = mode === 'review' }: RenderOptions) => {
+  const now = () => clock?.now ?? setupOverride.now ?? reviewSunday
+  const harness = await setUpWeeklyReview({ ...setup, ...setupOverride, ...(clock ? { services: { now } } : {}) })
   repository = createScoreSnapshotRepository(harness.db)
   if (row) await saveReviewDay(row)
-  harness.checkInStore.scoreSnapshots = createScoreSnapshotStore(repository, {
-    now: () => setupOverride.now ?? reviewSunday,
-    newId: () => `s-${(ids += 1)}`,
-    readHealthImportFloor: async () => floor,
-  })
+  const store = createScoreSnapshotStore(repository, { now, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: async () => floor })
+  harness.checkInStore.scoreSnapshots =
+    rowRead === 'fails'
+      ? { ...store, rowFor: async () => Promise.reject(new Error('the row could not be read')) }
+      : rowRead === 'never'
+        ? { ...store, rowFor: () => new Promise(() => undefined) }
+        : store
   const onOpenScoreReason = jest.fn()
+  const onClose = jest.fn()
   await render(
     <harness.Providers>
       <WeeklyReviewScreen
-        mode="review"
-        onClose={jest.fn()}
+        mode={mode}
+        onClose={onClose}
         onNeedHelp={jest.fn()}
         onOpenQuitPlan={jest.fn()}
         onOpenPaywall={jest.fn()}
@@ -100,8 +121,8 @@ const renderReview = async ({ row, setupOverride = {} }: { row: ReviewDayRow; se
       <Probe />
     </harness.Providers>,
   )
-  await screen.findByTestId('weeklyReview.week.score', {}, { timeout: 4000 })
-  return { onOpenScoreReason }
+  if (awaitsStep1) await screen.findByTestId('weeklyReview.week.score', {}, { timeout: 4000 })
+  return { onOpenScoreReason, onClose }
 }
 
 const saveReviewDay = async ({ score, pillarFractions = reviewDayFractions }: NonNullable<ReviewDayRow>) => {
@@ -205,5 +226,105 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(line).toHaveTextContent(/lower than last week$/)
     expect(line.props.numberOfLines).toBeUndefined()
     expect(screen.getByTestId('weeklyReview.week.seeWhy')).toBeTruthy()
+  })
+
+  it('change 0: "Same as last week" with Home\'s screen reader text and no "See why"', async () => {
+    // The same score as now: read it from a first opening, then open again with a row that equals it.
+    await renderReview({ row: { score: 0 } })
+    const score = shownScore()
+    screen.unmount()
+    await renderReview({ row: { score } })
+
+    expect(shownScore()).toBe(score)
+    expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('Same as last week')
+    expect(cardLabel()).toBe(`To-the-100 score ${score} out of 100. Same as last week.`)
+    expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
+  })
+
+  it('the last weekly score can\'t be read: step 1 opens with the number alone', async () => {
+    await renderReview({ row: { score: 0 }, rowRead: 'fails' })
+
+    expect(liveWeekly).toBeNull()
+    expect(screen.queryByTestId('weeklyReview.week.status')).toBeNull()
+    expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
+    expect(cardLabel()).toBe(`To-the-100 score ${shownScore()} out of 100.`)
+  })
+
+  it('the read never finishes: step 1 waits at most weeklyScoreWaitMs, then opens with the number alone', async () => {
+    // Only the review's wait is held; every other timer runs as usual.
+    const waits: (() => void)[] = []
+    const realSetTimeout = global.setTimeout
+    jest.spyOn(global, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => {
+      if (ms !== weeklyReviewConfig.weeklyScoreWaitMs) return realSetTimeout(run, ms)
+      waits.push(run)
+      return 0 as unknown as ReturnType<typeof setTimeout>
+    }) as typeof setTimeout)
+    try {
+      await renderReview({ row: { score: 0 }, rowRead: 'never', awaitsStep1: false })
+      await waitFor(() => waits.length > 0)
+      expect(screen.queryByTestId('weeklyReview.week')).toBeNull()
+      expect(liveWeekly).toBe('pending')
+
+      await act(async () => waits.at(-1)!())
+      expect(await screen.findByTestId('weeklyReview.week.score')).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.week.status')).toBeNull()
+      expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+})
+
+describe('a new check-in day while the review screen is open (Hirao, #447)', () => {
+  let appStateListeners: ((state: AppStateStatus) => void)[] = []
+  beforeEach(() => {
+    appStateListeners = []
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      appStateListeners.push(listener as (state: AppStateStatus) => void)
+      return { remove: () => undefined }
+    })
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  // Back in the foreground on Monday 30 November at 08:30: the check-in reloads quietly for the new day, and the
+  // weekly score it compares with is pending again for a moment.
+  const comeBackOnMonday = async (clock: { now: Date }) => {
+    clock.now = new Date(2026, 10, 30, 8, 30)
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await waitFor(() => liveDay === '2026-11-30' && liveWeekly !== 'pending')
+  }
+
+  it('"Change answers" stays on its question: the quiet reload never takes it down to the spinner', async () => {
+    const clock = { now: reviewSunday }
+    await renderReview({
+      row: { score: 0 },
+      mode: 'edit',
+      clock,
+      setupOverride: {
+        seed: async (db) => {
+          await setup.seed?.(db)
+          await db.run("INSERT INTO weekly_answers (id, week_start, social_days, completed_at, updated_at) VALUES ('w', '2026-11-23', 2, 't', 't')")
+        },
+      },
+    })
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip', {}, { timeout: 4000 }))
+    expect(await screen.findByTestId('weeklyReview.strength')).toBeTruthy()
+
+    await comeBackOnMonday(clock)
+
+    expect(screen.getByTestId('weeklyReview.strength')).toBeTruthy()
+    expect(screen.queryByTestId('weeklyReview.social')).toBeNull()
+  })
+
+  it('a review left open past its day closes on the new day, as before #447 (section 14)', async () => {
+    const clock = { now: reviewSunday }
+    const { onClose } = await renderReview({ row: { score: 0 }, clock })
+
+    await comeBackOnMonday(clock)
+
+    // Monday is not review day, so the screen closes (section 14), as before #447.
+    expect(onClose).toHaveBeenCalledWith(null)
   })
 })
