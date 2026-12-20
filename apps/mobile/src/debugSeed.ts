@@ -1,4 +1,4 @@
-import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
+import { checkInDayFor, combinePillars, levelFor, scoringConfigV1, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
@@ -64,9 +64,16 @@ export type SeedScenario = {
  * - `oldConfig`: a row from another scoring config, 30 points away from today. Home recalculates the day in memory
  *   (scoring spec 10), so the old number never shows; with the same check-ins every day that is "Same as last week";
  * - `none`: no row. The review day's own data has fewer than 6 areas, so the app's backfill writes none either and
- *   Home shows the waiting line (row 4b).
+ *   Home shows the waiting line (row 4b);
+ * - `areas`: today's areas, with these pillars at these fractions on the review day. The row's score is what
+ *   core-scoring's `combinePillars` gives for them (never a hand-set total), so Why your score moved (part 4) has real
+ *   area moves to show. Every pillar named must be measured today (else it would be an added area, not a move).
  */
-export type SeedTrendRow = { kind: 'change'; change: number } | { kind: 'oldConfig' } | { kind: 'none' }
+export type SeedTrendRow =
+  | { kind: 'change'; change: number }
+  | { kind: 'oldConfig' }
+  | { kind: 'none' }
+  | { kind: 'areas'; fractions: PillarFractionMap }
 
 /** The config version of the `oldConfig` row: never a real one. */
 export const seedOldConfigVersion = 'seed-old-config'
@@ -156,6 +163,18 @@ export const seedScenarios = {
     healthConsent: true,
     days: steadyDays,
     trend: { row: { kind: 'change', change: -2 }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
+  // Home trend, row 7, with area moves for Why your score moved (part 4). Today (the steady data): Food 0.78, Family and
+  // friends 0.75 (3 to 5 close people), Sleep 1, and Smoke-free, Alcohol and Body 1. On the review day Food was 0.89 and
+  // Family and friends 1 (2 of 2), both lower now by whole points, and Sleep was 0.97, a rise under half a point (no
+  // line). Out of the 56 weight measured: Family and friends 8 × 25 / 56 = 3.57, "4 lower"; Food 15 × 11 / 56 = 2.95,
+  // "3 lower"; Sleep 8 × 3 / 56 = 0.43, none. Never Smoke-free or Body (the screen can skip them, 3.3). Home: "6 lower
+  // than last week" (91 against 97) with "See why".
+  trendDownAreas: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    trend: { row: { kind: 'areas', fractions: { food: 0.89, familyFriends: 1, sleep: 0.97 } }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
   // Home trend, row 4b: "First comparison after your review on <day>". The `sixAreas` check-ins (sleep on the last 4
   // mornings, food on the last 3 days), so today has 6 areas and the review day, 2 to 6 days back, at most 4 (no
@@ -261,10 +280,33 @@ export const seedTrendRowFor = (
   if (!trend || trend.kind === 'none') return null
   const current = scoreForDay(today, sources)
   if (current.score === null) throw new Error('No score today')
+  const day = lastReviewDayBefore(today, trendReviewDayFor(today))
+  if (trend.kind === 'areas') return { day, result: withFractions(current, trend.fractions) }
   const score = trend.kind === 'change' ? current.score - trend.change : current.score >= 50 ? current.score - 30 : current.score + 30
   if (score < 0 || score > 100) throw new Error('The row would leave 0 to 100')
   const configVersion = trend.kind === 'oldConfig' ? seedOldConfigVersion : current.configVersion
-  return { day: lastReviewDayBefore(today, trendReviewDayFor(today)), result: { ...current, score, configVersion } }
+  return { day, result: { ...current, score, configVersion } }
+}
+
+/**
+ * Today's score with the named pillars at other fractions, scored again by core-scoring (`combinePillars`, the current
+ * config's weights): the score and fractions are those of a real day. Throws when a pillar is not measured today or a
+ * fraction is not a 2-decimal value from 0 to 1.
+ */
+export const withFractions = (current: ScoreResult, fractions: PillarFractionMap): ScoreResult => {
+  for (const [id, fraction] of Object.entries(fractions) as [PillarId, number][]) {
+    if (!current.pillars.some((pillar) => pillar.id === id && pillar.measured && pillar.fraction !== null)) throw new Error(`${id} is not measured today`)
+    if (!(fraction >= 0 && fraction <= 1) || Math.abs(Math.round(fraction * 100) - fraction * 100) > 1e-9) throw new Error(`${id}: ${fraction} is not a fraction`)
+  }
+  const pillars = current.pillars.map((pillar) => {
+    const fraction = fractions[pillar.id]
+    if (fraction === undefined) return pillar
+    // `components` stay today's: the stored row keeps only the fractions (`toScoreSnapshotInput`), and `combinePillars` reads only fraction and weight.
+    return { ...pillar, fraction, earned: Math.round(fraction * pillar.available * 100) / 100, level: levelFor(fraction, scoringConfigV1) }
+  })
+  const result = combinePillars(pillars, scoringConfigV1)
+  if (result.score === null || result.configVersion !== current.configVersion) throw new Error('The row has no score under today\'s config')
+  return result
 }
 
 const sameProducts = (a: readonly string[], b: readonly string[]): boolean => [...a].sort().join(',') === [...b].sort().join(',')

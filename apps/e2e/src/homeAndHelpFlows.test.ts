@@ -55,6 +55,7 @@ describe('Home and Need help flows', () => {
       'home-trend-old-config.yaml',
       'home-trend-up.yaml',
       'home-trend-waiting.yaml',
+      'home-why-moved-areas.yaml',
     ])
     expect(helpFlows.map((flow) => flow.name)).toEqual([
       'needhelp-azerbaijan.yaml',
@@ -76,6 +77,7 @@ describe('Home and Need help flows', () => {
       'home-trend-old-config.yaml',
       'home-trend-up.yaml',
       'home-trend-waiting.yaml',
+      'home-why-moved-areas.yaml',
     ])
   })
 
@@ -97,7 +99,7 @@ describe('Home and Need help flows', () => {
         expect(inApp(scenario), `${flow.name}: unknown seed scenario ${scenario}`).toBe(true)
       }
     }
-    expect([...used].sort()).toEqual(['reviewDay', 'sixAreas', 'trendDown', 'trendOldConfig', 'trendUp', 'trendWaiting'])
+    expect([...used].sort()).toEqual(['reviewDay', 'sixAreas', 'trendDown', 'trendDownAreas', 'trendOldConfig', 'trendUp', 'trendWaiting'])
   })
 
   // iOS reads a button with a label as one element and hides what is inside it, so these IDs can never be found
@@ -209,6 +211,20 @@ const expectedTexts: Record<string, Expected[]> = {
       then: [{ key: 'home.score.a11y.trendDown', values: { count: 2 } }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
     },
     { language: 'en', key: 'home.score.seeWhy' },
+  ],
+  // Why your score moved part 4 (trendDownAreas): two area lines, read from their labels.
+  'home-why-moved-areas.yaml': [
+    {
+      language: 'en',
+      key: 'home.score.a11y.number',
+      values: { score: 91 },
+      then: [{ key: 'home.score.a11y.trendDown', values: { count: 6 } }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
+    },
+    { language: 'en', key: 'home.score.seeWhy' },
+    { language: 'en', key: 'home.score.trendDown', values: { count: 6 } },
+    { language: 'en', key: 'progress.moved.biggestTitle' },
+    { language: 'en', key: 'progress.moved.lowerA11y', values: { area: 'Family and friends', count: 4 } },
+    { language: 'en', key: 'progress.moved.lowerA11y', values: { area: 'Food', count: 3 } },
   ],
   'home-trend-waiting.yaml': (['sat', 'sun', 'mon'] as const).map((day) => ({
     language: 'en' as const,
