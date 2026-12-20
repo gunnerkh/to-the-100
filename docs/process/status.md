@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 20 December 2026: "Now" rewritten for 19-20 Dec: #414-#439 merged, #415 on hold; Why your score moved is built (RF-23); founder list rebuilt; register 78 fixed, 13 partly fixed, 4 open of 113; Xcode 27.3. Before that, 18 December 2026 (evening): "Now" rewritten for #374-#410. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups trimmed; Hirao's #443 nits. Earlier on 20 December: "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (20 Dec 2026)
 
@@ -15,13 +15,19 @@ Last updated: 20 December 2026: "Now" rewritten for 19-20 Dec: #414-#439 merged,
 - **RF-96 (#418, Hirao):** every Vitest package declares `@types/node` `^22.20.8`.
 - **Dependabot:** #414 (dev-dependencies group, 4 updates; replaces #390, closed without merging); 19 Dec: #416 `@formatjs/intl-pluralrules` 7.1.0 → 7.2.1, #417 `expo-status-bar` 58.0.5 → 58.0.6, #419 `expo-dev-client` 58.0.22 → 58.0.23; 20 Dec: #435 (dev-dependencies group, 3 updates), #436 `expo-secure-store` 58.0.3 → 58.0.4, #437 `expo-sqlite` 58.0.18 → 58.0.19, #438 `@formatjs/intl-locale` 5.5.0 → 5.6.0.
 
+**Merged 20 Dec (later): #440-#443.**
+- **RF-96 (#440, Sulaman):** `core-i18n` pins `@formatjs/intl-getcanonicallocales` 4.0.1, so only one copy ships.
+- **RF-23 (#441, Sulaman, Seima):** the AZ score change keeps the count, "bal" and "az/çox" on one line at 200%; checked on the simulator.
+- **RF-26 (#442, Hirao):** one `currentScoringConfig` export.
+- **#443 (Kataoka):** the 20 Dec status rewrite.
+
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
 **Register (recounted from the 113 rows, 20 Dec):** 10 verified, **78 fixed, 13 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), **4 open**, 1 closed. The 4 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
-- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; item 4 done (#421); item 6 is watch only.
+- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; items 7-11 (from the #423 reviews) have no owner in the register yet; item 4 done (#421); item 6 is watch only.
 
 **Environment:**
 - GitHub Actions is still paused. Local checks before every merge: 40 turbo tasks (see "How to work" below).
@@ -29,10 +35,8 @@ Last updated: 20 December 2026: "Now" rewritten for 19-20 Dec: #414-#439 merged,
 - The iOS dev client was rebuilt after `expo-secure-store` 58.0.4 and `expo-sqlite` 58.0.19; an existing encrypted install opened with no reset.
 
 **Open follow-ups:**
-- AZ "bal az" no-break: in progress this round.
-- en-GB date with no comma at 200%: to check.
-- formatjs duplicate: in progress.
-- Current scoring config export: in progress.
+- en-GB date at 200%: confirmed broken ("Monday 14 December:" on one line, then "97" alone); being fixed this round.
+- The other AZ number + unit no-break strings: being done this round.
 - BudouX for Japanese phrase breaking: needs Hirao's decision.
 - Weekly review step 1 "See why" link: not built; comes with the step 1 trend line ([weekly review](../design/weekly-review.md)).
 - Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
@@ -90,7 +94,7 @@ Last updated: 20 December 2026: "Now" rewritten for 19-20 Dec: #414-#439 merged,
 
 | | Item | Why it matters | Date it had |
 |---|---|---|---|
-| 17b | **Staging fallback:** no password is recorded by 18 Dec. Does staging move to the first week of January (status check decision 5)? Kataoka recommends yes | Keeps RF-23 work and staging from both slipping | Fri 18 Dec |
+| 17b | **Staging fallback:** no password is recorded by 18 Dec. Does staging move to the first week of January (status check decision 5)? Kataoka recommends yes | Staging still blocks the RF-19 hosted run, the G3 restore, RF-107's staging sign-in email and the RF-98 key switch; a January date gives them a plan | Fri 18 Dec |
 | 18 | **2 Android test phones.** You said to test only on the iPhone simulator for now. Still wanted, and by when? | No take-home test (RF-85), SM1, TalkBack, Android half of RF-44, or Health Connect (#415) | Not set |
 | 19 | **Rename one key in your own `apps/mobile/.env.local`** (or `.env`): `EXPO_PUBLIC_SUPABASE_ANON_KEY` → `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, value `sb_publishable_...` from `supabase status` (RF-98). Done already? | Without it, a local build can't sign in or sync | Next time you build |
 | a | **Data controller details** for the privacy policy (company, address, contact) | The policy has placeholders; counsel needs them (compliance 11, item 1) | Before launch |
@@ -221,7 +225,7 @@ The 18 Dec founder list was replaced on 20 Dec by the [current list](#founder-li
 - **Team decisions T-SP1 to T-SP10** are in the [decisions log](../product/decisions-log.md#sprint-planning-team-decisions-10-dec-2026). Main ones: Undo only on the day of the tap (T-SP1); "fixed" needs a rerunnable test (T-SP2); two open PRs each (T-SP3); register rows updated in the same PR (T-SP4); never rebase or force-push (T-SP7).
 - **Founder decisions needed (6, ranked, minutes section 6):** (1) **answered, decision 74: yes, local Android build if EAS is not ready by 11 Dec 12:00**; (2) **answered, decision 75: yes, EU staging now, test data only; project `to-the-100-staging` (ref `fdugnjyfvdgstblalbag`, Frankfurt) created empty on 10 Dec, Gunduz sets it up**; an EU staging project now, test data only; (3) **answered, decision 76: oral nicotine is Coming soon**; oral nicotine (RF-83) to Coming soon; (4) **answered, decision 77: yes, a small thank-you (amount by 15 Dec)**; usability test incentives; (5) **answered, decision 78: email deletion process adopted, founder owns the mailbox**; approve the account-deletion support process (#155); (6) **answered, decision 79: Japanese counsel quote by 8 Jan, Japan launch decision by 15 Feb**; an owner and date for Japan's legal check. Kataoka recommends yes / (a) to each.
 
-**Founder, open:** replaced on 18 Dec by the [Founder list (18 Dec 2026)](#founder-list-18-dec-2026) at the top (RF-49). Item numbers 1-18 are kept there; items 11 and 12 are now the "Still live?" block.
+**Founder, open:** replaced by the [Founder list (20 Dec 2026)](#founder-list-20-dec-2026) at the top (RF-49; first replaced on 18 Dec, rebuilt 20 Dec). Item numbers 1-18 are kept there; items 11 and 12 are now the "Still live?" block.
 
 ## Review sprint 5-6 Dec (pointer)
 
