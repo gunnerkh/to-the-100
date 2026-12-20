@@ -50,10 +50,10 @@ Last updated: 20 December 2026 (night): #450-#456 added; follow-ups updated; tur
 
 **Open follow-ups:**
 - Run the two #452 trend flows with Maestro on a device once Java and Maestro are available: Hirao.
-- The sleep `assertNotVisible` patterns fixed in #451 are English-only (Hirao's #451 note).
+- The sleep `assertNotVisible` patterns fixed in #451 are English-only (Hirao's #451 note): AZ/JA equivalents when those flows get localised asserts: Malik.
 - When Android testing resumes: Malik measures Home on a 360×800 Android phone, with the review day outside the baseline week, to see whether the focus card title stays above the fold after #456. Halimat's written fallback: 2 pt gap, line height 1.3.
 - Native JA check on a device at 200%: the word-joined day counts (stepsDays with a 5-digit count, quitPlan.freeDays, with VoiceOver) and the JA counters left alone (home.focus chip, food and alcohol status lines); JA "170 cm" or "170cm" (Seima's #448 review): Seima.
-- Native AZ check at 200%: alcohol, active-minutes and push-ups status lines.
+- Native AZ check at 200%: alcohol, active-minutes and push-ups status lines: Seima.
 - BudouX for Japanese phrase breaking: needs Hirao's decision.
 - Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
