@@ -399,6 +399,8 @@ export const useCheckInState = (
   //    answers that changed (a review filed late for a finished week) make the days that count them answered days
   //    (RF-113 1). Past days wait for this phone's first full pull when signed in (RF-113 2) and while Health is
   //    connected but returned nothing (RF-113 3): no past row is stored without the steps and sleep it should have.
+  //    That Health wait ends after 3 loads over at least 2 days with Health still empty, counted on the phone so a
+  //    restart keeps it, and starts again when Health returns data (RF-113 12); the other waits still apply.
   // 2. Then today's row from the score above, in its own step, so it is saved even when step 1 failed (the repository
   //    writes and queues nothing when it is unchanged or has no number).
   // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written, and a
@@ -415,6 +417,8 @@ export const useCheckInState = (
   }, [])
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
   const backfilledLoad = useRef<number | null>(null)
+  // The load whose Health result was counted (RF-113 12), and whether past days may be written despite empty Health.
+  const healthCounted = useRef<{ load: number; isWaitOver: Promise<boolean> } | null>(null)
   // The weekly review answers as the writer last saw them; a change marks the past days that count them (RF-113 1).
   const weeklySeen = useRef<WeeklyAnswerSaves | null>(null)
   // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
@@ -458,8 +462,23 @@ export const useCheckInState = (
     const answered = weeklySettled ? [...pastDaysAnswered.current] : []
     const writePastDays = async (): Promise<boolean> => {
       if (!shouldBackfill && answered.length === 0) return true
-      // Health is read once per load, so this waits for a later load; answered days stay pending.
-      if (isHealthMissingNow) return false
+      // Each load counts once (a retry in the same load does not): empty Health adds a load, Health with data resets.
+      if (healthExpected && healthCounted.current?.load !== loadCount) {
+        const counted = isHealthMissingNow
+          ? snapshotStore.noteHealthEmptyLoad(day)
+          : snapshotStore.clearHealthEmptyLoads().then(() => true)
+        healthCounted.current = {
+          load: loadCount,
+          isWaitOver: counted.catch((error: unknown) => {
+            // A count that can't be stored keeps the past days waiting; Health with data writes them anyway.
+            logStorageFailure('checkIn', error)
+            return !isHealthMissingNow
+          }),
+        }
+      }
+      // Health is read once per load, so this waits for a later load; answered days stay pending. After 3 loads over at
+      // least 2 days with Health still empty, they are written anyway (RF-113 12).
+      if (isHealthMissingNow && !(await healthCounted.current?.isWaitOver)) return false
       const floor = await snapshotStore.pastDaysFloor()
       if (!floor.canWrite) return false
       const bounds = { today: day, onboardingDay, floorDay: floor.floorDay }

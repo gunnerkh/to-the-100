@@ -14,6 +14,7 @@ import { backendConfigWarning } from './backendConfigWarning'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
+  clearHealthEmptyLoads,
   createOnboardingRepository,
   createSyncStateRepository,
   createWeeklyReviewStateRepository,
@@ -22,6 +23,7 @@ import {
   openEncryptedDatabase,
   readHealthEraseCount,
   readLastAppOpenDay,
+  recordHealthEmptyLoad,
   storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -351,6 +353,12 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       readStoredHealthImportSince: () => sync.storedHealthImportSince(),
       // Home's baseline start waits for the first pull, then is read again (RF-113 14).
       onFirstPullFinished: sync.onFirstPullFinished,
+      // Past days wait while Health is connected but empty, at most 3 loads over 2 days, counted across restarts
+      // (RF-113 12; `sync_state`, platform-storage healthEmptyLoads.ts).
+      healthEmptyLoads: {
+        record: async (day) => recordHealthEmptyLoad(await openAppDatabase(), day),
+        clear: async () => clearHealthEmptyLoads(await openAppDatabase()),
+      },
     }),
   })
 }

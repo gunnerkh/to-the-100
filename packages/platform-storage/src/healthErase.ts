@@ -1,5 +1,6 @@
 import { lastAppOpenDayKey } from './appOpenMark'
 import { firstScoreMarkKey } from './firstScoreMark'
+import { healthEmptyLoadsKey } from './healthEmptyLoads'
 import type { SqlDatabase } from './types'
 
 /**
@@ -51,6 +52,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
  * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
+ * - `scoreSnapshots.healthEmptyLoads`: the score writer's count of loads with Health connected but empty (RF-113 12,
+ *   healthEmptyLoads.ts); erased, so the past days wait again after an erase.
  */
 export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableClass, 'health' | 'setting'>>> = {
   'tobacco.copyPending': 'health',
@@ -58,6 +61,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   'profile.copyPending': 'setting',
   'profile.copyEdited': 'setting',
   [lastAppOpenDayKey]: 'setting',
+  [healthEmptyLoadsKey]: 'health',
 }
 
 const healthStateMarks = Object.entries(syncStateMarkClasses)

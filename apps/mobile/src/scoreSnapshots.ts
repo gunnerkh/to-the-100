@@ -2,6 +2,7 @@ import { calculateScore, measuredPillars, currentScoringConfig, type MeasuredPil
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
+  HealthEmptyLoads,
   PillarFractions,
   SaveScoreSnapshotOutcome,
   ScoreSnapshotInput,
@@ -24,7 +25,7 @@ import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScor
 // - An answer saved for a past day rewrites that day's row, but never a row from an older scoring config. So does a
 //   change to the weekly review answers (a review filed late for a finished week): the days that count them (RF-113 1).
 // - Past days wait for this phone's first full pull when signed in (RF-113 2), and are not written while Health is
-//   connected but returned nothing (RF-113 3).
+//   connected but returned nothing (RF-113 3), until that has held for 3 loads over at least 2 days (RF-113 12).
 
 /** How far back the backfill goes (Hirao, Q3). */
 export const backfillDayCount = 7
@@ -151,6 +152,18 @@ export const isHealthMissing = (mayReadHealth: boolean, health: HealthCoverageRe
   mayReadHealth &&
   (health === null || (health.days.every((entry) => entry.steps === null) && health.nights.every((night) => night.sessionCount === 0)))
 
+/**
+ * How long past days wait while Health is connected but empty (RF-113 12, Hirao's #459 review): after this many loads
+ * in a row with Health empty, on at least 2 different check-in days, they are written anyway. A
+ * person with truly no steps or sleep (no phone in the pocket, no watch) still gets missed days filled, and answered
+ * past days, held only in memory, are not lost when the app closes. Counted on the phone so a restart keeps it.
+ */
+export const healthEmptyLoadCount = 3
+
+/** Whether the empty-Health loads so far are enough to write past days anyway (RF-113 12): 2 days once they differ. */
+export const isHealthWaitOver = (count: HealthEmptyLoads | null): boolean =>
+  count !== null && count.loads >= healthEmptyLoadCount && count.firstDay !== count.lastDay
+
 /** Each weekly review row and periodic answer by key: the first day it counts on, and its last save. */
 export type WeeklyAnswerSaves = ReadonlyMap<string, { from: string; savedAt: string }>
 
@@ -210,6 +223,13 @@ export type ScoreSnapshotStore = {
   onFirstPullFinished: (listener: () => void) => () => void
   /** Where past days may be written from (the Health import floor), or not yet (before the first full pull). */
   pastDaysFloor: () => Promise<PastDaysFloor>
+  /**
+   * Counts a load where Health is connected but returned nothing, on its check-in day, and says whether past days may
+   * be written anyway (`isHealthWaitOver`, RF-113 12). Call once per load.
+   */
+  noteHealthEmptyLoad: (day: string) => Promise<boolean>
+  /** Health returned data: the empty-load count starts again. */
+  clearHealthEmptyLoads: () => Promise<void>
 }
 
 export type ScoreSnapshotStoreDependencies = {
@@ -230,11 +250,41 @@ export type ScoreSnapshotStoreDependencies = {
   readStoredHealthImportSince?: () => Promise<string | null>
   /** appSync's `onFirstPullFinished`. Left out: nothing to pull. */
   onFirstPullFinished?: (listener: () => void) => () => void
+  /**
+   * The empty-Health load count on the phone (platform-storage `healthEmptyLoads.ts`), so it survives a restart
+   * (RF-113 12). Left out: kept in memory for this store only (tests).
+   */
+  healthEmptyLoads?: { record: (day: string) => Promise<HealthEmptyLoads>; clear: () => Promise<void> }
+}
+
+const memoryHealthEmptyLoads = (): NonNullable<ScoreSnapshotStoreDependencies['healthEmptyLoads']> => {
+  let count: HealthEmptyLoads | null = null
+  return {
+    record: async (day) => {
+      count = count
+        ? { loads: count.loads + 1, firstDay: day < count.firstDay ? day : count.firstDay, lastDay: day > count.lastDay ? day : count.lastDay }
+        : { loads: 1, firstDay: day, lastDay: day }
+      return count
+    },
+    clear: async () => {
+      count = null
+    },
+  }
 }
 
 export const createScoreSnapshotStore = (
   repository: ScoreSnapshotRepository,
-  { now, newId, deviceId, onSaved, readHealthImportFloor, hasFinishedFirstPull, readStoredHealthImportSince, onFirstPullFinished }: ScoreSnapshotStoreDependencies,
+  {
+    now,
+    newId,
+    deviceId,
+    onSaved,
+    readHealthImportFloor,
+    hasFinishedFirstPull,
+    readStoredHealthImportSince,
+    onFirstPullFinished,
+    healthEmptyLoads = memoryHealthEmptyLoads(),
+  }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
   save: async (day, result) => {
     const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
@@ -259,6 +309,8 @@ export const createScoreSnapshotStore = (
       return { canWrite: false }
     }
   },
+  noteHealthEmptyLoad: async (day) => isHealthWaitOver(await healthEmptyLoads.record(day)),
+  clearHealthEmptyLoads: () => healthEmptyLoads.clear(),
 })
 
 /**

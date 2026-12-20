@@ -18,6 +18,7 @@ import {
   daysAfterWeeklyChanges,
   daysToBackfill,
   isHealthMissing,
+  isHealthWaitOver,
   pastDaysFloorFor,
   pastDaysToRewrite,
   scoreForDay,
@@ -274,6 +275,25 @@ describe('isHealthMissing (RF-113 3)', () => {
     expect(isHealthMissing(true, health)).toBe(false)
     expect(isHealthMissing(true, { ...empty, nights: health.nights })).toBe(false)
     expect(isHealthMissing(false, null)).toBe(false)
+  })
+})
+
+describe('isHealthWaitOver (RF-113 12)', () => {
+  it('is over after 3 empty loads once they span 2 different days', () => {
+    expect(isHealthWaitOver(null)).toBe(false)
+    expect(isHealthWaitOver({ loads: 2, firstDay: '2026-12-20', lastDay: '2026-12-21' })).toBe(false)
+    expect(isHealthWaitOver({ loads: 3, firstDay: '2026-12-21', lastDay: '2026-12-21' })).toBe(false)
+    expect(isHealthWaitOver({ loads: 3, firstDay: '2026-12-20', lastDay: '2026-12-21' })).toBe(true)
+    expect(isHealthWaitOver({ loads: 9, firstDay: '2026-12-20', lastDay: '2026-12-21' })).toBe(true)
+  })
+
+  it('a store without a phone count keeps one in memory: 3 loads over 2 days, and a clear starts again', async () => {
+    const store = createScoreSnapshotStore(createScoreSnapshotRepository(await openTestDatabase()), { now: () => new Date(), newId: () => 'id' })
+    expect(await store.noteHealthEmptyLoad('2026-12-20')).toBe(false)
+    expect(await store.noteHealthEmptyLoad('2026-12-20')).toBe(false)
+    expect(await store.noteHealthEmptyLoad('2026-12-21')).toBe(true)
+    await store.clearHealthEmptyLoads()
+    expect(await store.noteHealthEmptyLoad('2026-12-21')).toBe(false)
   })
 })
 
