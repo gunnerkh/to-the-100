@@ -184,7 +184,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 **Revisit.** If more than about 10 bad splits are confirmed (step 2 above), or in long paragraphs where placing joiners by hand isn't practical, Hirao runs a spike for a **build-time** script (about 1.5 days): run BudouX (as a dev dependency) over the literal text in `ja.ts`, leaving placeholders alone; write the U+2060 joiners into the source; Seima and the native reviewer review the diff like any string change; a `core-i18n` test checks that each string, with U+2060 removed, still matches the reviewed text. The app ships no BudouX code.
 
 **Follow-ups.**
-- Halimat (0.25 day): correct the specs that promise phrase breaks from `lineBreakStrategyIOS="standard"` / Android `LineBreaker` (`weekly-review.md`, `daily-check-in.md`, `snap-confirm.md`, and the wireframe notes) and point them to this section.
+- ~~Halimat (0.25 day): correct the specs that promise phrase breaks from `lineBreakStrategyIOS="standard"` / Android `LineBreaker` (`weekly-review.md`, `daily-check-in.md`, `snap-confirm.md`, and the wireframe notes) and point them to this section.~~ done (Halimat, #461)
 - Sulaman (0.5 day, after the RN upgrade that brings `wordBreak`; Hirao tracks it under RF-96): set `wordBreak="auto-phrase"` on Japanese text in `AppText` and the shared text styles; check it on an Android 13+ phone when Android testing resumes.
 - Malik (0.25 day): one quick Japanese screen-reader check of the hand-placed joiners, starting with 「7日中」 and 「ふりかえり」: VoiceOver on the iPhone simulator now, TalkBack when Android testing resumes.
 

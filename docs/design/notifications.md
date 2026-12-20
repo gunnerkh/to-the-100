@@ -131,7 +131,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 
 - **150% and up:** the time value moves under its label, start-aligned. The switch stays at the end of the label's first line. The day buttons stack, full width. Nothing truncates; labels wrap.
 - **Azerbaijani:** day names are long ("Bazar ertəsi"). At default text, if the three buttons don't fit on one line on a 360 dp phone, they stack. Check on 360 x 800 at 100% and 200%.
-- **Japanese:** break lines only at phrase ends; the quiet hours note may need 3 lines at 200%.
+- **Japanese:** lines break between any two characters; bad splits are fixed by hand per [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao); the quiet hours note may need 3 lines at 200%.
 - Times and dates use the app language's format (`Intl.DateTimeFormat`), not the phone's.
 
 ### 5. Screen reader
