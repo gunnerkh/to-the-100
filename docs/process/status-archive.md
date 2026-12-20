@@ -41,6 +41,72 @@ The round 26 merges in #195-#204 also brought the focus-days migration (`2026121
 
 - **Checks before every merge:** GitHub CI runs again since 1 Dec; wait for it to pass. Also run the local checks when the PR touches `apps/backend` (until the `test.sh` Docker timeout is fixed) or when CI is unavailable: merge `origin/main` into the branch, then at the root run `pnpm -s turbo run lint typecheck test --force`. If the PR touches `apps/backend`, also run the database tests (Docker Desktop must be running): in `apps/backend`, `supabase db start && supabase test db && REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`. Post the results as a PR comment, then squash-merge.
 
+## Founder list (18 Dec 2026, replaced 20 Dec)
+
+Replaced on 20 Dec by the current founder list in [status.md](status.md#founder-list-20-dec-2026). Kept word for word below.
+
+**Actions only the founder can take.** Rebuilt on 18 Dec (RF-49) from this file, the archive, the decisions log, compliance 11, the register and the meeting notes. Today is Fri 18 Dec. **Overdue** means the date has passed; nothing is dropped. When you do one, write the date in the last column (T-SP10). "Item" keeps the old numbers, because register rows and minutes use them.
+
+### 1. Dated, soonest first
+
+| Item | What | Why it matters | By | Sent / done |
+|---|---|---|---|---|
+| 3 | **Apple developer account**; tell Kataoka when active | No iPhone build, VoiceOver or TestFlight; iPhone build is 2 working days after | Thu 10 Dec, **overdue** | |
+| 1 | **Company bundle ID and EAS organisation** (decision 43); add Hirao and Sulaman | No EAS build on any phone; `eas init` waits | Fri 11 Dec, **overdue** | |
+| 5 | **Send the WHO-5 and AUDIT-C licence emails** ([licence requests](../compliance/licence-requests.md)) | Both questionnaires need a licence before launch (compliance 11, item 13) | Fri 11 Dec, **overdue** | |
+| 6 | **Send the Russian reviewer message** (#205, decision 66) | The Russian self-harm list can't be checked without a reviewer | Fri 11 Dec, **overdue** | |
+| 4 | **Hire the Azerbaijani lawyer and send the lawyer pack** (decisions 30, 49; L12 included) | Hosting, the real backend and the launch date wait on the lawyer's advice | Sat 12 Dec, **overdue** | |
+| 8 | **Sign the mental-health and physician advisors** (decisions 38, 70, 86) | No advisors means no outside tester and no 18 Jan beta | **Fri 18 Dec (today)** | |
+| 7 | **Send AZ/JA native-review batches 5-7** (reviewers contracted 16 Dec) | AZ/JA text and self-harm lists must be signed by about 15 Jan | **Fri 18 Dec (today)** | Contracted 16 Dec |
+| 9 | **Vertex AI account** (decision 46) | AI meal reading has never run on the real service; no accuracy number yet | **Fri 18 Dec (today)** | |
+| 10 | **A real support email address** (RF-31; decision 78 mailbox) | Preview and production builds refuse the placeholder; email deletion needs it | **Fri 18 Dec (today)** | |
+| 13 | **Staging database password** to Gunduz, outside chat (decision 75) | Blocks the RF-19 hosted run, G3 restore, RF-107 staging email and the RF-98 key switch | **Fri 18 Dec (today)**; else see item 17b | Project created 10 Dec |
+| 18 | **2 Android test phones** (or team phones) | No take-home test (RF-85), SM1, TalkBack or Android half of RF-44 | Not set; Kataoka asks for **Fri 18 Dec** | |
+| 14 | **Google Play developer account** | Closed test and store products (subscriptions) wait on it | Mon 4 Jan | |
+| 20 | **Ask Japanese counsel for a quote** (decision 79), using Dr. Fatima's brief (due 18 Dec) | The Japan launch decision on 15 Feb needs the cost and advice | Fri 8 Jan | |
+| 21 | **Decide if Japan launches on 2 Mar** (decision 79) | Japan's store listing and strings depend on it | Mon 15 Feb | |
+| 22 | **Launch paperwork:** DPIA, record of processing, DPO, EU/UK representatives, breach plan (compliance 11, items 4 and 16) | Required before public launch; no date yet, Kataoka proposes one | Before Tue 2 Mar | |
+
+### 2. 10-minute answers (only you can decide)
+
+| Item | What | Why it matters | By | Answer |
+|---|---|---|---|---|
+| 16 | **Record the Actions pause as decision 83**, with Actions back by 4 Jan ([wording](../meetings/2026-12-12-status-check.md#5-founder-decisions-needed-5-ranked)). Kataoka recommends yes | The pause has no written rule or end date | Wed 16 Dec, **overdue** | |
+| 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77) | Recruiting for 18 Jan must start before the holidays | **Fri 18 Dec (today)** | |
+| 17b | **Staging fallback:** if no password today, staging moves to the first week of January (status check decision 5). Kataoka recommends yes | Keeps RF-23 on 23 Dec instead of both slipping | **Fri 18 Dec (today)** | |
+| 19 | **Rename one key in your own `apps/mobile/.env.local`** (or `.env`): `EXPO_PUBLIC_SUPABASE_ANON_KEY` → `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, value `sb_publishable_...` from `supabase status` (RF-98) | The app no longer reads the old name, so your local build can't sign in or sync | Next time you build | |
+| 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Was Fri 11 Dec; now before the 18 Jan beta, because decision 81 covered the 14 Dec team test and the beta is the first build to leave the team | |
+
+### 3. External, waiting on someone else
+
+| Item | Waiting on | Then you | Why it matters |
+|---|---|---|---|
+| 7 | Seima's re-check (batches 1-4) and Dr. Fatima's check (batch 8) | Send those batches | All AZ/JA text needs a native check before release |
+| 8 | Advisor candidates' replies and Dr. Fatima's calls (decision 86) | Sign one advisor per role | Feeds item 8 above |
+| 4 | The lawyer's advice, after hiring | Decide hosting (decision 30) | Production backend and launch date |
+| 5 | Licence holders' replies, after the emails | Forward the replies to Dr. Fatima | AUDIT-C and WHO-5 stay unlicensed until then |
+| — | Seima's native legal readers (RF-05) and counsel on the dictation line | Send the text to the readers | Consent text in AZ/JA is not final until read |
+
+### Still live? (dropped from the 28-30 Nov lists; please say which)
+
+| | Item | Why it mattered | Date it had |
+|---|---|---|---|
+| — | Usability thank-you | **Live**: decision 77 said yes; only the amount is open (item 17) | 18 Dec |
+| a | **Data controller details** for the privacy policy (company, address, contact) | The policy has placeholders; counsel needs them (compliance 11, item 1) | Before launch |
+| b | **First 50 meal photos** (with consent, no faces) | The AI accuracy test (bar 85%) can't run without them | Fri 8 Jan (decision 72) |
+| c | **6-8 test phones**, incl. phones in Azerbaijan and Japan | Real-phone checks per market; item 18 asks for only 2 | Not set |
+| d | **Hale name checks** (decision 45): AZ/JA native check, domain and handles, Malik's 5-second test | Hale stays a working name until they pass | Mon 7 Dec, **overdue** |
+| e | **Trademark lawyer: 2-3 quotes, then hire** (decision 45) | A late name clash means new strings and store listings | Not set |
+| f | **Google Cloud project** (Google sign-in, Android set-up) | Google sign-in on Android needs it | Not set |
+| g | **EU, UK and US counsel:** send Dr. Fatima's drafted questions ([EU, UK and US list](../compliance/lawyer-questions-eu-uk-us.md); decision 49; compliance 11, item 2) | Consent, MHMDA and erasure wording for those markets need a lawyer | Week of 1 Dec, **overdue** |
+| — | Brand direction, incl. how the name reads in AZ/JA (28 Nov) | **Answered**: Hale is the working name (decision 41) with a final icon set ([brand/hale](../design/brand/hale/README.md)); the AZ/JA reading check is part of (d) | — |
+
+**Done:** Docker on (item 15, 16 Dec); AZ/JA reviewers contracted (item 7, 16 Dec); Dependabot #313/#316/#317 closed (and #356); oral nicotine is Coming soon (decision 76, so RF-83 needs no founder answer); required checks, physician budget, V1 cut and dates, scoring sign-off (decisions 69-73, 6 Dec).
+
+## Old "Last updated" entries (status.md line 3, moved 20 Dec)
+
+Last updated: 18 December 2026 (evening): "Now" rewritten: #374-#410 merged except Dependabot #390, which is open; register at 78 fixed, 13 partly fixed, 3 open of 112. Before that, 18 December 2026: founder list rebuilt in three groups plus a "Still live?" block (RF-49). Before that, 17 December 2026: rounds 27 and earlier, the 28 Nov-1 Dec history and the old update notes moved to [status-archive.md](status-archive.md), with #191-#211 recorded there (RF-76). Before that, 16 December 2026 (evening): #335-#343 merged; #344-#346 open (dependency updates, RF-108, F7 rerun); Dependabot plan. Earlier update notes: [archive](status-archive.md#old-last-updated-line-statusmd-line-3-until-17-dec).
+
 ## Old "Last updated" line (status.md line 3 until 17 Dec)
 
 Last updated: 16 December 2026 (evening): #335-#343 merged; #344-#346 open (dependency updates, RF-108, F7 rerun); Dependabot plan. Before that, 16 December 2026 (morning): founder items 15 (Docker on) and 7 (AZ and JA native reviewers contracted) done; Docker baseline green on `main` after #334; first F7 simulator run with a backend (#335). Before that, 14 December 2026, evening: #320 to #325 merged; the F7 release gate blocks preview builds until Seima's F7 AZ/JA batch lands; the Thu 17 plan runs today. Before that, 14 December 2026, later: freeze ended (decision 87), held PRs merging, RF-100 story and first readout draft (beta blockers only). Before that, 14 December 2026, go/no-go for the internal test: no-go, waiting for 2 Android phones (founder: "Yes, run the go/no-go"). Before that, 12 December 2026, status check and 3-day plan for 14-16 Dec (founder: "check current status of project with team and write down next work plan for 3 work days"; [minutes](../meetings/2026-12-12-status-check.md); everything merged up to #286; team decisions T-SC1 to T-SC10). Before that, 10 Dec: sprint planning meeting for 11-24 Dec (founder: "start new meeting to catch up current status of project and plan next sprint properly"; [minutes](../meetings/2026-12-10-sprint-planning.md); everything merged up to #263; register corrected and RF-100 added; team decisions T-SP1 to T-SP10). Before that, 6 Dec: review sprint next round (founder: "Yes, start next round"; founder decisions 70-73). Before that, 6 Dec: review sprint step 2 started (P0s RF-01, RF-02 and RF-03 merged and verified; founder decisions 68 and 69). Before that, 5 Dec: review sprint (see "Review sprint 5 Dec" below; round 27 work is held until the fixes it waits on are merged). Before that, 5 Dec: round 27 start (founder: "Start round 27"; focus: health numbers, F7; founder decision 67 the same day). Before that, 4 Dec: round 26 start (founder: "Start round 26", after merging #181-#190, the round 25 work). Before that, earlier on 4 Dec: round 25 start (founder: "Start round 25", after merging #178, #179 and #180; PRs #173-#180 merged since the round 24 start; founder decision 64 and the Version 1 gap check). Before that, earlier on 4 Dec: round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.

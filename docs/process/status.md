@@ -1,8 +1,109 @@
 # Project status and handoff
 
-Last updated: 18 December 2026 (evening): "Now" rewritten: #374-#410 merged except Dependabot #390, which is open; register at 78 fixed, 13 partly fixed, 3 open of 112. Before that, 18 December 2026: founder list rebuilt in three groups plus a "Still live?" block (RF-49). Before that, 17 December 2026: rounds 27 and earlier, the 28 Nov-1 Dec history and the old update notes moved to [status-archive.md](status-archive.md), with #191-#211 recorded there (RF-76). Before that, 16 December 2026 (evening): #335-#343 merged; #344-#346 open (dependency updates, RF-108, F7 rerun); Dependabot plan. Earlier update notes: [archive](status-archive.md#old-last-updated-line-statusmd-line-3-until-17-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 20 December 2026: "Now" rewritten for 19-20 Dec: #414-#439 merged, #415 on hold; Why your score moved is built (RF-23); founder list rebuilt; register 78 fixed, 13 partly fixed, 4 open of 113; Xcode 27.3. Before that, 18 December 2026 (evening): "Now" rewritten for #374-#410. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (18 Dec 2026)
+## Now (20 Dec 2026)
+
+**Merged 18 Dec (late) to 20 Dec: #414-#439** (all but #415), each after the local checks (GitHub Actions is paused). #411-#413 are under 18 Dec below. By finding:
+
+- **RF-23, score trend and Why your score moved:**
+  - Data and rules: PR C, the phone saves a daily score snapshot and backfills up to 7 missed days (#420, Gunduz, 19 Dec); scoring spec 8 and 10 describe daily snapshots (#421, RF-113 item 4); architecture describes them (#422, Hirao); `scoreMoves` in `core-scoring` and spec 8's line examples (#428).
+  - Home trend (#423); "What changed this week" on How your score works (#424, Dr. Fatima's wording).
+  - Why your score moved: spec 0.2 with Dr. Fatima's compliance 6.4 rulings (no Smoke-free line for a smoker or someone in a quit plan; no Body line with weight numbers hidden) and Seima's AZ/JA drafts (#425); the screen (#431): "See why" opens it on a normal fall, and What changed when an area was added or paused.
+  - Follow-ups: `retry()` reads the new check-in day (#427) and shows loading after a load error on a new day (#430); naming cleanup and spec 8 rounding to hundredths (#432, Hirao); the score stays with its label at 200% (#434: EN/AZ no-break space, JA word joiner, back arrow grows with text); the review-day date may break after its comma (#439).
+  - Malik's dev-only trend seeds and Maestro flows (#426, #429, #433); not yet run on a device.
+- **RF-96 (#418, Hirao):** every Vitest package declares `@types/node` `^22.20.8`.
+- **Dependabot:** #414 (dev-dependencies group, 4 updates; replaces #390, closed without merging); 19 Dec: #416 `@formatjs/intl-pluralrules` 7.1.0 → 7.2.1, #417 `expo-status-bar` 58.0.5 → 58.0.6, #419 `expo-dev-client` 58.0.22 → 58.0.23; 20 Dec: #435 (dev-dependencies group, 3 updates), #436 `expo-secure-store` 58.0.3 → 58.0.4, #437 `expo-sqlite` 58.0.18 → 58.0.19, #438 `@formatjs/intl-locale` 5.5.0 → 5.6.0.
+
+**Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
+
+**Register (recounted from the 113 rows, 20 Dec):** 10 verified, **78 fixed, 13 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), **4 open**, 1 closed. The 4 open:
+- RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
+- RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
+- RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
+- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; item 4 done (#421); item 6 is watch only.
+
+**Environment:**
+- GitHub Actions is still paused. Local checks before every merge: 40 turbo tasks (see "How to work" below).
+- Xcode updated to 27.3 on 20 Dec. The licence had to be accepted with `sudo`, and the simulator service restarted once.
+- The iOS dev client was rebuilt after `expo-secure-store` 58.0.4 and `expo-sqlite` 58.0.19; an existing encrypted install opened with no reset.
+
+**Open follow-ups:**
+- AZ "bal az" no-break: in progress this round.
+- en-GB date with no comma at 200%: to check.
+- formatjs duplicate: in progress.
+- Current scoring config export: in progress.
+- BudouX for Japanese phrase breaking: needs Hirao's decision.
+- Weekly review step 1 "See why" link: not built; comes with the step 1 trend line ([weekly review](../design/weekly-review.md)).
+- Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
+- Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
+- VoiceOver three-finger scroll check.
+- RF-113 open items (above).
+- #415 on hold (above).
+
+**Founder items:** see the [Founder list (20 Dec 2026)](#founder-list-20-dec-2026) below.
+
+<a id="founder-list-18-dec-2026"></a>
+
+## Founder list (20 Dec 2026)
+
+**Actions only the founder can take.** Rebuilt on Sun 20 Dec from the 18 Dec list ([archived](status-archive.md#founder-list-18-dec-2026-replaced-20-dec)), the decisions log (no founder decision since 87) and the batch register. Nothing new is recorded as done since 18 Dec, so every date up to 18 Dec is now **overdue**; nothing is dropped. An item we can't tell about is under "Still live?". When you do one, write the date in the last column (T-SP10). Item numbers stay the same, because register rows and minutes use them.
+
+### 1. Dated, soonest first
+
+| Item | What | Why it matters | By | Sent / done |
+|---|---|---|---|---|
+| 3 | **Apple developer account**; tell Kataoka when active | No iPhone build on a real phone, no VoiceOver on a device, no TestFlight | Thu 10 Dec, **overdue** | |
+| 1 | **Company bundle ID and EAS organisation** (decision 43); add Hirao and Sulaman | No EAS build on any phone; `eas init` waits | Fri 11 Dec, **overdue** | |
+| 5 | **Send the WHO-5 and AUDIT-C licence emails** ([licence requests](../compliance/licence-requests.md)) | Both questionnaires need a licence before launch (compliance 11, item 13) | Fri 11 Dec, **overdue** | |
+| 6 | **Send the Russian reviewer message** (#205, decision 66) | The Russian self-harm list can't be checked without a reviewer | Fri 11 Dec, **overdue** | |
+| 4 | **Hire the Azerbaijani lawyer and send the lawyer pack** (decisions 30, 49; L12 included) | Hosting, the real backend and the launch date wait on the lawyer's advice | Sat 12 Dec, **overdue** | |
+| 8 | **Sign the mental-health and physician advisors** (decisions 38, 70, 86) | No advisors means no outside tester and no 18 Jan beta | Fri 18 Dec, **overdue** | |
+| 7 | **Send AZ/JA native-review batches 5-7** | AZ/JA text and self-harm lists must be signed by about 15 Jan; the new Why your score moved drafts add to the queue | Fri 18 Dec, **overdue** | Reviewers contracted 16 Dec |
+| 9 | **Vertex AI account** (decision 46) | AI meal reading has never run on the real service; no accuracy number yet | Fri 18 Dec, **overdue** | |
+| 10 | **A real support email address** (RF-31; decision 78 mailbox) | Preview and production builds refuse the placeholder; email deletion needs it | Fri 18 Dec, **overdue** | |
+| 13 | **Staging database password** to Gunduz, outside chat (decision 75) | Blocks the RF-19 hosted run, G3 restore, RF-107 staging email and the RF-98 key switch | Fri 18 Dec, **overdue** (see 17b below) | Project created 10 Dec |
+| 14 | **Google Play developer account** | Closed test and store products (subscriptions) wait on it | Mon 4 Jan | |
+| 20 | **Ask Japanese counsel for a quote** (decision 79), using Dr. Fatima's brief | The Japan launch decision on 15 Feb needs the cost and advice | Fri 8 Jan | |
+| 21 | **Decide if Japan launches on 2 Mar** (decision 79) | Japan's store listing and strings depend on it | Mon 15 Feb | |
+| 22 | **Launch paperwork:** DPIA, record of processing, DPO, EU/UK representatives, breach plan (compliance 11, items 4 and 16) | Required before public launch; no date yet, Kataoka proposes one | Before Tue 2 Mar | |
+
+### 2. 10-minute answers (only you can decide)
+
+| Item | What | Why it matters | By | Answer |
+|---|---|---|---|---|
+| 16 | **Record the Actions pause as decision 83**, with Actions back by 4 Jan ([wording](../meetings/2026-12-12-status-check.md#5-founder-decisions-needed-5-ranked)). Kataoka recommends yes | The pause still has no written rule or end date | Wed 16 Dec, **overdue** | |
+| 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77). Kataoka recommends yes | Recruiting for 18 Jan must start before the holidays | Fri 18 Dec, **overdue** | |
+| 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Before the 18 Jan beta | |
+
+### 3. External, waiting on someone else
+
+| Item | Waiting on | Then you | Why it matters |
+|---|---|---|---|
+| 7 | Seima's re-check (batches 1-4) and Dr. Fatima's check (batch 8) | Send those batches | All AZ/JA text needs a native check before release |
+| 8 | Advisor candidates' replies and Dr. Fatima's calls (decision 86) | Sign one advisor per role | Feeds item 8 above |
+| 4 | The lawyer's advice, after hiring | Decide hosting (decision 30) | Production backend and launch date |
+| 5 | Licence holders' replies, after the emails | Forward the replies to Dr. Fatima | AUDIT-C and WHO-5 stay unlicensed until then |
+| — | Seima's native legal readers (RF-05) and counsel on the dictation line | Send the text to the readers | Consent text in AZ/JA is not final until read |
+
+### Still live? (we can't tell; please say which)
+
+| | Item | Why it matters | Date it had |
+|---|---|---|---|
+| 17b | **Staging fallback:** no password is recorded by 18 Dec. Does staging move to the first week of January (status check decision 5)? Kataoka recommends yes | Keeps RF-23 work and staging from both slipping | Fri 18 Dec |
+| 18 | **2 Android test phones.** You said to test only on the iPhone simulator for now. Still wanted, and by when? | No take-home test (RF-85), SM1, TalkBack, Android half of RF-44, or Health Connect (#415) | Not set |
+| 19 | **Rename one key in your own `apps/mobile/.env.local`** (or `.env`): `EXPO_PUBLIC_SUPABASE_ANON_KEY` → `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, value `sb_publishable_...` from `supabase status` (RF-98). Done already? | Without it, a local build can't sign in or sync | Next time you build |
+| a | **Data controller details** for the privacy policy (company, address, contact) | The policy has placeholders; counsel needs them (compliance 11, item 1) | Before launch |
+| b | **First 50 meal photos** (with consent, no faces) | The AI accuracy test (bar 85%) can't run without them | Fri 8 Jan (decision 72) |
+| c | **6-8 test phones**, incl. phones in Azerbaijan and Japan | Real-phone checks per market; item 18 asks for only 2 | Not set |
+| d | **Hale name checks** (decision 45): AZ/JA native check, domain and handles, Malik's 5-second test | Hale stays a working name until they pass | Mon 7 Dec, **overdue** |
+| e | **Trademark lawyer: 2-3 quotes, then hire** (decision 45) | A late name clash means new strings and store listings | Not set |
+| f | **Google Cloud project** (Google sign-in, Android set-up) | Google sign-in on Android needs it | Not set |
+| g | **EU, UK and US counsel:** send Dr. Fatima's drafted questions ([EU, UK and US list](../compliance/lawyer-questions-eu-uk-us.md); decision 49; compliance 11, item 2) | Consent, MHMDA and erasure wording for those markets need a lawyer | Week of 1 Dec, **overdue** |
+
+**Done (kept out of the list):** Docker on (item 15, 16 Dec); AZ/JA reviewers contracted (item 7, 16 Dec); Dependabot #313/#316/#317/#356 closed, and #390 closed (replaced by #414); oral nicotine is Coming soon (decision 76); brand: Hale is the working name (decision 41); required checks, physician budget, V1 cut and dates, scoring sign-off (decisions 69-73).
+
+## Earlier (18 Dec 2026, evening)
 
 **Merged 17-18 Dec: #374-#410** (all but #390), each after the local checks (GitHub Actions is paused). By finding:
 
@@ -38,65 +139,7 @@ Last updated: 18 December 2026 (evening): "Now" rewritten: #374-#410 merged exce
 
 **Founder items due today:** see [Founder list (18 Dec 2026)](#founder-list-18-dec-2026) below.
 
-## Founder list (18 Dec 2026)
-
-**Actions only the founder can take.** Rebuilt on 18 Dec (RF-49) from this file, the archive, the decisions log, compliance 11, the register and the meeting notes. Today is Fri 18 Dec. **Overdue** means the date has passed; nothing is dropped. When you do one, write the date in the last column (T-SP10). "Item" keeps the old numbers, because register rows and minutes use them.
-
-### 1. Dated, soonest first
-
-| Item | What | Why it matters | By | Sent / done |
-|---|---|---|---|---|
-| 3 | **Apple developer account**; tell Kataoka when active | No iPhone build, VoiceOver or TestFlight; iPhone build is 2 working days after | Thu 10 Dec, **overdue** | |
-| 1 | **Company bundle ID and EAS organisation** (decision 43); add Hirao and Sulaman | No EAS build on any phone; `eas init` waits | Fri 11 Dec, **overdue** | |
-| 5 | **Send the WHO-5 and AUDIT-C licence emails** ([licence requests](../compliance/licence-requests.md)) | Both questionnaires need a licence before launch (compliance 11, item 13) | Fri 11 Dec, **overdue** | |
-| 6 | **Send the Russian reviewer message** (#205, decision 66) | The Russian self-harm list can't be checked without a reviewer | Fri 11 Dec, **overdue** | |
-| 4 | **Hire the Azerbaijani lawyer and send the lawyer pack** (decisions 30, 49; L12 included) | Hosting, the real backend and the launch date wait on the lawyer's advice | Sat 12 Dec, **overdue** | |
-| 8 | **Sign the mental-health and physician advisors** (decisions 38, 70, 86) | No advisors means no outside tester and no 18 Jan beta | **Fri 18 Dec (today)** | |
-| 7 | **Send AZ/JA native-review batches 5-7** (reviewers contracted 16 Dec) | AZ/JA text and self-harm lists must be signed by about 15 Jan | **Fri 18 Dec (today)** | Contracted 16 Dec |
-| 9 | **Vertex AI account** (decision 46) | AI meal reading has never run on the real service; no accuracy number yet | **Fri 18 Dec (today)** | |
-| 10 | **A real support email address** (RF-31; decision 78 mailbox) | Preview and production builds refuse the placeholder; email deletion needs it | **Fri 18 Dec (today)** | |
-| 13 | **Staging database password** to Gunduz, outside chat (decision 75) | Blocks the RF-19 hosted run, G3 restore, RF-107 staging email and the RF-98 key switch | **Fri 18 Dec (today)**; else see item 17b | Project created 10 Dec |
-| 18 | **2 Android test phones** (or team phones) | No take-home test (RF-85), SM1, TalkBack or Android half of RF-44 | Not set; Kataoka asks for **Fri 18 Dec** | |
-| 14 | **Google Play developer account** | Closed test and store products (subscriptions) wait on it | Mon 4 Jan | |
-| 20 | **Ask Japanese counsel for a quote** (decision 79), using Dr. Fatima's brief (due 18 Dec) | The Japan launch decision on 15 Feb needs the cost and advice | Fri 8 Jan | |
-| 21 | **Decide if Japan launches on 2 Mar** (decision 79) | Japan's store listing and strings depend on it | Mon 15 Feb | |
-| 22 | **Launch paperwork:** DPIA, record of processing, DPO, EU/UK representatives, breach plan (compliance 11, items 4 and 16) | Required before public launch; no date yet, Kataoka proposes one | Before Tue 2 Mar | |
-
-### 2. 10-minute answers (only you can decide)
-
-| Item | What | Why it matters | By | Answer |
-|---|---|---|---|---|
-| 16 | **Record the Actions pause as decision 83**, with Actions back by 4 Jan ([wording](../meetings/2026-12-12-status-check.md#5-founder-decisions-needed-5-ranked)). Kataoka recommends yes | The pause has no written rule or end date | Wed 16 Dec, **overdue** | |
-| 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77) | Recruiting for 18 Jan must start before the holidays | **Fri 18 Dec (today)** | |
-| 17b | **Staging fallback:** if no password today, staging moves to the first week of January (status check decision 5). Kataoka recommends yes | Keeps RF-23 on 23 Dec instead of both slipping | **Fri 18 Dec (today)** | |
-| 19 | **Rename one key in your own `apps/mobile/.env.local`** (or `.env`): `EXPO_PUBLIC_SUPABASE_ANON_KEY` → `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, value `sb_publishable_...` from `supabase status` (RF-98) | The app no longer reads the old name, so your local build can't sign in or sync | Next time you build | |
-| 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Was Fri 11 Dec; now before the 18 Jan beta, because decision 81 covered the 14 Dec team test and the beta is the first build to leave the team | |
-
-### 3. External, waiting on someone else
-
-| Item | Waiting on | Then you | Why it matters |
-|---|---|---|---|
-| 7 | Seima's re-check (batches 1-4) and Dr. Fatima's check (batch 8) | Send those batches | All AZ/JA text needs a native check before release |
-| 8 | Advisor candidates' replies and Dr. Fatima's calls (decision 86) | Sign one advisor per role | Feeds item 8 above |
-| 4 | The lawyer's advice, after hiring | Decide hosting (decision 30) | Production backend and launch date |
-| 5 | Licence holders' replies, after the emails | Forward the replies to Dr. Fatima | AUDIT-C and WHO-5 stay unlicensed until then |
-| — | Seima's native legal readers (RF-05) and counsel on the dictation line | Send the text to the readers | Consent text in AZ/JA is not final until read |
-
-### Still live? (dropped from the 28-30 Nov lists; please say which)
-
-| | Item | Why it mattered | Date it had |
-|---|---|---|---|
-| — | Usability thank-you | **Live**: decision 77 said yes; only the amount is open (item 17) | 18 Dec |
-| a | **Data controller details** for the privacy policy (company, address, contact) | The policy has placeholders; counsel needs them (compliance 11, item 1) | Before launch |
-| b | **First 50 meal photos** (with consent, no faces) | The AI accuracy test (bar 85%) can't run without them | Fri 8 Jan (decision 72) |
-| c | **6-8 test phones**, incl. phones in Azerbaijan and Japan | Real-phone checks per market; item 18 asks for only 2 | Not set |
-| d | **Hale name checks** (decision 45): AZ/JA native check, domain and handles, Malik's 5-second test | Hale stays a working name until they pass | Mon 7 Dec, **overdue** |
-| e | **Trademark lawyer: 2-3 quotes, then hire** (decision 45) | A late name clash means new strings and store listings | Not set |
-| f | **Google Cloud project** (Google sign-in, Android set-up) | Google sign-in on Android needs it | Not set |
-| g | **EU, UK and US counsel:** send Dr. Fatima's drafted questions ([EU, UK and US list](../compliance/lawyer-questions-eu-uk-us.md); decision 49; compliance 11, item 2) | Consent, MHMDA and erasure wording for those markets need a lawyer | Week of 1 Dec, **overdue** |
-| — | Brand direction, incl. how the name reads in AZ/JA (28 Nov) | **Answered**: Hale is the working name (decision 41) with a final icon set ([brand/hale](../design/brand/hale/README.md)); the AZ/JA reading check is part of (d) | — |
-
-**Done:** Docker on (item 15, 16 Dec); AZ/JA reviewers contracted (item 7, 16 Dec); Dependabot #313/#316/#317 closed (and #356); oral nicotine is Coming soon (decision 76, so RF-83 needs no founder answer); required checks, physician budget, V1 cut and dates, scoring sign-off (decisions 69-73, 6 Dec).
+The 18 Dec founder list was replaced on 20 Dec by the [current list](#founder-list-20-dec-2026); the old one is [archived word for word](status-archive.md#founder-list-18-dec-2026-replaced-20-dec).
 
 ## Earlier (16 Dec 2026, evening)
 
