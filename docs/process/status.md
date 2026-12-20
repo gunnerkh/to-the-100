@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 20 December 2026 (late): #444-#448 added; follow-ups updated; RF-113 items 7-11 have owners. Earlier on 20 December: #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 20 December 2026 (night): #450-#456 added; follow-ups updated; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (20 Dec 2026)
 
@@ -26,6 +26,15 @@ Last updated: 20 December 2026 (late): #444-#448 added; follow-ups updated; RF-1
 - **RF-23 (#447, Sulaman):** weekly review step 1 shows Home's trend line and "See why", shared with Home; waits at most 3 s for last week's score; tested in Jest (no simulator seed yet).
 - **RF-23 (#448, Sulaman, Seima):** the no-break rule for the rest of the AZ status lines, plus EN and JA units (cm, kg, h, min, points, ml).
 
+**Merged 20 Dec (night): #450-#456.**
+- **RF-23 (#450, Sulaman):** the weekly review test file is renamed so tsc checks it; its two hidden type errors fixed; `scripts/same-basename.sh` guards this in every typecheck (turbo now 41 tasks).
+- **RF-23 (#451, Malik):** `noBreakFlows.test.ts` fails a Maestro flow with a plain space before a no-break unit; 4 sleep `assertNotVisible` patterns that could never fail are fixed.
+- **RF-23 (#452, Malik):** seeds `reviewDayTrendDown` and `reviewDayAreaAdded`; two Maestro flows reach weekly review step 1's trend on the simulator (not yet run with Maestro).
+- **RF-23 (#453, Sulaman):** at large text, step 1 puts the ring above the text (Home's rule and ring block).
+- **RF-23 (#454, Seima):** the glossary's no-break section is one rule; "# aktiv dəqiqə"; the English rule covers short units only.
+- **RF-23 (#455, Sulaman):** AZ push-ups line keeps number and unit together; JA word joiner (U+2060) keeps day counts with 日/晩.
+- **RF-23 (#456, Sulaman, Halimat):** below 150% text, "out of 100" sits under the score ring, on Home and step 1.
+
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
 **Register (recounted from the 113 rows, 20 Dec):** 10 verified, **78 fixed, 13 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), **4 open**, 1 closed. The 4 open:
@@ -35,15 +44,16 @@ Last updated: 20 December 2026 (late): #444-#448 added; follow-ups updated; RF-1
 - RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; Sulaman, items 7-9 and 11, and Halimat with Sulaman, item 10 (from the #423 reviews; owners set 20 Dec); item 4 done (#421); item 6 is watch only.
 
 **Environment:**
-- GitHub Actions is still paused. Local checks before every merge: 40 turbo tasks (see "How to work" below).
+- GitHub Actions is still paused. Local checks before every merge: 41 turbo tasks (see "How to work" below).
 - Xcode updated to 27.3 on 20 Dec. The licence had to be accepted with `sudo`, and the simulator service restarted once.
 - The iOS dev client was rebuilt after `expo-secure-store` 58.0.4 and `expo-sqlite` 58.0.19; an existing encrypted install opened with no reset.
 
 **Open follow-ups:**
-- Rename `apps/mobile/src/weeklyReview.test.tsx` (it shares a base name with `weeklyReview.test.ts`, so tsc never checks it) and fix its two hidden type errors, with a guard: Sulaman, Malik reviewing (Hirao's #447 review).
-- A dev seed that opens the weekly review with last week's score, so step 1's trend and "See why" can be checked on the simulator: Malik.
-- A static check that fails a Maestro `text:` with a plain space between a number and its unit (Hirao's #448 review): Malik, about 0.5 day.
-- Native check before release: AZ alcohol and active-minutes status lines at 200%; JA "170 cm" or "170cm" (Seima's #448 review).
+- Run the two #452 trend flows with Maestro on a device once Java and Maestro are available: Hirao.
+- The sleep `assertNotVisible` patterns fixed in #451 are English-only (Hirao's #451 note).
+- When Android testing resumes: Malik measures Home on a 360×800 Android phone, with the review day outside the baseline week, to see whether the focus card title stays above the fold after #456. Halimat's written fallback: 2 pt gap, line height 1.3.
+- Native JA check on a device at 200%: the word-joined day counts (stepsDays with a 5-digit count, quitPlan.freeDays, with VoiceOver) and the JA counters left alone (home.focus chip, food and alcohol status lines); JA "170 cm" or "170cm" (Seima's #448 review): Seima.
+- Native AZ check at 200%: alcohol, active-minutes and push-ups status lines.
 - BudouX for Japanese phrase breaking: needs Hirao's decision.
 - Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
@@ -247,7 +257,7 @@ Every `TODO(Name)`, `TODO:` and `FIXME` in `apps/`, `packages/` and `tools/`, wi
 
 ## How to work in this repo
 - Every change goes through a branch and a pull request; never push to `main`. The founder merges by saying "merge PR #N". Merge one at a time.
-- **Checks before every merge:** GitHub Actions is paused and the required checks are removed (founder; see "CI" under 12 Dec above); review is still required. Merge `origin/main` into the branch, then at the root run the local checks: `CI=true pnpm -s turbo run lint typecheck test --force` (40 tasks: lint, typecheck and test, plus the TODO owners check). If the PR touches `apps/backend` or sync, also run the three Docker jobs (T-SC2; Docker Desktop must be running): Database (in `apps/backend`, `supabase db start && supabase test db && REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`), Edge function and Sync/AI; commands in the [PR checklist sprint rules](pr-checklist.md#sprint-rules-while-github-actions-is-paused). Post the results as a PR comment, then squash-merge.
+- **Checks before every merge:** GitHub Actions is paused and the required checks are removed (founder; see "CI" under 12 Dec above); review is still required. Merge `origin/main` into the branch, then at the root run the local checks: `CI=true pnpm -s turbo run lint typecheck test --force` (41 tasks: lint, typecheck and test, plus the TODO owners check and, since #450, the same-basename guard). If the PR touches `apps/backend` or sync, also run the three Docker jobs (T-SC2; Docker Desktop must be running): Database (in `apps/backend`, `supabase db start && supabase test db && REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`), Edge function and Sync/AI; commands in the [PR checklist sprint rules](pr-checklist.md#sprint-rules-while-github-actions-is-paused). Post the results as a PR comment, then squash-merge.
 - Stacked PRs: merging and deleting a base branch closes every PR built on it. Retarget those PRs to `main` before merging the base.
 - If two PRs both change `pnpm-lock.yaml`, the second one: merge `main`, take main's lock file, run `CI=true pnpm install --no-frozen-lockfile`, commit, push.
 - Pushing and `gh` commands need the gunnerkh login. The shell's `GH_TOKEN` is kamil01tech, so use:
