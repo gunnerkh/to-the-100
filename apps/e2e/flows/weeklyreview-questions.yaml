@@ -11,7 +11,7 @@
 #     6.5; TV left untouched has no Clear (nothing stored for it). No "Same as last week" in a first review.
 #   - The focus step: step line "Last step", no Skip, "Save my week".
 #   - Back keeps every answer; Close keeps them and Home reads "Finish your weekly review".
-# What is stored (null vs 0) is covered by Sulaman's unit tests (apps/mobile/src/weeklyReview.test.tsx); the flow
+# What is stored (null vs 0) is covered by Sulaman's unit tests (apps/mobile/src/weeklyReviewFlow.test.tsx); the flow
 # checks what the user sees of it.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
 # EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
