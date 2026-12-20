@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { largestTextFontScale, maxFontSizeMultiplier, radius, scoreRing, spacing, typography } from '../../consts'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink } from '../OnboardingParts'
-import { ScoreRing, type ScoreRingFill } from './ScoreRing'
+import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
 import { keepNameTogether, scoreCardA11yLabel, statusLineFor } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
@@ -18,56 +18,10 @@ export type ScoreCardProps = {
   onOpen: OpenHomeLink
 }
 
-const ringFillFor = (card: ScoreCardView): ScoreRingFill => {
-  if (card.kind === 'number') return { kind: 'fill', fraction: card.score / 100 }
-  if (card.kind === 'building') return { kind: 'segments', filled: card.measured, total: card.total }
-  return { kind: 'track' }
-}
-
 const cardTarget = (card: ScoreCardView) => {
   if (card.kind === 'off') return { to: 'scoreConsent' } as const
   if (card.kind === 'building') return { to: 'areasToAdd' } as const
   return { to: 'howScoreWorks' } as const
-}
-
-type RingContentProps = { card: ScoreCardView; layout: HomeLayout }
-
-// What sits inside the ring: the number (with "out of 100" at default text), "X of 11", or nothing.
-// These sizes are fixed by the spec, so they don't follow the text size setting (the ring would overflow).
-const RingContent = ({ card, layout }: RingContentProps) => {
-  const { t } = useTranslation()
-  const themeColors = useThemeColors()
-  const { fontScale } = useWindowDimensions()
-  const sizes = scoreRing[layout]
-
-  if (card.kind === 'number') {
-    const numberSize = layout === 'large' && fontScale >= largestTextFontScale ? scoreRing.largestNumberSize : sizes.numberSize
-    return (
-      <>
-        <Text allowFontScaling={false} testID="home.score.number" style={[styles.number, { fontSize: numberSize, color: themeColors.text }]}>
-          {card.score}
-        </Text>
-        {layout === 'default' ? (
-          <Text allowFontScaling={false} style={{ fontSize: sizes.smallSize, color: themeColors.secondaryText }}>
-            {t('home.score.outOf100')}
-          </Text>
-        ) : null}
-      </>
-    )
-  }
-  if (card.kind === 'building') {
-    return (
-      <>
-        <Text allowFontScaling={false} style={[styles.number, { fontSize: sizes.buildingSize, color: themeColors.text }]}>
-          {card.measured}
-        </Text>
-        <Text allowFontScaling={false} style={{ fontSize: sizes.smallSize, color: themeColors.secondaryText }}>
-          {t('home.score.ringTotal', { total: card.total })}
-        </Text>
-      </>
-    )
-  }
-  return null
 }
 
 const testIdFor: Record<ScoreCardView['kind'], string> = {
@@ -82,7 +36,6 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { lineHeight } = useStatusLineHeight()
-  const sizes = scoreRing[layout]
   const isLarge = layout === 'large'
 
   if (failed) {
@@ -98,12 +51,6 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
   const statusLine = statusLineFor(t, card)
   // Third line: "8 of 11 areas · How it works" at default text; "How it works" alone at large text.
   const thirdLine = card.kind === 'number' ? (isLarge ? t('home.score.howItWorks') : t('home.score.areas', { count: card.measured, total: card.total })) : null
-
-  const ring = (
-    <ScoreRing size={sizes.size} stroke={sizes.stroke} fill={ringFillFor(card)} testID="home.score.ring">
-      <RingContent card={card} layout={layout} />
-    </ScoreRing>
-  )
 
   const text = (
     <View style={[styles.textColumn, isLarge && styles.textColumnLarge]}>
@@ -135,20 +82,9 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         disabled={card.kind === 'loading'}
         onPress={() => onOpen(cardTarget(card))}
         testID={testIdFor[card.kind]}
-        style={({ pressed }) => [isLarge ? styles.stack : styles.row, { opacity: pressed ? 0.7 : 1 }]}
+        style={({ pressed }) => [scoreRowStyles[layout], { opacity: pressed ? 0.7 : 1 }]}
       >
-        {isLarge ? (
-          <View style={styles.ringBeside}>
-            {ring}
-            {card.kind === 'number' ? (
-              <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.secondary, { color: themeColors.secondaryText }]}>
-                {t('home.score.outOf100')}
-              </Text>
-            ) : null}
-          </View>
-        ) : (
-          ring
-        )}
+        <ScoreRingBlock card={card} layout={layout} testID="home.score.ring" numberTestID="home.score.number" />
         {text}
       </Pressable>
       {status?.kind === 'trend' ? <SeeWhyLink trend={status} onOpen={onOpen} testID="home.score.seeWhy" /> : null}
@@ -169,29 +105,12 @@ const styles = StyleSheet.create({
     padding: spacing.card,
     gap: spacing.item,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.card,
-  },
-  stack: {
-    gap: spacing.item,
-  },
-  ringBeside: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.card,
-  },
   textColumn: {
     flex: 1,
     gap: 4,
   },
   textColumnLarge: {
     flex: 0,
-  },
-  number: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   label: {
     fontSize: typography.body,
