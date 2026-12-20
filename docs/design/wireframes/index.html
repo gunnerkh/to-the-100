@@ -493,7 +493,7 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
      2. LANGUAGE TESTS
      ========================================================= -->
 <h2 class="sec" id="home-lang">2. Home: language length tests</h2>
-<p class="lead">Draft strings for length only, not approved copy. Azerbaijani uses Seima's draft labels (Sağlamlıq göstəriciləri, Fiziki forma və güc, İrəliləyiş); everything else is my placeholder. Japanese uses line-height 1.6 and phrase-based line breaks.</p>
+<p class="lead">Draft strings for length only, not approved copy. Azerbaijani uses Seima's draft labels (Sağlamlıq göstəriciləri, Fiziki forma və güc, İrəliləyiş); everything else is my placeholder. Japanese uses line-height 1.6. The preview's phrase breaks are browser-only; the app breaks Japanese between any two characters (architecture 4.1).</p>
 <div class="frames">
 
 <!-- AZ Android full scroll -->
@@ -553,7 +553,7 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
   <nav class="tabs"><span class="on"><i></i>ホーム</span><span><i></i>推移</span><span><i></i>家族</span><span><i></i>マイページ</span></nav>
   <div class="fold"><span>fold · 714 pt of content</span></div>
 </div>
-<ul class="notes"><li>Japanese is shorter in width but taller: line-height 1.6 adds about 30 pt. Items 1-5 still fit (about 10-15 pt spare).</li><li>"out of 100" becomes "/ 100" inside the ring; Seima to confirm.</li><li>No all-caps, no italics. Line breaks must not split words ("チェック / イン"): iOS handles this; Android needs phrase-based line breaking (Android 13+ LineBreakConfig) and a check on older versions.</li></ul>
+<ul class="notes"><li>Japanese is shorter in width but taller: line-height 1.6 adds about 30 pt. Items 1-5 still fit (about 10-15 pt spare).</li><li>"out of 100" becomes "/ 100" inside the ring; Seima to confirm.</li><li>No all-caps, no italics. Line breaks must not split words ("チェック / イン"). Neither iOS nor Android breaks Japanese by phrase today: a bad split gets a word joiner (U+2060) only after Seima's 200% review and a native reviewer's confirmation; Android 13+ phrase breaking (<code>wordBreak="auto-phrase"</code>) comes with a later React Native upgrade (Sulaman). See architecture 4.1.</li></ul>
 </figure>
 </div>
 

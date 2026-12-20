@@ -192,7 +192,9 @@ export const seedScenarios = {
   },
   // Home trend, row 4b: "First comparison after your review on <day>". The `sixAreas` check-ins (sleep on the last 4
   // mornings, food on the last 3 days), so today has 6 areas and the review day, 2 to 6 days back, at most 4 (no
-  // number, so no row, and the backfill writes none either).
+  // number, so no row, and the backfill writes none either). Only on a fresh install: the seed adds data and never
+  // removes any, so after another trend scenario the review day keeps that one's row and check-ins, and the seed stops
+  // with its error instead (`checkWaitingReviewDay`).
   trendWaiting: {
     onboarding: fourAreas,
     healthConsent: true,
@@ -323,6 +325,28 @@ export const seedTrendRowFor = (
   if (score < 0 || score > 100) throw new Error('The row would leave 0 to 100')
   const configVersion = trend.kind === 'oldConfig' ? seedOldConfigVersion : current.configVersion
   return { day, result: { ...current, score, configVersion } }
+}
+
+/** The review day a `none` scenario (`trendWaiting`) needs empty: the last one before `today`. Null for every other scenario. */
+export const seedWaitingReviewDayFor = (name: SeedScenarioName, today: string): string | null => {
+  const { trend } = seedScenarioOf(name)
+  if (trend?.row.kind !== 'none') return null
+  return lastReviewDayBefore(today, seedReviewDayFor(name, today) ?? trendReviewDayFor(today))
+}
+
+/**
+ * The waiting line (row 4b) needs the review day without a score row and without a number from the stored check-ins
+ * (else the app's backfill writes a row for it). The seed only adds data and the app has no way to remove a day's row
+ * or check-ins, so on an install where an earlier seed left either (the 20 Dec Sunday report: after `trendDownAreas`,
+ * its row and 37 days of check-ins, Home said "6 lower than last week") this throws and the seed shows its error, never
+ * a trend line. `hasRow`: the review day has a live row; `sources`: Home's sources with the check-ins of the review
+ * day's 30 days.
+ */
+export const checkWaitingReviewDay = (day: string, hasRow: boolean, sources: DayScoringSources): void => {
+  if (hasRow) throw new Error(`The review day ${day} already has a score row from earlier data: open trendWaiting on a fresh install`)
+  if (scoreForDay(day, sources).score !== null) {
+    throw new Error(`The review day ${day} has a score from the check-ins already stored: open trendWaiting on a fresh install`)
+  }
 }
 
 /**
