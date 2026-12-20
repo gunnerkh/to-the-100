@@ -409,6 +409,12 @@ export type AppSync = {
   /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
   onHealthErased: (listener: () => void) => () => void
   /**
+   * Whether this phone has pulled the account's synced tables to the end at least once: a complete pass with the
+   * health-data consent whose pull held nothing back, for the account signed in (or, signed out, the bound one). True without a
+   * backend or an account (nothing to pull). The score writer holds past days until then (RF-113 2). No network call.
+   */
+  hasFinishedFirstPull: () => Promise<boolean>
+  /**
    * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
    * an account (nothing is queued before sign-in; `first_score_seen` on onboarding screen 8 then leaves only a local
    * mark with the check-in day, sent by the first pass with an account, RF-100), the product-improvement consent is granted, and, for a health-revealing name (all five today),
@@ -418,6 +424,8 @@ export type AppSync = {
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
+// The account whose first full pull this database finished (RF-113 2).
+const firstFullPullKey = 'firstFullPullFor'
 const syncedUserKey = syncedUserIdKey
 
 /** The database's bound owner (`syncedUserId`, architecture 5.3.3), or null. The receipt's owner, never the session's. */
@@ -833,8 +841,21 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (!client || !consentsOnly) throw new Error('No backend configured')
     const withHealth = await hasHealthConsent()
     const result = await eraseAware(withHealth ? client : consentsOnly)
-    if (withHealth && result.status === 'complete') await settleOnboardingCopies(result.heldBack)
+    if (withHealth && result.status === 'complete') {
+      // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
+      const owner = await state.get(syncedUserKey)
+      if (owner !== null && result.heldBack.length === 0 && (await state.get(firstFullPullKey)) !== owner) await state.set(firstFullPullKey, owner)
+      await settleOnboardingCopies(result.heldBack)
+    }
     return result
+  }
+
+  const hasFinishedFirstPull = async (): Promise<boolean> => {
+    if (!backend || !client) return true
+    const [{ userId }, owner] = await Promise.all([backend.auth.current(), state.get(syncedUserKey)])
+    // The signed-in account first: another account on this database has pulled nothing (and never syncs here).
+    const account = userId ?? owner
+    return account === null || (await state.get(firstFullPullKey)) === account
   }
 
   const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync, onResult: recordParked })
@@ -985,6 +1006,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
     exportSources,
     healthImportFloor,
+    hasFinishedFirstPull,
     recordEvent,
     onHealthErased: (listener) => {
       healthErasedListeners.add(listener)

@@ -15,11 +15,14 @@ import { emptyAnswers, emptyProfile, emptyTobacco, type OnboardingAnswers } from
 import {
   checkInDayEnd,
   createScoreSnapshotStore,
+  daysAfterWeeklyChanges,
   daysToBackfill,
+  isHealthMissing,
   pastDaysFloorFor,
   pastDaysToRewrite,
   scoreForDay,
   toScoreSnapshotInput,
+  weeklyAnswerSaves,
   writePastScoreSnapshots,
   type DayScoringSources,
 } from './scoreSnapshots'
@@ -238,6 +241,58 @@ describe('pastDaysFloorFor', () => {
     expect(pastDaysFloorFor({ canReadHealth: true, healthImportSince: new Date(2026, 11, 14, 23, 30).toISOString() })).toEqual({ canWrite: true, floorDay: '2026-12-14' })
     expect(pastDaysFloorFor({ canReadHealth: true, healthImportSince: null })).toEqual({ canWrite: true, floorDay: null })
     expect(pastDaysFloorFor({ canReadHealth: false, reason: 'offline' })).toEqual({ canWrite: false })
+  })
+})
+
+describe('daysAfterWeeklyChanges (RF-113 1)', () => {
+  const saves = (data: WeeklyScoringData) => weeklyAnswerSaves(data)
+  // Today is 16 Dec; the window is 9 to 15 Dec.
+  it('a week filed late counts from its review day (weekStart + 6) to yesterday; no change, no days', () => {
+    const before = saves({ weeks: [week('2026-12-01')], periodic: [] })
+    const after = saves({ weeks: [week('2026-12-01'), week('2026-12-07', { updatedAt: 't2' })], periodic: [] })
+    expect(daysAfterWeeklyChanges(before, after, today)).toEqual(['2026-12-13', '2026-12-14', '2026-12-15'])
+    expect(daysAfterWeeklyChanges(after, after, today)).toEqual([])
+  })
+
+  it('an edited or removed week, and a periodic answer from its day; never before the 7-day window or on today', () => {
+    const before = saves({ weeks: [week('2026-11-24'), week('2026-12-07')], periodic: [periodic('purpose', '2026-12-14', 3)] })
+    expect(daysAfterWeeklyChanges(before, saves({ weeks: [week('2026-11-24', { updatedAt: 't2' }), week('2026-12-07')], periodic: [periodic('purpose', '2026-12-14', 3)] }), today)).toEqual([
+      '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15',
+    ])
+    expect(daysAfterWeeklyChanges(before, saves({ weeks: [week('2026-11-24')], periodic: [periodic('purpose', '2026-12-14', 3)] }), today)).toEqual(['2026-12-13', '2026-12-14', '2026-12-15'])
+    expect(daysAfterWeeklyChanges(before, saves({ weeks: [week('2026-11-24'), week('2026-12-07')], periodic: [{ ...periodic('purpose', '2026-12-14', 4), updatedAt: 't2' }] }), today)).toEqual(['2026-12-14', '2026-12-15'])
+    // This week's own review is today: only today's live score counts it.
+    expect(daysAfterWeeklyChanges(before, saves({ weeks: [week('2026-11-24'), week('2026-12-07'), week('2026-12-10')], periodic: [periodic('purpose', '2026-12-14', 3)] }), today)).toEqual([])
+  })
+})
+
+describe('isHealthMissing (RF-113 3)', () => {
+  const empty = { ...health, days: healthDays.map((date) => ({ date, steps: null })), nights: [] } as unknown as HealthCoverageReport
+  it('only when Health is connected and the read failed or returned no steps and no sleep', () => {
+    expect(isHealthMissing(true, null)).toBe(true)
+    expect(isHealthMissing(true, empty)).toBe(true)
+    expect(isHealthMissing(true, health)).toBe(false)
+    expect(isHealthMissing(true, { ...empty, nights: health.nights })).toBe(false)
+    expect(isHealthMissing(false, null)).toBe(false)
+  })
+})
+
+describe('the store holds past days until the first full pull (RF-113 2)', () => {
+  it('cannot write past days before it, whatever the floor; the floor applies after it', async () => {
+    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    let pulled = false
+    const floorAt = new Date(2026, 11, 14, 9, 0).toISOString()
+    const store = createScoreSnapshotStore(repository, {
+      now: () => new Date(),
+      newId: () => 'id',
+      readHealthImportFloor: async () => ({ canReadHealth: true, healthImportSince: floorAt }),
+      hasFinishedFirstPull: async () => pulled,
+    })
+    expect(await store.pastDaysFloor()).toEqual({ canWrite: false })
+    pulled = true
+    expect(await store.pastDaysFloor()).toEqual({ canWrite: true, floorDay: '2026-12-14' })
+    const phoneOnly = createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id' })
+    expect(await phoneOnly.pastDaysFloor()).toEqual({ canWrite: true, floorDay: null })
   })
 })
 
