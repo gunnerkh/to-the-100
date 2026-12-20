@@ -54,7 +54,7 @@ Last updated: 20 December 2026 (night): #450-#456 added; follow-ups updated; tur
 - When Android testing resumes: Malik measures Home on a 360×800 Android phone, with the review day outside the baseline week, to see whether the focus card title stays above the fold after #456. Halimat's written fallback: 2 pt gap, line height 1.3.
 - Native JA check on a device at 200%: the word-joined day counts (stepsDays with a 5-digit count, quitPlan.freeDays, with VoiceOver) and the JA counters left alone (home.focus chip, food and alcohol status lines); JA "170 cm" or "170cm" (Seima's #448 review): Seima.
 - Native AZ check at 200%: alcohol, active-minutes and push-ups status lines: Seima.
-- BudouX for Japanese phrase breaking: needs Hirao's decision.
+- Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`; Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Hirao spikes a build-time BudouX script only if Seima's native JA check finds more than about 10 bad splits.
 - Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
 - VoiceOver three-finger scroll check.
