@@ -61,6 +61,10 @@ Rule since 14 Dec 2026 (Seima, from Halimat's interim note of the same day). It 
 - Sulaman: the `{steps}` placeholder for the step idea label, and the content test that checks AZ and JA numbers.
 - Device check (Malik or Sulaman): focus detail for the step idea in Azerbaijani on one Android phone and the iPhone; the title and the "how" line both show "7.000".
 
+### No-break space after a number (AZ, 200% text)
+
+Rule since 20 Dec 2026 (Seima, from the 200% text review, RF-23; first applied to G08 in #441). **In visible AZ text, put a no-break space between a number and the short word after it** (bal, xal, gün, saat, dəq, sm, kq, ml, addım, siqaret), **and before a trailing "az" or "çox"**, so the word is never left alone on a line: "Keçən həftədən {count}\u00A0bal\u00A0az", "{value}\u00A0sm", "{hours}\u00A0saat {minutes}\u00A0dəq", "7 gündən {count}\u00A0gün {steps}\u00A0addımdan\u00A0çox". Write it as the `\u00A0` escape in `az.ts`. Keep a plain space where the line may break (between "saat" and "{minutes}", before "{steps}"). Screen reader strings (`*A11y` keys) keep plain spaces. Wording never changes for this; it is layout only. `packages/core-i18n/src/i18n.test.ts` checks every key that has it.
+
 ---
 
 ## 2. Product and score

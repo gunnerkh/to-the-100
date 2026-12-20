@@ -154,7 +154,33 @@ describe('translation resources', () => {
     expect(valueAt(translations.az, key)).toContain(joined)
   })
 
-  it.each(['home.score.a11y.trendUp', 'home.score.a11y.trendDown', 'progress.moved.higherA11y', 'progress.moved.lowerA11y'])(
+  // Same 200% review, 20 Dec (Seima): a number and the short word after it (xal, gün, sm, kq, saat, dəq, ml, a trailing
+  // "çox") wrap as one piece in visible AZ text. The other spaces stay plain so the line can still break there.
+  it.each([
+    ['weeklyReview.week.stepsDays', '7 gündən {count}\u00A0gün {steps}\u00A0addımdan\u00A0çox'],
+    ['scoreInfo.groupPoints', '{group} · {points}\u00A0xal'],
+    ['scoreInfo.areaRow', 'Ən çox {weight}\u00A0xal · Elmi əsas: {level}'],
+    ['onboarding.profile.heightValue', '{value}\u00A0sm'],
+    ['onboarding.profile.weightValue', '{value}\u00A0kq'],
+    ['home.sleepValue', '{hours}\u00A0saat {minutes}\u00A0dəq'],
+    ['debugHealth.night.asleep', '{date}: {hours}\u00A0saat {minutes}\u00A0dəq yuxu'],
+    ['debugHealth.night.inBed', '{date}: {hours}\u00A0saat {minutes}\u00A0dəq yataqda'],
+    ['weeklyReview.value.days', '{count, plural, one {#\u00A0gün} other {#\u00A0gün}}'],
+    ['weeklyReview.value.hours', '{count, plural, one {#\u00A0saat} other {#\u00A0saat}}'],
+    ['weeklyReview.value.cigarettes', '{count, plural, one {#\u00A0siqaret} other {#\u00A0siqaret}}'],
+    ['snap.drink.size', '{ml}\u00A0ml'],
+    ['snap.drink.sizeEach', 'hər biri {ml}\u00A0ml'],
+  ])('az %s keeps each number and its unit on one line', (key, value) => {
+    expect(valueAt(translations.az, key)).toBe(value)
+  })
+
+  it.each([
+    'home.score.a11y.trendUp',
+    'home.score.a11y.trendDown',
+    'progress.moved.higherA11y',
+    'progress.moved.lowerA11y',
+    'scoreInfo.areaRowA11y',
+  ])(
     'az %s (screen reader only) has no no-break space',
     (key) => {
       expect(valueAt(translations.az, key)).not.toContain('\u00A0')

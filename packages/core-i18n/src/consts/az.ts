@@ -272,8 +272,8 @@ export const az: TranslationResource = {
     },
     drink: {
       times: "{kind} × {count}",
-      size: "{ml} ml",
-      sizeEach: "hər biri {ml} ml",
+      size: "{ml}\u00A0ml",
+      sizeEach: "hər biri {ml}\u00A0ml",
       line: "{size} · təxminən {count, plural, other {# içki}}",
     },
     drinkKind: {
@@ -435,7 +435,7 @@ export const az: TranslationResource = {
       finish: 'Həftəlik icmalı bitirin',
     },
     sleepLabel: 'Yuxu',
-    sleepValue: '{hours} saat {minutes} dəq',
+    sleepValue: '{hours}\u00A0saat {minutes}\u00A0dəq',
     sleepConfirm: 'Gündəlik qeyddə təsdiqləyin',
     stepsLabel: 'Addımlar',
     stepsValue: '{steps} / {goal}',
@@ -501,7 +501,7 @@ export const az: TranslationResource = {
       smokeFreeDays: 'Bu həftə tüstüsüz günlər: {count, plural, one {#} other {#}}',
       // Seima, 2 Dec 2026 (quit-plan 12.5, G108; needs native review)
       vapeFreeDays: 'Bu həftə elektron siqaretsiz günlər: {count, plural, one {#} other {#}}',
-      stepsDays: '7 gündən {count} gün {steps} addımdan çox',
+      stepsDays: '7 gündən {count}\u00A0gün {steps}\u00A0addımdan\u00A0çox',
       // G16 (RF-58): "spirtli içki", never "alkoqol"
       alcoholFreeDays: 'Bu həftə spirtli içkisiz günlər: {count, plural, one {#} other {#}}',
       vegetableDays: 'Tərəvəz yeyilən günlər: {count, plural, one {#} other {#}}',
@@ -518,9 +518,9 @@ export const az: TranslationResource = {
       notWorking: 'Hazırda işləmirəm',
     },
     value: {
-      days: '{count, plural, one {# gün} other {# gün}}',
-      hours: '{count, plural, one {# saat} other {# saat}}',
-      cigarettes: '{count, plural, one {# siqaret} other {# siqaret}}',
+      days: '{count, plural, one {#\u00A0gün} other {#\u00A0gün}}',
+      hours: '{count, plural, one {#\u00A0saat} other {#\u00A0saat}}',
+      cigarettes: '{count, plural, one {#\u00A0siqaret} other {#\u00A0siqaret}}',
     },
     sameAsLastWeek: 'Keçən həftə ilə eyni · {value}',
     typeValueHint: 'Rəqəm yazın',
@@ -964,7 +964,7 @@ export const az: TranslationResource = {
       'Bu, vərdişlər balıdır, tibbi müayinə deyil. Heç bir diaqnoz qoymur və nə qədər yaşayacağınızı proqnozlaşdırmır. Sağlamlığınızla bağlı sualınız olsa, həkiminizlə danışın.',
     addsUpTitle: 'Bal necə toplanır',
     addsUpLine: 'Hər sahənin xalları (cəmi 100):',
-    groupPoints: '{group} · {points} xal',
+    groupPoints: '{group} · {points}\u00A0xal',
     extras: 'Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız işarə qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
     missingTitle: 'Əlavə etmədiyiniz sahələr',
     measured: 'Əlavə etmədiyiniz sahələr balınızı aşağı salmır. Bal yalnız əlavə etdiyiniz sahələrə əsasən hesablanır.',
@@ -997,7 +997,7 @@ export const az: TranslationResource = {
     methodLink: 'Tam metodika və mənbələr',
     version: 'Metodika versiyası: {version}',
     footer: 'Bu, vərdişlər balıdır, tibbi müayinə deyil.',
-    areaRow: 'Ən çox {weight} xal · Elmi əsas: {level}',
+    areaRow: 'Ən çox {weight}\u00A0xal · Elmi əsas: {level}',
     areaRowA11y: '{area}. Ən çox {weight} xal. Elmi əsas: {level}.',
     fitnessComingSoon: 'Funksional test (2 xal): tezliklə',
     // Seima, 1 Dec 2026 (inventory 585; decision 54, F10; needs native review and Dr. Fatima's back-translation check):
@@ -1274,9 +1274,9 @@ export const az: TranslationResource = {
       sexNotSay: 'Demək istəmirəm',
       sexNotSayHint: 'Onda hesablamada orta dəyərlərdən istifadə edəcəyik.',
       height: 'Boy',
-      heightValue: '{value} sm',
+      heightValue: '{value}\u00A0sm',
       weight: 'Çəki',
-      weightValue: '{value} kq',
+      weightValue: '{value}\u00A0kq',
       wheelchair: 'Əlil arabasından istifadə edirsiniz?',
       hideWeight: 'Çəki rəqəmlərini gizlətmək',
     },
@@ -1444,8 +1444,8 @@ export const az: TranslationResource = {
       nothing: '{date}: heç nə qeyd olunmayıb',
     },
     night: {
-      asleep: '{date}: {hours} saat {minutes} dəq yuxu',
-      inBed: '{date}: {hours} saat {minutes} dəq yataqda',
+      asleep: '{date}: {hours}\u00A0saat {minutes}\u00A0dəq yuxu',
+      inBed: '{date}: {hours}\u00A0saat {minutes}\u00A0dəq yataqda',
       nothing: '{date}: yuxu qeyd olunmayıb',
     },
     sources: {
