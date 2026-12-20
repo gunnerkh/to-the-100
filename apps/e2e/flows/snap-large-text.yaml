@@ -159,7 +159,7 @@ env:
       id: snap.confirm.item.3.text
 - assertVisible:
     id: snap.confirm.item.3.text
-    text: 'Pivə × 1\. 500 ml · təxminən 2 içki'
+    text: 'Pivə × 1\. 500.ml · təxminən 2 içki'
 - assertVisible:
     id: snap.confirm.section.drink
 - takeScreenshot: snap-large-09-drink-${LANGUAGE}
