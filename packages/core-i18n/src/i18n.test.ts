@@ -142,6 +142,25 @@ describe('translation resources', () => {
     expect(azCravingPlan).not.toMatch(/siqaret/i)
   })
 
+  // RF-23, iPhone simulator at 200%, 20 Dec: "Keçən həftədən 6 bal az" wrapped as ".. 6 bal / az", leaving "az" alone on
+  // a line. The visible AZ count, "bal" and direction are joined by no-break spaces so they wrap as one piece. The
+  // screen reader variants (home.score.a11y.trend*, progress.moved.*A11y) keep plain spaces.
+  it.each([
+    ['home.score.trendUp', '{count}\u00A0bal\u00A0çox'],
+    ['home.score.trendDown', '{count}\u00A0bal\u00A0az'],
+    ['progress.moved.higher', '{count}\u00A0bal\u00A0çox'],
+    ['progress.moved.lower', '{count}\u00A0bal\u00A0az'],
+  ])('az %s keeps the count, "bal" and the direction on one line', (key, joined) => {
+    expect(valueAt(translations.az, key)).toContain(joined)
+  })
+
+  it.each(['home.score.a11y.trendUp', 'home.score.a11y.trendDown', 'progress.moved.higherA11y', 'progress.moved.lowerA11y'])(
+    'az %s (screen reader only) has no no-break space',
+    (key) => {
+      expect(valueAt(translations.az, key)).not.toContain('\u00A0')
+    },
+  )
+
   it('marks Azerbaijani and Japanese as needing native review', () => {
     expect(localeInfo.az.reviewStatus).toBe('needsNativeReview')
     expect(localeInfo.ja.reviewStatus).toBe('needsNativeReview')
