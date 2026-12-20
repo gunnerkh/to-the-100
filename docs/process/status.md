@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups trimmed; Hirao's #443 nits. Earlier on 20 December: "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 20 December 2026 (late): #444-#448 added; follow-ups updated; RF-113 items 7-11 have owners. Earlier on 20 December: #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (20 Dec 2026)
 
@@ -15,11 +15,16 @@ Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups tri
 - **RF-96 (#418, Hirao):** every Vitest package declares `@types/node` `^22.20.8`.
 - **Dependabot:** #414 (dev-dependencies group, 4 updates; replaces #390, closed without merging); 19 Dec: #416 `@formatjs/intl-pluralrules` 7.1.0 → 7.2.1, #417 `expo-status-bar` 58.0.5 → 58.0.6, #419 `expo-dev-client` 58.0.22 → 58.0.23; 20 Dec: #435 (dev-dependencies group, 3 updates), #436 `expo-secure-store` 58.0.3 → 58.0.4, #437 `expo-sqlite` 58.0.18 → 58.0.19, #438 `@formatjs/intl-locale` 5.5.0 → 5.6.0.
 
-**Merged 20 Dec (later): #440-#443.**
+**Merged 20 Dec (later): #440-#448.**
 - **RF-96 (#440, Sulaman):** `core-i18n` pins `@formatjs/intl-getcanonicallocales` 4.0.1, so only one copy ships.
 - **RF-23 (#441, Sulaman, Seima):** the AZ score change keeps the count, "bal" and "az/çox" on one line at 200%; checked on the simulator.
 - **RF-26 (#442, Hirao):** one `currentScoringConfig` export.
 - **#443 (Kataoka):** the 20 Dec status rewrite.
+- **RF-23 (#444, Sulaman):** an en-GB review-day date breaks after the weekday, so the score never sits alone at 200%; checked on the simulator in en-GB, en-US and AZ ([#444 simulator note](https://github.com/gunnerkh/to-the-100/pull/444#issuecomment-7881600767)).
+- **#445 (Kataoka):** status adds #440-#443 and Hirao's #443 notes.
+- **RF-23 (#446, Sulaman, Seima):** AZ keeps a number with its unit (gün, xal, saat, dəq, sm, kq, ml) at 200%; the register's ~65 stale "this PR" labels now name their PRs.
+- **RF-23 (#447, Sulaman):** weekly review step 1 shows Home's trend line and "See why", shared with Home; waits at most 3 s for last week's score; tested in Jest (no simulator seed yet).
+- **RF-23 (#448, Sulaman, Seima):** the no-break rule for the rest of the AZ status lines, plus EN and JA units (cm, kg, h, min, points, ml).
 
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
@@ -27,7 +32,7 @@ Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups tri
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
-- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; items 7-11 (from the #423 reviews) have no owner in the register yet; item 4 done (#421); item 6 is watch only.
+- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; Sulaman, items 7-9 and 11, and Halimat with Sulaman, item 10 (from the #423 reviews; owners set 20 Dec); item 4 done (#421); item 6 is watch only.
 
 **Environment:**
 - GitHub Actions is still paused. Local checks before every merge: 40 turbo tasks (see "How to work" below).
@@ -35,10 +40,11 @@ Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups tri
 - The iOS dev client was rebuilt after `expo-secure-store` 58.0.4 and `expo-sqlite` 58.0.19; an existing encrypted install opened with no reset.
 
 **Open follow-ups:**
-- en-GB date at 200%: confirmed broken ("Monday 14 December:" on one line, then "97" alone); being fixed this round.
-- The other AZ number + unit no-break strings: being done this round.
+- Rename `apps/mobile/src/weeklyReview.test.tsx` (it shares a base name with `weeklyReview.test.ts`, so tsc never checks it) and fix its two hidden type errors, with a guard: Sulaman, Malik reviewing (Hirao's #447 review).
+- A dev seed that opens the weekly review with last week's score, so step 1's trend and "See why" can be checked on the simulator: Malik.
+- A static check that fails a Maestro `text:` with a plain space between a number and its unit (Hirao's #448 review): Malik, about 0.5 day.
+- Native check before release: AZ alcohol and active-minutes status lines at 200%; JA "170 cm" or "170cm" (Seima's #448 review).
 - BudouX for Japanese phrase breaking: needs Hirao's decision.
-- Weekly review step 1 "See why" link: not built; comes with the step 1 trend line ([weekly review](../design/weekly-review.md)).
 - Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
 - VoiceOver three-finger scroll check.
