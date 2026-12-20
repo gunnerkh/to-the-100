@@ -13,8 +13,9 @@ export type Greeting = 'morning' | 'afternoon' | 'evening' | 'welcomeBack'
 export type ScoreStatus =
   // Rows 3 and 4 (H4): baseline days 1-7.
   | { kind: 'baseline'; day: number; total: number }
-  // Day 8 or later while the last weekly score is still being read (a moment after load): the number shows, the status
-  // line waits, so the waiting line never flashes before the trend (rule 8, nothing changes under the user's eyes).
+  // While the baseline start, or after day 7 the last weekly score, is still being read (a moment after load): the
+  // number shows, the status line waits, so the waiting line or a baseline day never flashes before the real line (rule
+  // 8, nothing changes under the user's eyes).
   | { kind: 'pending' }
   // Row 4b (H5): day 8 or later, no earlier weekly score with a number.
   | { kind: 'waiting'; reviewDay: ReviewDay }
@@ -62,16 +63,22 @@ export type LastWeeklyScore = {
   areasChanged: boolean
 }
 
+// The last completed weekly score with a number, under the current scoring version (scoreTrend.ts): `pending` while it
+// is read; `weekly` null when there is none (row 4b).
+export type LastWeeklyScoreState = { status: 'pending' } | { status: 'ready'; weekly: LastWeeklyScore | null }
+
+// Baseline day 1 (definitions): the earliest daily score row, else the onboarding day (Hirao's #423 answer 2); `pending`
+// while the rows are read. `day` null: the score has never shown a number, so today is day 1.
+export type BaselineStartState = { status: 'pending' } | { status: 'ready'; day: string | null }
+
 export type HomeInput = {
   now: Date
   score: CheckInScoreState
-  // Check-in day (04:00 boundary, "YYYY-MM-DD") the score first showed a number: baseline day 1. Null if it never has.
-  baselineStart: string | null
+  // Check-in day (04:00 boundary, "YYYY-MM-DD") the score first showed a number: baseline day 1.
+  baselineStart: BaselineStartState
   // Check-in day (04:00 boundary) onboarding finished: onboarding day 1.
   onboardingDay: string | null
-  // The last completed weekly score with a number, under the current scoring version (scoreTrend.ts); 'pending' while
-  // it is read.
-  lastWeeklyScore: LastWeeklyScore | null | 'pending'
+  lastWeeklyScore: LastWeeklyScoreState
   // Row 6: the scoring config changed this user's score by 1 or more in the last 7 days.
   scoringUpdated: boolean
   reviewDay: ReviewDay
@@ -105,13 +112,16 @@ export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting =
 }
 
 // "Day N" counts check-in days (RF-53 follow-up): at 02:00 it is still the day before.
+// While the baseline start is read the line waits too, so the day count never changes under the user's eyes.
 const statusFor = (score: number, input: HomeInput): ScoreStatus => {
-  const baselineDay = input.baselineStart === null ? 1 : dayNumber(input.baselineStart, checkInDayFor(input.now))
+  const { baselineStart, lastWeeklyScore } = input
+  if (baselineStart.status === 'pending') return { kind: 'pending' }
+  const baselineDay = baselineStart.day === null ? 1 : dayNumber(baselineStart.day, checkInDayFor(input.now))
   if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
-  if (input.lastWeeklyScore === 'pending') return { kind: 'pending' }
-  if (input.lastWeeklyScore === null) return { kind: 'waiting', reviewDay: input.reviewDay }
+  if (lastWeeklyScore.status === 'pending') return { kind: 'pending' }
+  if (lastWeeklyScore.weekly === null) return { kind: 'waiting', reviewDay: input.reviewDay }
   if (input.scoringUpdated) return { kind: 'updated' }
-  return trendStatusFor(score, input.lastWeeklyScore)
+  return trendStatusFor(score, lastWeeklyScore.weekly)
 }
 
 // Rows 7 and 8: "See why" on a fall, or in both directions when an area was added or paused (row 8 wins).

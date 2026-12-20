@@ -71,7 +71,7 @@ const noFocusDays: readonly FocusDay[] = []
 const weeklyScoreFor = (state: WeeklyScoreState, result: ScoreResult | null): LastWeeklyScore | null => {
   if (!result) return null
   const weekly = lastWeeklyScoreFor(state, result)
-  return weekly === 'pending' ? null : weekly
+  return weekly.status === 'pending' ? null : weekly.weekly
 }
 
 const itemIndexOf = (screen: ScreenId) => Number(screen.split('.')[1] ?? 0)

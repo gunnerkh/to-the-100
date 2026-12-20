@@ -119,14 +119,19 @@ export const useHomeView = (): HomeData => {
     {
       now,
       score: checkIn.score,
-      // TODO(Sulaman): store the day the score first showed a number (score display rules, definitions).
-      // Until then the baseline counts from the onboarding day, which is the usual case. Both are check-in days
-      // (04:00 boundary), so "Day N" and the review card change at 04:00 like the rest of Home (RF-53 follow-up).
-      baselineStart: onboardingCheckInDay,
+      // Baseline day 1 is the day the score first showed a number (score display rules, definitions): the earliest daily
+      // score row, else the onboarding day (Hirao's #423 answer 2). A row exists only on a day with a number, and after
+      // an erase the baseline week starts again. Both are check-in days (04:00 boundary), so "Day N" and the review card
+      // change at 04:00 like the rest of Home (RF-53 follow-up).
+      baselineStart:
+        checkIn.earliestScoreDay.status === 'pending'
+          ? checkIn.earliestScoreDay
+          : { status: 'ready', day: checkIn.earliestScoreDay.day ?? onboardingCheckInDay },
       onboardingDay: onboardingCheckInDay,
       // Rows 4b, 7 and 8 from the daily score rows (RF-23): the last review day's row, recalculated in memory when it is
       // from another scoring config.
-      lastWeeklyScore: checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : null,
+      lastWeeklyScore:
+        checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : { status: 'ready', weekly: null },
       // TODO(Sulaman): the scoring-update check (row 6) is not built: nothing records when a config update reached this
       // phone or whether it moved this user's score. Only one config exists, so it can't be true yet.
       scoringUpdated: false,

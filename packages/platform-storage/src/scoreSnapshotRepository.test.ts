@@ -180,6 +180,14 @@ describe('score snapshot repository', () => {
     expect(await repository.latestSnapshotDay()).toBe('2026-12-14')
   })
 
+  it('knows the earliest day with a live row, leaving out tombstones', async () => {
+    const repository = createScoreSnapshotRepository(db)
+    expect(await repository.earliestSnapshotDay()).toBeNull()
+    for (const snapshotDay of ['2026-12-14', '2026-12-12', '2026-12-13']) await repository.saveScoreSnapshot(snapshotDay, result(), options())
+    await repository.putSyncRecords([remote({ id: 'gone', day: '2026-12-10', deleted: true, score: null, measuredCount: null, configVersion: null, pillarFractions: {} })])
+    expect(await repository.earliestSnapshotDay()).toBe('2026-12-12')
+  })
+
   it("rekeys a pulled row for the same day (natural key {day}): this phone's untouched row becomes a tombstone", async () => {
     const repository = createScoreSnapshotRepository(db)
     await repository.saveScoreSnapshot(day, result(), options())

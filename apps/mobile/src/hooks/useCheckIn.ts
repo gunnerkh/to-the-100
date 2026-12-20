@@ -17,7 +17,15 @@ import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
 import { backfillDayCount, daysToBackfill, pastDaysToRewrite, scoreForDay, writePastScoreSnapshots, type DayScoringSources } from '../scoreSnapshots'
-import { isSameWeeklyScore, lastReviewDayBefore, readWeeklyScore, type WeeklyScore, type WeeklyScoreState } from '../scoreTrend'
+import {
+  isSameWeeklyScore,
+  lastReviewDayBefore,
+  readWeeklyScore,
+  type EarliestScoreDayState,
+  type WeeklyRecalculationCache,
+  type WeeklyScore,
+  type WeeklyScoreState,
+} from '../scoreTrend'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export { historyDayCount } from '../checkInScore'
@@ -68,6 +76,8 @@ export type CheckInContextValue = {
   score: CheckInScoreState
   // The last weekly score Home's trend compares with (RF-23 reader; score display rules rows 4b, 7 and 8).
   lastWeeklyScore: WeeklyScoreState
+  // The earliest daily score row, read with the weekly score: Home's baseline day 1 (Hirao's #423 answer 2).
+  earliestScoreDay: EarliestScoreDayState
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
   // Everything but the check-ins that today's score is calculated from, as they are now: the onboarding answers, the
@@ -385,7 +395,8 @@ export const useCheckInState = (
   // an old comparison never shows.
   const reviewDay = answers.rhythm.reviewDay
   const weeklyKey = `${loadCount}|${lastReviewDayBefore(scored.day, reviewDay)}`
-  const [weeklyRead, setWeeklyRead] = useState<{ key: string; weekly: WeeklyScore | null } | null>(null)
+  const [weeklyRead, setWeeklyRead] = useState<{ key: string; weekly: WeeklyScore | null; earliestDay: string | null } | null>(null)
+  const weeklyRecalculation = useRef<WeeklyRecalculationCache['current']>(null)
   const weeklyStatus = weekly?.status ?? null
   const isMounted = useRef(true)
   useEffect(() => {
@@ -437,13 +448,23 @@ export const useCheckInState = (
           day: reviewDayBefore,
           configVersion: result.configVersion,
           recalculate: async (pastDay) => scoreForDay(pastDay, { ...sources, records: await store.loadDays(checkInHistoryFor(pastDay)) }),
+          cache: { key, entry: weeklyRecalculation },
         })
       } catch (error) {
         // Without the row there is nothing to compare with: the waiting line, never a guessed trend.
         logStorageFailure('checkIn', error)
       }
+      let earliestDay: string | null = null
+      try {
+        earliestDay = await snapshotStore.earliestDay()
+      } catch (error) {
+        // Home falls back to the onboarding day.
+        logStorageFailure('checkIn', error)
+      }
       if (!isMounted.current) return
-      setWeeklyRead((current) => (current?.key === key && isSameWeeklyScore(current.weekly, next) ? current : { key, weekly: next }))
+      setWeeklyRead((current) =>
+        current?.key === key && current.earliestDay === earliestDay && isSameWeeklyScore(current.weekly, next) ? current : { key, weekly: next, earliestDay },
+      )
     }
     snapshotQueue.current = snapshotQueue.current
       .then(writePastDays)
@@ -477,6 +498,15 @@ export const useCheckInState = (
           : { status: 'pending' },
     [snapshotStore, weeklyRead, weeklyKey],
   )
+  const earliestScoreDay = useMemo(
+    (): EarliestScoreDayState =>
+      !snapshotStore
+        ? { status: 'ready', day: null }
+        : weeklyRead?.key === weeklyKey
+          ? { status: 'ready', day: weeklyRead.earliestDay }
+          : { status: 'pending' },
+    [snapshotStore, weeklyRead, weeklyKey],
+  )
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
@@ -491,7 +521,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }
