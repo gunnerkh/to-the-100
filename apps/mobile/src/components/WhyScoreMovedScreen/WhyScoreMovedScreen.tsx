@@ -12,6 +12,7 @@ import { localeFor } from '../../locale'
 import { quitDateLabel } from '../../quitPlan'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
 import { TopBar } from '../AreaDetailScreen'
+import { trendIconFor } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 
 export type WhyScoreMovedLink = { to: 'area'; pillar: PillarId } | { to: 'scoreConsent' } | { to: 'howScoreWorks' }
@@ -39,14 +40,6 @@ const trendA11y = (t: TFunction, trend: WhyTrend): string => {
   if (trend.change > 0) return t('home.score.a11y.trendUp', { count: trend.change })
   if (trend.change < 0) return t('home.score.a11y.trendDown', { count: -trend.change })
   return t('home.score.a11y.trendSame')
-}
-
-// The same grey arrow as Home's card; none for "Scoring updated".
-const trendIcon = (trend: WhyTrend) => {
-  if (trend.kind !== 'trend') return null
-  if (trend.change > 0) return 'arrow-up' as const
-  if (trend.change < 0) return 'arrow-down' as const
-  return 'remove' as const
 }
 
 // "Sunday 13 December"; JA 「12月13日（日）」 (section 2).
@@ -276,7 +269,8 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         const date = reviewDayLabel(view.then.day, i18n.language, locale)
         // The screen reader label keeps the plain date.
         const dateNoBreak = unbreakableDate(date, i18n.language)
-        const icon = trendIcon(view.trend)
+        // The same grey arrow as Home's card; none for "Scoring updated".
+        const icon = trendIconFor(view.trend)
         const lineHeight = typography.body * 1.3 * textScale
         const iconSize = 18 * textScale
         return (

@@ -43,6 +43,22 @@ Definitions:
 - In row 1 and rows 3-8, "X of 11 areas" sits on the score card's third line at default text ("8 of 11 areas · How it works"). At large text that line shrinks to "How it works" (see the [wireframes README](wireframes/README.md)).
 - Copy above is English draft. Seima owns the final strings and the Azerbaijani and Japanese versions; the singular and plural forms in row 2 need separate keys in all three languages.
 
+## Trend icon (rows 7 and 8)
+
+21 Dec 2026 (Halimat, RF-113 item 10). One set of three arrows, used wherever the trend line shows: Home's score card, weekly review step 1 and Why your score moved.
+
+| Trend | Icon (Ionicons, already in the app) | Words beside it |
+|---|---|---|
+| Higher | `arrow-up` | "3 higher than last week" |
+| Same | **`arrow-forward`** (a flat arrow pointing to the end side) | "Same as last week" |
+| Lower | `arrow-down` | "2 lower than last week" |
+
+- **Why not the minus (`remove`):** a minus reads as "lower" or "less". It breaks the "no bare minus" rule above, and the app's steppers already use the same minus for "Less". A flat arrow is the usual "steady" mark (also in Japanese, where → is used for "no change"), and it matches the other two arrows, so the three read as one set.
+- **Colour:** `secondaryText` (grey) for all three. Never accent, green or red. Grey also keeps it from looking like a link, since links use the accent colour.
+- **Size:** 18 pt at default text, growing with the text up to the same cap, top-aligned with the status line's first line. Same as the up and down arrows.
+- **Never meaning alone:** the words always carry the meaning; the icon only repeats them. It is hidden from screen readers, which read the words ("Same as last week."). No new strings.
+- **Left to right in all three languages**, so the arrow always points right. If a right-to-left language is ever added, mirror it.
+
 ## Precedence at a glance
 
 Onboarding reveal (1) → fewer than 6 areas (2) → baseline week, including day 1 (3, 4) → no earlier weekly score (4b) → scoring updated (6) → normal trend (7, 8). Review day (5) sits beside all of these: it adds a card and never touches the score card.
