@@ -160,7 +160,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 
 ### 4.1 Japanese line breaks: no BudouX in Version 1 (20 Dec 2026, Hirao)
 
-**Decision.** We do not add BudouX. Japanese strings keep hand-placed word joiners (U+2060, `\u2060` in `ja.ts`), following the glossary rule: one between a number and its counter, and one inside any word a native check finds split at 200% text (as in `progress.moved.then`, #434). No word joiners "just in case". If the native check finds too many bad splits, the next step is a build-time BudouX script, never BudouX at runtime (see "Revisit" below).
+**Decision.** We do not add BudouX. Japanese strings keep hand-placed word joiners (U+2060, `\u2060` in `ja.ts`), following the glossary rule: one between a number and its counter, and one inside a word only where a split was found at 200% text and confirmed as bad (as in `progress.moved.then`, #434). No word joiners "just in case". If too many bad splits are confirmed, the next step is a build-time BudouX script, never BudouX at runtime (see "Revisit" below).
 
 **What the platforms give us** (checked 20 Dec 2026):
 - **iOS:** none. In our React Native (0.88.1, `Libraries/Text/TextProps.js`), `lineBreakStrategyIOS` takes `none`, `standard`, `hangul-word` and `push-out` ([RN Text docs](https://reactnative.dev/docs/text)). `hangul-word` is for Korean, and none of the four breaks Japanese by phrase. Some design specs say `lineBreakStrategyIOS="standard"` gives phrase breaks; it does not. On iOS, a word joiner in the string is the only tool.
@@ -169,17 +169,24 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 
 **Why not BudouX at runtime.** The size (about 15 KB) and the CPU cost are small, so they are not why. These are:
 1. **Reach.** It would have to run after ICU formatting, on every Japanese `Text`: in `AppText` (used in about 80 files) and in about 50 files that use `Text` directly.
-2. **Nobody reviews the result.** The model decides where phrases end, nobody checks it, and a new model version can move the breaks. Seima reviews every `ja.ts` line today; she couldn't review these.
+2. **Nobody reviews the result.** The model decides where phrases end, nobody checks it, and a new model version can move the breaks. Seima and the native reviewer check every `ja.ts` line today; they couldn’t check these.
 3. **The hard cases stay hard.** At 200% text, a long phrase (a katakana compound, a date) is wider than the line and still breaks mid-phrase.
 4. **Tests and screen readers.** Every Japanese string on screen would differ from `ja.ts`, so Jest and Maestro checks would need to strip U+2060 everywhere. Nobody has checked yet whether Japanese VoiceOver reads strings joined at every character correctly.
 
-**Trade-off.** Long Japanese body text (onboarding, explanations) may still break at awkward points until the native check at 200% (Seima) has run and the splits it finds are fixed by hand.
+**How a split is found and fixed.**
+1. Seima's 200% review lists each split word: string key, screen, text size, and where it broke (for example 「ふりかえ / り」).
+2. A native Japanese reviewer confirms which splits read badly. Only those get a joiner (Seima is not a native speaker).
+3. Kinsoku: iOS and Android already stop a line starting with 。、」）. A line can still start with a small kana (ッ, ゃ) or ー; the review lists those, and a joiner before that character fixes it. Never put a joiner next to punctuation.
+4. Don't join anything that is close to a full line wide at 200%: rewrite the string or allow a natural break.
 
-**Revisit.** If Seima's native check finds bad splits in more than about 10 strings, or in long paragraphs where placing joiners by hand isn't practical, Hirao runs a spike for a **build-time** script (about 1.5 days): run BudouX (as a dev dependency) over the literal text in `ja.ts`, leaving placeholders alone; write the U+2060 joiners into the source; Seima reviews the diff like any string change; a `core-i18n` test checks that each string, with U+2060 removed, still matches the reviewed text. The app ships no BudouX code.
+**Trade-off.** iPhone users and Android phones older than 13 (no automatic phrase breaks), and most of all our 40-70 users at large text, may see long Japanese body text (onboarding, explanations) break at awkward points until the 200% review has run and the confirmed splits are fixed by hand.
+
+**Revisit.** If more than about 10 bad splits are confirmed (step 2 above), or in long paragraphs where placing joiners by hand isn't practical, Hirao runs a spike for a **build-time** script (about 1.5 days): run BudouX (as a dev dependency) over the literal text in `ja.ts`, leaving placeholders alone; write the U+2060 joiners into the source; Seima and the native reviewer review the diff like any string change; a `core-i18n` test checks that each string, with U+2060 removed, still matches the reviewed text. The app ships no BudouX code.
 
 **Follow-ups.**
 - Halimat (0.25 day): correct the specs that promise phrase breaks from `lineBreakStrategyIOS="standard"` / Android `LineBreaker` (`weekly-review.md`, `daily-check-in.md`, `snap-confirm.md`, and the wireframe notes) and point them to this section.
 - Sulaman (0.5 day, after the RN upgrade that brings `wordBreak`; Hirao tracks it under RF-96): set `wordBreak="auto-phrase"` on Japanese text in `AppText` and the shared text styles; check it on an Android 13+ phone when Android testing resumes.
+- Malik (0.25 day): one quick Japanese screen-reader check of the hand-placed joiners, starting with 「7日中」 and 「ふりかえり」: VoiceOver on the iPhone simulator now, TalkBack when Android testing resumes.
 
 ## 5. Data architecture
 
