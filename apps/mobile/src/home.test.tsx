@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
+import { maxFontSizeMultiplier } from './consts'
 
 // Monday 30 November 2026, 15:00. Onboarding was on 20 November unless a test says otherwise.
 const today = '2026-11-30'
@@ -117,6 +118,37 @@ describe('Home score card', () => {
 
     expect(await screen.findByTestId('home.score.state.number')).toBeTruthy()
     expect(screen.getByTestId('home.score.areas')).toHaveTextContent('6 of 11 areas · How it works')
+  })
+})
+
+// Build spec 3.1, "out of 100" placement (20 Dec): below 150% the 88 pt ring holds the number alone and "out of 100"
+// sits under it, as secondary text that grows. The building ring's "of 11" stays inside.
+describe('Home score ring below 150% text', () => {
+  it.each([1, 1.4])('at %s text puts "out of 100" under the ring, not in it, as text that grows', async (fontScale) => {
+    setFontScale(fontScale)
+    await renderHome({ records: sixAreaRecords })
+
+    const card = screen.getByTestId('home.score.state.number')
+    expect(StyleSheet.flatten(card.props.style).flexDirection).toBe('row')
+    const ring = within(screen.getByTestId('home.score.ring', { includeHiddenElements: true }))
+    expect(ring.getByTestId('home.score.number', { includeHiddenElements: true })).toBeTruthy()
+    expect(ring.queryByText('out of 100', { includeHiddenElements: true })).toBeNull()
+    const outOf100 = within(card).getByText('out of 100', { includeHiddenElements: true })
+    expect(outOf100.props.allowFontScaling).not.toBe(false)
+    expect(outOf100.props.maxFontSizeMultiplier).toBe(maxFontSizeMultiplier)
+    expect(outOf100.props.numberOfLines).toBeUndefined()
+    // Screen readers: the card's label says it; the visible label is not read on its own.
+    expect(screen.queryByText('out of 100')).toBeNull()
+    expect(card.props.accessibilityLabel).toMatch(/^To-the-100 score \d+ out of 100\./)
+  })
+
+  it.each([1, 1.4])('at %s text keeps the building ring\'s "of 11" inside the ring', async (fontScale) => {
+    setFontScale(fontScale)
+    await renderHome({ records: sleepRecords })
+
+    const ring = within(screen.getByTestId('home.score.ring', { includeHiddenElements: true }))
+    expect(ring.getByText('of 11', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByText('out of 100', { includeHiddenElements: true })).toBeNull()
   })
 })
 

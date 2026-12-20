@@ -24,8 +24,10 @@ export const sideBySideMinWidth = 288
 export const todayButtonMinWidth = 140
 
 // Build spec 3.1: the ring at default text and at 150% and up. The number stops growing at 48 pt.
+// `smallSize` is the building ring's "of 11" inside the ring. "out of 100" is never inside the ring: below 150% it sits
+// `outOf100Gap` under the ring ("out of 100" placement, 20 Dec), at 150% and up beside it.
 export const scoreRing = {
-  default: { size: 88, stroke: 8, numberSize: 34, buildingSize: 27, smallSize: 13 },
+  default: { size: 88, stroke: 8, numberSize: 34, buildingSize: 27, smallSize: 13, outOf100Gap: 4 },
   large: { size: 112, stroke: 8, numberSize: 44, buildingSize: 34, smallSize: 15 },
   largestNumberSize: 48,
   // 11 equal segments with 2 pt gaps (H3).
