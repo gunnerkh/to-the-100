@@ -362,7 +362,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 226 | `home.review.card` | Your weekly review is ready · about 1 minute | Review card | 50 | `{minutes, plural, …}` | — | GL G40, LEN (about 160 dp at 200% on Android) |
 | 227 | `home.today.checkInRow` | Check-in | Today row label | 16 | — | — | GL G39 |
 | 228 | `home.today.questionsLeft` | 3 questions | Today row value | 16 | `{count, plural, one {# question left} other {# questions left}}`; covers "1 question left" (wireframes rec. 4) | 3 questions left | PZ |
-| 229 | `home.today.sleepRow` | Sleep | Today row label; value "7 h 10 min" from `Intl` duration | 16 | `{duration}` | — | GL G14 |
+| 229 | `home.today.sleepRow` | Sleep | Today row label; value "7 h 10 min" from `Intl` duration | 16 | `{duration}` | — | GL G14, 200% review, 20 Dec (Sulaman, Seima): the value key `home.sleepValue` has AZ no-break spaces in "{hours} saat" and "{minutes} dəq". Layout only. |
 | 230 | `home.today.sleepConfirm` | Confirm in check-in | Sleep value when no data | 24 | — | — | — |
 | 231 | `home.today.stepsRow` | Steps | Today row; value "6,240 / 8,000" from `Intl` | 16 | `{steps}`, `{goal}` | — | — |
 | 232 | `home.today.startCheckIn` | Start check-in | Primary button | 24 | — | — | GL G39, LEN (AZ +64%), NR |
@@ -443,7 +443,7 @@ Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are
 |---|---|---|---|---|---|
 | 252 | `scoreInfo.title` | Balınız necə hesablanır | スコアのしくみ | G46 | GL |
 | 253 | `scoreInfo.intro` | To-the-100 balınız uzun və sağlam həyatla əlaqəli 11 vərdiş sahəsini bir yerə toplayır. Hər sahənin xalları dərc olunmuş araşdırmalara əsaslanır. | To-the-100スコアは、健康で長生きすることと関連する11の習慣の項目を合わせたものです。各項目の点数は、公表された研究に基づいています。 | JA says 「関連する」 rather than G63's 「つながる」, which can read as "leads to" (cause). Note added to G63 for Dr. Fatima | HW, GL G63 |
-| 254 | `scoreInfo.groupPoints` | {group} · {points} xal | {group}・{points}点 | AZ "Ruh halı və ünsiyyət · 17 xal" wraps at 200% | GL G03, LEN |
+| 254 | `scoreInfo.groupPoints` | {group} · {points} xal | {group}・{points}点 | AZ "Ruh halı və ünsiyyət · 17 xal" wraps at 200% | GL G03, LEN, 200% review, 20 Dec (Sulaman, Seima): AZ no-break space in "{points} xal", so "xal" never sits alone on a line. Layout only. |
 | 255 | `scoreInfo.measured` | Əlavə etmədiyiniz sahələr balınızı aşağı salmır. Bal yalnız əlavə etdiyiniz sahələrə əsasən hesablanır. | 追加していない項目があっても、スコアは下がりません。スコアは、追加した項目だけで計算しています。 | First sentence = G43 line | GL G43 |
 | 256 | `scoreInfo.methodLink` | Tam metodika və mənbələr | 計算方法と出典（詳しく） | Opens the public page; offline "İnternet lazımdır" / 「インターネット接続が必要です」 (G93) | — |
 | 257 | `scoreInfo.whatChanged` | Bu həftə nə dəyişdi | 今週変わったこと | Now a heading | — |
@@ -714,7 +714,7 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | 569 | `scoreInfo.updatesTitle` | When your score changes | Balınız nə vaxt dəyişir | スコアが変わるとき | — | — |
 | 570 | `scoreInfo.updates` | Your score is calculated on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day. | Balınız tətbiqi açanda və nəsə əlavə edəndən sonra telefonunuzda hesablanır. İlk həftədə tətbiq adi vəziyyətinizi öyrənir. Bundan sonra bal son həftəlik icmal gününüzlə müqayisə olunur. | スコアは、アプリを開いたときと何かを追加したあとに、スマートフォンの中で計算されます。はじめの1週間で、ふだんの様子をつかみます。その後は、前回の週のふりかえりの日と比べます。 | "baseline" never appears in AZ or JA (G07). **Halimat:** "worked out" was flagged as an idiom in row 255; "calculated" would translate more safely | GL G07, G40, ID |
 | 571 | `scoreInfo.version` | Method version {version} | Metodika versiyası: {version} | 計算方法のバージョン{version} | **1 Dec 2026:** the app ships without `{date}` in all three (Sulaman, #104); placeholders match | PZ |
-| 572 | `scoreInfo.areaRow` | Up to {weight} points · Research: {level} | Ən çox {weight} xal · Elmi əsas: {level} | 最大{weight}点・研究の裏付け：{level} | AZ 2 lines at 200% | PZ, LEN, GL G98 |
+| 572 | `scoreInfo.areaRow` | Up to {weight} points · Research: {level} | Ən çox {weight} xal · Elmi əsas: {level} | 最大{weight}点・研究の裏付け：{level} | AZ 2 lines at 200% | PZ, LEN, GL G98, 200% review, 20 Dec (Sulaman, Seima): AZ no-break space in "{weight} xal"; `areaRowA11y` keeps plain spaces. Layout only. |
 | 573 | `scoreInfo.areaRowA11y` | {area}. Up to {weight} points. Research: {level}. | {area}. Ən çox {weight} xal. Elmi əsas: {level}. | {area}。最大{weight}点。研究の裏付け：{level}。 | Screen reader | PZ, A11Y |
 | 574 | `scoreInfo.fitnessComingSoon` | Functional test (2 points): coming soon | Funksional test (2 xal): tezliklə | 体力テスト（2点）：近日対応予定 | — | — |
 | 575 | `scoreInfo.change.updated` · `scoreInfo.change.paused` | Scoring updated on {date}. · Not counted in your score right now: {area}. This area counts again once there's recent data for it. | Hesablama yeniləndi: {date}. · {area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq. | {date}に計算方法を更新しました。 · {area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。 | Never "dropped", "lost", "expired". **`paused` changed (Seima, 19 Dec 2026, #424; draft, NEEDS NATIVE REVIEW, health wording checked by Dr. Fatima 19 Dec (back-translation)):** new English signed by Dr. Fatima, was "It comes back when new data arrives." Same verb in both sentences and as `progress.moved.newArea` (row 273): AZ "hesablanmır … yenidən hesablanacaq" (was "hesablanmır … sayılacaq"), JA 「スコアに入っていません … またスコアに入ります」 (was 「また加わります」). "Recent data" is time only: AZ "təzə məlumat" (not "son məlumat", which is `pillar.detail.latest`), JA 「最近のデータ」. No suspended, interrupted, invalid or abnormal. AZ about 115 vs EN 88 (+31%). `updated` unchanged | PZ, HW, NR |
@@ -729,7 +729,7 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | # | Key | English source | Context | Max | Plural / placeholders | Fixed English | Flags |
 |---|---|---|---|---|---|---|---|
 | 276 | `weeklyReview.week.wentWell` | What went well | Step 1 heading | 24 | — | — | — |
-| 277 | `weeklyReview.week.stepsDays` | Steps: 5 of 7 days over 8,000 | Line | 40 | `{days}`, `{steps}` from `Intl` | Over 8,000 steps on 5 of 7 days | PZ |
+| 277 | `weeklyReview.week.stepsDays` | Steps: 5 of 7 days over 8,000 | Line | 40 | `{days}`, `{steps}` from `Intl` | Over 8,000 steps on 5 of 7 days | PZ, 200% review, 20 Dec (Sulaman, Seima): AZ no-break spaces in "{count} gün" and "{steps} addımdan çox", so "çox" never sits alone on a line; it can still break before "{steps}". Layout only. |
 | 278 | `weeklyReview.week.alcoholFreeDays` | 3 alcohol-free days | Line | 30 | `{count, plural, …}` | 3 alcohol-free days this week | HW (in-app only, never in notifications) |
 | 279 | `weeklyReview.week.noticedTitle` | One thing we noticed | Heading | 24 | — | — | — |
 | 280 | `weeklyReview.insight.sleepAlcohol` | You slept 40 minutes longer on alcohol-free nights. | Insight template | wrap | `{minutes}` | — | HW (correlation must not read as a health claim), NR |
