@@ -22,8 +22,12 @@ export type WeeklyScore = {
 /** The weekly score as the check-in has read it: `pending` until the first read after a load. */
 export type WeeklyScoreState = { status: 'pending' } | { status: 'ready'; weekly: WeeklyScore | null }
 
-/** The earliest day with a daily score row, read with the weekly score: `pending` until then, `day` null with no row. */
-export type EarliestScoreDayState = { status: 'pending' } | { status: 'ready'; day: string | null }
+/**
+ * Home's baseline inputs, read with the weekly score: `pending` until then. `day` is the earliest day with a daily score
+ * row (null with no row); `eraseFloorDay` the local day of the stored Health import floor, set by "Delete my health
+ * information" (null before any erase). Both null when they can't be read.
+ */
+export type EarliestScoreDayState = { status: 'pending' } | { status: 'ready'; day: string | null; eraseFloorDay: string | null }
 
 const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
 

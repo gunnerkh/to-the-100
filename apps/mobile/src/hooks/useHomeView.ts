@@ -4,7 +4,7 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateKey } from '../checkInAnswers'
 import { focusIdeaById } from '../consts'
-import { homeViewFor, type HomeView } from '../homeState'
+import { baselineStartDayFor, homeViewFor, type HomeView } from '../homeState'
 import { canCalculateScore } from '../onboardingFlow'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { lastWeeklyScoreFor } from '../scoreTrend'
@@ -119,14 +119,20 @@ export const useHomeView = (): HomeData => {
     {
       now,
       score: checkIn.score,
-      // Baseline day 1 is the day the score first showed a number (score display rules, definitions): the earliest daily
-      // score row, else the onboarding day (Hirao's #423 answer 2). A row exists only on a day with a number, and after
-      // an erase the baseline week starts again. Both are check-in days (04:00 boundary), so "Day N" and the review card
-      // change at 04:00 like the rest of Home (RF-53 follow-up).
+      // Baseline day 1 (score display rules, definitions; `baselineStartDayFor`): the onboarding day, or after an erase
+      // the day after the floor's day, unless a stored row is earlier. Check-in days (04:00 boundary), so "Day N" and the
+      // review card change at 04:00 like the rest of Home (RF-53 follow-up).
       baselineStart:
         checkIn.earliestScoreDay.status === 'pending'
           ? checkIn.earliestScoreDay
-          : { status: 'ready', day: checkIn.earliestScoreDay.day ?? onboardingCheckInDay },
+          : {
+              status: 'ready',
+              day: baselineStartDayFor({
+                earliestRowDay: checkIn.earliestScoreDay.day,
+                eraseFloorDay: checkIn.earliestScoreDay.eraseFloorDay,
+                onboardingDay: onboardingCheckInDay,
+              }),
+            },
       onboardingDay: onboardingCheckInDay,
       // Rows 4b, 7 and 8 from the daily score rows (RF-23): the last review day's row, recalculated in memory when it is
       // from another scoring config.

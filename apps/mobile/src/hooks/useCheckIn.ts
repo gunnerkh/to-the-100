@@ -87,7 +87,7 @@ export type CheckInContextValue = {
   score: CheckInScoreState
   // The last weekly score Home's trend compares with (RF-23 reader; score display rules rows 4b, 7 and 8).
   lastWeeklyScore: WeeklyScoreState
-  // The earliest daily score row, read with the weekly score: Home's baseline day 1 (Hirao's #423 answer 2).
+  // The earliest daily score row and the stored erase floor, read with the weekly score: Home's baseline day 1 (RF-113 14).
   earliestScoreDay: EarliestScoreDayState
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
@@ -419,7 +419,7 @@ export const useCheckInState = (
   // an old comparison never shows.
   const reviewDay = answers.rhythm.reviewDay
   const weeklyKey = `${loadCount}|${lastReviewDayBefore(scored.day, reviewDay)}`
-  const [weeklyRead, setWeeklyRead] = useState<{ key: string; weekly: WeeklyScore | null; earliestDay: string | null } | null>(null)
+  const [weeklyRead, setWeeklyRead] = useState<{ key: string; weekly: WeeklyScore | null; earliestDay: string | null; eraseFloorDay: string | null } | null>(null)
   const weeklyRecalculation = useRef<WeeklyRecalculationCache['current']>(null)
   const weeklyStatus = weekly?.status ?? null
   const isMounted = useRef(true)
@@ -490,15 +490,21 @@ export const useCheckInState = (
         logStorageFailure('checkIn', error)
       }
       let earliestDay: string | null = null
+      let eraseFloorDay: string | null = null
       try {
         earliestDay = await snapshotStore.earliestDay()
+        eraseFloorDay = (await snapshotStore.eraseFloorDay?.()) ?? null
       } catch (error) {
         // Home falls back to the onboarding day.
+        earliestDay = null
+        eraseFloorDay = null
         logStorageFailure('checkIn', error)
       }
       if (!isMounted.current) return
       setWeeklyRead((current) =>
-        current?.key === key && current.earliestDay === earliestDay && isSameWeeklyScore(current.weekly, next) ? current : { key, weekly: next, earliestDay },
+        current?.key === key && current.earliestDay === earliestDay && current.eraseFloorDay === eraseFloorDay && isSameWeeklyScore(current.weekly, next)
+          ? current
+          : { key, weekly: next, earliestDay, eraseFloorDay },
       )
     }
     snapshotQueue.current = snapshotQueue.current
@@ -536,9 +542,9 @@ export const useCheckInState = (
   const earliestScoreDay = useMemo(
     (): EarliestScoreDayState =>
       !snapshotStore
-        ? { status: 'ready', day: null }
+        ? { status: 'ready', day: null, eraseFloorDay: null }
         : weeklyRead?.key === weeklyKey
-          ? { status: 'ready', day: weeklyRead.earliestDay }
+          ? { status: 'ready', day: weeklyRead.earliestDay, eraseFloorDay: weeklyRead.eraseFloorDay }
           : { status: 'pending' },
     [snapshotStore, weeklyRead, weeklyKey],
   )

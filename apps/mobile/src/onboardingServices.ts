@@ -347,6 +347,8 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       readHealthImportFloor: () => sync.healthImportFloor(),
       // Another phone's rows for past days are pulled before any is written here (RF-113 2).
       hasFinishedFirstPull: () => sync.hasFinishedFirstPull(),
+      // Home's baseline day 1 restarts after an erase (RF-113 14): the phone's stored floor, offline too.
+      readStoredHealthImportSince: () => sync.storedHealthImportSince(),
     }),
   })
 }

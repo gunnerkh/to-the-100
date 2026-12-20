@@ -406,6 +406,11 @@ export type AppSync = {
    * `canReadHealth: false` until that succeeds. Afterwards the phone's stored floor, with no network call.
    */
   healthImportFloor: () => Promise<HealthImportFloor>
+  /**
+   * The Health import floor this phone has stored (ISO time), or null: no network call, so it can lag an erase made on
+   * another phone until `healthImportFloor` or a pass learns it. Home's baseline day 1 reads it (RF-113 14).
+   */
+  storedHealthImportSince: () => Promise<string | null>
   /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
   onHealthErased: (listener: () => void) => () => void
   /**
@@ -1006,6 +1011,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
     exportSources,
     healthImportFloor,
+    storedHealthImportSince: async () => (await eraseLocal.getState()).healthImportSince,
     hasFinishedFirstPull,
     recordEvent,
     onHealthErased: (listener) => {
