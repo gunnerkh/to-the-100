@@ -27,8 +27,9 @@ const ringFillFor = (card: ScoreRingCard): ScoreRingFill => {
 
 type RingContentProps = { card: ScoreRingCard; layout: HomeLayout; numberTestID?: string }
 
-// What sits inside the ring: the number (with "out of 100" at default text), "X of 11", or nothing.
-// These sizes are fixed by the spec, so they don't follow the text size setting (the ring would overflow).
+// What sits inside the ring: the number alone, "X of 11", or nothing. "out of 100" is never inside (build spec 3.1,
+// "out of 100" placement): it touched the ring line at every text size. These sizes are fixed by the spec, so they
+// don't follow the text size setting (the ring would overflow).
 const RingContent = ({ card, layout, numberTestID }: RingContentProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -38,16 +39,9 @@ const RingContent = ({ card, layout, numberTestID }: RingContentProps) => {
   if (card.kind === 'number') {
     const numberSize = layout === 'large' && fontScale >= largestTextFontScale ? scoreRing.largestNumberSize : sizes.numberSize
     return (
-      <>
-        <Text allowFontScaling={false} testID={numberTestID} style={[styles.number, { fontSize: numberSize, color: themeColors.text }]}>
-          {card.score}
-        </Text>
-        {layout === 'default' ? (
-          <Text allowFontScaling={false} style={{ fontSize: sizes.smallSize, color: themeColors.secondaryText }}>
-            {t('home.score.outOf100')}
-          </Text>
-        ) : null}
-      </>
+      <Text allowFontScaling={false} testID={numberTestID} style={[styles.number, { fontSize: numberSize, color: themeColors.text }]}>
+        {card.score}
+      </Text>
     )
   }
   if (card.kind === 'building') {
@@ -65,9 +59,11 @@ const RingContent = ({ card, layout, numberTestID }: RingContentProps) => {
   return null
 }
 
-// The score ring with what goes in and beside it, shared by Home's score card and weekly review step 1.
-// Large text (build spec 3, large-text layout): the bigger ring with the number alone, and "out of 100" beside it as
-// text that grows with the setting, so nothing is cut at the ring's edge.
+// The score ring with what goes in, under and beside it, shared by Home's score card and weekly review step 1.
+// "out of 100" is secondary text that grows with the setting, so nothing is cut at the ring's edge (build spec 3.1):
+// - below 150%: under the 88 pt ring, centred, one line. When it is wider than the ring (AZ at about 135%) the block
+//   widens to it and the text column beside takes the rest. The card's label already says it, so screen readers skip it.
+// - 150% and up (large-text layout): the bigger ring, with "out of 100" beside it.
 export const ScoreRingBlock = ({ card, layout, testID, numberTestID }: ScoreRingBlockProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -79,7 +75,22 @@ export const ScoreRingBlock = ({ card, layout, testID, numberTestID }: ScoreRing
     </ScoreRing>
   )
 
-  if (layout === 'default') return ring
+  if (layout === 'default') {
+    if (card.kind !== 'number') return ring
+    return (
+      <View style={styles.ringAbove}>
+        {ring}
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+          style={[styles.secondary, styles.underRing, { color: themeColors.secondaryText }]}
+        >
+          {t('home.score.outOf100')}
+        </Text>
+      </View>
+    )
+  }
   return (
     <View style={styles.ringBeside}>
       {ring}
@@ -105,6 +116,13 @@ export const scoreRowStyles = StyleSheet.create({
 })
 
 const styles = StyleSheet.create({
+  ringAbove: {
+    alignItems: 'center',
+    gap: scoreRing.default.outOf100Gap,
+  },
+  underRing: {
+    textAlign: 'center',
+  },
   ringBeside: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -5,7 +5,7 @@ import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { WeeklyReviewScreen } from './components'
-import { weeklyReviewConfig } from './consts'
+import { maxFontSizeMultiplier, weeklyReviewConfig } from './consts'
 import { useCheckIn } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
@@ -241,12 +241,22 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent(/lower than last week$/)
   })
 
-  it('keeps the ring beside the text below 150%, with "out of 100" inside the ring, as on Home', async () => {
-    mockFontScale = 1.4
+  // Below 150% (Home 3.1, "out of 100" placement, 20 Dec): the number is alone in the 88 pt ring and "out of 100" sits
+  // under it as secondary text that grows, so it never touches the ring line.
+  it.each([1, 1.4])('keeps the ring beside the text at %s text, with "out of 100" under the ring, not in it', async (fontScale) => {
+    mockFontScale = fontScale
     await renderReview({ row: { score: 100 } })
 
     expect(StyleSheet.flatten(screen.getByTestId('weeklyReview.week.score').props.style).flexDirection).toBe('row')
-    expect(within(screen.getByTestId('weeklyReview.week.ring', { includeHiddenElements: true })).getByText('out of 100', { includeHiddenElements: true })).toBeTruthy()
+    const ring = screen.getByTestId('weeklyReview.week.ring', { includeHiddenElements: true })
+    expect(within(ring).queryByText('out of 100', { includeHiddenElements: true })).toBeNull()
+    const outOf100 = screen.getByText('out of 100', { includeHiddenElements: true })
+    expect(outOf100.props.allowFontScaling).not.toBe(false)
+    expect(outOf100.props.maxFontSizeMultiplier).toBe(maxFontSizeMultiplier)
+    expect(outOf100.props.numberOfLines).toBeUndefined()
+    // The card's label already says "out of 100"; the visible label is never read on its own.
+    expect(screen.queryByText('out of 100')).toBeNull()
+    expect(cardLabel()).toMatch(/^To-the-100 score \d+ out of 100\./)
   })
 
   it('change 0: "Same as last week" with Home\'s screen reader text and no "See why"', async () => {
