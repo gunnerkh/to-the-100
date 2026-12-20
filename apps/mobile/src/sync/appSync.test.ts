@@ -429,13 +429,22 @@ describe('createAppSync', () => {
     ) as unknown as RpcCaller
     const auth = fakeAuth('user-1')
     const sync = await open({ backend: { auth, rpc: heldBack } })
+    const heldListener = jest.fn()
+    sync.onFirstPullFinished(heldListener)
     expect(await sync.hasFinishedFirstPull()).toBe(false)
     expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['score_snapshots'] })
     expect(await sync.hasFinishedFirstPull()).toBe(false)
+    expect(heldListener).not.toHaveBeenCalled()
 
+    // Home's baseline start is read again when the first pull ends (RF-113 14), once.
     const later = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    const finished = jest.fn()
+    later.onFirstPullFinished(finished)
     expect(await later.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
     expect(await later.hasFinishedFirstPull()).toBe(true)
+    expect(finished).toHaveBeenCalledTimes(1)
+    await later.syncNow()
+    expect(finished).toHaveBeenCalledTimes(1)
 
     // Another account signed in on user-1's database has pulled nothing here.
     auth.setUser('user-2')

@@ -100,7 +100,7 @@ export const baselineStartDayFor = ({ earliestRowDay, eraseFloorDay, onboardingD
 export type HomeInput = {
   now: Date
   score: CheckInScoreState
-  // Check-in day (04:00 boundary, "YYYY-MM-DD") the score first showed a number: baseline day 1.
+  // Check-in day (04:00 boundary, "YYYY-MM-DD"): baseline day 1 (`baselineStartDayFor`).
   baselineStart: BaselineStartState
   // Check-in day (04:00 boundary) onboarding finished: onboarding day 1.
   onboardingDay: string | null

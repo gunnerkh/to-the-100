@@ -104,6 +104,9 @@ export type CheckInContextValue = {
 
 export const CheckInContext = createContext<CheckInContextValue | null>(null)
 
+// What the score writer read after its pass: the weekly score and Home's baseline inputs (RF-113 14).
+type WeeklyRead = { key: string; weekly: WeeklyScore | null; earliestDay: string | null; eraseFloorDay: string | null; firstPullPending: boolean }
+
 export const useCheckIn = (): CheckInContextValue => {
   const value = useContext(CheckInContext)
   if (!value) throw new Error('useCheckIn must be used inside CheckInProvider')
@@ -419,7 +422,10 @@ export const useCheckInState = (
   // an old comparison never shows.
   const reviewDay = answers.rhythm.reviewDay
   const weeklyKey = `${loadCount}|${lastReviewDayBefore(scored.day, reviewDay)}`
-  const [weeklyRead, setWeeklyRead] = useState<{ key: string; weekly: WeeklyScore | null; earliestDay: string | null; eraseFloorDay: string | null } | null>(null)
+  const [weeklyRead, setWeeklyRead] = useState<WeeklyRead | null>(null)
+  // Bumped when the first full pull ends, so the rows it brought are read again (RF-113 14).
+  const [firstPullTick, setFirstPullTick] = useState(0)
+  useEffect(() => snapshotStore?.onFirstPullFinished(() => setFirstPullTick((tick) => tick + 1)), [snapshotStore])
   const weeklyRecalculation = useRef<WeeklyRecalculationCache['current']>(null)
   const weeklyStatus = weekly?.status ?? null
   const isMounted = useRef(true)
@@ -489,22 +495,38 @@ export const useCheckInState = (
         // Without the row there is nothing to compare with: the waiting line, never a guessed trend.
         logStorageFailure('checkIn', error)
       }
+      // A signed-in phone before its first full pull: the onboarding day is phone-only (today on a reinstall) and the
+      // account's rows are not here yet, so the baseline start waits; offline it keeps waiting (RF-113 14). If the flag
+      // can't be read, no wait.
+      let firstPullPending = false
+      try {
+        firstPullPending = !(await snapshotStore.hasFinishedFirstPull())
+      } catch (error) {
+        logStorageFailure('checkIn', error)
+      }
       let earliestDay: string | null = null
-      let eraseFloorDay: string | null = null
       try {
         earliestDay = await snapshotStore.earliestDay()
-        eraseFloorDay = (await snapshotStore.eraseFloorDay?.()) ?? null
       } catch (error) {
-        // Home falls back to the onboarding day.
-        earliestDay = null
-        eraseFloorDay = null
+        // Home falls back to the onboarding day (or the day after the floor).
+        logStorageFailure('checkIn', error)
+      }
+      let eraseFloorDay: string | null = null
+      try {
+        eraseFloorDay = await snapshotStore.eraseFloorDay()
+      } catch (error) {
+        // As if no erase happened: the onboarding day, or an earlier row.
         logStorageFailure('checkIn', error)
       }
       if (!isMounted.current) return
       setWeeklyRead((current) =>
-        current?.key === key && current.earliestDay === earliestDay && current.eraseFloorDay === eraseFloorDay && isSameWeeklyScore(current.weekly, next)
+        current?.key === key &&
+        current.earliestDay === earliestDay &&
+        current.eraseFloorDay === eraseFloorDay &&
+        current.firstPullPending === firstPullPending &&
+        isSameWeeklyScore(current.weekly, next)
           ? current
-          : { key, weekly: next, earliestDay, eraseFloorDay },
+          : { key, weekly: next, earliestDay, eraseFloorDay, firstPullPending },
       )
     }
     snapshotQueue.current = snapshotQueue.current
@@ -527,7 +549,7 @@ export const useCheckInState = (
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
-  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus])
+  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus, firstPullTick])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(
@@ -543,7 +565,7 @@ export const useCheckInState = (
     (): EarliestScoreDayState =>
       !snapshotStore
         ? { status: 'ready', day: null, eraseFloorDay: null }
-        : weeklyRead?.key === weeklyKey
+        : weeklyRead?.key === weeklyKey && !weeklyRead.firstPullPending
           ? { status: 'ready', day: weeklyRead.earliestDay, eraseFloorDay: weeklyRead.eraseFloorDay }
           : { status: 'pending' },
     [snapshotStore, weeklyRead, weeklyKey],

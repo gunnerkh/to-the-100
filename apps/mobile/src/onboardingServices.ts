@@ -349,6 +349,8 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       hasFinishedFirstPull: () => sync.hasFinishedFirstPull(),
       // Home's baseline day 1 restarts after an erase (RF-113 14): the phone's stored floor, offline too.
       readStoredHealthImportSince: () => sync.storedHealthImportSince(),
+      // Home's baseline start waits for the first pull, then is read again (RF-113 14).
+      onFirstPullFinished: sync.onFirstPullFinished,
     }),
   })
 }

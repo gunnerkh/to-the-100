@@ -58,6 +58,7 @@ beforeEach(async () => {
   repository = createScoreSnapshotRepository(db)
   floor = { canReadHealth: true, healthImportSince: null }
   firstPullDone = true
+  firstPullListeners = new Set()
   ids = 0
   eraseListeners = new Set()
   seen = []
@@ -106,6 +107,8 @@ let loads: (readonly string[])[] = []
 
 // False: a reinstall or a second phone before its first full pull, so past days are held back (RF-113 2).
 let firstPullDone = true
+// appSync's `onFirstPullFinished` listeners: a test ends the first pull by calling them.
+let firstPullListeners = new Set<() => void>()
 
 const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyReviewContextValue | null; completedAt?: string } = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt })
@@ -120,6 +123,10 @@ const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyRevie
     newId: () => `s-${(ids += 1)}`,
     readHealthImportFloor: async () => floor,
     hasFinishedFirstPull: async () => firstPullDone,
+    onFirstPullFinished: (listener) => {
+      firstPullListeners.add(listener)
+      return () => firstPullListeners.delete(listener)
+    },
     readStoredHealthImportSince: async () => (floor.canReadHealth ? floor.healthImportSince : null),
   })
   pullListeners = new Set()
@@ -372,14 +379,24 @@ describe('Home trend from the daily score rows', () => {
 // Baseline day 1 (RF-113 14, Hirao's #460 review): the onboarding day, or after an erase the day after the floor's day;
 // a stored row from before it wins.
 describe('Home baseline from the daily score rows', () => {
-  it('no erase, the early rows not here yet (before the first pull): counts from the onboarding day, never an early day N', async () => {
-    // Onboarding was on 20 November (day 12). Before the first pull only today's live row is stored.
+  it('a reinstall before its first pull waits, offline too, then shows the right line, never "day 1" (Hirao, #462)', async () => {
+    // The onboarding day is phone-only, so after a reinstall it is today; the account's rows are not pulled yet.
     firstPullDone = false
-    await renderHome()
-
-    expect(await statusLine()).toHaveTextContent('First comparison after your review on Sunday')
+    await renderHome({ completedAt: new Date(2026, 11, 1, 9, 0).toISOString() })
+    for (let tick = 0; tick < 15; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(await repository.earliestSnapshotDay()).toBe(today)
+    expect(screen.getByTestId('home.score.status.pending')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.status')).toBeNull()
+
+    // The first pull brings the account's rows from 20 November on, the review day's included.
+    await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'pulled-20' })
+    await seedReviewDay(todayScore.score! - 3)
+    firstPullDone = true
+    await act(async () => firstPullListeners.forEach((listener) => listener()))
+
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
     expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
+    expect(seen).not.toContain('waiting')
   })
 
   it('no erase, rows missing for the first days (the backfill never ran): counts from the onboarding day', async () => {
@@ -402,11 +419,10 @@ describe('Home baseline from the daily score rows', () => {
     expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
   })
 
-  it('an erase floor, the rows after it not pulled yet: counts from the day after the floor, not from today\'s row', async () => {
-    // Erased on 27 November on another phone; this phone knows the floor but has not pulled 28-30 November yet.
+  it('an erase floor, the days after it not stored (the backfill held): counts from the day after the floor, not from today\'s row', async () => {
+    // Erased on 27 November; the weekly answers failed to load, so 28-30 November are not backfilled.
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 27, 9, 0).toISOString() }
-    firstPullDone = false
-    await renderHome()
+    await renderHome({ weekly: weeklyValue('error') })
 
     expect(await statusLine()).toHaveTextContent('Building your baseline · day 4 of 7')
     expect(await repository.earliestSnapshotDay()).toBe(today)
