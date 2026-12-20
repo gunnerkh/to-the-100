@@ -132,6 +132,7 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 ## 7. Large text (150% and up, checked at 200%)
 
 - Summary: each line on its own line, wrapping; the arrow sits at the start of the trend line's first line and scales with the text (as Home, #423).
+- **The score stays with its label.** A score never wraps alone onto a new line. EN/AZ: a no-break space before `{score}` in `progress.moved.now` and `progress.moved.then`, and no-break spaces inside the visible date, so "On your review day, Sunday 13 December: 68" wraps only before the date, as one piece. JA: word joiners (U+2060) keep 「ふりかえり」 whole, 「：」 with the score, and the date whole and joined to 「の」, so 「12月13日（日）の / ふりかえり：68」 breaks only after 「の」. Visible text only: the screen reader label keeps plain spaces and no joiners. Layout only, no wording change.
 - Area lines: the area name on line 1 and "2 higher" on line 2 when they don't fit; the chevron stays at the end, top-aligned. 48 pt or taller.
 - Part 3 lines wrap freely (the paused line is 3-4 lines in AZ at 200% on 360 x 800).
 - Nothing truncates, no ellipsis. The screen scrolls; there is no button to keep on the first screen.
@@ -139,16 +140,27 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 
 ## 8. Azerbaijani and Japanese
 
-Allow 40% extra for Azerbaijani; Japanese line height 1.6, breaks between phrases only. **AZ uses "bal" for score points, never "xal"** (Dr. Fatima, #425). Rows marked "checked" are the AZ and JA Dr. Fatima checked in #424; the rest are drafts for Seima.
+Allow 40% extra for Azerbaijani; Japanese line height 1.6, breaks between phrases only. **AZ uses "bal" for score points, never "xal"** (Dr. Fatima, #425). The table shows the strings as shipped in `az.ts` and `ja.ts`. `newArea` and the paused line: AZ and JA checked by Dr. Fatima in #424. Every other row: Seima's #425 drafts of the English Dr. Fatima signed on #425, health wording checked by back-translation where marked HW. **All AZ and JA rows still need native review.**
 
-| String | EN | AZ | JA | Rule |
+No-break characters (Halimat's 200% review, 20 Dec; layout only, Dr. Fatima's sign-off holds): `[NBSP]` below marks a no-break space (U+00A0, `\u00A0` in the source) and `[WJ]` a word joiner (U+2060, `\u2060` in the source). EN and AZ put a no-break space before `{score}` in `now` and `then`, and the screen also makes the spaces inside the EN/AZ `{date}` no-break. JA uses word joiners: before `{score}` in `now`; in `then`, they join `{date}` to 「の」, keep 「ふりかえり」 whole and keep 「：」 with `{score}`, so the line breaks only after 「の」. The screen reader label (`summaryA11y`) has neither.
+
+| Key | EN | AZ | JA | Rule |
 |---|---|---|---|---|
-| Added line (`progress.moved.newArea`) | Now counted in your score: {area}. | **Checked:** "{area} sahəsi artıq balınıza hesablanır." | **Checked:** 「{area}がスコアに入るようになりました。」 | Wraps |
-| Paused line (`scoreInfo.change.paused`) | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | **Checked:** "{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq." (+50%) | **Checked:** 「{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。」 (2-3 lines) | Wraps |
-| Area line | Activity · 2 higher | Draft "Hərəkət · 2 bal çox"; longest "Sağlamlıq göstəriciləri · 2 bal çox" (+80%) | Draft 「活動量・2点アップ」: Seima to check アップ/ダウン sound neutral (batch 1, 123) | Name and change may split onto 2 lines |
-| Summary line 2 | On your review day, Sunday 13 December: 68 | Draft "Həftəlik nəticə günü, 13 dekabr, bazar: 68" (date from `Intl`, no suffix on the date) | Draft 「振り返りの日（12月13日（日））：68」 | Wraps |
-| Points note | Score points out of 100, compared with your review day. | Draft, with "bal" | Draft | Wraps |
-| Part 6 | No one area moved by a whole point. Small changes added up. | +40-50% | 2-3 lines | Wraps |
+| `progress.moved.title` | Why your score moved | Balınız niyə dəyişdi | 「スコアが変わった理由」 | Heading, wraps |
+| `progress.moved.now` | Your score now:[NBSP]{score} | Hazırkı balınız:[NBSP]{score} | 「今のスコア：[WJ]{score}」 | Score stays with its label |
+| `progress.moved.then` | On your review day, {date}:[NBSP]{score} | Həftəlik icmal günü ({date}):[NBSP]{score} ("Həftəlik icmal günü (bazar, 13 dekabr): 68", about +30%; `{date}` in brackets, so it takes no suffix) | 「{date}[WJ]のふ[WJ]り[WJ]か[WJ]え[WJ]り[WJ]：[WJ]{score}」 (「12月13日（日）のふりかえり：68」; `{date}` first, so no bracket inside a bracket) | Breaks only before the date (EN/AZ) or after 「の」 (JA) |
+| `progress.moved.summaryA11y` | Your score now, {now}. On your review day, {date}, {then}. {trend} | Hazırkı balınız: {now}. Həftəlik icmal günü, {date}: {then}. {trend} | 「今のスコアは{now}です。{date}のふりかえりでは{then}でした。{trend}」 | Screen reader only, plain spaces |
+| `progress.moved.biggestTitle` | Areas that moved | Dəyişən sahələr | 「変わった項目」 | Heading |
+| `progress.moved.higher` | {area} · {count} higher | {area} · {count} bal çox (longest "Sağlamlıq göstəriciləri · 2 bal çox", +80%) | 「{area}・{count}点アップ」 | Name and change may split onto 2 lines (section 7) |
+| `progress.moved.lower` | {area} · {count} lower | {area} · {count} bal az | 「{area}・{count}点ダウン」 | As `higher` |
+| `progress.moved.higherA11y` | {area}, {count, plural, one {# point} other {# points}} higher. | {area}, {count, plural, other {# bal}} çox. | 「{area}、{count, plural, other {#点}}アップ。」 | Screen reader only |
+| `progress.moved.lowerA11y` | {area}, {count, plural, one {# point} other {# points}} lower. | {area}, {count, plural, other {# bal}} az. | 「{area}、{count, plural, other {#点}}ダウン。」 | Screen reader only |
+| `progress.moved.pointsNote` | Score points out of 100, compared with your review day. | Dəyişiklik 100 ballıq balınız üzrə, həftəlik icmal gününüzlə müqayisədə göstərilir. | 「100点満点のスコアの点数で、ふりかえりの日と比べた変化です。」 | Wraps |
+| `progress.moved.small` (HW) | No one area moved by a whole point. Small changes added up. | Heç bir sahə tam bir bal dəyişməyib. Kiçik dəyişikliklər birlikdə bu fərqi yaradıb. | 「1点以上変わった項目はありません。小さな変化が積み重なった結果です。」 | Wraps, 2-3 lines |
+| `progress.moved.notYet` | After your first review day, you'll see here what moved your score. | İlk həftəlik icmalınızdan sonra balınızın niyə dəyişdiyini burada görəcəksiniz. | 「はじめての週のふりかえりのあと、スコアが変わった理由をここで確認できます。」 | Wraps |
+| `progress.moved.noNumber` | When your score shows a number, you'll see here what moved it. | Balınız rəqəmlə göstəriləndə onun niyə dəyişdiyini burada görəcəksiniz. | 「スコアが数字で表示されるようになると、変わった理由をここで確認できます。」 | Wraps |
+| `progress.moved.newArea` | Now counted in your score: {area}. | **Checked:** {area} sahəsi artıq balınıza hesablanır. | **Checked:** 「{area}がスコアに入るようになりました。」 | Wraps |
+| `scoreInfo.change.paused` (not a `progress.moved` key) | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | **Checked:** {area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq. (+50%) | **Checked:** 「{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。」 (2-3 lines) | Wraps |
 
 `{area}` never takes a suffix in AZ: the noun "sahəsi" follows it.
 

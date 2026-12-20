@@ -70,7 +70,7 @@ Not entry points in v1: notifications (none opens an area; the "Area to add" nud
 
 ### 2.2 Screen type and Back
 
-- Both screens are **pushed screens without the tab bar**, like the weekly review (design foundations 2). Top bar: **Back** at the start side ("‹ Back" at default text, chevron alone from 150%; screen reader "Back" in both). No Close.
+- Both screens are **pushed screens without the tab bar**, like the weekly review (design foundations 2). Top bar: **Back** at the start side ("‹ Back" at default text, chevron alone from 150%; screen reader "Back" in both). The chevron grows with the text, 24 pt at default up to 36 pt (150% and above), so it doesn't look tiny beside 200% text; the tap target stays 48 pt or more. No Close.
 - **Back returns to where the user came from**, with its scroll position kept: Home, Me, How your score works or the previous area detail. Android system back and the iOS edge swipe do the same.
 - Area detail → How your score works → another area detail is allowed; Back walks the stack. To stop loops, the "How your score works" link on area detail **pops back** instead of pushing when How your score works is already the screen under it.
 - **After an action** started from area detail ("Add now", "Add a reading", "Start check-in", "Start a quit plan", "Turn it on"), the flow closes back to **area detail**, not Home, and area detail shows the new state at once (the score recalculates on save, scoring spec 8).

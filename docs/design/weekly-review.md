@@ -67,7 +67,7 @@ The questions still matter in week 1: they are the only source for sitting and T
 A **pushed screen** without the tab bar (design foundations 2). One step per screen.
 
 **Top row (every screen):**
-- **Back** (start side): "‹ Back" at default text, the chevron alone from 150% (screen reader "Back" in both). Goes to the previous screen with its answers in place. On step 1 it returns to Home. Android system back and the iOS edge swipe do the same.
+- **Back** (start side): "‹ Back" at default text, the chevron alone from 150% (screen reader "Back" in both). The chevron grows with the text, 24 pt at default up to 36 pt (150% and above); the tap target stays 48 pt or more. Goes to the previous screen with its answers in place. On step 1 it returns to Home. Android system back and the iOS edge swipe do the same.
 - **Progress bar** in the middle: share of this review's screens done. Never the only progress cue.
 - **Close ✕** (end side, 48 x 48 pt, screen reader "Close review"). Returns to Home from any screen; answers are kept. **New in 1.0:** without it, leaving from screen 8 of a quarterly review took 8 Back taps.
 
@@ -578,7 +578,7 @@ Everything in the review works offline: all answers are saved and scored on the 
 
 Applies at iOS AX1 and up and Android font scale 1.5 and up.
 
-- **Top row:** Back becomes the chevron alone; Close stays a 48 pt ✕. **Step line:** the block name is dropped ("2 of 4"); Skip wraps under the step line, end-aligned, if it doesn't fit beside it.
+- **Top row:** Back becomes the chevron alone, grown with the text up to 36 pt; Close stays a 48 pt ✕. **Step line:** the block name is dropped ("2 of 4"); Skip wraps under the step line, end-aligned, if it doesn't fit beside it.
 - **Step 1:** the score card stacks as on Home (ring above the text). The first screen shows the score and the start of "What went well"; Continue is always visible in the footer.
 - **Two questions on one screen** (social follow-up, sitting and TV): the second appears only after the first has a value, and the screen scrolls to it. If the user taps Skip or Continue with the first empty, the second is shown on its own before moving on.
 - **Steppers:** the value moves onto its own line above the minus and plus buttons when the three don't fit in one row. "Same as last week" and "Clear" are full-width text buttons under it.

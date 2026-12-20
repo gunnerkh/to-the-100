@@ -16,6 +16,8 @@ export const TopBar = ({ onBack, testID }: TopBarProps) => {
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
   const isLarge = fontScale >= largeTextFontScale
+  // Grows with the text up to 150% (36 pt), so it does not look tiny beside 200% text.
+  const chevronSize = Math.round(24 * Math.min(fontScale, 1.5))
 
   return (
     <View style={styles.bar}>
@@ -27,7 +29,7 @@ export const TopBar = ({ onBack, testID }: TopBarProps) => {
         hitSlop={spacing.item}
         style={({ pressed }) => [styles.back, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <Ionicons name="chevron-back" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+        <Ionicons name="chevron-back" size={chevronSize} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
         {isLarge ? null : (
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.accent }]}>
             {t('common.back')}

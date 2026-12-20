@@ -1082,9 +1082,12 @@ export const ja: TranslationResource = {
       // rows 271, 272, 272a-272i; why-score-moved 8 and 10). スコア (G02), score points 点, 「アップ」/「ダウン」 as Home's
       // `home.score.trend*` (G08), areas 項目 (G04), 「ふりかえり」 (G40). `then` puts `{date}` first, so the date's own
       // （日） never sits inside another bracket.
+      // Halimat's 200% simulator review (20 Dec 2026): 「12月14日（月）のふりか / えり：93」. Word joiners (U+2060, as
+      // EN/AZ's no-break space before `{score}`) keep 「ふりかえり」 whole and 「：」 with the score, and join `{date}` to
+      // 「の」, so `then` breaks only after 「の」. Layout only, no wording change: Dr. Fatima's sign-off holds.
       title: 'スコアが変わった理由',
-      now: '今のスコア：{score}',
-      then: '{date}のふりかえり：{score}',
+      now: '今のスコア：\u2060{score}',
+      then: '{date}\u2060のふ\u2060り\u2060か\u2060え\u2060り\u2060：\u2060{score}',
       summaryA11y: '今のスコアは{now}です。{date}のふりかえりでは{then}でした。{trend}',
       biggestTitle: '変わった項目',
       higher: '{area}・{count}点アップ',
