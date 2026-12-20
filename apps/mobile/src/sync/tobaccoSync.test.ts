@@ -399,8 +399,11 @@ describe('pull before copying (Hirao, #167 review)', () => {
     jest.useFakeTimers()
     try {
       const server = tobaccoServer(serverPlan)
-      server.control.young = true
       const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      // The first pull has finished, so only RF-111 could ask for a pass (an unfinished first pull asks too, RF-113 13).
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
+      expect(await sync.hasFinishedFirstPull()).toBe(true)
+      server.control.young = true
       expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['tobacco'] })
       expect(jest.getTimerCount()).toBe(0)
     } finally {

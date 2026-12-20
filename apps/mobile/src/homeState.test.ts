@@ -2,7 +2,7 @@ import type { ScoreResult } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
-import { greetingFor, homeViewFor, type HomeInput } from './homeState'
+import { baselineStartDayFor, greetingFor, homeViewFor, type HomeInput } from './homeState'
 import { sleepRowFor, stepsRowFor } from './homeToday'
 
 // Monday 30 November 2026, 15:00 local time.
@@ -47,6 +47,27 @@ describe('score card (decision table)', () => {
     expect(view({ baselineStart: startedOn(today) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 1, total: 7 } })
     expect(view({ baselineStart: startedOn(addDays(today, -6)) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 7 } })
     expect(view({ baselineStart: startedOn(null) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 1 } })
+  })
+
+  it('H4 baseline day 1 (RF-113 14): the onboarding day, or the day after an erase floor, unless a stored row is earlier', () => {
+    const start = (earliestRowDay: string | null, eraseFloorDay: string | null, onboardingDay: string | null) =>
+      baselineStartDayFor({ earliestRowDay, eraseFloorDay, onboardingDay })
+    // No floor, the early rows not here yet (before the first pull, a held backfill): the onboarding day.
+    expect(start('2026-11-28', null, '2026-11-10')).toBe('2026-11-10')
+    // No floor, a pulled row from before onboarding (onboarding again on a reinstall): that row.
+    expect(start('2026-11-05', null, '2026-11-10')).toBe('2026-11-05')
+    // A floor: the earliest row after it.
+    expect(start('2026-11-21', '2026-11-20', '2026-11-10')).toBe('2026-11-21')
+    // A floor, today's row on the erase day: the erase day.
+    expect(start('2026-11-20', '2026-11-20', '2026-11-10')).toBe('2026-11-20')
+    // A floor, the rows after it not pulled yet: the day after the floor's day, never a later row.
+    expect(start('2026-11-29', '2026-11-20', '2026-11-10')).toBe('2026-11-21')
+    expect(start(null, '2026-11-20', '2026-11-10')).toBe('2026-11-21')
+    // A floor from before onboarding again: the onboarding day.
+    expect(start(null, '2026-11-01', '2026-11-10')).toBe('2026-11-10')
+    // Nothing known: today is day 1.
+    expect(start(null, null, null)).toBeNull()
+    expect(start('2026-11-28', null, null)).toBe('2026-11-28')
   })
 
   it('H4: while the baseline start is read the status line waits, so the day count never changes on screen', () => {

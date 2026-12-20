@@ -406,6 +406,11 @@ export type AppSync = {
    * `canReadHealth: false` until that succeeds. Afterwards the phone's stored floor, with no network call.
    */
   healthImportFloor: () => Promise<HealthImportFloor>
+  /**
+   * The Health import floor this phone has stored (ISO time), or null: no network call, so it can lag an erase made on
+   * another phone until `healthImportFloor` or a pass learns it. Home's baseline day 1 reads it (RF-113 14).
+   */
+  storedHealthImportSince: () => Promise<string | null>
   /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
   onHealthErased: (listener: () => void) => () => void
   /**
@@ -414,6 +419,8 @@ export type AppSync = {
    * backend or an account (nothing to pull). The score writer holds past days until then (RF-113 2). No network call.
    */
   hasFinishedFirstPull: () => Promise<boolean>
+  /** Called when `hasFinishedFirstPull` turns true for the synced account. Returns an unsubscribe. */
+  onFirstPullFinished: (listener: () => void) => () => void
   /**
    * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
    * an account (nothing is queued before sign-in; `first_score_seen` on onboarding screen 8 then leaves only a local
@@ -844,12 +851,28 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (withHealth && result.status === 'complete') {
       // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
       const owner = await state.get(syncedUserKey)
-      if (owner !== null && result.heldBack.length === 0 && (await state.get(firstFullPullKey)) !== owner) await state.set(firstFullPullKey, owner)
+      if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
+        if (result.heldBack.length === 0) {
+          await state.set(firstFullPullKey, owner)
+          firstPullListeners.forEach((listener) => {
+            try {
+              listener()
+            } catch {
+              // A screen's re-read must not end the pass before the onboarding copies settle (Gunduz, #462).
+            }
+          })
+        } else {
+          // RF-113 13: `held_back` includes this phone's own recent pushes, so a fresh install can hold back on every
+          // pass; one more pass after the settle window finishes the first pull, not the next foreground (Hirao, #462).
+          scheduler.request('settleHeld')
+        }
+      }
       await settleOnboardingCopies(result.heldBack)
     }
     return result
   }
 
+  const firstPullListeners = new Set<() => void>()
   const hasFinishedFirstPull = async (): Promise<boolean> => {
     if (!backend || !client) return true
     const [{ userId }, owner] = await Promise.all([backend.auth.current(), state.get(syncedUserKey)])
@@ -1006,7 +1029,14 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
     exportSources,
     healthImportFloor,
+    storedHealthImportSince: async () => (await eraseLocal.getState()).healthImportSince,
     hasFinishedFirstPull,
+    onFirstPullFinished: (listener) => {
+      firstPullListeners.add(listener)
+      return () => {
+        firstPullListeners.delete(listener)
+      }
+    },
     recordEvent,
     onHealthErased: (listener) => {
       healthErasedListeners.add(listener)

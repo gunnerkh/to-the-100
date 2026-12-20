@@ -1,5 +1,5 @@
 import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
-import { dateOf } from './checkInAnswers'
+import { addDays, dateOf } from './checkInAnswers'
 import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, reviewDayOptions, welcomeBackAfterDays } from './consts'
 import { missingAreasForNumber } from './firstScore'
 import type { CheckInScoreState } from './hooks'
@@ -67,14 +67,40 @@ export type LastWeeklyScore = {
 // is read; `weekly` null when there is none (row 4b).
 export type LastWeeklyScoreState = { status: 'pending' } | { status: 'ready'; weekly: LastWeeklyScore | null }
 
-// Baseline day 1 (definitions): the earliest daily score row, else the onboarding day (Hirao's #423 answer 2); `pending`
-// while the rows are read. `day` null: the score has never shown a number, so today is day 1.
+// Baseline day 1 (definitions, `baselineStartDayFor`); `pending` while the rows are read. `day` null: the score has never
+// shown a number, so today is day 1.
 export type BaselineStartState = { status: 'pending' } | { status: 'ready'; day: string | null }
+
+export type BaselineStartSources = {
+  // The earliest day with a daily score row, or null.
+  earliestRowDay: string | null
+  // The local day of the stored Health import floor ("Delete my health information"), or null before any erase.
+  eraseFloorDay: string | null
+  // The check-in day onboarding finished, or null.
+  onboardingDay: string | null
+}
+
+const earlierOf = (first: string | null, second: string | null): string | null =>
+  first === null ? second : second === null || first <= second ? first : second
+
+const laterOf = (first: string | null, second: string | null): string | null =>
+  first === null ? second : second === null || first >= second ? first : second
+
+/**
+ * Baseline day 1 (RF-113 14, Hirao's #460 review). The day the baseline restarts: the onboarding day, or after "Delete my
+ * health information" the first day the writer may store again (the day after the floor's day), whichever is later. A
+ * stored row from before it wins (a pulled row from before onboarding, or today's row on the erase day). Rows that are
+ * missing (a reinstall or a second phone before its first pull, a held backfill) never move the start later, so this
+ * needs no network and no read again after the pull. The cost: a score that first shows a number days after onboarding
+ * counts from the onboarding day, not from that day.
+ */
+export const baselineStartDayFor = ({ earliestRowDay, eraseFloorDay, onboardingDay }: BaselineStartSources): string | null =>
+  earlierOf(earliestRowDay, laterOf(onboardingDay, eraseFloorDay === null ? null : addDays(eraseFloorDay, 1)))
 
 export type HomeInput = {
   now: Date
   score: CheckInScoreState
-  // Check-in day (04:00 boundary, "YYYY-MM-DD") the score first showed a number: baseline day 1.
+  // Check-in day (04:00 boundary, "YYYY-MM-DD"): baseline day 1 (`baselineStartDayFor`).
   baselineStart: BaselineStartState
   // Check-in day (04:00 boundary) onboarding finished: onboarding day 1.
   onboardingDay: string | null

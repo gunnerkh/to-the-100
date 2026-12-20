@@ -57,6 +57,8 @@ beforeEach(async () => {
   db = await openTestDatabase()
   repository = createScoreSnapshotRepository(db)
   floor = { canReadHealth: true, healthImportSince: null }
+  firstPullDone = true
+  firstPullListeners = new Set()
   ids = 0
   eraseListeners = new Set()
   seen = []
@@ -103,6 +105,11 @@ const seedReviewDay = (score: number, change: { configVersion?: string; pillarFr
 // Every `loadDays` call, so a test can count the review day's recalculations.
 let loads: (readonly string[])[] = []
 
+// False: a reinstall or a second phone before its first full pull, so past days are held back (RF-113 2).
+let firstPullDone = true
+// appSync's `onFirstPullFinished` listeners: a test ends the first pull by calling them.
+let firstPullListeners = new Set<() => void>()
+
 const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyReviewContextValue | null; completedAt?: string } = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt })
   const loadDays = store.loadDays
@@ -115,6 +122,12 @@ const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyRevie
     now: () => now,
     newId: () => `s-${(ids += 1)}`,
     readHealthImportFloor: async () => floor,
+    hasFinishedFirstPull: async () => firstPullDone,
+    onFirstPullFinished: (listener) => {
+      firstPullListeners.add(listener)
+      return () => firstPullListeners.delete(listener)
+    },
+    readStoredHealthImportSince: async () => (floor.canReadHealth ? floor.healthImportSince : null),
   })
   pullListeners = new Set()
   store.onExternalChange = (listener) => {
@@ -315,6 +328,29 @@ describe('Home trend from the daily score rows', () => {
     expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
   })
 
+  it('after "Delete my health information" the baseline week starts again even when today\'s new row is not stored yet', async () => {
+    await seedReviewDay(todayScore.score! - 3)
+    await renderHome()
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
+
+    // The erase removes every row; today's row then fails to save, so no row is left to count from.
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    repository.saveScoreSnapshot = async () => {
+      throw new Error('disk')
+    }
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 11, 1, 9, 0).toISOString() }
+    await eraseHealthData(db, { at: floor.healthImportSince!, serverErasePending: false })
+    seen = []
+    await act(async () => eraseListeners.forEach((listener) => listener()))
+    await waitUntil(() => seen.includes('baseline:1'))
+
+    expect(await repository.earliestSnapshotDay()).toBeNull()
+    expect(screen.getByTestId('home.score.status')).toHaveTextContent('Building your baseline · day 1 of 7')
+    expect(seen).not.toContain('trend')
+    expect(seen).not.toContain('waiting')
+    warn.mockRestore()
+  })
+
   it('a weekly review load that failed ends the wait: the trend shows, never a pending line left up', async () => {
     // The backfill waits for the weekly answers, so it never runs here: an earlier row keeps the baseline start.
     await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-first' })
@@ -340,8 +376,59 @@ describe('Home trend from the daily score rows', () => {
   })
 })
 
-// Baseline day 1 is the earliest daily score row, with the onboarding day as the fallback (Hirao's #423 answer 2).
+// Baseline day 1 (RF-113 14, Hirao's #460 review): the onboarding day, or after an erase the day after the floor's day;
+// a stored row from before it wins.
 describe('Home baseline from the daily score rows', () => {
+  it('a reinstall before its first pull waits, offline too, then shows the right line, never "day 1" (Hirao, #462)', async () => {
+    // The onboarding day is phone-only, so after a reinstall it is today; the account's rows are not pulled yet.
+    firstPullDone = false
+    await renderHome({ completedAt: new Date(2026, 11, 1, 9, 0).toISOString() })
+    for (let tick = 0; tick < 15; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(await repository.earliestSnapshotDay()).toBe(today)
+    expect(screen.getByTestId('home.score.status.pending')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.status')).toBeNull()
+
+    // The first pull brings the account's rows from 20 November on, the review day's included.
+    await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'pulled-20' })
+    await seedReviewDay(todayScore.score! - 3)
+    firstPullDone = true
+    await act(async () => firstPullListeners.forEach((listener) => listener()))
+
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
+    expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
+    expect(seen).not.toContain('waiting')
+  })
+
+  it('no erase, rows missing for the first days (the backfill never ran): counts from the onboarding day', async () => {
+    // Rows from 28 November on, from another phone; the weekly answers failed to load, so the backfill is held.
+    await repository.saveScoreSnapshot('2026-11-28', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-28' })
+    await seedReviewDay(todayScore.score! - 3)
+    await renderHome({ weekly: weeklyValue('error') })
+
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
+    expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
+  })
+
+  it('no erase, a pulled row from before onboarding (onboarded again after a reinstall): counts from that row', async () => {
+    // Onboarding on 28 November would be day 4; the account's rows start on 22 November, day 10.
+    await repository.saveScoreSnapshot('2026-11-22', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-22' })
+    await seedReviewDay(todayScore.score! - 3)
+    await renderHome({ completedAt: new Date(2026, 10, 28, 10, 0).toISOString() })
+
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
+    expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
+  })
+
+  it('an erase floor, the days after it not stored (the backfill held): counts from the day after the floor, not from today\'s row', async () => {
+    // Erased on 27 November; the weekly answers failed to load, so 28-30 November are not backfilled.
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 27, 9, 0).toISOString() }
+    await renderHome({ weekly: weeklyValue('error') })
+
+    expect(await statusLine()).toHaveTextContent('Building your baseline · day 4 of 7')
+    expect(await repository.earliestSnapshotDay()).toBe(today)
+    expect(seen.filter((status) => status.startsWith('baseline'))).toEqual(['baseline:4'])
+  })
+
   it('after "Delete my health information" the baseline week starts again from the earliest row, not the onboarding day', async () => {
     // Onboarding was on 20 November (day 12). Erased on 27 November: rows are written from 28 November only.
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 27, 9, 0).toISOString() }

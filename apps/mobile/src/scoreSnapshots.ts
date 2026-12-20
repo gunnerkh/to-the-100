@@ -194,8 +194,20 @@ export type ScoreSnapshotStore = {
   rowFor: (day: string) => Promise<ScoreSnapshotRecord | null>
   /** Days from `fromDay` to `toDay` with a live row. */
   storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
-  /** The earliest day with a live row, or null: Home's baseline day 1. */
+  /** The earliest day with a live row, or null: one input of Home's baseline day 1 (`baselineStartDayFor`). */
   earliestDay: () => Promise<string | null>
+  /**
+   * The local day of the Health import floor stored on this phone, or null before any erase: the other input. Read from
+   * the phone only, no network, so it works offline.
+   */
+  eraseFloorDay: () => Promise<string | null>
+  /**
+   * Whether this phone has finished its first full pull (true with nothing to pull: signed out, phone-only). Until then
+   * Home's baseline start waits (RF-113 14): the onboarding day is phone-only, so on a reinstall it is today.
+   */
+  hasFinishedFirstPull: () => Promise<boolean>
+  /** Calls the listener once the first full pull has finished. Returns an unsubscribe. */
+  onFirstPullFinished: (listener: () => void) => () => void
   /** Where past days may be written from (the Health import floor), or not yet (before the first full pull). */
   pastDaysFloor: () => Promise<PastDaysFloor>
 }
@@ -214,11 +226,15 @@ export type ScoreSnapshotStoreDependencies = {
    * (RF-113 2). Left out: nothing to pull (tests, phone-only).
    */
   hasFinishedFirstPull?: () => Promise<boolean>
+  /** The Health import floor stored on this phone (appSync's `storedHealthImportSince`), ISO time or null. No network. */
+  readStoredHealthImportSince?: () => Promise<string | null>
+  /** appSync's `onFirstPullFinished`. Left out: nothing to pull. */
+  onFirstPullFinished?: (listener: () => void) => () => void
 }
 
 export const createScoreSnapshotStore = (
   repository: ScoreSnapshotRepository,
-  { now, newId, deviceId, onSaved, readHealthImportFloor, hasFinishedFirstPull }: ScoreSnapshotStoreDependencies,
+  { now, newId, deviceId, onSaved, readHealthImportFloor, hasFinishedFirstPull, readStoredHealthImportSince, onFirstPullFinished }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
   save: async (day, result) => {
     const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
@@ -228,6 +244,12 @@ export const createScoreSnapshotStore = (
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
   earliestDay: () => repository.earliestSnapshotDay(),
+  eraseFloorDay: async () => {
+    const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null
+    return since === null ? null : toLocalDateKey(new Date(since))
+  },
+  hasFinishedFirstPull: async () => (hasFinishedFirstPull ? hasFinishedFirstPull() : true),
+  onFirstPullFinished: (listener) => onFirstPullFinished?.(listener) ?? (() => undefined),
   pastDaysFloor: async () => {
     try {
       if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
