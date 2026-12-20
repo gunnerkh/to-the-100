@@ -176,7 +176,7 @@ describe('Why your score moved: the number state (section 2)', () => {
     ['en', 'en-GB', /^Your score now:\u00A066$/, /^On your review day, (.+):\u00A068$/, 'On your review day, Sunday 13 December, 68.'],
     ['en', 'en-US', /^Your score now:\u00A066$/, /^On your review day, (.+):\u00A068$/, 'On your review day, Sunday, December 13, 68.'],
     ['az', 'az', /^Hazırkı balınız:\u00A066$/, /^Həftəlik icmal günü \((.+)\):\u00A068$/, null],
-  ])('%s (%s): a no-break space before the score on both lines; the date breaks only after its comma', async (language, locale, now, then, a11y) => {
+  ])('%s (%s): a no-break space before the score on both lines; the date breaks only after its comma (en-GB: after the weekday)', async (language, locale, now, then, a11y) => {
     await renderView(numberView(), language, locale)
     const summary = screen.getByTestId('progress.why.summary')
     const [nowText = '', thenText = ''] = within(summary)
@@ -186,12 +186,30 @@ describe('Why your score moved: the number state (section 2)', () => {
     expect(thenText).toMatch(then)
     const date = then.exec(thenText)![1]!
     expect(date).toMatch(/\u00A0/)
-    // Every plain space in the date comes right after a comma; every other space is U+00A0.
-    expect(date.replace(/, /g, ',')).not.toContain(' ')
-    if (locale !== 'en-GB') expect(date).toMatch(/, \S/)
+    // Every plain space in the date comes right after a comma; every other space is U+00A0. en-GB has no comma: the
+    // next test.
+    if (locale !== 'en-GB') {
+      expect(date.replace(/, /g, ',')).not.toContain(' ')
+      expect(date).toMatch(/, \S/)
+    }
     // The screen reader label reads the plain date.
     expect(summary.props.accessibilityLabel).not.toContain('\u00A0')
     if (a11y) expect(summary.props.accessibilityLabel).toContain(a11y)
+  })
+
+  // Section 7, en-GB: on the simulator at 200% "On your review day, / Monday 14 December: / 97" left the score alone,
+  // because a date with no comma was one no-break piece wider than a line. The date may break after the weekday;
+  // "13 December" and ": 68" stay whole.
+  it('en (en-GB): a date with no comma breaks after the weekday; the day and month stay together, and so does the score', async () => {
+    await renderView(numberView(), 'en', 'en-GB')
+    const summary = screen.getByTestId('progress.why.summary')
+    const thenText = String(
+      within(summary)
+        .getAllByText(/./, { normalizer: (text) => text })
+        .map((node) => node.props.children)[1],
+    )
+    expect(thenText).toBe('On your review day, Sunday 13\u00A0December:\u00A068')
+    expect(summary.props.accessibilityLabel).toContain('On your review day, Sunday 13 December, 68.')
   })
 
   // Section 7, JA: on the simulator at 200% the line broke as 「12月14日（月）のふりか / えり：93」. Word joiners keep
