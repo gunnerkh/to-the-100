@@ -1,4 +1,4 @@
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import type { ClosePeopleAnswer, ScoringInput } from './types'
 
 // Inputs from the weekly review and its monthly and quarterly blocks (scoring spec 5, 6.1, 6.4, 6.7, 6.9-6.11;
@@ -66,7 +66,7 @@ export type SittingTvInput = { sittingHoursPerDay: number | null; tvHoursPerDay:
 /** Sitting and TV: the latest answer of each, separately, within 21 days (scoring spec 6.1, two halves). */
 export const sittingTvFromWeeklyAnswers = (
   weeks: readonly WeeklyAnswerWeek[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): SittingTvInput => ({
   sittingHoursPerDay: latestWithin(weeks, (week) => week.sittingHours, config.freshness.sittingTvDays),
   tvHoursPerDay: latestWithin(weeks, (week) => week.tvHours, config.freshness.sittingTvDays),
@@ -78,7 +78,7 @@ export const strengthDaysForOnboardingAnswer = (answer: '0' | '1' | '2+'): numbe
 /** True when a strength-type Health workout was recorded in the automatic window, so the weekly question is hidden. */
 export const isAutomaticStrengthUser = (
   daysSinceLastStrengthWorkout: number | null,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): boolean => daysSinceLastStrengthWorkout !== null && daysSinceLastStrengthWorkout <= config.fitness.automaticWindowDays
 
 /**
@@ -95,7 +95,7 @@ export const strengthDaysForWeek = (week: WeeklyAnswerWeek): number | null => {
 /** Strength days: average over the non-null weeks among the last 4. Undefined when none counts. */
 export const fitnessFromWeeks = (
   weeks: readonly WeeklyAnswerWeek[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): { strengthDaysPerWeek: number; weeksAnswered: number } | undefined => {
   const answered = recentWeeks(weeks, config).flatMap((week) => {
     const days = strengthDaysForWeek(week)
@@ -105,7 +105,7 @@ export const fitnessFromWeeks = (
 }
 
 /** Days with a conversation, calls counted as half a day: `days × (1 − callWeight × call share)` (H1). */
-export const effectiveSocialDays = (socialDays: number, callShare: number | null, config: ScoringConfig = scoringConfigV1): number => {
+export const effectiveSocialDays = (socialDays: number, callShare: number | null, config: ScoringConfig = currentScoringConfig): number => {
   if (socialDays === 0) return 0
   const share = callShare ?? config.familyFriends.callShareWhenUnanswered
   return socialDays * (1 - config.familyFriends.callWeight * share)
@@ -114,7 +114,7 @@ export const effectiveSocialDays = (socialDays: number, callShare: number | null
 /** Social days: effective days averaged over the answered weeks among the last 4. Weeks with no answer don't count. */
 export const familyFriendsFromWeeks = (
   weeks: readonly WeeklyAnswerWeek[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): { socialDaysAvg: number; weeksAnswered: number } | undefined => {
   const answered = recentWeeks(weeks, config).flatMap((week) =>
     week.socialDays === null ? [] : [effectiveSocialDays(week.socialDays, week.callShare, config)],
@@ -149,7 +149,7 @@ const validDaysFor = (type: PeriodicAnswerType, config: ScoringConfig): number =
 export const latestPeriodicValue = (
   answers: readonly PeriodicAnswerInput[],
   type: PeriodicAnswerType,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): number | null =>
   newestFirst(answers).find((answer) => answer.type === type && isCurrent(answer.ageDays, validDaysFor(type, config)))?.value ?? null
 
@@ -160,7 +160,7 @@ export const latestPeriodicValue = (
 export const latestWeightKg = (
   periodic: readonly PeriodicAnswerInput[],
   healthWeights: readonly HealthWeightInput[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): number | null => {
   const typed = newestFirst(periodic).find(
     (answer) => answer.type === 'weight' && isCurrent(answer.ageDays, config.freshness.weightDays),
@@ -188,7 +188,7 @@ export type WeeklyReviewSources = {
 export const withWeeklyReviewInputs = (
   input: ScoringInput,
   { weeks, periodic, healthWeights = [], heightCm }: WeeklyReviewSources,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
   const sittingTv = sittingTvFromWeeklyAnswers(weeks, config)
   const strength = fitnessFromWeeks(weeks, config)

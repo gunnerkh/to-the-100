@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import { scoringConfigV1, type PillarId } from '@tothe100/core-scoring'
+import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type ScoreSnapshotRepository, type TobaccoInput } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { setUpCheckIn } from './checkInTestHarness'
@@ -187,7 +187,7 @@ describe('Home trend seed scenarios', () => {
     expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toBe(
       `To-the-100 score ${current} out of 100. 3 higher than last week. 6 of 11 areas measured.`,
     )
-    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: current - 3, configVersion: scoringConfigV1.version }])
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: current - 3, configVersion: currentScoringConfig.version }])
     expect(seen).not.toContain('waiting')
   })
 
@@ -216,10 +216,10 @@ describe('Home trend seed scenarios', () => {
     expect(rowFractions).toEqual({ ...todayFractions, food: 0.89, familyFriends: 1, sleep: 0.97 })
     // The score from the weights in the config, worked out here on its own: round(Σ hundredths × weight / Σ weight).
     const measured = Object.entries(rowFractions) as [PillarId, number][]
-    const weightSum = measured.reduce((sum, [id]) => sum + scoringConfigV1.weights[id], 0)
-    const hundredths = measured.reduce((sum, [id, fraction]) => sum + Math.round(fraction * 100) * scoringConfigV1.weights[id], 0)
+    const weightSum = measured.reduce((sum, [id]) => sum + currentScoringConfig.weights[id], 0)
+    const hundredths = measured.reduce((sum, [id, fraction]) => sum + Math.round(fraction * 100) * currentScoringConfig.weights[id], 0)
     expect(weightSum).toBe(56)
-    expect(row).toMatchObject({ score: Math.round(hundredths / weightSum), measuredCount: 6, configVersion: scoringConfigV1.version })
+    expect(row).toMatchObject({ score: Math.round(hundredths / weightSum), measuredCount: 6, configVersion: currentScoringConfig.version })
     expect(row!.score).toBe(97)
     expect(todayScoreOf(harness).score).toBe(91)
   })

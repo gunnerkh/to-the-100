@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calculateScore, combinePillars, pickFocus, pillarOrder } from './calculateScore'
-import { scoringConfigV1 } from './consts/scoringConfig'
+import { currentScoringConfig, scoringConfigV1 } from './consts/scoringConfig'
 import { exactHalfUpScore } from './testing'
 import type { ComponentId, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
 
@@ -281,8 +281,8 @@ describe('focus', () => {
     expect(pickFocus(result, ['food'])).not.toBe('food')
   })
 
-  it('uses the config version', () => {
-    expect(calculateScore(baseInput).configVersion).toBe(scoringConfigV1.version)
+  it('records the current config version by default', () => {
+    expect(calculateScore(baseInput).configVersion).toBe(currentScoringConfig.version)
   })
 })
 

@@ -91,7 +91,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 
 When a value expires, its component becomes unmeasured (it never turns into zero), and the related item appears in "Areas to add".
 
-**Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders read the day from these and keep no copy of their own (RF-26): the app imports `checkInDayFor`, `isMorningWindow` and `scoringConfigV1.checkIn`, and `platform-notifications` derives `defaultDayStartsAt` from `checkIn.dayStartsAt`.
+**Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders read the day from these and keep no copy of their own (RF-26): the app imports `checkInDayFor`, `isMorningWindow` and `currentScoringConfig.checkIn`, and `platform-notifications` derives `defaultDayStartsAt` from `checkIn.dayStartsAt`.
 
 ## 6. Component rules
 
@@ -325,7 +325,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 
 ## 11. Config
 
-All weights, thresholds, tables and windows live in one versioned file read by both the scoring engine and the public methodology page.
+All weights, thresholds, tables and windows live in one versioned file read by both the scoring engine and the public methodology page. The app and the reminders read the version in use through `currentScoringConfig` (now `v1`), so a new version is switched on in one place.
 
 ```json
 {

@@ -1,4 +1,4 @@
-import { checkInDayFor, scoringConfigV1 } from '@tothe100/core-scoring'
+import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import {
   createScoreSnapshotRepository,
@@ -199,7 +199,7 @@ describe('toScoreSnapshotInput', () => {
     const input = toScoreSnapshotInput(result)
     const measured = result.pillars.filter((pillar) => pillar.measured)
     expect(Object.keys(input.pillarFractions).sort()).toEqual(measured.map((pillar) => pillar.id).sort())
-    expect(input).toMatchObject({ score: result.score, measuredCount: result.measuredCount, configVersion: scoringConfigV1.version })
+    expect(input).toMatchObject({ score: result.score, measuredCount: result.measuredCount, configVersion: currentScoringConfig.version })
     for (const pillar of result.pillars.filter((entry) => !entry.measured)) expect(input.pillarFractions).not.toHaveProperty(pillar.id)
   })
 })
@@ -292,7 +292,7 @@ describe('writing past days to the phone table', () => {
   it('rewrites a current-config row in place when the day changed', async () => {
     const { repository, write } = await setUp()
     const day = addDays(today, -1)
-    await repository.saveScoreSnapshot(day, { score: 40, measuredCount: 6, configVersion: scoringConfigV1.version, pillarFractions: { sleep: 0.5 } }, { updatedAt: at, newId: () => 'mine' })
+    await repository.saveScoreSnapshot(day, { score: 40, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { sleep: 0.5 } }, { updatedAt: at, newId: () => 'mine' })
     await write([day])
     expect(await repository.listScoreSnapshots(day, day)).toMatchObject([{ id: 'mine', score: scoreForDay(day, sources).score }])
   })
@@ -316,7 +316,7 @@ describe('writing past days to the phone table', () => {
   it("updates another phone's row for the same day (rekeyed onto one row) instead of adding a second", async () => {
     const { repository, store } = await setUp()
     await repository.putSyncRecords([
-      { id: 'server-row', updatedAt: at, deleted: false, deviceId: 'phone-b', day: today, score: 50, measuredCount: 6, configVersion: scoringConfigV1.version, pillarFractions: { sleep: 0.5 } },
+      { id: 'server-row', updatedAt: at, deleted: false, deviceId: 'phone-b', day: today, score: 50, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { sleep: 0.5 } },
     ])
     expect(await store.save(today, liveScore())).toBe('updated')
     expect(await db.getAll('SELECT id, deleted FROM score_snapshots')).toEqual([{ id: 'server-row', deleted: 0 }])

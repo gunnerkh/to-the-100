@@ -4,7 +4,15 @@
   "tasks": {
     "test": {
       "outputs": [],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/backend/supabase/migrations/*.sql"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/backend/supabase/migrations/*.sql",
+        "$TURBO_ROOT$/apps/**/*.ts",
+        "$TURBO_ROOT$/apps/**/*.tsx",
+        "$TURBO_ROOT$/packages/**/*.ts",
+        "$TURBO_ROOT$/packages/**/*.tsx",
+        "!$TURBO_ROOT$/**/node_modules/**"
+      ]
     }
   }
 }

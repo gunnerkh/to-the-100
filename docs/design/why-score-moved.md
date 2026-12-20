@@ -144,6 +144,8 @@ Allow 40% extra for Azerbaijani; Japanese line height 1.6, breaks between phrase
 
 No-break characters (Halimat's 200% review, 20 Dec; layout only, Dr. Fatima's sign-off holds): `[NBSP]` below marks a no-break space (U+00A0, `\u00A0` in the source) and `[WJ]` a word joiner (U+2060, `\u2060` in the source). EN and AZ put a no-break space before `{score}` in `now` and `then`, and the screen also makes the spaces inside the EN/AZ `{date}` no-break, except a space after a comma (section 7). JA uses word joiners: before `{score}` in `now`; in `then`, they join `{date}` to 「の」, keep 「ふりかえり」 whole and keep 「：」 with `{score}`, so the line breaks only after 「の」. The screen reader label (`summaryA11y`) has neither.
 
+AZ count and direction (iPhone simulator at 200%, 20 Dec; layout only): `{count}[NBSP]bal[NBSP]çox` / `{count}[NBSP]bal[NBSP]az` in `progress.moved.higher` / `lower` and in the reused `home.score.trendUp` / `trendDown`, so "6 bal az" wraps as one piece and "az" or "çox" never sits alone on a line. The screen reader variants (`*A11y`, `home.score.a11y.trend*`) keep plain spaces.
+
 | Key | EN | AZ | JA | Rule |
 |---|---|---|---|---|
 | `progress.moved.title` | Why your score moved | Balınız niyə dəyişdi | 「スコアが変わった理由」 | Heading, wraps |
@@ -151,8 +153,8 @@ No-break characters (Halimat's 200% review, 20 Dec; layout only, Dr. Fatima's si
 | `progress.moved.then` | On your review day, {date}:[NBSP]{score} | Həftəlik icmal günü ({date}):[NBSP]{score} ("Həftəlik icmal günü (bazar, 13 dekabr): 68", about +30%; `{date}` in brackets, so it takes no suffix) | 「{date}[WJ]のふ[WJ]り[WJ]か[WJ]え[WJ]り[WJ]：[WJ]{score}」 (「12月13日（日）のふりかえり：68」; `{date}` first, so no bracket inside a bracket) | Breaks before the date, or after the date's comma (EN/AZ), or after 「の」 (JA); never before the score |
 | `progress.moved.summaryA11y` | Your score now, {now}. On your review day, {date}, {then}. {trend} | Hazırkı balınız: {now}. Həftəlik icmal günü, {date}: {then}. {trend} | 「今のスコアは{now}です。{date}のふりかえりでは{then}でした。{trend}」 | Screen reader only, plain spaces |
 | `progress.moved.biggestTitle` | Areas that moved | Dəyişən sahələr | 「変わった項目」 | Heading |
-| `progress.moved.higher` | {area} · {count} higher | {area} · {count} bal çox (longest "Sağlamlıq göstəriciləri · 2 bal çox", +80%) | 「{area}・{count}点アップ」 | Name and change may split onto 2 lines (section 7) |
-| `progress.moved.lower` | {area} · {count} lower | {area} · {count} bal az | 「{area}・{count}点ダウン」 | As `higher` |
+| `progress.moved.higher` | {area} · {count} higher | {area} · {count}[NBSP]bal[NBSP]çox (longest "Sağlamlıq göstəriciləri · 2 bal çox", +80%) | 「{area}・{count}点アップ」 | Name and change may split onto 2 lines (section 7) |
+| `progress.moved.lower` | {area} · {count} lower | {area} · {count}[NBSP]bal[NBSP]az | 「{area}・{count}点ダウン」 | As `higher` |
 | `progress.moved.higherA11y` | {area}, {count, plural, one {# point} other {# points}} higher. | {area}, {count, plural, other {# bal}} çox. | 「{area}、{count, plural, other {#点}}アップ。」 | Screen reader only |
 | `progress.moved.lowerA11y` | {area}, {count, plural, one {# point} other {# points}} lower. | {area}, {count, plural, other {# bal}} az. | 「{area}、{count, plural, other {#点}}ダウン。」 | Screen reader only |
 | `progress.moved.pointsNote` | Score points out of 100, compared with your review day. | Dəyişiklik 100 ballıq balınız üzrə, həftəlik icmal gününüzlə müqayisədə göstərilir. | 「100点満点のスコアの点数で、ふりかえりの日と比べた変化です。」 | Wraps |

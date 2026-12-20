@@ -1,4 +1,4 @@
-import { scoringConfigV1 } from './consts/scoringConfig'
+import { currentScoringConfig } from './consts/scoringConfig'
 import type { ClockTime, ScoringConfig } from './consts/scoringConfig'
 
 // The check-in day and the morning window (scoring spec 5, config `checkIn`). The app, the notifications and every
@@ -16,11 +16,11 @@ const localDateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.g
 const calendarDayBefore = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1, 12)
 
 /** The check-in day `now` belongs to, "YYYY-MM-DD" in local time. Before `checkIn.dayStartsAt` it is the day before. */
-export const checkInDayFor = (now: Date, config: ScoringConfig = scoringConfigV1): string =>
+export const checkInDayFor = (now: Date, config: ScoringConfig = currentScoringConfig): string =>
   localMinutes(now) < minutesOf(config.checkIn.dayStartsAt) ? localDateKey(calendarDayBefore(now)) : localDateKey(now)
 
 /** True from `checkIn.dayStartsAt` up to, not including, `checkIn.morningUntil`, local time. */
-export const isMorningWindow = (now: Date, config: ScoringConfig = scoringConfigV1): boolean => {
+export const isMorningWindow = (now: Date, config: ScoringConfig = currentScoringConfig): boolean => {
   const minutes = localMinutes(now)
   return minutes >= minutesOf(config.checkIn.dayStartsAt) && minutes < minutesOf(config.checkIn.morningUntil)
 }

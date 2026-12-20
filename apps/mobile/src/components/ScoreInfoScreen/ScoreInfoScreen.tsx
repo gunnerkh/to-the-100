@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { scoringConfigV1, type PillarId } from '@tothe100/core-scoring'
+import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import type { TranslationKey } from '@tothe100/core-i18n'
 import { useRef, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,7 +39,7 @@ const groups: readonly Group[] = [
   { id: 'healthNumbers', testID: 'scoreInfo.group.healthNumbers', titleKey: 'term.pillar.healthNumbers', pillars: ['healthNumbers'] },
 ]
 
-const weights = scoringConfigV1.weights
+const weights = currentScoringConfig.weights
 
 const homeOrder: readonly PillarId[] = groups.flatMap((group) => group.pillars)
 
@@ -218,7 +218,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
         ) : null}
 
         <View testID="scoreInfo.screen.version">
-          <AppText variant="secondary">{t('scoreInfo.version', { version: scoringConfigV1.version })}</AppText>
+          <AppText variant="secondary">{t('scoreInfo.version', { version: currentScoringConfig.version })}</AppText>
         </View>
         <View testID="scoreInfo.screen.footer">
           <AppText variant="secondary">{t('scoreInfo.footer')}</AppText>

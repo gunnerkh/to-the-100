@@ -1,4 +1,4 @@
-import { calculateScore, measuredPillars, scoringConfigV1, type MeasuredPillar, type ScoreResult } from '@tothe100/core-scoring'
+import { calculateScore, measuredPillars, currentScoringConfig, type MeasuredPillar, type ScoreResult } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -41,7 +41,7 @@ export const toScoreSnapshotInput = (result: ScoreResult): ScoreSnapshotInput =>
 
 /** The last moment of a check-in day: one millisecond before the next day's 04:00 (`checkIn.dayStartsAt`), local time. */
 export const checkInDayEnd = (day: string): Date => {
-  const { hour, minute } = scoringConfigV1.checkIn.dayStartsAt
+  const { hour, minute } = currentScoringConfig.checkIn.dayStartsAt
   const next = dateOf(addDays(day, 1))
   return new Date(next.getFullYear(), next.getMonth(), next.getDate(), hour, minute, 0, -1)
 }
@@ -194,7 +194,7 @@ export const createScoreSnapshotStore = (
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
   days: readonly string[],
-  { loadRecords, sources, configVersion = scoringConfigV1.version }: {
+  { loadRecords, sources, configVersion = currentScoringConfig.version }: {
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
     sources: Omit<DayScoringSources, 'records'>
     configVersion?: string

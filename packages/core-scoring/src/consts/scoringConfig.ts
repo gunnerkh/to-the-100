@@ -331,3 +331,10 @@ export const scoringConfigV1: ScoringConfig = {
     JP: defaultAlcohol,
   },
 }
+
+/**
+ * The config the app scores with today. Callers that mean "whatever is current" use this, never a numbered config, so
+ * shipping v2 is one line here. Only code that must read an old version on purpose (an old snapshot's own config,
+ * tests pinning v1's values) names `scoringConfigV1`. `currentScoringConfig.test.ts` keeps it that way.
+ */
+export const currentScoringConfig: ScoringConfig = scoringConfigV1

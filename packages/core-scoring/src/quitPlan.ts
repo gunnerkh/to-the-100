@@ -1,5 +1,5 @@
 import { smokingDaysFromCheckIns, type CheckInDay } from './checkInInputs'
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import { slipsEndQuitMode } from './pillars'
 import type { ScoringInput, TobaccoStatus } from './types'
 
@@ -121,7 +121,7 @@ const vaperAfterQuitDate = (yearsSinceQuit: number, slipDays: number, smokingAtH
  */
 export const tobaccoInputForQuitPlan = (
   { quitDate, checkInDay, smokingAtHome, checkInDays, baseline = 'current' }: QuitPlanInput,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): QuitPlanTobacco => {
   const quit = partsOf(quitDate, 'quitDate')
   const scored = partsOf(checkInDay, 'checkInDay')
@@ -175,7 +175,7 @@ const daysBefore = (checkInDays: readonly CheckInDay[], endDay: DayParts, lastDa
  */
 export const quitPlanEndingFor = (
   { quitDate, checkInDay, checkInDays }: QuitPlanEndingInput,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): QuitPlanEnding => {
   const scored = partsOf(checkInDay, 'checkInDay')
   const anniversary = anniversaryOf(partsOf(quitDate, 'quitDate'), config.smokeFree.quitModeYears)

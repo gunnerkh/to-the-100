@@ -1,4 +1,4 @@
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import {
   clampTo,
   lerpIn,
@@ -55,7 +55,7 @@ export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Compo
 const isAtLeast = (ageYears: number | null, fromAge: number): boolean => ageYears !== null && ageYears >= fromAge
 
 /** Daily steps that earn full points (scoring spec 6.1). Without an age, the general adult value applies. */
-export const stepGoalFor = (ageYears: number | null, config: ScoringConfig = scoringConfigV1): number =>
+export const stepGoalFor = (ageYears: number | null, config: ScoringConfig = currentScoringConfig): number =>
   isAtLeast(ageYears, config.activity.steps.olderFromAge) ? config.activity.steps.fullAtOlder : config.activity.steps.fullAtYounger
 
 /** Steps (or pushes for wheelchair users) as a 0-1 fraction; null without enough days of data. */

@@ -1,4 +1,4 @@
-import { scoringConfigV1, type PillarId, type PillarResult } from '@tothe100/core-scoring'
+import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native'
@@ -277,7 +277,7 @@ const ScoreOffPoints = ({ area, pillar, onOpen }: ScoreOffPointsProps) => {
         {t('pillar.detail.pointsTitle')}
       </AppText>
       <View testID="area.detail.weight">
-        <AppText variant="secondary">{t('pillar.detail.weight', { area, weight: scoringConfigV1.weights[pillar] })}</AppText>
+        <AppText variant="secondary">{t('pillar.detail.weight', { area, weight: currentScoringConfig.weights[pillar] })}</AppText>
       </View>
       <TextLink label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar })} testID="area.detail.whyMatters" />
       <TextLink label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
