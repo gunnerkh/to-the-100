@@ -1,4 +1,4 @@
-import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 
 export const reminderKinds = ['checkIn', 'weeklyReview'] as const
 
@@ -24,7 +24,7 @@ export const quietHours = { start: '21:30', end: '08:00' } as const
 
 // When a check-in day starts, read from the scoring config `checkIn.dayStartsAt` (04:00; the day runs to 03:59 the
 // next morning). Never a copy of its own (scoring spec 5, RF-26).
-const { hour, minute } = scoringConfigV1.checkIn.dayStartsAt
+const { hour, minute } = currentScoringConfig.checkIn.dayStartsAt
 export const defaultDayStartsAt = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 
 // Weekly review: the first review is on onboarding day 3 or later (no reminder on day 1 or 2).

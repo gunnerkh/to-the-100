@@ -2,7 +2,7 @@ import type { SupportedLanguage, TranslationKey } from '@tothe100/core-i18n'
 import type { FocusCheck, PillarId } from '@tothe100/core-scoring'
 
 // Weekly review config (docs/design/weekly-review.md, Build notes "Config"). Scoring windows and validity live in
-// core-scoring (scoringConfigV1.freshness, fitness.automaticWindowDays); these are the review's own display rules.
+// core-scoring (currentScoringConfig.freshness, fitness.automaticWindowDays); these are the review's own display rules.
 export const weeklyReviewConfig = {
   autoAdvanceMs: 300,
   catchUpBelowCheckInDays: 4,

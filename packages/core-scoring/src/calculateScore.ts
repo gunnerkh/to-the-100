@@ -1,4 +1,4 @@
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import { roundTo2 } from './math'
 import {
   scoreActivity,
@@ -55,7 +55,7 @@ export const pillarOrder: PillarId[] = [
   'purpose',
 ]
 
-export const levelFor = (fraction: number | null, config: ScoringConfig = scoringConfigV1): Level => {
+export const levelFor = (fraction: number | null, config: ScoringConfig = currentScoringConfig): Level => {
   if (fraction === null) return 'notMeasured'
   if (fraction >= config.levels.great) return 'great'
   if (fraction >= config.levels.good) return 'good'
@@ -107,7 +107,7 @@ export type MeasuredPillar = PillarResult & { fraction: number }
 export const measuredPillars = (pillars: readonly PillarResult[]): MeasuredPillar[] =>
   pillars.filter((pillar): pillar is MeasuredPillar => pillar.measured && pillar.fraction !== null)
 
-export const combinePillars = (pillars: PillarResult[], config: ScoringConfig = scoringConfigV1): ScoreResult => {
+export const combinePillars = (pillars: PillarResult[], config: ScoringConfig = currentScoringConfig): ScoreResult => {
   const measured = measuredPillars(pillars)
   const weightSum = measured.reduce((sum, pillar) => sum + pillar.weight, 0)
   const weightedHundredths = measured.reduce((sum, pillar) => sum + toHundredths(pillar.fraction) * pillar.weight, 0)
@@ -150,7 +150,7 @@ const componentsFor = (id: PillarId, input: ScoringInput, config: ScoringConfig)
 }
 
 /** Calculates the To-the-100 score for one day of pre-aggregated inputs. */
-export const calculateScore = (input: ScoringInput, config: ScoringConfig = scoringConfigV1): ScoreResult => {
+export const calculateScore = (input: ScoringInput, config: ScoringConfig = currentScoringConfig): ScoreResult => {
   const pillars = pillarOrder.map((id) => {
     const components = componentsFor(id, input, config)
     const result = buildPillarResult(id, config.weights[id], components, config, pillarProgress(id, input, config))

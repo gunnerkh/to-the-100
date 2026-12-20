@@ -1,7 +1,7 @@
 import {
   activityFromDailySteps,
   calculateScore,
-  scoringConfigV1,
+  currentScoringConfig,
   sleepFromNightlyHours,
   strengthDaysForOnboardingAnswer,
   tobaccoStatusFor,
@@ -89,7 +89,7 @@ export const toScoringInput = (answers: OnboardingAnswers, { now, country, healt
 export const calculateFirstScore = (answers: OnboardingAnswers, context: ScoringContext): ScoreResult =>
   calculateScore(toScoringInput(answers, context))
 
-export const minimumAreasForNumber = scoringConfigV1.minPillarsForScore
+export const minimumAreasForNumber = currentScoringConfig.minPillarsForScore
 
 export const missingAreasForNumber = (result: ScoreResult): number =>
   Math.max(0, minimumAreasForNumber - result.measuredCount)
@@ -113,7 +113,7 @@ export const knownLines = (result: ScoreResult, limit = 3): KnownLine[] =>
 
 // F3 (Dr. Fatima, 1 Dec 2026): no Body idea in a BMI band the config scores lower for being low. Read from the
 // config's bands: below the lowest band with full points for the age group. No birth year: the under-65 rule.
-export const isLowBmiForIdeas = (bmi: number | null | undefined, ageYears: number | null, config: ScoringConfig = scoringConfigV1): boolean => {
+export const isLowBmiForIdeas = (bmi: number | null | undefined, ageYears: number | null, config: ScoringConfig = currentScoringConfig): boolean => {
   if (bmi === null || bmi === undefined) return false
   const older = ageYears !== null && ageYears >= config.body.bmiOlderFromAge
   const pointsOf = (band: ScoringConfig['body']['bmiBands'][number]) => (older ? band.older : band.younger)

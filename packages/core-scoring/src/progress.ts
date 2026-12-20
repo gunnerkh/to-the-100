@@ -1,4 +1,4 @@
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import { isPresent, nonNegative } from './pillars'
 import type { PillarId, PillarProgress, PillarResult, ProgressUnit, ScoringInput } from './types'
 
@@ -67,7 +67,7 @@ const familyFriendsProgress = (input: ScoringInput, config: ScoringConfig): Pill
 export const pillarProgress = (
   pillarId: PillarId,
   input: ScoringInput,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): PillarProgress | null => {
   switch (pillarId) {
     case 'activity':

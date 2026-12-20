@@ -2,7 +2,7 @@ import { createRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
@@ -170,7 +170,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const editHint = !wasDoneAtOpen && !hadOnboardingAnswersAtOpen
     ? null
     : plan.isMorning
-      ? t('checkIn.editHintMorning', { time: clockTimeLabel(i18n.language, scoringConfigV1.checkIn.morningUntil) })
+      ? t('checkIn.editHintMorning', { time: clockTimeLabel(i18n.language, currentScoringConfig.checkIn.morningUntil) })
       : t('checkIn.editHint')
 
   return (
