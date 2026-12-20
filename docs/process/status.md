@@ -19,7 +19,7 @@ Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups tri
 - **RF-96 (#440, Sulaman):** `core-i18n` pins `@formatjs/intl-getcanonicallocales` 4.0.1, so only one copy ships.
 - **RF-23 (#441, Sulaman, Seima):** the AZ score change keeps the count, "bal" and "az/çox" on one line at 200%; checked on the simulator.
 - **RF-26 (#442, Hirao):** one `currentScoringConfig` export.
-- **#443 (Kataoka):** this status update.
+- **#443 (Kataoka):** the 20 Dec status rewrite.
 
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
@@ -27,7 +27,7 @@ Last updated: 20 December 2026 (later): #440-#443 added to "Now"; follow-ups tri
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
-- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3, 5 and 7-11; item 4 done (#421); item 6 is watch only.
+- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; items 7-11 (from the #423 reviews) have no owner in the register yet; item 4 done (#421); item 6 is watch only.
 
 **Environment:**
 - GitHub Actions is still paused. Local checks before every merge: 40 turbo tasks (see "How to work" below).
@@ -225,7 +225,7 @@ The 18 Dec founder list was replaced on 20 Dec by the [current list](#founder-li
 - **Team decisions T-SP1 to T-SP10** are in the [decisions log](../product/decisions-log.md#sprint-planning-team-decisions-10-dec-2026). Main ones: Undo only on the day of the tap (T-SP1); "fixed" needs a rerunnable test (T-SP2); two open PRs each (T-SP3); register rows updated in the same PR (T-SP4); never rebase or force-push (T-SP7).
 - **Founder decisions needed (6, ranked, minutes section 6):** (1) **answered, decision 74: yes, local Android build if EAS is not ready by 11 Dec 12:00**; (2) **answered, decision 75: yes, EU staging now, test data only; project `to-the-100-staging` (ref `fdugnjyfvdgstblalbag`, Frankfurt) created empty on 10 Dec, Gunduz sets it up**; an EU staging project now, test data only; (3) **answered, decision 76: oral nicotine is Coming soon**; oral nicotine (RF-83) to Coming soon; (4) **answered, decision 77: yes, a small thank-you (amount by 15 Dec)**; usability test incentives; (5) **answered, decision 78: email deletion process adopted, founder owns the mailbox**; approve the account-deletion support process (#155); (6) **answered, decision 79: Japanese counsel quote by 8 Jan, Japan launch decision by 15 Feb**; an owner and date for Japan's legal check. Kataoka recommends yes / (a) to each.
 
-**Founder, open:** replaced by the [Founder list (20 Dec 2026)](#founder-list-18-dec-2026) at the top (RF-49; first replaced on 18 Dec, rebuilt 20 Dec). Item numbers 1-18 are kept there; items 11 and 12 are now the "Still live?" block.
+**Founder, open:** replaced by the [Founder list (20 Dec 2026)](#founder-list-20-dec-2026) at the top (RF-49; first replaced on 18 Dec, rebuilt 20 Dec). Item numbers 1-18 are kept there; items 11 and 12 are now the "Still live?" block.
 
 ## Review sprint 5-6 Dec (pointer)
 
