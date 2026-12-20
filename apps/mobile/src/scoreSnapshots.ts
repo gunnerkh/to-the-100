@@ -194,6 +194,8 @@ export type ScoreSnapshotStore = {
   rowFor: (day: string) => Promise<ScoreSnapshotRecord | null>
   /** Days from `fromDay` to `toDay` with a live row. */
   storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
+  /** The earliest day with a live row, or null: Home's baseline day 1. */
+  earliestDay: () => Promise<string | null>
   /** Where past days may be written from (the Health import floor), or not yet (before the first full pull). */
   pastDaysFloor: () => Promise<PastDaysFloor>
 }
@@ -225,6 +227,7 @@ export const createScoreSnapshotStore = (
   },
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
+  earliestDay: () => repository.earliestSnapshotDay(),
   pastDaysFloor: async () => {
     try {
       if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }

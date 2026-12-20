@@ -11,12 +11,15 @@ const today = '2026-11-30'
 
 const result = (score: number | null, measuredCount: number): ScoreResult => ({ score, measuredCount, totalPillars: 11, pillars: [], configVersion: 'v1' })
 
+const startedOn = (day: string | null): HomeInput['baselineStart'] => ({ status: 'ready', day })
+const weeklyOf = (score: number, areasChanged = false): HomeInput['lastWeeklyScore'] => ({ status: 'ready', weekly: { score, areasChanged } })
+
 const input = (change: Partial<HomeInput> = {}): HomeInput => ({
   now,
   score: { status: 'ready', result: result(68, 8) },
-  baselineStart: '2026-11-10',
+  baselineStart: startedOn('2026-11-10'),
   onboardingDay: '2026-11-10',
-  lastWeeklyScore: { score: 65, areasChanged: false },
+  lastWeeklyScore: weeklyOf(65),
   scoringUpdated: false,
   reviewDay: 'sun',
   reviewSavedToday: false,
@@ -41,25 +44,31 @@ describe('score card (decision table)', () => {
   })
 
   it('H4: the baseline line on days 1 to 7, counted from the day the number first showed', () => {
-    expect(view({ baselineStart: today }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 1, total: 7 } })
-    expect(view({ baselineStart: addDays(today, -6) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 7 } })
+    expect(view({ baselineStart: startedOn(today) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 1, total: 7 } })
+    expect(view({ baselineStart: startedOn(addDays(today, -6)) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 7 } })
+    expect(view({ baselineStart: startedOn(null) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 1 } })
+  })
+
+  it('H4: while the baseline start is read the status line waits, so the day count never changes on screen', () => {
+    expect(view({ baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({ kind: 'number', score: 68, status: { kind: 'pending' } })
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -2) }).scoreCard).toMatchObject({ status: { kind: 'pending' } })
   })
 
   it('H5: day 8 or later without an earlier weekly score shows the waiting line with the review day', () => {
-    expect(view({ baselineStart: addDays(today, -7), lastWeeklyScore: null }).scoreCard).toMatchObject({
+    expect(view({ baselineStart: startedOn(addDays(today, -7)), lastWeeklyScore: { status: 'ready', weekly: null } }).scoreCard).toMatchObject({
       status: { kind: 'waiting', reviewDay: 'sun' },
     })
   })
 
   it('H6: "Scoring updated" replaces the trend, but never the baseline line', () => {
     expect(view({ scoringUpdated: true }).scoreCard).toMatchObject({ status: { kind: 'updated' } })
-    expect(view({ scoringUpdated: true, baselineStart: today }).scoreCard).toMatchObject({ status: { kind: 'baseline' } })
+    expect(view({ scoringUpdated: true, baselineStart: startedOn(today) }).scoreCard).toMatchObject({ status: { kind: 'baseline' } })
   })
 
   it('H7 and row 8: neutral trend; "See why" when lower, or in both directions after an area changed', () => {
     expect(view().scoreCard).toMatchObject({ score: 68, status: { kind: 'trend', change: 3, seeWhy: false } })
-    expect(view({ lastWeeklyScore: { score: 70, areasChanged: false } }).scoreCard).toMatchObject({ status: { change: -2, seeWhy: true, areasChanged: false } })
-    expect(view({ lastWeeklyScore: { score: 64, areasChanged: true } }).scoreCard).toMatchObject({ status: { change: 4, seeWhy: true, areasChanged: true } })
+    expect(view({ lastWeeklyScore: weeklyOf(70) }).scoreCard).toMatchObject({ status: { change: -2, seeWhy: true, areasChanged: false } })
+    expect(view({ lastWeeklyScore: weeklyOf(64, true) }).scoreCard).toMatchObject({ status: { change: 4, seeWhy: true, areasChanged: true } })
   })
 
   it('shows the loading state, never 0, until the first score exists', () => {
@@ -94,7 +103,7 @@ describe('other slots', () => {
   })
 
   it('RF-53 follow-up: Day N counts check-in days, so 02:00 on 2 Dec is still day 2 from 30 Nov and 04:00 is day 3', () => {
-    const at = (hour: number) => homeViewFor(input({ now: new Date(2026, 11, 2, hour, 0), baselineStart: '2026-11-30' }))
+    const at = (hour: number) => homeViewFor(input({ now: new Date(2026, 11, 2, hour, 0), baselineStart: startedOn('2026-11-30') }))
     expect(at(2).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 2 } })
     expect(at(4).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 3 } })
   })

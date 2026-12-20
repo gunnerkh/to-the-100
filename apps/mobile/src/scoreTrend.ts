@@ -1,7 +1,7 @@
 import { scoreMoves, type PillarFractionMap, type ScoreMoves, type ScoreResult } from '@tothe100/core-scoring'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
-import type { LastWeeklyScore } from './homeState'
+import type { LastWeeklyScoreState } from './homeState'
 import type { ReviewDay } from './onboardingAnswers'
 import { measuredPillarsOf, toScoreSnapshotInput, type ScoreSnapshotStore } from './scoreSnapshots'
 
@@ -22,6 +22,9 @@ export type WeeklyScore = {
 /** The weekly score as the check-in has read it: `pending` until the first read after a load. */
 export type WeeklyScoreState = { status: 'pending' } | { status: 'ready'; weekly: WeeklyScore | null }
 
+/** The earliest day with a daily score row, read with the weekly score: `pending` until then, `day` null with no row. */
+export type EarliestScoreDayState = { status: 'pending' } | { status: 'ready'; day: string | null }
+
 const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
 
 /**
@@ -33,24 +36,45 @@ export const lastReviewDayBefore = (today: string, reviewDay: ReviewDay): string
   return addDays(today, -(back === 0 ? 7 : back))
 }
 
+/**
+ * The last in-memory recalculation of a row from another config (row 7), kept by the read's key plus the row's and the
+ * current config version (Hirao, #423 review 3): recalculated only when the key changes, not on every answer. The
+ * caller's key names what the review day is scored from (load, review day, past-day answer changes). A ref from the caller.
+ */
+export type WeeklyRecalculationCache = { current: { key: string; weekly: WeeklyScore | null } | null }
+
 /** The ids of the pillars a score measured, the same set a snapshot stores (`measuredPillarsOf`). */
 export const measuredPillarIds = (result: ScoreResult): string[] => measuredPillarsOf(result).map((pillar) => pillar.id)
 
 /**
  * Reads the weekly score for `day`. No live row (no number that day, or erased): null, so Home shows the waiting line
  * (row 4b). A row from another scoring config is recalculated in memory under the current one (row 7, scoring spec 10),
- * so the config change never shows as a rise or fall; the row itself is kept as it is and nothing is stored.
+ * so the config change never shows as a rise or fall; the row itself is kept as it is and nothing is stored. With a
+ * `cache`, that recalculation runs once for its `key` and the row's and current config versions.
  */
 export const readWeeklyScore = async (
   store: Pick<ScoreSnapshotStore, 'rowFor'>,
-  { day, configVersion, recalculate }: { day: string; configVersion: string; recalculate: (day: string) => Promise<ScoreResult> },
+  {
+    day,
+    configVersion,
+    recalculate,
+    cache,
+  }: {
+    day: string
+    configVersion: string
+    recalculate: (day: string) => Promise<ScoreResult>
+    cache?: { key: string; entry: WeeklyRecalculationCache }
+  },
 ): Promise<WeeklyScore | null> => {
   const row = await store.rowFor(day)
   if (!row) return null
   if (row.configVersion === configVersion) return { day, score: row.score, fractions: row.pillarFractions }
+  const cacheKey = cache ? `${cache.key}|${row.configVersion}|${configVersion}` : null
+  if (cache && cache.entry.current?.key === cacheKey) return cache.entry.current.weekly
   const result = await recalculate(day)
-  if (result.score === null) return null
-  return { day, score: result.score, fractions: toScoreSnapshotInput(result).pillarFractions }
+  const weekly = result.score === null ? null : { day, score: result.score, fractions: toScoreSnapshotInput(result).pillarFractions }
+  if (cache && cacheKey !== null) cache.entry.current = { key: cacheKey, weekly }
+  return weekly
 }
 
 const sameFractions = (first: PillarFractionMap, second: PillarFractionMap): boolean => {
@@ -79,11 +103,11 @@ export const areaChangesFor = (state: WeeklyScoreState, current: ScoreResult): A
 }
 
 /** What Home compares with: the weekly score, and whether an area was added or paused since (row 8, from `scoreMoves`). */
-export const lastWeeklyScoreFor = (state: WeeklyScoreState, current: ScoreResult): LastWeeklyScore | null | 'pending' => {
-  if (state.status === 'pending') return 'pending'
-  if (state.weekly === null) return null
+export const lastWeeklyScoreFor = (state: WeeklyScoreState, current: ScoreResult): LastWeeklyScoreState => {
+  if (state.status === 'pending') return state
+  if (state.weekly === null) return { status: 'ready', weekly: null }
   const { added, paused } = scoreMoves(current, state.weekly.fractions)
-  return { score: state.weekly.score, areasChanged: added.length > 0 || paused.length > 0 }
+  return { status: 'ready', weekly: { score: state.weekly.score, areasChanged: added.length > 0 || paused.length > 0 } }
 }
 
 /** Same day, score and pillar fractions: a re-read that changed nothing keeps the old object (no re-render). */

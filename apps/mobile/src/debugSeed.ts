@@ -66,8 +66,9 @@ export type SeedScenario = {
  *   "See why" when `change` is negative);
  * - `oldConfig`: a row from another scoring config, 30 points away from today. Home recalculates the day in memory
  *   (scoring spec 10), so the old number never shows; with the same check-ins every day that is "Same as last week";
- * - `none`: no row. The review day's own data has fewer than 6 areas, so the app's backfill writes none either and
- *   Home shows the waiting line (row 4b);
+ * - `none`: no row for the review day. Its own data has fewer than 6 areas, so the app's backfill writes none either and
+ *   Home shows the waiting line (row 4b). A row with today's score is written on the onboarding day instead: Home's
+ *   baseline counts from the earliest row (RF-113 item 9), and with no earlier row today would be baseline day 1;
  * - `areas`: today's areas, with these pillars at these fractions on the review day. The row's score is what
  *   core-scoring's `combinePillars` gives for them (never a hand-set total), so Why your score moved (part 4) has real
  *   area moves to show. Every pillar named must be measured today (else it would be an added area, not a move);
@@ -300,7 +301,7 @@ export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewD
 
 /**
  * The row a Home trend scenario writes for the last review day before `today` (`seedReviewDayFor`: on the review day
- * itself, the one a week back), or null (`none`, or not a trend scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
+ * itself, the one a week back), for `none` the onboarding day's row, or null (not a trend scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
  * and the seeded onboarding answers, so the change Home shows is known. Throws when today has no number or the row's
  * score would leave 0 to 100: the seed then shows its error instead of a wrong state.
  */
@@ -309,10 +310,12 @@ export const seedTrendRowFor = (
   today: string,
   sources: DayScoringSources,
 ): { day: string; result: ScoreResult } | null => {
-  const trend = seedScenarioOf(name).trend?.row
-  if (!trend || trend.kind === 'none') return null
+  const { trend: scenarioTrend } = seedScenarioOf(name)
+  const trend = scenarioTrend?.row
+  if (!scenarioTrend || !trend) return null
   const current = scoreForDay(today, sources)
   if (current.score === null) throw new Error('No score today')
+  if (trend.kind === 'none') return { day: addDays(today, -scenarioTrend.onboardingDaysAgo), result: current }
   const day = lastReviewDayBefore(today, seedReviewDayFor(name, today) ?? trendReviewDayFor(today))
   if (trend.kind === 'areas') return { day, result: withFractions(current, trend.fractions) }
   if (trend.kind === 'areaAdded') return { day, result: withoutPillar(current, trend.pillar) }

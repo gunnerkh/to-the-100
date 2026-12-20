@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-49 TODOs. By owner: Sulaman 28, Halimat 7, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
+48 TODOs. By owner: Sulaman 27, Halimat 7, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -42,11 +42,10 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/onboarding.ts:113` | Halimat | TODO(Halimat): start values should be age and sex averages; these are placeholders. Units are metric only. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
-| `apps/mobile/src/consts/weeklyReview.ts:130` | Sulaman | shows the talk-to-a-doctor line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built. |
+| `apps/mobile/src/consts/weeklyReview.ts:132` | Sulaman | shows the talk-to-a-doctor line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built. |
 | `apps/mobile/src/exportServices.ts:15` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
-| `apps/mobile/src/hooks/useCheckIn.ts:49` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
-| `apps/mobile/src/hooks/useHomeView.ts:122` | Sulaman | TODO(Sulaman): store the day the score first showed a number (score display rules, definitions). |
-| `apps/mobile/src/hooks/useHomeView.ts:130` | Sulaman | TODO(Sulaman): the scoring-update check (row 6) is not built: nothing records when a config update reached this |
+| `apps/mobile/src/hooks/useCheckIn.ts:68` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
+| `apps/mobile/src/hooks/useHomeView.ts:135` | Sulaman | TODO(Sulaman): the scoring-update check (row 6) is not built: nothing records when a config update reached this |
 | `apps/mobile/src/hooks/useMealLogs.ts:102` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:42` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:49` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |

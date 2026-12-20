@@ -128,7 +128,7 @@ describe('seed link guard', () => {
     expect(isSeedScenarioName(scenario)).toBe(true)
     const snapshotSave = jest.fn()
     const { Providers, store, repository } = setUpCheckIn({ consent: false })
-    store.scoreSnapshots = { save: snapshotSave, rowFor: jest.fn(), storedDays: jest.fn(), pastDaysFloor: jest.fn() }
+    store.scoreSnapshots = { save: snapshotSave, rowFor: jest.fn(), storedDays: jest.fn(), earliestDay: jest.fn(), pastDaysFloor: jest.fn() }
     const answersBefore = repository.state?.answers
     const completedBefore = repository.state?.completedAt
     await render(

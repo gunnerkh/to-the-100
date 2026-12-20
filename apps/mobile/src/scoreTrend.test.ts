@@ -1,7 +1,15 @@
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { ScoreSnapshotRecord } from '@tothe100/platform-storage'
 import { homeViewFor, type HomeInput } from './homeState'
-import { areaChangesFor, isSameWeeklyScore, lastReviewDayBefore, lastWeeklyScoreFor, readWeeklyScore, weeklyMovesFor } from './scoreTrend'
+import {
+  areaChangesFor,
+  isSameWeeklyScore,
+  lastReviewDayBefore,
+  lastWeeklyScoreFor,
+  readWeeklyScore,
+  weeklyMovesFor,
+  type WeeklyRecalculationCache,
+} from './scoreTrend'
 
 // RF-23 reader 1: the weekly score Home's trend compares with (score display rules rows 4b, 7 and 8).
 
@@ -70,26 +78,65 @@ describe('readWeeklyScore', () => {
     })
     expect(weekly).toBeNull()
   })
+
+  it('row 7: recalculates once per key and row config version, not on every read (Hirao, #423 review 3)', async () => {
+    const recalculate = jest.fn(async () => result(61, sixPillars, 'v2'))
+    const entry: WeeklyRecalculationCache = { current: null }
+    const rows = [row('2026-11-29', 64, 'v1')]
+    const read = (key: string) => readWeeklyScore(storeWith(rows), { day: '2026-11-29', configVersion: 'v2', recalculate, cache: { key, entry } })
+
+    expect(await read('1|2026-11-29')).toMatchObject({ score: 61 })
+    expect(await read('1|2026-11-29')).toMatchObject({ score: 61 })
+    expect(recalculate).toHaveBeenCalledTimes(1)
+
+    // The row came back from another config (a pull from the other phone): recalculated again.
+    rows[0] = row('2026-11-29', 64, 'v0')
+    await read('1|2026-11-29')
+    expect(recalculate).toHaveBeenCalledTimes(2)
+
+    // A new load or another review day: recalculated again.
+    await read('2|2026-11-29')
+    expect(recalculate).toHaveBeenCalledTimes(3)
+  })
+
+  it('row 7: a new current config recalculates again under the same key (Hirao, #460 review)', async () => {
+    const recalculate = jest.fn(async (): Promise<ScoreResult> => result(61, sixPillars, 'v2'))
+    const entry: WeeklyRecalculationCache = { current: null }
+    const read = (configVersion: string) =>
+      readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion, recalculate, cache: { key: 'k', entry } })
+    await read('v2')
+    await read('v3')
+    expect(recalculate).toHaveBeenCalledTimes(2)
+  })
+
+  it('row 7: a cached recalculation with no number stays null without recalculating', async () => {
+    const recalculate = jest.fn(async () => result(null, ['activity'], 'v2'))
+    const entry: WeeklyRecalculationCache = { current: null }
+    const read = () => readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion: 'v2', recalculate, cache: { key: 'k', entry } })
+    expect(await read()).toBeNull()
+    expect(await read()).toBeNull()
+    expect(recalculate).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('lastWeeklyScoreFor', () => {
   const weekly = { day: '2026-11-29', score: 64, fractions: halves(sixPillars) }
 
   it('row 7: the same areas measured, so no area change', () => {
-    expect(lastWeeklyScoreFor({ status: 'ready', weekly }, result(67, [...sixPillars].reverse()))).toEqual({ score: 64, areasChanged: false })
+    expect(lastWeeklyScoreFor({ status: 'ready', weekly }, result(67, [...sixPillars].reverse()))).toEqual({ status: 'ready', weekly: { score: 64, areasChanged: false } })
   })
 
   it('row 8: an area added or dropped since the review day', () => {
-    expect(lastWeeklyScoreFor({ status: 'ready', weekly }, result(67, [...sixPillars, 'healthNumbers']))).toEqual({ score: 64, areasChanged: true })
+    expect(lastWeeklyScoreFor({ status: 'ready', weekly }, result(67, [...sixPillars, 'healthNumbers']))).toEqual({ status: 'ready', weekly: { score: 64, areasChanged: true } })
     expect(lastWeeklyScoreFor({ status: 'ready', weekly }, result(67, ['activity', 'food', 'sleep', 'alcohol', 'body', 'purpose']))).toEqual({
-      score: 64,
-      areasChanged: true,
+      status: 'ready',
+      weekly: { score: 64, areasChanged: true },
     })
   })
 
-  it('passes on "pending" and "none"', () => {
-    expect(lastWeeklyScoreFor({ status: 'pending' }, result(67, sixPillars))).toBe('pending')
-    expect(lastWeeklyScoreFor({ status: 'ready', weekly: null }, result(67, sixPillars))).toBeNull()
+  it('passes on "pending" and "none" as the same tagged union (Hirao\'s #423 nit)', () => {
+    expect(lastWeeklyScoreFor({ status: 'pending' }, result(67, sixPillars))).toEqual({ status: 'pending' })
+    expect(lastWeeklyScoreFor({ status: 'ready', weekly: null }, result(67, sixPillars))).toEqual({ status: 'ready', weekly: null })
   })
 })
 
@@ -183,9 +230,9 @@ describe('Home status while the weekly score is read', () => {
   const input = (change: Partial<HomeInput>): HomeInput => ({
     now: new Date(2026, 10, 30, 15, 0),
     score: { status: 'ready', result: result(68, sixPillars) },
-    baselineStart: '2026-11-10',
+    baselineStart: { status: 'ready', day: '2026-11-10' },
     onboardingDay: '2026-11-10',
-    lastWeeklyScore: 'pending',
+    lastWeeklyScore: { status: 'pending' },
     scoringUpdated: false,
     reviewDay: 'sun',
     reviewSavedToday: false,
@@ -201,6 +248,6 @@ describe('Home status while the weekly score is read', () => {
   })
 
   it('keeps the baseline line in the first 7 days, read or not', () => {
-    expect(homeViewFor(input({ baselineStart: '2026-11-28' })).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 3 } })
+    expect(homeViewFor(input({ baselineStart: { status: 'ready', day: '2026-11-28' } })).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 3 } })
   })
 })
