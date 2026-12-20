@@ -180,6 +180,10 @@ describe('translation resources', () => {
     ['pillar.fitness.strength.status', 'Son 4 həftədə həftədə orta hesabla {avg}\u00A0gün'],
     ['pillar.familyFriends.socialDays.status', 'Son 4 həftədə həftədə orta hesabla {avg}\u00A0gün'],
     ['pillar.alcohol.dataRow', '{count, plural, other {#\u00A0içki}}'],
+    // Seima's #448 review: the rest of the drinks and minutes lines ("aktiv" joins the number; "dəqiqə" may wrap).
+    ['pillar.alcohol.pattern.status', '{drinks, plural, other {#\u00A0içki}}, {days, plural, other {#\u00A0gün}} cavablanıb'],
+    ['checkIn.drinks.fromLogs', 'Qeydlərinizdən: təxminən {count, plural, other {#\u00A0içki}}'],
+    ['pillar.activity.activeMinutes.status', 'Son 7 gündə {minutes, plural, other {#\u00A0aktiv dəqiqə}}'],
     ['snap.drink.line', '{size} · təxminən {count, plural, other {#\u00A0içki}}'],
     ['snap.edit.total', 'Təxminən {count, plural, other {#\u00A0içki}}'],
     ['snap.item.minutes', '{count, plural, other {#\u00A0dəqiqə}}'],

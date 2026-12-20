@@ -561,7 +561,7 @@ Placeholders arrive already formatted (numbers, dates, durations). AZ "orta hesa
 | 444 | `pillar.activity.steps.status` | {steps} steps a day on average | Gündə orta hesabla {steps} addım | 1日平均{steps}歩 | — | PZ, 200% review, 20 Dec, follow-up (Sulaman, Seima): AZ no-break space in "{steps} addım". Layout only. |
 | 445 | `pillar.activity.activeMinutes.name` | Active minutes | Aktiv dəqiqələr | 活発に動いた時間 | JA avoids katakana アクティブ | NR |
 | 446 | `pillar.activity.activeMinutes.help` | Brisk walking or more. Harder exercise counts double. | Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır. | 早歩き以上の運動です。きつめの運動は2倍で数えます。 | — | — |
-| 447 | `pillar.activity.activeMinutes.status` | {minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days | Son 7 gündə {minutes, plural, other {# aktiv dəqiqə}} | 直近7日で{minutes, plural, other {#分}} | — | PZ |
+| 447 | `pillar.activity.activeMinutes.status` | {minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days | Son 7 gündə {minutes, plural, other {# aktiv dəqiqə}} | 直近7日で{minutes, plural, other {#分}} | — | PZ, 200% review, 20 Dec, follow-up (Sulaman, Seima): AZ no-break space in "# aktiv" ("dəqiqə" can still wrap). Layout only. |
 | 448 | `pillar.activity.sitting.name` | Sitting outside work | İşdən kənar oturma vaxtı | 仕事以外で座っている時間 | Matches the weekly review question | LEN |
 | 449 | `pillar.activity.sitting.status` | About {hours} hours a day | Gündə təxminən {hours} saat | 1日約{hours}時間 | Also used for `tv.status` | PZ, 200% review, 20 Dec, follow-up (Sulaman, Seima): AZ no-break space in "{hours} saat" (also `tv.status`). Layout only. |
 | 450 | `pillar.activity.tv.name` | TV and videos | Televizor və videolar | テレビ・動画 | — | — |
@@ -597,7 +597,7 @@ Placeholders arrive already formatted (numbers, dates, durations). AZ "orta hesa
 | 480 | `pillar.familyFriends.groups.name` | A group that meets regularly | Müntəzəm toplaşan qrup | 定期的に集まるグループ | — | — |
 | 481 | `pillar.familyFriends.groups.status` | Your answer: {answer} | Cavabınız: {answer} | 回答：{answer} | — | PZ |
 | 482 | `pillar.alcohol.pattern.name` | Drinks in the last 7 days | Son 7 gündə spirtli içkilər | 直近7日のお酒 | — | HW, GL G16 |
-| 483 | `pillar.alcohol.pattern.status` | {drinks, plural, one {# drink} other {# drinks}}, {days, plural, one {# day} other {# days}} answered | {drinks, plural, other {# içki}}, {days, plural, other {# gün}} cavablanıb | {drinks, plural, other {#ドリンク}}（回答{days, plural, other {#日}}） | No limit, no "over" | HW, PZ, GL G52 |
+| 483 | `pillar.alcohol.pattern.status` | {drinks, plural, one {# drink} other {# drinks}}, {days, plural, one {# day} other {# days}} answered | {drinks, plural, other {# içki}}, {days, plural, other {# gün}} cavablanıb | {drinks, plural, other {#ドリンク}}（回答{days, plural, other {#日}}） | No limit, no "over" | HW, PZ, GL G52, 200% review, 20 Dec, follow-up (Sulaman, Seima): AZ no-break spaces in "# içki" and "# gün". Layout only. |
 | 484 | `pillar.alcohol.pattern.nonDrinker` | You told us you don't drink | Spirtli içki içmədiyinizi bildirmisiniz | お酒は飲まないとお答えいただいています | Never asks why (compliance 6.4) | HW |
 | 485 | `pillar.body.bmi.name` | Weight and height | Çəki və boy | 体重と身長 | Never "BMI" on screen | HW |
 | 486 | `pillar.body.bmi.status` | {weight} · added {date} | {weight} · əlavə olunub: {date} | {weight}・{date}に追加 | — | HW, PZ |

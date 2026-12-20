@@ -137,7 +137,7 @@ export const az: TranslationResource = {
       helper: '1 içki = kiçik pivə (250 ml), kiçik qədəh şərab (100 ml) və ya bir kiçik rümkə araq (30 ml)',
       countLabel: 'İçki sayı',
       voiceA11yLabel: 'İçkiləri səslə qeyd edin',
-      fromLogs: 'Qeydlərinizdən: təxminən {count, plural, other {# içki}}',
+      fromLogs: 'Qeydlərinizdən: təxminən {count, plural, other {#\u00A0içki}}',
       sizesLink: 'İçki ölçülərinə baxın',
       oneDrinkTitle: '1 içki (təxminən 10 q spirt)',
       // HW: 10 g each (glossary G52); placeholder text until the drink pictures exist
@@ -802,7 +802,7 @@ export const az: TranslationResource = {
       activeMinutes: {
         name: 'Aktiv dəqiqələr',
         help: 'Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır.',
-        status: 'Son 7 gündə {minutes, plural, other {# aktiv dəqiqə}}',
+        status: 'Son 7 gündə {minutes, plural, other {#\u00A0aktiv dəqiqə}}',
       },
       sitting: { name: 'İşdən kənar oturma vaxtı', status: 'Gündə təxminən {hours}\u00A0saat' },
       tv: { name: 'Televizor və videolar', status: 'Gündə təxminən {hours}\u00A0saat' },
@@ -830,7 +830,7 @@ export const az: TranslationResource = {
       why: 'Daha az spirtli içki uzun və sağlam həyatla əlaqəlidir. Heç içməmək bütün xalları verir.',
       pattern: {
         name: 'Son 7 gündə spirtli içkilər',
-        status: '{drinks, plural, other {# içki}}, {days, plural, other {# gün}} cavablanıb',
+        status: '{drinks, plural, other {#\u00A0içki}}, {days, plural, other {#\u00A0gün}} cavablanıb',
         nonDrinker: 'Spirtli içki içmədiyinizi bildirmisiniz',
       },
     },
