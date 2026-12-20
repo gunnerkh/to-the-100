@@ -591,7 +591,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 
 ## 16. Azerbaijani and Japanese length risks
 
-Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only between phrases (`lineBreakStrategyIOS="standard"`, Android `LineBreaker`; `word-break: auto-phrase` in the wireframes). AZ and JA are glossary terms where marked, otherwise drafts for Seima.
+Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks between any two characters (neither platform breaks by phrase today). Numbers stay with their counters through hand-placed word joiners (U+2060); other bad splits get a joiner only after Seima's 200% review and a native reviewer's confirmation. Android 13+ phrase breaking (`wordBreak="auto-phrase"`) comes with a later React Native upgrade (Sulaman). See [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao). AZ and JA are glossary terms where marked, otherwise drafts for Seima.
 
 | String | EN | AZ (risk) | JA (risk) | Layout rule |
 |---|---|---|---|---|
