@@ -184,7 +184,7 @@ env:
       id: weeklyReview.sitting.sitting.value
     timeout: 3000
 - assertVisible:
-    text: '6\.5 hours'
+    text: '6\.5.hours'
 # TV left untouched: nothing stored, so no Clear.
 - assertNotVisible:
     id: weeklyReview.sitting.tv.clear
@@ -236,7 +236,7 @@ env:
       id: weeklyReview.sitting
     timeout: 5000
 - assertVisible:
-    text: '6\.5 hours'
+    text: '6\.5.hours'
 - assertVisible:
     id: weeklyReview.sitting.sitting.clear
 - assertNotVisible:

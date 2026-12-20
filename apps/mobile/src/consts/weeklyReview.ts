@@ -19,6 +19,8 @@ export const weeklyReviewConfig = {
   quitOfferCompareWeeks: 8,
   teaserPerMonth: 1,
   reviewDayChangeMinDays: 4,
+  // Step 1 waits at most this long for the last weekly score (its trend), then opens with the number alone (Hirao, #447).
+  weeklyScoreWaitMs: 3_000,
   // The time on the step line of step 1 (minutes).
   minutes: { normal: 1, monthly: 2, quarterly: 4 },
 } as const

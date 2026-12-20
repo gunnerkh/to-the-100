@@ -54,7 +54,7 @@ env:
     id: snap.confirm.section.drink
 - assertVisible:
     id: snap.confirm.item.0.text
-    text: 'Beer × 2\. Not sure, check this\. 330 ml each · about 2\.6 drinks'
+    text: 'Beer × 2\. Not sure, check this\. 330.ml each · about 2\.6 drinks'
 - assertVisible:
     id: snap.confirm.section.people
     below:
@@ -127,7 +127,7 @@ env:
     timeout: 3000
 - assertVisible:
     id: snap.confirm.item.0.text
-    text: 'Beer × 2\. 500 ml each · about 4 drinks'
+    text: 'Beer × 2\. 500.ml each · about 4 drinks'
 - assertNotVisible:
     id: snap.confirm.checkLine
 - tapOn:

@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { WeeklyReviewScreen, type ReviewExit } from '../components'
 import { useCheckIn } from '../hooks'
 import { notBuiltHref } from '../notBuiltTarget'
+import { scoreReasonHref } from '../scoreReasonHref'
 
 // The weekly review, pushed from Home's review card or Progress. `?mode=edit` is "Change answers" (section 11).
 const WeeklyReviewRoute = () => {
@@ -26,6 +27,8 @@ const WeeklyReviewRoute = () => {
       onNeedHelp={() => router.push('/need-help')}
       onOpenQuitPlan={() => router.push('/quit-plan/date')}
       onOpenPaywall={() => router.push(notBuiltHref('paywall'))}
+      // Step 1's "See why": pushed over the review, so Back returns to step 1 (section 4).
+      onOpenScoreReason={(link) => router.push(scoreReasonHref(link))}
     />
   )
 }

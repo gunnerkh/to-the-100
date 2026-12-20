@@ -75,7 +75,7 @@ env:
       id: scoreInfo.group.physical
 - assertVisible:
     id: scoreInfo.group.physical
-    text: 'Physical · 39 points'
+    text: 'Physical · 39.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.activity
@@ -102,7 +102,7 @@ env:
       id: scoreInfo.group.dailyHabits
 - assertVisible:
     id: scoreInfo.group.dailyHabits
-    text: 'Daily habits · 34 points'
+    text: 'Daily habits · 34.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.food
@@ -130,7 +130,7 @@ env:
       id: scoreInfo.group.mindPeople
 - assertVisible:
     id: scoreInfo.group.mindPeople
-    text: 'Mind and people · 17 points'
+    text: 'Mind and people · 17.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.mood
@@ -148,7 +148,7 @@ env:
       id: scoreInfo.group.healthNumbers
 - assertVisible:
     id: scoreInfo.group.healthNumbers
-    text: 'Health numbers · 10 points'
+    text: 'Health numbers · 10.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.healthNumbers

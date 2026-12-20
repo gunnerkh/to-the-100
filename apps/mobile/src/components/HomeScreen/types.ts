@@ -1,12 +1,14 @@
 import type { PillarId } from '@tothe100/core-scoring'
 
+// "See why" (score display rules rows 7 and 8): Why your score moved, or How your score works at What changed this week.
+export type ScoreReasonLink = { to: 'whyScoreMoved' } | { to: 'whatChanged' }
+
 // Where Home's taps go (build spec 3.3, 4.1, 5, 6). The check-in and Snap or say are built; the route decides the rest.
 export type HomeLink =
   | { to: 'checkIn' }
   | { to: 'snapOrSay' }
   | { to: 'howScoreWorks' }
-  | { to: 'whatChanged' }
-  | { to: 'whyScoreMoved' }
+  | ScoreReasonLink
   | { to: 'areasToAdd' }
   | { to: 'scoreConsent' }
   | { to: 'weeklyReview' }

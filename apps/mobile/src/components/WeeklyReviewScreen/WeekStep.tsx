@@ -6,13 +6,15 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, pillarLabelKeys, radius, scoreRing, spacing, typography } from '../../consts'
 import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import type { TrendStatus } from '../../homeState'
 import type { WentWellLine } from '../../weeklyReview'
-import { keepNameTogether, ScoreRing } from '../HomeScreen'
+import { keepNameTogether, ScoreRing, ScoreStatusLine, SeeWhyLink, statusA11y, statusText, trendIconFor, type ScoreReasonLink } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 
 export type ReviewScore =
   | { kind: 'building'; measured: number; total: number; missing: number }
-  | { kind: 'number'; score: number; measured: number; total: number }
+  // `trend`: Home's rows 7 and 8 against the last weekly score; null when there is none (row 4b) or it was still being read.
+  | { kind: 'number'; score: number; measured: number; total: number; trend: TrendStatus | null }
 
 export type WeekFocus = { pillar: PillarId; actionKey: TranslationKey | null; done: number; target: number }
 
@@ -26,7 +28,13 @@ export type WeekStepView = {
   focus: WeekFocus | null
 }
 
-export type WeekStepProps = { view: WeekStepView; locale: string; onOpenTeaser: () => void }
+export type WeekStepProps = {
+  view: WeekStepView
+  locale: string
+  onOpenTeaser: () => void
+  // "See why": pushed over the review, Back returns to step 1 (section 4).
+  onOpenScoreReason: (link: ScoreReasonLink) => void
+}
 
 const lineText = (t: TFunction, line: WentWellLine, locale: string, isVaper: boolean): string => {
   switch (line.kind) {
@@ -46,51 +54,63 @@ const lineText = (t: TFunction, line: WentWellLine, locale: string, isVaper: boo
   }
 }
 
-// Weekly snapshots aren't built, so there is no trend yet: the first review says "baseline", later ones show the
-// number alone (TODO(Gunduz, Sulaman): trend lines and "See why" once weekly score snapshots exist).
+// The trend shown on step 1: never on the first review (its baseline line) or below 6 areas.
+const trendOf = (score: ReviewScore, isFirstReview: boolean): TrendStatus | null =>
+  score.kind === 'number' && !isFirstReview ? score.trend : null
+
+// One status line, as on Home: the first review's baseline line, "Building your score", or Home's trend line. With no
+// earlier weekly score (row 4b) the number shows alone.
 const statusFor = (t: TFunction, score: ReviewScore, isFirstReview: boolean): string | null => {
   if (score.kind === 'building') return t('home.score.building', { missing: score.missing })
-  return isFirstReview ? t('weeklyReview.week.firstWeek') : null
+  if (isFirstReview) return t('weeklyReview.week.firstWeek')
+  return score.trend ? statusText(t, score.trend) : null
 }
 
-const a11yFor = (t: TFunction, score: ReviewScore, status: string | null): string =>
+// The trend reads as on Home's card ("…, 3 higher than last week."); the other lines as shown.
+const a11yFor = (t: TFunction, score: ReviewScore, status: string | null, trend: TrendStatus | null): string =>
   score.kind === 'building'
     ? t('home.score.a11y.building', { count: score.measured, total: score.total, missing: score.missing })
-    : [t('home.score.a11y.number', { score: score.score }), status].filter(Boolean).join(' ')
+    : [t('home.score.a11y.number', { score: score.score }), trend ? statusA11y(t, trend) : status].filter(Boolean).join(' ')
 
 // Step 1 (section 4): reward first, nothing to answer. No confetti, no count-up, no praise word.
-export const WeekStep = ({ view, locale, onOpenTeaser }: WeekStepProps) => {
+export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: WeekStepProps) => {
   const { t } = useTranslation()
   const isVaper = useOptionalQuitPlan()?.product === 'vape'
   const themeColors = useThemeColors()
   const sizes = scoreRing.default
   const { score, focus } = view
   const status = score ? statusFor(t, score, view.isFirstReview) : null
+  const trend = score ? trendOf(score, view.isFirstReview) : null
 
   return (
     <>
       <AppText variant="title">{t('weeklyReview.week.title')}</AppText>
       {score ? (
-        // Not a button here: no trip to How your score works in the middle of the review.
-        <View accessible accessibilityLabel={a11yFor(t, score, status)} style={[styles.card, styles.scoreRow, { borderColor: themeColors.border }]} testID="weeklyReview.week.score">
-          <ScoreRing
-            size={sizes.size}
-            stroke={sizes.stroke}
-            fill={score.kind === 'number' ? { kind: 'fill', fraction: score.score / 100 } : { kind: 'segments', filled: score.measured, total: score.total }}
-          >
-            <Text allowFontScaling={false} style={[styles.ringNumber, { fontSize: score.kind === 'number' ? sizes.numberSize : sizes.buildingSize, color: themeColors.text }]}>
-              {score.kind === 'number' ? score.score : score.measured}
-            </Text>
-            <Text allowFontScaling={false} style={{ fontSize: sizes.smallSize, color: themeColors.secondaryText }}>
-              {score.kind === 'number' ? t('home.score.outOf100') : t('home.score.ringTotal', { total: score.total })}
-            </Text>
-          </ScoreRing>
-          <View style={styles.scoreText}>
-            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-              {keepNameTogether(t('home.score.label'))}
-            </Text>
-            {status ? <AppText>{status}</AppText> : null}
+        // Not a button here: no trip to How your score works in the middle of the review. Only "See why" is a link.
+        <View style={[styles.card, { borderColor: themeColors.border }]}>
+          <View accessible accessibilityLabel={a11yFor(t, score, status, trend)} style={styles.scoreRow} testID="weeklyReview.week.score">
+            <ScoreRing
+              size={sizes.size}
+              stroke={sizes.stroke}
+              fill={score.kind === 'number' ? { kind: 'fill', fraction: score.score / 100 } : { kind: 'segments', filled: score.measured, total: score.total }}
+            >
+              <Text allowFontScaling={false} style={[styles.ringNumber, { fontSize: score.kind === 'number' ? sizes.numberSize : sizes.buildingSize, color: themeColors.text }]}>
+                {score.kind === 'number' ? score.score : score.measured}
+              </Text>
+              <Text allowFontScaling={false} style={{ fontSize: sizes.smallSize, color: themeColors.secondaryText }}>
+                {score.kind === 'number' ? t('home.score.outOf100') : t('home.score.ringTotal', { total: score.total })}
+              </Text>
+            </ScoreRing>
+            <View style={styles.scoreText}>
+              <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
+                {keepNameTogether(t('home.score.label'))}
+              </Text>
+              {status ? (
+                <ScoreStatusLine text={status} icon={trend ? trendIconFor(trend) : null} testID="weeklyReview.week.status" iconTestID="weeklyReview.week.trendIcon" />
+              ) : null}
+            </View>
           </View>
+          {trend ? <SeeWhyLink trend={trend} onOpen={onOpenScoreReason} testID="weeklyReview.week.seeWhy" /> : null}
         </View>
       ) : null}
       {view.isQuiet ? (
