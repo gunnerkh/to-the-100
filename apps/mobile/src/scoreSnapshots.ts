@@ -1,4 +1,4 @@
-import { calculateScore, measuredPillars as measuredOf, scoringConfigV1, type MeasuredPillar, type ScoreResult } from '@tothe100/core-scoring'
+import { calculateScore, measuredPillars, scoringConfigV1, type MeasuredPillar, type ScoreResult } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -30,12 +30,12 @@ export const backfillDayCount = 7
  * The pillars a score measured, as a snapshot stores them: measured, with a fraction. The Home trend and `scoreMoves` use
  * the same set (core-scoring's `measuredPillars`, the one source).
  */
-export const measuredPillars = (result: ScoreResult): MeasuredPillar[] => measuredOf(result.pillars)
+export const measuredPillarsOf = (result: ScoreResult): MeasuredPillar[] => measuredPillars(result.pillars)
 
 /** What is stored from a score: measured pillars only, an unmeasured pillar absent (never 0). */
 export const toScoreSnapshotInput = (result: ScoreResult): ScoreSnapshotInput => {
   const pillarFractions: Partial<Record<string, number>> = {}
-  for (const pillar of measuredPillars(result)) pillarFractions[pillar.id] = pillar.fraction
+  for (const pillar of measuredPillarsOf(result)) pillarFractions[pillar.id] = pillar.fraction
   return { score: result.score, measuredCount: result.measuredCount, configVersion: result.configVersion, pillarFractions: pillarFractions as PillarFractions }
 }
 
