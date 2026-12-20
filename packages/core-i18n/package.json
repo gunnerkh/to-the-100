@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@formatjs/intl-getcanonicallocales": "3.4.0",
+    "@formatjs/intl-getcanonicallocales": "4.0.1",
     "@formatjs/intl-locale": "5.6.0",
     "@formatjs/intl-pluralrules": "7.2.1",
     "i18next": "^27.2.10",

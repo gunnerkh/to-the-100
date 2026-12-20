@@ -256,8 +256,8 @@ importers:
   packages/core-i18n:
     dependencies:
       '@formatjs/intl-getcanonicallocales':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 4.0.1
+        version: 4.0.1
       '@formatjs/intl-locale':
         specifier: 5.6.0
         version: 5.6.0
@@ -1434,9 +1434,6 @@ packages:
 
   '@formatjs/icu-skeleton-parser@2.1.13':
     resolution: {integrity: sha512-IdAJ9NrHn7AF0zqncD9UpxQozTYyJtbwwrZnJMEKVxTcOOXtVkUb2XYTpNOGTAv58NCsk0rjRB9G+i2SvBmGAQ==}
-
-  '@formatjs/intl-getcanonicallocales@3.4.0':
-    resolution: {integrity: sha512-7VfxOKr+ZUL4r5XO+LWiabp+m5595LacC+upPqSYf5RXxY5NDWEs/DJfHrjv59SWXt6UicKZbtNuHcAUZ45AEw==}
 
   '@formatjs/intl-getcanonicallocales@4.0.1':
     resolution: {integrity: sha512-jGDcQ1Z0zbsuZE3gWg8gK6gI6tao2p6CTuLi4GSaFnYGHxK8C8TvXHx8vTEge66x2KqKNXKwu1qenDYPN7xefg==}
@@ -6833,8 +6830,6 @@ snapshots:
       '@formatjs/icu-skeleton-parser': 2.1.13
 
   '@formatjs/icu-skeleton-parser@2.1.13': {}
-
-  '@formatjs/intl-getcanonicallocales@3.4.0': {}
 
   '@formatjs/intl-getcanonicallocales@4.0.1': {}
 
