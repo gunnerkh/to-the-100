@@ -7,6 +7,7 @@ import type { CheckInStore } from '../../checkInStore'
 import { spacing } from '../../consts'
 import { checkInHistoryFor } from '../../checkInScore'
 import {
+  checkWaitingReviewDay,
   isOtherTobaccoRow,
   isSeedScenarioName,
   seedClockOffsetMs,
@@ -15,6 +16,7 @@ import {
   seedReviewDayFor,
   seedScenarioOf,
   seedTrendRowFor,
+  seedWaitingReviewDayFor,
 } from '../../debugSeed'
 import type { DevClock } from '../../devClock'
 import { useCheckIn, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
@@ -150,12 +152,17 @@ export const DebugSeedScreen = ({
       if (chosen.trend) {
         if (!store.scoreSnapshots || !seededAnswers) throw new Error('Trend seed could not run: no score snapshot store or no seeded answers')
         // Home's sources, with the answers just stored and, after a reset, the row Home reads once it reloads.
-        const row = seedTrendRowFor(scenario, today, {
+        const answers: OnboardingAnswers = seededAnswers
+        const sourcesFor = async (day: string) => ({
           ...scoringSources(),
-          answers: seededAnswers,
-          records: await store.loadDays(checkInHistoryFor(today)),
+          answers,
+          records: await store.loadDays(checkInHistoryFor(day)),
           ...(resetRow ? { tobaccoRow: resetRow, quitPlan: scoringQuitPlanFor(resetRow) } : {}),
         })
+        // `trendWaiting`: stops here when data left on the install gives the review day a row (a fresh install has none).
+        const waitingDay = seedWaitingReviewDayFor(scenario, today)
+        if (waitingDay) checkWaitingReviewDay(waitingDay, (await store.scoreSnapshots.rowFor(waitingDay)) !== null, await sourcesFor(waitingDay))
+        const row = seedTrendRowFor(scenario, today, await sourcesFor(today))
         if (row) await store.scoreSnapshots.save(row.day, row.result)
       }
       // Reload from the database, so Home shows exactly what is stored. A moved clock or onboarding day reloads

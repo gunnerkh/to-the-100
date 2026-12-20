@@ -228,7 +228,7 @@ reset to it, since the live row is the scoring base.
 | `trendUp` | Onboarding with 4 areas **moved 10 days back**, score consent given, a review day from today's weekday (below), sleep and food on each of the last 37 days, and **the last review day's score row 3 points under today's score** | "3 higher than last week", no "See why" |
 | `trendDown` | The same, with the row 2 points over today's score | "2 lower than last week" and "See why" |
 | `trendDownAreas` | The same as `trendUp`, but the row is today's areas with Food 0.89 (today 0.78), Family and friends 1 (today 0.75) and Sleep 0.97 (today 1), its score worked out by core-scoring (`combinePillars`) from those fractions, 97 against 91 on the steady data | "6 lower than last week" and "See why"; Why your score moved shows "Family and friends · 4 lower" then "Food · 3 lower" (Sleep moved under half a point: no line) |
-| `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row) | "First comparison after your review on Saturday/Sunday/Monday" |
+| `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row). **Fresh install only:** after another trend scenario the review day keeps that one's row and check-ins, so the seed stops with `debug.seed.state.error` | "First comparison after your review on Saturday/Sunday/Monday" |
 | `trendOldConfig` | The same as `trendUp`, with the row stored under config `seed-old-config`, 30 points away from today | "Same as last week" (the day is recalculated in memory; the old number never shows) |
 | `reviewDayTrendDown` | `trendDown` on the review day: review day Sunday and **the app's clock moved forward to the next Sunday** (as `reviewDay`); onboarding with 4 areas moved to **10 days before that Sunday** (the first review was the Sunday a week back, so this one is not the first); sleep and food on each of the last 37 days; **the score row for the Sunday a week back** 2 points over today's score | Home: "2 lower than last week", "See why" and the review card. Weekly review step 1: "2 lower than last week" and "See why" (to Why your score moved); no "Fill in other days" first (every day of the week has a check-in) |
 | `reviewDayAreaAdded` | The same, with a mood tap (4 of 5) on each of the 37 days too (Mood is a 7th area), and the row a week back is today's other 6 areas without Mood, its score worked out by core-scoring (91; today 89) | Home: "2 lower than last week", 7 of 11 areas. Step 1: "2 lower than last week" and "See why", which opens How your score works at What changed this week (row 8: an area added) |
@@ -286,7 +286,9 @@ adb shell settings put system font_scale 1.0
 
 The same development build with `EXPO_PUBLIC_E2E_SEED=1` is needed (below). Try each of `trendUp`, `trendDown`,
 `trendDownAreas` (then "See why": each area line wraps as the name with its "·" on line 1 and the whole change, "4
-lower", on line 2, never split; AZ "Ailə və dostlar · " then "4 bal az") and `trendWaiting`: the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
+lower", on line 2, never split; AZ "Ailə və dostlar · " then "4 bal az") and `trendWaiting` (first, or after deleting
+the app and finishing onboarding again: the seed never removes data, so after another trend seed the review day still
+has a row and `trendWaiting` stops with its error rather than show "6 lower than last week"): the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
 ertəsi, icmaldan sonra") and the down state adds "See why" ("Səbəbinə baxın") under the card. Record the result in the PR (PR checklist, "Large text").
 
 The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first
