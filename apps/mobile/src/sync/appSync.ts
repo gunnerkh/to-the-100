@@ -410,7 +410,7 @@ export type AppSync = {
   onHealthErased: (listener: () => void) => () => void
   /**
    * Whether this phone has pulled the account's synced tables to the end at least once: a complete pass with the
-   * health-data consent whose pull held nothing back, for the account it is signed in to or bound to. True without a
+   * health-data consent whose pull held nothing back, for the account signed in (or, signed out, the bound one). True without a
    * backend or an account (nothing to pull). The score writer holds past days until then (RF-113 2). No network call.
    */
   hasFinishedFirstPull: () => Promise<boolean>
@@ -853,7 +853,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const hasFinishedFirstPull = async (): Promise<boolean> => {
     if (!backend || !client) return true
     const [{ userId }, owner] = await Promise.all([backend.auth.current(), state.get(syncedUserKey)])
-    const account = owner ?? userId
+    // The signed-in account first: another account on this database has pulled nothing (and never syncs here).
+    const account = userId ?? owner
     return account === null || (await state.get(firstFullPullKey)) === account
   }
 

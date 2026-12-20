@@ -436,6 +436,13 @@ describe('createAppSync', () => {
     const later = await open({ backend: { auth, rpc: fakeRpc().rpc } })
     expect(await later.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
     expect(await later.hasFinishedFirstPull()).toBe(true)
+
+    // Another account signed in on user-1's database has pulled nothing here.
+    auth.setUser('user-2')
+    expect(await later.hasFinishedFirstPull()).toBe(false)
+    // Signed out, the bound owner's flag still counts.
+    auth.setUser(null)
+    expect(await later.hasFinishedFirstPull()).toBe(true)
   })
 
   it('unparks parked changes once after an app update', async () => {
