@@ -6,6 +6,7 @@ import { nightlyHours } from '../../checkInScore'
 import { focusIdeaById } from '../../consts'
 import { focusWeekFor } from '../../focusDays'
 import { focusPillarFor, missingAreasForNumber } from '../../firstScore'
+import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import {
   currentFocusFor,
@@ -38,6 +39,8 @@ export type ReviewSessionInput = {
   mealLogFor: (day: string) => FoodDayRecord | null
   health: HealthCoverageReport | null
   result: ScoreResult | null
+  // What Home's trend compares with (rows 7 and 8): the last weekly score, or null when there is none (row 4b).
+  lastWeeklyScore: LastWeeklyScore | null
   language: SupportedLanguage
   isOffline: boolean
   quitMode: boolean
@@ -57,10 +60,12 @@ export type ReviewSession = {
 const asRecord = (day: string, answers: CheckInAnswers | null): CheckInRecord | null =>
   answers ? { ...answers, id: '', day, doneAt: null, updatedAt: '' } : null
 
-const scoreFor = (result: ScoreResult | null): ReviewScore | null => {
+// The trend is Home's (score display rules rows 7 and 8), worked out once with the score when step 1 opens.
+const scoreFor = (result: ScoreResult | null, lastWeeklyScore: LastWeeklyScore | null): ReviewScore | null => {
   if (!result) return null
   const counts = { measured: result.measuredCount, total: result.totalPillars }
-  return result.score === null ? { kind: 'building', ...counts, missing: missingAreasForNumber(result) } : { kind: 'number', score: result.score, ...counts }
+  if (result.score === null) return { kind: 'building', ...counts, missing: missingAreasForNumber(result) }
+  return { kind: 'number', score: result.score, ...counts, trend: lastWeeklyScore ? trendStatusFor(result.score, lastWeeklyScore) : null }
 }
 
 export const asksCigarettesFor = (answers: OnboardingAnswers, quitMode: boolean): boolean =>
@@ -150,7 +155,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     startIndex,
     otherDays,
     weekView: {
-      score: scoreFor(result),
+      score: scoreFor(result, input.lastWeeklyScore),
       isFirstReview,
       wentWell: wentWellLines(facts),
       isQuiet: isQuietWeek(facts),

@@ -41,7 +41,7 @@ const renderReview = async (setup: WeeklyReviewSetup = known, mode: 'review' | '
   const onClose = jest.fn()
   await render(
     <harness.Providers>
-      <WeeklyReviewScreen mode={mode} onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+      <WeeklyReviewScreen mode={mode} onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={jest.fn()} />
     </harness.Providers>,
   )
   return { ...harness, onClose }
@@ -171,7 +171,7 @@ describe('weekly review flow', () => {
       await render(
         <harness.Providers>
           <QuitPlanContext.Provider value={plan}>
-            <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+            <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={jest.fn()} />
           </QuitPlanContext.Provider>
         </harness.Providers>,
       )
@@ -226,7 +226,7 @@ describe('weekly review flow', () => {
       const onClose = jest.fn()
       await render(
         <harness.Providers>
-          <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+          <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={jest.fn()} />
         </harness.Providers>,
       )
       await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
@@ -460,7 +460,7 @@ describe('onboarding finished between 00:00 and 04:00 (RF-53 follow-up)', () => 
     const onClose = jest.fn()
     await render(
       <harness.Providers>
-        <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+        <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={jest.fn()} />
       </harness.Providers>,
     )
     expect(await screen.findByTestId('weeklyReview.week')).toBeTruthy()
