@@ -361,7 +361,7 @@ p{margin:0}
 </div>
 <ul class="notes">
 <li>Glossary terms: 今日のチェック (G39), question (G33), faces (G28-G32), 困ったときは (G44), 完了 (G75), 1ドリンク (G52). Draft (mine): 気分に影響していること, 今日のお酒, 今日食べたものは？, food chips, footer note.</li>
-<li>Face labels break only at the marked phrase boundary (とても / つらい). Android needs phrase-based line breaking (LineBreakConfig on 13+); on older versions put a zero-width break opportunity in the string, never let it split つら / い.</li>
+<li>Face labels should break at the phrase boundary (とても / つらい), never つら / い. Neither platform breaks Japanese by phrase today (this wireframe's auto-phrase is a browser preview only): a bad split gets a word joiner (U+2060) only after Seima's 200% review and a native reviewer's confirmation. Android 13+ phrase breaking (<code>wordBreak="auto-phrase"</code>) comes with a later React Native upgrade (Sulaman). See architecture 4.1.</li>
 <li>「とてもつらい」 is still waiting for Dr. Fatima (glossary section 5). The "Need help" link deliberately uses different words (困ったときは).</li>
 <li>Line-height 1.6 makes the Mood card about 20 pt taller than English; Drinks still fits.</li>
 </ul>
@@ -1322,7 +1322,7 @@ p{margin:0}
   <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">次へ</span></div>
 </div>
 <ul class="notes">
-<li>Drafts for Seima (G08 「先週と同じ」, G75 「次へ」「スキップ」 from the glossary). Line height 1.6, phrase breaks; 「4日」 never splits.</li>
+<li>Drafts for Seima (G08 「先週と同じ」, G75 「次へ」「スキップ」 from the glossary). Line height 1.6; lines can break between any two characters (architecture 4.1); 「4日」 never splits (word joiner U+2060 between number and counter).</li>
 <li>All three follow-up answers fit above the footer at default.</li>
 </ul>
 </figure>
@@ -1396,7 +1396,7 @@ p{margin:0}
 <ul class="lead">
 <li><b>Dr. Fatima:</b> 「とてもつらい」 next to the Need help link (glossary section 5); 10 g drink pictures per language (G52); "Strongly" vs "Very much" on Purpose; "in a crisis" wording; WHO-5 must use the official translation in each language. Is there a validated Azerbaijani version?</li>
 <li><b>Seima:</b> all strings marked "draft"; "By phone or video"; "Ideas for Activity"; the confirm-sheet titles.</li>
-<li><b>Sulaman:</b> face labels wrap by word only (no hyphenation) and use phrase breaks in Japanese; check-in auto-scroll to the next card after its last answer; WHO-5 auto-advance about 300 ms after a tap; sheet opens at full height from 150% text.</li>
+<li><b>Sulaman:</b> face labels wrap by word only (no hyphenation); Japanese phrase breaks on Android 13+ come with the RN upgrade that brings <code>wordBreak="auto-phrase"</code> (architecture 4.1); check-in auto-scroll to the next card after its last answer; WHO-5 auto-advance about 300 ms after a tap; sheet opens at full height from 150% text.</li>
 <li><b>Malik:</b> large-text checks: all five faces reachable at 200% on 360 dp; AI label never truncated in Azerbaijani; "More answers below" shown on WHO-5 at 200%.</li>
 </ul>
 <ul class="lead">

@@ -654,7 +654,7 @@ Back · title (heading) · measured line · each section heading followed by its
 
 ## 17. Azerbaijani and Japanese length risks
 
-Allow 40% extra for Azerbaijani; Japanese line height 1.6, breaks only between phrases. AZ and JA below are glossary terms where marked, otherwise drafts for Seima.
+Allow 40% extra for Azerbaijani; Japanese line height 1.6; lines break between any two characters, with hand-placed word joiners only where [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao) says. AZ and JA below are glossary terms where marked, otherwise drafts for Seima.
 
 | String | EN | AZ (risk) | JA (risk) | Layout rule |
 |---|---|---|---|---|
