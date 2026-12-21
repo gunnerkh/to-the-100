@@ -60,7 +60,7 @@ Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up.
 
 ## Home with a score: build spec
 
-Status: **1.0 for the build in the week of 7 December**, 29 Nov 2026 (Halimat). The [score display rules](score-display-rules.md) decide **which** state shows; this section says **how** each part looks and behaves. Where they disagree on which state wins, the score display rules win. Wireframes: [home-score.html](wireframes/home-score.html) (frames HS1-HS15 and a component board).
+Status: **1.0 for the build in the week of 7 December**, 29 Nov 2026 (Halimat). The [score display rules](score-display-rules.md) decide **which** state shows; this section says **how** each part looks and behaves. Where they disagree on which state wins, the score display rules win. Wireframes: [home-score.html](wireframes/home-score.html) (frames HS1-HS16 and a component board).
 
 ### 1. States to build and their frames
 
@@ -75,6 +75,7 @@ Status: **1.0 for the build in the week of 7 December**, 29 Nov 2026 (Halimat). 
 | Offline (with Welcome back) | H13, H12 | HS8 Android 360 |
 | Score consent off | H1 | HS9 iPhone (also what Home shows after onboarding without consent) |
 | Large text 200% | H14 | HS10 iPhone normal, HS11 Android review day in the baseline week, HS12 Android done and offline |
+| Loading (first open, or the encrypted store opening) | 3.4 | HS16 Android 360, 200% |
 | Languages | — | HS13 Azerbaijani, Android 360, review day in the baseline week (re-check of L1); HS14 Japanese, iPhone |
 | Below the fold | — | HS15 full scroll: Your areas, Health numbers, Areas to add, Family, Extras |
 
@@ -127,7 +128,21 @@ Default layout: ring at the start, text column beside it, vertically centred; th
 | "See what changed" | How your score works → What changed this week | Same as See why |
 | "How it works" | How your score works | Visual cue only when the card already goes there; a separate link in the building and consent-off states |
 
-**3.4 Loading:** Home opens with the last stored score at once; the phone recalculates in under a second and replaces it in place. The very first time (no stored score), the ring shows its track only and the status line area is a grey skeleton bar for up to 1 second; screen reader "Loading your score". Never show 0 while loading.
+**3.4 Loading** (updated 21 Dec 2026 (Halimat), after the #480 review, RF-119)
+
+Never show 0 while loading, in any case below.
+
+- **A phone with a stored score** opens on that score at once: the stored number in the ring and "out of 100". Its status line waits (the card keeps its room, nothing is shown or read in it) while today's score loads. When today's score is ready, it replaces the stored one **in place**, without counting or animation ([7. Refresh](#7-refresh)). The number and the third line update in place once. The status line keeps its bar until the baseline start and the last weekly score are read, then shows the real line. No placeholder line ever appears first.
+- **Known exception: the encrypted store opening.** The stored score is read from the encrypted store, so on a cold start there is a brief loading frame (the loading card below) while the store opens, then the stored score. This is accepted; the frame is short and has the same size as the card that follows or larger, so nothing below it moves down.
+- **The very first time (nothing stored yet), and the frame above:** the loading card. Ring track only (no number, no segments); a grey skeleton bar in the status line for up to 1 second; screen reader "Loading your score" (`home.score.loadingA11yLabel`); the card is not tappable.
+- **The loading card's layout.** It is laid out like the **waiting card after the baseline week** (rows 4b and 7-8 while the last weekly score is read), in this order. Only the ring track, the title and the skeleton bar are visible; the rest is room only, never shown, read or focused:
+  1. **Ring room:** the ring with room for the widest number and for "out of 100" (under the ring below 150%, beside it at 150% and up).
+  2. **Title:** "To-the-100 score" (visible).
+  3. **Status line room:** the skeleton bar (one line high, at the top) over room for the tallest line a number can have ("2 lower than last week", with its arrow; "See why" is the separate link row in item 5). At large text that is **2 lines**.
+  4. **"How it works" line room:** "11 of 11 areas · How it works" at default text (every area counted), "How it works" alone at 150% and up.
+  5. **Link room:** the 48 pt row the "See why" link would need.
+- **It may only shrink, never grow.** Whatever comes next (a number with a trend, a baseline day, "off" or "building") has the same rows or fewer, so the cards below never move down when the score arrives ([rule 8 for ties](score-display-rules.md#rules-for-ties)).
+- **The building state: measured, no fix needed** (21 Dec 2026; main 8bec2b7, iPhone 17 simulator, Azerbaijani at about 200%, three cold starts). The case measured was a fresh user with consent given, Health not allowed and every onboarding step skipped. That user's status line, "Balınız formalaşır · daha 6 sahə əlavə edin", is longer than the 5-area example and wraps to 2 lines. Its building card ("0 / 11" ring, title, status line, "Necə işləyir" link) ends about 140 px higher than the loading card on a 1185 px wide screenshot (about 1740 px vs 1878 px). So the card shrinks once and never grows. If a longer building string ever appears, the fallback is still **(b): store the last card state, including building**.
 
 ### 4. Today card
 
@@ -239,6 +254,7 @@ At 200% text nothing changes from the accepted large-text layout: "Start check-i
 | 3 | **Worst cases that still cut the focus title:** Azerbaijani + review day + baseline + offline on 360 dp, and review day in the baseline week with 3-button navigation (648 dp). Accept (offline and the baseline week are temporary), or shorten the review card to one line ("Weekly review ready · 1 minute") in those cases? I recommend accepting and checking on devices first | Kataoka, Seima |
 | 4 | **Step goal** shown in the Steps row: the full-points value from scoring 6.1 (8,000 for 60+, 10,000 under 60) unless the user sets their own? Where does the user change it? | Kataoka |
 | 5 | **Greeting hours** in section 2 (morning from 05:00) | Seima (AZ and JA greetings by time of day) |
+| 6 | ~~**Building card taller than the loading card?** (3.4, AZ at 200%)~~ **Measured, no fix needed (21 Dec 2026):** with "daha 6 sahə əlavə edin" on 2 lines, the building card is about 140 px shorter than the loading card (iPhone 17 simulator, three cold starts). Fallback if a longer string ever appears: (b), store the last card state, including building | — |
 
 ## How your score works
 
