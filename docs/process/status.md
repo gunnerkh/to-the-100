@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 21 December 2026 (latest, night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026 (latest, late night): #484-#486 open and approved, waiting for the founder's merge (in that order); after they merge, RF-121 and RF-122 are added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (21 Dec 2026)
 
@@ -87,12 +87,28 @@ Last updated: 21 December 2026 (latest, night): #475-#482 merged; RF-118, RF-119
 **Also merged 21 Dec (night):**
 - **#481 (Halimat):** Home 3.4 and wireframe HS16, the loading card spec. Hirao requested changes; fixed, then approved. Merged (f5e6cf1).
 - **#482 (Malik, RF-120, P2):** a flaky mobile test under turbo load. Two whole-app tests crossed jest's 5 s limit; fixed with 30 s per test, a sql.js warm-up and `maxWorkers: '50%'`. Turbo passed 41/41 four times in a row. Reviews: Hirao, Sulaman. Merged (c397df5).
+- **#483 (Kataoka):** status adds #475-#482.
+
+**Open and approved, waiting for the founder's merge (21 Dec, late night).** Merge in this order: #484, #485, #486.
+- **#484 (Malik, RF-120 follow-up):** one `testTimeout: 30_000` in the mobile jest config; the 14 per-test values are removed.
+  - Reviews: Hirao, Sulaman.
+- **RF-121 (#485, Sulaman, P2):** Hirao's three #480 nits.
+  - `latestRow` is one query.
+  - Home now hears an erase that happens while it loads; before, the old stored score stayed on screen.
+  - A stored score shows only when it is from the current scoring config; after a scoring update, Home shows the loading card instead.
+  - Both bugs have tests that fail on main. Halimat added a line to Home 3.4 for the scoring-update case.
+  - Reviews: Hirao, Halimat.
+- **RF-122 (#486, Malik, P2):** iOS 26 Maestro flows.
+  - On iOS the consent checkbox state shows only as the accessibility value "checkbox, checked/unchecked", so `checked:` always failed on true and always passed on false: the "never pre-ticked" check proved nothing on iOS. A new subflow checks the value text on iOS and still uses `checked:` on Android.
+  - The Apple Health sheet and its new iOS 26 "OK" alert are drawn by a separate system process, so Maestro's text taps miss them; they now use point-tap retries.
+  - Checked on the iPhone 17 simulator: `home-building` and `onboarding-consent-declined` pass, and a negative check fails as expected.
+  - Reviews: Hirao, Sulaman.
 
 **Simulator finding (21 Dec, iPhone 17, AZ 200%):** a fresh user's building card is about 140 px shorter than the loading card. The card only shrinks, so no fix is needed (recorded in #481).
 
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (21 Dec, night):** 120 rows: 10 verified, **85 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480) and RF-120 (#482) added and fixed; RF-115 added (#471) and fixed (#474). The 3 open:
+**Register (21 Dec, night):** 120 rows: 10 verified, **85 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480) and RF-120 (#482) added and fixed; RF-115 added (#471) and fixed (#474). After #484-#486 merge: 122 rows, **87 fixed**, still **3 open** (RF-121 and RF-122 added and fixed). The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
@@ -114,10 +130,14 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
 - F10 (Family tab): Malik checks that a database owned by another account (`otherAccount`) never leaves a user on Home, since its first pull never finishes and Home's status line would wait for ever (RF-113 note, #462).
 - ~~Architecture 5.3.2 still describes the old rekey order: Hirao~~ done (#478).
-- Set `testTimeout: 30_000` once in the mobile jest config: about 30 whole-app render tests use the 5 s default, and some sit near the limit (suggested by Sulaman and Hirao): Malik.
-- iOS 26 Maestro: `consent-give.yaml` fails at `onboarding.consent.healthDataCheckbox` with `checked: true/false`; the checkbox reads as a generic element "checkbox, checked", so `home-building.yaml` and the other flows that give consent fail on iOS: Malik.
+- ~~Set `testTimeout: 30_000` once in the mobile jest config: Malik~~ done (#484).
+- ~~iOS 26 Maestro: the consent checkbox `checked: true/false` fails on iOS: Malik~~ done (RF-122, #486).
+- Check the allow-path points (Turn On All 51%, Allow 86%) with `onboarding-happy-path` on an erased simulator, then reinstall the dev build (after #486). Owner: Malik.
+- Quit-plan reload after `ready`: Home briefly shows the load-time score (after #485). Halimat finds it acceptable. Malik confirms in QA that the status line doesn't blank or flash; only if it does, it gets a register row. Owner: Malik.
+- Watch: Hirao's #474 nit, the second Don't Allow retry has a tiny window where it could hit our consent button. It can only make a run fail, never pass falsely. Owner: Malik.
+- On the next React Native upgrade, re-check that the checkbox accessibility words are still English-only (Sulaman's note on `WITH_FBI18N`, #486). Owner: Sulaman.
 - Android could take the same `__expo_*` dev-client flags as iOS (#479) when Android testing resumes (Sulaman's note). Owner: Sulaman.
-- Hirao's nits for later: one `max(day)` query for `latestRow`; the erase listener subscribes only after `ready`; the stored card total vs the measured total after a scoring update. Owner: Sulaman (#480's author).
+- ~~Hirao's #480 nits (`latestRow` query, erase listener, stored total after a scoring update): Sulaman~~ done (RF-121, #485).
 - iPhone simulator check, 21 Dec (iPhone 17, main 7ebde55): the waiting line ("First comparison after your review on Saturday") is whole in EN, JA and AZ at 100% and about 200%. EN 100% on a cold start found RF-117 (above); the fix was checked with the same burst. Still to do on main after #476: JA and AZ at 100% and 200%, VoiceOver, dark mode and Reduce Motion (Malik).
 - ~~Maestro on iOS: the Expo developer menu covers onboarding's Skip buttons: Malik~~ done (RF-118, #479).
 - When a v2 scoring config ships: add it to `scoringConfigHistory` in the same PR (owner of that PR); Seima writes the scoring-update items for What changed on How your score works and Why your score moved (`scoreInfo.change.updated`, `progress.why.change.updated`, "Scoring updated on {date}.") and the release notes (`scoreChanges.<version>.<n>`).
