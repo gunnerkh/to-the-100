@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Halimat (UX/UI) |
 | Date | 28 Nov 2026 (week 1 task from the team review) |
-| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3), [snap-confirm.html](snap-confirm.html) (snap or say confirm screen, 29 Nov) and [home-score.html](home-score.html) (Home with a score, build frames HS1-HS15 and a component board, 29 Nov). Each is one self-contained page with no external scripts or fonts |
+| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3), [snap-confirm.html](snap-confirm.html) (snap or say confirm screen, 29 Nov) and [home-score.html](home-score.html) (Home with a score, build frames HS1-HS16 and a component board, 29 Nov; HS16 added 21 Dec). Each is one self-contained page with no external scripts or fonts |
 | Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [paywall](../paywall.md), [Need help](../need-help.md), [permissions](../permissions.md), [design foundations](../README.md) |
 
 ## How to open
@@ -29,7 +29,7 @@ Frame conventions:
 - Grey tints stand in for colour. Blue tint = "Good", green tint plus a tick = "Great", plain grey = "Getting started". Every tint has its word.
 - Tags: "As specified" = today's spec; "Recommended" = my proposed change; magenta "Fails" = breaks an acceptance rule.
 
-Not drawn yet: Offline note, loading skeleton, onboarding at 200%, How your score works, pillar detail, Progress.
+Not drawn yet: Offline note, onboarding at 200%, How your score works, pillar detail, Progress.
 
 ## Verdict: Home first-screen fit
 
@@ -131,7 +131,7 @@ Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigati
 | Section | Frames |
 |---|---|
 | 1. Default text | Normal (HS1 iPhone, HS2 Android), review day (HS3), review day in the baseline week (HS4), check-in done on review day (HS5), day 1 with "Finish check-in" (HS6), building your score (HS7), welcome back + offline + review + baseline (HS8), consent off (HS9) |
-| 2. 200% text | Normal (HS10), review day in the baseline week (HS11), done and offline (HS12) |
+| 2. 200% text | Normal (HS10), review day in the baseline week (HS11), done and offline (HS12), loading card and the card that replaces it in place (HS16a, HS16b; added 21 Dec, [build spec 3.4](../home-and-pillars.md#3-score-card-slot-b)) |
 | 3. Languages | Azerbaijani on Android 360 with current glossary terms (HS13, replaces L1), Japanese on iPhone (HS14) |
 | 4. Below the fold | Full scroll with pillar rows, Health numbers, Areas to add, Family (buddy score as a number only), Extras (HS15) |
 | 5. Component board | Score ring variants, Today rows, Today button area, focus card, pillar rows, at default and 200% (P1, P2) |

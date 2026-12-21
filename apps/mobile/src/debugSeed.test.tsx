@@ -360,6 +360,8 @@ describe('reviewDay scenario', () => {
     expect(seedOnboardingFinishFor('reviewDay', '2026-12-06')).toBe(new Date(2026, 10, 30, 12, 0).toISOString())
   })
 
+  // RF-120: this test renders the seed screen and Home with the weekly review; under turbo's load it went past jest's 5 s
+  // limit (6.4 s) while taking 0.2 s on a quiet machine. The same 30 s as the deleteHealth* whole-app tests.
   it('on a Tuesday: Home offers the first review on the moved Sunday, with other days to fill in', async () => {
     const realNow = new Date(2026, 11, 1, 15, 0)
     const storage = memoryStorage()
@@ -404,7 +406,7 @@ describe('reviewDay scenario', () => {
     ).toEqual(['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01', '2026-11-30'])
     // Nothing answered in the review and no focus yet.
     expect(await harness.repositories.weeklyAnswers.loadWeek(week.weekStart)).toBeNull()
-  })
+  }, 30_000)
 
   it('without the dev clock it writes nothing and says so', async () => {
     const { Providers, store } = setUpCheckIn({ consent: false })
