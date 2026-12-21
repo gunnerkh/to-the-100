@@ -14,14 +14,38 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: onboarding.consent.healthDataCheckbox
-- assertVisible:
-    id: onboarding.consent.healthDataCheckbox
-    checked: false
+- runFlow:
+    file: assert-consent-checkbox.yaml
+    env:
+      TICKED: "false"
+# iOS also checks the app's own state, not only what VoiceOver hears: Connect with the box unticked shows the
+# tick-box error and opens nothing (RF-122). Android checks the state with `checked:` above.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: onboarding.consent.connectHealth
+      - tapOn:
+          id: onboarding.consent.connectHealth
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.consent.tickBoxError
+          timeout: 5000
+      - assertVisible:
+          id: onboarding.consent
+      - scrollUntilVisible:
+          element:
+            id: onboarding.consent.healthDataCheckbox
 - tapOn:
     id: onboarding.consent.healthDataCheckbox
-- assertVisible:
-    id: onboarding.consent.healthDataCheckbox
-    checked: true
+- runFlow:
+    file: assert-consent-checkbox.yaml
+    env:
+      TICKED: "true"
+- assertNotVisible:
+    id: onboarding.consent.tickBoxError
 - scrollUntilVisible:
     element:
       id: onboarding.consent.connectHealth
