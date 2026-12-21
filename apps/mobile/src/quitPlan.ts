@@ -1,4 +1,5 @@
 import {
+  currentScoringConfig,
   quitPlanBaselineFor,
   quitPlanEndingFor,
   tobaccoStatusFor,
@@ -6,6 +7,7 @@ import {
   type CheckInDay,
   type QuitAgoAnswer,
   type QuitPlanBaseline,
+  type ScoringConfig,
   type ScoringInput,
   type TobaccoProduct,
   type TobaccoUse,
@@ -69,9 +71,9 @@ const isQuitAgoAnswer = (value: string | null): value is QuitAgoAnswer => value 
  * from the status before it, `current`; the plan itself is applied on top (checkInScore.ts). Years since quitting come
  * from `stopped_ago`.
  */
-export const tobaccoScoringBaseFor = (row: TobaccoRowValues): NonNullable<ScoringInput['tobacco']> => ({
+export const tobaccoScoringBaseFor = (row: TobaccoRowValues, config: ScoringConfig = currentScoringConfig): NonNullable<ScoringInput['tobacco']> => ({
   status: tobaccoStatusFor(rowTobaccoUse[row.status], productsOf(row)),
-  yearsSinceQuit: isQuitAgoAnswer(row.stoppedAgo) ? yearsSinceQuitFor(row.stoppedAgo) : null,
+  yearsSinceQuit: isQuitAgoAnswer(row.stoppedAgo) ? yearsSinceQuitFor(row.stoppedAgo, config) : null,
   smokingAtHome: row.smokingAtHome === true,
 })
 

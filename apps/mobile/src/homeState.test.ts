@@ -86,6 +86,16 @@ describe('score card (decision table)', () => {
     expect(view({ scoringUpdated: true, baselineStart: startedOn(today) }).scoreCard).toMatchObject({ status: { kind: 'baseline' } })
   })
 
+  it('H6 while the weekly score is read: the waiting card already knows "Scoring updated" comes next (Halimat, #472)', () => {
+    expect(view({ scoringUpdated: true, lastWeeklyScore: { status: 'pending' } }).scoreCard).toMatchObject({
+      status: { kind: 'pending', afterBaseline: true, scoringUpdated: true },
+    })
+    expect(view({ lastWeeklyScore: { status: 'pending' } }).scoreCard).toMatchObject({ status: { kind: 'pending', afterBaseline: true, scoringUpdated: false } })
+    expect(view({ scoringUpdated: true, baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({
+      status: { kind: 'pending', afterBaseline: false, scoringUpdated: false },
+    })
+  })
+
   it('H7 and row 8: neutral trend; "See why" when lower, or in both directions after an area changed', () => {
     expect(view().scoreCard).toMatchObject({ score: 68, status: { kind: 'trend', change: 3, seeWhy: false } })
     expect(view({ lastWeeklyScore: weeklyOf(70) }).scoreCard).toMatchObject({ status: { change: -2, seeWhy: true, areasChanged: false } })

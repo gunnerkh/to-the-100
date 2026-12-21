@@ -35,15 +35,28 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   return null
 }
 
+// Which line comes after the baseline week while the last weekly score is read: "Scoring updated" when the row 6 check
+// is already true (it needs no weekly score), else a trend line. Null before (a baseline day) and once the line shows.
+const nextAfterBaseline = (card: ScoreCardView): 'trend' | 'updated' | null => {
+  if (card.kind !== 'number' || card.status.kind !== 'pending' || !card.status.afterBaseline) return null
+  return card.status.scoringUpdated ? 'updated' : 'trend'
+}
+
 // While the last weekly score is read after the baseline week, the card keeps room for "See why" (rows 7 and 8).
-export const keepsSeeWhyRoom = (card: ScoreCardView): boolean =>
-  card.kind === 'number' && card.status.kind === 'pending' && card.status.afterBaseline
+export const keepsSeeWhyRoom = (card: ScoreCardView): boolean => nextAfterBaseline(card) === 'trend'
+
+// The same for "See what changed" when "Scoring updated" comes next (row 6; Halimat, #472).
+export const keepsSeeWhatChangedRoom = (card: ScoreCardView): boolean => nextAfterBaseline(card) === 'updated'
 
 // While the status line waits, the card is laid out with the line that most likely comes next (never shown or read),
-// so it keeps its height at every width and text size: a trend line once the baseline week is over, else a baseline
-// day (RF-113 follow-up). "See why" is kept room for in the same case only (`keepsSeeWhyRoom`).
-export const waitingStatusSample = (t: TFunction, card: ScoreCardView): string =>
-  keepsSeeWhyRoom(card) ? t('home.score.trendDown', { count: 2 }) : t('home.score.baseline', { day: 1, total: baselineDays })
+// so it keeps its height at every width and text size: "Scoring updated" or a trend line once the baseline week is
+// over, else a baseline day (RF-113 follow-up; row 6, #472). Its link gets room in the same cases only.
+export const waitingStatusSample = (t: TFunction, card: ScoreCardView): string => {
+  const next = nextAfterBaseline(card)
+  if (next === 'updated') return t('home.score.updated')
+  if (next === 'trend') return t('home.score.trendDown', { count: 2 })
+  return t('home.score.baseline', { day: 1, total: baselineDays })
+}
 
 export const statusA11y = (t: TFunction, status: ScoreStatus): string | null => {
   switch (status.kind) {

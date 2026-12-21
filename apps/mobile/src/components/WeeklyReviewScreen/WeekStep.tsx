@@ -7,9 +7,6 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { maxFontSizeMultiplier, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { homeLayoutFor, type TrendStatus } from '../../homeState'
-
-/** Row 6: "Scoring updated" in the trend's place, as on Home. */
-export type ReviewTrend = TrendStatus | { kind: 'updated' }
 import type { WentWellLine } from '../../weeklyReview'
 import {
   keepNameTogether,
@@ -23,6 +20,9 @@ import {
   type ScoreReasonLink,
 } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
+
+/** Row 6: "Scoring updated" in the trend's place, as on Home. */
+export type ReviewTrend = TrendStatus | { kind: 'updated' }
 
 export type ReviewScore =
   | { kind: 'building'; measured: number; total: number; missing: number }

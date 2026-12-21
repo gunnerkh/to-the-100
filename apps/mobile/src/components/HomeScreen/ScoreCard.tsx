@@ -6,7 +6,7 @@ import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
-import { keepNameTogether, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
+import { keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
 import type { OpenHomeLink } from './types'
 
@@ -110,6 +110,18 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
           testID="home.score.seeWhy.room"
         >
           <TextLinkRoom label={t('home.score.seeWhy')} testID="home.score.seeWhy.room.link" />
+        </View>
+      ) : null}
+      {keepsSeeWhatChangedRoom(card) ? (
+        // Room for "See what changed" when "Scoring updated" comes next (row 6), the same way.
+        <View
+          style={styles.invisible}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="home.score.seeWhatChanged.room"
+        >
+          <TextLinkRoom label={t('home.score.seeWhatChanged')} testID="home.score.seeWhatChanged.room.link" />
         </View>
       ) : null}
       {status?.kind === 'trend' ? <SeeWhyLink trend={status} onOpen={onOpen} testID="home.score.seeWhy" /> : null}

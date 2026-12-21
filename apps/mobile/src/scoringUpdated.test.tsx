@@ -8,7 +8,7 @@ import { HomeScreen, WeeklyReviewScreen, WhyScoreMovedScreen } from './component
 import type { OnboardingServices } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { historyAfter, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
+import { derivationOnlyConfig, historyAfter, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
 import { openTestDatabase } from './sync/testDatabase'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
@@ -85,6 +85,11 @@ describe('Home (row 6)', () => {
     expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toContain('Scoring updated.')
     await fireEvent.press(screen.getByTestId('home.score.seeWhatChanged'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'whatChanged' })
+  })
+
+  it('a version that changes only how inputs are derived (the check-in windows), not the points, shows it too', async () => {
+    await renderWithCheckIn(<HomeScreen onOpen={jest.fn()} />, { services: { scoringConfigHistory: historyAfter(derivationOnlyConfig) } })
+    expect(screen.getByTestId('home.score.status')).toHaveTextContent('Scoring updated')
   })
 
   it('the trend with only v1 shipped (the app today)', async () => {

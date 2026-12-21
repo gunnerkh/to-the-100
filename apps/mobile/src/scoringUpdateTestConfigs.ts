@@ -24,3 +24,14 @@ export const sameScoreConfig: ScoringConfig = {
 
 /** The config history the app would have once a version follows `previous` (the current config last). */
 export const historyAfter = (previous: ScoringConfig): readonly ScoringConfig[] => [previous, currentScoringConfig]
+
+/**
+ * A version before the current one with the same points and another check-in window: drinks are added up over 14 days,
+ * not 7. Only the derived input changes, so it moves the score only when the inputs are derived under it too (Hirao, #472).
+ */
+export const derivationOnlyConfig: ScoringConfig = {
+  ...currentScoringConfig,
+  version: 'v0-test',
+  releasedOn: '2026-11-01',
+  windows: { ...currentScoringConfig.windows, drinkDays: 14 },
+}

@@ -13,7 +13,9 @@ import {
   tobaccoInputForQuitPlan,
   withWeeklyReviewInputs,
   type CheckInDay,
+  currentScoringConfig,
   type ScoreResult,
+  type ScoringConfig,
   type ScoringInput,
   type WeeklyReviewSources,
 } from '@tothe100/core-scoring'
@@ -102,37 +104,41 @@ const tobaccoFor = (
   base: ScoringInput['tobacco'],
   days: readonly CheckInDay[],
   { now, quitPlan }: Pick<CheckInScoringContext, 'now' | 'quitPlan'>,
+  config: ScoringConfig,
 ): ScoringInput['tobacco'] => {
   if (!base) return undefined
-  const checkInDay = checkInDayFor(now)
+  const checkInDay = checkInDayFor(now, config)
   if (quitPlan?.status === 'finished') {
     return tobaccoInputForFinishedQuitPlan({ quitDate: quitPlan.quitDate, checkInDay, smokingAtHome: base.smokingAtHome })
   }
   const baseline = quitPlanBaselineFor(base.status)
-  if (quitPlan?.status !== 'active' || !baseline) return { ...base, smokingDaysLast7: smokingDaysFromCheckIns(days) }
-  return tobaccoInputForQuitPlan({ quitDate: quitPlan.quitDate, checkInDay, smokingAtHome: base.smokingAtHome, checkInDays: days, baseline })
+  if (quitPlan?.status !== 'active' || !baseline) return { ...base, smokingDaysLast7: smokingDaysFromCheckIns(days, config) }
+  return tobaccoInputForQuitPlan({ quitDate: quitPlan.quitDate, checkInDay, smokingAtHome: base.smokingAtHome, checkInDays: days, baseline }, config)
 }
 
+// `config` is the scoring config every window and band is read from: the current one, or an older one when "Scoring
+// updated" (score display rules row 6) scores the same records under the previous version (Hirao, #472).
 export const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
   { now, country, dateKeys, health, quitPlan, tobaccoRow }: CheckInScoringContext,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
-  const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }) : undefined
-  const base = toScoringInput(answers, { now, country, health: activity ? { activity, sleep: undefined } : null })
+  const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }, config) : undefined
+  const base = toScoringInput(answers, { now, country, health: activity ? { activity, sleep: undefined } : null }, config)
   const days = toCheckInDays(records, dateKeys)
-  const sleep = sleepFromNightlyHours(nightlyHours(dateKeys, records, health))
-  const rested = restedFromCheckIns(days)
+  const sleep = sleepFromNightlyHours(nightlyHours(dateKeys, records, health), config)
+  const rested = restedFromCheckIns(days, config)
   // Non-drinkers are measured from onboarding; drinkers from their check-ins, or the onboarding answer before the first one.
-  const alcohol = answers.alcohol === null ? undefined : (alcoholFromCheckIns(days, { nonDrinker: answers.alcohol === 'noOrRarely' }) ?? base.alcohol)
+  const alcohol = answers.alcohol === null ? undefined : (alcoholFromCheckIns(days, { nonDrinker: answers.alcohol === 'noOrRarely' }, config) ?? base.alcohol)
 
   return {
     ...base,
-    food: foodFromCheckIns(days),
+    food: foodFromCheckIns(days, config),
     alcohol,
-    mood: moodFromCheckIns(days) ?? base.mood,
+    mood: moodFromCheckIns(days, config) ?? base.mood,
     sleep: sleep ? { ...sleep, ...rested } : undefined,
-    tobacco: tobaccoFor(tobaccoRow ? tobaccoScoringBaseFor(tobaccoRow) : base.tobacco, days, { now, quitPlan }),
+    tobacco: tobaccoFor(tobaccoRow ? tobaccoScoringBaseFor(tobaccoRow, config) : base.tobacco, days, { now, quitPlan }, config),
   }
 }
 
@@ -142,9 +148,10 @@ export const checkInScoringInputFor = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
   context: CheckInScoringContext,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
-  const input = toCheckInScoringInput(answers, records, context)
-  return context.weekly ? withWeeklyReviewInputs(input, context.weekly) : input
+  const input = toCheckInScoringInput(answers, records, context, config)
+  return context.weekly ? withWeeklyReviewInputs(input, context.weekly, config) : input
 }
 
 export const calculateCheckInScore = (

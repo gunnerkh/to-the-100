@@ -58,7 +58,7 @@ describe("Home's score card keeps its height while the status line waits", () =>
   it.each([1, 1.3, 2, 3.1])('after the baseline week (text size %p): room for a trend line and "See why", as the real ones', async (fontScale) => {
     mockFontScale = fontScale
     const real = await realLine()
-    await renderCard(card({ kind: 'pending', afterBaseline: true }), fontScale >= 1.5 ? 'large' : 'default')
+    await renderCard(card({ kind: 'pending', afterBaseline: true, scoringUpdated: false }), fontScale >= 1.5 ? 'large' : 'default')
 
     // The grey bar shows; the copy under it is a whole trend line with its arrow, the same text style, never cut.
     expect(screen.getByTestId('home.score.status.pending')).toBeTruthy()
@@ -92,6 +92,36 @@ describe("Home's score card keeps its height while the status line waits", () =>
     expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
   })
 
+  // Row 6 (Halimat, #472): "Scoring updated" is longer than a trend line (two lines in Japanese and Azerbaijani) and its
+  // link is "See what changed", so a pending card that already knows row 6 keeps room for those instead.
+  it.each([1, 1.3, 2, 3.1])('"Scoring updated" next (text size %p): room for that line, no arrow, and "See what changed", as the real ones', async (fontScale) => {
+    mockFontScale = fontScale
+    const layout = fontScale >= 1.5 ? 'large' : 'default'
+    await renderCard(card({ kind: 'updated' }), layout)
+    const realText = styleOf('home.score.status')
+    const { color: _color, ...realLabel } = StyleSheet.flatten(within(screen.getByTestId('home.score.seeWhatChanged')).getByText('See what changed').props.style)
+    const { opacity: _opacity, ...realBox } = styleOf('home.score.seeWhatChanged')
+
+    await renderCard(card({ kind: 'pending', afterBaseline: true, scoringUpdated: true }), layout)
+    const sample = screen.getByTestId('home.score.status.sample', hidden)
+    expect(sample).toHaveTextContent('Scoring updated')
+    expect(styleOf('home.score.status.sample')).toEqual(realText)
+    expect(sample.props.numberOfLines).toBeUndefined()
+    expect(screen.queryByTestId('home.score.trendIcon.sample', hidden)).toBeNull()
+
+    const room = screen.getByTestId('home.score.seeWhatChanged.room', hidden)
+    expect(StyleSheet.flatten(room.props.style)).toMatchObject({ opacity: 0 })
+    expect(room.props.pointerEvents).toBe('none')
+    expect(room.props.importantForAccessibility).toBe('no-hide-descendants')
+    expect(StyleSheet.flatten(within(room).getByText('See what changed', hidden).props.style)).toEqual(realLabel)
+    expect(styleOf('home.score.seeWhatChanged.room.link')).toEqual(realBox)
+    expect(pressableOrFocusable(room)).toEqual([])
+    // Not the trend's room: no "See why" copy, and nothing real yet.
+    expect(screen.queryByTestId('home.score.seeWhy.room', hidden)).toBeNull()
+    expect(screen.queryByTestId('home.score.seeWhatChanged')).toBeNull()
+    expect(screen.queryByText('Scoring updated')).toBeNull()
+  })
+
   it('once the trend line appears, the copies go: one status line and one "See why"', async () => {
     await renderCard(card(fall))
     expect(screen.getByTestId('home.score.status')).toHaveTextContent('2 lower than last week')
@@ -102,7 +132,7 @@ describe("Home's score card keeps its height while the status line waits", () =>
   })
 
   it('while the baseline start is read: a baseline day line, and no room for "See why", which a baseline day never has', async () => {
-    await renderCard(card({ kind: 'pending', afterBaseline: false }))
+    await renderCard(card({ kind: 'pending', afterBaseline: false, scoringUpdated: false }))
     expect(screen.getByTestId('home.score.status.sample', hidden)).toHaveTextContent('Building your baseline · day 1 of 7')
     expect(screen.queryByTestId('home.score.trendIcon.sample', hidden)).toBeNull()
     expect(screen.queryByTestId('home.score.seeWhy.room', hidden)).toBeNull()

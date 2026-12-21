@@ -4,7 +4,7 @@ import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import { checkInRecord } from './checkInTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { isScoringUpdated } from './scoringUpdate'
-import { olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
+import { derivationOnlyConfig, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
 
 // Score display rules row 6 (RF-113 item 8): worked out in memory from the versioned configs (Hirao, #423 answer 1).
 
@@ -19,13 +19,16 @@ const answers: OnboardingAnswers = {
 const records = Array.from({ length: 30 }, (_, index) =>
   checkInRecord(addDays(today, index - 29), { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }),
 )
-const input = checkInScoringInputFor(answers, records, { now: new Date(2026, 11, 3, 15, 0), country: 'GB', dateKeys: checkInHistoryFor(today), health: null })
+const context = { now: new Date(2026, 11, 3, 15, 0), country: 'GB', dateKeys: checkInHistoryFor(today), health: null }
+const input = checkInScoringInputFor(answers, records, context)
 const score = calculateScore(input).score
+// As `useCheckIn`: the inputs are derived under the config too.
+const scoreUnder = (config: ScoringConfig) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
 
 // The current config, released on 2 December 2026 (v1's `releasedOn`).
 const current: ScoringConfig = currentScoringConfig
 const check = (change: Partial<Parameters<typeof isScoringUpdated>[0]> = {}) =>
-  isScoringUpdated({ input, score, today, current, previous: olderScoringConfig, ...change })
+  isScoringUpdated({ score, scoreUnder, today, current, previous: olderScoringConfig, ...change })
 
 describe('isScoringUpdated (row 6)', () => {
   it('the test data has a number, and the older config gives it another one', () => {
@@ -50,6 +53,19 @@ describe('isScoringUpdated (row 6)', () => {
   it('false when the update did not change this user\'s score', () => {
     expect(calculateScore(input, sameScoreConfig).score).toBe(score)
     expect(check({ previous: sameScoreConfig })).toBe(false)
+  })
+
+  it('a version that changes only how inputs are derived (the check-in windows) counts too', () => {
+    // Same points for the same input: only the derived input differs.
+    expect(calculateScore(input, derivationOnlyConfig).score).toBe(score)
+    expect(check({ previous: derivationOnlyConfig })).toBe(true)
+  })
+
+  it('outside the window or with no earlier version, nothing is rescored', () => {
+    const spy = jest.fn(scoreUnder)
+    isScoringUpdated({ score, scoreUnder: spy, today: addDays(current.releasedOn, 7), current, previous: olderScoringConfig })
+    isScoringUpdated({ score, scoreUnder: spy, today, current, previous: null })
+    expect(spy).not.toHaveBeenCalled()
   })
 
   it('false with no number today, or none under the older config', () => {
