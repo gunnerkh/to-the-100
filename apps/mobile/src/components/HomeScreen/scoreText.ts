@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { baselineDays } from '../../consts'
 import type { ScoreCardView, ScoreStatus } from '../../homeState'
 
 // Texts of the score card (score display rules, decision table). One status line, never two.
@@ -33,6 +34,16 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   if (card.kind === 'off') return t('home.score.off')
   return null
 }
+
+// While the last weekly score is read after the baseline week, the card keeps room for "See why" (rows 7 and 8).
+export const keepsSeeWhyRoom = (card: ScoreCardView): boolean =>
+  card.kind === 'number' && card.status.kind === 'pending' && card.status.afterBaseline
+
+// While the status line waits, the card is laid out with the line that most likely comes next (never shown or read),
+// so it keeps its height at every width and text size: a trend line once the baseline week is over, else a baseline
+// day (RF-113 follow-up). "See why" is kept room for in the same case only (`keepsSeeWhyRoom`).
+export const waitingStatusSample = (t: TFunction, card: ScoreCardView): string =>
+  keepsSeeWhyRoom(card) ? t('home.score.trendDown', { count: 2 }) : t('home.score.baseline', { day: 1, total: baselineDays })
 
 export const statusA11y = (t: TFunction, status: ScoreStatus): string | null => {
   switch (status.kind) {

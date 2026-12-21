@@ -244,7 +244,7 @@ describe('Home status while the weekly score is read', () => {
   })
 
   it('shows the number with the status line pending after day 7, never the waiting line first', () => {
-    expect(homeViewFor(input({})).scoreCard).toMatchObject({ kind: 'number', score: 68, status: { kind: 'pending' } })
+    expect(homeViewFor(input({})).scoreCard).toMatchObject({ kind: 'number', score: 68, status: { kind: 'pending', afterBaseline: true } })
   })
 
   it('keeps the baseline line in the first 7 days, read or not', () => {

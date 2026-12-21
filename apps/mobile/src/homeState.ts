@@ -15,8 +15,9 @@ export type ScoreStatus =
   | { kind: 'baseline'; day: number; total: number }
   // While the baseline start, or after day 7 the last weekly score, is still being read (a moment after load): the
   // number shows, the status line waits, so the waiting line or a baseline day never flashes before the real line (rule
-  // 8, nothing changes under the user's eyes).
-  | { kind: 'pending' }
+  // 8, nothing changes under the user's eyes). `afterBaseline`: the baseline week is over and only the last weekly score
+  // is read, so a trend line (and maybe "See why") comes next; the card keeps room for them (RF-113 follow-up).
+  | { kind: 'pending'; afterBaseline: boolean }
   // Row 4b (H5): day 8 or later, no earlier weekly score with a number.
   | { kind: 'waiting'; reviewDay: ReviewDay }
   // Row 6 (H6): a scoring config update changed this user's score, within 7 days.
@@ -141,10 +142,10 @@ export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting =
 // While the baseline start is read the line waits too, so the day count never changes under the user's eyes.
 const statusFor = (score: number, input: HomeInput): ScoreStatus => {
   const { baselineStart, lastWeeklyScore } = input
-  if (baselineStart.status === 'pending') return { kind: 'pending' }
+  if (baselineStart.status === 'pending') return { kind: 'pending', afterBaseline: false }
   const baselineDay = baselineStart.day === null ? 1 : dayNumber(baselineStart.day, checkInDayFor(input.now))
   if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
-  if (lastWeeklyScore.status === 'pending') return { kind: 'pending' }
+  if (lastWeeklyScore.status === 'pending') return { kind: 'pending', afterBaseline: true }
   if (lastWeeklyScore.weekly === null) return { kind: 'waiting', reviewDay: input.reviewDay }
   if (input.scoringUpdated) return { kind: 'updated' }
   return trendStatusFor(score, lastWeeklyScore.weekly)

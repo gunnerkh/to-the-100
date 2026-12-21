@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { AppState, StyleSheet, type AppStateStatus } from 'react-native'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
@@ -8,15 +7,10 @@ import { checkInRecord } from './checkInTestHarness'
 import { WeeklyReviewScreen } from './components'
 import { maxFontSizeMultiplier, weeklyReviewConfig } from './consts'
 import { useCheckIn } from './hooks'
+import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
-
-// The icon font renders its glyph as text: the character for an Ionicons name.
-const glyph = (name: keyof typeof Ionicons.glyphMap): string => {
-  const code = Ionicons.glyphMap[name]
-  return typeof code === 'number' ? String.fromCodePoint(code) : code
-}
 
 // Weekly review step 1 (weekly-review 4): Home's trend line and "See why" (score display rules rows 7 and 8), worked
 // out when step 1 opens and fixed while the review is open.

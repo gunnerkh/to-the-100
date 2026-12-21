@@ -33,7 +33,7 @@ export type ScoreStatusLineProps = {
 }
 
 // The score card's one status line (score display rules decision table): the trend arrow, then the text, which wraps
-// whole at large text (never cut to one line). Home's score card and weekly review step 1 use it.
+// whole at large text (never cut to one line). Home's score card, weekly review step 1 and Why your score moved use it.
 export const ScoreStatusLine = ({ text, icon, testID, iconTestID }: ScoreStatusLineProps) => {
   const themeColors = useThemeColors()
   const { lineHeight, iconSize } = useStatusLineHeight()

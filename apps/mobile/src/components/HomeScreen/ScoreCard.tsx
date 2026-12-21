@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
-import { StatusMessage, TextLink } from '../OnboardingParts'
+import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
-import { keepNameTogether, scoreCardA11yLabel, statusLineFor } from './scoreText'
+import { keepNameTogether, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
 import type { OpenHomeLink } from './types'
 
@@ -58,7 +58,19 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         {keepNameTogether(t('home.score.label'))}
       </Text>
       {statusLine === null ? (
-        <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.pending" />
+        // The grey bar sits over an invisible copy of the line that most likely comes next, so the card does not change
+        // height when the real line appears, at any text size; the copy wraps like it and is never clipped.
+        <View testID="home.score.status.pending">
+          <View style={styles.invisible} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <ScoreStatusLine
+              text={waitingStatusSample(t, card)}
+              icon={keepsSeeWhyRoom(card) ? 'arrow-down' : null}
+              testID="home.score.status.sample"
+              iconTestID="home.score.trendIcon.sample"
+            />
+          </View>
+          <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.skeleton" />
+        </View>
       ) : (
         <ScoreStatusLine text={statusLine} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
       )}
@@ -87,6 +99,19 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         <ScoreRingBlock card={card} layout={layout} testID="home.score.ring" numberTestID="home.score.number" />
         {text}
       </Pressable>
+      {keepsSeeWhyRoom(card) ? (
+        // Room for "See why", which a fall or an added or paused area brings (rows 7 and 8): never shown, read, tapped or
+        // focused (a plain box and text, no Pressable, so an Android keyboard or D-pad cannot reach it either).
+        <View
+          style={styles.invisible}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="home.score.seeWhy.room"
+        >
+          <TextLinkRoom label={t('home.score.seeWhy')} testID="home.score.seeWhy.room.link" />
+        </View>
+      ) : null}
       {status?.kind === 'trend' ? <SeeWhyLink trend={status} onOpen={onOpen} testID="home.score.seeWhy" /> : null}
       {seeWhatChanged ? (
         <TextLink role="link" label={t('home.score.seeWhatChanged')} onPress={() => onOpen({ to: 'whatChanged' })} testID="home.score.seeWhatChanged" />
@@ -121,7 +146,13 @@ const styles = StyleSheet.create({
     fontSize: typography.secondary,
     lineHeight: typography.secondary * 1.4,
   },
+  invisible: {
+    opacity: 0,
+  },
   skeleton: {
+    position: 'absolute',
+    top: 0,
+    start: 0,
     width: '80%',
     borderRadius: 4,
   },
