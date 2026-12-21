@@ -121,6 +121,13 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
 .btnrow .btn{flex:1 1 140px;width:auto}
 .txtbtn{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:var(--body);font-weight:600;text-decoration:underline;flex:1 1 100px}
 .skel{display:block;height:18px;width:150px;border-radius:6px;background:var(--track)}
+/* Loading card (spec 3.4): room that is kept but never shown or read. The magenta dashed outline is annotation only. */
+.room{color:transparent !important;outline:1px dashed var(--annot);outline-offset:-1px;border-radius:4px}
+.room *{color:transparent !important;text-decoration-color:transparent}
+.ring.load b{color:transparent}
+.stroom{position:relative}
+.stroom .skel{position:absolute;top:0;left:0;width:80%;height:calc(var(--body) * var(--lh))}
+.linkrow{display:flex;align-items:center;min-height:48px;font-size:var(--body);line-height:var(--lh)}
 
 /* ---------- Component board (not a phone) ---------- */
 .board{width:390px;background:#fff;box-shadow:0 0 0 2px #2b2b2b;border-radius:12px;padding:16px;--title:22px;--h:20px;--body:17px;--sec:15px;--lh:1.3;--ring:88px;--num:34px}
@@ -349,7 +356,7 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
      2. LARGE TEXT
      ========================================================= -->
 <h2 class="sec" id="large">2. 200% text: the accepted large-text layout</h2>
-<p class="lead">Unchanged from the 29 Nov team decision: greeting only (no date), ring above the text, "How it works" as the third line, buttons stacked directly under the "Today" title, review card after Today, focus below the fold. Rule: "Start check-in" (or the done message) fully on the first screen.</p>
+<p class="lead">Unchanged from the 29 Nov team decision: greeting only (no date), ring above the text, "How it works" as the third line, buttons stacked directly under the "Today" title, review card after Today, focus below the fold. Rule: "Start check-in" (or the done message) fully on the first screen. HS16a and HS16b (21 Dec) show the loading card and the card that replaces it: the score card may only shrink, never grow (spec 3.4).</p>
 <div class="frames">
 
 <!-- HS10 iOS 200 normal -->
@@ -414,6 +421,42 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
   <div class="fold"><span>fold · 672 dp</span></div>
 </div>
 <ul class="notes"><li>The done message takes the buttons' place under the title. The offline note stays, one line (it wraps to 2 at 200% on 360 dp; acceptable).</li><li>The check-in answers were saved on the phone and will sync later.</li></ul>
+</figure>
+
+<!-- HS16a Android 200 loading -->
+<figure>
+<figcaption><b>HS16a · Loading · Android 360 · 200%</b><span class="tag rec">New · spec 3.4, 21 Dec</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score" aria-label="Loading your score"><div class="ringrow"><div class="ring off load"><div><b>100</b></div></div><span class="oo room">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><div class="stroom room"><p class="tx"><span aria-hidden="true">&darr;</span> 2 lower than last week</p><span class="skel"></span></div><p class="s room"><span class="lnk">How it works</span></p></div><div class="linkrow room"><span class="lnk">See why</span></div></section>
+    <section class="card today" data-k="today"><p class="tx">Loading…</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp</span></div>
+</div>
+<ul class="notes"><li>Shown the very first time (nothing stored), and briefly on a cold start while the encrypted store opens. Never a 0.</li><li>Visible: ring track, "To-the-100 score", one grey bar. Magenta dashed boxes = room kept but never shown, read or focused: "out of 100", the status line (laid out as "2 lower than last week" with its arrow, 2 lines here), "How it works", and the 48 dp "See why" row.</li><li>Screen reader: "Loading your score". The card is not a button while loading.</li><li>The Today card is drawn as built today ("Loading…"); not part of this frame's check.</li></ul>
+</figure>
+
+<!-- HS16b Android 200 loaded, same phone a moment later -->
+<figure>
+<figcaption><b>HS16b · A moment later: today's score · Android 360 · 200%</b><span class="tag spec">H14 + H7</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:66"><div><b>66</b></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&darr;</span> 2 lower than last week</p><p class="s"><span class="lnk">How it works</span></p></div><div class="linkrow"><span class="lnk">See why</span></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp</span></div>
+</div>
+<ul class="notes"><li>The tallest card a number can have. The score card's bottom in the meter should match HS16a: the score replaced the loading card in place and nothing below moved down.</li><li>Every other state (a baseline day, "Same as last week", "off") is the same height or shorter. "Building" in Azerbaijani at 200% was measured on 21 Dec: about 140 px shorter than the loading card (spec 3.4).</li></ul>
 </figure>
 </div>
 
@@ -532,7 +575,7 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
     <figure><div class="ring" style="--p:68;--box:#fff"><div><b>68</b><small>out of 100</small></div></div>Number</figure>
     <figure><div class="ring seg" style="--p:45.45;--box:#fff"><div><b>5</b><small>of 11</small></div></div>Fewer than 6</figure>
     <figure><div class="ring off" style="--box:#fff"><div></div></div>Consent off</figure>
-    <figure><div class="ring off" style="--box:#fff"><div></div></div>Loading (first time)<br><span class="skel" style="width:80px;margin:6px auto 0"></span></figure>
+    <figure><div class="ring off" style="--box:#fff"><div></div></div>Loading (HS16a)<br><span class="skel" style="width:80px;margin:6px auto 0"></span></figure>
   </div>
   <p class="blab">Today rows (4.1)</p>
   <div class="rows">
