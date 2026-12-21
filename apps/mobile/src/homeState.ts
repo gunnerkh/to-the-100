@@ -15,8 +15,9 @@ export type ScoreStatus =
   | { kind: 'baseline'; day: number; total: number }
   // While the baseline start, or after day 7 the last weekly score, is still being read (a moment after load): the
   // number shows, the status line waits, so the waiting line or a baseline day never flashes before the real line (rule
-  // 8, nothing changes under the user's eyes). `afterBaseline`: the baseline week is over and only the last weekly score
-  // is read, so a trend line (and maybe "See why") comes next; the card keeps room for them (RF-113 follow-up).
+  // 8, nothing changes under the user's eyes). `afterBaseline`: the baseline week is over (or, while the start is read,
+  // over by the onboarding day; RF-117), so a trend line (and maybe "See why") comes next; the card keeps room for them
+  // (RF-113 follow-up).
   // `scoringUpdated`: row 6 is already known (it needs no weekly score), so "Scoring updated" and "See what changed"
   // come next instead, if a weekly score is found (Halimat, #472).
   | { kind: 'pending'; afterBaseline: boolean; scoringUpdated: boolean }
@@ -140,11 +141,23 @@ export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting =
   return 'evening'
 }
 
+// While the baseline start is read (on a cold start it is read with the last weekly score, so this is the wait the user
+// sees), the onboarding day says whether the baseline week is over: then the card keeps room for what comes after it
+// (RF-117). An erase in the last 7 days moves the start later, and then the card shrinks (Halimat: shrinking beats
+// growing). Known gap: someone who onboarded again (a reinstall) with older score rows counts from those rows, so on a
+// fall their card can still grow for a moment. Accepted in the #476 review: Halimat chose it over keeping room on every
+// launch in week 1.
+const isLikelyAfterBaseline = (input: HomeInput): boolean =>
+  input.onboardingDay !== null && dayNumber(input.onboardingDay, checkInDayFor(input.now)) > baselineDays
+
 // "Day N" counts check-in days (RF-53 follow-up): at 02:00 it is still the day before.
 // While the baseline start is read the line waits too, so the day count never changes under the user's eyes.
 const statusFor = (score: number, input: HomeInput): ScoreStatus => {
   const { baselineStart, lastWeeklyScore } = input
-  if (baselineStart.status === 'pending') return { kind: 'pending', afterBaseline: false, scoringUpdated: false }
+  if (baselineStart.status === 'pending') {
+    const afterBaseline = isLikelyAfterBaseline(input)
+    return { kind: 'pending', afterBaseline, scoringUpdated: afterBaseline && input.scoringUpdated }
+  }
   const baselineDay = baselineStart.day === null ? 1 : dayNumber(baselineStart.day, checkInDayFor(input.now))
   if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
   if (lastWeeklyScore.status === 'pending') return { kind: 'pending', afterBaseline: true, scoringUpdated: input.scoringUpdated }

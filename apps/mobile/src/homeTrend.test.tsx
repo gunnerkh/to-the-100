@@ -12,8 +12,10 @@ import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen } from './components'
+import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom } from './components/HomeScreen/scoreText'
 import { checkInHistoryFor } from './checkInScore'
 import { emptySnapshot, useCheckIn, useHomeView, WeeklyReviewContext, type CheckInContextValue } from './hooks'
+import type { ScoreCardView } from './homeState'
 import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
@@ -63,12 +65,25 @@ beforeEach(async () => {
   ids = 0
   eraseListeners = new Set()
   seen = []
+  linkRows = []
 })
+
+// The score card's link row, render by render (RF-117): the room the waiting card keeps, or the real link.
+let linkRows: string[] = []
+const linkRowOf = (scoreCard: ScoreCardView): string => {
+  if (scoreCard.kind !== 'number') return `${scoreCard.kind}:none`
+  const { status } = scoreCard
+  if (status.kind === 'pending') return keepsSeeWhyRoom(scoreCard) ? 'pending:seeWhyRoom' : keepsSeeWhatChangedRoom(scoreCard) ? 'pending:seeWhatChangedRoom' : 'pending:none'
+  if (status.kind === 'trend') return status.seeWhy ? 'trend:seeWhy' : 'trend:none'
+  return `${status.kind}:${status.kind === 'updated' ? 'seeWhatChanged' : 'none'}`
+}
 
 const StatusRecorder = () => {
   const { scoreCard } = useHomeView()
   const status = scoreCard.kind !== 'number' ? scoreCard.kind : scoreCard.status.kind === 'baseline' ? `baseline:${scoreCard.status.day}` : scoreCard.status.kind
   if (seen.at(-1) !== status) seen.push(status)
+  const linkRow = linkRowOf(scoreCard)
+  if (linkRows.at(-1) !== linkRow) linkRows.push(linkRow)
   return null
 }
 
@@ -211,6 +226,21 @@ describe('Home trend from the daily score rows', () => {
     expect(await statusLine()).toHaveTextContent('2 lower than last week')
     await fireEvent.press(screen.getByTestId('home.score.seeWhy'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'whyScoreMoved' })
+  })
+
+  it('RF-117: on a cold start after the baseline week the waiting card already keeps room for "See why", so it never grows', async () => {
+    // Malik's iPhone check (21 Dec): the baseline start and the last weekly score are read together, so the waiting
+    // card the user sees is the one whose baseline start is still being read.
+    await seedReviewDay(todayScore.score! + 2)
+    await renderHome()
+
+    expect(await statusLine()).toHaveTextContent('2 lower than last week')
+    expect(screen.getByTestId('home.score.seeWhy')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.seeWhy.room', { includeHiddenElements: true })).toBeNull()
+    // The states in the order the app gives them: consent and score being read, the number with its line waiting (the
+    // baseline start and the weekly score still read), then the trend. The waiting card already has the link row.
+    expect(seen).toEqual(['off', 'loading', 'pending', 'trend'])
+    expect(linkRows).toEqual(['off:none', 'loading:none', 'pending:seeWhyRoom', 'trend:seeWhy'])
   })
 
   it('row 8: an area measured now that was not on the review day shows "See why" when higher too', async () => {
