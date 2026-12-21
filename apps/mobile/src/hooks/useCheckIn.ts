@@ -92,7 +92,8 @@ export type CheckInContextValue = {
   // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered.
   finish: (plan: CheckInPlan) => Promise<boolean>
   score: CheckInScoreState
-  // While `score` is loading: the last stored daily score, or null (none stored, not read yet, or no snapshot store).
+  // While `score` is loading: the last stored daily score, or null (none stored, not read yet, from another scoring
+  // config, or no snapshot store).
   storedScore: StoredScore | null
   // The last weekly score Home's trend compares with (RF-23 reader; score display rules rows 4b, 7 and 8).
   lastWeeklyScore: WeeklyScoreState
@@ -222,6 +223,7 @@ export const useCheckInState = (
   useEffect(() => {
     if (!isReadyToLoad) return undefined
     let isActive = true
+    let unsubscribeErase: (() => void) | undefined
     const isNewDay = loadedDay.current !== null && loadedDay.current !== today
     // A new day reloads quietly, unless the error screen is up: then retry() shows loading (Hirao's #427 review).
     const isQuietReload = isNewDay && statusRef.current !== 'error'
@@ -233,6 +235,18 @@ export const useCheckInState = (
     const load = async () => {
       try {
         const store = await openStore()
+        if (!isActive) return
+        // MF-21: after a health erase, load again from scratch (records, Health under the new import floor, the stored
+        // score). Heard from the moment the store opens, not only once ready (RF-121, Hirao's #480 review): an erase
+        // during this load (another phone's, pulled at start, or a carried one restored at sign-in) would otherwise leave
+        // the stored score from before it on Home, and this load's reads from before it. Added with no await after the
+        // store opens, so an erase is either committed before any read below or heard here. Before ready the stored score
+        // goes in the same render, as other screens reload on the erase too; once ready it is not on screen, and the
+        // reload clears it (clearing it here would draw the old trend once more).
+        unsubscribeErase = store.onHealthErased?.(() => {
+          if (statusRef.current !== 'ready') setStoredScore(null)
+          setAttempt((value) => value + 1)
+        })
         // Build spec 3.4 (RF-119): the last stored score first, before the check-ins and Health are read, so a phone with
         // a stored score never shows the loading card for the whole load. One indexed read; a failure only skips it.
         if (!isQuietReload && store.scoreSnapshots) {
@@ -241,7 +255,12 @@ export const useCheckInState = (
             return null
           })
           if (!isActive) return
-          if (row) setStoredScore({ score: row.score, measured: row.measuredCount, total: scoringAreaCount })
+          // A row from another scoring config is not shown (RF-121, Hirao's #480 review): after a scoring update its number
+          // is one the current method does not give, and "Scoring updated" (row 6) can only show once today's score is
+          // ready. The loading card instead, which today's card may only shrink from (RF-119).
+          if (row && row.configVersion === currentScoringConfig.version) {
+            setStoredScore({ score: row.score, measured: row.measuredCount, total: scoringAreaCount })
+          }
         }
         // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers. Only ever
         // writes onboarding day 1, and only while that day has no record (onboardingCheckInStep), so a new `today`, an
@@ -298,15 +317,9 @@ export const useCheckInState = (
     void load()
     return () => {
       isActive = false
+      unsubscribeErase?.()
     }
   }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today, update])
-
-  // MF-21: after a health erase, load again from scratch (records and the Health report under the new import floor).
-  const storeForErase = status === 'ready' ? storeRef.current : null
-  useEffect(() => {
-    if (!storeForErase?.onHealthErased) return undefined
-    return storeForErase.onHealthErased(() => setAttempt((value) => value + 1))
-  }, [storeForErase])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])

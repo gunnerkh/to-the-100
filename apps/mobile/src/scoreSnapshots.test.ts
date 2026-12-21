@@ -454,6 +454,10 @@ describe('latestRow: the last stored score Home shows at once (build spec 3.4, R
     // A row after the day (the clock moved back) is skipped.
     expect(await store.latestRow('2026-12-08')).toMatchObject({ day: '2026-12-07', score: 70 })
     expect(await store.latestRow('2026-12-06')).toBeNull()
+    // One query with no window (Hirao, #480 review): with the clock moved back, a row older than the 30-day check-in
+    // history is found too, as it already was when the clock had not moved.
+    await save(repository, '2026-10-01', 65)
+    expect(await store.latestRow('2026-12-06')).toMatchObject({ day: '2026-10-01', score: 65 })
   })
 
   it('skips a deleted row (deleted = 1) and gives the next older live row, or none (Hirao, #480 review)', async () => {

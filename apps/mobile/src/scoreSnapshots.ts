@@ -11,7 +11,7 @@ import type {
 } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
-import { checkInHistoryFor, checkInScoringInputFor, historyDayCount } from './checkInScore'
+import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
@@ -324,13 +324,7 @@ export const createScoreSnapshotStore = (
     return outcome
   },
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
-  latestRow: async (onOrBefore) => {
-    const latestDay = await repository.latestSnapshotDay()
-    if (latestDay === null) return null
-    // A row after `onOrBefore` (the clock moved back) is skipped: the latest one within the check-in history instead.
-    if (latestDay > onOrBefore) return (await repository.listScoreSnapshots(addDays(onOrBefore, -historyDayCount), onOrBefore)).at(-1) ?? null
-    return (await repository.listScoreSnapshots(latestDay, latestDay))[0] ?? null
-  },
+  latestRow: (onOrBefore) => repository.latestScoreSnapshot(onOrBefore),
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
   earliestDay: () => repository.earliestSnapshotDay(),
   eraseFloorDay: async () => {
