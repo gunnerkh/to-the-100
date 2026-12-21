@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
@@ -11,16 +10,11 @@ import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen, WhyScoreMovedScreen, WhyScoreMovedView } from './components'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
 import type { ScoreCardView } from './homeState'
+import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import type { WhyView } from './whyScoreMoved'
-
-// The icon font renders its glyph as text: the character for an Ionicons name.
-const glyph = (name: keyof typeof Ionicons.glyphMap): string => {
-  const code = Ionicons.glyphMap[name]
-  return typeof code === 'number' ? String.fromCodePoint(code) : code
-}
 
 // The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
 // node lets the tests see each setAccessibilityFocus call (as whatChanged.test.tsx).

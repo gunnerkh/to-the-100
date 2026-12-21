@@ -3,7 +3,7 @@ import type { PillarId, ScoreMove } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { areaGroups, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, spacing, typography } from '../../consts'
@@ -12,7 +12,7 @@ import { localeFor } from '../../locale'
 import { quitDateLabel } from '../../quitPlan'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
 import { TopBar } from '../AreaDetailScreen'
-import { trendIconFor } from '../HomeScreen'
+import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 
 export type WhyScoreMovedLink = { to: 'area'; pillar: PillarId } | { to: 'scoreConsent' } | { to: 'howScoreWorks' }
@@ -151,7 +151,8 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const textScale = Math.min(useWindowDimensions().fontScale, maxFontSizeMultiplier)
+  // Skeleton lines are as tall as the status line, at the same capped text scale.
+  const { lineHeight } = useStatusLineHeight()
   const title = useRef<ComponentRef<typeof Text> | null>(null)
   const lineNodes = useRef(new Map<string, ComponentRef<typeof Pressable>>())
   const opened = useRef<string | null>(null)
@@ -233,7 +234,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         return (
           <View accessible accessibilityLabel={t('home.score.loadingA11yLabel')} testID="progress.why.state.loading" style={styles.section}>
             {[0.6, 0.8, 0.5].map((width) => (
-              <View key={width} style={[styles.skeleton, { width: `${width * 100}%`, height: typography.body * 1.3 * textScale, backgroundColor: themeColors.surface }]} />
+              <View key={width} style={[styles.skeleton, { width: `${width * 100}%`, height: lineHeight, backgroundColor: themeColors.surface }]} />
             ))}
           </View>
         )
@@ -271,8 +272,6 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         const dateNoBreak = unbreakableDate(date, i18n.language)
         // The same grey arrow as Home's card; none for "Scoring updated".
         const icon = trendIconFor(view.trend)
-        const lineHeight = typography.body * 1.3 * textScale
-        const iconSize = 18 * textScale
         return (
           <View testID="progress.why.state.number" style={styles.state}>
             <View
@@ -283,22 +282,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
             >
               <AppText>{t('progress.moved.now', { score: view.now })}</AppText>
               <AppText>{t('progress.moved.then', { date: dateNoBreak, score: view.then.score })}</AppText>
-              <View style={styles.trendRow}>
-                {icon ? (
-                  <Ionicons
-                    name={icon}
-                    size={iconSize}
-                    color={themeColors.secondaryText}
-                    style={{ marginTop: (lineHeight - iconSize) / 2 }}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                    testID="progress.why.trendIcon"
-                  />
-                ) : null}
-                <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="progress.why.trend" style={[styles.trend, { color: themeColors.text }]}>
-                  {trendLine(t, view.trend)}
-                </Text>
-              </View>
+              <ScoreStatusLine text={trendLine(t, view.trend)} icon={icon} testID="progress.why.trend" iconTestID="progress.why.trendIcon" />
             </View>
             {whatChanged(view.changes)}
             {view.lines.length > 0 ? areaLines(view.lines) : null}
@@ -342,16 +326,6 @@ const styles = StyleSheet.create({
   },
   summary: {
     gap: 4,
-  },
-  trendRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 4,
-  },
-  trend: {
-    flexShrink: 1,
-    fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
   },
   line: {
     minHeight: minTapTarget,

@@ -71,8 +71,8 @@ describe('score card (decision table)', () => {
   })
 
   it('H4: while the baseline start is read the status line waits, so the day count never changes on screen', () => {
-    expect(view({ baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({ kind: 'number', score: 68, status: { kind: 'pending' } })
-    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -2) }).scoreCard).toMatchObject({ status: { kind: 'pending' } })
+    expect(view({ baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({ kind: 'number', score: 68, status: { kind: 'pending', afterBaseline: false } })
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -2) }).scoreCard).toMatchObject({ status: { kind: 'pending', afterBaseline: false } })
   })
 
   it('H5: day 8 or later without an earlier weekly score shows the waiting line with the review day', () => {

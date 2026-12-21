@@ -141,7 +141,7 @@ describe('whyViewFor states (section 5)', () => {
 
   it('loading and Home pending: the skeleton', () => {
     expect(whyViewFor({ card: { kind: 'loading' }, weekly, result: null, skipped: none })).toEqual({ kind: 'loading' })
-    expect(whyViewFor({ card: numberCard(60, { kind: 'pending' }), weekly: { status: 'pending' }, result, skipped: none })).toEqual({ kind: 'loading' })
+    expect(whyViewFor({ card: numberCard(60, { kind: 'pending', afterBaseline: true }), weekly: { status: 'pending' }, result, skipped: none })).toEqual({ kind: 'loading' })
   })
 
   it('score off, building, baseline and waiting', () => {

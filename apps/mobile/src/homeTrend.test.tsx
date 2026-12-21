@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import {
@@ -16,16 +15,11 @@ import { HomeScreen } from './components'
 import { checkInHistoryFor } from './checkInScore'
 import { emptySnapshot, useCheckIn, useHomeView, WeeklyReviewContext, type CheckInContextValue } from './hooks'
 import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
+import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import type { WeeklyScoringData } from './weeklyReviewScore'
-
-// The icon font renders its glyph as text: the character for an Ionicons name.
-const glyph = (name: keyof typeof Ionicons.glyphMap): string => {
-  const code = Ionicons.glyphMap[name]
-  return typeof code === 'number' ? String.fromCodePoint(code) : code
-}
 
 // RF-23 reader 1: Home's trend reads the last review day's daily score row (score display rules rows 4b, 7 and 8).
 
