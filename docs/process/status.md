@@ -46,11 +46,12 @@ Last updated: 21 December 2026: #457-#463 added; RF-113 open items now 8, 10, 12
 
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (recounted from the 113 rows, 20 Dec):** 10 verified, **78 fixed, 13 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), **4 open**, 1 closed. The 4 open:
+**Register (21 Dec):** 10 verified, **78 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), **3 open**, 1 closed. RF-113 moved from open to partly fixed. The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
-- RF-113 (snapshot writer follow-ups): done 1-4, 7, 9, 11, 13, 14 (#421, #459, #460, #462). Still open: 8 (Sulaman), 10 (Halimat with Sulaman, in progress this round) and 12 (Gunduz, in progress). Item 5 no change now; item 6 is watch only.
+
+RF-113 (snapshot writer follow-ups) is now partly fixed: done 1-4, 7, 9-14 (#421, #459, #460, #462, #465, #466). Still open: 8 (Sulaman), plus Home's score card height follow-up (Sulaman). Item 5 no change now; item 6 is watch only.
 
 **Environment:**
 - GitHub Actions is still paused. Local checks before every merge: 41 turbo tasks (see "How to work" below).
