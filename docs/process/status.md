@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 21 December 2026 (latest, late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026 (latest, night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (21 Dec 2026)
 
@@ -71,9 +71,28 @@ Last updated: 21 December 2026 (latest, late): #473-#474 added; RF-115 fixed; RF
   - Dr. Fatima: no privacy concern. Hirao confirmed the server overwrites every check-in field, and a delete in flight still deletes.
   - Reviews: Hirao, Sulaman, Dr. Fatima.
 
+**Merged 21 Dec (night): #475-#480.**
+- **RF-116 (#475, Gunduz):** fixed. The rekey uses ordered writes (the outbox first), so a crash at any point recovers and no day is hidden on the phone.
+  - Reviews: Hirao, Sulaman.
+- **RF-117 (#476, Sulaman):** fixed. Home's score card waits for the baseline start before deciding whether to keep the "See why" room; onboarding day > 7 decides. Halimat accepted the rare reinstall-within-7-days gap.
+  - Reviews: Hirao, Halimat.
+- **#477 (Kataoka):** status adds #473-#474.
+- **Architecture 5.3.2 (#478, Hirao):** describes the rekey order on the phone after #475.
+  - Review: Gunduz.
+- **RF-118 (#479, Malik):** fixed. On iOS the Maestro dev-server link carries the dev client's own flags, so the dev menu, its Tools button and the intro never show; checked on the iPhone simulator (trend flows pass from a fresh install through onboarding).
+  - Reviews: Hirao, Sulaman.
+- **RF-119 (#480, Sulaman, P1):** fixed. The score card keeps its height from the first loading frame (the loading card has the waiting card's geometry and may only shrink), and a stored score shows at once on a cold start. Checked on the iPhone at AZ 200%.
+  - Reviews: Hirao, Halimat.
+
+**Also merged 21 Dec (night):**
+- **#481 (Halimat):** Home 3.4 and wireframe HS16, the loading card spec. Hirao requested changes; fixed, then approved. Merged (f5e6cf1).
+- **#482 (Malik, RF-120, P2):** a flaky mobile test under turbo load. Two whole-app tests crossed jest's 5 s limit; fixed with 30 s per test, a sql.js warm-up and `maxWorkers: '50%'`. Turbo passed 41/41 four times in a row. Reviews: Hirao, Sulaman. Merged (c397df5).
+
+**Simulator finding (21 Dec, iPhone 17, AZ 200%):** a fresh user's building card is about 140 px shorter than the loading card. The card only shrinks, so no fix is needed (recorded in #481).
+
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (21 Dec, late):** 117 rows: 10 verified, **82 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). RF-115 added (#471) and fixed (#474); earlier today RF-113 moved to partly fixed and RF-114 was added and fixed (#469). RF-116 (#475) and RF-117 (#476) added and fixed. The 3 open:
+**Register (21 Dec, night):** 120 rows: 10 verified, **85 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480) and RF-120 (#482) added and fixed; RF-115 added (#471) and fixed (#474). The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
@@ -94,10 +113,13 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik's joiner check (below); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
 - Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
 - F10 (Family tab): Malik checks that a database owned by another account (`otherAccount`) never leaves a user on Home, since its first pull never finishes and Home's status line would wait for ever (RF-113 note, #462).
-- **Merged this round:** RF-116 (#475, P2, Gunduz, from Hirao's #474 review): a crash mid-rekey could hide a day on this phone; fixed by writing the outbox first, so every crash point recovers. RF-117 (#476, P2, Sulaman, from the simulator check): Home's score card grew by one link row when "See why" appeared on a cold start; it now keeps the room. Halimat accepted the rare reinstall-within-7-days gap (#476 review).
-- Architecture 5.3.2 still describes the old rekey order: Hirao updates it in his own PR.
+- ~~Architecture 5.3.2 still describes the old rekey order: Hirao~~ done (#478).
+- Set `testTimeout: 30_000` once in the mobile jest config: about 30 whole-app render tests use the 5 s default, and some sit near the limit (suggested by Sulaman and Hirao): Malik.
+- iOS 26 Maestro: `consent-give.yaml` fails at `onboarding.consent.healthDataCheckbox` with `checked: true/false`; the checkbox reads as a generic element "checkbox, checked", so `home-building.yaml` and the other flows that give consent fail on iOS: Malik.
+- Android could take the same `__expo_*` dev-client flags as iOS (#479) when Android testing resumes (Sulaman's note). Owner: Sulaman.
+- Hirao's nits for later: one `max(day)` query for `latestRow`; the erase listener subscribes only after `ready`; the stored card total vs the measured total after a scoring update. Owner: Sulaman (#480's author).
 - iPhone simulator check, 21 Dec (iPhone 17, main 7ebde55): the waiting line ("First comparison after your review on Saturday") is whole in EN, JA and AZ at 100% and about 200%. EN 100% on a cold start found RF-117 (above); the fix was checked with the same burst. Still to do on main after #476: JA and AZ at 100% and 200%, VoiceOver, dark mode and Reduce Motion (Malik).
-- Maestro on iOS (found 21 Dec): after the dev build's intro "Continue", Expo's developer menu stays open and its floating Tools button covers the onboarding Skip buttons, so the seed flows fail at onboarding. `connect-dev-server.yaml` closes the menu only on Android. Malik: add the iOS step (turn off "Tools button", close the menu).
+- ~~Maestro on iOS: the Expo developer menu covers onboarding's Skip buttons: Malik~~ done (RF-118, #479).
 - When a v2 scoring config ships: add it to `scoringConfigHistory` in the same PR (owner of that PR); Seima writes the scoring-update items for What changed on How your score works and Why your score moved (`scoreInfo.change.updated`, `progress.why.change.updated`, "Scoring updated on {date}.") and the release notes (`scoreChanges.<version>.<n>`).
 - #468 leftover: in AZ at 200% the real status line can wrap to one more line than the invisible copy (the card grows by one line, never clips). Seima gives the longest real line per language for the copy.
 - Halimat's optional idea (use the last known status to decide whether to keep the "See why" room): **Kataoka: later.** The card already never grows; guessing from an old status adds a wrong-guess case for a small gain. Revisit after Malik's #476 run.
