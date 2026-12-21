@@ -131,14 +131,24 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const applyRekey = async (table: SyncTable, entry: OutboxEntry, { fromId, record }: PushRekey) => {
     await outbox.acknowledge([entry])
     const pending = await outbox.pendingIds(table)
-    const newerEdit = pending.has(fromId) ? (await store.getRecords(table, [fromId])).get(fromId) : undefined
+    const local = await store.getRecords(table, [fromId, record.id])
+    const target = local.get(record.id)
+    // RF-115: the server's record is deleted on this phone and that delete has not reached the server (refused, or
+    // parked until an app update). The day was entered again since, so the newer insert is what the user wants: the
+    // delete is discarded and the insert moves onto the server's record as an update, like an edit made during the
+    // push. Otherwise the skip below would leave the tombstone, the day would vanish here, and the delete, pushed
+    // later, would remove the merged day on the server.
+    const targetDeletePending = pending.has(record.id) && target?.deleted === true
+    const newerEdit = pending.has(fromId) ? local.get(fromId) : undefined
+    const moving = newerEdit ?? (targetDeletePending ? (local.get(fromId) ?? record) : undefined)
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
-    // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114).
-    const targetIsLocal = (await store.getRecords(table, [record.id])).has(record.id)
-    await outbox.discard([{ table, id: fromId }])
+    // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
+    // tombstone target holds them in a carry, which the moved record takes when it revives the tombstone.
+    const targetIsLocal = target !== undefined
+    await outbox.discard(targetDeletePending ? [{ table, id: fromId }, { table, id: record.id }] : [{ table, id: fromId }])
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
-    if (newerEdit) {
-      const moved = { ...newerEdit, id: record.id }
+    if (moving) {
+      const moved = { ...moving, id: record.id }
       await store.putRecords(table, [moved])
       await outbox.enqueue(table, moved, 'update')
     } else if (!pending.has(record.id)) {
