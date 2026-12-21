@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 21 December 2026 (latest, late): #473-#474 added; RF-115 fixed (115 rows, 3 open); RF-116 in #475 and RF-117 in #476 (both in review); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026 (latest, late): #473-#474 added; RF-115 fixed (115 rows, 3 open); RF-116 (#475) and RF-117 (#476) being added in their PRs, both in review; 117 rows once both merge; iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (21 Dec 2026)
 
@@ -73,7 +73,7 @@ Last updated: 21 December 2026 (latest, late): #473-#474 added; RF-115 fixed (11
 
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (21 Dec, late):** 115 rows: 10 verified, **80 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). RF-115 added (#471) and fixed (#474); earlier today RF-113 moved to partly fixed and RF-114 was added and fixed (#469). RF-116 is being added. The 3 open:
+**Register (21 Dec, late):** 115 rows: 10 verified, **80 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). RF-115 added (#471) and fixed (#474); earlier today RF-113 moved to partly fixed and RF-114 was added and fixed (#469). RF-116 (#475) and RF-117 (#476) are being added in their PRs; 117 rows once both merge. The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
@@ -100,7 +100,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Maestro on iOS (found 21 Dec): after the dev build's intro "Continue", Expo's developer menu stays open and its floating Tools button covers the onboarding Skip buttons, so the seed flows fail at onboarding. `connect-dev-server.yaml` closes the menu only on Android. Malik: add the iOS step (turn off "Tools button", close the menu).
 - When a v2 scoring config ships: add it to `scoringConfigHistory` in the same PR (owner of that PR); Seima writes the scoring-update items for What changed on How your score works and Why your score moved (`scoreInfo.change.updated`, `progress.why.change.updated`, "Scoring updated on {date}.") and the release notes (`scoreChanges.<version>.<n>`).
 - #468 leftover: in AZ at 200% the real status line can wrap to one more line than the invisible copy (the card grows by one line, never clips). Seima gives the longest real line per language for the copy.
-- Halimat's optional idea (use the last known status to decide whether to keep the "See why" room): **Kataoka: later.** The card already never grows; guessing from an old status adds a wrong-guess case for a small gain. Revisit after Malik's #468 run.
+- Halimat's optional idea (use the last known status to decide whether to keep the "See why" room): **Kataoka: later.** The card already never grows; guessing from an old status adds a wrong-guess case for a small gain. Revisit after Malik's #476 run.
 - `profile.copyEdited` holds profile answers until the first full pull: open exception in compliance 3.4; Hirao.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
 - VoiceOver three-finger scroll check.
