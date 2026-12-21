@@ -1,3 +1,4 @@
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { baselineDays } from '../../consts'
 import type { ScoreCardView, ScoreStatus } from '../../homeState'
@@ -37,7 +38,10 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
 
 // Which line comes after the baseline week while the last weekly score is read: "Scoring updated" when the row 6 check
 // is already true (it needs no weekly score), else a trend line. Null before (a baseline day) and once the line shows.
+// The loading card (the very first time, nothing stored yet) is laid out for a trend line with "See why", the tallest
+// card a number can have, so it only shrinks (into a baseline day, "off" or "building"), never grows (Halimat, RF-119).
 const nextAfterBaseline = (card: ScoreCardView): 'trend' | 'updated' | null => {
+  if (card.kind === 'loading') return 'trend'
   if (card.kind !== 'number' || card.status.kind !== 'pending' || !card.status.afterBaseline) return null
   return card.status.scoringUpdated ? 'updated' : 'trend'
 }
@@ -56,6 +60,36 @@ export const waitingStatusSample = (t: TFunction, card: ScoreCardView): string =
   if (next === 'updated') return t('home.score.updated')
   if (next === 'trend') return t('home.score.trendDown', { count: 2 })
   return t('home.score.baseline', { day: 1, total: baselineDays })
+}
+
+// The third line ("8 of 11 areas · How it works" at default text, "How it works" alone at large text). The loading card
+// keeps room for it with every area counted (RF-119).
+export const areasLineFor = (t: TFunction, card: ScoreCardView, isLarge: boolean): string | null => {
+  if (card.kind !== 'number' && card.kind !== 'loading') return null
+  if (isLarge) return t('home.score.howItWorks')
+  const total = card.kind === 'number' ? card.total : Object.keys(currentScoringConfig.components).length
+  return t('home.score.areas', { count: card.kind === 'number' ? card.measured : total, total })
+}
+
+// The rows a card reserves below its ring and title, in order: "out of 100" under the ring (default text), the status
+// line, the areas line and the link row. A later state may only reserve the same rows or fewer (rule 8), so a cold start
+// shrinks, never grows (RF-117, RF-119).
+export type ScoreCardRows = { outOf100: boolean; statusLine: boolean; areasLine: boolean; linkRow: boolean }
+
+export const scoreCardRowsFor = (card: ScoreCardView): ScoreCardRows => {
+  const status = card.kind === 'number' ? card.status : null
+  return {
+    outOf100: card.kind === 'number' || card.kind === 'loading',
+    statusLine: true,
+    areasLine: card.kind === 'number' || card.kind === 'loading',
+    linkRow:
+      card.kind === 'off' ||
+      card.kind === 'building' ||
+      keepsSeeWhyRoom(card) ||
+      keepsSeeWhatChangedRoom(card) ||
+      status?.kind === 'updated' ||
+      (status?.kind === 'trend' && status.seeWhy),
+  }
 }
 
 export const statusA11y = (t: TFunction, status: ScoreStatus): string | null => {

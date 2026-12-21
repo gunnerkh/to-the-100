@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native'
 import { largestTextFontScale, maxFontSizeMultiplier, scoreRing, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
@@ -36,11 +36,25 @@ const RingContent = ({ card, layout, numberTestID }: RingContentProps) => {
   const { fontScale } = useWindowDimensions()
   const sizes = scoreRing[layout]
 
+  const numberSize = layout === 'large' && fontScale >= largestTextFontScale ? scoreRing.largestNumberSize : sizes.numberSize
   if (card.kind === 'number') {
-    const numberSize = layout === 'large' && fontScale >= largestTextFontScale ? scoreRing.largestNumberSize : sizes.numberSize
     return (
       <Text allowFontScaling={false} testID={numberTestID} style={[styles.number, { fontSize: numberSize, color: themeColors.text }]}>
         {card.score}
+      </Text>
+    )
+  }
+  if (card.kind === 'loading') {
+    // Room for the number at the size it will have (the stacked 200% size included), never shown or read: never a 0.
+    return (
+      <Text
+        allowFontScaling={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        testID={numberTestID ? `${numberTestID}.room` : undefined}
+        style={[styles.number, styles.invisible, { fontSize: numberSize }]}
+      >
+        {numberRoomSample}
       </Text>
     )
   }
@@ -59,15 +73,41 @@ const RingContent = ({ card, layout, numberTestID }: RingContentProps) => {
   return null
 }
 
+// The widest number the ring holds, for the loading card's room.
+const numberRoomSample = '100'
+
+// "out of 100" under or beside the ring. While loading it keeps its room, never shown or read (RF-119). Under the ring
+// the card's label already says it, so screen readers skip it there.
+type OutOf100Props = { isRoom: boolean; isHidden: boolean; style?: StyleProp<TextStyle>; testID?: string }
+const OutOf100 = ({ isRoom, isHidden, style, testID }: OutOf100Props) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const hide = isRoom || isHidden
+  return (
+    <Text
+      accessibilityElementsHidden={hide}
+      importantForAccessibility={hide ? 'no' : 'auto'}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      testID={testID}
+      style={[styles.secondary, style, { color: themeColors.secondaryText }, isRoom && styles.invisible]}
+    >
+      {t('home.score.outOf100')}
+    </Text>
+  )
+}
+
 // The score ring with what goes in, under and beside it, shared by Home's score card and weekly review step 1.
 // "out of 100" is secondary text that grows with the setting, so nothing is cut at the ring's edge (build spec 3.1):
 // - below 150%: under the 88 pt ring, centred, one line. When it is wider than the ring (AZ at about 135%) the block
 //   widens to it and the text column beside takes the rest. The card's label already says it, so screen readers skip it.
 // - 150% and up (large-text layout): the bigger ring, with "out of 100" beside it.
+// The loading card is laid out like a number, with the number and "out of 100" invisible, so the card never grows when
+// the score arrives (rule 8; Halimat, RF-119).
 export const ScoreRingBlock = ({ card, layout, testID, numberTestID }: ScoreRingBlockProps) => {
-  const { t } = useTranslation()
-  const themeColors = useThemeColors()
   const sizes = scoreRing[layout]
+  const hasOutOf100 = card.kind === 'number' || card.kind === 'loading'
+  const isRoom = card.kind === 'loading'
+  const outOf100TestID = testID ? `${testID}.outOf100${isRoom ? '.room' : ''}` : undefined
 
   const ring = (
     <ScoreRing size={sizes.size} stroke={sizes.stroke} fill={ringFillFor(card)} testID={testID}>
@@ -76,29 +116,18 @@ export const ScoreRingBlock = ({ card, layout, testID, numberTestID }: ScoreRing
   )
 
   if (layout === 'default') {
-    if (card.kind !== 'number') return ring
+    if (!hasOutOf100) return ring
     return (
       <View style={styles.ringAbove}>
         {ring}
-        <Text
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          style={[styles.secondary, styles.underRing, { color: themeColors.secondaryText }]}
-        >
-          {t('home.score.outOf100')}
-        </Text>
+        <OutOf100 isRoom={isRoom} isHidden style={styles.underRing} testID={outOf100TestID} />
       </View>
     )
   }
   return (
     <View style={styles.ringBeside}>
       {ring}
-      {card.kind === 'number' ? (
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.secondary, { color: themeColors.secondaryText }]}>
-          {t('home.score.outOf100')}
-        </Text>
-      ) : null}
+      {hasOutOf100 ? <OutOf100 isRoom={isRoom} isHidden={false} testID={outOf100TestID} /> : null}
     </View>
   )
 }
@@ -135,5 +164,8 @@ const styles = StyleSheet.create({
   secondary: {
     fontSize: typography.secondary,
     lineHeight: typography.secondary * 1.4,
+  },
+  invisible: {
+    opacity: 0,
   },
 })

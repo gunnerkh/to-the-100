@@ -32,7 +32,7 @@ import FirstScoreRoute from './app/onboarding/score'
 import SignInRoute from './app/onboarding/sign-in'
 import TobaccoRoute from './app/onboarding/tobacco'
 import WelcomeRoute from './app/onboarding/welcome'
-import { createCheckInStore } from './checkInStore'
+import { createCheckInStore, type CheckInStore } from './checkInStore'
 import {
   CheckInProvider,
   DeleteHealthScreenLoader,
@@ -50,6 +50,7 @@ import { createOnboardingStore } from './onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createAppDeleteHealthData, createAppHasHealthServerCopy } from './privacyDeletionServices'
 import { createQuitPlanStore } from './quitPlanStore'
+import { createScoreSnapshotStore } from './scoreSnapshots'
 import {
   createAppSync,
   mealLogSyncTables,
@@ -143,9 +144,11 @@ export const openPhone = async (): Promise<Phone> => {
 // A test may put a stand-in around the weekly review store (for example to hold its first load).
 export type AppOptions = {
   wrapWeeklyReviewStore?: (store: WeeklyReviewStore) => WeeklyReviewStore
+  // The same for the check-in store (for example to make its reads take longer, so a frame between them shows).
+  wrapCheckInStore?: (store: CheckInStore) => CheckInStore
 }
 
-const asOpened = (store: WeeklyReviewStore) => store
+const asOpened = <Store,>(store: Store) => store
 
 // The root layout's providers, each store opened the way onboardingServices.ts opens it.
 // Health Connect: connected, 9,000 steps a day, read only from the Health import floor on (decision 53), as in the app.
@@ -154,7 +157,7 @@ const servicesFor = (sync: AppSync) =>
 
 type AppProvidersProps = { phone: Phone; options: AppOptions; children: ReactNode }
 
-const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened }, children }: AppProvidersProps) => (
+const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened, wrapCheckInStore = asOpened }, children }: AppProvidersProps) => (
   <SafeAreaProvider initialMetrics={safeAreaMetrics}>
     <I18nextProvider i18n={createI18n({ language: 'en' })}>
       <OnboardingProvider
@@ -206,7 +209,23 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
           >
             <CheckInProvider
               openStore={async () =>
-                createCheckInStore(sync.checkIns, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: sync.onCheckInsChanged, onHealthErased: sync.onHealthErased })
+                wrapCheckInStore(createCheckInStore(sync.checkIns, {
+                  now: () => now,
+                  newId,
+                  deviceId: sync.deviceId,
+                  onExternalChange: sync.onCheckInsChanged,
+                  onHealthErased: sync.onHealthErased,
+                  // The daily score rows, as openAppCheckInStore opens them (RF-23 writer; RF-119 stored score on a cold start).
+                  scoreSnapshots: createScoreSnapshotStore(sync.scoreSnapshots, {
+                    now: () => now,
+                    newId,
+                    deviceId: sync.deviceId,
+                    readHealthImportFloor: () => sync.healthImportFloor(),
+                    hasFinishedFirstPull: () => sync.hasFinishedFirstPull(),
+                    readStoredHealthImportSince: () => sync.storedHealthImportSince(),
+                    onFirstPullFinished: sync.onFirstPullFinished,
+                  }),
+                }))
               }
             >
               <FocusDaysProvider
