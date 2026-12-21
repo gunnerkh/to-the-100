@@ -1,4 +1,5 @@
 import { lastAppOpenDayKey } from './appOpenMark'
+import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './healthEmptyLoads'
 import type { SqlDatabase } from './types'
@@ -11,7 +12,7 @@ import type { SqlDatabase } from './types'
  * - `health`: deleted by the erase (live rows and tombstones), with their outbox entries and pull cursors.
  * - `setting`: kept, except the health answers inside it (profile.wheelchair; onboarding answers, below).
  * - `consent`: kept, with its outbox entries, so a withdrawal still reaches the server (E6).
- * - `syncInternal`: kept, except the health tables' entries and cursors.
+ * - `syncInternal`: kept, except the health tables' entries, cursors and carried values (`carry.<table>.<day>`).
  */
 export type LocalTableClass = 'health' | 'setting' | 'consent' | 'syncInternal'
 
@@ -163,6 +164,9 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     // seen" mark like a queued health-revealing event (RF-100).
     const keys = [...localHealthTables.flatMap(cursorKeys), ...healthStateMarks]
     await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)
+    // Values a rekey held for the server's copy of a day (sleep times, alcohol grams, meal-log count; carriedColumns.ts).
+    // Left behind if the app stopped before the pull, so they must go with the rest (RF-114).
+    await deleteCarried(transaction, localHealthTables)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')
     // A profile change still waiting to upload carries the old answer: it goes up without it (RF-89). Nothing new is
