@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository, type TobaccoInput } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type MemoryQuitPlanStore } from './checkInTestHarness'
@@ -83,6 +84,11 @@ const waitUntil = async (check: () => boolean) => {
 const numberOf = (card: ScoreCardView | undefined) => (card?.kind === 'number' ? card.score : null)
 
 let repository: ScoreSnapshotRepository
+// Every AppState listener the app holds (the quit plan's and the check-in's), so a test can send the app away and back.
+const appStateListeners = new Set<(state: AppStateStatus) => void>()
+const sendAppState = async (state: AppStateStatus) => {
+  await act(async () => appStateListeners.forEach((listener) => listener(state)))
+}
 let saves: { day: string; score: number | null }[]
 
 // Home inside the app's providers, with the real snapshot store over SQLite and the tobacco row read through `load`.
@@ -128,6 +134,12 @@ beforeEach(async () => {
   quitPlanStatus = null
   // Each failed read is logged in development builds (logStorageFailure); expected here.
   jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+  appStateListeners.clear()
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+    const changed = listener as (state: AppStateStatus) => void
+    if (type === 'change') appStateListeners.add(changed)
+    return { remove: () => appStateListeners.delete(changed) }
+  })
 })
 
 afterEach(() => jest.restoreAllMocks())
@@ -200,6 +212,56 @@ describe('RF-123: the score writer while the quit plan read fails', () => {
     await settle()
 
     expect(saves.slice(before)).toEqual([])
+    expect(await storedToday()).toBe(scoreWithPlan)
+  })
+
+  it('after a failed read again, back in the foreground on the same day reads again and stores today again (Hirao, #490)', async () => {
+    let fails = false
+    const { ui, pullListeners } = setUp(async (original) => {
+      if (fails) throw new Error('database is locked')
+      return original()
+    })
+    await render(ui)
+    await waitUntil(() => numberOf(cards.at(-1)) === scoreWithPlan)
+    await settle()
+
+    fails = true
+    await act(async () => pullListeners.forEach((listener) => listener()))
+    await waitUntil(() => quitPlanStatus === 'error')
+    await settle()
+    const before = saves.length
+
+    // The disk is back; the app goes to the background and comes back on the same check-in day.
+    fails = false
+    await sendAppState('background')
+    await sendAppState('active')
+    await waitUntil(() => quitPlanStatus === 'ready')
+    await waitUntil(() => saves.slice(before).some((save) => save.day === today))
+    expect(saves.slice(before).filter((save) => save.day === today)).toEqual([{ day: today, score: scoreWithPlan }])
+    expect(await storedToday()).toBe(scoreWithPlan)
+  })
+
+  it('after a failed read again, a later sync pull reads again and stores today again', async () => {
+    let fails = false
+    const { ui, pullListeners } = setUp(async (original) => {
+      if (fails) throw new Error('database is locked')
+      return original()
+    })
+    await render(ui)
+    await waitUntil(() => numberOf(cards.at(-1)) === scoreWithPlan)
+    await settle()
+
+    fails = true
+    await act(async () => pullListeners.forEach((listener) => listener()))
+    await waitUntil(() => quitPlanStatus === 'error')
+    await settle()
+    const before = saves.length
+
+    fails = false
+    expect(pullListeners.size).toBe(1)
+    await act(async () => pullListeners.forEach((listener) => listener()))
+    await waitUntil(() => quitPlanStatus === 'ready')
+    await waitUntil(() => saves.slice(before).some((save) => save.day === today))
     expect(await storedToday()).toBe(scoreWithPlan)
   })
 

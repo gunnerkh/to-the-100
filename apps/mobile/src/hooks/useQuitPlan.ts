@@ -136,13 +136,16 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
     const load = async () => {
       try {
         const store = await openStore()
+        if (!isActive) return
+        // Heard once the store is open, whether this read succeeds or not: after a failed read a later sync pull reads
+        // again (RF-123).
+        unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
         const next = await read(store)
         if (!isActive) return
         storeRef.current = store
         setSnapshot(next)
         setReadFor(readKey)
         setStatus('ready')
-        unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
       } catch (error) {
         logStorageFailure('quitPlan', error)
         // The snapshot is left as it was: a failed read again keeps scoring from the last good one (`isRead`).
@@ -158,14 +161,16 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
 
   // Back in the foreground on a later check-in day than the last read: read again, so a plan that reached its first
   // anniversary while the app was in the background ends before anything is scored (6.3, decision 61). Once per
-  // check-in day: the read moves `today`, so later returns on the same day read nothing.
+  // check-in day: the read moves `today`, so later returns on the same day read nothing. After a failed read, every
+  // return reads again, whatever the day: the score writer waits for a good read (RF-123; Hirao, #490).
   const lastReadDay = useRef(snapshot.today)
   lastReadDay.current = snapshot.today
   useEffect(() => {
-    if (status !== 'ready') return undefined
+    if (status === 'loading') return undefined
     const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState !== 'active') return
       const day = checkInDayFor(services.now())
-      if (appState !== 'active' || day === lastReadDay.current) return
+      if (status !== 'error' && day === lastReadDay.current) return
       lastReadDay.current = day
       setAttempt((value) => value + 1)
     })
