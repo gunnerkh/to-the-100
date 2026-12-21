@@ -6,25 +6,124 @@
 appId: com.tothe100.app
 ---
 # iOS. Azerbaijani is not an iOS system language, so the sheet is in English there; Japanese has its own text.
+# RF-122, iPhone 17 simulator, iOS 26.4. Apple's "Health Access" sheet and its "OK" alert are drawn by a separate
+# system process. Maestro finds their buttons by text, but on iOS 26 a tap on that text lands in the wrong place:
+# the taps are reported COMPLETED and nothing happens (the animation wait alone did not help). So each button gets
+# one text tap first (it may work on other iOS versions), then retries as point taps, each run only while the
+# button's text is still visible, so a tap that worked is never repeated and nothing is tapped when the sheet is
+# not there (the permission was answered before; then only the 5 s wait is spent).
+# The points are for an iPhone 17 at the default text size ("Large"). The sheet's buttons can move at accessibility
+# text sizes or on other devices; if a flow stops on this sheet there, measure the button and adjust the point.
+#   Verified (home-building and onboarding-consent-declined passed, 21 Dec): "Don't Allow" 50%,93% (y about 1453
+#   of 1568 pt) and "OK" 50%,57% (y about 892 of 1568 pt).
+#   NOT yet verified (from a screenshot only, until onboarding-happy-path runs on an erased simulator):
+#   "Turn On All" 50%,51% and "Allow" 50%,86%.
 - runFlow:
     when:
       platform: iOS
       true: ${CHOICE == 'allow'}
     commands:
+      - runFlow:
+          optional: true
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  text: "Don.t Allow|許可しない"
+                timeout: 5000
+      - waitForAnimationToEnd:
+          timeout: 3000
       - tapOn:
           text: "Turn On All|すべてオンにする"
           optional: true
+      # Unverified point (see above).
+      - runFlow:
+          when:
+            visible:
+              text: "Turn On All|すべてオンにする"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - tapOn:
+                point: "50%,51%"
+      - waitForAnimationToEnd:
+          timeout: 3000
       - tapOn:
           text: "Allow|許可"
           optional: true
+      # Unverified point (see above).
+      - runFlow:
+          when:
+            visible:
+              text: "Allow|許可"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - tapOn:
+                point: "50%,86%"
 - runFlow:
     when:
       platform: iOS
       true: ${CHOICE != 'allow'}
     commands:
+      - runFlow:
+          optional: true
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  text: "Don.t Allow|許可しない"
+                timeout: 5000
+      - waitForAnimationToEnd:
+          timeout: 3000
       - tapOn:
           text: "Don.t Allow|許可しない"
           optional: true
+      # Point retries only while no "OK" alert is up: the sheet stays in the hierarchy behind that alert.
+      - runFlow:
+          when:
+            visible:
+              text: "Don.t Allow|許可しない"
+            notVisible:
+              text: "OK"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - tapOn:
+                point: "50%,93%"
+      - runFlow:
+          when:
+            visible:
+              text: "Don.t Allow|許可しない"
+            notVisible:
+              text: "OK"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - tapOn:
+                point: "50%,93%"
+      # iOS 26 then shows a second alert, "Health Access" / "You can turn on health data categories later in the
+      # Health app." with one "OK" button. "OK" is the same in Japanese. Our only "OK" is the app lock notice
+      # (lock.turnedOff.ok), never on onboarding, so neither the text nor the point tap can hit our own screen.
+      - runFlow:
+          optional: true
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  text: "OK"
+                timeout: 5000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          text: "OK"
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              text: "OK"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - tapOn:
+                point: "50%,57%"
 
 # Android. Allowing is only used in English flows. Denying uses the system Back button, which works in every
 # language and returns "denied" to the app. It is pressed only while our consent and profile screens are both
@@ -56,7 +155,7 @@ appId: com.tothe100.app
                 timeout: 5000
       - runFlow:
           when:
-            notVisible:
-              id: onboarding\.(consent|profile)
+              notVisible:
+                id: onboarding\.(consent|profile)
           commands:
             - back

@@ -1,0 +1,47 @@
+# Asserts whether the health-data consent box on onboarding screen 3 is ticked (compliance 3.3: never pre-ticked).
+# Input (env): TICKED, "true" or "false".
+#
+# Android: Maestro reads the box's state, so `checked:` is used.
+# iOS (RF-122): `checked:` cannot be used. React Native gives `accessibilityRole="checkbox"` no iOS trait; it puts
+# the role and state only into the accessibility value, "checkbox, checked" or "checkbox, unchecked". Maestro's
+# iOS driver reports `checked` true only for a Switch or Toggle whose value is "1", so on iOS `checked: true`
+# always fails and `checked: false` always passes, whatever the box shows. Maestro's iOS `text` is the element's
+# title, or its accessibility value when the title is empty (this row has none), and `text:` must match all of it.
+# So "checkbox, checked" can never match "checkbox, unchecked", and each branch below fails on the wrong state.
+# The words are React Native's English defaults in every app language: React Native 0.88.1 ships empty
+# translation tables for them (React/I18n/strings/*.lproj). If an upgrade translates them, the ja run fails here
+# (it never passes wrongly); then add the Japanese words to the pattern.
+appId: com.tothe100.app
+---
+- runFlow:
+    when:
+      platform: Android
+      true: ${TICKED == 'true'}
+    commands:
+      - assertVisible:
+          id: onboarding.consent.healthDataCheckbox
+          checked: true
+- runFlow:
+    when:
+      platform: Android
+      true: ${TICKED != 'true'}
+    commands:
+      - assertVisible:
+          id: onboarding.consent.healthDataCheckbox
+          checked: false
+- runFlow:
+    when:
+      platform: iOS
+      true: ${TICKED == 'true'}
+    commands:
+      - assertVisible:
+          id: onboarding.consent.healthDataCheckbox
+          text: "checkbox, checked"
+- runFlow:
+    when:
+      platform: iOS
+      true: ${TICKED != 'true'}
+    commands:
+      - assertVisible:
+          id: onboarding.consent.healthDataCheckbox
+          text: "checkbox, unchecked"
