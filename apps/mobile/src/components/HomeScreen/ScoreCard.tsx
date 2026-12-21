@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
-import { StatusMessage, TextLink } from '../OnboardingParts'
+import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
 import { keepNameTogether, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
@@ -23,8 +23,6 @@ const cardTarget = (card: ScoreCardView) => {
   if (card.kind === 'building') return { to: 'areasToAdd' } as const
   return { to: 'howScoreWorks' } as const
 }
-
-const noop = () => undefined
 
 const testIdFor: Record<ScoreCardView['kind'], string> = {
   loading: 'home.score.state.loading',
@@ -102,7 +100,8 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         {text}
       </Pressable>
       {keepsSeeWhyRoom(card) ? (
-        // Room for "See why", which a fall or an added or paused area brings (rows 7 and 8): never shown, read or tapped.
+        // Room for "See why", which a fall or an added or paused area brings (rows 7 and 8): never shown, read, tapped or
+        // focused (a plain box and text, no Pressable, so an Android keyboard or D-pad cannot reach it either).
         <View
           style={styles.invisible}
           pointerEvents="none"
@@ -110,7 +109,7 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
           importantForAccessibility="no-hide-descendants"
           testID="home.score.seeWhy.room"
         >
-          <TextLink role="link" label={t('home.score.seeWhy')} onPress={noop} />
+          <TextLinkRoom label={t('home.score.seeWhy')} testID="home.score.seeWhy.room.link" />
         </View>
       ) : null}
       {status?.kind === 'trend' ? <SeeWhyLink trend={status} onOpen={onOpen} testID="home.score.seeWhy" /> : null}

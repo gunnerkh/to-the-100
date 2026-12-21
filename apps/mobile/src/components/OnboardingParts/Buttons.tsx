@@ -1,5 +1,5 @@
 import type { ComponentRef, Ref } from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, primaryButtonHeight, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
@@ -97,6 +97,18 @@ export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel
     </Pressable>
   )
 }
+
+export type TextLinkRoomProps = { label: string; testID?: string }
+
+// The space a TextLink takes, with nothing to press or focus: same box and label styles, so the two cannot drift. Used
+// to keep room for a link that may appear (Home's score card, "See why"); the caller hides it.
+export const TextLinkRoom = ({ label, testID }: TextLinkRoomProps) => (
+  <View style={styles.link} testID={testID}>
+    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={styles.linkLabel}>
+      {label}
+    </Text>
+  </View>
+)
 
 const styles = StyleSheet.create({
   button: {

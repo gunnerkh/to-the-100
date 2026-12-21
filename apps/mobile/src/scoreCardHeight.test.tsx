@@ -33,10 +33,20 @@ const renderCard = async (view: ScoreCardView, layout: HomeLayout = 'default') =
 const hidden = { includeHiddenElements: true }
 const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style)
 
+type HostNode = { props: Record<string, unknown>; children: (HostNode | string)[] }
+
+// Every element under `node` that a press, a keyboard or a D-pad could reach (a Pressable's view is accessible and
+// takes clicks).
+const pressableOrFocusable = (node: HostNode): HostNode[] =>
+  node.children.flatMap((child) => (typeof child === 'string' ? [] : [child, ...pressableOrFocusable(child)]))
+    .filter((child) => child.props.accessible === true || child.props.focusable === true || child.props.onClick !== undefined)
+
 // What the real line and link look like on the card, to compare the invisible copies with.
 const realLine = async () => {
   await renderCard(card(fall))
-  const line = { text: styleOf('home.score.status'), seeWhy: StyleSheet.flatten(within(screen.getByTestId('home.score.seeWhy')).getByText('See why').props.style) }
+  const { color: _color, ...seeWhyLabel } = StyleSheet.flatten(within(screen.getByTestId('home.score.seeWhy')).getByText('See why').props.style)
+  const { opacity: _opacity, ...seeWhyBox } = styleOf('home.score.seeWhy')
+  const line = { text: styleOf('home.score.status'), seeWhy: seeWhyLabel, seeWhyBox }
   return line
 }
 
@@ -69,7 +79,12 @@ describe("Home's score card keeps its height while the status line waits", () =>
     expect(room.props.pointerEvents).toBe('none')
     expect(room.props.accessibilityElementsHidden).toBe(true)
     expect(room.props.importantForAccessibility).toBe('no-hide-descendants')
+    // Same box (48 pt tall, same padding) and same label style as the real link; only the colour is left out.
     expect(StyleSheet.flatten(within(room).getByText('See why', hidden).props.style)).toEqual(real.seeWhy)
+    expect(styleOf('home.score.seeWhy.room.link')).toEqual(real.seeWhyBox)
+    // Nothing in it can be pressed or focused (Android keyboard or D-pad): a plain box and text, no Pressable.
+    expect(within(room).queryAllByRole('link', hidden)).toHaveLength(0)
+    expect(pressableOrFocusable(room)).toEqual([])
 
     // The copies are hidden from screen readers; the real "See why" is not there yet.
     expect(screen.queryByText('2 lower than last week')).toBeNull()
