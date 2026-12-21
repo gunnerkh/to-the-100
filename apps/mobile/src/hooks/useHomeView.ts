@@ -74,7 +74,7 @@ export type HomeData = HomeView & {
 
 // The later of the last app open before this one (RF-53) and the last day before today with a saved check-in, else
 // the onboarding day. While the last open is being read, today: no "Welcome back" before it is known. All of these are
-// check-in days (04:00 boundary, `checkInDayFor`), the same days the open mark and the check-in rows are stored under.
+// check-in days (the day starts at `config.checkIn.dayStartsAt`, `checkInDayFor`), the same days the open mark and the check-in rows are stored under.
 const lastActiveDayFor = (
   today: string,
   hasRecord: (day: string) => boolean,
@@ -120,8 +120,8 @@ export const useHomeView = (): HomeData => {
       now,
       score: checkIn.score,
       // Baseline day 1 (score display rules, definitions; `baselineStartDayFor`): the onboarding day, or after an erase
-      // the day after the floor's day, unless a stored row is earlier. Check-in days (04:00 boundary), so "Day N" and the
-      // review card change at 04:00 like the rest of Home (RF-53 follow-up).
+      // the day after the floor's day, unless a stored row is earlier. Check-in days (the day starts at
+      // `config.checkIn.dayStartsAt`), so "Day N" and the review card change then, like the rest of Home (RF-53 follow-up).
       baselineStart:
         checkIn.earliestScoreDay.status === 'pending'
           ? checkIn.earliestScoreDay
