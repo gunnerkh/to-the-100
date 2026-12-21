@@ -180,6 +180,20 @@ describe('score snapshot repository', () => {
     expect(await repository.latestSnapshotDay()).toBe('2026-12-14')
   })
 
+  it('gives the latest live row on or before a day in one read, leaving out tombstones (Hirao, #480 review)', async () => {
+    const repository = createScoreSnapshotRepository(db)
+    expect(await repository.latestScoreSnapshot('2026-12-20')).toBeNull()
+    for (const snapshotDay of ['2026-10-01', '2026-12-12', '2026-12-14']) await repository.saveScoreSnapshot(snapshotDay, result(), options())
+    await repository.putSyncRecords([remote({ id: 'gone', day: '2026-12-13', deleted: true, score: null, measuredCount: null, configVersion: null, pillarFractions: {} })])
+    expect(await repository.latestScoreSnapshot('2026-12-20')).toMatchObject({ day: '2026-12-14' })
+    expect(await repository.latestScoreSnapshot('2026-12-14')).toMatchObject({ day: '2026-12-14' })
+    // The tombstone on the 13th is skipped.
+    expect(await repository.latestScoreSnapshot('2026-12-13')).toMatchObject({ day: '2026-12-12' })
+    // No window: a row more than 30 days back still counts.
+    expect(await repository.latestScoreSnapshot('2026-12-11')).toMatchObject({ day: '2026-10-01' })
+    expect(await repository.latestScoreSnapshot('2026-09-30')).toBeNull()
+  })
+
   it('knows the earliest day with a live row, leaving out tombstones', async () => {
     const repository = createScoreSnapshotRepository(db)
     expect(await repository.earliestSnapshotDay()).toBeNull()
