@@ -29,4 +29,16 @@ describe('createSyncStoreAdapter: carried values (RF-114)', () => {
     expect(await store.getFullPull('checkins')).toBeNull()
     expect(await carryKeys()).toEqual(['carry.food_days.2026-11-30'])
   })
+
+  it('keeps the full-pull state when clearing the carried values fails, so the next pass clears again', async () => {
+    const state = createSyncStateRepository(db)
+    const store = createSyncStoreAdapter({
+      tables: {},
+      state: { ...state, clearCarried: async () => Promise.reject(new Error('disk full')) },
+    })
+    await store.setFullPull('checkins', { seenIds: ['a'] })
+
+    await expect(store.setFullPull('checkins', null)).rejects.toThrow('disk full')
+    expect(await store.getFullPull('checkins')).toEqual({ seenIds: ['a'] })
+  })
 })
