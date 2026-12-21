@@ -181,6 +181,13 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
 const storedAnswers = async (db: SqlDatabase) => parseAnswers((await createOnboardingRepository(db).loadState())?.answers)
 
 describe('after "Delete my health information" (MF-20, MF-21)', () => {
+  // RF-120: sql.js compiles its WebAssembly on the first open in each file, so the first test paid for it inside jest's
+  // 5 s limit and timed out under turbo's load. Open one here so every test starts warm. Each test mounts the whole
+  // app on a real database, like the other delete tests (deleteHealthSmoker, deleteHealthStoredScore), so each gets 30 s.
+  beforeAll(async () => {
+    await openTestDatabase()
+  }, 30_000)
+
   // Halimat's rule (other-screens, "Weekly review after deleting"): the card shows as usual, and the review uses
   // nothing saved before the delete. No "Same as last week · {value}", no saved weeks; no trend exists yet (WeekStep).
   it('the weekly review: the card shows again, with no earlier answers to offer as "Same as last week"', async () => {
@@ -198,7 +205,7 @@ describe('after "Delete my health information" (MF-20, MF-21)', () => {
     expect(screen.getByTestId('probe.sameAsLastWeek')).toHaveTextContent('null,null')
     expect(screen.getByTestId('probe.review')).toHaveTextContent(/^due:/)
     expect(screen.getByTestId('home.review')).toBeTruthy()
-  })
+  }, 30_000)
 
 
   it('Home rescores straight away: Smoke-free, Body and Family are no longer measured, and the focus is gone', async () => {
@@ -224,7 +231,7 @@ describe('after "Delete my health information" (MF-20, MF-21)', () => {
     // Nothing was written back from memory: no new tobacco copy, no onboarding focus row.
     expect(await createTobaccoRepository(db).load()).toBeNull()
     expect(await createFocusRepository(db).listFocus('2020-01-01', '2030-01-01')).toEqual([])
-  })
+  }, 30_000)
 
   it('after a restart nothing deleted comes back: no tobacco answer scores, no onboarding focus, no seeded week', async () => {
     const db = await openTestDatabase()
@@ -248,5 +255,5 @@ describe('after "Delete my health information" (MF-20, MF-21)', () => {
     expect(answers.profile).toMatchObject({ birthYear: 1965, sex: 'male', heightCm: 175, weightKg: null, wheelchair: null, hideWeight: false })
     expect(await createWeeklyAnswersRepository(db).listWeeks('2020-01-01', '2030-01-01')).toEqual([])
     expect(await createFocusRepository(db).listFocus('2020-01-01', '2030-01-01')).toEqual([])
-  })
+  }, 30_000)
 })
