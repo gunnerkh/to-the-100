@@ -39,9 +39,10 @@ env:
     visible:
       id: onboarding.consent
     timeout: 5000
-- assertVisible:
-    id: onboarding.consent.healthDataCheckbox
-    checked: false
+- runFlow:
+    file: subflows/assert-consent-checkbox.yaml
+    env:
+      TICKED: "false"
 - tapOn:
     id: onboarding.consent.notNow
 - extendedWaitUntil:
@@ -62,14 +63,16 @@ env:
     visible:
       id: onboarding.consent
     timeout: 5000
-- assertVisible:
-    id: onboarding.consent.healthDataCheckbox
-    checked: false
+- runFlow:
+    file: subflows/assert-consent-checkbox.yaml
+    env:
+      TICKED: "false"
 - tapOn:
     id: onboarding.consent.healthDataCheckbox
-- assertVisible:
-    id: onboarding.consent.healthDataCheckbox
-    checked: true
+- runFlow:
+    file: subflows/assert-consent-checkbox.yaml
+    env:
+      TICKED: "true"
 - tapOn:
     id: onboarding.consent.notNow
 - extendedWaitUntil:

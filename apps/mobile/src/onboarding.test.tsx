@@ -131,8 +131,7 @@ describe('onboarding flow', () => {
       focusPillar: expect.any(String),
       rhythm: { checkInTime: '08:00', reviewDay: 'sun' },
     })
-    // Renders and navigates all 11 screens, so it needs more than the 5-second default.
-  }, 30_000)
+  })
 
   it('saves every answer as it is given and remembers the current screen', async () => {
     const { repository } = await start({ step: 'mainFocus' })

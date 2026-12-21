@@ -289,6 +289,25 @@ describe('Home trend from the daily score rows', () => {
     expect(numbers.at(-1)).toMatchObject({ score: todayScore.score!, status: { kind: 'trend' } })
   })
 
+  it('RF-121: after a scoring update the stored score from the older config never shows; the loading card waits for today\'s', async () => {
+    // Hirao's #480 review, note 3: the latest row was scored under another config, so its number is not one the current
+    // method gives, and the jump to today's score would come before "Scoring updated" could explain it.
+    await seedReviewDay(12, { configVersion: 'v0' })
+    loadDelayMs = 40
+    await renderHome()
+    expect(await statusLine()).toHaveTextContent(trendText(todayScore.score! - reviewDayScore.score!))
+
+    const numbers = cards.flatMap((card) => (card.kind === 'number' ? [card.score] : []))
+    expect(numbers).not.toContain(12)
+    expect(numbers.length).toBeGreaterThan(0)
+    expect(new Set(numbers)).toEqual(new Set([todayScore.score!]))
+    expect(seen).toEqual(['off', 'loading', 'pending', 'trend'])
+    // Same geometry rule as RF-119: the card never grows from the first frame.
+    const rows: number[] = []
+    for (const card of cards) rows.push(await reservedRowsOf(card))
+    rows.forEach((count, index) => expect(count).toBeGreaterThanOrEqual(Math.max(...rows.slice(index))))
+  })
+
   it('row 8: an area measured now that was not on the review day shows "See why" when higher too', async () => {
     const current = todayScore.score!
     const { food: _dropped, ...fewer } = toScoreSnapshotInput(reviewDayScore).pillarFractions as Record<string, number>
