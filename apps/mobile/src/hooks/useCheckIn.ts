@@ -51,6 +51,12 @@ export type CheckInScoreState =
   | { status: 'noConsent' }
   | { status: 'ready'; result: ScoreResult; input?: ScoringInput }
 
+// The last stored daily score (build spec 3.4): Home shows it at once on a cold start, while today's score is still
+// calculated, and the recalculated score replaces it in place. `total` is the current config's area count.
+export type StoredScore = { score: number; measured: number; total: number }
+
+const scoringAreaCount = Object.keys(currentScoringConfig.components).length
+
 // 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
 export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved' | 'weekSaved'
 
@@ -86,6 +92,8 @@ export type CheckInContextValue = {
   // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered.
   finish: (plan: CheckInPlan) => Promise<boolean>
   score: CheckInScoreState
+  // While `score` is loading: the last stored daily score, or null (none stored, not read yet, or no snapshot store).
+  storedScore: StoredScore | null
   // The last weekly score Home's trend compares with (RF-23 reader; score display rules rows 4b, 7 and 8).
   lastWeeklyScore: WeeklyScoreState
   // The earliest daily score row and the stored erase floor, read with the weekly score: Home's baseline day 1 (RF-113 14).
@@ -149,6 +157,7 @@ export const useCheckInState = (
   // The plan is read (and ended on its anniversary) before anything is scored (architecture 6.3 section 3).
   const isQuitPlanLoading = quitPlanState?.status === 'loading'
   const [status, setStatus] = useState<CheckInStatus>('loading')
+  const [storedScore, setStoredScore] = useState<StoredScore | null>(null)
   // Read by the load below without reloading on each change: a retry after an error shows loading, even on a new day.
   const statusRef = useRef(status)
   statusRef.current = status
@@ -215,10 +224,25 @@ export const useCheckInState = (
     let isActive = true
     const isNewDay = loadedDay.current !== null && loadedDay.current !== today
     // A new day reloads quietly, unless the error screen is up: then retry() shows loading (Hirao's #427 review).
-    if (!isNewDay || statusRef.current === 'error') setStatus('loading')
+    const isQuietReload = isNewDay && statusRef.current !== 'error'
+    if (!isQuietReload) {
+      setStatus('loading')
+      // Read again below: an erase may have removed the rows.
+      setStoredScore(null)
+    }
     const load = async () => {
       try {
         const store = await openStore()
+        // Build spec 3.4 (RF-119): the last stored score first, before the check-ins and Health are read, so a phone with
+        // a stored score never shows the loading card for the whole load. One indexed read; a failure only skips it.
+        if (!isQuietReload && store.scoreSnapshots) {
+          const row = await store.scoreSnapshots.latestRow(today).catch((error: unknown) => {
+            logStorageFailure('checkIn', error)
+            return null
+          })
+          if (!isActive) return
+          if (row) setStoredScore({ score: row.score, measured: row.measuredCount, total: scoringAreaCount })
+        }
         // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers. Only ever
         // writes onboarding day 1, and only while that day has no record (onboardingCheckInStep), so a new `today`, an
         // erase reload or a restart never writes them twice or brings them back.
@@ -618,7 +642,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

@@ -138,9 +138,64 @@ describe("Home's score card keeps its height while the status line waits", () =>
     expect(screen.queryByTestId('home.score.seeWhy.room', hidden)).toBeNull()
   })
 
-  it('the very first load (no score yet) keeps a baseline line of room, without "See why"', async () => {
+})
+
+// The card's layout, element by element: type, test ID (a ".room" copy counts as the real thing, and the state's own ID
+// is left out) and style, with what
+// never changes a size left out (opacity, colours). The ring is a fixed size, so only its box counts, not what is drawn
+// in it. Text is left out except the status line copy, which wraps like the line it stands for.
+type LayoutNode = { type: string; testID?: string; style: Record<string, unknown>; text?: string; children: LayoutNode[] }
+type TreeNode = { type: string; props: Record<string, unknown>; children: (TreeNode | string)[] | null }
+
+const sizeStyle = (style: unknown): Record<string, unknown> => {
+  const { opacity: _opacity, color: _color, backgroundColor: _background, borderColor: _border, ...rest } = (StyleSheet.flatten(style as object) ?? {}) as Record<string, unknown>
+  return rest
+}
+
+const layoutOf = (node: TreeNode): LayoutNode => {
+  const testID = typeof node.props.testID === 'string' ? node.props.testID.replace(/\.room$/, '').replace(/\.room\./, '.').replace(/^home\.score\.state\..*/, 'home.score.state') : undefined
+  const children = (node.children ?? []).filter((child): child is TreeNode => typeof child !== 'string')
+  const isRing = testID === 'home.score.ring'
+  return {
+    type: node.type,
+    testID,
+    style: sizeStyle(node.props.style),
+    text: testID === 'home.score.status.sample' ? (node.children ?? []).filter((child) => typeof child === 'string').join('') : undefined,
+    children: isRing ? [] : children.map(layoutOf),
+  }
+}
+
+const cardLayout = async (view: ScoreCardView, layout: HomeLayout) => {
+  await renderCard(view, layout)
+  return layoutOf(screen.getByTestId('home.score', hidden) as unknown as TreeNode)
+}
+
+// RF-119 (Halimat's ruling on the 21 Dec iPhone check, AZ at 200%): the very first load, before any score is stored, is
+// laid out exactly like the waiting card after the baseline week, so the card only shrinks from it, never grows.
+describe("Home's loading score card (the very first time) has the waiting card's layout (RF-119)", () => {
+  it.each([1, 1.3, 2, 3.1])('text size %p: the same elements and sizes as a waiting card with "See why" room', async (fontScale) => {
+    mockFontScale = fontScale
+    const layout = fontScale >= 1.5 ? 'large' : 'default'
+    const waiting = await cardLayout(card({ kind: 'pending', afterBaseline: true, scoringUpdated: false }), layout)
+    const loading = await cardLayout({ kind: 'loading' }, layout)
+    expect(loading).toEqual(waiting)
+  })
+
+  it('keeps room for the number, "out of 100", a trend line, the areas line and "See why", none of it shown or read', async () => {
     await renderCard({ kind: 'loading' })
-    expect(screen.getByTestId('home.score.status.sample', hidden)).toHaveTextContent('Building your baseline · day 1 of 7')
-    expect(screen.queryByTestId('home.score.seeWhy.room', hidden)).toBeNull()
+    expect(screen.getByTestId('home.score.state.loading').props.accessibilityLabel).toBe('Loading your score')
+    expect(screen.getByTestId('home.score.status.sample', hidden)).toHaveTextContent('2 lower than last week')
+    expect(screen.getByTestId('home.score.status.skeleton')).toBeTruthy()
+    for (const room of ['home.score.number.room', 'home.score.ring.outOf100.room', 'home.score.areas.room', 'home.score.seeWhy.room']) {
+      const node = screen.getByTestId(room, hidden)
+      expect(StyleSheet.flatten(node.props.style)).toMatchObject({ opacity: 0 })
+      expect(node.props.accessibilityElementsHidden).toBe(true)
+    }
+    // Never a 0, never a number or a line a screen reader could read.
+    expect(screen.queryByText('0')).toBeNull()
+    expect(screen.queryByText('100')).toBeNull()
+    expect(screen.queryByText('out of 100')).toBeNull()
+    expect(screen.queryByText('2 lower than last week')).toBeNull()
+    expect(screen.queryByText('See why')).toBeNull()
   })
 })

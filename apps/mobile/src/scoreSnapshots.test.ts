@@ -438,3 +438,21 @@ describe('writing past days to the phone table', () => {
     expect(await outboxEntries()).toMatchObject([{ id: 'server-row' }])
   })
 })
+
+describe('latestRow: the last stored score Home shows at once (build spec 3.4, RF-119)', () => {
+  const save = (repository: ReturnType<typeof createScoreSnapshotRepository>, day: string, score: number) =>
+    repository.saveScoreSnapshot(day, { score, measuredCount: 8, configVersion: currentScoringConfig.version, pillarFractions: {} }, { updatedAt: 't', newId: () => `s-${day}` })
+
+  it('is the latest live row on or before the day, and null with none stored', async () => {
+    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const store = createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id' })
+    expect(await store.latestRow('2026-12-10')).toBeNull()
+
+    await save(repository, '2026-12-07', 70)
+    await save(repository, '2026-12-09', 72)
+    expect(await store.latestRow('2026-12-10')).toMatchObject({ day: '2026-12-09', score: 72, measuredCount: 8 })
+    // A row after the day (the clock moved back) is skipped.
+    expect(await store.latestRow('2026-12-08')).toMatchObject({ day: '2026-12-07', score: 70 })
+    expect(await store.latestRow('2026-12-06')).toBeNull()
+  })
+})

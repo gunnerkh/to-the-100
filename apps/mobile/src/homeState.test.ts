@@ -2,7 +2,8 @@ import type { ScoreResult } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
-import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom } from './components/HomeScreen/scoreText'
+import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardRowsFor, waitingStatusSample } from './components/HomeScreen/scoreText'
+import type { ScoreCardView } from './homeState'
 import { baselineStartDayFor, greetingFor, homeViewFor, type HomeInput } from './homeState'
 import { sleepRowFor, stepsRowFor } from './homeToday'
 
@@ -132,6 +133,45 @@ describe('score card (decision table)', () => {
 
   it('shows the loading state, never 0, until the first score exists', () => {
     expect(view({ score: { status: 'loading' } }).scoreCard).toEqual({ kind: 'loading' })
+    expect(view({ score: { status: 'loading' }, storedScore: null }).scoreCard).toEqual({ kind: 'loading' })
+  })
+
+  it('RF-119: with a stored score, Home opens with it at once and its line waits (build spec 3.4)', () => {
+    const loading = { score: { status: 'loading' }, storedScore: { score: 91, measured: 9, total: 11 }, baselineStart: { status: 'pending' }, lastWeeklyScore: { status: 'pending' } } as const
+    // Onboarding day 21: laid out for the trend line and "See why" that come next.
+    const card = view(loading).scoreCard
+    expect(card).toEqual({ kind: 'number', score: 91, measured: 9, total: 11, status: { kind: 'pending', afterBaseline: true, scoringUpdated: false } })
+    expect(keepsSeeWhyRoom(card)).toBe(true)
+    // In the baseline week: a baseline day comes next.
+    expect(view({ ...loading, onboardingDay: addDays(today, -3) }).scoreCard).toMatchObject({ score: 91, status: { kind: 'pending', afterBaseline: false } })
+    // Consent off still wins.
+    expect(view({ ...loading, score: { status: 'noConsent' } }).scoreCard).toEqual({ kind: 'off' })
+  })
+
+  it('RF-119: the loading card reserves the rows of the waiting card after the baseline week, so every later card has the same or fewer', () => {
+    const t = ((key: string) => key) as unknown as Parameters<typeof waitingStatusSample>[0]
+    const loading: ScoreCardView = { kind: 'loading' }
+    const number = (status: Extract<ScoreCardView, { kind: 'number' }>['status']): ScoreCardView => ({ kind: 'number', score: 66, measured: 7, total: 11, status })
+    const waiting = number({ kind: 'pending', afterBaseline: true, scoringUpdated: false })
+    expect(keepsSeeWhyRoom(loading)).toBe(true)
+    expect(keepsSeeWhatChangedRoom(loading)).toBe(false)
+    expect(waitingStatusSample(t, loading)).toBe(waitingStatusSample(t, waiting))
+    expect(waitingStatusSample(t, loading)).toBe('home.score.trendDown')
+    expect(scoreCardRowsFor(loading)).toEqual(scoreCardRowsFor(waiting))
+    const count = (card: ScoreCardView) => Object.values(scoreCardRowsFor(card)).filter(Boolean).length
+    const later: ScoreCardView[] = [
+      { kind: 'off' },
+      { kind: 'building', measured: 4, total: 11, missing: 2 },
+      waiting,
+      number({ kind: 'pending', afterBaseline: true, scoringUpdated: true }),
+      number({ kind: 'pending', afterBaseline: false, scoringUpdated: false }),
+      number({ kind: 'baseline', day: 3, total: 7 }),
+      number({ kind: 'waiting', reviewDay: 'sun' }),
+      number({ kind: 'updated' }),
+      number({ kind: 'trend', change: -2, seeWhy: true, areasChanged: false }),
+      number({ kind: 'trend', change: 3, seeWhy: false, areasChanged: false }),
+    ]
+    for (const card of later) expect(count(card)).toBeLessThanOrEqual(count(loading))
   })
 })
 

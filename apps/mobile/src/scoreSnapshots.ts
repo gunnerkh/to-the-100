@@ -11,7 +11,7 @@ import type {
 } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
-import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
+import { checkInHistoryFor, checkInScoringInputFor, historyDayCount } from './checkInScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
@@ -205,6 +205,11 @@ export type ScoreSnapshotStore = {
   save: (day: string, result: ScoreResult) => Promise<SaveScoreSnapshotOutcome>
   /** The live row of a day, or null. */
   rowFor: (day: string) => Promise<ScoreSnapshotRecord | null>
+  /**
+   * The latest live row on or before `onOrBefore`, or null: the last stored score Home shows at once on a cold start,
+   * before the check-ins and Health are read (build spec 3.4, RF-119).
+   */
+  latestRow: (onOrBefore: string) => Promise<ScoreSnapshotRecord | null>
   /** Days from `fromDay` to `toDay` with a live row. */
   storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
   /** The earliest day with a live row, or null: one input of Home's baseline day 1 (`baselineStartDayFor`). */
@@ -319,6 +324,13 @@ export const createScoreSnapshotStore = (
     return outcome
   },
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
+  latestRow: async (onOrBefore) => {
+    const latestDay = await repository.latestSnapshotDay()
+    if (latestDay === null) return null
+    // A row after `onOrBefore` (the clock moved back) is skipped: the latest one within the check-in history instead.
+    if (latestDay > onOrBefore) return (await repository.listScoreSnapshots(addDays(onOrBefore, -historyDayCount), onOrBefore)).at(-1) ?? null
+    return (await repository.listScoreSnapshots(latestDay, latestDay))[0] ?? null
+  },
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
   earliestDay: () => repository.earliestSnapshotDay(),
   eraseFloorDay: async () => {

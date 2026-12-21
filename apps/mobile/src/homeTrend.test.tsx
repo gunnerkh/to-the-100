@@ -14,8 +14,11 @@ import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen } from './components'
 import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom } from './components/HomeScreen/scoreText'
 import { checkInHistoryFor } from './checkInScore'
-import { emptySnapshot, useCheckIn, useHomeView, WeeklyReviewContext, type CheckInContextValue } from './hooks'
+import { emptySnapshot, useCheckIn, useHomeView, useOnboarding, WeeklyReviewContext, type CheckInContextValue } from './hooks'
 import type { ScoreCardView } from './homeState'
+import { ScoreCard } from './components/HomeScreen/ScoreCard'
+import { createI18n } from '@tothe100/core-i18n'
+import { I18nextProvider } from 'react-i18next'
 import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
@@ -66,6 +69,8 @@ beforeEach(async () => {
   eraseListeners = new Set()
   seen = []
   linkRows = []
+  cards = []
+  loadDelayMs = 0
 })
 
 // The score card's link row, render by render (RF-117): the room the waiting card keeps, or the real link.
@@ -78,8 +83,31 @@ const linkRowOf = (scoreCard: ScoreCardView): string => {
   return `${status.kind}:${status.kind === 'updated' ? 'seeWhatChanged' : 'none'}`
 }
 
+// The score card of every render once Home can show (the tabs layout waits for onboarding to be read), for RF-119.
+let cards: ScoreCardView[] = []
+
+// The rows a card reserves, counted from what ScoreCard renders for it: "out of 100" under the ring, the status line
+// (or its copy under the grey bar), the areas line and the link row (a link, or invisible room for one).
+const reservedRowsOf = async (scoreCard: ScoreCardView): Promise<number> => {
+  await render(
+    <I18nextProvider i18n={createI18n({ language: 'en' })}>
+      <ScoreCard card={scoreCard} layout="default" failed={false} onOpen={jest.fn()} />
+    </I18nextProvider>,
+  )
+  const hidden = { includeHiddenElements: true }
+  const has = (testID: RegExp) => screen.queryAllByTestId(testID, hidden).length > 0
+  return [
+    screen.queryAllByText('out of 100', hidden).length > 0,
+    has(/^home\.score\.status(\.sample)?$/),
+    has(/^home\.score\.areas/),
+    has(/^home\.score\.(seeWhy|seeWhatChanged|howItWorks)(\.room)?$/),
+  ].filter(Boolean).length
+}
+
 const StatusRecorder = () => {
   const { scoreCard } = useHomeView()
+  const { status: onboardingStatus } = useOnboarding()
+  if (onboardingStatus === 'ready' && cards.at(-1) !== scoreCard) cards.push(scoreCard)
   const status = scoreCard.kind !== 'number' ? scoreCard.kind : scoreCard.status.kind === 'baseline' ? `baseline:${scoreCard.status.day}` : scoreCard.status.kind
   if (seen.at(-1) !== status) seen.push(status)
   const linkRow = linkRowOf(scoreCard)
@@ -120,6 +148,8 @@ const seedReviewDay = (score: number, change: { configVersion?: string; pillarFr
 
 // Every `loadDays` call, so a test can count the review day's recalculations.
 let loads: (readonly string[])[] = []
+// How long each `loadDays` call takes (RF-119: the stored score shows while the check-ins are read).
+let loadDelayMs = 0
 
 // False: a reinstall or a second phone before its first full pull, so past days are held back (RF-113 2).
 let firstPullDone = true
@@ -132,6 +162,8 @@ const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyRevie
   loads = []
   store.loadDays = async (dateKeys) => {
     loads.push(dateKeys)
+    // A phone reads its check-ins for a moment (and Health after them): a test can make that wait visible.
+    if (loadDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, loadDelayMs))
     return loadDays(dateKeys)
   }
   store.scoreSnapshots = createScoreSnapshotStore(repository, {
@@ -228,10 +260,11 @@ describe('Home trend from the daily score rows', () => {
     expect(onOpen).toHaveBeenCalledWith({ to: 'whyScoreMoved' })
   })
 
-  it('RF-117: on a cold start after the baseline week the waiting card already keeps room for "See why", so it never grows', async () => {
+  it('RF-117 and RF-119: on a cold start after the baseline week the card never grows, from the first frame Home can show', async () => {
     // Malik's iPhone check (21 Dec): the baseline start and the last weekly score are read together, so the waiting
     // card the user sees is the one whose baseline start is still being read.
     await seedReviewDay(todayScore.score! + 2)
+    loadDelayMs = 40
     await renderHome()
 
     expect(await statusLine()).toHaveTextContent('2 lower than last week')
@@ -241,6 +274,19 @@ describe('Home trend from the daily score rows', () => {
     // baseline start and the weekly score still read), then the trend. The waiting card already has the link row.
     expect(seen).toEqual(['off', 'loading', 'pending', 'trend'])
     expect(linkRows).toEqual(['off:none', 'loading:none', 'pending:seeWhyRoom', 'trend:seeWhy'])
+
+    // RF-119 (iPhone check, AZ at 200%, 21 Dec): from the first frame Home can show, no card reserves fewer rows than a
+    // later one, so the card never grows. The loading card is laid out like the waiting one (Halimat's ruling).
+    const rows: number[] = []
+    for (const card of cards) rows.push(await reservedRowsOf(card))
+    expect(cards[0]).toEqual({ kind: 'loading' })
+    rows.forEach((count, index) => expect(count).toBeGreaterThanOrEqual(Math.max(...rows.slice(index))))
+    expect(rows[0]).toBe(4)
+    // Build spec 3.4: a stored score exists (the review day's row), so Home shows it while today's score is calculated,
+    // with its line waiting, and today's score replaces it in place.
+    const numbers = cards.filter((card): card is Extract<ScoreCardView, { kind: 'number' }> => card.kind === 'number')
+    expect(numbers[0]).toMatchObject({ score: todayScore.score! + 2, status: { kind: 'pending', afterBaseline: true } })
+    expect(numbers.at(-1)).toMatchObject({ score: todayScore.score!, status: { kind: 'trend' } })
   })
 
   it('row 8: an area measured now that was not on the review day shows "See why" when higher too', async () => {

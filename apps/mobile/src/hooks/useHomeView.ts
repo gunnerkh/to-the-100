@@ -115,16 +115,21 @@ export const useHomeView = (): HomeData => {
   const onboardingCheckInDay = completedAt ? checkInDayFor(new Date(completedAt)) : null
   const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
 
+  // While today's score loads (a stored score may show, RF-119), the baseline start and the weekly score are not read yet:
+  // they wait too, so the stored score's line waits instead of showing a baseline day or the waiting line.
+  const isScoreReady = checkIn.score.status === 'ready'
   const view = homeViewFor(
     {
       now,
       score: checkIn.score,
+      // Build spec 3.4: the last stored score at once on a cold start (RF-119).
+      storedScore: checkIn.storedScore,
       // Baseline day 1 (score display rules, definitions; `baselineStartDayFor`): the onboarding day, or after an erase
       // the day after the floor's day, unless a stored row is earlier. Check-in days (the day starts at
       // `config.checkIn.dayStartsAt`), so "Day N" and the review card change then, like the rest of Home (RF-53 follow-up).
       baselineStart:
-        checkIn.earliestScoreDay.status === 'pending'
-          ? checkIn.earliestScoreDay
+        !isScoreReady || checkIn.earliestScoreDay.status === 'pending'
+          ? { status: 'pending' }
           : {
               status: 'ready',
               day: baselineStartDayFor({
@@ -137,7 +142,7 @@ export const useHomeView = (): HomeData => {
       // Rows 4b, 7 and 8 from the daily score rows (RF-23): the last review day's row, recalculated in memory when it is
       // from another scoring config.
       lastWeeklyScore:
-        checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : { status: 'ready', weekly: null },
+        checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : { status: 'pending' },
       // Row 6 (RF-113 item 8): worked out in memory from the versioned configs by the check-in (`isScoringUpdated`).
       scoringUpdated: checkIn.scoringUpdated,
       reviewDay: answers.rhythm.reviewDay,

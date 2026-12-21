@@ -6,7 +6,7 @@ import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
-import { keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
+import { areasLineFor, keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
 import type { OpenHomeLink } from './types'
 
@@ -49,8 +49,10 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
   const status = card.kind === 'number' ? card.status : null
   const icon = status ? trendIconFor(status) : null
   const statusLine = statusLineFor(t, card)
-  // Third line: "8 of 11 areas · How it works" at default text; "How it works" alone at large text.
-  const thirdLine = card.kind === 'number' ? (isLarge ? t('home.score.howItWorks') : t('home.score.areas', { count: card.measured, total: card.total })) : null
+  // Third line: "8 of 11 areas · How it works" at default text; "How it works" alone at large text. While loading, its
+  // room only (RF-119).
+  const thirdLine = areasLineFor(t, card, isLarge)
+  const isLoading = card.kind === 'loading'
 
   const text = (
     <View style={[styles.textColumn, isLarge && styles.textColumnLarge]}>
@@ -75,7 +77,13 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         <ScoreStatusLine text={statusLine} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
       )}
       {thirdLine ? (
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="home.score.areas" style={[styles.secondary, { color: themeColors.secondaryText }]}>
+        <Text
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+          accessibilityElementsHidden={isLoading}
+          importantForAccessibility={isLoading ? 'no-hide-descendants' : 'auto'}
+          testID={isLoading ? 'home.score.areas.room' : 'home.score.areas'}
+          style={[styles.secondary, { color: themeColors.secondaryText }, isLoading && styles.invisible]}
+        >
           {thirdLine}
         </Text>
       ) : null}

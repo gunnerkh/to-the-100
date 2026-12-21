@@ -131,6 +131,7 @@ describe('seed link guard', () => {
     store.scoreSnapshots = {
       save: snapshotSave,
       rowFor: jest.fn(),
+      latestRow: jest.fn(async () => null),
       storedDays: jest.fn(),
       earliestDay: jest.fn(),
       eraseFloorDay: jest.fn(),

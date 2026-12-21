@@ -2,7 +2,7 @@ import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
 import { addDays, dateOf } from './checkInAnswers'
 import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, reviewDayOptions, welcomeBackAfterDays } from './consts'
 import { missingAreasForNumber } from './firstScore'
-import type { CheckInScoreState } from './hooks'
+import type { CheckInScoreState, StoredScore } from './hooks'
 import type { ReviewDay } from './onboardingAnswers'
 
 // Which state each Home slot shows (docs/design/score-display-rules.md, decision table and H1-H17).
@@ -33,7 +33,8 @@ export type ScoreStatus =
 export type TrendStatus = { kind: 'trend'; change: number; seeWhy: boolean; areasChanged: boolean }
 
 export type ScoreCardView =
-  // Build spec 3.4: only the very first time, before any score exists. Never a 0.
+  // Build spec 3.4: only the very first time, before any score is stored. Never a 0. Laid out like the waiting card after
+  // the baseline week (`pending` with "See why" room), so it only ever shrinks, never grows (rule 8; Halimat, RF-119).
   | { kind: 'loading' }
   // H1: score consent off.
   | { kind: 'off' }
@@ -104,6 +105,9 @@ export const baselineStartDayFor = ({ earliestRowDay, eraseFloorDay, onboardingD
 export type HomeInput = {
   now: Date
   score: CheckInScoreState
+  // Build spec 3.4: the last stored daily score, shown while `score` loads (RF-119). Null: none stored (the very first
+  // time), or not read yet.
+  storedScore?: StoredScore | null
   // Check-in day (04:00 boundary, "YYYY-MM-DD"): baseline day 1 (`baselineStartDayFor`).
   baselineStart: BaselineStartState
   // Check-in day (04:00 boundary) onboarding finished: onboarding day 1.
@@ -179,6 +183,14 @@ export const scoreCardFor = (result: ScoreResult, input: HomeInput): ScoreCardVi
   return { kind: 'number', score: result.score, ...counts, status: statusFor(result.score, input) }
 }
 
+// While today's score is calculated: the last stored score with its line waiting (build spec 3.4: "Home opens with the last
+// stored score at once ... and replaces it in place"), else the loading card.
+const loadingCardFor = (input: HomeInput): ScoreCardView => {
+  const stored = input.storedScore ?? null
+  if (stored === null) return { kind: 'loading' }
+  return { kind: 'number', score: stored.score, measured: stored.measured, total: stored.total, status: statusFor(stored.score, input) }
+}
+
 const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
 
 // H8, open point 1 and K1 (30 Nov): from onboarding day 3, until the review is saved ("Save my week"). The review
@@ -207,7 +219,7 @@ export const homeViewFor = (input: HomeInput): HomeView => {
 
   return {
     ...base,
-    scoreCard: input.score.status === 'ready' ? scoreCardFor(input.score.result, input) : { kind: 'loading' },
+    scoreCard: input.score.status === 'ready' ? scoreCardFor(input.score.result, input) : loadingCardFor(input),
     showReviewCard: isReviewDayFor(input.now, input),
     showFocusCard: true,
     showAreas: true,
