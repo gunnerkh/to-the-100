@@ -107,5 +107,5 @@ describe('RF-119: the stored score and "Delete my health information"', () => {
     expect(after.length).toBeGreaterThan(0)
     expect(numbersIn(after).filter((score) => before.has(score))).toEqual([])
     expect(await phone.sync.scoreSnapshots.listScoreSnapshots('2000-01-01', day)).toEqual([])
-  }, 30_000)
+  })
 })
