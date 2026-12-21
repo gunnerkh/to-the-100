@@ -212,10 +212,11 @@ export type SyncStore = {
   /**
    * Hard-deletes local records that never reached the server under their id (a rekeyed insert).
    * Not a tombstone: no other device knows these ids. Missing ids are ignored. Local-only columns
-   * are held for the server's record of the same key, unless `carryOver` is false: that record is
-   * already on the phone, so nothing would take them (RF-114).
+   * are held for the server's record of the same key. With `mergeInto` (the id of that record,
+   * already on the phone) they fill its empty local-only columns instead, never replacing a value
+   * it has; nothing is queued, as local-only columns never sync (RF-114).
    */
-  removeRecords: (table: SyncTable, ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
+  removeRecords: (table: SyncTable, ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
   /** `null` restarts the table from the beginning. */
   setCursor: (table: SyncTable, cursor: SyncCursor | null) => Promise<void>

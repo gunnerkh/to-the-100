@@ -140,7 +140,7 @@ const createFakeStore = () => {
   const tables = new Map<SyncTable, Map<string, Row>>()
   const cursors = new Map<SyncTable, SyncCursor>()
   const fullPulls = new Map<SyncTable, FullPullState>()
-  const removals: { table: SyncTable; ids: string[]; carryOver: boolean }[] = []
+  const removals: { table: SyncTable; ids: string[]; mergeInto?: string }[] = []
   const rowsOf = (table: SyncTable) => {
     const rows = tables.get(table) ?? new Map<string, Row>()
     tables.set(table, rows)
@@ -166,7 +166,7 @@ const createFakeStore = () => {
       else fullPulls.set(table, state)
     },
     removeRecords: async (table, ids, options) => {
-      removals.push({ table, ids: [...ids], carryOver: options?.carryOver ?? true })
+      removals.push({ table, ids: [...ids], ...(options?.mergeInto === undefined ? {} : { mergeInto: options.mergeInto }) })
       for (const id of ids) rowsOf(table).delete(id)
     },
     markDeleted: async (table, ids) => {
@@ -591,10 +591,10 @@ describe('createSyncClient: same day on two phones', () => {
 
     await client.sync()
 
-    expect(local.removals).toEqual([{ table: 'checkins', ids: ['from-b'], carryOver: true }])
+    expect(local.removals).toEqual([{ table: 'checkins', ids: ['from-b'] }])
   })
 
-  it('does not hold them when the server record is already on the phone and its write is skipped (RF-114)', async () => {
+  it('merges them into the server record when it is already on the phone and its write is skipped (RF-114)', async () => {
     const { server, local, outbox, client } = setup()
     server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1 }))
     await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
@@ -606,7 +606,7 @@ describe('createSyncClient: same day on two phones', () => {
 
     await client.sync()
 
-    expect(local.removals[0]).toEqual({ table: 'checkins', ids: ['from-b'], carryOver: false })
+    expect(local.removals[0]).toEqual({ table: 'checkins', ids: ['from-b'], mergeInto: 'from-a' })
     expect(local.rows('checkins').has('from-b')).toBe(false)
   })
 

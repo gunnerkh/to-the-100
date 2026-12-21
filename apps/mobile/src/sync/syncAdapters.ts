@@ -164,7 +164,7 @@ export type LocalSyncTable = {
   /** Converts pulled or merged records to the table's shape (dropping ones it cannot hold) and writes them. */
   putWireRecords: (records: readonly SyncRecord[]) => Promise<void>
   markDeleted: (ids: readonly string[]) => Promise<void>
-  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
+  removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   listIds: () => Promise<readonly string[]>
 }
 

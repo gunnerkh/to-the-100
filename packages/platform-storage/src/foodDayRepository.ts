@@ -48,9 +48,13 @@ export type FoodDayRepository = {
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
   // Hard-deletes records the server never had under these ids (a rekeyed insert); their local-only columns are
-  // carried over to the next record written for the same day, unless `carryOver` is false (the server's record is
-  // already on the phone, so nothing would take them, RF-114).
-  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
+  // carried over to the next record written for the same day, or to the tombstone of that day which a sync write
+  // revives. With `mergeInto` (the server's record for the day, already on the phone) and that record live, they go
+  // onto it now, but only when it has no meal logs on this phone (log_count 0); one that has is never replaced. An
+  // older carry for the day is used when the removed record has no logs. A tombstone target holds no local-only
+  // values (the tombstone trigger), so they are carried until its revival. Nothing is queued: these columns never
+  // sync (RF-114).
+  removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   listIds: () => Promise<string[]>
 }
 
@@ -149,17 +153,28 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
 
   const putOne = async (transaction: SqlDatabase, record: FoodDaySyncRecord) => {
     const existing = await rowById(transaction, record.id)
+    // A revived tombstone has no logs on this phone (the tombstone trigger emptied them), like a new row (RF-114).
+    const revives = existing?.deleted === 1 && !record.deleted
+    const takesLocal = !existing || revives
     let carried: LocalOnlyColumns | null = null
     if (!record.deleted) {
       const other = await liveRow(transaction, record.day)
       if (other && other.id !== record.id) {
         if (await isPending(transaction, other.id)) return
         await transaction.run('UPDATE food_days SET deleted = 1 WHERE id = ?', [other.id])
-        carried = existing ? null : { alcohol_grams: other.alcohol_grams, log_count: other.log_count }
+        // A replaced row with no logs gives nothing, so the day's carry is still taken below.
+        carried = takesLocal && other.log_count > 0 ? { alcohol_grams: other.alcohol_grams, log_count: other.log_count } : null
       }
     }
-    if (!existing && !carried) carried = await takeCarried(transaction, record.day)
+    if (takesLocal && !carried) carried = await takeCarried(transaction, record.day)
     await upsertSyncRecord(transaction, record, carried)
+    if (revives && carried) {
+      await transaction.run('UPDATE food_days SET alcohol_grams = ?, log_count = ? WHERE id = ? AND log_count = 0', [
+        carried.alcohol_grams,
+        carried.log_count,
+        record.id,
+      ])
+    }
   }
 
   return {
@@ -236,16 +251,25 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
         for (const id of ids) {
           const row = await rowById(transaction, id)
           if (!row) continue
-          if (options?.carryOver === false) {
-            // An older carry for the day could not land either.
-            await transaction.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(row.day)])
+          const removed: LocalOnlyColumns = { alcohol_grams: row.alcohol_grams, log_count: row.log_count }
+          const target = options?.mergeInto === undefined ? null : await rowById(transaction, options.mergeInto)
+          if (target && target.id !== id && target.deleted === 0) {
+            const older = await takeCarried(transaction, row.day)
+            const merged = removed.log_count > 0 ? removed : older
+            // The columns are NOT NULL (default 0): "empty" is a record with no meal logs on this phone.
+            if (merged && merged.log_count > 0) {
+              await transaction.run('UPDATE food_days SET alcohol_grams = ?, log_count = ? WHERE id = ? AND log_count = 0', [
+                merged.alcohol_grams,
+                merged.log_count,
+                target.id,
+              ])
+            }
             await transaction.run('DELETE FROM food_days WHERE id = ?', [id])
             continue
           }
-          const carried: LocalOnlyColumns = { alcohol_grams: row.alcohol_grams, log_count: row.log_count }
           await transaction.run(
             'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-            [dayCarryKey(row.day), JSON.stringify(carried)],
+            [dayCarryKey(row.day), JSON.stringify(removed)],
           )
           await transaction.run('DELETE FROM food_days WHERE id = ?', [id])
         }

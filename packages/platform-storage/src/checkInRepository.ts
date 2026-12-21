@@ -56,9 +56,12 @@ export type CheckInRepository = {
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
   // Hard-deletes records the server never had under these ids (a rekeyed insert). Their local-only fields are
-  // carried over to the next record written for the same day, unless `carryOver` is false (the server's record is
-  // already on the phone, so nothing would take them, RF-114).
-  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
+  // carried over to the next record written for the same day, or to the tombstone of that day which a sync write
+  // revives. With `mergeInto` (the server's record for the day, already on the phone) and that record live, they
+  // fill its empty sleep times now, never replacing one it has; an older carry for the day fills what is still
+  // empty. A tombstone target holds no local-only values (the tombstone trigger), so they are carried until its
+  // revival. Nothing is queued: these columns never sync (RF-114).
+  removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   listIds: () => Promise<string[]>
 }
 
@@ -238,8 +241,17 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         await transaction.run('UPDATE checkins SET deleted = 1 WHERE id = ?', [other])
       }
     }
-    const carried = existing ? null : await takeCarried(transaction, record.day)
+    // A revived tombstone has no sleep times (the tombstone trigger emptied them): the day's carry fills them (RF-114).
+    const revives = existing?.deleted === 1 && !record.deleted
+    const carried = existing && !revives ? null : await takeCarried(transaction, record.day)
     await upsertSyncRecord(transaction, record, carried)
+    if (revives && carried) {
+      await transaction.run('UPDATE checkins SET sleep_start = COALESCE(sleep_start, ?), sleep_end = COALESCE(sleep_end, ?) WHERE id = ?', [
+        carried.sleep_start,
+        carried.sleep_end,
+        record.id,
+      ])
+    }
   }
 
   return {
@@ -333,16 +345,20 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         for (const id of ids) {
           const row = await rowById(transaction, id)
           if (!row) continue
-          if (options?.carryOver === false) {
-            // An older carry for the day could not land either.
-            await transaction.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(row.day)])
+          const removed: LocalOnlyColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end }
+          const target = options?.mergeInto === undefined ? null : await rowById(transaction, options.mergeInto)
+          if (target && target.id !== id && target.deleted === 0) {
+            const older = await takeCarried(transaction, row.day)
+            await transaction.run(
+              'UPDATE checkins SET sleep_start = COALESCE(sleep_start, ?, ?), sleep_end = COALESCE(sleep_end, ?, ?) WHERE id = ?',
+              [removed.sleep_start, older?.sleep_start ?? null, removed.sleep_end, older?.sleep_end ?? null, target.id],
+            )
             await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
             continue
           }
-          const carried: LocalOnlyColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end }
           await transaction.run(
             'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-            [dayCarryKey(row.day), JSON.stringify(carried)],
+            [dayCarryKey(row.day), JSON.stringify(removed)],
           )
           await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
         }

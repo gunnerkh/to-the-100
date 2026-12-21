@@ -132,11 +132,11 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     await outbox.acknowledge([entry])
     const pending = await outbox.pendingIds(table)
     const newerEdit = pending.has(fromId) ? (await store.getRecords(table, [fromId])).get(fromId) : undefined
-    // The server's record already on the phone (the skip below, or an edit moved onto it) keeps its own local-only
-    // columns: the removed row's would wait in sync_state with nothing to take them (RF-114).
+    // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
+    // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114).
     const targetIsLocal = (await store.getRecords(table, [record.id])).has(record.id)
     await outbox.discard([{ table, id: fromId }])
-    await store.removeRecords(table, [fromId], { carryOver: !targetIsLocal })
+    await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
     if (newerEdit) {
       const moved = { ...newerEdit, id: record.id }
       await store.putRecords(table, [moved])
