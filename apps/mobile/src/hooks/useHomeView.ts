@@ -138,9 +138,8 @@ export const useHomeView = (): HomeData => {
       // from another scoring config.
       lastWeeklyScore:
         checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : { status: 'ready', weekly: null },
-      // TODO(Sulaman): the scoring-update check (row 6) is not built: nothing records when a config update reached this
-      // phone or whether it moved this user's score. Only one config exists, so it can't be true yet.
-      scoringUpdated: false,
+      // Row 6 (RF-113 item 8): worked out in memory from the versioned configs by the check-in (`isScoringUpdated`).
+      scoringUpdated: checkIn.scoringUpdated,
       reviewDay: answers.rhythm.reviewDay,
       reviewSavedToday: reviewToday.review?.completed ?? false,
       lastActiveDay: lastActiveDayFor(

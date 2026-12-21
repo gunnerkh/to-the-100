@@ -41,6 +41,8 @@ export type ReviewSessionInput = {
   result: ScoreResult | null
   // What Home's trend compares with (rows 7 and 8): the last weekly score, or null when there is none (row 4b).
   lastWeeklyScore: LastWeeklyScore | null
+  // Row 6: the scoring config changed this user's score in the last 7 days (`useCheckIn`'s `scoringUpdated`).
+  scoringUpdated: boolean
   language: SupportedLanguage
   isOffline: boolean
   quitMode: boolean
@@ -60,12 +62,14 @@ export type ReviewSession = {
 const asRecord = (day: string, answers: CheckInAnswers | null): CheckInRecord | null =>
   answers ? { ...answers, id: '', day, doneAt: null, updatedAt: '' } : null
 
-// The trend is Home's (score display rules rows 7 and 8), worked out once with the score when step 1 opens.
-const scoreFor = (result: ScoreResult | null, lastWeeklyScore: LastWeeklyScore | null): ReviewScore | null => {
+// The trend is Home's (score display rules rows 6, 7 and 8), worked out once with the score when step 1 opens: "Scoring
+// updated" replaces the trend as on Home, and like it only when there is a weekly score to compare with (row 4b first).
+const scoreFor = (result: ScoreResult | null, lastWeeklyScore: LastWeeklyScore | null, scoringUpdated: boolean): ReviewScore | null => {
   if (!result) return null
   const counts = { measured: result.measuredCount, total: result.totalPillars }
   if (result.score === null) return { kind: 'building', ...counts, missing: missingAreasForNumber(result) }
-  return { kind: 'number', score: result.score, ...counts, trend: lastWeeklyScore ? trendStatusFor(result.score, lastWeeklyScore) : null }
+  if (!lastWeeklyScore) return { kind: 'number', score: result.score, ...counts, trend: null }
+  return { kind: 'number', score: result.score, ...counts, trend: scoringUpdated ? { kind: 'updated' } : trendStatusFor(result.score, lastWeeklyScore) }
 }
 
 export const asksCigarettesFor = (answers: OnboardingAnswers, quitMode: boolean): boolean =>
@@ -155,7 +159,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     startIndex,
     otherDays,
     weekView: {
-      score: scoreFor(result, input.lastWeeklyScore),
+      score: scoreFor(result, input.lastWeeklyScore, input.scoringUpdated),
       isFirstReview,
       wentWell: wentWellLines(facts),
       isQuiet: isQuietWeek(facts),

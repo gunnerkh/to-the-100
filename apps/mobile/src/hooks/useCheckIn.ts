@@ -1,4 +1,4 @@
-import { calculateScore, checkInDayFor, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
+import { calculateScore, checkInDayFor, currentScoringConfig, previousScoringConfigOf, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,6 +10,7 @@ import { emptyCheckIn } from '../onboardingAnswers'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { weeklyScoringSources } from '../weeklyReviewScore'
+import { isScoringUpdated } from '../scoringUpdate'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
@@ -89,6 +90,9 @@ export type CheckInContextValue = {
   lastWeeklyScore: WeeklyScoreState
   // The earliest daily score row and the stored erase floor, read with the weekly score: Home's baseline day 1 (RF-113 14).
   earliestScoreDay: EarliestScoreDayState
+  // Score display rules row 6: the current scoring config was released in the last 7 days and moved today's score by 1
+  // or more (`isScoringUpdated`, worked out in memory, never stored). Home, weekly review step 1 and Why your score moved.
+  scoringUpdated: boolean
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
   // Everything but the check-ins that today's score is calculated from, as they are now: the onboarding answers, the
@@ -590,6 +594,13 @@ export const useCheckInState = (
     [snapshotStore, weeklyRead, weeklyKey],
   )
 
+  // Row 6 (RF-113 item 8): today's score under the config before the current one, recalculated only with the score.
+  const scoringUpdated = useMemo(() => {
+    if (score.status !== 'ready' || !score.input) return false
+    const previous = previousScoringConfigOf(currentScoringConfig, services.scoringConfigHistory)
+    return isScoringUpdated({ input: score.input, score: score.result.score, today: scored.day, current: currentScoringConfig, previous })
+  }, [score, scored.day, services.scoringConfigHistory])
+
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
     setToastPlace(place)
@@ -603,7 +614,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }
