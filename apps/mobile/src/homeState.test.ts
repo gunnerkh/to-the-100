@@ -71,8 +71,26 @@ describe('score card (decision table)', () => {
   })
 
   it('H4: while the baseline start is read the status line waits, so the day count never changes on screen', () => {
-    expect(view({ baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({ kind: 'number', score: 68, status: { kind: 'pending', afterBaseline: false } })
-    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -2) }).scoreCard).toMatchObject({ status: { kind: 'pending', afterBaseline: false } })
+    // Onboarding day 3 (or not known): a baseline day comes next, so no room for "See why".
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -2) }).scoreCard).toMatchObject({
+      kind: 'number',
+      score: 68,
+      status: { kind: 'pending', afterBaseline: false },
+    })
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: null }).scoreCard).toMatchObject({ status: { kind: 'pending', afterBaseline: false } })
+  })
+
+  it('RF-117: while the baseline start is read after the onboarding week, the card is laid out for after the baseline week', () => {
+    // Onboarding day 21: on a cold start the baseline start and the last weekly score are read together, so this is
+    // the wait the user sees, and "See why" may come next.
+    expect(view({ baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({ status: { kind: 'pending', afterBaseline: true, scoringUpdated: false } })
+    // Onboarding day 8 is the first day after the week; day 7 is still in it.
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -7) }).scoreCard).toMatchObject({ status: { afterBaseline: true } })
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -6) }).scoreCard).toMatchObject({ status: { afterBaseline: false } })
+    // Check-in days: at 02:00 it is still the day before.
+    expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -7), now: new Date(2026, 10, 30, 2, 0) }).scoreCard).toMatchObject({
+      status: { afterBaseline: false },
+    })
   })
 
   it('H5: day 8 or later without an earlier weekly score shows the waiting line with the review day', () => {
@@ -91,7 +109,11 @@ describe('score card (decision table)', () => {
       status: { kind: 'pending', afterBaseline: true, scoringUpdated: true },
     })
     expect(view({ lastWeeklyScore: { status: 'pending' } }).scoreCard).toMatchObject({ status: { kind: 'pending', afterBaseline: true, scoringUpdated: false } })
+    // While the baseline start is read too (RF-117), after the onboarding week; never in it.
     expect(view({ scoringUpdated: true, baselineStart: { status: 'pending' } }).scoreCard).toMatchObject({
+      status: { kind: 'pending', afterBaseline: true, scoringUpdated: true },
+    })
+    expect(view({ scoringUpdated: true, baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -2) }).scoreCard).toMatchObject({
       status: { kind: 'pending', afterBaseline: false, scoringUpdated: false },
     })
   })
