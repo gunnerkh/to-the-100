@@ -2,6 +2,7 @@ import type { ScoreResult } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
+import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom } from './components/HomeScreen/scoreText'
 import { baselineStartDayFor, greetingFor, homeViewFor, type HomeInput } from './homeState'
 import { sleepRowFor, stepsRowFor } from './homeToday'
 
@@ -87,6 +88,11 @@ describe('score card (decision table)', () => {
     // Onboarding day 8 is the first day after the week; day 7 is still in it.
     expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -7) }).scoreCard).toMatchObject({ status: { afterBaseline: true } })
     expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -6) }).scoreCard).toMatchObject({ status: { afterBaseline: false } })
+    // Onboarding day 8 with row 6 known: room for "See what changed", not "See why" (Halimat, #476 review).
+    const updated = view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -7), scoringUpdated: true }).scoreCard
+    expect(updated).toMatchObject({ status: { kind: 'pending', afterBaseline: true, scoringUpdated: true } })
+    expect(keepsSeeWhatChangedRoom(updated)).toBe(true)
+    expect(keepsSeeWhyRoom(updated)).toBe(false)
     // Check-in days: at 02:00 it is still the day before.
     expect(view({ baselineStart: { status: 'pending' }, onboardingDay: addDays(today, -7), now: new Date(2026, 10, 30, 2, 0) }).scoreCard).toMatchObject({
       status: { afterBaseline: false },

@@ -143,8 +143,10 @@ export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting =
 
 // While the baseline start is read (on a cold start it is read with the last weekly score, so this is the wait the user
 // sees), the onboarding day says whether the baseline week is over: then the card keeps room for what comes after it
-// (RF-117). Only an erase in the last 7 days moves the start later, and then the card shrinks, never grows (Halimat:
-// shrinking beats growing).
+// (RF-117). An erase in the last 7 days moves the start later, and then the card shrinks (Halimat: shrinking beats
+// growing). Known gap: someone who onboarded again (a reinstall) with older score rows counts from those rows, so on a
+// fall their card can still grow for a moment. Accepted in the #476 review: Halimat chose it over keeping room on every
+// launch in week 1.
 const isLikelyAfterBaseline = (input: HomeInput): boolean =>
   input.onboardingDay !== null && dayNumber(input.onboardingDay, checkInDayFor(input.now)) > baselineDays
 
