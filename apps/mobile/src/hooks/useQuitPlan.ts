@@ -38,7 +38,13 @@ export type QuitPlanWriteResult = 'saved' | 'unchanged' | 'planEnded'
 export type QuitPlanStopAnswer = 'stop' | 'keepQuitDate' | 'removeQuitDate'
 
 export type QuitPlanContextValue = {
+  // `error` after a failed read. A failed read again (a sync pull, a later check-in day, a retry) keeps the last good
+  // read's row and plan, so `isRead` stays true; a failed first read leaves nothing to score from.
   status: QuitPlanStatus
+  // `row`, `activeQuitDate` and `scoringPlan` come from a good read; nothing is scored until there is one (architecture
+  // 6.3 section 3). False before the first read lands, and after a failed read for a changed tobacco answer or health
+  // consent (an erase): the last good read was for another one. While a read is in flight the last good one stays.
+  isRead: boolean
   // The live tobacco row (architecture 6.3), or null before the tobacco question is answered.
   row: TobaccoRecord | null
   // The check-in day the plan was last read on. The screens use this one, so nothing moves while they are open.
@@ -81,10 +87,13 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
   const [snapshot, setSnapshot] = useState<Snapshot>(() => ({ row: null, today: checkInDayFor(services.now()) }))
   const [toast, setToast] = useState<QuitPlanToast | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // The tobacco answer and consent of the last good read.
+  const [readFor, setReadFor] = useState<string | null>(null)
   const storeRef = useRef<QuitPlanStore | null>(null)
   const isReadyToLoad = onboardingStatus === 'ready' && completed
   // The answer the one-time copy reads. A change (onboarding finishing, a health erase clearing it) reads again.
   const tobaccoKey = JSON.stringify(answers.tobacco)
+  const readKey = `${tobaccoKey}|${healthConsent}`
   const tobaccoRef = useRef(answers.tobacco)
   tobaccoRef.current = answers.tobacco
   const healthConsentRef = useRef(healthConsent)
@@ -131,10 +140,12 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         if (!isActive) return
         storeRef.current = store
         setSnapshot(next)
+        setReadFor(readKey)
         setStatus('ready')
         unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
       } catch (error) {
         logStorageFailure('quitPlan', error)
+        // The snapshot is left as it was: a failed read again keeps scoring from the last good one (`isRead`).
         if (isActive) setStatus('error')
       }
     }
@@ -143,7 +154,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       isActive = false
       unsubscribe?.()
     }
-  }, [isReadyToLoad, openStore, read, attempt, tobaccoKey, healthConsent])
+  }, [isReadyToLoad, openStore, read, attempt, readKey])
 
   // Back in the foreground on a later check-in day than the last read: read again, so a plan that reached its first
   // anniversary while the app was in the background ends before anything is scored (6.3, decision 61). Once per
@@ -214,16 +225,19 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
   const dismissToast = useCallback(() => setToast(null), [])
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
-  const { row, today } = snapshot
-  const activeQuitDate = status === 'ready' ? activeQuitDateFor(row) : null
+  const { today } = snapshot
+  const isRead = readFor !== null && (status !== 'error' || readFor === readKey)
+  const row = isRead ? snapshot.row : null
+  const activeQuitDate = isRead ? activeQuitDateFor(row) : null
   const product = row ? quitProductFor(row) : null
   const phase = useMemo(() => (activeQuitDate ? quitPhaseFor(activeQuitDate, today) : null), [activeQuitDate, today])
-  const scoringPlan = useMemo(() => (status === 'ready' ? scoringQuitPlanFor(row) : null), [status, row])
+  const scoringPlan = useMemo(() => (isRead ? scoringQuitPlanFor(row) : null), [isRead, row])
   const canStart = status === 'ready' && canStartQuitPlan(row, canCalculateScore(healthConsent))
 
   return useMemo(
     () => ({
       status,
+      isRead,
       row,
       today,
       product,
@@ -238,6 +252,6 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       dismissToast,
       retry,
     }),
-    [status, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, loadFreeDays, toast, dismissToast, retry],
+    [status, isRead, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, loadFreeDays, toast, dismissToast, retry],
   )
 }
