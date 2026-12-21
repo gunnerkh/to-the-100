@@ -694,6 +694,137 @@ describe('createSyncClient: same day on two phones', () => {
     })
   })
 
+  describe('the app stops part-way through a rekey (RF-116)', () => {
+    const day = '2026-11-20'
+    const crashed = new Error('the app stopped')
+
+    // Every write of a pass, counted; the write numbered `crashAt` throws, and so does every call after it, as when
+    // the app is killed. The store and outbox keep what was written before, as the phone's database does.
+    const crashingAt = (crashAt: number, store: SyncStore, outbox: Outbox) => {
+      let writes = 0
+      let dead = false
+      const guard = <T extends object>(target: T, writeNames: readonly string[]): T =>
+        Object.fromEntries(
+          Object.entries(target).map(([name, method]) => [
+            name,
+            async (...args: unknown[]) => {
+              if (dead) throw crashed
+              if (writeNames.includes(name)) {
+                writes += 1
+                if (writes === crashAt) {
+                  dead = true
+                  throw crashed
+                }
+              }
+              return (method as (...rest: unknown[]) => unknown)(...args)
+            },
+          ]),
+        ) as T
+      return {
+        store: guard(store, ['putRecords', 'markDeleted', 'removeRecords', 'setCursor', 'setFullPull']),
+        outbox: guard(outbox, ['enqueue', 'acknowledge', 'discard', 'recordRejection', 'park', 'unparkAll']),
+        writes: () => writes,
+      }
+    }
+
+    type Scenario = {
+      name: string
+      arrange: (env: ReturnType<typeof setup>) => Promise<void>
+      drinks: number
+    }
+
+    const scenarios: Scenario[] = [
+      {
+        name: 'a plain rekey',
+        drinks: 3,
+        arrange: async ({ server, local, outbox }) => {
+          server.seed('checkins', record('from-a', { day, drinks: 1 }))
+          await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+        },
+      },
+      {
+        name: 'a rekey with an edit made during the push',
+        drinks: 5,
+        arrange: async ({ server, local, outbox }) => {
+          server.seed('checkins', record('from-a', { day, drinks: 1 }))
+          await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+          server.control.beforePush = async () => {
+            server.control.beforePush = undefined
+            await saveLocally(local, outbox, record('from-b', { day, drinks: 5 }), 'update')
+          }
+        },
+      },
+      {
+        name: 'a rekey onto a parked local delete (RF-115)',
+        drinks: 3,
+        arrange: async ({ server, local, outbox }) => {
+          server.seed('checkins', record('from-a', { day, drinks: 1 }))
+          await saveLocally(local, outbox, record('from-a', { day, drinks: 1, deleted: true }), 'update')
+          await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+          await outbox.park([{ table: 'checkins', id: 'from-a' }])
+        },
+      },
+    ]
+
+    it('a local copy that differs from the pushed record only in key order or unset fields is not an edit', async () => {
+      const { server, local, outbox, client } = setup()
+      server.seed('checkins', record('from-a', { day, drinks: 1 }))
+      await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+      // The store rebuilds its copy from columns; the outbox keeps the record as JSON.
+      const { id, ...rest } = local.rows('checkins').get('from-b') as Row
+      local.rows('checkins').set('from-b', { ...(Object.fromEntries(Object.entries(rest).reverse()) as Omit<Row, 'id'>), id, note: undefined } as Row)
+
+      await client.sync()
+
+      expect(await outbox.size()).toBe(0)
+      expect(server.calls.push).toHaveLength(1)
+      expect(local.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deleted: false })
+    })
+
+    const restartClient = (env: ReturnType<typeof setup>) =>
+      createSyncClient({
+        transport: env.server.transport,
+        outbox: env.outbox,
+        store: env.local.store,
+        pullTables: ['checkins'],
+        retry: { sleep: async () => undefined, random: () => 0.5, baseDelayMs: 100, maxDelayMs: 1000 },
+      })
+
+    const writesInOnePass = async (scenario: Scenario) => {
+      const env = setup()
+      await scenario.arrange(env)
+      const counting = crashingAt(Number.POSITIVE_INFINITY, env.local.store, env.outbox)
+      await createSyncClient({ transport: env.server.transport, outbox: counting.outbox, store: counting.store, pullTables: ['checkins'] }).sync()
+      return counting.writes()
+    }
+
+    for (const scenario of scenarios) {
+      it(`${scenario.name}: the day is on the phone, live and with its newest values, after a stop at any write`, async () => {
+        const total = await writesInOnePass(scenario)
+        expect(total).toBeGreaterThan(3)
+        for (let crashAt = 1; crashAt <= total; crashAt += 1) {
+          const env = setup()
+          await scenario.arrange(env)
+          const crashing = crashingAt(crashAt, env.local.store, env.outbox)
+          const first = createSyncClient({ transport: env.server.transport, outbox: crashing.outbox, store: crashing.store, pullTables: ['checkins'] })
+          await first.sync().catch(() => undefined)
+
+          // The app starts again; sync runs until it has nothing left to do.
+          const again = restartClient(env)
+          for (let pass = 0; pass < 3; pass += 1) await again.sync()
+
+          const liveForDay = [...env.local.rows('checkins').values()].filter((row) => row.day === day && !row.deleted)
+          expect({ crashAt, live: liveForDay }).toMatchObject({ crashAt, live: [{ id: 'from-a', drinks: scenario.drinks }] })
+          expect({ crashAt, server: env.server.rows('checkins').get('from-a') }).toMatchObject({
+            crashAt,
+            server: { drinks: scenario.drinks, deleted: false },
+          })
+          expect({ crashAt, pending: [...(await env.outbox.pendingIds('checkins'))] }).toEqual({ crashAt, pending: [] })
+        }
+      })
+    }
+  })
+
   it('inserts a new record for a day whose only server record is a tombstone', async () => {
     const { server, local, outbox, client } = setup()
     server.seed('checkins', record('old', { day: '2026-11-20', deleted: true }))
