@@ -102,11 +102,66 @@ describe('food days for sync', () => {
     expect(await repository.listIds()).toEqual(['f-1'])
   })
 
-  it('carryOver false: the removed record\'s grams and log count are not held (RF-114)', async () => {
+  it('mergeInto a tombstone: the grams and log count are held and go onto it when the server record revives it (RF-114)', async () => {
+    // One live record per day: a removed record with logs can only meet a tombstone target (emptied by the trigger).
+    await repository.putSyncRecords([remote({ deleted: true })])
     await repository.addLog(day, beer, options())
-    await repository.removeRecords(['f-1'], { carryOver: false })
-    expect(await repository.listIds()).toEqual([])
+    await outbox.discard([{ table: 'food_days', id: 'f-1' }])
+
+    await repository.removeRecords(['f-1'], { mergeInto: 'server-1' })
+    await repository.putSyncRecords([remote()])
+
+    const live = await repository.loadDay(day)
+    expect(live).toMatchObject({ id: 'server-1', goodGroups: ['fruit'], logCount: 1 })
+    expect(live?.alcoholGrams).toBeCloseTo(13.02)
+    expect(await repository.listIds()).toEqual(['server-1'])
+    expect(await outbox.size()).toBe(0)
     expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
+  it('mergeInto a live record with no logs on this phone gives it an older carry for the day (RF-114)', async () => {
+    await repository.addLog(day, beer, options())
+    await db.run("UPDATE food_days SET deleted = 1 WHERE id = 'f-1'")
+    await repository.putSyncRecords([remote()])
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.food_days.2026-11-30', '{\"alcohol_grams\":8,\"log_count\":2}')")
+
+    await repository.removeRecords(['f-1'], { mergeInto: 'server-1' })
+
+    expect(await db.getFirst("SELECT alcohol_grams, log_count FROM food_days WHERE id = 'server-1'")).toEqual({
+      alcohol_grams: 8,
+      log_count: 2,
+    })
+    expect(await repository.listIds()).toEqual(['server-1'])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
+  it('reviving a tombstone over a replaced live record with no logs still takes the day\'s carry (RF-114)', async () => {
+    await repository.putSyncRecords([remote({ deleted: true })])
+    await repository.putSyncRecords([remote({ id: 'old' })])
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.food_days.2026-11-30', '{\"alcohol_grams\":8,\"log_count\":2}')")
+
+    await repository.putSyncRecords([remote()])
+
+    expect(await db.getFirst("SELECT alcohol_grams, log_count FROM food_days WHERE id = 'server-1'")).toEqual({
+      alcohol_grams: 8,
+      log_count: 2,
+    })
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
+  it('mergeInto never replaces the logs of a live record that has some on this phone (RF-114)', async () => {
+    await repository.addLog(day, beer, options())
+    await db.run("UPDATE food_days SET deleted = 1 WHERE id = 'f-1'")
+    await repository.putSyncRecords([remote()])
+    await db.run("UPDATE food_days SET alcohol_grams = 26, log_count = 2 WHERE id = 'server-1'")
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.food_days.2026-11-30', '{\"alcohol_grams\":8,\"log_count\":1}')")
+
+    await repository.removeRecords(['f-1'], { mergeInto: 'server-1' })
+
+    expect(await db.getFirst("SELECT alcohol_grams, log_count FROM food_days WHERE id = 'server-1'")).toEqual({
+      alcohol_grams: 26,
+      log_count: 2,
+    })
   })
 
   it('a rekeyed insert carries the local columns to the server\'s record for the day', async () => {

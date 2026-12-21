@@ -184,14 +184,64 @@ describe('check-in repository: sync store', () => {
     expect(await outbox.size()).toBe(0)
   })
 
-  it('carryOver false: the removed record\'s sleep times are not held, and an older carry for the day goes too (RF-114)', async () => {
-    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.checkins.2026-11-29', '{\"sleep_start\":\"old\",\"sleep_end\":null}')")
+  it('mergeInto a tombstone: the sleep times are held and fill it when the server record revives it (RF-114)', async () => {
+    // The server's record for the day is on the phone as a tombstone (one live record per day, so a removed record
+    // with sleep times can only meet a tombstone target, whose sleep times the tombstone trigger keeps empty).
+    await repository.putSyncRecords([remote({ deleted: true })])
+    await repository.saveAnswers(day, { mood: 4, sleepStart: '2026-11-28T23:00:00+01:00', sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
+    await outbox.discard([{ table: 'checkins', id: 'id-1' }])
+
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+    await repository.putSyncRecords([remote()])
+
+    expect(await repository.loadDay(day)).toMatchObject({
+      id: 'server-1',
+      mood: 2,
+      sleepStart: '2026-11-28T23:00:00+01:00',
+      sleepEnd: '2026-11-29T07:00:00+01:00',
+    })
+    expect(await repository.listIds()).toEqual(['server-1'])
+    // Local-only columns never sync: nothing is queued for the fill.
+    expect(await outbox.size()).toBe(0)
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
+  it('mergeInto a live record fills only its empty sleep times, from an older carry for the day (RF-114)', async () => {
+    // The removed record is a tombstone (deleted here before its insert was pushed); the server's record is live.
+    await repository.saveAnswers(day, { mood: 4 }, options())
+    await repository.deleteDay(day, options())
+    await repository.putSyncRecords([remote()])
+    await db.run("UPDATE checkins SET sleep_end = 'target-end' WHERE id = 'server-1'")
+    await db.run(
+      "INSERT INTO sync_state (key, value) VALUES ('carry.checkins.2026-11-29', '{\"sleep_start\":\"carried-start\",\"sleep_end\":\"carried-end\"}')",
+    )
+    const queued = await outbox.size()
+
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+
+    expect(await db.getFirst("SELECT sleep_start, sleep_end FROM checkins WHERE id = 'server-1'")).toEqual({
+      sleep_start: 'carried-start',
+      sleep_end: 'target-end',
+    })
+    expect(await repository.listIds()).toEqual(['server-1'])
+    expect(await outbox.size()).toBe(queued)
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
+  it('mergeInto a record that is not on the phone holds the sleep times as usual', async () => {
     await repository.saveAnswers(day, { mood: 4, sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
 
-    await repository.removeRecords(['id-1'], { carryOver: false })
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+    await repository.putSyncRecords([remote()])
 
-    expect(await repository.listIds()).toEqual([])
-    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+    expect(await repository.loadDay(day)).toMatchObject({ id: 'server-1', sleepEnd: '2026-11-29T07:00:00+01:00' })
+  })
+
+  it('a pulled record that revives a tombstone with no carry for the day has no sleep times', async () => {
+    await repository.putSyncRecords([remote({ deleted: true })])
+    await repository.putSyncRecords([remote()])
+
+    expect(await repository.loadDay(day)).toMatchObject({ id: 'server-1', sleepStart: null, sleepEnd: null })
   })
 
   it('carries the local-only fields of a removed (rekeyed) record to the server record for the day', async () => {
