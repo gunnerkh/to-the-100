@@ -1,3 +1,4 @@
+import { carryKey } from './carriedColumns'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { CheckInAnswers, CheckInRecord, CheckInSyncRecord, SqlDatabase, SqlValue, SyncOperation } from './types'
 
@@ -55,8 +56,9 @@ export type CheckInRepository = {
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
   // Hard-deletes records the server never had under these ids (a rekeyed insert). Their local-only fields are
-  // carried over to the next record written for the same day.
-  removeRecords: (ids: readonly string[]) => Promise<void>
+  // carried over to the next record written for the same day, unless `carryOver` is false (the server's record is
+  // already on the phone, so nothing would take them, RF-114).
+  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
   listIds: () => Promise<string[]>
 }
 
@@ -95,7 +97,7 @@ type WireAnswerKey = keyof typeof wireColumns
 const answerKeys = Object.keys(columns) as (keyof CheckInAnswers)[]
 const wireKeys = Object.keys(wireColumns) as WireAnswerKey[]
 
-const carryKey = (day: string) => `carry.checkins.${day}`
+const dayCarryKey = (day: string) => carryKey(checkInSyncTable, day)
 
 const toSql = (value: CheckInAnswers[keyof CheckInAnswers]): SqlValue => {
   if (value === null || typeof value === 'string' || typeof value === 'number') return value
@@ -207,9 +209,9 @@ const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, carried: L
   )
 
 const takeCarried = async (db: SqlDatabase, day: string): Promise<LocalOnlyColumns | null> => {
-  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [carryKey(day)])
+  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   if (!row) return null
-  await db.run('DELETE FROM sync_state WHERE key = ?', [carryKey(day)])
+  await db.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   return JSON.parse(row.value) as LocalOnlyColumns
 }
 
@@ -326,15 +328,21 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
       await db.run(`UPDATE checkins SET deleted = 1 WHERE id IN (${placeholders(ids.length)})`, [...ids])
     },
 
-    removeRecords: (ids) =>
+    removeRecords: (ids, options) =>
       db.transaction(async (transaction) => {
         for (const id of ids) {
           const row = await rowById(transaction, id)
           if (!row) continue
+          if (options?.carryOver === false) {
+            // An older carry for the day could not land either.
+            await transaction.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(row.day)])
+            await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
+            continue
+          }
           const carried: LocalOnlyColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end }
           await transaction.run(
             'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-            [carryKey(row.day), JSON.stringify(carried)],
+            [dayCarryKey(row.day), JSON.stringify(carried)],
           )
           await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
         }

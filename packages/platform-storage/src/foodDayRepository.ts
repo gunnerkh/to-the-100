@@ -1,3 +1,4 @@
+import { carryKey } from './carriedColumns'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { FoodDayLog, FoodDayRecord, FoodDaySyncRecord, SqlDatabase, SyncOperation } from './types'
 
@@ -47,8 +48,9 @@ export type FoodDayRepository = {
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
   // Hard-deletes records the server never had under these ids (a rekeyed insert); their local-only columns are
-  // carried over to the next record written for the same day.
-  removeRecords: (ids: readonly string[]) => Promise<void>
+  // carried over to the next record written for the same day, unless `carryOver` is false (the server's record is
+  // already on the phone, so nothing would take them, RF-114).
+  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
   listIds: () => Promise<string[]>
 }
 
@@ -91,7 +93,7 @@ const selectColumns = 'id, day, good_groups, limit_groups, source, alcohol_grams
 
 const placeholders = (count: number) => Array.from({ length: count }, () => '?').join(', ')
 
-const carryKey = (day: string) => `carry.food_days.${day}`
+const dayCarryKey = (day: string) => carryKey(foodDaySyncTable, day)
 
 const rowById = (db: SqlDatabase, id: string) => db.getFirst<FoodDayRow>(`SELECT ${selectColumns} FROM food_days WHERE id = ?`, [id])
 
@@ -107,9 +109,9 @@ const isPending = async (db: SqlDatabase, id: string) =>
   (await db.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [foodDaySyncTable, id])) !== null
 
 const takeCarried = async (db: SqlDatabase, day: string): Promise<LocalOnlyColumns | null> => {
-  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [carryKey(day)])
+  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   if (!row) return null
-  await db.run('DELETE FROM sync_state WHERE key = ?', [carryKey(day)])
+  await db.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   return JSON.parse(row.value) as LocalOnlyColumns
 }
 
@@ -229,15 +231,21 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
       await db.run(`UPDATE food_days SET deleted = 1 WHERE id IN (${placeholders(ids.length)})`, [...ids])
     },
 
-    removeRecords: (ids) =>
+    removeRecords: (ids, options) =>
       db.transaction(async (transaction) => {
         for (const id of ids) {
           const row = await rowById(transaction, id)
           if (!row) continue
+          if (options?.carryOver === false) {
+            // An older carry for the day could not land either.
+            await transaction.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(row.day)])
+            await transaction.run('DELETE FROM food_days WHERE id = ?', [id])
+            continue
+          }
           const carried: LocalOnlyColumns = { alcohol_grams: row.alcohol_grams, log_count: row.log_count }
           await transaction.run(
             'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-            [carryKey(row.day), JSON.stringify(carried)],
+            [dayCarryKey(row.day), JSON.stringify(carried)],
           )
           await transaction.run('DELETE FROM food_days WHERE id = ?', [id])
         }

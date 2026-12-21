@@ -102,6 +102,13 @@ describe('food days for sync', () => {
     expect(await repository.listIds()).toEqual(['f-1'])
   })
 
+  it('carryOver false: the removed record\'s grams and log count are not held (RF-114)', async () => {
+    await repository.addLog(day, beer, options())
+    await repository.removeRecords(['f-1'], { carryOver: false })
+    expect(await repository.listIds()).toEqual([])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
   it('a rekeyed insert carries the local columns to the server\'s record for the day', async () => {
     await repository.addLog(day, beer, options())
     await repository.removeRecords(['f-1'])

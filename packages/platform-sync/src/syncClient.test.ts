@@ -140,6 +140,7 @@ const createFakeStore = () => {
   const tables = new Map<SyncTable, Map<string, Row>>()
   const cursors = new Map<SyncTable, SyncCursor>()
   const fullPulls = new Map<SyncTable, FullPullState>()
+  const removals: { table: SyncTable; ids: string[]; carryOver: boolean }[] = []
   const rowsOf = (table: SyncTable) => {
     const rows = tables.get(table) ?? new Map<string, Row>()
     tables.set(table, rows)
@@ -164,7 +165,8 @@ const createFakeStore = () => {
       if (state === null) fullPulls.delete(table)
       else fullPulls.set(table, state)
     },
-    removeRecords: async (table, ids) => {
+    removeRecords: async (table, ids, options) => {
+      removals.push({ table, ids: [...ids], carryOver: options?.carryOver ?? true })
       for (const id of ids) rowsOf(table).delete(id)
     },
     markDeleted: async (table, ids) => {
@@ -175,7 +177,7 @@ const createFakeStore = () => {
       }
     },
   }
-  return { store, rows: rowsOf, cursors, fullPulls }
+  return { store, rows: rowsOf, cursors, fullPulls, removals }
 }
 
 /** A local write: the app saves the record and queues it, as the repositories will. */
@@ -580,6 +582,32 @@ describe('createSyncClient: same day on two phones', () => {
     await client.sync()
     expect(server.rows('checkins').get('from-a')?.drinks).toBe(5)
     expect(await outbox.size()).toBe(0)
+  })
+
+  it('holds the removed record\'s local-only columns for the server record it is about to write', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1 }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+
+    await client.sync()
+
+    expect(local.removals).toEqual([{ table: 'checkins', ids: ['from-b'], carryOver: true }])
+  })
+
+  it('does not hold them when the server record is already on the phone and its write is skipped (RF-114)', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1 }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    // The server's record reaches the phone with a change of its own while the insert is on its way.
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('from-a', { day: '2026-11-20', drinks: 2 }), 'update')
+    }
+
+    await client.sync()
+
+    expect(local.removals[0]).toEqual({ table: 'checkins', ids: ['from-b'], carryOver: false })
+    expect(local.rows('checkins').has('from-b')).toBe(false)
   })
 
   it('inserts a new record for a day whose only server record is a tombstone', async () => {

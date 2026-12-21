@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
+import { carryKey } from './carriedColumns'
 import { migrations } from './consts/migrations'
 import { createFocusRepository } from './focusRepository'
 import {
@@ -106,6 +107,18 @@ describe('eraseHealthData', () => {
     for (const [key] of marks) await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [key, '2026-11-30'])
     await eraseHealthData(db, { at, serverErasePending: false })
     for (const [key, markClass] of marks) expect([key, await state(key)]).toEqual([key, markClass === 'health' ? null : '2026-11-30'])
+  })
+
+  it('removes the values a rekey carried for every health table, in the same transaction (RF-114)', async () => {
+    // Written by removeRecords (checkins: sleep times; food_days: alcohol grams and meal-log count) and left behind
+    // when the app stops before the pull. Set for every health table, so a new one is covered.
+    for (const table of localHealthTables) {
+      await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [carryKey(table, '2026-11-30'), '{"sleep_start":"23:10"}'])
+    }
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.consents.2026-11-30', '{}')")
+    await eraseHealthData(db, { at, serverErasePending: false })
+    const left = await db.getAll<{ key: string }>("SELECT key FROM sync_state WHERE key LIKE 'carry.%' ORDER BY key")
+    expect(left).toEqual([{ key: 'carry.consents.2026-11-30' }])
   })
 
   it('drops queued health-revealing product events and keeps neutral ones (RF-22)', async () => {
