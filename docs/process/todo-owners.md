@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-48 TODOs. By owner: Sulaman 27, Halimat 7, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
+47 TODOs. By owner: Sulaman 26, Halimat 7, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -37,19 +37,18 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:19` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:182` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
 | `apps/mobile/src/components/WeeklyReviewScreen/ReviewProgressEntry.tsx:14` | Sulaman | TODO(Sulaman): the rest of Past weekly reviews (each week's weekly score) once weekly score snapshots exist. |
-| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:93` | Sulaman | TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked. |
-| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:107` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
+| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:97` | Sulaman | TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked. |
+| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:111` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/onboarding.ts:113` | Halimat | TODO(Halimat): start values should be age and sex averages; these are placeholders. Units are metric only. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
 | `apps/mobile/src/consts/weeklyReview.ts:132` | Sulaman | shows the talk-to-a-doctor line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built. |
 | `apps/mobile/src/exportServices.ts:15` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
-| `apps/mobile/src/hooks/useCheckIn.ts:68` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
-| `apps/mobile/src/hooks/useHomeView.ts:135` | Sulaman | TODO(Sulaman): the scoring-update check (row 6) is not built: nothing records when a config update reached this |
+| `apps/mobile/src/hooks/useCheckIn.ts:69` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/hooks/useMealLogs.ts:102` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:42` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:49` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:115` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:117` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:49` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:104` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |
