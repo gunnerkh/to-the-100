@@ -79,6 +79,11 @@ export type ScoreSnapshotRepository = SyncedTable<ScoreSnapshotRowSyncRecord> & 
   listScoreSnapshots: (fromDay: string, toDay: string) => Promise<ScoreSnapshotRecord[]>
   /** The latest day with a live row, or null: where the 7-day backfill starts (plan section 3). */
   latestSnapshotDay: () => Promise<string | null>
+  /**
+   * The live row with the latest `day` on or before `onOrBefore`, or null: one indexed read (`score_snapshots_day_live`).
+   * Home's stored score on a cold start (RF-119); a row after the day (the clock moved back) is left out.
+   */
+  latestScoreSnapshot: (onOrBefore: string) => Promise<ScoreSnapshotRecord | null>
   /** The earliest day with a live row, or null: Home's baseline day 1 (Hirao's #423 answer 2; after an erase it starts again). */
   earliestSnapshotDay: () => Promise<string | null>
 }
@@ -215,6 +220,14 @@ export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged
 
   latestSnapshotDay: async () =>
     (await db.getFirst<{ day: string | null }>('SELECT max(day) AS day FROM score_snapshots WHERE deleted = 0'))?.day ?? null,
+
+  latestScoreSnapshot: async (onOrBefore) => {
+    const row = await db.getFirst<LiveScoreSnapshotRow>(
+      `SELECT ${selectColumns} FROM score_snapshots WHERE deleted = 0 AND day <= ? ORDER BY day DESC LIMIT 1`,
+      [onOrBefore],
+    )
+    return row ? toRecord(row) : null
+  },
 
   earliestSnapshotDay: async () =>
     (await db.getFirst<{ day: string | null }>('SELECT min(day) AS day FROM score_snapshots WHERE deleted = 0'))?.day ?? null,

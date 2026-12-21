@@ -86,7 +86,7 @@ describe('MF-23: "Delete my health information" after the real onboarding as a s
     // Nothing counts: Activity's steps are from before the delete too (the import floor).
     const counted = screen.queryAllByTestId(/^home\.area\.[a-zA-Z]+$/).map((row) => String(row.props.accessibilityLabel)).filter((label) => !label.includes('not added yet'))
     expect(counted).toEqual([])
-  }, 30_000)
+  })
 
   it('after the delete and a restart: no tobacco answer or row, Smoke-free not counted, no "Currently smoking"', async () => {
     const phone = await startSmoker()
@@ -111,7 +111,7 @@ describe('MF-23: "Delete my health information" after the real onboarding as a s
     await act(async () => router.push('/area/smokeFree'))
     await eventually(() => screen.getByTestId('area.detail.pillar.smokeFree'))
     expect(screen.queryByText(/Currently smoking/)).toBeNull()
-  }, 30_000)
+  })
 })
 
 // What the phone stores of the onboarding focus ("Make it my focus", RF-33): the focus rows and the onboarding answer.
@@ -176,7 +176,7 @@ describe('MF-20: the onboarding focus after "Delete my health information"', () 
     await restartAndSettle()
     expect(await storedFocus(phone)).toEqual(noFocusStored)
     await expectNoFocusShown()
-  }, 30_000)
+  })
 
   // The weekly review's first load writes the onboarding focus. A delete while that load is in flight must win: the
   // stale load neither writes the focus back nor shows it.
@@ -196,7 +196,7 @@ describe('MF-20: the onboarding focus after "Delete my health information"', () 
     await restartAndSettle()
     expect(await storedFocus(phone)).toEqual(noFocusStored)
     await expectNoFocusShown()
-  }, 30_000)
+  })
 
   it('a delete during the weekly review\'s first load: the load finishes the moment the erase commits', async () => {
     const hold = holdFirstWeeklyReviewLoad()
@@ -213,5 +213,5 @@ describe('MF-20: the onboarding focus after "Delete my health information"', () 
     await restartAndSettle()
     expect(await storedFocus(phone)).toEqual(noFocusStored)
     await expectNoFocusShown()
-  }, 30_000)
+  })
 })

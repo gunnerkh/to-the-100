@@ -3,6 +3,7 @@ import { act, screen } from 'expo-router/testing-library'
 import { deleteHealthInformation, eventually, newId, now, openPhone, press, restartApp, settle, startApp } from './deleteHealthTestHarness'
 import type * as Timers from 'timers'
 import type { CheckInStore } from './checkInStore'
+import { createAppDeleteHealthData } from './privacyDeletionServices'
 import type { ScoreCardView } from './homeState'
 import type * as HomeViewModule from './hooks/useHomeView'
 
@@ -38,6 +39,18 @@ const slowReads = (store: CheckInStore): CheckInStore => ({
   loadDays: async (dateKeys) => {
     await new Promise((resolve) => realTimeout(resolve, 50))
     return store.loadDays(dateKeys)
+  },
+})
+
+// Holds the next check-in read until released: a load stopped between the stored score and "ready".
+let mockHold: Promise<void> | null = null
+const heldReads = (store: CheckInStore): CheckInStore => ({
+  ...store,
+  loadDays: async (dateKeys) => {
+    const hold = mockHold
+    mockHold = null
+    if (hold) await hold
+    return slowReads(store).loadDays(dateKeys)
   },
 })
 
@@ -106,6 +119,52 @@ describe('RF-119: the stored score and "Delete my health information"', () => {
     const after = mockCards.slice(erasedAt!)
     expect(after.length).toBeGreaterThan(0)
     expect(numbersIn(after).filter((score) => before.has(score))).toEqual([])
+    expect(await phone.sync.scoreSnapshots.listScoreSnapshots('2000-01-01', day)).toEqual([])
+  })
+})
+
+describe('RF-121: an erase during the cold-start load (Hirao, #480 review)', () => {
+  it('is heard before the check-in is ready, so the stored score from before it goes at once', async () => {
+    const phone = await openPhone()
+    await startApp(phone, '/onboarding/welcome', { wrapCheckInStore: heldReads })
+    await onboard()
+    await settle()
+
+    const storedScore = 97
+    const day = checkInDayFor(now)
+    await phone.sync.scoreSnapshots.saveScoreSnapshot(
+      day,
+      { score: storedScore, measuredCount: 8, configVersion: currentScoringConfig.version, pillarFractions: {} },
+      { updatedAt: now.toISOString(), newId, deviceId: phone.sync.deviceId },
+    )
+
+    // A cold start whose check-in read waits: Home shows the stored score, and the check-in is not ready yet.
+    let release: () => void = () => undefined
+    mockHold = new Promise((resolve) => {
+      release = resolve
+    })
+    mockCards.length = 0
+    await act(async () => restartApp())
+    await eventually(() => expect(numbersIn(mockCards)).toContain(storedScore))
+    expect(mockCards.at(-1)).toMatchObject({ kind: 'number', score: storedScore })
+
+    // The erase lands now (as one pulled from another phone at start would), then the held read goes on.
+    let erasedAt: number | null = null
+    const unsubscribe = phone.sync.onHealthErased(() => {
+      erasedAt ??= mockCards.length
+    })
+    await act(async () => {
+      await createAppDeleteHealthData(async () => phone.sync)()
+    })
+    await settle()
+    release()
+    await settle()
+    unsubscribe()
+
+    expect(erasedAt).not.toBeNull()
+    const after = mockCards.slice(erasedAt!)
+    expect(after.length).toBeGreaterThan(0)
+    expect(numbersIn(after)).not.toContain(storedScore)
     expect(await phone.sync.scoreSnapshots.listScoreSnapshots('2000-01-01', day)).toEqual([])
   }, 30_000)
 })
