@@ -63,7 +63,7 @@ apps/e2e/
     privacy-delete-account.yaml        PENDING, SEED: F15 delete my account (phone-only beta): cancel at both steps, then Welcome, still Welcome after a restart
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
-      connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch), then keeps the dev menu's "Tools button" (gear) off Skip: Android turns the switch off and closes the menu with Back; iOS adds `__expo_disable_fab=1&__expo_disable_onboarding=1` to the link and closes the menu with "Close", or a swipe down, if it still opens (RF-118)
+      connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch), then keeps the dev menu's "Tools button" (gear) off Skip: Android turns the switch off and closes the menu with Back; iOS adds `__expo_disable_fab=1&__expo_disable_onboarding=1&__expo_disable_auto_launch=1` to the link and closes the menu with "Close", or a swipe down, if it still opens (RF-118)
       check-tabs.yaml            Checks the four tabs in one language
       consent-give.yaml          Screen 3: tick the box, Connect, answer the system Health screen
       health-permission.yaml     Allows or denies the system Health screen (iOS sheet, Health Connect)

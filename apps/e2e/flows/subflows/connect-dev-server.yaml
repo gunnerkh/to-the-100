@@ -7,17 +7,19 @@ appId: com.tothe100.app
     when:
       true: ${typeof DEV_SERVER_URL !== 'undefined' && DEV_SERVER_URL !== ''}
     commands:
-      # iOS adds two of the dev client's own launch flags (expo-dev-menu 58.0.13, ios/Launch/ExpoLauncherURL.swift:21
-      # and :19; applied to every launcher link by expo-dev-launcher 58.1.1, ios/EXDevLauncherController.m:326):
+      # iOS adds three of the dev client's own launch flags (expo-dev-menu 58.0.13, ios/Launch/ExpoLauncherURL.swift:20,
+      # :22 and :24; applied to every launcher link by expo-dev-launcher 58.1.1, ios/EXDevLauncherController.m:326):
       # __expo_disable_fab=1 hides the floating "Tools button" (gear) for this launch without changing the saved
-      # switch, and __expo_disable_onboarding=1 skips the dev menu introduction. On the iPhone 17 simulator (iOS 26.4,
+      # switch, __expo_disable_onboarding=1 skips the dev menu introduction, and __expo_disable_auto_launch=1 stops
+      # the menu opening by itself (it opened on every launch, since clearState resets "show at launch"). Keep the
+      # __expo_ prefix: the unprefixed legacy flags are saved permanently (Sulaman, #479 review). On the iPhone 17 simulator (iOS 26.4,
       # 21 Dec 2026, RF-118) this opened onboarding with no dev menu and no gear, with the switch still on. The gear
       # had covered onboarding's Skip. Android keeps the plain link and turns the switch off below.
       - runFlow:
           when:
             platform: iOS
           commands:
-            - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}&__expo_disable_fab=1&__expo_disable_onboarding=1
+            - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}&__expo_disable_fab=1&__expo_disable_onboarding=1&__expo_disable_auto_launch=1
       - runFlow:
           when:
             platform: Android
@@ -43,7 +45,7 @@ appId: com.tothe100.app
                 when:
                   platform: iOS
                 commands:
-                  - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}&__expo_disable_fab=1&__expo_disable_onboarding=1
+                  - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}&__expo_disable_fab=1&__expo_disable_onboarding=1&__expo_disable_auto_launch=1
             - runFlow:
                 when:
                   platform: Android
