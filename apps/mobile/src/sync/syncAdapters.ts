@@ -164,7 +164,7 @@ export type LocalSyncTable = {
   /** Converts pulled or merged records to the table's shape (dropping ones it cannot hold) and writes them. */
   putWireRecords: (records: readonly SyncRecord[]) => Promise<void>
   markDeleted: (ids: readonly string[]) => Promise<void>
-  removeRecords: (ids: readonly string[]) => Promise<void>
+  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
   listIds: () => Promise<readonly string[]>
 }
 
@@ -178,7 +178,7 @@ export const localSyncTable = <TRecord extends SyncRecord>(
   getSyncRecords: (ids) => repository.getSyncRecords(ids),
   putWireRecords: (records) => repository.putSyncRecords(records.map(fromWire).filter((record): record is TRecord => record !== null)),
   markDeleted: (ids) => repository.markDeleted(ids),
-  removeRecords: (ids) => repository.removeRecords(ids),
+  removeRecords: (ids, options) => repository.removeRecords(ids, options),
   listIds: () => repository.listIds(),
 })
 
@@ -280,8 +280,8 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
     await local.markDeleted(ids)
     onWritten?.(table)
   },
-  removeRecords: async (table, ids) => {
-    await tables[table]?.removeRecords(ids)
+  removeRecords: async (table, ids, options) => {
+    await tables[table]?.removeRecords(ids, options)
   },
   getCursor: (table) => state.get(cursorKey(table)),
   setCursor: (table, cursor) => state.set(cursorKey(table), cursor),
@@ -290,5 +290,10 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
     const raw = await state.get(fullPullKey(table))
     return raw === null ? null : { seenIds: JSON.parse(raw) as string[] }
   },
-  setFullPull: (table, fullPull) => state.set(fullPullKey(table), fullPull === null ? null : JSON.stringify(fullPull.seenIds)),
+  setFullPull: async (table, fullPull) => {
+    // A completed full re-pull wrote every server record: carried values still waiting have nothing to land on
+    // (RF-114). Cleared first, so a stop in between leaves the full pull to finish, and clear, again.
+    if (fullPull === null) await state.clearCarried(table)
+    await state.set(fullPullKey(table), fullPull === null ? null : JSON.stringify(fullPull.seenIds))
+  },
 })

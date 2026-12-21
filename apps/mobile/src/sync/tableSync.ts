@@ -25,9 +25,10 @@ export type TableSyncRepository<TRecord extends SyncRecord> = {
   markDeleted: (ids: readonly string[]) => Promise<void>
   /**
    * Hard-deletes records the server never had under these ids (a rekeyed insert: the server adopted the change
-   * into its own record for the same key, which arrives with the next pull). Carry local-only columns over to it.
+   * into its own record for the same key, which arrives with the next pull). Carry local-only columns over to it, unless
+   * `carryOver` is false (that record is already on the phone, RF-114).
    */
-  removeRecords: (ids: readonly string[]) => Promise<void>
+  removeRecords: (ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
   /** Every id in the table, tombstones included (the full-pull sweep). */
   listIds: () => Promise<readonly string[]>
 }

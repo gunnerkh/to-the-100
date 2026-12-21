@@ -184,6 +184,16 @@ describe('check-in repository: sync store', () => {
     expect(await outbox.size()).toBe(0)
   })
 
+  it('carryOver false: the removed record\'s sleep times are not held, and an older carry for the day goes too (RF-114)', async () => {
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.checkins.2026-11-29', '{\"sleep_start\":\"old\",\"sleep_end\":null}')")
+    await repository.saveAnswers(day, { mood: 4, sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
+
+    await repository.removeRecords(['id-1'], { carryOver: false })
+
+    expect(await repository.listIds()).toEqual([])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
   it('carries the local-only fields of a removed (rekeyed) record to the server record for the day', async () => {
     await repository.saveAnswers(day, { mood: 4, sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
     await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options())

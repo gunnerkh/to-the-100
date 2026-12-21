@@ -211,9 +211,11 @@ export type SyncStore = {
   markDeleted: (table: SyncTable, ids: readonly string[]) => Promise<void>
   /**
    * Hard-deletes local records that never reached the server under their id (a rekeyed insert).
-   * Not a tombstone: no other device knows these ids. Missing ids are ignored.
+   * Not a tombstone: no other device knows these ids. Missing ids are ignored. Local-only columns
+   * are held for the server's record of the same key, unless `carryOver` is false: that record is
+   * already on the phone, so nothing would take them (RF-114).
    */
-  removeRecords: (table: SyncTable, ids: readonly string[]) => Promise<void>
+  removeRecords: (table: SyncTable, ids: readonly string[], options?: { carryOver?: boolean }) => Promise<void>
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
   /** `null` restarts the table from the beginning. */
   setCursor: (table: SyncTable, cursor: SyncCursor | null) => Promise<void>
