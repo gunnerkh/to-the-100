@@ -185,7 +185,7 @@ describe('after "Delete my health information" (MF-20, MF-21)', () => {
   // 5 s limit and timed out under turbo's load. Open one here so every test starts warm. Each test mounts the whole
   // app on a real database, like the other delete tests (deleteHealthSmoker, deleteHealthStoredScore), so each gets 30 s.
   beforeAll(async () => {
-    await openTestDatabase()
+    await (await openTestDatabase()).close()
   }, 30_000)
 
   // Halimat's rule (other-screens, "Weekly review after deleting"): the card shows as usual, and the review uses

@@ -361,7 +361,7 @@ describe('reviewDay scenario', () => {
   })
 
   // RF-120: this test renders the seed screen and Home with the weekly review; under turbo's load it went past jest's 5 s
-  // limit (6.4 s) while taking 0.2 s on a quiet machine. The same 30 s as the other whole-app tests.
+  // limit (6.4 s) while taking 0.2 s on a quiet machine. The same 30 s as the deleteHealth* whole-app tests.
   it('on a Tuesday: Home offers the first review on the moved Sunday, with other days to fill in', async () => {
     const realNow = new Date(2026, 11, 1, 15, 0)
     const storage = memoryStorage()
