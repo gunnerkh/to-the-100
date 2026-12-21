@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 21 December 2026 (latest, evening): #470-#472 added; RF-115 added and open, Gunduz fixing it (115 rows, 4 open); RF-113 item 8 done; follow-ups for #472, the v2 scoring config and RF-115. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026 (latest, late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (21 Dec 2026)
 
@@ -56,7 +56,7 @@ Last updated: 21 December 2026 (latest, evening): #470-#472 added; RF-115 added 
 - **#470 (Kataoka):** status adds #464-#469 (Hirao).
 - **RF-114 follow-up (#471, Gunduz):** a sync rekey keeps sleep times, alcohol grams and meal-log counts typed on the removed row; they wait in `carry.<table>.<day>` until that day's record is written or revived, and fill only empty fields.
   - Dr. Fatima updated compliance 3.4 "Sync internals": the carry is never synced, logged or exported, and is erased by Delete my health information and a full re-pull.
-  - Hirao's review found RF-115 (P2, Gunduz): a rekey onto a pending local delete can lose a re-entered day, on the phone and the server. Rare, no privacy impact; Gunduz is fixing it now.
+  - Hirao's review found RF-115 (P2, Gunduz): a rekey onto a pending local delete can lose a re-entered day, on the phone and the server. Rare, no privacy impact; fixed in #474.
   - Reviews: Hirao, Sulaman, Dr. Fatima.
 - **RF-113 item 8 (#472, Sulaman):** "Scoring updated" (score display rule row 6) shows for 7 days from a new scoring config's release date, only when it moved today's score by 1 point or more. It is worked out in memory by re-deriving the inputs under the previous config, never stored.
   - Shown on Home, Why your score moved, and weekly review step 1 ("See what changed").
@@ -65,13 +65,18 @@ Last updated: 21 December 2026 (latest, evening): #470-#472 added; RF-115 added 
   - RF-113 stays partly fixed: every item is done except 5 (no change now) and 6 (watch only).
   - Reviews: Hirao, Halimat.
 
+**Merged 21 Dec (late): #473-#474.**
+- **#473 (Kataoka):** status adds #470-#472 (Hirao).
+- **RF-115 (#474, Gunduz):** fixed. When a day's delete hasn't reached the server and the user enters the day again, the new entry wins: the waiting delete is dropped and the new content is pushed as an update to the server's record. Local-only values move through the existing carry.
+  - Dr. Fatima: no privacy concern. Hirao confirmed the server overwrites every check-in field, and a delete in flight still deletes.
+  - Reviews: Hirao, Sulaman, Dr. Fatima.
+
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (21 Dec, evening):** 115 rows: 10 verified, **79 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **4 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). RF-115 added and open (#471); earlier today RF-113 moved to partly fixed and RF-114 was added and fixed (#469). The 4 open:
+**Register (21 Dec, late):** 117 rows: 10 verified, **82 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). RF-115 added (#471) and fixed (#474); earlier today RF-113 moved to partly fixed and RF-114 was added and fixed (#469). RF-116 (#475) and RF-117 (#476) added and fixed. The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
-- RF-115 (rekey onto a pending local delete, P2): Gunduz, in progress.
 
 RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421, #459, #460, #462, #465, #466, #472); the score card height follow-up is done (#468). Item 5 no change now; item 6 is watch only.
 
@@ -89,11 +94,13 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik's joiner check (below); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
 - Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
 - F10 (Family tab): Malik checks that a database owned by another account (`otherAccount`) never leaves a user on Home, since its first pull never finishes and Home's status line would wait for ever (RF-113 note, #462).
-- **In progress this round:** RF-115, a rekey onto a pending local delete can lose a re-entered day (Gunduz).
-- Simulator check that Home's score card keeps its height (#468 and #472): EN, JA and AZ at 100% and 200%, plus VoiceOver, dark mode and Reduce Motion; iPhone simulator only for now: Malik.
+- **Merged this round:** RF-116 (#475, P2, Gunduz, from Hirao's #474 review): a crash mid-rekey could hide a day on this phone; fixed by writing the outbox first, so every crash point recovers. RF-117 (#476, P2, Sulaman, from the simulator check): Home's score card grew by one link row when "See why" appeared on a cold start; it now keeps the room. Halimat accepted the rare reinstall-within-7-days gap (#476 review).
+- Architecture 5.3.2 still describes the old rekey order: Hirao updates it in his own PR.
+- iPhone simulator check, 21 Dec (iPhone 17, main 7ebde55): the waiting line ("First comparison after your review on Saturday") is whole in EN, JA and AZ at 100% and about 200%. EN 100% on a cold start found RF-117 (above); the fix was checked with the same burst. Still to do on main after #476: JA and AZ at 100% and 200%, VoiceOver, dark mode and Reduce Motion (Malik).
+- Maestro on iOS (found 21 Dec): after the dev build's intro "Continue", Expo's developer menu stays open and its floating Tools button covers the onboarding Skip buttons, so the seed flows fail at onboarding. `connect-dev-server.yaml` closes the menu only on Android. Malik: add the iOS step (turn off "Tools button", close the menu).
 - When a v2 scoring config ships: add it to `scoringConfigHistory` in the same PR (owner of that PR); Seima writes the scoring-update items for What changed on How your score works and Why your score moved (`scoreInfo.change.updated`, `progress.why.change.updated`, "Scoring updated on {date}.") and the release notes (`scoreChanges.<version>.<n>`).
 - #468 leftover: in AZ at 200% the real status line can wrap to one more line than the invisible copy (the card grows by one line, never clips). Seima gives the longest real line per language for the copy.
-- Halimat's optional idea (use the last known status to decide whether to keep the "See why" room): **Kataoka: later.** The card already never grows; guessing from an old status adds a wrong-guess case for a small gain. Revisit after Malik's #468 run.
+- Halimat's optional idea (use the last known status to decide whether to keep the "See why" room): **Kataoka: later.** The card already never grows; guessing from an old status adds a wrong-guess case for a small gain. Revisit after Malik's #476 run.
 - `profile.copyEdited` holds profile answers until the first full pull: open exception in compliance 3.4; Hirao.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
 - VoiceOver three-finger scroll check.
