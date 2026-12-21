@@ -36,6 +36,21 @@ type RunTotals = {
 
 type Failure = { phase: 'push' | 'pull'; table: SyncTable; error: unknown }
 
+// Key order and absent-versus-undefined do not count: the outbox keeps a record as JSON, the store rebuilds it.
+const canonical = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(canonical)
+  if (value === null || typeof value !== 'object') return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, field]) => field !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, field]) => [key, canonical(field)]),
+  )
+}
+
+/** Whether two copies of a record hold the same values. */
+const sameContent = (a: object, b: object): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+
 const checkSize = (name: string, value: number, max: number): number => {
   if (!Number.isInteger(value) || value < 1 || value > max) {
     throw new SyncError('invalidOption', `${name} must be an integer from 1 to ${max}, got ${value}.`)
@@ -129,28 +144,37 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    * onto the server's id as an update.
    */
   const applyRekey = async (table: SyncTable, entry: OutboxEntry, { fromId, record }: PushRekey) => {
-    await outbox.acknowledge([entry])
     const pending = await outbox.pendingIds(table)
     const local = await store.getRecords(table, [fromId, record.id])
     const target = local.get(record.id)
+    const fromCopy = local.get(fromId)
     // RF-115: the server's record is deleted on this phone and that delete has not reached the server (refused, or
     // parked until an app update). The day was entered again since, so the newer insert is what the user wants: the
-    // delete is discarded and the insert moves onto the server's record as an update, like an edit made during the
-    // push. Otherwise the skip below would leave the tombstone, the day would vanish here, and the delete, pushed
-    // later, would remove the merged day on the server.
+    // insert moves onto the server's record as an update, replacing the delete, like an edit made during the push.
+    // Otherwise the skip below would leave the tombstone, the day would vanish here, and the delete, pushed later,
+    // would remove the merged day on the server.
     const targetDeletePending = pending.has(record.id) && target?.deleted === true
-    const newerEdit = pending.has(fromId) ? local.get(fromId) : undefined
-    const moving = newerEdit ?? (targetDeletePending ? (local.get(fromId) ?? record) : undefined)
+    // An edit made during the push: the local copy is no longer what was pushed. Found by content, not by
+    // acknowledging first, because acknowledging would turn it into an update of an id the server does not have
+    // before its move onto the server's id is safe in the outbox (RF-116).
+    const newerEdit = fromCopy !== undefined && pending.has(fromId) && !sameContent(fromCopy, entry.record) ? fromCopy : undefined
+    const moving = newerEdit ?? (targetDeletePending ? (fromCopy ?? record) : undefined)
+    const moved = moving === undefined ? undefined : { ...moving, id: record.id }
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
     // tombstone target holds them in a carry, which the moved record takes when it revives the tombstone.
     const targetIsLocal = target !== undefined
-    await outbox.discard(targetDeletePending ? [{ table, id: fromId }, { table, id: record.id }] : [{ table, id: fromId }])
+    // RF-116: these writes are separate transactions (the store's repositories and the outbox each open their own),
+    // so they are ordered for a crash between any two. The outbox is written first, because it is what a later pass
+    // acts on: the moved update replaces a pending delete of the server's record (one entry per record), and the
+    // pushed insert stays queued until the local row is gone. A crash before the discard pushes the insert again and
+    // the server rekeys it again; after it, the queued update (or, with nothing to move, the next pull, as the server
+    // stamped its record on this write) brings the day back. Never a tombstone with nothing pending.
+    if (moved) await outbox.enqueue(table, moved, 'update')
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
-    if (moving) {
-      const moved = { ...moving, id: record.id }
+    await outbox.discard([{ table, id: fromId }])
+    if (moved) {
       await store.putRecords(table, [moved])
-      await outbox.enqueue(table, moved, 'update')
     } else if (!pending.has(record.id)) {
       await store.putRecords(table, [record])
     }
