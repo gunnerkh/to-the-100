@@ -610,6 +610,90 @@ describe('createSyncClient: same day on two phones', () => {
     expect(local.rows('checkins').has('from-b')).toBe(false)
   })
 
+  describe('the server record has a delete on this phone that has not reached the server (RF-115)', () => {
+    const day = '2026-11-20'
+
+    // The server's record S for the day reached the phone, was deleted here, and the day was entered again as L.
+    const deleteThenReenter = async (local: ReturnType<typeof createFakeStore>, outbox: Outbox) => {
+      await saveLocally(local, outbox, record('from-a', { day, drinks: 1, deleted: true }), 'update')
+      await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+    }
+
+    const expectDayMovedOntoServerRecord = async (local: ReturnType<typeof createFakeStore>, outbox: Outbox) => {
+      // The day survives on the phone, under the server's id, with the new values.
+      expect(local.rows('checkins').has('from-b')).toBe(false)
+      expect(local.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deleted: false })
+      // L's local-only values go to S: the store holds them in a carry, which the revived S takes.
+      expect(local.removals).toEqual([{ table: 'checkins', ids: ['from-b'], mergeInto: 'from-a' }])
+      // The delete is gone; what waits is an update of S with the new values, and it is pushed (not parked).
+      expect(await outbox.pendingIds('checkins')).toEqual(new Set(['from-a']))
+      expect(await outbox.peek(10)).toMatchObject([
+        { id: 'from-a', operation: 'update', parked: false, record: { id: 'from-a', drinks: 3, deleted: false } },
+      ])
+    }
+
+    it('a parked delete gives way to the new insert, and the next push sends an update', async () => {
+      const { server, local, outbox, client } = setup()
+      server.seed('checkins', record('from-a', { day, drinks: 1 }))
+      await deleteThenReenter(local, outbox)
+      await outbox.park([{ table: 'checkins', id: 'from-a' }])
+
+      const result = await client.sync()
+
+      expect(result).toMatchObject({ status: 'complete', rekeyed: [{ table: 'checkins', id: 'from-b' }] })
+      await expectDayMovedOntoServerRecord(local, outbox)
+
+      await client.sync()
+      expect(server.calls.push.at(-1)?.changes).toEqual([
+        { operation: 'update', record: expect.objectContaining({ id: 'from-a', drinks: 3, deleted: false }) },
+      ])
+      expect(server.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deleted: false })
+      expect(local.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deleted: false })
+      expect(await outbox.size()).toBe(0)
+    })
+
+    it('a refused delete still waiting gives way to the new insert, and the next push sends an update', async () => {
+      // One change per push, so the refused delete and the insert are answered in separate calls.
+      const { server, local, outbox, client } = setup({ pushBatchSize: 1 })
+      server.seed('checkins', record('from-a', { day, drinks: 1 }))
+      server.control.rejectIds.add('from-a')
+      await deleteThenReenter(local, outbox)
+
+      const result = await client.sync()
+
+      expect(result).toMatchObject({
+        rejected: [{ table: 'checkins', id: 'from-a', reason: 'invalid' }],
+        parked: [],
+        rekeyed: [{ table: 'checkins', id: 'from-b' }],
+      })
+      await expectDayMovedOntoServerRecord(local, outbox)
+      // The refusal counted the delete, not the update that replaced it.
+      expect((await outbox.peek(10))[0]?.rejections).toBe(0)
+
+      server.control.rejectIds.clear()
+      await client.sync()
+      expect(server.calls.push.at(-1)?.changes).toEqual([
+        { operation: 'update', record: expect.objectContaining({ id: 'from-a', drinks: 3, deleted: false }) },
+      ])
+      expect(server.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deleted: false })
+      expect(await outbox.size()).toBe(0)
+    })
+
+    it('a pending live edit of the server record is still kept over the insert (no RF-115 path)', async () => {
+      const { server, local, outbox, client } = setup()
+      server.seed('checkins', record('from-a', { day, drinks: 1 }))
+      await saveLocally(local, outbox, record('from-a', { day, drinks: 2 }), 'update')
+      await outbox.park([{ table: 'checkins', id: 'from-a' }])
+      await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+
+      await client.sync()
+
+      expect(local.rows('checkins').get('from-a')).toMatchObject({ drinks: 2, deleted: false })
+      expect(await outbox.peek(10)).toEqual([])
+      expect(await outbox.pendingIds('checkins')).toEqual(new Set(['from-a']))
+    })
+  })
+
   it('inserts a new record for a day whose only server record is a tombstone', async () => {
     const { server, local, outbox, client } = setup()
     server.seed('checkins', record('old', { day: '2026-11-20', deleted: true }))
