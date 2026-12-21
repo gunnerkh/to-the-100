@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 21 December 2026 (latest, late night): #484-#486 open and approved, waiting for the founder's merge (in that order); after they merge, RF-121 and RF-122 are added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026 (latest, late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (21 Dec 2026)
 
@@ -87,28 +87,28 @@ Last updated: 21 December 2026 (latest, late night): #484-#486 open and approved
 **Also merged 21 Dec (night):**
 - **#481 (Halimat):** Home 3.4 and wireframe HS16, the loading card spec. Hirao requested changes; fixed, then approved. Merged (f5e6cf1).
 - **#482 (Malik, RF-120, P2):** a flaky mobile test under turbo load. Two whole-app tests crossed jest's 5 s limit; fixed with 30 s per test, a sql.js warm-up and `maxWorkers: '50%'`. Turbo passed 41/41 four times in a row. Reviews: Hirao, Sulaman. Merged (c397df5).
-- **#483 (Kataoka):** status adds #475-#482.
+- **#483 (Kataoka):** status adds #475-#482. Merged (b3234e3).
 
-**Open and approved, waiting for the founder's merge (21 Dec, late night).** Merge in this order: #484, #485, #486.
+**Merged 21 Dec (late night): #484-#486.**
 - **#484 (Malik, RF-120 follow-up):** one `testTimeout: 30_000` in the mobile jest config; the 14 per-test values are removed.
-  - Reviews: Hirao, Sulaman.
+  - Reviews: Hirao, Sulaman. Merged (2857bb1).
 - **RF-121 (#485, Sulaman, P2):** Hirao's three #480 nits.
   - `latestRow` is one query.
   - Home now hears an erase that happens while it loads; before, the old stored score stayed on screen.
   - A stored score shows only when it is from the current scoring config; after a scoring update, Home shows the loading card instead.
   - Both bugs have tests that fail on main. Halimat added a line to Home 3.4 for the scoring-update case.
-  - Reviews: Hirao, Halimat.
+  - Reviews: Hirao, Halimat. Merged (3f35cb2).
 - **RF-122 (#486, Malik, P2):** iOS 26 Maestro flows.
   - On iOS the consent checkbox state shows only as the accessibility value "checkbox, checked/unchecked", so `checked:` always failed on true and always passed on false: the "never pre-ticked" check proved nothing on iOS. A new subflow checks the value text on iOS and still uses `checked:` on Android.
   - The Apple Health sheet and its new iOS 26 "OK" alert are drawn by a separate system process, so Maestro's text taps miss them; they now use point-tap retries.
   - Checked on the iPhone 17 simulator: `home-building` and `onboarding-consent-declined` pass, and a negative check fails as expected.
-  - Reviews: Hirao, Sulaman.
+  - Reviews: Hirao, Sulaman. Merged (3dbfc5b).
 
 **Simulator finding (21 Dec, iPhone 17, AZ 200%):** a fresh user's building card is about 140 px shorter than the loading card. The card only shrinks, so no fix is needed (recorded in #481).
 
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (21 Dec, night):** 120 rows: 10 verified, **85 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480) and RF-120 (#482) added and fixed; RF-115 added (#471) and fixed (#474). After #484-#486 merge: 122 rows, **87 fixed**, still **3 open** (RF-121 and RF-122 added and fixed). The 3 open:
+**Register (21 Dec, late night):** 122 rows: 10 verified, **87 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485) and RF-122 (#486) added and fixed; RF-115 added (#471) and fixed (#474). The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
