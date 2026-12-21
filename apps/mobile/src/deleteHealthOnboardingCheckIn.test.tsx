@@ -89,7 +89,7 @@ describe('MF-15: "Delete my health information" on day 1 does not bring screen 8
   it('straight after the delete and after a restart', async () => {
     const phone = await startDrinker()
     await deleteAndRestart(phone)
-  }, 30_000)
+  })
 
   // The onboarding copy is cleared when the check-in is written. If that write failed, the copy is still stored: the
   // erase must clear it too, or the next load (day 1, no record after the erase) would write it back.
@@ -103,5 +103,5 @@ describe('MF-15: "Delete my health information" on day 1 does not bring screen 8
     expect((await stored(phone)).copy).toEqual({ mood: 4, drinksToday: 0 })
 
     await deleteAndRestart(phone)
-  }, 30_000)
+  })
 })
