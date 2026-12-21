@@ -85,6 +85,7 @@ delete `apps/mobile/expo-env.d.ts`. Undo those with `git checkout -- apps/mobile
 | "No devices found" or the wrong phone | `xcrun simctl list devices booted` shows the running simulator and its ID; add `--device <ID>` to the step 5 command. |
 | `pod install` fails during `pnpm ios` | Check that `export LANG=en_US.UTF-8` was run in that window, then run `pnpm ios` again. |
 | A flow is stuck on the Expo screen that lists servers | Metro is not running: check window 1 (step 4). |
+| The Expo developer menu stays open, or a gear button sits over the top-right corner and onboarding's Skip opens the menu | `connect-dev-server.yaml` should hide the gear with the link's `__expo_disable_fab=1` and close the menu with "Close" (RF-118); the menu can open on every launch. Send Malik the screenshot from `apps/e2e/output/`. To carry on: open the menu, turn off "Tools button" (the switch at the right of the row) and close it with the "×"; the switch stays off for later runs. |
 | "Your answers can't be opened right now" | That is bug A1. Note which flow showed it and send the screenshot. |
 | "Maestro is not installed, so the end-to-end flows were SKIPPED" | Maestro was not found: see "Before the first run", step 2, and open a new Terminal window after installing it. |
 
