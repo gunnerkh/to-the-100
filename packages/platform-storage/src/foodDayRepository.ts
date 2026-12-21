@@ -162,7 +162,8 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
       if (other && other.id !== record.id) {
         if (await isPending(transaction, other.id)) return
         await transaction.run('UPDATE food_days SET deleted = 1 WHERE id = ?', [other.id])
-        carried = takesLocal ? { alcohol_grams: other.alcohol_grams, log_count: other.log_count } : null
+        // A replaced row with no logs gives nothing, so the day's carry is still taken below.
+        carried = takesLocal && other.log_count > 0 ? { alcohol_grams: other.alcohol_grams, log_count: other.log_count } : null
       }
     }
     if (takesLocal && !carried) carried = await takeCarried(transaction, record.day)
