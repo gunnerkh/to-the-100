@@ -171,6 +171,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       result,
       // Home's comparison (rows 7 and 8), read with the score above; the screen waited for it.
       lastWeeklyScore: weeklyScoreFor(checkIn.lastWeeklyScore, result),
+      scoringUpdated: checkIn.scoringUpdated,
       language: languageOf(i18n.language),
       isOffline,
       quitMode,

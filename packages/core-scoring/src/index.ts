@@ -76,7 +76,7 @@ export type {
   WeeklyAnswerWeek,
   WeeklyReviewSources,
 } from './weeklyInputs'
-export { currentScoringConfig, focusWeekMaxDays, scoringConfigV1 } from './consts/scoringConfig'
+export { currentScoringConfig, focusWeekMaxDays, previousScoringConfigOf, scoringConfigHistory, scoringConfigV1 } from './consts/scoringConfig'
 export type { ClockTime, ScoringConfig } from './consts/scoringConfig'
 export type {
   ClosePeopleAnswer,

@@ -1,14 +1,15 @@
-import { calculateScore, checkInDayFor, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
+import { calculateScore, checkInDayFor, currentScoringConfig, previousScoringConfigOf, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
-import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
+import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
+import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
@@ -89,6 +90,9 @@ export type CheckInContextValue = {
   lastWeeklyScore: WeeklyScoreState
   // The earliest daily score row and the stored erase floor, read with the weekly score: Home's baseline day 1 (RF-113 14).
   earliestScoreDay: EarliestScoreDayState
+  // Score display rules row 6: the current scoring config was released in the last 7 days and moved today's score by 1
+  // or more (`isScoringUpdated`, worked out in memory, never stored). Home, weekly review step 1 and Why your score moved.
+  scoringUpdated: boolean
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
   // Everything but the check-ins that today's score is calculated from, as they are now: the onboarding answers, the
@@ -371,15 +375,16 @@ export const useCheckInState = (
 
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
   // `day` is the check-in day the score is for; `isNewDayLoading` while a new day's records are still being read.
-  const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean } => {
+  // `scoreUnder` scores the same records under another config, every input derived under it too (row 6, Hirao #472).
+  const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
-    if (!hasScoreConsent) return { state: { status: 'noConsent' }, day: fallbackDay, isNewDayLoading: false }
-    if (status !== 'ready' || isQuitPlanLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false }
+    if (!hasScoreConsent) return { state: { status: 'noConsent' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (status !== 'ready' || isQuitPlanLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
     const isNewDayLoading = loadedDay.current !== today && loadedAt !== null
-    const input = checkInScoringInputFor(answers, records, {
+    const context: CheckInScoringContext = {
       now: isNewDayLoading ? loadedAt : services.now(),
       country: services.region ?? '',
       dateKeys,
@@ -387,8 +392,10 @@ export const useCheckInState = (
       weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
       quitPlan,
       tobaccoRow,
-    })
-    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading }
+    }
+    const input = checkInScoringInputFor(answers, records, context)
+    const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
+    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
   }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
   const score = scored.state
 
@@ -590,6 +597,14 @@ export const useCheckInState = (
     [snapshotStore, weeklyRead, weeklyKey],
   )
 
+  // Row 6 (RF-113 item 8): today's score under the config before the current one, recalculated only with the score.
+  // `isScoringUpdated` checks the previous version and the 7-day window first, so with only v1 nothing is rescored.
+  const scoringUpdated = useMemo(() => {
+    if (score.status !== 'ready' || !scored.scoreUnder) return false
+    const previous = previousScoringConfigOf(currentScoringConfig, services.scoringConfigHistory)
+    return isScoringUpdated({ score: score.result.score, scoreUnder: scored.scoreUnder, today: scored.day, current: currentScoringConfig, previous })
+  }, [score, scored.day, scored.scoreUnder, services.scoringConfigHistory])
+
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
     setToastPlace(place)
@@ -603,7 +618,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

@@ -206,7 +206,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
         <Section testID="scoreInfo.section.updates" title={t('scoreInfo.updatesTitle')}>
           <AppText>{t('scoreInfo.updates')}</AppText>
         </Section>
-        {/* The scoring-update item (14.4 row 1) waits for the scoring-update check (score display rules row 6, `useHomeView`). */}
+        {/* The scoring-update item (14.4 row 1) waits for its strings (`scoreInfo.change.updated`, `scoreChanges.<version>`), written with the first config after v1; the row 6 check is `useCheckIn`'s `scoringUpdated`. */}
         {changeLines.length > 0 ? (
           <Section testID="scoreInfo.section.whatChanged" title={t('scoreInfo.whatChanged')} onLayout={scrollToWhatChanged} headingRef={whatChangedHeading}>
             {changeLines.map((line) => (

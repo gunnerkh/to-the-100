@@ -21,10 +21,13 @@ import {
 } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 
+/** Row 6: "Scoring updated" in the trend's place, as on Home. */
+export type ReviewTrend = TrendStatus | { kind: 'updated' }
+
 export type ReviewScore =
   | { kind: 'building'; measured: number; total: number; missing: number }
-  // `trend`: Home's rows 7 and 8 against the last weekly score; null when there is none (row 4b) or it was still being read.
-  | { kind: 'number'; score: number; measured: number; total: number; trend: TrendStatus | null }
+  // `trend`: Home's rows 6, 7 and 8 against the last weekly score; null when there is none (row 4b) or it was still being read.
+  | { kind: 'number'; score: number; measured: number; total: number; trend: ReviewTrend | null }
 
 export type WeekFocus = { pillar: PillarId; actionKey: TranslationKey | null; done: number; target: number }
 
@@ -65,7 +68,7 @@ const lineText = (t: TFunction, line: WentWellLine, locale: string, isVaper: boo
 }
 
 // The trend shown on step 1: never on the first review (its baseline line) or below 6 areas.
-const trendOf = (score: ReviewScore, isFirstReview: boolean): TrendStatus | null =>
+const trendOf = (score: ReviewScore, isFirstReview: boolean): ReviewTrend | null =>
   score.kind === 'number' && !isFirstReview ? score.trend : null
 
 // One status line, as on Home: the first review's baseline line, "Building your score", or Home's trend line. With no
@@ -77,7 +80,7 @@ const statusFor = (t: TFunction, score: ReviewScore, isFirstReview: boolean): st
 }
 
 // The trend reads as on Home's card ("…, 3 higher than last week."); the other lines as shown.
-const a11yFor = (t: TFunction, score: ReviewScore, status: string | null, trend: TrendStatus | null): string =>
+const a11yFor = (t: TFunction, score: ReviewScore, status: string | null, trend: ReviewTrend | null): string =>
   score.kind === 'building'
     ? t('home.score.a11y.building', { count: score.measured, total: score.total, missing: score.missing })
     : [t('home.score.a11y.number', { score: score.score }), trend ? statusA11y(t, trend) : status].filter(Boolean).join(' ')
@@ -110,7 +113,16 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
               ) : null}
             </View>
           </View>
-          {trend ? <SeeWhyLink trend={trend} onOpen={onOpenScoreReason} testID="weeklyReview.week.seeWhy" /> : null}
+          {trend?.kind === 'trend' ? <SeeWhyLink trend={trend} onOpen={onOpenScoreReason} testID="weeklyReview.week.seeWhy" /> : null}
+          {trend?.kind === 'updated' ? (
+            // Row 6: "See what changed" on its own line, as on Home's card.
+            <TextLink
+              role="link"
+              label={t('home.score.seeWhatChanged')}
+              onPress={() => onOpenScoreReason({ to: 'whatChanged' })}
+              testID="weeklyReview.week.seeWhatChanged"
+            />
+          ) : null}
         </View>
       ) : null}
       {view.isQuiet ? (

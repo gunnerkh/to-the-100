@@ -181,8 +181,8 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   }
   const area = (id: PillarId) => t(pillarLabelKeys[id])
 
-  // Part 3 (pillar-detail 14.4 items, same keys and order). The scoring-update item waits for the scoring-update check
-  // (score display rules row 6, `useHomeView`), as on How your score works.
+  // Part 3 (pillar-detail 14.4 items, same keys and order). The scoring-update item waits for its strings, as on How your
+  // score works; the row 6 check itself is `useCheckIn`'s `scoringUpdated`.
   const whatChanged = (changes: WhyChanges) => {
     const items = [
       ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }) })),

@@ -1,5 +1,6 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter } from '@tothe100/platform-health'
+import type { ScoringConfig } from '@tothe100/core-scoring'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
@@ -51,6 +52,9 @@ export type OnboardingServices = {
   // The check-in day of the last app open (RF-53): Home's "Welcome back" counts from the later of it and the last
   // check-in. On this phone only, never synced or exported. Left out: the last check-in alone (tests).
   lastAppOpenDay?: LastAppOpenDayStore
+  // The shipped scoring config versions, oldest first, for the "Scoring updated" check (score display rules row 6).
+  // Left out: core-scoring's `scoringConfigHistory` (only v1 today, so the line never shows). Tests pass an older one.
+  scoringConfigHistory?: readonly ScoringConfig[]
 }
 
 export type LastAppOpenDayStore = {

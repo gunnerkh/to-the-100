@@ -338,3 +338,16 @@ export const scoringConfigV1: ScoringConfig = {
  * tests pinning v1's values) names `scoringConfigV1`. `currentScoringConfig.test.ts` keeps it that way.
  */
 export const currentScoringConfig: ScoringConfig = scoringConfigV1
+
+/**
+ * Every scoring config version that has shipped, oldest first; the last one is `currentScoringConfig`. Shipping v2
+ * adds it here as well. Home's "Scoring updated" line (score display rules row 6) compares today's score under the
+ * current config with the one before it (Hirao, #423 review, answer 1), so a version is never removed from this list.
+ */
+export const scoringConfigHistory: readonly ScoringConfig[] = [scoringConfigV1]
+
+/** The config version shipped just before `config` in `history`; null for the first one or a config not in it. */
+export const previousScoringConfigOf = (config: ScoringConfig, history: readonly ScoringConfig[] = scoringConfigHistory): ScoringConfig | null => {
+  const index = history.findIndex((entry) => entry.version === config.version)
+  return index > 0 ? (history[index - 1] ?? null) : null
+}

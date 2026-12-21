@@ -32,11 +32,11 @@ const tobaccoUse: Record<TobaccoStatus, TobaccoUse> = { never: 'never', usedTo: 
 export const onboardingTobaccoStatus = (tobacco: TobaccoAnswers): ScoringTobaccoStatus | null =>
   tobacco.status ? tobaccoStatusFor(tobaccoUse[tobacco.status], tobacco.products) : null
 
-const tobaccoInput = (tobacco: TobaccoAnswers): ScoringInput['tobacco'] => {
+const tobaccoInput = (tobacco: TobaccoAnswers, config: ScoringConfig): ScoringInput['tobacco'] => {
   if (!tobacco.status) return undefined
   return {
     status: tobaccoStatusFor(tobaccoUse[tobacco.status], tobacco.products),
-    yearsSinceQuit: tobacco.stoppedAgo ? yearsSinceQuitFor(tobacco.stoppedAgo) : null,
+    yearsSinceQuit: tobacco.stoppedAgo ? yearsSinceQuitFor(tobacco.stoppedAgo, config) : null,
     smokingAtHome: tobacco.smokeAtHome === true,
   }
 }
@@ -62,8 +62,13 @@ export type ScoringContext = {
 }
 
 // Builds the score input from onboarding answers. Unanswered or "Not sure" items are left out, so they
-// stay unmeasured (never zero). The minimum-data rules in core-scoring decide what counts on day 1.
-export const toScoringInput = (answers: OnboardingAnswers, { now, country, health }: ScoringContext): ScoringInput => {
+// stay unmeasured (never zero). The minimum-data rules in core-scoring decide what counts on day 1. `config` is the
+// scoring config the input is derived under (the quit-year bands); the current one unless a caller compares versions.
+export const toScoringInput = (
+  answers: OnboardingAnswers,
+  { now, country, health }: ScoringContext,
+  config: ScoringConfig = currentScoringConfig,
+): ScoringInput => {
   const { profile, baseline, checkIn } = answers
   const bmi = bodyMassIndex(profile.heightCm, profile.weightKg)
   const strength = baseline.strengthDays && baseline.strengthDays !== 'notSure' ? strengthDaysForOnboardingAnswer(baseline.strengthDays) : null
@@ -76,7 +81,7 @@ export const toScoringInput = (answers: OnboardingAnswers, { now, country, healt
     country,
     wheelchair: profile.wheelchair === true,
     activity: health?.activity,
-    tobacco: tobaccoInput(answers.tobacco),
+    tobacco: tobaccoInput(answers.tobacco, config),
     fitness: strength === null ? undefined : { strengthDaysPerWeek: strength, weeksAnswered: 1 },
     familyFriends: closePeople ? { weeksAnswered: 0, closePeople } : undefined,
     alcohol: alcoholInput(answers),
