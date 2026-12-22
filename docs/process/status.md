@@ -152,11 +152,11 @@ Last updated: 23 December 2026: #502-#508 merged: RF-126 part 2, RF-129, RF-131,
 - **#502 (Kataoka):** status after #498-#501. Merged (6467621).
 
 **Merged 23 Dec: #503-#508.**
-- **#503 (Seima):** the texts for the RF-126 and RF-129 screens, in EN, AZ and JA. Reviewed by Dr. Fatima. Merged (ID-503).
-- **#504 (Halimat):** the design of "Your country" (RF-130) and of Family in a country where it isn't open. Adds RF-130. Reviewed by Dr. Fatima, Hirao. Merged (ID-504).
-- **#505 (Seima):** the texts for #504 and the Family tab, in EN, AZ and JA, without the ones that wait for counsel. Reviewed by Dr. Fatima. Merged (ID-505).
-- **RF-129 and RF-132 (#506, Gunduz):** fixed. "Delete my health information" runs once on the server, and an old waiting deletion can't delete data added after a later one. Also a 60 s limit for `export-data` and `delete-account`. Reviewed by Hirao, Malik, Dr. Fatima. Merged (ID-506).
-- **RF-131 (#507, Gunduz):** fixed. A sync that is running during a deletion can't bring deleted records back. Adds RF-134 and RF-136. Reviewed by Hirao, Malik. Merged (ID-507).
+- **#503 (Seima):** the texts for the RF-126 and RF-129 screens, in EN, AZ and JA. Reviewed by Dr. Fatima. Merged (9e39c80).
+- **#504 (Halimat):** the design of "Your country" (RF-130) and of Family in a country where it isn't open. Adds RF-130. Reviewed by Dr. Fatima, Hirao. Merged (0caaab6).
+- **#505 (Seima):** the texts for #504 and the Family tab, in EN, AZ and JA, without the ones that wait for counsel. Reviewed by Dr. Fatima. Merged (1425670).
+- **RF-129 and RF-132 (#506, Gunduz):** fixed. "Delete my health information" runs once on the server, and an old waiting deletion can't delete data added after a later one. Also a 60 s limit for `export-data` and `delete-account`. Reviewed by Hirao, Malik, Dr. Fatima. Merged (d235467).
+- **RF-131 (#507, Gunduz):** fixed. A sync that is running during a deletion can't bring deleted records back. Adds RF-134 and RF-136. Reviewed by Hirao, Malik. Merged (d42eba4).
 - **RF-126 part 2, RF-133 and RF-137 (#508, Sulaman):** fixed. It waited for Malik's iPhone simulator run. Reviewed by Hirao, Halimat, Malik, Dr. Fatima. Merged (ID-508).
   - RF-126: on a phone with another person's data, only the "other account" screen, sign-in and Need help open.
   - RF-133: on iPhone, app lock now covers an open check-in or dialog.
