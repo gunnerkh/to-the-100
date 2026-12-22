@@ -40,8 +40,9 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 - **Buddies** (F10, `docs/architecture/f10-family-plan.md`). `buddies` holds one row per direction
   (owner shares with buddy) with one switch per item (score, steps, check-in, focus), all off by
   default. It is not synced: no app role can write it, and a person reads only their own active
-  rows, so nobody sees another person's switches or that a link ended. When an active row ends or
-  is deleted, a trigger ends the opposite row in the same transaction. Ended rows are purged after
+  rows, so nobody sees another person's switches or that a link ended. Their own active row still
+  shows the other person's account id (`buddy_user_id`); F10 PR 3 removes app users' direct read of
+  `buddies` when `family_overview()` replaces it. When an active row ends or is deleted, a trigger ends the opposite row in the same transaction. Ended rows are purged after
   30 days. The functions that create links and change switches come in the next F10 PRs; until
   then the only write path for users is `leave_buddy_link`. Buddies read
   **`shared_status`**, a `security_invoker` view over `buddy_shared_status()`, one of the few
@@ -54,7 +55,8 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   tables, so mood and other check-in answers stay private.
 - **Sharing consent** (migration `20270104100100`). `consents.buddy_link_id` names the owner's own
   link; it is required for `buddy_sharing`, null otherwise, and has no foreign key, so the decision
-  outlives the link. Versions end in the language (`1.0-en`, `-az`, `-ja`) and are read by
+  outlives the link. After the link is purged, the id shows only that each decision was about one
+  separate link, not who the buddy was. Versions end in the language (`1.0-en`, `-az`, `-ja`) and are read by
   `private.buddy_consent_major()`, not `consent_major()`. The required major is one row in
   `private.consent_floors` (`buddy_sharing`, `all`), changed through `set_consent_floor` like the
   health floors; `seed.sql` lowers it to 0 locally. **A stored health "no" turns every sharing
@@ -685,7 +687,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 3. Runs each pgTAP file through `psql` inside the database container (no extra pg_prove image to pull) and fails on any `not ok`, error or unmet plan.
 4. Runs every rollback script in reverse order, checks that nothing is left in `public` or
    `private`, re-applies every migration, then rolls the whole transaction back. The local
-   database is unchanged afterwards.
+   database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
+   `20270104100100` with real buddy rows and checks that nobody is shared with afterwards.
 
 ## Adding a migration or a test
 

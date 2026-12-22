@@ -5,7 +5,9 @@
 --   2. `buddies` leaves sync: not in sync_table_mode, no UPDATE for sync_writer, no owner_update policy. Its sync path
 --      could turn a switch on with no consent row and could deadlock with the trigger in 5. No released phone pulls it.
 --   3. A person reads only their own active links (G3). Before, the buddy could read the owner's whole row: switches,
---      device_id, and that the link was ended, which must stay silent.
+--      device_id, and that the link was ended, which must stay silent. Their own active row still shows the other
+--      person's account id (buddy_user_id): PR 3 removes app users' direct read of `buddies` when family_overview()
+--      replaces it.
 --   4. private.lock_people(): one transaction lock per person, always taken in the same order.
 --   5. When a link ends or is deleted, the opposite row ends in the same transaction (G2). leave_buddy_link takes the
 --      lock on both people first, or two people leaving at once would deadlock.

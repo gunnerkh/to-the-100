@@ -2,8 +2,24 @@
 -- link (20270101100000), the consent check per item (20261128100400) and set_consent_floor for health only.
 -- REOPENS G1, G7 and G8: a "yes" for one buddy counts for every buddy whose switch is on, a Mood, Body or Health numbers
 -- focus shows its days, and sharing starts again by itself when health information is turned back on.
--- DATA LOST: consents.buddy_link_id, which says who each sharing decision was about. Export those rows first if anyone
--- has shared something. The decisions stay, and so does the floor's history. Switches that were turned off stay off.
+-- SHARING STOPS: all four switches go off for everyone, first, because the old check would treat a "yes" for one buddy as
+-- a "yes" for all (Dr. Fatima, 22 Dec 2026). People turn them on again themselves. Tested by scripts/test-buddy-rollback.sh.
+-- Run the whole file in one transaction (psql --single-transaction), so the old check never meets a switch that is on.
+-- DATA LOST: consents.buddy_link_id, which shows that each sharing decision was about one separate link. Export those
+-- rows first if anyone has shared something. The exported rows are personal data: keep them encrypted and in the same
+-- region, and delete them once the link ids are restored or no longer needed.
+-- The decisions stay, and so does the floor's history.
+
+update public.buddies
+   set share_score = false, share_steps = false, share_checkin = false, share_focus = false
+ where status = 'active' and not deleted
+   and (share_score or share_steps or share_checkin or share_focus);
+-- Ended and deleted links too, without a new updated_at: it is when the link ended, and the 30 days count from it.
+alter table public.buddies disable trigger set_updated_at;
+update public.buddies
+   set share_score = false, share_steps = false, share_checkin = false, share_focus = false
+ where share_score or share_steps or share_checkin or share_focus;
+alter table public.buddies enable trigger set_updated_at;
 
 drop trigger if exists stop_sharing_on_health_no on public.consents;
 drop function if exists private.stop_sharing_on_health_no();

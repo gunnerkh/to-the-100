@@ -1,8 +1,9 @@
 -- F10 Family tab, PR 1 part B (docs/architecture/f10-family-plan.md, 4.2 and 4.3): gaps G1, G7 and G8, and the new
 -- buddy_shared_status().
 --
---   1. A sharing decision names the buddy (G1): consents.buddy_link_id. No foreign key: the record of the decision must
---      outlive the link. Old rows have none and never count; `not valid` leaves them stored.
+--   1. A sharing decision names one link (G1): consents.buddy_link_id. No foreign key: the record of the decision must
+--      outlive the link. After the link is purged, the id shows only that each decision was about one separate link, not
+--      who the buddy was. Old rows have none and never count; `not valid` leaves them stored.
 --   2. Sharing versions end in a language ("1.0-en"), so they get their own parser, and a required major version in
 --      private.consent_floors (purpose 'buddy_sharing', market 'all'), changed through private.set_consent_floor like
 --      the health floors. It starts at 1; supabase/seed.sql lowers it to 0 on local machines only.
@@ -17,11 +18,11 @@
 -- pgTAP: 38_buddy_consent_per_link. Two sessions: scripts/test-buddy-locks.sh.
 -- Rollback: rollbacks/20270104100100_buddy_consent_per_link.down.sql.
 
--- 1. The buddy a decision is about ----------------------------------------------------------------------------------------
+-- 1. The link a decision is about -----------------------------------------------------------------------------------------
 
 alter table public.consents add column buddy_link_id uuid;
 comment on column public.consents.buddy_link_id is
-  'buddy_sharing only: the owner''s own buddies.id the decision is about. No foreign key: the decision outlives the link.';
+  'buddy_sharing only: the owner''s own buddies.id the decision is about. No foreign key: the decision outlives the link, and then no longer shows who the buddy was.';
 alter table public.consents add constraint consents_buddy_link_check
   check ((purpose = 'buddy_sharing') = (buddy_link_id is not null)) not valid;
 

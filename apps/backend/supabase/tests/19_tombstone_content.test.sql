@@ -37,7 +37,7 @@ insert into kept_columns values
   ('consents', 'granted', 'append-only consent history (compliance 3.3)'),
   ('consents', 'decided_at', 'append-only consent history (compliance 3.3)'),
   ('consents', 'language', 'append-only consent history (compliance 3.3)'),
-  ('consents', 'buddy_link_id', 'append-only consent history (compliance 3.3): who a sharing decision was about'),
+  ('consents', 'buddy_link_id', 'append-only consent history (compliance 3.3): each sharing decision was about one separate link'),
   ('events', 'name', 'append-only, write-once product events'),
   ('events', 'occurred_at', 'append-only, write-once product events'),
   ('events', 'app_version', 'append-only, write-once product events'),

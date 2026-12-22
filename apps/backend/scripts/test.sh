@@ -98,6 +98,8 @@ bash scripts/test-purge-job.sh "$db_container"
 bash scripts/test-launch-consents-check.sh "$db_container"
 
 echo "@tothe100/backend: checking rollback scripts"
+# With real buddy links and decisions; the check below runs on whatever rows the database has.
+bash scripts/test-buddy-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
