@@ -173,18 +173,38 @@ Last updated: 23 December 2026: #502-#508 merged: RF-126 part 2, RF-129, RF-131,
 | **RF-138:** the iPhone share sheet with an export stays open when another account signs in. Needed before a build with real personal data | Sulaman, then Malik | 1.25 + 0.5 days |
 | **On a real iPhone:** call buttons show and work while the app is locked; Messages opens; VoiceOver; the oldest iPhone we support | Malik | Waits for founder items 1 and 3 |
 | **Full G1 run** | Malik | Waits for the founder's "go", item 2 |
-| **8 `healthNumbers.*` texts per language** checked by the physician. Until then every preview and production build is refused | Dr. Fatima, physician | Waits for founder item 8 |
+
+**Preview and production builds are refused until all of these are done:**
+
+| | What | Who | Waits for |
+|---|---|---|---|
+| a | **All 4 self-harm phrase lists signed** (EN, AZ, JA, RU). All are still drafts; AZ, JA and RU also need a native reviewer | Advisors, reviewers, Dr. Fatima | Founder items 6, 7 and 8 |
+| b | **8 `healthNumbers.*` texts per language** checked | Physician, Dr. Fatima | Founder item 8 |
+| c | **A real support email address** | Founder | Founder item 10 |
+| d | **3 links that still open "not built yet"** built or hidden (decision below) | Sulaman | RF-130 first |
+| e | **G3 passed** (server delete, backups, restore). Only for builds with sign-in | Gunduz, Malik, Dr. Fatima | Founder item 13 first |
+
+Local and development builds are not stopped by these five checks. But **every EAS build, the development one too, needs the company bundle ID** (founder item 1).
+
+**The 3 links (Kataoka, 23 Dec).** None goes on the allowed list: a "not built yet" screen must not reach a tester. Sulaman confirms the dates.
+
+| Link | Decision | Why | Who, by when |
+|---|---|---|---|
+| **See Plus** (the AI limit sheet, and the Plus line in the weekly review) | **Hide both** until the paywall (F14) is built. The limit text also loses "or get up to {paidCount} AI logs a day with Plus". The free limit stays, and people can still choose the foods | We can't offer something nobody can buy. Decision 42: no paywall in the first beta. Decision 60: subscriptions wait for the developer accounts | Halimat (short text), Dr. Fatima, Seima; Sulaman, Fri 8 Jan |
+| **Connected data** ("Check settings" on Home and in Activity) | **Hide the link now, build the screen before launch.** Until then the test guide says how to check step access | The screen is Version 1 (F6), but it needn't hold up the first builds | Hide: Sulaman, Fri 8 Jan. Build: Sulaman, Fri 12 Feb. Test guide: Malik |
+| **Areas to add** ("Add now", and Home's card while the score is building) | **Build it** | Someone with fewer than 6 areas has no score, and this is how they get one. The build spec is ready (RF-40) | Sulaman, Fri 15 Jan, before the 18 Jan beta. Dr. Fatima and Seima: the new texts first |
 
 ### Before anyone outside the team
 
 | What | Who | Time |
 |---|---|---|
 | **RF-134:** signing in on a new phone deletes the health entries made before sign-in | Gunduz, then Malik | 1.5 + 0.5 days |
-| **RF-135:** "Need help?" can take about 10 seconds to show when the app starts slowly | Halimat (place), Sulaman | No estimate yet |
+| **RF-135:** "Need help?" can take about 10 seconds to show when the app starts slowly. Halimat's design is done (#508) | Sulaman, then Malik | 1 + 0.5 days |
 | **RF-136:** a "no" to health information waits while a deletion keeps failing. Also before F10 is switched on for them | Gunduz | 0.5 day |
 | **RF-139:** after a failed delete on the phone, "Try again" can fail until the app is restarted | Sulaman | 0.5 day |
 | **Deletion test on a real iPhone and on Android:** delete while offline, sign out, delete the app, install it again, sign in | Malik | Needs both phones |
 | **Two real accounts on one phone** (RF-126) | Malik | Needs a real phone |
+| **RF-88, check on phones:** VoiceOver and TalkBack on the self-harm help sheet. The code is fixed; the check is open | Malik | Needs an iPhone and an Android phone |
 
 The other launch needs (advisors, lawyers, licences) are in the [founder list](#founder-list-20-dec-2026).
 
@@ -202,10 +222,9 @@ The other launch needs (advisors, lawyers, licences) are in the [founder list](#
 ### Next order (23 Dec)
 
 - **Gunduz:** PR H (RF-127) first, because RF-130 and every build wait for it. Then RF-134, RF-136 and F10 PR 2a.
-- **Sulaman:** RF-138 first. PR H takes about 3 days and RF-138 about 1.25, so he does RF-139 next, and starts RF-135 if there is time. **RF-130 starts as soon as PR H is merged.** Then the rest of RF-135.
-- **Halimat:** the place of "Need help?" on the loading cover (RF-135), before Sulaman starts it.
+- **Sulaman:** RF-138, RF-139, then RF-135: 2.75 days together, inside PR H's 3. **RF-130 starts as soon as PR H is merged.** Then the links that aren't built (above), "See Plus" and "Check settings" first.
 - **PR H must also** send `user_settings` while health information is off (`consentsOnlyOutbox` in `appSync.ts`), and every place that works out the market must use the saved one.
-- **F10 Part 1:** about 35.75 days (Gunduz 18.5, Sulaman 14.75, Malik 2.5), without RF-130. PR 1 is done, so about 31.75 are left.
+- **F10 Part 1:** about 35.75 days (Gunduz 18.5, Sulaman 14.75, Malik 2.5), without RF-130. PR 1 is done, so about 31.75 are left. That includes PR H's 3 days.
 
 ### Register, environment and follow-ups
 
