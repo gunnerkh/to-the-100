@@ -13,8 +13,10 @@ import type { OpenHomeLink } from './types'
 export type ScoreCardProps = {
   card: ScoreCardView
   layout: HomeLayout
-  // The check-in store could not be opened, so there is no score to show.
+  // The check-in store could not be opened, or the quit plan's first read failed, so there is no score to show.
   failed: boolean
+  // With `failed`: Try again, the same link as the Today card's (the quit plan's read; the Today card retries the check-in).
+  onRetry?: () => void
   onOpen: OpenHomeLink
 }
 
@@ -32,7 +34,7 @@ const testIdFor: Record<ScoreCardView['kind'], string> = {
 }
 
 // Home's score card, slot B (build spec 3; score display rules decision table and H1, H3-H7).
-export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
+export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { lineHeight } = useStatusLineHeight()
@@ -42,6 +44,7 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
     return (
       <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.score">
         <StatusMessage text={t('checkIn.loadError')} testID="home.score.state.error" />
+        {onRetry ? <TextLink label={t('common.tryAgain')} onPress={onRetry} testID="home.score.tryAgain" /> : null}
       </View>
     )
   }

@@ -37,8 +37,11 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
   const { services, answers } = useOnboarding()
   const { status, toast, toastPlace, dismissToast } = useCheckIn()
   const home = useHomeView()
+  const quitPlan = useOptionalQuitPlan()
   // The Smoke-free pill follows an active quit plan (quit-plan 4, build note 5a), for smokers and vapers.
-  const quitPhase = useOptionalQuitPlan()?.phase ?? null
+  const quitPhase = quitPlan?.phase ?? null
+  // The plan's first read failed: no number can be scored without it (architecture 6.3 section 3; RF-123).
+  const isQuitPlanFailed = quitPlan?.status === 'error' && !quitPlan.isRead
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
 
@@ -53,7 +56,13 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
           date={home.showDate ? formatHomeDate(home.now, i18n.language, services.region) : null}
           showOffline={home.showOffline}
         />
-        <ScoreCard card={home.scoreCard} layout={home.layout} failed={status === 'error'} onOpen={onOpen} />
+        <ScoreCard
+          card={home.scoreCard}
+          layout={home.layout}
+          failed={status === 'error' || isQuitPlanFailed}
+          onRetry={isQuitPlanFailed ? quitPlan.retry : undefined}
+          onOpen={onOpen}
+        />
         {isLarge ? null : review}
         <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} />
         {isLarge ? review : null}
