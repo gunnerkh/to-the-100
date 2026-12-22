@@ -5,6 +5,9 @@ import type { ProductEventName } from './sync'
 // Everything the check-in writes. Saves go to the encrypted database, which also queues them for sync; they
 // leave the phone only through sync, after sign-in and with health-data consent.
 export type CheckInStore = {
+  // This phone's health erase count, read while the store was being opened, before anything was loaded. What is worked out
+  // from this load (score rows, automatic focus days) is not stored after an erase since then (RF-131).
+  healthEraseCount?: number
   // Saved days among `dateKeys` (oldest first). Days with nothing saved are left out.
   loadDays: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
   // One tap: writes only these answers for `day`. Rejects when the write fails.
@@ -31,12 +34,13 @@ export type CheckInStoreDependencies = {
   onEvent?: (name: ProductEventName) => void
   onExternalChange?: CheckInStore['onExternalChange']
   onHealthErased?: CheckInStore['onHealthErased']
+  healthEraseCount?: number
   scoreSnapshots?: ScoreSnapshotStore
 }
 
 export const createCheckInStore = (
   repository: CheckInRepository,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, scoreSnapshots }: CheckInStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, scoreSnapshots }: CheckInStoreDependencies,
 ): CheckInStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -44,6 +48,7 @@ export const createCheckInStore = (
     onSaved?.()
   }
   return {
+    healthEraseCount,
     loadDays: async (dateKeys) => {
       const first = dateKeys[0]
       const last = dateKeys.at(-1)

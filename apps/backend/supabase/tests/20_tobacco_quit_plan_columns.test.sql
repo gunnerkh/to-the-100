@@ -182,7 +182,7 @@ insert into pushes values ('again', public.sync_push('tobacco', $$[{"op": "inser
   "answered_on": "2026-12-13", "stopped_ago": "under1", "deleted": false}}]$$));
 select is((select result -> 'rejected' from pushes where name = 'again'), '[]'::jsonb,
   'a new answer after the delete is stored');
-select is(public.erase_my_health_data(), 1, 'A deletes the health information');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'A deletes the health information');
 reset role;
 select is_empty($$ select 1 from public.tobacco where user_id = '11111111-1111-1111-1111-111111111111' $$,
   'Delete my health information removes the tobacco rows, answer date and bucket included');

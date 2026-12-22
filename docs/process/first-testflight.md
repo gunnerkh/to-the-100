@@ -82,6 +82,8 @@ The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, need
 - [ ] Dark mode and 200% text on one screen of each tab.
 - [ ] No crash in a 10-minute session on one iPhone and one mid-range Android phone; note the phones in the release notes.
 
+**For the release notes to the team, first build with RF-129 (22 Dec 2026, Gunduz):** "Update the app on all your phones. A version from before this one can't finish Delete my health information on the new server: the delete stays waiting on that phone, and nothing syncs from it until you update." After real users have the app, the RF-129 migration (`20270105100000`) is fixed forward, never rolled back.
+
 ## 6. Before real users: launch check
 
 Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (30 Nov 2026). Internal builds record the AI consent as `0.1-{lang}` (major 0, a test text). Before the first real user, and before pointing the app at any new hosted Supabase project, Hirao or Gunduz runs, from `apps/backend`:

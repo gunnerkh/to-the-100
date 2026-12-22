@@ -120,15 +120,30 @@ export const useOnboardingState = (
   const storeRef = useRef<OnboardingStore | null>(null)
   const snapshotRef = useRef<OnboardingSnapshot>(initialSnapshot)
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
+  // A change outside onboarding, heard during the first load and not read yet.
+  const hasMissedChange = useRef(false)
 
   useEffect(() => {
     let isActive = true
+    let unsubscribe: (() => void) | undefined
     setStatus('loading')
     const load = async () => {
       try {
         const store = await openStore()
-        const { healthConsent: storedConsent, completedAt: storedCompletedAt, healthEraseCount, ...loaded } = await store.load()
         if (!isActive) return
+        // Heard from before the first read (RF-131), as in useCheckIn: an erase during this load would otherwise leave the
+        // old answers and erase count here, and no score would be saved until the next change. `useExternalReload`
+        // takes over once this is ready.
+        unsubscribe = store.onExternalChange?.(() => {
+          hasMissedChange.current = true
+        })
+        let read: LoadedOnboarding
+        do {
+          hasMissedChange.current = false
+          read = await store.load()
+          if (!isActive) return
+        } while (hasMissedChange.current)
+        const { healthConsent: storedConsent, completedAt: storedCompletedAt, healthEraseCount, ...loaded } = read
         storeRef.current = store
         snapshotRef.current = loaded
         setSnapshot(loaded)
@@ -145,6 +160,7 @@ export const useOnboardingState = (
     void load()
     return () => {
       isActive = false
+      unsubscribe?.()
     }
   }, [openStore, attempt])
 
@@ -231,7 +247,7 @@ export const useOnboardingState = (
     snapshotRef.current = { ...current, answers: stored }
     setSnapshot(snapshotRef.current)
   }, [])
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadExternal, apply: applyExternal })
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, hasMissedChange, load: loadExternal, apply: applyExternal })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

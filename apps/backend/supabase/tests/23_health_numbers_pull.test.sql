@@ -98,7 +98,7 @@ select is(
 
 -- Phone A deletes the health information; phone B has not seen it ------------------------------------------------------
 
-select is(public.erase_my_health_data(), 1, 'phone A''s erase returns epoch 1');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'phone A''s erase returns epoch 1');
 
 select pg_temp.refusal('numbers_pull', $$ select public.sync_pull('health_numbers', null, 100, 0) $$);
 select pg_temp.refusal('settings_pull', $$ select public.sync_pull('health_number_settings', null, 100, 0) $$);

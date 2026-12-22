@@ -12,6 +12,8 @@ export type ExternalReloadOptions<Store extends ExternallyChangedStore, Loaded> 
   // The chain of this screen's own writes. A reload waits for it, and a reload that a newer local write overtook
   // is thrown away and run again, so a pull never puts back what the user just changed.
   localWrites: MutableRefObject<Promise<unknown>>
+  // True when a change was heard before this hook listened, during the screen's first load: reload at once.
+  hasMissedChange?: MutableRefObject<boolean>
   load: (store: Store) => Promise<Loaded>
   apply: (loaded: Loaded) => void
 }
@@ -23,6 +25,7 @@ export const useExternalReload = <Store extends ExternallyChangedStore, Loaded>(
   isReady,
   storeRef,
   localWrites,
+  hasMissedChange,
   load,
   apply,
 }: ExternalReloadOptions<Store, Loaded>): void => {
@@ -63,9 +66,13 @@ export const useExternalReload = <Store extends ExternallyChangedStore, Loaded>(
     }
 
     const unsubscribe = store.onExternalChange(() => void reload())
+    if (hasMissedChange?.current) {
+      hasMissedChange.current = false
+      void reload()
+    }
     return () => {
       isActive = false
       unsubscribe()
     }
-  }, [isReady, storeRef, localWrites])
+  }, [isReady, storeRef, localWrites, hasMissedChange])
 }

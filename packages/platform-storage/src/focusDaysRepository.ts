@@ -1,3 +1,4 @@
+import { isHealthErasedSince } from './healthErase'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { FocusDayInput, FocusDayRecord, FocusDayRowSyncRecord, FocusDaySource, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -26,7 +27,8 @@ export type FocusDaysRepository = SyncedTable<FocusDayRowSyncRecord> & {
   listFocusDays: (weekStart: string) => Promise<FocusDayRecord[]>
   /**
    * Stores the rows ("Done today" from `markFocusDay`, or `automaticFocusDays` after a Health import), each with a new
-   * id, and queues each insert, all in one transaction: all or none. Returns them as stored. A row outside its week or
+   * id, and queues each insert, all in one transaction: all or none. Returns them as stored:
+   * none when `unlessHealthErasedSince` is given and an erase committed since (RF-131). A row outside its week or
    * with a wrong `markedOn` is refused by the table's checks (the same as the server's).
    */
   insertFocusDays: (rows: readonly FocusDayInput[], options: WriteOptions) => Promise<FocusDayRecord[]>
@@ -86,10 +88,11 @@ export const createFocusDaysRepository = (db: SqlDatabase, { onRecordChanged }: 
       ])
     ).map(toRecord),
 
-  insertFocusDays: async (rows, { updatedAt, newId, deviceId }) => {
+  insertFocusDays: async (rows, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
     if (rows.length === 0) return []
     const stored: FocusDayRecord[] = []
     await db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
       for (const row of rows) {
         const id = newId()
         await transaction.run(

@@ -13,6 +13,9 @@ export const az: TranslationResource = {
     // NEEDS NATIVE REVIEW: Sulaman's draft for the iOS screen-reader tab label.
     a11y: {
       label: '{label}, bölmə {position}, cəmi {count}',
+      // RF-110 (Seima, 22 Dec 2026; batch 17 rows 1-2). "yenilik var" = there is something new.
+      labelNew: '{label}, yenilik var, bölmə {position}, cəmi {count}',
+      labelNewAndroid: '{label}, yenilik var',
     },
   },
   // NEEDS NATIVE REVIEW: `common`, `term`, `checkIn`, `home`, `help` and `onboarding` below. Glossary terms (G-numbers) use the
@@ -457,6 +460,14 @@ export const az: TranslationResource = {
       choose: 'Hədəf seçin',
       change: 'Hədəfi dəyişin',
       a11yLabel: 'Həftənin hədəfi: {area}. {progress}.',
+    },
+    // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. No ending on {name}: "{name} sizə …" keeps it as the subject.
+    family: {
+      update: '{name} · {items}',
+      cheer: '{name} sizə dəstək göndərdi: {cheer}',
+      heart: '{name} sizə ürək göndərdi',
+      seeBuddies: 'Sağlamlıq yoldaşlarınıza baxın',
+      opensA11yHint: 'Yaxınlar bölməsini açır',
     },
     areas: {
       title: 'Sahələriniz',
@@ -1471,11 +1482,173 @@ export const az: TranslationResource = {
       noDailyValues: 'Günlük dəyərlər daxil edilməyib.',
     },
   },
+  // NEEDS NATIVE REVIEW: Family tab (F10; Seima, 22 Dec 2026; docs/localisation/native-review-batch-17.md). AZ of Dr.
+  // Fatima's signed English (family.md 13). Rules: always "sağlamlıq yoldaşı", never "yoldaş" alone (it can mean a
+  // spouse, G64); "Family" in a sentence is the tab name, "Yaxınlar bölməsi"; {name} never takes an ending, so it is the
+  // subject, stands before "ilə", or follows a colon or " · ".
+  family: {
+    // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 8. Back-translation: "It is easier to stick to
+    // healthy habits together with someone you know."
+    intro: 'Tanıdığınız biri ilə birlikdə sağlam vərdişlərə sadiq qalmaq daha asandır.',
+    signInToInvite: 'Sağlamlıq yoldaşı dəvət etmək üçün daxil olun',
+    inviteButton: 'Sağlamlıq yoldaşı dəvət edin',
+    gotInvite: 'Dəvət almısınız? Linki bu telefonda yenidən açın.',
+    limit: 'Ən çoxu 5 sağlamlıq yoldaşınız ola bilər. Cavabını gözlədiyiniz dəvətlər də bu saya daxildir.',
+    actionError: 'Bu alınmadı. İnternet bağlantınızı yoxlayın, sonra yenidən cəhd edin.',
+    cancel: 'Ləğv edin',
+    newTag: 'Yeni',
+    state: {
+      updatesWhenOnline: 'Yeniliklər internetə qoşulanda görünəcək.',
+      signInForUpdates: 'Yenilikləri görmək üçün daxil olun.',
+      loadError: 'Sağlamlıq yoldaşlarınızın siyahısını yükləmək mümkün olmadı.',
+      updateError: 'Yenilikləri yükləmək mümkün olmadı.',
+    },
+    buddy: {
+      score: 'Bal: {score}',
+      scoreA11yLabel: '{name}: To-the-100 balı, 100-dən {score}',
+      checkedIn: 'Bugünkü gündəlik qeyd tamamlanıb',
+      focusDays: 'Bu həftə hədəf üzrə sayılan günlər: {count, plural, one {#} other {#}}',
+      acceptedInvite: 'Dəvətinizi qəbul etdi',
+      more: 'Daha çox',
+      moreA11yLabel: '{name}: daha çox seçim',
+      // "From the list": the same button removes an expired invite.
+      remove: 'Siyahıdan çıxarın',
+      block: 'Bloklayın',
+    },
+    name: {
+      yours: 'Adınız',
+      yoursHelper: 'Sağlamlıq yoldaşlarınız bu adı görür. Yalnız adınızı və ya ləqəbinizi yazsanız, kifayətdir.',
+      theirs: 'Dəvət etdiyiniz şəxsin adı',
+      errorEmpty: 'Əvvəlcə ad yazın.',
+      errorLong: 'Ən çoxu 40 simvol yazın.',
+      errorCharacters: 'Adda / və ya @ işarəsi ola bilməz.',
+      shown: 'Sağlamlıq yoldaşlarınız sizi bu adla görür: {name}',
+      change: 'Adınızı dəyişin',
+      save: 'Yadda saxlayın',
+      remove: 'Adınızı silin',
+    },
+    invite: {
+      linkNote: 'Link bir nəfər üçündür və 7 gün işləyir.',
+      countryNote: 'Sağlamlıq yoldaşları imkanı bəzi ölkələrdə mövcud deyil, ona görə link bəzi şəxslərdə işləməyə bilər.',
+      share: 'Linki paylaşın',
+      // From one person to another: "Gəlin … olaq" is warm and fits both a son and an older friend.
+      shareMessage: 'Gəlin To-the-100 tətbiqində bir-birimizə dəstək olaq: {link}',
+      createError: 'Dəvəti yaratmaq mümkün olmadı. İnternet bağlantınızı yoxlayın.',
+      pending: 'Cavab gözlənilir · {name}',
+      shareAgain: 'Linki yenidən paylaşın',
+      cancel: 'Dəvəti ləğv edin',
+      expired: 'Dəvətin vaxtı bitib · {name}',
+      again: 'Yenidən dəvət edin',
+      againA11yLabel: 'Yenidən dəvət edin: {name}',
+      removeA11yLabel: 'Dəvəti siyahıdan çıxarın: {name}',
+      signInFirst: 'Dəvəti görmək üçün daxil olun.',
+      received: '{name} sizi sağlamlıq yoldaşı olmağa dəvət edir',
+      nothingShared: 'Qəbul etsəniz, {name} adınızı görəcək. Özünüz açmasanız, başqa heç nə paylaşılmır.',
+      accept: 'Qəbul edin',
+      decline: 'Xeyr, sağ olun',
+      declineNote: 'İmtina etsəniz, {name} bu barədə xəbər almayacaq.',
+      unavailable: 'Bu dəvətdən artıq istifadə etmək olmur. Yeni dəvət istəyin.',
+      own: 'Bu, öz dəvətinizdir. Onu tanıdığınız birinə göndərin.',
+      already: '{name} ilə artıq sağlamlıq yoldaşısınız.',
+      full: 'Ən çoxu 5 sağlamlıq yoldaşınız ola bilər. Dəvəti qəbul etmək üçün onlardan birini siyahıdan çıxarın və ya göndərdiyiniz bir dəvəti ləğv edin.',
+      openErrorOffline: 'Dəvəti açmaq mümkün olmadı. İnternet bağlantınızı yoxlayın.',
+      openError: 'Dəvəti açmaq mümkün olmadı. Bir azdan yenidən cəhd edin.',
+    },
+    share: {
+      title: 'Paylaşdıqlarım',
+      titleFor: '{name} ilə paylaşdıqlarım',
+      score: 'Bal',
+      checkInDone: 'Gündəlik qeydin tamamlanması',
+      focusProgress: 'Həftənin hədəfi üzrə irəliləyiş',
+      row: '{name} · {items}',
+      nothing: 'Hələ heç nə',
+      separator: ', ',
+      rowA11yLabel: '{name}. Paylaşdıqlarınız: {items}',
+      rowNothingA11yLabel: '{name}. Hələ heç nə paylaşmırsınız',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 69. Back-translation: "Your health buddies never
+      // see your answers about tobacco, e-cigarettes, alcoholic drinks, mood, weight and health numbers. Your score is
+      // partly worked out from these answers, but your health buddies see only the number itself."
+      neverShared:
+        'Sağlamlıq yoldaşlarınız tütün, elektron siqaret, spirtli içki, əhval, çəki və sağlamlıq göstəriciləri barədə cavablarınızı heç vaxt görmür. Balınız qismən bu cavablar əsasında hesablanır, amma sağlamlıq yoldaşlarınız yalnız rəqəmin özünü görür.',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 70. Back-translation: "Progress on the week's
+      // focus shows only the number of days, never what your focus is. If your focus is in the Smoke-free, Alcohol, Mood,
+      // Body or Health numbers area, this progress isn't shared."
+      focusNote:
+        'Həftənin hədəfi üzrə irəliləyiş yalnız günlərin sayını göstərir, hədəfinizin nə olduğunu isə heç vaxt göstərmir. Hədəfiniz Tütünsüz, Spirtli içkilər, Əhval, Bədən və ya Sağlamlıq göstəriciləri sahəsindədirsə, bu irəliləyiş paylaşılmır.',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 71. Back-translation: "Sharing is off because use
+      // of your health information is off. To share again, turn that use on, then choose what each health buddy will see."
+      healthOff:
+        'Sağlamlıq məlumatlarınızdan istifadə söndürüldüyü üçün paylaşım da söndürülüb. Yenidən paylaşmaq üçün bu istifadəni açın, sonra hər sağlamlıq yoldaşınızın nəyi görəcəyini seçin.',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 72. Back-translation: "Sharing is paused until you
+      // answer the updated consent text about health information."
+      agreementPaused: 'Sağlamlıq məlumatları üzrə yenilənmiş razılıq mətninə cavab verənə qədər paylaşım müvəqqəti dayandırılıb.',
+      readAgreement: 'Razılıq mətnini oxuyun',
+      updatePaused: 'Tətbiqi yeniləyənə qədər paylaşım müvəqqəti dayandırılıb.',
+      updateToShare: 'Bunu paylaşmaq üçün tətbiqi yeniləyin.',
+      offPending: 'Siz internetə qoşulana qədər {name} bunu hələ də görə bilər.',
+      offPendingSignIn: 'Siz daxil olana qədər {name} bunu hələ də görə bilər.',
+      endPending: 'Siz internetə qoşulana qədər {name} paylaşdıqlarınızı hələ də görə bilər.',
+      endPendingSignIn: 'Siz daxil olana qədər {name} paylaşdıqlarınızı hələ də görə bilər.',
+      healthOffPending: 'Siz internetə qoşulana qədər sağlamlıq yoldaşlarınız paylaşdıqlarınızı hələ də görə bilər.',
+      healthOffPendingSignIn: 'Siz daxil olana qədər sağlamlıq yoldaşlarınız paylaşdıqlarınızı hələ də görə bilər.',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 120. Back-translation: "Sharing is off because you
+      // changed your country. To share again, first accept the consent text about health information. Then choose what each
+      // of your health buddies will see."
+      countryChanged:
+        'Ölkənizi dəyişdiyiniz üçün paylaşım söndürülüb. Yenidən paylaşmaq üçün əvvəlcə sağlamlıq məlumatları üzrə razılıq mətnini qəbul edin. Sonra hər sağlamlıq yoldaşınızın nəyi görəcəyini seçin.',
+    },
+    // "bəzi ölkələrdə … deyil" (not in some countries): "bütün ölkələrdə … deyil" could be read as "in no country".
+    closed: {
+      body: 'Sağlamlıq yoldaşları imkanı ölkənizdə mövcud deyil. Tətbiqdə qalan hər şey həmişəki kimi işləyir.',
+      updateFirst: 'Yaxınlar bölməsindən istifadə etmək üçün tətbiqi yeniləyin.',
+      notEverywhere: 'Sağlamlıq yoldaşları imkanı bəzi ölkələrdə mövcud deyil.',
+    },
+    // G66-G68. The three texts go from one person to another; register is question 1 in batch 17.
+    cheer: {
+      button: 'Dəstək olun',
+      title: 'Dəstək olun: {name}',
+      wellDone: 'Afərin',
+      keepGoing: 'Belə davam',
+      thinkingOfYou: 'Fikrimdəsiniz',
+      heart: 'Ürək göndərin',
+      sent: 'Dəstək göndərildi',
+      waiting: 'İnternetə qoşulanda göndəriləcək',
+      waitingSignIn: 'Daxil olanda göndəriləcək',
+      error: 'Dəstəyiniz göndərilmədi.',
+      received: 'Sizə dəstək göndərdi: {cheer}',
+      receivedHeart: 'Sizə ürək göndərdi',
+    },
+    remove: {
+      title: '{name} siyahınızdan çıxarılsın?',
+      body: '{name} ilə artıq sağlamlıq yoldaşı olmayacaqsınız və paylaşım hər iki tərəfdən dayanacaq. {name} bu barədə mesaj almayacaq.',
+    },
+    block: {
+      title: '{name} bloklansın?',
+      body: '{name} ilə artıq sağlamlıq yoldaşı olmayacaqsınız və paylaşım hər iki tərəfdən dayanacaq. Siz blokdan çıxarana qədər bir-birinizə göndərdiyiniz dəvətlər işləməyəcək. {name} bu barədə mesaj almayacaq.',
+    },
+    blocked: {
+      title: 'Bloklananlar',
+      note: 'Blokdan çıxardığınız şəxs yenidən sağlamlıq yoldaşınız olmur. Bir-birinizi yenidən dəvət edə bilərsiniz.',
+      noName: 'Blokladığınız şəxs',
+      unblock: 'Blokdan çıxarın',
+      unblockA11yLabel: 'Blokdan çıxarın: {name}',
+      unblockNoNameA11yLabel: 'Blokladığınız şəxsi blokdan çıxarın',
+    },
+  },
   // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
   // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
   healthConsent: {
     tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
     agree: 'Razıyam, davam edin',
+    // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "mağazasını" carries the ending, never {store}.
+    updateApp: {
+      title: 'Balınızdan istifadəyə davam etmək üçün tətbiqi yeniləyin',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 112. Back-translation: "The consent text about
+      // health information has changed, and this version of the app can't show the new text. Until you update the app,
+      // your score is paused. What you've already saved stays."
+      body: 'Sağlamlıq məlumatları üzrə razılıq mətni dəyişib və tətbiqin bu versiyası yeni mətni göstərə bilmir. Tətbiqi yeniləyənə qədər balınız müvəqqəti dayandırılıb. Artıq saxladıqlarınız qalır.',
+      open: '{store} mağazasını açın',
+    },
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
@@ -1574,6 +1747,30 @@ export const az: TranslationResource = {
       on: 'Açıq',
       off: 'Bağlı',
       loadError: 'Bu ayarı yükləmək mümkün olmadı.',
+      // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+      shareHelper: 'Hər sağlamlıq yoldaşınızın nəyi görəcəyini seçin.',
+      // RF-130 (Seima, 22 Dec 2026; docs/localisation/native-review-batch-18.md). NEEDS NATIVE REVIEW. Always "ölkə"; "region"
+      // only in the name of the phone's own setting (G111). Country names as in `help.country.name`.
+      country: {
+        row: 'Ölkəniz',
+        // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 2. Back-translation: "Which consent text about
+        // health information is shown to you depends on this choice. At first the country is set by your phone's region
+        // setting; it is never set by the place where you are. The Need help section has its own country setting."
+        body: 'Sağlamlıq məlumatları üzrə hansı razılıq mətninin göstəriləcəyi bu seçimdən asılıdır. Ölkə əvvəlcə telefonunuzun region ayarına görə təyin olunur, olduğunuz yerə görə isə heç vaxt təyin olunmur. “Kömək lazımdır?” bölməsinin öz ölkə ayarı var.',
+        eu: 'Avropa İttifaqı, Norveç, İslandiya, Lixtenşteyn və ya İsveçrə',
+        uk: 'Böyük Britaniya',
+        us: 'Amerika Birləşmiş Ştatları',
+        jp: 'Yaponiya',
+        az: 'Azərbaycan',
+        ww: 'Başqa ölkə',
+        change: 'Ölkəni dəyişin',
+        readAgreement: 'Razılıq mətnini oxuyun',
+        cancel: 'Ləğv edin',
+      },
+      paused: 'Müvəqqəti dayandırılıb',
+      // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
+      // consent text about health information, your score is temporarily stopped."
+      healthPaused: 'Sağlamlıq məlumatları üzrə razılıq mətninə cavab verənə qədər balınız müvəqqəti dayandırılıb.',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). "ən azı 1 dəqiqə": it locks at 60 s.
       appLock: {
         row: 'Tətbiq kilidi',
@@ -1601,6 +1798,10 @@ export const az: TranslationResource = {
         // From F15 (decision 51; inventory row 586). {healthApp} stays bare, no suffix (G86, G87).
         bodyWithDelete:
           'Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Məlumat paylaşdığınız insanlar balınızı görməyəcək. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Profil bölməsində onları silə və ya bunu yenidən aça bilərsiniz.',
+        // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 109. `bodyWithDelete` without the sentence about
+        // people you share with; every other word is the same. NEEDS NATIVE REVIEW.
+        bodyWithDeleteNoBuddies:
+          'Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Profil bölməsində onları silə və ya bunu yenidən aça bilərsiniz.',
         // Its own paragraph, only while AI reading is on.
         // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 11, LEGAL).
         aiLine: 'Şəkil və mətnin süni intellektlə oxunması da söndürüləcək.',
@@ -1641,6 +1842,8 @@ export const az: TranslationResource = {
           account: 'Hesabınız və varsa, ödənişli tarifiniz. Silmək tarifinizi ləğv etmir.',
           profile: 'Doğum iliniz, cinsiniz, boyunuz və adi gününüz',
           settings: 'Ayarlarınız, xatırlatmalarınız və sağlamlıq yoldaşlarınız',
+          // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+          settingsAndSharing: 'Ayarlarınız, xatırlatmalarınız, sağlamlıq yoldaşlarınız və onlarla nəyi paylaşmağı seçdiyiniz',
           choices: 'Nəyə razılıq verdiyinizin və nəyi söndürdüyünüzün qeydi. Seçimlərinizə əməl etdiyimizi göstərmək üçün onu saxlayırıq.',
           healthApp: '{healthApp} tətbiqindəki hər şey. Biz yalnız öz nüsxəmizi silirik.',
         },
@@ -1774,6 +1977,9 @@ export const az: TranslationResource = {
       body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır.',
       settingsLine:
         'Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+      // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "nə varsa" (whatever there is): true also when nothing is.
+      buddiesLine:
+        'Paylaşdığınız nə varsa, sağlamlıq yoldaşlarınız onu yenə də görə bilər. Bunu dayandırmaq üçün əvvəlcə Yaxınlar bölməsində paylaşımı söndürün.',
       healthAppLine: '{healthApp} tətbiqində heç nə dəyişmir.',
       confirm: 'Hesabdan çıxın',
       cancel: 'Ləğv edin',
@@ -1793,6 +1999,9 @@ export const az: TranslationResource = {
         '{count, plural, one {# dəyişiklik} other {# dəyişiklik}} hesabınızda saxlanıla bilmədi. Yenidən cəhd etmək kömək etməyəcək, amma tətbiqi yeniləmək kömək edə bilər. İndi hesabdan çıxsanız, {count, plural, one {bu dəyişiklik} other {bu dəyişikliklər}} bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
       heldLine:
         'Bəzi məlumatlarınız yalnız bu telefonda saxlanılır, çünki Profil bölməsində “Balınız üçün sağlamlıq məlumatları” söndürülüb. İndi hesabdan çıxsanız, onlar bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+      buddyLine: '{name} paylaşdıqlarınızı hələ də görə bilər. İndi hesabdan çıxsanız, bu dəyişiklik edilməyəcək.',
+      buddiesLine: 'Sağlamlıq yoldaşlarınız paylaşdıqlarınızı hələ də görə bilər. İndi hesabdan çıxsanız, bu dəyişiklik edilməyəcək.',
       retry: 'Yenidən cəhd edin',
       confirm: 'Yenə də hesabdan çıxın',
       cancel: 'Ləğv edin',

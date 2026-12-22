@@ -80,7 +80,7 @@ const countingRowOf = (focus: FocusToday) => (focus.kind === 'active' ? focus : 
 export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): FocusDaysContextValue => {
   const { status: onboardingStatus, completed, answers, healthConsent, services } = useOnboarding()
   const weekly = useOptionalWeeklyReview()
-  const { health } = useCheckIn()
+  const { health, healthEraseCount } = useCheckIn()
   const hasConsent = canCalculateScore(healthConsent)
   const [refreshedAt, setRefreshedAt] = useState(() => services.now())
   const [status, setStatus] = useState<FocusDaysStatus>('loading')
@@ -138,7 +138,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         const automatic = check ? automaticFocusDays(week, check, stepMeasuresFor(health), loaded, clock) : []
         if (automatic.length > 0) {
           try {
-            loaded = [...loaded, ...(await store.insertFocusDays(automatic))]
+            loaded = [...loaded, ...(await store.insertFocusDays(automatic, { unlessHealthErasedSince: healthEraseCount }))]
           } catch (error) {
             logStorageFailure('focusDays', error)
           }
@@ -159,7 +159,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       unsubscribe?.()
     }
     // `week` and `check` are covered by `weekKey` and the counting idea.
-  }, [isReadyToLoad, openStore, weekKey, check, health, clock, attempt, storeDays])
+  }, [isReadyToLoad, openStore, weekKey, check, health, healthEraseCount, clock, attempt, storeDays])
 
   // One write at a time, in tap order: a second tap waits for the first and reads `daysRef`, so the rule sees the
   // stored rows.
