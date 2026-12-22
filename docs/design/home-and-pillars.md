@@ -29,7 +29,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 6. **Your areas:** heading, then three group cards: Physical (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Each pillar row: name + level label (Getting started / Good / Great) or "—". Current smokers: "Quit plan →" on Smoke-free. Rows open pillar detail.
 7. **Health numbers row card:** "Blood pressure ✓ · Sugar — · Cholesterol —". Opens the Health numbers detail.
 8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · Measured at a pharmacy, a clinic or at home."), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing. Build spec: [Areas to add](#areas-to-add-build-spec).
-9. **Family card:** up to two updates ("Mum reached her step goal" + Cheer). No buddy: "Health habits stick better with someone you know." + "Invite a buddy" (from day 3). A buddy's score, if they share it, is **the number only** ("Score 68", or "Building a score"): never a trend, baseline line, area count or level (team decision, Kataoka, 29 Nov 2026; [score display rules H15](score-display-rules.md#priority-table)).
+9. **Family card:** up to two updates, at most one per buddy, each with "Cheer": first cheers not yet seen on Family ("Murad sent you a cheer: Keep going"), then what buddies share today ("Leyla · Score 68 · Checked in today"). Buddies but no update: "See your buddies". An invite waiting and no buddies: "Waiting for Murad". No buddy: "Health habits stick better with someone you know." + "Invite a buddy", from onboarding day 3 (onboarding day is day 1). All states: [Family build spec 12.1](family.md#121-homes-family-card). A buddy's score, if they share it, is **the number only** ("Score 68"), and nothing when there is none: never a trend, baseline line, area count or level (team decision, Kataoka, 29 Nov 2026; [score display rules H15](score-display-rules.md#priority-table)).
 10. **Extras this week:** icons with counts. Hidden when none.
 
 ### States
@@ -157,7 +157,7 @@ Never show 0 while loading, in any case below.
 | | "Done ›" | Filled tick | Reopens the check-in to change answers until the check-in day ends at 04:00 ([daily check-in 4.3 and 5](daily-check-in.md#5-changing-answers-after-done)); screen reader "Check-in, done. Change answers, button" |
 | Sleep | "7 h 10 min" (from Health, or confirmed in the check-in) | Filled tick | Sleep area detail |
 | | "Confirm in check-in" (no sleep data) | Empty | Opens the check-in at the Sleep card |
-| Steps | "6,240 / 8,000" (local number format; AZ "6.240 / 8.000", provisional, [glossary RF-59](../process/glossary.md#number-format-note-rf-59-halimat-14-dec-2026-provisional)) | Filled tick once the goal is reached, otherwise empty | Activity area detail |
+| Steps | "6,240 / 8,000" (local number format; AZ "6.240 / 8.000", provisional, [glossary RF-59](../process/glossary.md#number-format-rule-rf-59-provisional)) | Filled tick once the goal is reached, otherwise empty | Activity area detail |
 | | "Not in yet" (today's data hasn't arrived; normal in the morning) | No circle | Activity area detail |
 | | "No step data · Check settings" (4+ days) | No circle | "Check settings" opens Me → Connected data (G88) |
 

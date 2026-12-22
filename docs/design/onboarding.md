@@ -36,6 +36,7 @@
 - **Consent block** (separate from terms): checkbox "I agree that To-the-100 may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
 - **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now" in the app today; **signed 13 Dec (Dr. Fatima): "Continue without agreeing"** (`onboarding.consent.notNow`, **new**, this screen only; RF-102, below).
 - **What counts as consent (team decision T4):** only the box ticked **and** the primary button tapped (the "agree" action). A ticked box followed by the secondary button is **not** consent: it is saved as "declined" and nothing from Health is read. The primary button is never disabled; tapping it unticked shows "Tick the box to connect Health." (wireframes recommendation 9).
+- **Updated agreement (F10, PR 8b):** someone who is signed in and is asked again here also sees what changed and a box about sharing with buddies. The tick box and both buttons then scroll with the text, with the tick box directly above the primary button. Texts, order and rules: [Family 12.3](family.md#123-the-updated-health-agreement); test IDs: [Family 16](family.md#16-test-ids).
 - Then the system permission screen, requesting only: steps, workouts, exercise minutes, sleep, weight, height, date of birth, sex, wheelchair use, blood pressure, mindful minutes, VO2 max, State of Mind, alcohol (iOS).
 - **States:**
   - Health Connect not installed (Android 13 and lower): "Install Health Connect to bring in your steps" with a Play Store button and "Skip".
@@ -113,7 +114,8 @@
 
 ## Later in the app (not onboarding)
 - "Your typical day" (sitting, on feet, physical work, shift or night, not working): asked in the first weekly review (step 2). The first review is skipped if the review day is onboarding day 1 or 2 ([weekly review](weekly-review.md#first-review-and-baseline-days)).
-- Invite a buddy: suggested on Home's Family card after day 3.
+- Invite a buddy: suggested on Home's Family card from day 3 (onboarding day is day 1).
+- An invite link opened before onboarding is finished is kept and shows by itself once, afterwards. The sign-in screen then says "Sign in to see your invite." ([Family build spec 6](family.md#6-opening-an-invite); Dr. Fatima, 22 Dec 2026).
 
 ## Metrics (own database, neutral event names)
 Drop-off per screen; time to first score; share completing screen 3 consent; share connecting Health; share finishing the first check-in.
