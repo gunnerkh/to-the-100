@@ -1,8 +1,10 @@
 # Project status and handoff
 
-Last updated: 22 December 2026 (night): #497-#501 merged: F10 server PR 1 (#498), the Family build spec (#499), the RF-126 gate design (#500) and RF-126 part 1 of 2 (#501); RF-127 and RF-129 added, open; RF-128 added and fixed (129 rows, 91 fixed, 6 open); RF-126 part 2 and RF-129 block every build; F10 is now about 34.5 days; follow-ups updated. Earlier on 22 December (later): #493 merged; #494 (F10 stories), #495 (F10 design) and #496 (RF-125) merged; RF-126 (P1) added in #496, next to fix (126 rows, 90 fixed, 4 open); follow-ups updated. Earlier on 22 December: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 23 December 2026: #502-#508 merged: RF-126 part 2, RF-129, RF-131, RF-132, RF-133 and RF-137 fixed; RF-130, RF-134, RF-135, RF-136, RF-138 and RF-139 added, open (139 rows, 97 fixed, 10 open); new lists of what must be done before any build, and before anyone outside the team; team notes about deleting health information; founder item 24; F10 is now about 35.75 days. Earlier on 22 December (night): #497-#501 merged: F10 server PR 1 (#498), the Family build spec (#499), the RF-126 gate design (#500) and RF-126 part 1 of 2 (#501); RF-127 and RF-129 added, open; RF-128 added and fixed (129 rows, 91 fixed, 6 open); RF-126 part 2 and RF-129 block every build; F10 is now about 34.5 days; follow-ups updated. Earlier on 22 December (later): #493 merged; #494 (F10 stories), #495 (F10 design) and #496 (RF-125) merged; RF-126 (P1) added in #496, next to fix (126 rows, 90 fixed, 4 open); follow-ups updated. Earlier on 22 December: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (22 Dec 2026)
+## Now (23 Dec 2026)
+
+**Start here:** [what blocks a build](#before-any-build-leaves-the-team), [what blocks outside users](#before-anyone-outside-the-team), [team notes](#team-notes-deleting-health-information), [next order](#next-order-23-dec).
 
 **Merged 18 Dec (late) to 20 Dec: #414-#439** (all but #415), each after the local checks (GitHub Actions is paused). #411-#413 are under 18 Dec below. By finding:
 
@@ -147,21 +149,65 @@ Last updated: 22 December 2026 (night): #497-#501 merged: F10 server PR 1 (#498)
   - Merged before part 2 on Hirao's advice. Until part 2, four states are worse than before when testing with two accounts on one phone; they are listed in #501.
   - Also adds RF-129 (below).
   - Reviews: Gunduz, Hirao and Malik approved after changes; Malik added 16 tests. Merged (bbe7c95).
+- **#502 (Kataoka):** status after #498-#501. Merged (6467621).
 
-**Two findings now block every build: RF-126 part 2 and RF-129. No build leaves the team before both are merged.** (Malik's full G1 run, founder item 2, is still needed too.)
+**Merged 23 Dec: #503-#508.**
+- **#503 (Seima):** the texts for the RF-126 and RF-129 screens, in EN, AZ and JA. Reviewed by Dr. Fatima. Merged (ID-503).
+- **#504 (Halimat):** the design of "Your country" (RF-130) and of Family in a country where it isn't open. Adds RF-130. Reviewed by Dr. Fatima, Hirao. Merged (ID-504).
+- **#505 (Seima):** the texts for #504 and the Family tab, in EN, AZ and JA, without the ones that wait for counsel. Reviewed by Dr. Fatima. Merged (ID-505).
+- **RF-129 and RF-132 (#506, Gunduz):** fixed. "Delete my health information" runs once on the server, and an old waiting deletion can't delete data added after a later one. Also a 60 s limit for `export-data` and `delete-account`. Reviewed by Hirao, Malik, Dr. Fatima. Merged (ID-506).
+- **RF-131 (#507, Gunduz):** fixed. A sync that is running during a deletion can't bring deleted records back. Adds RF-134 and RF-136. Reviewed by Hirao, Malik. Merged (ID-507).
+- **RF-126 part 2, RF-133 and RF-137 (#508, Sulaman):** fixed. It waited for Malik's iPhone simulator run. Reviewed by Hirao, Halimat, Malik, Dr. Fatima. Merged (ID-508).
+  - RF-126: on a phone with another person's data, only the "other account" screen, sign-in and Need help open.
+  - RF-133: on iPhone, app lock now covers an open check-in or dialog.
+  - RF-137: no more black screen when the account was deleted on another phone.
+  - Adds RF-135, RF-138 and RF-139.
 
-**RF-126 part 2, the screens (P1, open).**
-- The problem: with B signed in on A's phone, a reminder or link opens A's screens. Since part 1, B can't change A's saved data there, but answers already on screen can still be seen.
-- It must also close this: a tap by B that was refused can still be scored after A signs back in. Malik's test for it is known to fail until part 2.
-- Part 2: a gate in the root layout, closed by default; the "checking" cover; "Try again" when the account can't be read; no second mismatch screen. Need help stays available.
-- Sulaman, 2.5 days, then Malik tests on a phone or simulator, about 1 day. Dr. Fatima accepts the gate in place of a check in each save only if the tests in the RF-126 row pass.
+### Before any build leaves the team
 
-**RF-129 (P2, open, Gunduz, added in #501): a health erase on the server can run twice.**
-- The problem: when the answer to "Delete my health information" is lost, the phone asks again. The second erase also deletes what the person's other phone added in between.
-- Dr. Fatima's ruling: an erase that arrives late deletes everything there; a repeat of one that already ran deletes nothing.
-- One new sentence in the offline delete text, signed for team builds. Seima translates it with this fix.
+| What | Who | Time |
+|---|---|---|
+| ~~#508 merged~~ | Sulaman, Malik | Done |
+| **RF-127, PR H:** a new install can't sync health data | Gunduz | 3 days |
+| **RF-130:** change your country for the health agreement; after PR H | Sulaman, then Malik | 3 + 0.5 days |
+| **RF-138:** the iPhone share sheet with an export stays open when another account signs in. Needed before a build with real personal data | Sulaman, then Malik | 1.25 + 0.5 days |
+| **On a real iPhone:** call buttons show and work while the app is locked; Messages opens; VoiceOver; the oldest iPhone we support | Malik | Waits for founder items 1 and 3 |
+| **Full G1 run** | Malik | Waits for the founder's "go", item 2 |
+| **8 `healthNumbers.*` texts per language** checked by the physician. Until then every preview and production build is refused | Dr. Fatima, physician | Waits for founder item 8 |
 
-**RF-127 (P1, open): a new install can't sync health data to a real server.** The phone records an old agreement version and never saves its market, so the server counts it as no agreement. It fails closed: nothing leaks. Found by reading the code; nobody has run it. Fix: PR H (Gunduz, 3 days), before the first hosted project.
+### Before anyone outside the team
+
+| What | Who | Time |
+|---|---|---|
+| **RF-134:** signing in on a new phone deletes the health entries made before sign-in | Gunduz, then Malik | 1.5 + 0.5 days |
+| **RF-135:** "Need help?" can take about 10 seconds to show when the app starts slowly | Halimat (place), Sulaman | No estimate yet |
+| **RF-136:** a "no" to health information waits while a deletion keeps failing. Also before F10 is switched on for them | Gunduz | 0.5 day |
+| **RF-139:** after a failed delete on the phone, "Try again" can fail until the app is restarted | Sulaman | 0.5 day |
+| **Deletion test on a real iPhone and on Android:** delete while offline, sign out, delete the app, install it again, sign in | Malik | Needs both phones |
+| **Two real accounts on one phone** (RF-126) | Malik | Needs a real phone |
+
+The other launch needs (advisors, lawyers, licences) are in the [founder list](#founder-list-20-dec-2026).
+
+### Team notes: deleting health information
+
+- **If you used "Delete my health information" before the RF-131 fix (#507)** (Dr. Fatima): deleted records may be back on your phone, on your other phones or on the server.
+  1. Update the app on all your phones first.
+  2. On one phone that is online, use Delete my health information again.
+  3. Open the app on your other phones and let them sync.
+  4. Check that the old records are gone on all of them. Reinstalling alone doesn't fix this.
+- **Until RF-134 is fixed** (Dr. Fatima): "If you ever used Delete my health information, sign in before you add anything on a new phone."
+- **Builds from before #506 can't delete health information on the new server.** Update the app first.
+- For a hosted project with invented data only, resetting that data is enough.
+
+### Next order (23 Dec)
+
+- **Gunduz:** PR H (RF-127) first, because RF-130 and every build wait for it. Then RF-134, RF-136 and F10 PR 2a.
+- **Sulaman:** RF-138 first. PR H takes about 3 days and RF-138 about 1.25, so he does RF-139 next, and starts RF-135 if there is time. **RF-130 starts as soon as PR H is merged.** Then the rest of RF-135.
+- **Halimat:** the place of "Need help?" on the loading cover (RF-135), before Sulaman starts it.
+- **PR H must also** send `user_settings` while health information is off (`consentsOnlyOutbox` in `appSync.ts`), and every place that works out the market must use the saved one.
+- **F10 Part 1:** about 35.75 days (Gunduz 18.5, Sulaman 14.75, Malik 2.5), without RF-130. PR 1 is done, so about 31.75 are left.
+
+### Register, environment and follow-ups
 
 **RF-110 (Family tab dot) waits for the F10 build.** The spec says it ships with the Family tab, which is still a placeholder on main. Coordinator's decision: no partial build. #495 gives it its design; it stays open until it is built.
 
@@ -169,10 +215,9 @@ Last updated: 22 December 2026 (night): #497-#501 merged: F10 server PR 1 (#498)
 
 **Open:** #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (22 Dec, after #501):** 129 rows: 10 verified, **91 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **6 open**, 1 closed; 4 P0 / 68 P1 / 56 P2 / 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Since 21 Dec: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486), RF-123 (#490), RF-124 (#492), RF-125 (#496) and RF-128 (#501) added and fixed; RF-115 added (#471) and fixed (#474); RF-126 (#496), RF-127 (#499) and RF-129 (#501) added, open. The 6 open:
-- RF-126 (another account's screens open from a reminder or link, P1): part 1 of 2 merged (#501); part 2 is next (above).
-- RF-129 (a health erase can run twice, P2): Gunduz, next (above). Blocks every build.
-- RF-127 (new installs can't sync health data, P1): PR H, Gunduz (above).
+**Register (23 Dec, after #508):** 139 rows: 10 verified, **97 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **10 open**, 1 closed; 4 P0 / 75 P1 / 59 P2 / 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Since 21 Dec: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486), RF-123 (#490), RF-124 (#492), RF-125 (#496) and RF-128 (#501) added and fixed; RF-115 added (#471) and fixed (#474); RF-126 added (#496) and fixed (#501, #508); RF-129 added (#501) and fixed (#506); RF-131 (#507), RF-132 (#506), RF-133 and RF-137 (#508) added and fixed; RF-127 (#499) added, open. The 10 open:
+- RF-127, RF-130 and RF-138 (all P1): before a build (above).
+- RF-134 and RF-135 (P1), RF-136 and RF-139 (P2): before anyone outside the team (above).
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec). The undici upgrade must recheck #492's fake Dispatcher.
 - RF-110 (Family tab dot): waits for the F10 build (above). Sulaman builds it with the Family tab, from the design in #495.
@@ -192,15 +237,19 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Native AZ check at 200%: alcohol, active-minutes and push-ups status lines: Seima.
 - Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik's joiner check (below); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
 - Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
-- **RF-126 part 2 first** (above): Sulaman, then Malik.
-- **RF-129, then PR H, then F10 PR 2a** (names, invites, accepting). Owner: Gunduz. PR H and PR 2a are 3 days each; RF-129 is about 1.5 days (Hirao's estimate with the full design, without reviews and translation; Gunduz's first estimate, about a quarter of a day, was before Hirao's additions, and Gunduz still has to confirm). The design is agreed and is in the RF-129 row. RF-129 goes first because it blocks every build, and Sulaman can do RF-126 part 2 at the same time. Then H before 2a: H fixes a P1, the first hosted project needs it, and PR 2a's market list reads the market that H saves. Doing H first can start Sulaman's Family screens up to 3 days later; we accept that, because H fixes a P1 that the first hosted project needs.
-- Seima translates, in this order: the RF-126 texts (#500) and the one RF-129 sentence, because they block builds; then the Family texts (#499).
-- Phone check with RF-126 part 2: press Cancel during an AI read on a slow connection (Malik, from #501).
-- `export-data` and `delete-account` have no time limit of their own, so a stalled answer can leave "preparing" on screen for a long time. Not new, not blocking. Owner: Gunduz (from #501).
-- F10: the text for "Family isn't open in your market", before PR 6. Owner: Halimat, then Dr. Fatima signs it.
+- The order of the next work is under [Next order](#next-order-23-dec).
+- AZ and JA for Family and "Your country" are drafts in the app (#505). They still need native review: batch 18 (with batch 17 rows 111-113) first, because "Your country" ships before Family, then batch 17. Both are ready for the founder to send, like item 7. The Family texts marked "for counsel", the sharing consent included, are not translated until counsel answers. Owner: Seima.
+- **Delete my health information, first line for signed-out people** (`me.privacy.deleteHealth.intro`): "Your account stays" isn't true for someone who never had one. Dr. Fatima's new line: "If you have an account, it stays. You can keep using the app." Halimat agrees. Seima checks AZ and JA; one small PR, with `other-screens.md`. For counsel, like the other deletion lines.
+- Export: when the server part times out, the screen doesn't say that part is missing. Later. Owner: Halimat (text).
+- Phone check: press Cancel during an AI read on a slow connection (Malik, from #501).
+- ~~RF-126 part 2: Sulaman~~ done (#508). ~~RF-129: Gunduz~~ done (#506).
+- ~~The RF-126 texts and the RF-129 sentence in AZ and JA: Seima~~ done (#503).
+- ~~A time limit for `export-data` and `delete-account`: Gunduz~~ done (#506).
+- ~~F10: the text for "Family isn't open in your market": Halimat, Dr. Fatima~~ done (#504, #505).
 - F10, Dr. Fatima: a compliance PR, still to do (not part of #499).
 - RF-128: if a team phone has switched accounts against a hosted project, its test data may be mixed and must be reset (Dr. Fatima's ruling, in the RF-128 row). Gunduz checks before staging is used.
 - **For counsel, before F10 leaves the team** (Dr. Fatima prepares): the sharing consent text (version 0.1 until cleared), the health consent 1.0 text with optional buddy sharing, the new line on Delete my account, and the questions in section 9 of the [F10 plan](../architecture/f10-family-plan.md#9-privacy-ruled-and-for-counsel). Family stays off in any market counsel hasn't cleared.
+- **For counsel, the delete wording** (Dr. Fatima): entries made on a phone that wasn't signed in when the deletion ran elsewhere stay there. Can "your other phones" be read as covering them too?
 - F10: the founder picks the web address for invite links ([founder list](#founder-list-20-dec-2026), item 23). Not urgent; building can start without it.
 - RF-96 upgrades start after the sprint ends on 24 Dec. Owner: Hirao.
 - ~~RF-126: the architecture 5.3.3 note: Hirao~~ done (#500).
@@ -265,6 +314,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77). Kataoka recommends yes | Recruiting for 18 Jan must start before the holidays | Fri 18 Dec, **overdue** | |
 | 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Before the 18 Jan beta | |
 | 23 | **Web address for Family invite links** (F10). Kataoka recommends the company's neutral domain, the same as the bundle ID (decision 43) | Invite links need an address; building can start without it | Not urgent | |
+| 24 | **Confirm the draft agreements (version 0.1) on the staging server.** Dr. Fatima approves, on conditions: team members only, invented data only, no health app connected on a phone with real data, no real AI vendor, everything deleted when version 1.0 arrives. Ends then, or on 31 March 2027. Kataoka recommends yes | Without it, nobody can test health sync or sharing on staging. Production keeps refusing 0.1 | Not urgent; before the first staging test (after item 13) | |
 
 ### 3. External, waiting on someone else
 
