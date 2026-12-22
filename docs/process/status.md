@@ -134,7 +134,7 @@ Last updated: 22 December 2026 (night): #497-#501 merged: F10 server PR 1 (#498)
 - **#497 (Kataoka):** status after #493-#496. Merged (f388a7d).
 
 **Merged 22 Dec (night): #498-#501.**
-- **F10 server PR 1 (#498, Gunduz):** sharing consent per buddy and item, both directions of a link end together, health information off turns all sharing off, and `buddies` is out of sync. 951 database assertions pass; turbo 41/41.
+- **F10 server PR 1 (#498, Gunduz):** sharing consent per buddy and item, both directions of a link end together, health information off turns all sharing off, and `buddies` no longer syncs. 951 database assertions pass; turbo 41/41.
   - Reviews: Hirao, Dr. Fatima. Merged (ID-498).
 - **Family tab build spec (#499, Halimat):** `docs/design/family.md`, with the stories and Hirao's plan matched to it. Dr. Fatima signed the English; the rows marked "for counsel" stay inside the team until counsel answers. Adds RF-127.
   - F10 Part 1 is now about 34.5 days, not 27.5 (Gunduz 17.5, Sulaman 14.5, Malik 2.5). New: PR H (agreement versions), PR 8 in two parts, and a server list of the markets where Family is open. With PR 1 done, about 30.5 days are left.
@@ -151,7 +151,7 @@ Last updated: 22 December 2026 (night): #497-#501 merged: F10 server PR 1 (#498)
 **Two findings now block every build: RF-126 part 2 and RF-129. No build leaves the team before both are merged.** (Malik's full G1 run, founder item 2, is still needed too.)
 
 **RF-126 part 2, the screens (P1, open).**
-- The problem: with B signed in on A's phone, a reminder or link opens A's screens.
+- The problem: with B signed in on A's phone, a reminder or link opens A's screens. Since part 1, B can't change A's saved data there, but answers already on screen can still be seen.
 - It must also close this: a tap by B that was refused can still be scored after A signs back in. Malik's test for it is known to fail until part 2.
 - Part 2: a gate in the root layout, closed by default; the "checking" cover; "Try again" when the account can't be read; no second mismatch screen. Need help stays available.
 - Sulaman, 2.5 days, then Malik tests on a phone or simulator, about 1 day. Dr. Fatima accepts the gate in place of a check in each save only if the tests in the RF-126 row pass.
@@ -193,7 +193,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik's joiner check (below); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
 - Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
 - **RF-126 part 2 first** (above): Sulaman, then Malik.
-- **RF-129, then PR H, then F10 PR 2a** (names, invites, accepting). Owner: Gunduz. PR H and PR 2a are 3 days each; RF-129 is about a quarter of a day (Gunduz's rough estimate, without reviews and translation). Hirao confirms its design first: the server remembers every request id and returns the epoch that request created. RF-129 goes first because it blocks every build, and Sulaman can do RF-126 part 2 at the same time. Then H before 2a: H fixes a P1, the first hosted project needs it, and PR 2a's market list reads the market that H saves. Only Gunduz's own later PRs wait for 2a, so the order costs no time.
+- **RF-129, then PR H, then F10 PR 2a** (names, invites, accepting). Owner: Gunduz. PR H and PR 2a are 3 days each; RF-129 is about 1.5 days (Hirao's estimate with the full design, without reviews and translation; Gunduz's first estimate, about a quarter of a day, was before Hirao's additions, and Gunduz still has to confirm). The design is agreed and is in the RF-129 row. RF-129 goes first because it blocks every build, and Sulaman can do RF-126 part 2 at the same time. Then H before 2a: H fixes a P1, the first hosted project needs it, and PR 2a's market list reads the market that H saves. Doing H first can start Sulaman's Family screens up to 3 days later; we accept that, because H fixes a P1 that the first hosted project needs.
 - Seima translates, in this order: the RF-126 texts (#500) and the one RF-129 sentence, because they block builds; then the Family texts (#499).
 - Phone check with RF-126 part 2: press Cancel during an AI read on a slow connection (Malik, from #501).
 - `export-data` and `delete-account` have no time limit of their own, so a stalled answer can leave "preparing" on screen for a long time. Not new, not blocking. Owner: Gunduz (from #501).
