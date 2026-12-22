@@ -15,6 +15,7 @@ import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
+import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // The writer of the daily score (RF-23 PR C; docs/architecture/rf-23-score-snapshots-plan.md section 3 and Hirao's Q3).
 // Read by the Home trend and What changed (scoreTrend.ts); Past weekly reviews read them next.
@@ -201,8 +202,8 @@ export const pastDaysToRewrite = (days: Iterable<string>, bounds: PastDayBounds)
 
 /** The writer's view of the `score_snapshots` repository. */
 export type ScoreSnapshotStore = {
-  /** Saves the day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`). */
-  save: (day: string, result: ScoreResult) => Promise<SaveScoreSnapshotOutcome>
+  /** Saves the day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`), or after an erase (`guard`, RF-131). */
+  save: (day: string, result: ScoreResult, guard?: HealthEraseGuard) => Promise<SaveScoreSnapshotOutcome>
   /** The live row of a day, or null. */
   rowFor: (day: string) => Promise<ScoreSnapshotRecord | null>
   /**
@@ -318,8 +319,8 @@ export const createScoreSnapshotStore = (
     healthEmptyLoads = memoryHealthEmptyLoads(),
   }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
-  save: async (day, result) => {
-    const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
+  save: async (day, result, guard) => {
+    const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId, ...guard })
     if (outcome === 'stored' || outcome === 'updated') onSaved?.()
     return outcome
   },
@@ -354,9 +355,11 @@ export const createScoreSnapshotStore = (
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
   days: readonly string[],
-  { loadRecords, sources, configVersion = currentScoringConfig.version }: {
+  { loadRecords, sources, guard, configVersion = currentScoringConfig.version }: {
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
     sources: Omit<DayScoringSources, 'records'>
+    /** The erase count read before `sources`: after an erase no day is written from them (RF-131). */
+    guard?: HealthEraseGuard
     configVersion?: string
   },
 ): Promise<string[]> => {
@@ -370,7 +373,7 @@ export const writePastScoreSnapshots = async (
   for (const day of days) {
     const existing = await store.rowFor(day)
     if (existing && existing.configVersion !== configVersion) continue
-    await store.save(day, scoreForDay(day, { ...sources, records }))
+    await store.save(day, scoreForDay(day, { ...sources, records }), guard)
     written.push(day)
   }
   return written

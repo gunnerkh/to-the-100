@@ -7,6 +7,7 @@ import {
   clearHealthEmptyLoads,
   createScoreSnapshotRepository,
   createSyncOutboxRepository,
+  readHealthEraseCount,
   readHealthEmptyLoads,
   recordHealthEmptyLoad,
   type CheckInRecord,
@@ -68,8 +69,10 @@ let ids = 0
 let floor: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
 // Saves that fail (a full disk): day → how many more times; Infinity until cleared.
 let failingSaves = new Map<string, number>()
+// Runs just before a save reaches the database (an erase that commits at that moment).
+let beforeSave: ((day: string) => Promise<void>) | null = null
 // "Delete my health information" ran: the check-in reloads from scratch (MF-21).
-let eraseListeners = new Set<() => void>()
+let eraseListeners = new Set<() => Promise<void>>()
 // This phone's first full pull (appSync's `hasFinishedFirstPull`), changed by a test.
 let pulled = true
 // The app's empty-Health load count, built once as in onboardingServices.ts; its clear fails this many more times.
@@ -99,18 +102,25 @@ const mount = async (setup: CheckInSetup = {}, { weekly = null }: { weekly?: Wee
   })
   harness.store.scoreSnapshots = {
     ...base,
-    save: async (day, result) => {
+    save: async (day, result, guard) => {
+      await beforeSave?.(day)
       const left = failingSaves.get(day) ?? 0
       if (left > 0) {
         failingSaves.set(day, left - 1)
         throw new Error('disk full')
       }
-      return base.save(day, result)
+      return base.save(day, result, guard)
     },
   }
+  harness.store.healthEraseCount = await readHealthEraseCount(db)
   harness.store.onHealthErased = (listener) => {
-    eraseListeners.add(listener)
-    return () => eraseListeners.delete(listener)
+    // The app opens a new store for the reload, with the count from after the erase.
+    const reload = async () => {
+      harness.store.healthEraseCount = await readHealthEraseCount(db)
+      listener()
+    }
+    eraseListeners.add(reload)
+    return () => eraseListeners.delete(reload)
   }
   const view = await render(
     <WeeklyHost initial={weekly}>
@@ -156,6 +166,7 @@ beforeEach(async () => {
   latest = null
   floor = { canReadHealth: true, healthImportSince: null }
   failingSaves = new Map()
+  beforeSave = null
   eraseListeners = new Set()
   pulled = true
   setWeekly = null
@@ -258,6 +269,60 @@ describe('the score writer in the check-in', () => {
     await until(async () => (await rowsFrom(today)).length === 1)
     for (let tick = 0; tick < 10; tick += 1) await settle()
     expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+  })
+
+  // RF-131: the scores are worked out from Health and answers read before the erase.
+  it('an erase between two past days being written: no day after it is stored, today included, until the reload', async () => {
+    floor = { canReadHealth: true, healthImportSince: null }
+    const written: string[] = []
+    let isErased = false
+    beforeSave = async (day) => {
+      written.push(day)
+      if (day !== backfillDays[2] || isErased) return
+      isErased = true
+      await eraseHealthData(db, { at: new Date(2026, 10, 30, 9, 0).toISOString(), serverErasePending: false })
+    }
+    await mount()
+    await until(async () => written.includes(today))
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect(await rowsFrom(backfillDays[0]!)).toEqual([])
+    expect(await outboxSize()).toBe(0)
+
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 30, 9, 0).toISOString() }
+    await act(async () => eraseListeners.forEach((listener) => listener()))
+    await until(async () => (await rowsFrom(today)).length === 1)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+  })
+
+  it('an erase while Apple Health or Health Connect is being read: nothing worked out from that read is stored', async () => {
+    const granted = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
+    const health = createFakeHealthAdapter('android', granted)
+    let release: () => void = () => undefined
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let isReading = false
+    const written: string[] = []
+    beforeSave = async (day) => void written.push(day)
+    await mount({
+      onboarding: { ...onboarding, healthConnection: 'connected' },
+      services: {
+        healthAdapter: {
+          ...health,
+          readDailySteps: async (range) => {
+            isReading = true
+            await released
+            return health.readDailySteps(range)
+          },
+        },
+      },
+    })
+    await until(async () => isReading)
+    await eraseHealthData(db, { at: new Date(2026, 10, 30, 9, 0).toISOString(), serverErasePending: false })
+    release()
+    await until(async () => written.includes(today))
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect(await rowsFrom(backfillDays[0]!)).toEqual([])
+    expect(await outboxSize()).toBe(0)
   })
 
   it('with an erase three days ago, backfills only the days after it; with the floor unknown (offline), only today', async () => {

@@ -2,9 +2,9 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createHealthEraseStore, type SqlDatabase } from '@tothe100/platform-storage'
+import { createHealthEraseStore, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
-import { createAppSync } from './appSync'
+import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -48,17 +48,43 @@ const serverCheckIn = {
   device_id: 'phone-2',
 }
 
+type ServerRow = Record<string, unknown> & { id: string }
+type Hold = { reached: () => void; released: Promise<void> }
+
+const serverProfile = {
+  id: '00000000-0000-4000-8000-0000000000bb',
+  birth_year: 1961,
+  sex: 'female',
+  height_cm: 165,
+  wheelchair: true,
+  typical_day: null,
+  region: 'GB',
+  language: 'en',
+  hide_weight: false,
+  updated_at: '2026-11-29T10:00:01.000000+00:00',
+  deleted: false,
+  device_id: 'phone-2',
+}
+
+// Not refused with an old epoch: not health tables on the server, though the erase clears the profile's wheelchair answer.
+const notHealth = ['user_settings', 'consents', 'events', 'profile']
+
 /**
- * One check-in on the server, and the server's rules for an erase: it deletes the check-in, raises the epoch once per
- * request id, and refuses a health call that starts with an older epoch. `hold` stops the next pull of a table after the
- * server has read its rows.
+ * A server with the real one's rules for an erase: it deletes the health rows, raises the epoch once per request id, and
+ * refuses a health call that starts with an older epoch. An insert for a day it has comes back rekeyed. `hold` stops the
+ * next such call on its way back (after the server ran it); with `on the way there`, before the server has seen it.
  */
-const createServer = () => {
-  let rows = [serverCheckIn]
+const createServer = ({ profile = false }: { profile?: boolean } = {}) => {
+  const tables = new Map<string, ServerRow[]>([
+    ['checkins', [serverCheckIn]],
+    ['profile', profile ? [{ ...serverProfile }] : []],
+  ])
   let epoch = 0
   const requests = new Map<unknown, number>()
   const calls: string[] = []
-  const holds = new Map<string, { reached: () => void; released: Promise<void> }>()
+  const epochs: [string, unknown][] = []
+  const holds = new Map<string, Hold>()
+  const failures = new Map<string, () => Promise<unknown>>()
   const pass = async (name: string) => {
     const hold = holds.get(name)
     holds.delete(name)
@@ -68,24 +94,49 @@ const createServer = () => {
   const erase = (requestId: unknown) => {
     const before = requests.get(requestId)
     if (before !== undefined) return before
-    rows = []
+    for (const table of tables.keys()) if (!notHealth.includes(table)) tables.set(table, [])
+    tables.set('profile', (tables.get('profile') ?? []).map((row) => ({ ...row, wheelchair: null })))
     epoch += 1
     requests.set(requestId, epoch)
     return epoch
   }
+  const push = (table: string, records: { op: string; record: ServerRow }[]) => {
+    const accepted: ServerRow[] = []
+    const rekeyed: { from_id: string; record: ServerRow }[] = []
+    for (const { record } of records) {
+      const rows = tables.get(table) ?? []
+      const sameDay = record.day === undefined ? undefined : rows.find((row) => row.day === record.day && row.id !== record.id)
+      const stored = { ...record, id: sameDay?.id ?? record.id, updated_at: '2026-11-30T10:00:01.000000+00:00' }
+      tables.set(table, [...rows.filter((row) => row.id !== stored.id), stored])
+      if (sameDay) rekeyed.push({ from_id: record.id, record: stored })
+      else accepted.push(stored)
+    }
+    return { accepted, rekeyed }
+  }
   const rpc: RpcCaller = async (fn, args) => {
-    const name = fn === 'sync_pull' || fn === 'sync_push' ? `${fn}:${String(args.p_table)}` : fn
+    const table = String(args.p_table)
+    const isSync = fn === 'sync_pull' || fn === 'sync_push'
+    const name = isSync ? `${fn}:${table}` : fn
     calls.push(name)
+    if (isSync) epochs.push([name, args.p_health_epoch])
+    const fail = failures.get(name)
+    if (fail) {
+      failures.delete(name)
+      await fail()
+      throw new TypeError('Network request failed')
+    }
+    await pass(`${name} on the way there`)
     if (fn === 'erase_my_health_data') return { data: erase(args.p_request_id), error: null }
     if (fn === 'health_erase_status') return { data: [{ epoch, erased_at: epoch > 0 ? now().toISOString() : null }], error: null }
-    if (args.p_table === 'checkins' && args.p_health_epoch !== epoch) {
+    if (!notHealth.includes(table) && args.p_health_epoch !== epoch) {
       return { data: null, error: { code: 'PT409', message: 'health_erased', details: String(epoch) } }
     }
     if (fn === 'sync_push') {
-      const records = args.p_records as { record: object }[]
-      return { data: { accepted: records.map(({ record }) => ({ ...record, updated_at: '2026-11-30T10:00:01.000000+00:00' })) }, error: null }
+      const data = push(table, args.p_records as { op: string; record: ServerRow }[])
+      await pass(name)
+      return { data, error: null }
     }
-    const records = args.p_table === 'checkins' && args.p_cursor === null ? [...rows] : []
+    const records = args.p_cursor === null ? [...(tables.get(table) ?? [])] : []
     await pass(name)
     return { data: { records, next_cursor: records.length > 0 ? 'cursor-1' : (args.p_cursor ?? null), has_more: false }, error: null }
   }
@@ -95,7 +146,16 @@ const createServer = () => {
     const reached = new Promise<void>((resolve) => holds.set(name, { reached: resolve, released }))
     return { reached, release: () => release() }
   }
-  return { rpc, calls, hold, eraseFromAnotherPhone: () => erase('phone-2-request') }
+  return {
+    rpc,
+    calls,
+    epochs,
+    hold,
+    /** The next such call never reaches the server; `during` runs meanwhile. */
+    failNext: (name: string, during: () => Promise<unknown>) => failures.set(name, during),
+    rows: (table: string) => tables.get(table) ?? [],
+    eraseFromAnotherPhone: () => erase('phone-2-request'),
+  }
 }
 
 let db: SqlDatabase
@@ -105,7 +165,7 @@ beforeEach(async () => {
   db = await openTestDatabase()
 })
 
-const open = (rpc: RpcCaller) =>
+const open = (rpc: RpcCaller, overrides: Partial<AppSyncDependencies> = {}) =>
   createAppSync({
     db,
     backend: { auth, rpc },
@@ -114,6 +174,7 @@ const open = (rpc: RpcCaller) =>
     appVersion: '1.0.0',
     newId,
     now,
+    ...overrides,
   })
 
 const liveDays = async () =>
@@ -137,13 +198,12 @@ describe('a download that was running when the health data was deleted (RF-131)'
     expect((await sync.deleteHealthData()).server).toBe('erased')
   }
 
-  // Known open. `failing` turns red once RF-131 is fixed; then make both a plain `it`.
-  it.failing('deleted on this phone: the record does not come back', async () => {
+  it('deleted on this phone: the record does not come back', async () => {
     await deleteDuringPull(deleteHere)
     expect(await liveDays()).toEqual([])
   })
 
-  it.failing('deleted on another phone, found by a Health read: the record does not come back', async () => {
+  it('deleted on another phone, found by a Health read: the record does not come back', async () => {
     await deleteDuringPull(async (sync, server) => {
       server.eraseFromAnotherPhone()
       expect(await sync.healthImportFloor()).toMatchObject({ canReadHealth: true })
@@ -161,5 +221,253 @@ describe('a download that was running when the health data was deleted (RF-131)'
     await sync.syncNow()
     expect(await liveDays()).toContain(day)
     expect(server.calls).toContain('sync_push:checkins')
+  })
+})
+
+const at = () => ({ updatedAt: now().toISOString(), newId })
+const stateOf = async (key: string) => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null
+const queued = async (table: string) => (await db.getAll('SELECT record_id FROM sync_outbox WHERE table_name = ?', [table])).length
+const erased = async (sync: AppSync) => expect((await sync.deleteHealthData()).server).toBe('erased')
+const mealLog = { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' as const }
+
+describe('an erase at every point of a pass (RF-131)', () => {
+  it('while an upload is on its way back: the next batch, still in memory, is not sent', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
+    await sync.foodDays.addLog(day, mealLog, at())
+    const { reached, release } = server.hold('sync_push:checkins')
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(server.calls).not.toContain('sync_push:food_days')
+    expect([server.rows('checkins'), server.rows('food_days')]).toEqual([[], []])
+    expect(await liveDays()).toEqual([])
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('while the next batch is on its way there: the server refuses it, as it carries the epoch from before the erase', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
+    await sync.foodDays.addLog(day, mealLog, at())
+    const { reached, release } = server.hold('sync_push:food_days on the way there')
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(server.rows('food_days')).toEqual([])
+    expect(await liveDays()).toEqual([])
+  })
+
+  it('between two tries of an upload: the second try still carries the old epoch, and nothing reaches the server', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
+    server.failNext('sync_push:checkins', () => erased(sync))
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(server.epochs.filter(([name]) => name === 'sync_push:checkins')).toEqual([
+      ['sync_push:checkins', 0],
+      ['sync_push:checkins', 0],
+    ])
+    expect(server.rows('checkins')).toEqual([])
+    expect(await liveDays()).toEqual([])
+  })
+
+  it('while the server moves a day onto its own record: neither copy comes back', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await sync.checkIns.saveAnswers(otherDay, { mood: 2 }, at())
+    const { reached, release } = server.hold('sync_push:checkins')
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(await db.getAll('SELECT id FROM checkins')).toEqual([])
+    expect(await queued('checkins')).toBe(0)
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
+  })
+
+  it('the same with an edit made during the upload, erased just before that edit is queued again: it is not sent', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await sync.checkIns.saveAnswers(otherDay, { mood: 2 }, at())
+    const { reached, release } = server.hold('sync_push:checkins')
+    const pass = sync.syncNow()
+    await reached
+    await sync.checkIns.saveAnswers(otherDay, { mood: 1 }, at())
+    // The pass reads the edited day, and the erase commits before the pass writes anything.
+    const { getAll } = db
+    db.getAll = async <Row,>(sql: string, params?: SqlParams) => {
+      const rows = await getAll<Row>(sql, params)
+      if (/FROM checkins WHERE id IN/.test(sql)) {
+        db.getAll = getAll
+        await erased(sync)
+      }
+      return rows
+    }
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(db.getAll).toBe(getAll)
+    expect(server.calls.filter((name) => name === 'sync_push:checkins')).toHaveLength(1)
+    expect([server.rows('checkins'), await liveDays(), await queued('checkins')]).toEqual([[], [], 0])
+  })
+
+  it('the wheelchair answer, already downloaded, stays empty', async () => {
+    const server = createServer({ profile: true })
+    const sync = await open(server.rpc)
+    const { reached, release } = server.hold('sync_pull:profile')
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(await sync.profile.load()).toMatchObject({ birthYear: 1961, wheelchair: null })
+  })
+
+  it('the cursor and the full-pull state do not come back', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    // A pull that ends the pass right after its page would be written, so no later pass can put a cursor there.
+    const cursors: (string | null)[] = []
+    const { reached, release } = server.hold('sync_pull:checkins')
+    const rows = db.transaction
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    db.transaction = async (task) => {
+      await rows(task).finally(async () => cursors.push(await stateOf('cursor.checkins'), await stateOf('fullPull.checkins')))
+    }
+    release()
+    await pass
+    db.transaction = rows
+    expect(cursors.length).toBeGreaterThan(0)
+    expect(cursors.filter((value) => value !== null)).toEqual([])
+  })
+
+  it('an erase between the last download and the settling of the onboarding copies: the whole pass runs again', async () => {
+    const server = createServer({ profile: true })
+    let isErased = false
+    const sync: AppSync = await open(server.rpc, {
+      hasHealthConsent: async () => {
+        if (!isErased && server.calls.at(-1) === 'sync_pull:score_snapshots') {
+          isErased = true
+          await erased(sync)
+        }
+        return true
+      },
+    })
+    const finished: number[] = []
+    sync.onFirstPullFinished(() => finished.push(server.calls.filter((name) => name === 'sync_pull:checkins').length))
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(isErased).toBe(true)
+    // The first pull counts as finished only after the second round.
+    expect(finished).toEqual([2])
+    expect(await liveDays()).toEqual([])
+  })
+
+  it('an erase that has not reached the server: the pass does not start, so nothing is downloaded or lost', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    // The tap comes after the pass looked for a waiting erase and before it reads the count and the epoch.
+    const { reached, release } = server.hold('erase_my_health_data on the way there')
+    const store = createHealthEraseStore(db, newId)
+    const transaction = db.transaction
+    let asked = 0
+    db.transaction = async (task) => {
+      await transaction(task)
+      asked += 1
+      // 1: the account binding. 2: "is an erase waiting?" (no). Then the tap.
+      if (asked === 2) {
+        db.transaction = transaction
+        await store.erase({ at: now().toISOString(), serverErasePending: true })
+        await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
+      }
+    }
+    const pass = sync.syncNow()
+    await reached
+    expect(server.calls.filter((name) => name.startsWith('sync_'))).toEqual([])
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(await liveDays()).toEqual([day])
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 5 }])
+  })
+
+  it('found by a Health read while a pass runs: what the person adds right after is not erased a second time', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    const pull = server.hold('sync_pull:checkins')
+    const pass = sync.syncNow()
+    await pull.reached
+    server.eraseFromAnotherPhone()
+    // `healthImportFloor` asks for the status, erases here, and asks once more for the time: held there.
+    let status = { reached: Promise.resolve(), release: () => undefined as void }
+    const isErasedHere = new Promise<void>((resolve) => {
+      sync.onHealthErased(() => {
+        status = server.hold('health_erase_status on the way there')
+        resolve()
+      })
+    })
+    const floor = sync.healthImportFloor()
+    await isErasedHere
+    await status.reached
+    await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
+    pull.release()
+    await pass
+    status.release()
+    await floor
+    expect(await liveDays()).toEqual([day])
+    expect((await createHealthEraseStore(db, newId).getState()).healthEpoch).toBe(1)
+  })
+})
+
+describe('a "no" to health data while a pass runs (RF-131)', () => {
+  const openAsking = async () => {
+    const server = createServer()
+    const consent = { isGiven: true }
+    const sync = await open(server.rpc, { hasHealthConsent: async () => consent.isGiven })
+    return { server, consent, sync }
+  }
+  const stopped = { status: 'failed', error: { kind: 'consentRequired' } }
+
+  it('no further batch is sent, and what waits stays on the phone', async () => {
+    const { server, consent, sync } = await openAsking()
+    await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
+    await sync.foodDays.addLog(day, mealLog, at())
+    const { reached, release } = server.hold('sync_push:checkins')
+    const pass = sync.syncNow()
+    await reached
+    consent.isGiven = false
+    release()
+    expect(await pass).toMatchObject({ ...stopped, phase: 'push', table: 'food_days' })
+    expect(server.calls.at(-1)).toBe('sync_push:checkins')
+    expect(await queued('food_days')).toBe(1)
+  })
+
+  it('a failed upload is not tried again', async () => {
+    const { server, consent, sync } = await openAsking()
+    await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
+    server.failNext('sync_push:checkins', async () => {
+      consent.isGiven = false
+    })
+    expect(await sync.syncNow()).toMatchObject(stopped)
+    expect(server.calls.filter((name) => name === 'sync_push:checkins')).toHaveLength(1)
+    expect(server.rows('checkins')).toEqual([serverCheckIn])
+  })
+
+  it('no further table is downloaded', async () => {
+    const { server, consent, sync } = await openAsking()
+    const { reached, release } = server.hold('sync_pull:consents')
+    const pass = sync.syncNow()
+    await reached
+    consent.isGiven = false
+    release()
+    expect(await pass).toMatchObject({ ...stopped, phase: 'pull' })
+    expect(server.calls.at(-1)).toBe('sync_pull:consents')
+    expect(await liveDays()).toEqual([])
   })
 })

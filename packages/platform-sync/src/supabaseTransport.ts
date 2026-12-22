@@ -179,7 +179,8 @@ export const parsePullPage = (data: unknown): PullPage => {
 export type SupabaseTransportOptions = {
   /**
    * The health epoch this phone has caught up with (F15 5.3), sent with every push and pull as `p_health_epoch`.
-   * Without it nothing is sent, and the server treats the phone as epoch 0.
+   * Without it nothing is sent, and the server treats the phone as epoch 0. It must stay the same for a whole run (the
+   * one `beforeRun` saved, RF-131): read again after an erase, it would let records from before the erase through.
    */
   healthEpoch?: () => Promise<number>
 }

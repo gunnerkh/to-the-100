@@ -257,6 +257,12 @@ const readEpoch = async (db: SqlDatabase): Promise<number> => {
   return Number.isInteger(epoch) && epoch > 0 ? epoch : 0
 }
 
+export const readHealthEraseState = async (db: SqlDatabase): Promise<HealthEraseState> => ({
+  healthEpoch: await readEpoch(db),
+  serverErasePending: (await readState(db, healthEraseStateKeys.serverErasePending)) !== null,
+  healthImportSince: await readState(db, healthEraseStateKeys.importSince),
+})
+
 const keepLaterImportSince = async (db: SqlDatabase, at: string): Promise<void> => {
   await writeState(db, healthEraseStateKeys.importSince, laterOf(await readState(db, healthEraseStateKeys.importSince), at))
 }
@@ -280,11 +286,7 @@ export const createHealthEraseStore = (db: SqlDatabase, newId: () => string) => 
     /** Every call is a new request with a new id; only retries of it send the same one. */
     erase: ({ at, serverErasePending }: Omit<EraseHealthDataOptions, 'requestId'>) =>
       eraseHealthData(db, serverErasePending ? { at, serverErasePending, requestId: newId() } : { at, serverErasePending }),
-    getState: async (): Promise<HealthEraseState> => ({
-      healthEpoch: await readEpoch(db),
-      serverErasePending: (await readState(db, healthEraseStateKeys.serverErasePending)) !== null,
-      healthImportSince: await readState(db, healthEraseStateKeys.importSince),
-    }),
+    getState: (): Promise<HealthEraseState> => readHealthEraseState(db),
     /** The pending erase, with its id made if it has none yet; null when nothing is pending. */
     pendingRequest: async (): Promise<PendingHealthErase | null> => {
       let request: PendingHealthErase | null = null

@@ -208,8 +208,10 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
             }
           >
             <CheckInProvider
-              openStore={async () =>
-                wrapCheckInStore(createCheckInStore(sync.checkIns, {
+              openStore={async () => {
+                const healthEraseCount = await readHealthEraseCount(db)
+                return wrapCheckInStore(createCheckInStore(sync.checkIns, {
+                  healthEraseCount,
                   now: () => now,
                   newId,
                   deviceId: sync.deviceId,
@@ -226,7 +228,7 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
                     onFirstPullFinished: sync.onFirstPullFinished,
                   }),
                 }))
-              }
+              }}
             >
               <FocusDaysProvider
                 openStore={async () => createFocusDaysStore(sync.focusDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, ['focus_days']) })}

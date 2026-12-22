@@ -180,6 +180,49 @@ describe('another phone erased (E4)', () => {
     expect(client.sync).toHaveBeenCalledTimes(2)
   })
 
+  // RF-131: an erase on this phone stopped the pass.
+  it('runs a pass stopped by an erase again, at most twice, and sends the waiting erase first', async () => {
+    const { local, state } = fakeLocal()
+    const { server, epoch } = fakeServer()
+    const stop = new Error('erased')
+    const isErasedDuringPass = (error: unknown) => error === stop
+    const complete: SyncRunResult = { ...failedWith(null), status: 'complete' } as SyncRunResult
+    const pendingAtStart: boolean[] = []
+    const client: SyncClient = {
+      sync: vi.fn(async () => {
+        pendingAtStart.push(state.serverErasePending)
+        if (pendingAtStart.length > 1) return complete
+        await local.erase({ at: now.toISOString(), serverErasePending: true })
+        throw stop
+      }),
+    }
+    expect(await createHealthEraseAwareSync(client, deps(local, server), { isErasedDuringPass }).sync()).toBe(complete)
+    expect(pendingAtStart).toEqual([false, false])
+    expect(epoch()).toBe(1)
+
+    const always: SyncClient = { sync: vi.fn(async () => Promise.reject(stop)) }
+    await expect(createHealthEraseAwareSync(always, deps(local, server), { isErasedDuringPass }).sync()).rejects.toBe(stop)
+    expect(always.sync).toHaveBeenCalledTimes(3)
+  })
+
+  it('stays blocked when the erase that stopped the pass can not reach the server; any other error is thrown as it is', async () => {
+    const { local } = fakeLocal()
+    const { server } = fakeServer({ offline: true })
+    const client: SyncClient = {
+      sync: vi.fn(async () => {
+        await local.erase({ at: now.toISOString(), serverErasePending: true })
+        throw new Error('erased')
+      }),
+    }
+    const blocked = createHealthEraseAwareSync(client, deps(local, server), { isErasedDuringPass: () => true })
+    expect(await blocked.sync()).toEqual({ status: 'blocked', reason: 'healthErasePending' })
+    expect(client.sync).toHaveBeenCalledTimes(1)
+
+    const broken: SyncClient = { sync: vi.fn(async () => Promise.reject(new Error('disk full'))) }
+    await expect(createHealthEraseAwareSync(broken, deps(fakeLocal().local, fakeServer().server)).sync()).rejects.toThrow('disk full')
+    expect(broken.sync).toHaveBeenCalledTimes(1)
+  })
+
   it('other failures are returned as they are', async () => {
     const { local, erases } = fakeLocal()
     const result = failedWith(new SyncTransportError('server', undefined))

@@ -646,6 +646,71 @@ describe('"Delete my health information" (RF-126)', () => {
     },
   )
 
+  // RF-131: the owner's pass, with a downloaded day on its way back to the phone until `release`.
+  const holdDownload = async () => {
+    await openAsOwner()
+    await settle()
+    pulledCheckIns = [{ id: '00000000-0000-4000-8000-0000000000aa', day: dayKey, mood: 4, updated_at: '2026-12-21T10:00:01.000000+00:00', deleted: false, device_id: null }]
+    let release: () => void = () => undefined
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let isHeld = false
+    serveWith(async (input, init) => {
+      const response = await network(input, init)
+      if (!isHeld && String(input).includes('/sync_pull') && String(init?.body).includes('"checkins"')) {
+        isHeld = true
+        await released
+      }
+      return response
+    })
+    const sync = await app.services.openAppSync()
+    sync.request('foreground')
+    await settleUntil(() => isHeld)
+    return { sync, release }
+  }
+
+  it('the owner’s erase during a download, which ends while another account signs in: the deleted day does not come back', async () => {
+    const { sync, release } = await holdDownload()
+    expect(await deleteHealth()).toBe('erased')
+    const switching = signInByEmail()
+    await settle()
+    release()
+    expect(await switching).toBe('otherAccount')
+    await sync.scheduler.settled()
+    expect(savedMoods()).toEqual([])
+    expect(serverHealthEpoch).toBe(1)
+  })
+
+  it.each([
+    ['another account', 'user-b', 'otherAccount'],
+    ['the owner again', 'user-a', 'signedIn'],
+  ])('a download still running when %s signs in, then the owner’s erase: the deleted day does not come back', async (_who, user, outcome) => {
+    const { sync, release } = await holdDownload()
+    // Each sign-in stops waiting for the pass after 5 s.
+    const signInPastTheWait = async (id: string) => {
+      nextUser = id
+      const switching = signInByEmail()
+      await settle()
+      jest.advanceTimersByTime(5_000)
+      await settle()
+      return switching
+    }
+    expect(await signInPastTheWait(user)).toBe(outcome)
+    if (user !== 'user-a') expect(await signInPastTheWait('user-a')).toBe('signedIn')
+    expect(await deleteHealth()).toBe('erased')
+    release()
+    // The sign-in cut the held call off, so the pass tries it again after a short wait.
+    for (let second = 0; second < 5; second += 1) {
+      await settle()
+      jest.advanceTimersByTime(1_000)
+    }
+    await sync.scheduler.settled()
+    expect(savedMoods()).toEqual([])
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(savedMoods()).toEqual([])
+    expect(dataCalls().filter(({ path, body }) => path.endsWith('/sync_push') && body.includes('"checkins"'))).toEqual([])
+    expect(serverHealthEpoch).toBe(1)
+  })
+
   it('a pass that follows an erase from another phone finishes during a sign-in', async () => {
     await openAsOwner()
     await saveMood()

@@ -1,3 +1,4 @@
+import { isHealthErasedSince } from './healthErase'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -71,7 +72,8 @@ export type ScoreSnapshotRepository = SyncedTable<ScoreSnapshotRowSyncRecord> & 
    * Stores the day's score: inserts the day's live row, or rewrites it, and queues the change in the same transaction.
    * Writes nothing for a null score (`noScore`) or when the row already holds the same score, measured count, version
    * and fractions (`unchanged`): the score is recalculated on every app open and answer, and each one must not queue a
-   * push. The caller doesn't call it with the health consent off (no score is calculated then). Throws for fractions
+   * push. With `unlessHealthErasedSince`, also nothing after a health erase: the score was calculated from deleted data
+   * (`unchanged`, RF-131). The caller doesn't call it with the health consent off (no score is calculated then). Throws for fractions
    * that are not a known pillar with a number from 0 to 1.
    */
   saveScoreSnapshot: (day: string, input: ScoreSnapshotInput, options: WriteOptions) => Promise<SaveScoreSnapshotOutcome>
@@ -170,12 +172,13 @@ const spec: SyncedTableSpec<ScoreSnapshotRow, ScoreSnapshotRowSyncRecord> = {
 export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): ScoreSnapshotRepository => ({
   ...createSyncedTable(db, spec),
 
-  saveScoreSnapshot: async (day, input, { updatedAt, newId, deviceId }) => {
+  saveScoreSnapshot: async (day, input, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
     if (input.score === null) return 'noScore'
     checkFractions(input.pillarFractions)
     const fractions = canonicalFractions(input.pillarFractions)
     let outcome: SaveScoreSnapshotOutcome = 'unchanged'
     await db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
       const existing = await transaction.getFirst<LiveScoreSnapshotRow>(
         `SELECT ${selectColumns} FROM score_snapshots WHERE day = ? AND deleted = 0`,
         [day],

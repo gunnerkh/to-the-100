@@ -21,6 +21,7 @@ import {
   createTobaccoRepository,
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
+  createHealthEraseGuard,
   createHealthEraseStore,
   healthRevealingEventNames,
   localHealthTables,
@@ -28,6 +29,7 @@ import {
   readFirstScoreMark,
   readOtherAccountSeen,
   readSyncedProvider,
+  isHealthErasedError,
   runPendingVacuum,
   storeFirstScoreMark,
   syncedProviderKey,
@@ -623,20 +625,6 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
   const listeners = new Map<SyncTable, Set<() => void>>()
-  const tables = localSyncTables({
-    userSettings: createUserSettingsRepository(db),
-    consents: createConsentSyncRepository(db),
-    checkIns: own.checkIns,
-    foodDays: own.foodDays,
-    weekly: { weeklyAnswers: own.weeklyAnswers, periodicAnswers: own.periodicAnswers, focus: own.focus },
-    tobacco: own.tobacco,
-    profile: own.profile,
-    focusDays: own.focusDays,
-    healthNumbers: own.healthNumbers,
-    healthNumberSettings: own.healthNumberSettings,
-    scoreSnapshots: own.scoreSnapshots,
-  })
-  const pullTables = pullTablesFor(tables)
 
   // The "first score seen" mark past its limit goes (RF-100): at every app start and before every pass, with or
   // without an account, so a person who never signs in does not keep it. Never throws.
@@ -656,11 +644,41 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   await runPendingVacuum(db)
   await expireFirstScoreMark()
 
-  const store = createSyncStoreAdapter({
-    tables,
-    state,
-    onWritten: (table) => listeners.get(table)?.forEach((listener) => listener()),
-  })
+  // What a sync pass writes through (RF-131): after a health erase nothing it read before is written. Each client gets its
+  // own, as the two can run at the same time. The erase, the account binding and the screens keep the plain handle.
+  const createPassStorage = () => {
+    const guard = createHealthEraseGuard(db)
+    const records = createRecordRepositories(guard.db, onRecordChanged)
+    const passState = createSyncStateRepository(guard.db)
+    const tables = localSyncTables({
+      userSettings: createUserSettingsRepository(guard.db),
+      consents: createConsentSyncRepository(guard.db),
+      checkIns: records.checkIns,
+      foodDays: records.foodDays,
+      weekly: { weeklyAnswers: records.weeklyAnswers, periodicAnswers: records.periodicAnswers, focus: records.focus },
+      tobacco: records.tobacco,
+      profile: records.profile,
+      focusDays: records.focusDays,
+      healthNumbers: records.healthNumbers,
+      healthNumberSettings: records.healthNumberSettings,
+      scoreSnapshots: records.scoreSnapshots,
+    })
+    return {
+      guard,
+      records,
+      state: passState,
+      outbox: createOutboxAdapter(createSyncOutboxRepository(guard.db)),
+      pullTables: pullTablesFor(tables),
+      store: createSyncStoreAdapter({
+        tables,
+        state: passState,
+        onWritten: (table) => listeners.get(table)?.forEach((listener) => listener()),
+      }),
+    }
+  }
+  const fullPass = createPassStorage()
+  const consentsPass = createPassStorage()
+  const { pullTables } = fullPass
 
   const onTableChanged = (table: SyncTable, listener: () => void) => {
     const forTable = listeners.get(table) ?? new Set<() => void>()
@@ -690,25 +708,26 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // `erase_my_health_data` and `health_erase_status` go through the bound caller: only the database's own account.
   const healthServer: HealthEraseServer | null = rpc ? createSupabaseAccountServer({ rpc, invoke: noEdgeFunctions }) : null
 
-  const healthEpoch = async () => (await eraseStore.getState()).healthEpoch
-
   const client = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc, { healthEpoch }),
-        outbox,
-        store,
+        transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch }),
+        outbox: fullPass.outbox,
+        store: fullPass.store,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
+        beforeRun: fullPass.guard.begin,
+        hasHealthConsent,
       })
     : null
 
   const consentsOnly = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc, { healthEpoch }),
-        outbox: consentsOnlyOutbox(outbox),
-        store,
+        transport: createSupabaseTransport(rpc, { healthEpoch: consentsPass.guard.healthEpoch }),
+        outbox: consentsOnlyOutbox(consentsPass.outbox),
+        store: consentsPass.store,
         pullTables: [],
         retry: { isRetryable: isRetryableSyncError },
+        beforeRun: consentsPass.guard.begin,
       })
     : null
 
@@ -825,7 +844,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   // A pending server erase runs before every pass and blocks it until it succeeds; `health_erased` follows the erase.
   const eraseAware = async (syncClient: SyncClient): Promise<SyncRunResult> => {
-    const result = await createHealthEraseAwareSync(syncClient, await healthEraseDeps()).sync()
+    const result = await createHealthEraseAwareSync(syncClient, await healthEraseDeps(), { isErasedDuringPass: isHealthErasedError }).sync()
     if (result.status === 'blocked') throw new HealthErasePendingError()
     return result
   }
@@ -923,8 +942,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // would be sent as an insert and land on that row. The copy stays held until a pass whose pull held nothing back.
   const settleOnboardingCopies = async (heldBack: readonly SyncTable[]) => {
     const [tobaccoSettle, profileSettle] = await Promise.allSettled([
-      heldBack.includes('tobacco') ? Promise.resolve('none' as const) : own.tobacco.settleOnboardingCopy(),
-      pullTables.includes('profile') && !heldBack.includes('profile') ? own.profile.settleOnboardingCopy() : Promise.resolve('none' as const),
+      heldBack.includes('tobacco') ? Promise.resolve('none' as const) : fullPass.records.tobacco.settleOnboardingCopy(),
+      pullTables.includes('profile') && !heldBack.includes('profile') ? fullPass.records.profile.settleOnboardingCopy() : Promise.resolve('none' as const),
     ])
     const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
@@ -943,32 +962,39 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (failed?.status === 'rejected') throw failed.reason
   }
 
+  const finishFullPass = async (heldBack: readonly SyncTable[]): Promise<void> => {
+    // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
+    const owner = await state.get(syncedUserKey)
+    if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
+      if (heldBack.length === 0) {
+        await fullPass.state.set(firstFullPullKey, owner)
+        firstPullListeners.forEach((listener) => {
+          try {
+            listener()
+          } catch {
+            // A screen's re-read must not end the pass before the onboarding copies settle (Gunduz, #462).
+          }
+        })
+      } else {
+        // RF-113 13: `held_back` includes this phone's own recent pushes, so a fresh install can hold back on every
+        // pass; one more pass after the settle window finishes the first pull, not the next foreground (Hirao, #462).
+        scheduler.request('settleHeld')
+      }
+    }
+    await settleOnboardingCopies(heldBack)
+  }
+
   const run = async (): Promise<SyncRunResult> => {
     if (!client || !consentsOnly) throw new Error('No backend configured')
-    const withHealth = await hasHealthConsent()
-    const result = await eraseAware(withHealth ? client : consentsOnly)
-    if (withHealth && result.status === 'complete') {
-      // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
-      const owner = await state.get(syncedUserKey)
-      if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
-        if (result.heldBack.length === 0) {
-          await state.set(firstFullPullKey, owner)
-          firstPullListeners.forEach((listener) => {
-            try {
-              listener()
-            } catch {
-              // A screen's re-read must not end the pass before the onboarding copies settle (Gunduz, #462).
-            }
-          })
-        } else {
-          // RF-113 13: `held_back` includes this phone's own recent pushes, so a fresh install can hold back on every
-          // pass; one more pass after the settle window finishes the first pull, not the next foreground (Hirao, #462).
-          scheduler.request('settleHeld')
-        }
-      }
-      await settleOnboardingCopies(result.heldBack)
-    }
-    return result
+    if (!(await hasHealthConsent())) return eraseAware(consentsOnly)
+    // One pass with its settling, so an erase during either runs both again (RF-131).
+    return eraseAware({
+      sync: async () => {
+        const result = await client.sync()
+        if (result.status === 'complete' && (await hasHealthConsent())) await finishFullPass(result.heldBack)
+        return result
+      },
+    })
   }
 
   const firstPullListeners = new Set<() => void>()

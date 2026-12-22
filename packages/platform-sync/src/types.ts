@@ -250,6 +250,16 @@ export type SyncClientOptions = {
   /** Records per pull call, 1 to 1000. Default 500. */
   pullPageSize?: number
   retry?: Partial<RetryOptions>
+  /**
+   * Awaited at the start of every run, before anything is read (RF-131): the app saves the health erase count and epoch
+   * the whole run uses. A throw ends the run.
+   */
+  beforeRun?: () => Promise<void>
+  /**
+   * The phone's health-data consent, asked before every request (tries again included) for a table that needs it: all
+   * but `user_settings` and `consents`. After a "no" the run stops as if the server had refused (`consentRequired`).
+   */
+  hasHealthConsent?: () => Promise<boolean>
 }
 
 export type PushRejection = OutboxKey & { reason: PushRejectionReason | 'unanswered' }

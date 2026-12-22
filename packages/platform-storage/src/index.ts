@@ -50,6 +50,8 @@ export { clearHealthEmptyLoads, healthEmptyLoadsKey, readHealthEmptyLoads, recor
 export type { HealthEmptyLoads } from './healthEmptyLoads'
 export { clearFirstScoreMark, firstScoreMarkKey, queueFirstScoreEvent, readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
 export type { QueueFirstScoreEventInput } from './firstScoreMark'
+export { createHealthEraseGuard, isHealthErasedError } from './healthEraseGuard'
+export type { HealthEraseGuard } from './healthEraseGuard'
 export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'
 export { exportedLocalTables, exportLocalData } from './exportLocalData'
 export type { ExportedRow, LocalDataExport } from './exportLocalData'

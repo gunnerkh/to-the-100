@@ -213,6 +213,9 @@ export const followHealthErase = async (deps: HealthEraseDeps, serverEpoch: numb
   if ((await completePendingHealthErase(deps)) === 'failed') return false
   if ((await deps.local.getState()).healthEpoch >= serverEpoch) return true
   await deps.local.erase({ at: deps.now().toISOString(), serverErasePending: false })
+  // Before the network call: a pass this erase stopped runs again at once, and with the old epoch it would erase here a
+  // second time, with what was added since (RF-131).
+  await deps.local.recordServerState({ healthEpoch: serverEpoch, healthImportSince: null })
   const status = deps.server ? await deps.server.status().catch(() => null) : null
   await deps.local.recordServerState({
     healthEpoch: Math.max(serverEpoch, status?.healthEpoch ?? 0),
@@ -253,22 +256,34 @@ export const readHealthImportFloor = async (deps: HealthEraseDeps): Promise<Heal
 
 export type HealthEraseAwareSyncResult = SyncRunResult | { status: 'blocked'; reason: 'healthErasePending' }
 
+// A pass runs again at most this often because of an erase; the next pass goes on from there.
+const maxEraseFollowUps = 2
+
 /**
  * Wraps the sync client with the health-erase rules (F15 5.3): a pending server erase runs first and blocks the pass
- * until it succeeds; a `health_erased` answer erases this phone and runs the pass again (at most twice). Give the
- * Supabase transport `healthEpoch: async () => (await local.getState()).healthEpoch` so every call sends the epoch.
+ * until it succeeds. The pass runs again, at most twice, after a `health_erased` answer (this phone erases first) and
+ * when an erase on this phone stopped it: `isErasedDuringPass` tells that error of the client's storage (RF-131). Give
+ * the client `beforeRun`, and the transport the health epoch saved there.
  */
-export const createHealthEraseAwareSync = (client: SyncClient, deps: HealthEraseDeps) => ({
+export const createHealthEraseAwareSync = (
+  client: SyncClient,
+  deps: HealthEraseDeps,
+  { isErasedDuringPass = () => false }: { isErasedDuringPass?: (error: unknown) => boolean } = {},
+) => ({
   sync: async (): Promise<HealthEraseAwareSyncResult> => {
-    if ((await completePendingHealthErase(deps)) === 'failed') return { status: 'blocked', reason: 'healthErasePending' }
-    let result = await client.sync()
-    for (let follow = 0; follow < 2; follow += 1) {
+    for (let followUps = 0; ; followUps += 1) {
+      if ((await completePendingHealthErase(deps)) === 'failed') return { status: 'blocked', reason: 'healthErasePending' }
+      let result: SyncRunResult
+      try {
+        result = await client.sync()
+      } catch (error) {
+        if (followUps === maxEraseFollowUps || !isErasedDuringPass(error)) throw error
+        continue
+      }
       const epoch = result.status === 'failed' ? healthErasedEpoch(result.error) : null
-      if (epoch === null) break
+      if (epoch === null || followUps === maxEraseFollowUps) return result
       if (!(await followHealthErase(deps, epoch))) return { status: 'blocked', reason: 'healthErasePending' }
-      result = await client.sync()
     }
-    return result
   },
 })
 
