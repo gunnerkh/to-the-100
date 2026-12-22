@@ -1664,8 +1664,10 @@ export const ja: TranslationResource = {
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
         // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's signed EN (#233). Needs her JA check, then a native and legal
         // reader.
+        // Last sentence: RF-129 (Seima, 22 Dec 2026; batch 16 row 6), NEEDS NATIVE REVIEW, LEGAL until counsel. "Before
+        // then" is written out ("before this phone goes online"): 「それまでに」 would point to the 30 days.
         doneServerPending:
-          '健康情報をこのスマートフォンから削除しました。次にこのスマートフォンがインターネットにつながったときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。',
+          '健康情報をこのスマートフォンから削除しました。次にこのスマートフォンがインターネットにつながったときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。このスマートフォンがインターネットにつながる前に、ほかのスマートフォンで追加した健康情報も削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
@@ -1835,6 +1837,21 @@ export const ja: TranslationResource = {
       wipeFailed:
         '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると、削除が完了します。アプリを閉じた場合は、次に開いたときに完了します。',
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
+      // RF-126, nobody signed in (Seima, 22 Dec 2026; batch 16 rows 1-3). NEEDS NATIVE REVIEW; row 3 LEGAL until
+      // counsel. Impersonal 「別のアカウントでのログイン」 (as `methodHint`): the reader may not be the one who signed in.
+      // Row 3 = `deleteBody` and the last sentence of `deleteAccount.intro`.
+      titleSignedOut: 'このスマートフォンの情報を見るには、ログインしてください',
+      bodySignedOut:
+        'この情報は、以前のアカウントのものです。別のアカウントでのログインより前に、ここで使われていたアカウントです。情報を見るには、以前のアカウントでログインしてください。このスマートフォンから情報を削除することもできます。',
+      deleteBodySignedOut:
+        'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。以前のアカウントにすでにあるものは、当社のサーバーにそのまま残ります。そのあと、アプリは最初の画面からはじまります。',
+    },
+    // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. Doesn't say whose information it is (a
+    // stranger may hold the phone); no 「消えてしまう」 or 「失われる」 (W3). Second sentence of `body` =
+    // `onboarding.storageError.body`.
+    unreadable: {
+      title: '今はTo-the-100を開けません',
+      body: 'このスマートフォンに保存されている内容を、アプリが読み込めませんでした。もう一度試すか、アプリを閉じてから開き直してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
