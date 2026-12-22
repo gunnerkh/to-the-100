@@ -11,13 +11,14 @@ const renderSignIn = async (services: Partial<OnboardingServices> = {}) => {
   const fakeServices = createFakeServices(services)
   const onSignedIn = jest.fn()
   const onBack = jest.fn()
+  const onOtherAccount = jest.fn()
   await render(
     <OnboardingTestProviders repository={createMemoryRepository()} services={fakeServices}>
-      <AccountSignInScreen onSignedIn={onSignedIn} onBack={onBack} />
+      <AccountSignInScreen onSignedIn={onSignedIn} onOtherAccount={onOtherAccount} onBack={onBack} />
     </OnboardingTestProviders>,
   )
   await screen.findByTestId('account.signIn')
-  return { services: fakeServices, onSignedIn, onBack }
+  return { services: fakeServices, onSignedIn, onOtherAccount, onBack }
 }
 
 const press = async (testId: string) => {

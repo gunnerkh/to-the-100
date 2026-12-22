@@ -24,6 +24,7 @@ afterEach(() => jest.restoreAllMocks())
 const setup = async ({ isDue = true, check = 'notDeleted' as AccountDeletionStartCheck } = {}) => {
   const reminder = createPendingDeleteReminder()
   const props = {
+    isAccountOpen: true,
     isDue: jest.fn(async () => isDue),
     checkOnForeground: jest.fn(async () => check),
     onDeletedElsewhere: jest.fn(),
@@ -47,6 +48,16 @@ it('not due today (already shown): nothing opens', async () => {
   await act(async () => reminder.markStillPending())
   await flush()
   expect(props.onOpen).not.toHaveBeenCalled()
+})
+
+it('waits while the account gate is not open (RF-126), and opens once it is', async () => {
+  const { reminder, props, view } = await setup()
+  await view.rerender(<PendingDeleteReminder reminder={reminder} {...props} isAccountOpen={false} />)
+  await act(async () => reminder.markStillPending())
+  await flush()
+  expect(props.onOpen).not.toHaveBeenCalled()
+  await view.rerender(<PendingDeleteReminder reminder={reminder} {...props} />)
+  expect(props.onOpen).toHaveBeenCalledTimes(1)
 })
 
 it('waits over a check-in or Need help, and opens once back on a tab first screen', async () => {

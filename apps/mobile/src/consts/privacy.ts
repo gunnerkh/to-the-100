@@ -7,6 +7,9 @@ export const deleteHealthKeptItems = ['account', 'profile', 'settings', 'choices
 // "Deleting is usually under a second": the working line shows only after this, so it doesn't flash.
 export const deletingLineDelayMs = 300
 
+// The account gate's cover (other-screens 3, RF-126): the check is usually over before this.
+export const checkingLineDelayMs = 1_000
+
 // The store's own subscription settings (Hirao's F15 plan 6, step 1: deleting the account doesn't cancel a store
 // subscription). Opened in the store, never inside the app.
 export const storeSubscriptionUrls = {

@@ -2,9 +2,9 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useThemeColors, type EmailSignIn } from '../../hooks'
-import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { deletingLineDelayMs, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { useDelayedFlag, useThemeColors, type EmailSignIn } from '../../hooks'
+import { AppText, LoadingLine, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 type Phase = 'email' | 'code'
 
@@ -21,16 +21,18 @@ const verifyErrors: Record<string, TranslationKey> = {
 
 export type EmailSignInFormProps = {
   emailSignIn: EmailSignIn
-  onSignedIn: () => void
+  onSignedIn: () => void | Promise<void>
   // Signed in, but this phone's information belongs to another account (RF-126): the mismatch screen takes over.
   onOtherAccount: () => void
+  // From a tap on a button here until its answer: the screen around the form keeps the person on it meanwhile.
+  onBusyChange?: (isBusy: boolean) => void
   // "onboarding.save.email" or "onboarding.signIn.email"
   testID: string
 }
 
 // Email, then the code from the email (Supabase Auth). The address and code stay in this component's state
 // only; they are never stored on the phone or logged.
-export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, testID }: EmailSignInFormProps) => {
+export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBusyChange, testID }: EmailSignInFormProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<Phase>('email')
@@ -38,13 +40,20 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, testI
   const [code, setCode] = useState('')
   const [error, setError] = useState<TranslationKey | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  const showsLoading = useDelayedFlag(isBusy, deletingLineDelayMs)
+  const busyLine = showsLoading ? <LoadingLine testID={`${testID}.busy`} /> : null
   const inputStyle = [styles.input, { color: themeColors.text, borderColor: themeColors.border }]
+
+  const changeBusy = (isNowBusy: boolean) => {
+    setIsBusy(isNowBusy)
+    onBusyChange?.(isNowBusy)
+  }
 
   const sendCode = async () => {
     if (isBusy) return
-    setIsBusy(true)
-    const result = await emailSignIn.sendCode(email)
-    setIsBusy(false)
+    changeBusy(true)
+    const result = await emailSignIn.sendCode(email).catch(() => 'failed' as const)
+    changeBusy(false)
     if (result === 'sent') {
       setError(null)
       setCode('')
@@ -56,12 +65,13 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, testI
 
   const verify = async () => {
     if (isBusy) return
-    setIsBusy(true)
-    const result = await emailSignIn.verifyCode(email, code)
-    setIsBusy(false)
-    if (result === 'signedIn') onSignedIn()
-    else if (result === 'otherAccount') onOtherAccount()
-    else setError(verifyErrors[result] ?? 'onboarding.emailSignIn.verifyFailed')
+    changeBusy(true)
+    const result = await emailSignIn.verifyCode(email, code).catch(() => 'failed' as const)
+    // Still busy meanwhile: the save step finishes onboarding here.
+    if (result === 'signedIn') await onSignedIn()
+    changeBusy(false)
+    if (result === 'otherAccount') onOtherAccount()
+    else if (result !== 'signedIn') setError(verifyErrors[result] ?? 'onboarding.emailSignIn.verifyFailed')
   }
 
   return (
@@ -82,7 +92,8 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, testI
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={inputStyle}
           />
-          <PrimaryButton label={t('onboarding.emailSignIn.sendCode')} onPress={() => void sendCode()} testID={`${testID}.sendCode`} />
+          <PrimaryButton label={t('onboarding.emailSignIn.sendCode')} onPress={() => void sendCode()} testID={`${testID}.sendCode`} isBusy={isBusy} />
+          {busyLine}
         </>
       ) : (
         <>
@@ -99,8 +110,9 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, testI
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={inputStyle}
           />
-          <PrimaryButton label={t('onboarding.emailSignIn.verify')} onPress={() => void verify()} testID={`${testID}.verify`} />
-          <TextLink label={t('onboarding.emailSignIn.resend')} onPress={() => void sendCode()} testID={`${testID}.resend`} />
+          <PrimaryButton label={t('onboarding.emailSignIn.verify')} onPress={() => void verify()} testID={`${testID}.verify`} isBusy={isBusy} />
+          {busyLine}
+          <TextLink label={t('onboarding.emailSignIn.resend')} onPress={() => void sendCode()} testID={`${testID}.resend`} isBusy={isBusy} />
         </>
       )}
       {error ? <StatusMessage text={t(error)} testID={`${testID}.error`} /> : null}

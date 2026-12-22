@@ -10,7 +10,12 @@ export type ButtonProps = {
   // Spoken instead of the label when the label alone is unclear ("Clear mood answer").
   accessibilityLabel?: string
   testID?: string
+  // While something the button started, or one next to it, is running (other-screens 3, "While someone signs in"): same
+  // place and size, dimmed, no taps.
+  isBusy?: boolean
 }
+
+const busyState = { disabled: true, busy: true }
 
 export type PrimaryButtonProps = ButtonProps & {
   // Dimmed and read as "dimmed"; the screen says why next to it (health-numbers 4.3: the reason line under "Next").
@@ -20,7 +25,7 @@ export type PrimaryButtonProps = ButtonProps & {
 }
 
 // The one filled button per screen (design README 1 and 3): full width, 52 pt tall.
-export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, disabled = false, testID, ref }: PrimaryButtonProps) => {
+export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, disabled = false, isBusy = false, testID, ref }: PrimaryButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
@@ -28,8 +33,8 @@ export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibility
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={disabled ? { disabled: true } : undefined}
-      disabled={disabled}
+      accessibilityState={isBusy ? busyState : disabled ? { disabled: true } : undefined}
+      disabled={disabled || isBusy}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
@@ -38,6 +43,7 @@ export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibility
         disabled
           ? { backgroundColor: themeColors.surface, borderColor: themeColors.border }
           : { backgroundColor: themeColors.accent, borderColor: themeColors.accent, opacity: pressed ? 0.8 : 1 },
+        isBusy && styles.busy,
       ]}
     >
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: disabled ? themeColors.secondaryText : themeColors.onAccent }]}>
@@ -53,7 +59,7 @@ export type SecondaryButtonProps = ButtonProps & {
 }
 
 // Outline style, same height as the primary button.
-export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, testID, ref }: SecondaryButtonProps) => {
+export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, isBusy = false, testID, ref }: SecondaryButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
@@ -61,12 +67,15 @@ export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibili
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={isBusy ? busyState : undefined}
+      disabled={isBusy}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
         styles.button,
         styles.primary,
         { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 },
+        isBusy && styles.busy,
       ]}
     >
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.accent }]}>
@@ -79,17 +88,19 @@ export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibili
 export type TextLinkProps = ButtonProps & { role?: 'button' | 'link' }
 
 // Text-only action with a 48 pt target ("I already have an account", "Choose later", Back, Skip).
-export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', testID }: TextLinkProps) => {
+export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isBusy = false, testID }: TextLinkProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={isBusy ? busyState : undefined}
+      disabled={isBusy}
       onPress={onPress}
       testID={testID}
       hitSlop={spacing.item}
-      style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }, isBusy && styles.busy]}
     >
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkLabel, { color: themeColors.accent }]}>
         {label}
@@ -120,6 +131,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'stretch',
+  },
+  busy: {
+    opacity: 0.4,
   },
   primary: {
     minHeight: primaryButtonHeight,

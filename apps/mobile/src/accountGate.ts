@@ -10,7 +10,7 @@ import type { AccountAnswer, AppSync } from './sync'
  * - `checking`: app start, no answer yet. Work waits.
  * - `open`: the data may be shown and changed. Work runs.
  * - `switching`: a sign-in is running. Work waits.
- * - `rechecking`: another user was reported and the answer is read again. Work waits; PR 2 covers the screen at once.
+ * - `rechecking`: another user was reported and the answer is read again. Work waits and a cover hides the screens.
  * - `otherAccount`: the data belongs to someone else. Work is refused.
  * - `unreadable`: the phone can't tell. Work waits.
  */
@@ -46,6 +46,13 @@ export type AccountGate = {
   isSignedIn: () => boolean
   /** Called after every change of the state. Returns an unsubscribe. */
   onChange: (listener: () => void) => () => void
+  /** What the screens follow: `state()`, or the last answer while a hold keeps them as they are. */
+  screenState: () => AccountGateState
+  /**
+   * Keeps the screens as they are while Need help or the self-harm sheet is open: neither is ever covered or closed.
+   * Work follows `state()` all the same. Returns the release.
+   */
+  holdScreens: () => () => void
   /** Runs, waits or is refused, by the state. Never call it from inside gated work: that would wait for itself. */
   run: <T>(work: GatedWork<T>) => Promise<T>
   /** Resolves when no personal work is running. */
@@ -59,7 +66,10 @@ export type AccountGate = {
    * `unreadable`. No earlier answer comes back until a read succeeds.
    */
   recheck: (userId?: string) => Promise<void>
-  /** "Try again": waits for a read that is still running, else starts one. The time limit starts over. */
+  /**
+   * "Try again": waits for a read that is still within its limit, else starts one, with a new limit. A read that ran out
+   * of time is not waited for: one lost answer would otherwise hold every later read, and the sign-in behind it, for ever.
+   */
   retry: () => Promise<void>
   /**
    * The only way to start a session: running work and sync finish first (at most `finishLimitMs`) and the rest is cut
@@ -124,6 +134,8 @@ export const createAccountGate = ({
   let openListeners: (() => void)[] = []
   let answerListeners: (() => void)[] = []
   const changeListeners = new Set<() => void>()
+  let screenHolds = 0
+  let lastShownAnswer: AccountAnswer['state'] | null = answer?.state ?? null
 
   const state = (): AccountGateState => {
     if (phase === 'signingIn') return 'switching'
@@ -131,6 +143,26 @@ export const createAccountGate = ({
     if (phase === 'answering') return 'switching'
     if (isSuspect) return 'rechecking'
     return answer?.state ?? 'checking'
+  }
+
+  const screenState = (): AccountGateState => (screenHolds > 0 && lastShownAnswer ? lastShownAnswer : state())
+
+  const tellListeners = () => {
+    const current = state()
+    if (screenHolds === 0 && (current === 'open' || current === 'otherAccount')) lastShownAnswer = current
+    changeListeners.forEach((listener) => listener())
+  }
+
+  const holdScreens = () => {
+    screenHolds += 1
+    let isHeld = true
+    tellListeners()
+    return () => {
+      if (!isHeld) return
+      isHeld = false
+      screenHolds -= 1
+      tellListeners()
+    }
   }
 
   const track = <T>(work: GatedWork<T>): Promise<T> => {
@@ -172,7 +204,7 @@ export const createAccountGate = ({
         resumeSync()
       }
     }
-    changeListeners.forEach((listener) => listener())
+    tellListeners()
   }
 
   const cutOffWork = () => {
@@ -191,29 +223,28 @@ export const createAccountGate = ({
     readTimer = setTimeout(giveUpReading, readLimitMs)
   }
 
-  const load = async (): Promise<AccountAnswer> => {
+  const load = async (): Promise<{ next: AccountAnswer; userId: string | null | undefined }> => {
     if (isFirstRead && phase === 'none' && knownUserId === undefined) knownUserId = await readUserAtStart()
     const userId = knownUserId
     const sync = await openSync()
     // First after a sign-in: it adopts data without an owner (5.3.3).
     if (phase === 'answering') await sync.accountBinding()
-    const next = await sync.accountState(userId)
-    isFirstRead = false
-    if (knownUserId === userId) knownUserId = undefined
-    return next
+    return { next: await sync.accountState(userId), userId }
   }
 
-  // One read at a time, or a later one could miss the `otherAccountSeen` an earlier one is about to write.
-  const read = (): Promise<void> => {
+  // One read at a time, or a later one could miss the `otherAccountSeen` an earlier one is about to write. Only a read
+  // that ran out of time is overtaken: the new one has the same user, so it finds and writes the same.
+  const read = (earlier = reading): Promise<void> => {
     const id = (latestRead += 1)
-    const earlier = reading
     startReadTimer()
     const task = (async () => {
       await earlier?.catch(ignore)
       if (id !== latestRead) return
       try {
-        const next = await load()
+        const { next, userId } = await load()
         if (id !== latestRead) return
+        isFirstRead = false
+        if (knownUserId === userId) knownUserId = undefined
         answer = next
         isUnreadable = false
         isSuspect = false
@@ -270,8 +301,9 @@ export const createAccountGate = ({
 
   const retry = async (): Promise<void> => {
     if (!hasBackend || phase === 'signingIn' || state() === 'open' || state() === 'otherAccount') return
-    if (reading) startReadTimer()
-    const task = reading ?? read()
+    const isOutOfTime = reading !== null && isUnreadable
+    if (reading && !isOutOfTime) startReadTimer()
+    const task = isOutOfTime ? read(null) : (reading ?? read())
     isUnreadable = false
     settleState()
     await task.catch(ignore)
@@ -314,11 +346,22 @@ export const createAccountGate = ({
     await answered
   }
 
+  // Undefined when it can't be read, or not in time, which is no answer.
+  const storedUserInTime = async (): Promise<string | null | undefined> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const limit = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), readLimitMs)
+    })
+    const user = await Promise.race([readStoredUser().catch(() => undefined), limit])
+    clearTimeout(timer)
+    return user
+  }
+
   const switchOnce = async (signIn: () => Promise<SignInOutcome>): Promise<SignInOutcome | 'otherAccount'> => {
     phase = 'signingIn'
     settleState()
     await finishRunningWork()
-    const userBefore = await readStoredUser().catch(() => undefined)
+    const userBefore = await storedUserInTime()
     const knownBefore = knownUserId
     // From here on it is the user auth reports during this sign-in.
     knownUserId = undefined
@@ -328,8 +371,7 @@ export const createAccountGate = ({
       (error: unknown) => ({ error }),
     )
     const reported = 'outcome' in result ? result.outcome : 'failed'
-    // Undefined when it can't be read, which is no answer.
-    const userNow = await readStoredUser().catch(() => undefined)
+    const userNow = await storedUserInTime()
     const isSameUser = userBefore !== undefined && userNow === userBefore && (knownUserId ?? userBefore) === userBefore
     if (reported !== 'signedIn' && isSameUser) {
       phase = 'none'
@@ -338,12 +380,7 @@ export const createAccountGate = ({
       settleState()
     } else {
       await readAfterSignIn()
-      if (state() === 'otherAccount') {
-        // canSync refuses its pass, and that refusal is what opens the mismatch screen until the routes follow the
-        // state (RF-126 PR 2). The door is closed.
-        resumeSync()
-        if (answer?.isSignedIn) return 'otherAccount'
-      }
+      if (state() === 'otherAccount' && answer?.isSignedIn) return 'otherAccount'
       if (userNow !== null && answer?.isSignedIn) return 'signedIn'
     }
     if ('error' in result) throw result.error
@@ -370,6 +407,8 @@ export const createAccountGate = ({
         })
       })
     },
+    screenState,
+    holdScreens,
     settled,
     whenOpen: async () => {
       if (state() === 'checking' || (state() === 'unreadable' && !reading && phase === 'none')) await (reading ?? read())

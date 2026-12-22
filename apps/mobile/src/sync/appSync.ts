@@ -295,10 +295,9 @@ export type SignOutCheck = UnsyncedChanges & {
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
- * `serverSkipped` is always null since RF-126: another account's export is refused (`OtherAccountError`), not written
- * without the server's copy.
+ * Another account's export is refused (`OtherAccountError`), not written without the server's copy (RF-126).
  */
-export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null; serverSkipped: 'otherAccount' | null }
+export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null }
 
 /**
  * The server side of "Delete my account" for platform-sync's `deleteAccountOnServerResult`. `server` is built for the
@@ -804,7 +803,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     // Never another person's data in a file (RF-126). The stored session decides, so offline with an expired token too.
     if ((await accountState()).state === 'otherAccount') throw new OtherAccountError()
     const isOwner = binding === 'adopted' || binding === 'bound'
-    return { db, invoke: isOwner && backend?.invoke ? boundInvoke({ invoke: backend.invoke }, backend.auth, state) : null, serverSkipped: null }
+    return { db, invoke: isOwner && backend?.invoke ? boundInvoke({ invoke: backend.invoke }, backend.auth, state) : null }
   }
 
   // The account whose server import floor this app start has confirmed (F15 plan 5.2: once per new binding).

@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { hasSelfHarmLanguage } from '@tothe100/core-self-harm-check'
+import { useScreenHolds } from './useAccountGate'
 
 export type AutoHelpSheetState = {
   isOpen: boolean
@@ -12,16 +13,25 @@ export type AutoHelpSheetState = {
 }
 
 // need-help.md 4.1-4.4. Only true or false comes back from the matcher; neither the text nor the answer is kept,
-// logged or sent. The open state lives in memory only, for as long as this screen is open.
+// logged or sent. The open state lives in memory only, for as long as this screen is open. While the sheet is open the
+// account gate covers and closes nothing (RF-126).
 export const useAutoHelpSheet = (): AutoHelpSheetState => {
   const [isOpen, setIsOpen] = useState(false)
   const hasOpened = useRef(false)
+  const { holdScreens, isOtherAccount } = useScreenHolds()
+  const releaseScreens = useRef<() => void>(() => undefined)
+  useEffect(() => () => releaseScreens.current(), [])
   const check = useCallback((text: string) => {
     if (hasOpened.current || !hasSelfHarmLanguage(text)) return false
     hasOpened.current = true
+    releaseScreens.current = holdScreens()
     setIsOpen(true)
     return true
-  }, [])
-  const close = useCallback(() => setIsOpen(false), [])
+  }, [holdScreens])
+  const close = useCallback(() => {
+    releaseScreens.current()
+    // The phone's information is someone else's by now: the sheet stays until its screen is gone, so the log never shows.
+    if (!isOtherAccount()) setIsOpen(false)
+  }, [isOtherAccount])
   return { isOpen, check, close }
 }

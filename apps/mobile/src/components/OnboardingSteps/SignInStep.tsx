@@ -1,10 +1,11 @@
-import { useRouter } from 'expo-router'
+import { useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOnboarding, useOnboardingNavigation, type OnboardingServices, type SignInProvider } from '../../hooks'
 import { stepPaths } from '../../onboardingFlow'
-import { AppText, OnboardingFrame, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { AppText, OnboardingFrame, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
+import { SignInButtons } from './SignInButtons'
 
 export type SignInPanelProps = {
   services: Pick<OnboardingServices, 'healthAdapter' | 'signIn' | 'emailSignIn'>
@@ -12,6 +13,8 @@ export type SignInPanelProps = {
   // Signed in, but this phone's information belongs to another account (RF-126): the mismatch screen takes over.
   onOtherAccount: () => void
   onBack: () => void
+  // A sign-in is running: Back and Android Back do nothing meanwhile.
+  onBusyChange?: (isBusy: boolean) => void
   // Root test ID: `onboarding.signIn` in onboarding, `account.signIn` from Me, the mismatch screen or a lost session.
   testID: string
   body: string
@@ -20,50 +23,58 @@ export type SignInPanelProps = {
 
 // The sign-in buttons and the email form, shared by onboarding's "I already have an account" and the sign-in screen
 // outside onboarding (RF-29, architecture 5.3.3). Apple first on iOS, Google first on Android.
-export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, testID, body, unavailable }: SignInPanelProps) => {
+export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBusyChange, testID, body, unavailable }: SignInPanelProps) => {
   const { t } = useTranslation()
   const [showUnavailable, setShowUnavailable] = useState(false)
   const [showEmailForm, setShowEmailForm] = useState(false)
-  const isIos = services.healthAdapter.platform === 'ios'
+  const [isBusy, setIsBusy] = useState(false)
+  const changeBusy = (isNowBusy: boolean) => {
+    setIsBusy(isNowBusy)
+    onBusyChange?.(isNowBusy)
+  }
 
   const signIn = async (provider: SignInProvider) => {
+    if (isBusy) return null
     if (provider === 'email' && services.emailSignIn) {
       setShowUnavailable(false)
       setShowEmailForm(true)
-      return
+      return null
     }
-    const result = await services.signIn(provider)
-    if (result === 'cancelled') return
-    if (result === 'unavailable') {
-      setShowUnavailable(true)
-      return
-    }
-    if (result === 'otherAccount') onOtherAccount()
-    else onSignedIn()
+    changeBusy(true)
+    const result = await services.signIn(provider).catch(() => 'unavailable' as const)
+    changeBusy(false)
+    if (result === 'unavailable') setShowUnavailable(true)
+    else if (result === 'otherAccount') onOtherAccount()
+    else if (result === 'signedIn') onSignedIn()
+    return result
   }
-
-  const apple = { label: t('onboarding.save.apple'), onPress: () => void signIn('apple'), testID: `${testID}.apple` }
-  const google = { label: t('onboarding.save.google'), onPress: () => void signIn('google'), testID: `${testID}.google` }
-  const [first, second] = isIos ? [apple, google] : [google, apple]
 
   return (
     <OnboardingFrame
       testID={testID}
       title={t('onboarding.signIn.title')}
       onBack={onBack}
+      isBusy={isBusy}
       footer={
         showEmailForm ? null : (
-          <>
-            <PrimaryButton {...first} />
-            <SecondaryButton {...second} />
-            <SecondaryButton label={t('onboarding.save.email')} onPress={() => void signIn('email')} testID={`${testID}.email`} />
-          </>
+          <SignInButtons
+            platform={services.healthAdapter.platform}
+            isBusy={isBusy}
+            onSignIn={signIn}
+            testIDs={{ apple: `${testID}.apple`, google: `${testID}.google`, email: `${testID}.email`, busy: `${testID}.busy` }}
+          />
         )
       }
     >
       <AppText>{body}</AppText>
       {showEmailForm && services.emailSignIn ? (
-        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={onSignedIn} onOtherAccount={onOtherAccount} testID={`${testID}.emailForm`} />
+        <EmailSignInForm
+          emailSignIn={services.emailSignIn}
+          onSignedIn={onSignedIn}
+          onOtherAccount={onOtherAccount}
+          onBusyChange={changeBusy}
+          testID={`${testID}.emailForm`}
+        />
       ) : null}
       {showUnavailable ? <StatusMessage text={unavailable} testID={`${testID}.state.unavailable`} /> : null}
     </OnboardingFrame>
@@ -81,6 +92,7 @@ const stayOnThisStep = () => undefined
 export const SignInStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
+  const navigation = useNavigation()
   const { services } = useOnboarding()
   const { goNext } = useOnboardingNavigation('welcome')
 
@@ -95,6 +107,8 @@ export const SignInStep = () => {
       onSignedIn={goNext}
       onOtherAccount={stayOnThisStep}
       onBack={goBack}
+      // The iOS edge swipe is Back too.
+      onBusyChange={(isBusy) => navigation.setOptions({ gestureEnabled: !isBusy })}
       testID="onboarding.signIn"
       body={t('onboarding.signIn.body')}
       unavailable={t('onboarding.signIn.unavailable')}

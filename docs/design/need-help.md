@@ -27,8 +27,8 @@
 | Daily check-in, Mood card | Link on the same row as "What's affecting it?", always visible, never depends on the face chosen | "Need help?" |
 | Weekly review, WHO-5 steps | Small link under the question, the same on every answer | "Need help?" |
 | App-lock screen | Text link under the unlock button, so a locked-out user can still reach it. It opens the screen without unlocking; the screen holds no personal data | "Need help?" |
-| [Account mismatch screen](other-screens.md#3-this-phone-has-information-from-another-account-mismatch) (RF-126, not built) | Text link directly under the title, in every state except checking and working. The app's other screens are closed then, so this is the only way in | "Need help?" |
-| "To-the-100 can't open right now" (RF-126, not built; title: Dr. Fatima, 22 Dec 2026) | Text link under Try again, as on the lock screen. Works without the database | "Need help?" |
+| [Account mismatch screen](other-screens.md#3-this-phone-has-information-from-another-account-mismatch) (RF-126) | Text link directly under the title, in every state except checking and working. The app's other screens are closed then, so this is the only way in | "Need help?" |
+| "To-the-100 can't open right now" (RF-126; title: Dr. Fatima, 22 Dec 2026) | Text link under Try again, as on the lock screen. Works without the database | "Need help?" |
 | Automatically | Section 4 | — |
 
 The label is always "Need help?" in English, "Kömək lazımdır?" in Azerbaijani and 「困ったときは」 in Japanese (G44; all proposed). Never "Crisis", "SOS" or "Emergency" as the entry label.

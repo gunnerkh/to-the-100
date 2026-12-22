@@ -59,7 +59,7 @@ const appVersion = (): string => {
 export const createBuildExportDocument =
   (openSources: () => Promise<ExportSources>, secureStore: Pick<NeedHelpCountryStore, 'getItem'> = expoSecureKeyStore) =>
   async (): Promise<ExportDocument> => {
-    const { db, invoke, serverSkipped } = await openSources()
+    const { db, invoke } = await openSources()
     const [tables, serverSection, appLock, needHelpCountry, firstScoreSeenDay, lastOpenDay] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
@@ -69,7 +69,7 @@ export const createBuildExportDocument =
       readLastAppOpenDay(db),
     ])
     const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables) }
-    return buildExportDocument({ tables, serverSection, serverSkipped, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
+    return buildExportDocument({ tables, serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
 
 /**

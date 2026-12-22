@@ -90,18 +90,6 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
     expect(document.server).toBe(serverCopy)
   })
 
-  it("says `otherAccount` when another account's database is on the phone, ahead of the server section's reason", () => {
-    const document = buildExportDocument({
-      tables: {},
-      serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
-      serverSkipped: 'otherAccount',
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null },
-      appVersion: '1.0.0',
-      now,
-    })
-    expect(document).toMatchObject({ serverIncluded: false, serverNotIncludedReason: 'otherAccount', server: null })
-  })
-
   it('has no database key or sync internals', () => {
     const text = JSON.stringify(phoneDocument())
     expect(text).not.toMatch(/sync_outbox|sync_state|databaseKey|PRAGMA key/)

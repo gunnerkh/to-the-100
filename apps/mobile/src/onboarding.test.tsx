@@ -752,6 +752,57 @@ describe('write failures', () => {
   })
 })
 
+describe('save: the sign-in and the account gate (RF-126)', () => {
+  it('while a sign-in runs, Back does nothing; "Loading…" shows, and onboarding finishes once', async () => {
+    let answer: (result: 'signedIn') => void = () => undefined
+    const signIn = jest.fn(() => new Promise<'signedIn'>((resolve) => {
+      answer = resolve
+    }))
+    const { view } = await start({ step: 'save', services: { signIn } })
+    await press('onboarding.save.signIn.google')
+    await press('onboarding.save.signIn.google')
+    await press('onboarding.back')
+    expect(view.getPathname()).toBe('/onboarding/save')
+    expect(await screen.findByTestId('onboarding.save.busy')).toHaveTextContent('Loading…')
+    expect(signIn).toHaveBeenCalledTimes(1)
+    await act(async () => answer('signedIn'))
+    await screen.findByTestId('tabs.home')
+  })
+
+  it('signed in, but finishing failed: only finishing is left, not a second sign-in', async () => {
+    let isSignedIn = false
+    const signIn = async () => {
+      isSignedIn = true
+      return 'signedIn' as const
+    }
+    const { repository } = await start({ step: 'save', services: { signIn, isSignedIn: async () => isSignedIn } })
+    repository.saveState = failingWrite()
+    await press('onboarding.save.signIn.google')
+    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.save.continue')).toBeOnTheScreen()
+  })
+
+  it('follows a session that ends while the step is open', async () => {
+    let isSignedIn = true
+    let tell: () => void = () => undefined
+    await start({
+      step: 'save',
+      services: {
+        isSignedIn: async () => isSignedIn,
+        onAccountChange: (listener) => {
+          tell = listener
+          return () => undefined
+        },
+      },
+    })
+    await screen.findByTestId('onboarding.save.continue')
+    isSignedIn = false
+    await act(async () => tell())
+    expect(await screen.findByTestId('onboarding.save.signIn.google')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.save.continue')).toBeNull()
+  })
+})
+
 describe('system back', () => {
   it('saves the step when the user goes back with the gesture or Android back', async () => {
     const { repository } = await start({ step: 'mainFocus' })

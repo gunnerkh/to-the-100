@@ -11,6 +11,8 @@ export type DeletionFrameProps = {
   onBack: (() => void) | null
   // Literal, so the e2e ID check sees it.
   backTestID: 'me.deleteHealth.back' | 'me.deleteAccount.back'
+  // A sign-in is running: the arrow stays, dimmed, and neither it nor Android back does anything.
+  isBusy?: boolean
   children: ReactNode
   // Sticky footer, primary first; it grows at 200% text while the body scrolls.
   footer?: ReactNode
@@ -18,18 +20,18 @@ export type DeletionFrameProps = {
 }
 
 // The pushed screen of both F15 delete flows: back arrow top left, a scrolling body and a sticky footer.
-export const DeletionFrame = ({ onBack, backTestID, children, footer, testID }: DeletionFrameProps) => {
+export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, footer, testID }: DeletionFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onBack?.()
+      if (!isBusy) onBack?.()
       return true
     })
     return () => subscription.remove()
-  }, [onBack])
+  }, [onBack, isBusy])
 
   return (
     <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
@@ -38,9 +40,11 @@ export const DeletionFrame = ({ onBack, backTestID, children, footer, testID }: 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('common.back')}
+            accessibilityState={isBusy ? { disabled: true, busy: true } : undefined}
+            disabled={isBusy}
             onPress={onBack}
             testID={backTestID}
-            style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [styles.iconButton, { opacity: isBusy ? 0.4 : pressed ? 0.6 : 1 }]}
           >
             <Ionicons name="arrow-back" size={26} color={themeColors.accent} />
           </Pressable>

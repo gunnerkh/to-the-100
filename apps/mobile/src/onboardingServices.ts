@@ -293,7 +293,9 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     },
     emailSignIn: createAppEmailSignIn(),
     hasBackend: auth !== null,
-    isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
+    // The account gate's own answer, so the save step and the routes never disagree (RF-126).
+    isSignedIn: async () => appAccountGate().isSignedIn(),
+    onAccountChange: (listener) => appAccountGate().onChange(listener),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
