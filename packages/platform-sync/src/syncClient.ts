@@ -2,6 +2,7 @@ import { maxRejections, maxUnanswered } from './consts/rejectionLimits'
 import { defaultPullTables } from './consts/syncTables'
 import { mergePulledRecords, mergePushedRecords } from './mergeRecord'
 import { defaultRetryOptions, withRetry } from './retry'
+import { isRetryableSyncError, SyncTransportError } from './supabaseTransport'
 import { SyncError } from './SyncError'
 import type {
   OutboxEntry,
@@ -105,8 +106,18 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   ]
   const pushBatchSize = checkSize('pushBatchSize', options.pushBatchSize ?? 200, maxPushBatch)
   const pullPageSize = checkSize('pullPageSize', options.pullPageSize ?? 500, maxPullPage)
-  const retry: RetryOptions = { ...defaultRetryOptions, ...options.retry }
+  const givenRetry: RetryOptions = { ...defaultRetryOptions, ...options.retry }
+  const retry: RetryOptions = { ...givenRetry, isRetryable: (error) => isRetryableSyncError(error) && givenRetry.isRetryable(error) }
   checkSize('retry.maxAttempts', retry.maxAttempts, 100)
+
+  /** A request, tried again with back-off. The consent is asked before every try: a "no" can come while one waits (RF-131). */
+  const send = <T>(table: SyncTable, request: () => Promise<T>): Promise<T> =>
+    withRetry(async () => {
+      if (options.hasHealthConsent && !firstTables.includes(table) && !(await options.hasHealthConsent())) {
+        throw new SyncTransportError('consentRequired', undefined)
+      }
+      return request()
+    }, retry)
 
   /**
    * Counts server refusals and parks entries that reached their limit (architecture 5.3.2,
@@ -243,7 +254,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         const changes = batch.map(({ operation, record }) => ({ operation, record }))
         let result: PushResult
         try {
-          result = await withRetry(() => transport.push(table, changes), retry)
+          result = await send(table, () => transport.push(table, changes))
         } catch (error) {
           // A network failure says nothing about the change, so it is not counted (decision 5).
           return { phase: 'push', table, error }
@@ -291,7 +302,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       const from = cursor
       let page: PullPage
       try {
-        page = await withRetry(() => transport.pull(table, from, pullPageSize), retry)
+        page = await send(table, () => transport.pull(table, from, pullPageSize))
       } catch (error) {
         return { phase: 'pull', table, error }
       }
@@ -334,6 +345,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const run = async (): Promise<SyncRunResult> => {
+    await options.beforeRun?.()
     const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =

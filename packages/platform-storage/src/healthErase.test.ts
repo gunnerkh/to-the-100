@@ -222,14 +222,106 @@ describe('runPendingVacuum', () => {
 
 describe('createHealthEraseStore', () => {
   it('reads and records the erase state', async () => {
-    const store = createHealthEraseStore(db)
+    const store = createHealthEraseStore(db, () => 'request-1')
     expect(await store.getState()).toEqual({ healthEpoch: 0, serverErasePending: false, healthImportSince: null })
     await store.erase({ at, serverErasePending: true })
     expect(await store.getState()).toEqual({ healthEpoch: 0, serverErasePending: true, healthImportSince: at })
-    await store.recordServerState({ healthEpoch: 3, healthImportSince: '2026-12-01T09:00:01.000Z' })
+    await store.recordServerState({ healthEpoch: 3, healthImportSince: '2026-12-01T09:00:01.000Z', requestId: 'request-1' })
     expect(await store.getState()).toEqual({ healthEpoch: 3, serverErasePending: false, healthImportSince: '2026-12-01T09:00:01.000Z' })
     await store.recordServerState({ healthEpoch: 3, healthImportSince: '2026-11-01T00:00:00.000Z' })
     expect((await store.getState()).healthImportSince).toBe('2026-12-01T09:00:01.000Z')
+  })
+
+  // RF-129: a health erase deletes only once.
+  const openStore = () => {
+    let requests = 0
+    return createHealthEraseStore(db, () => `request-${(requests += 1)}`)
+  }
+
+  it('every tap makes a new request id, and retries read the same one, after a restart too', async () => {
+    const store = openStore()
+    expect(await store.pendingRequest()).toBeNull()
+    await store.erase({ at, serverErasePending: false })
+    expect(await store.pendingRequest()).toBeNull()
+    await store.erase({ at, serverErasePending: true })
+    expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-1' })
+    expect(await createHealthEraseStore(db, () => 'other').pendingRequest()).toMatchObject({ requestId: 'request-1' })
+    await store.erase({ at, serverErasePending: true })
+    expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-2' })
+  })
+
+  it('a pending erase from before the ids gets one before its first retry, and keeps it', async () => {
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [healthEraseStateKeys.serverErasePending, at])
+    const store = openStore()
+    expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-1' })
+    expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-1' })
+  })
+
+  it('RF-131: following another phone saves the epoch with the erase, and erases nothing when it has that epoch', async () => {
+    const store = openStore()
+    const type = () => db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typed', '1', ?)", [at])
+    const typed = () => db.getAll("SELECT key FROM weekly_review_state WHERE key = 'typed'")
+    await type()
+    await store.erase({ at, serverErasePending: false, followedEpoch: 2 })
+    expect(await store.getState()).toMatchObject({ healthEpoch: 2, serverErasePending: false })
+    expect(await typed()).toEqual([])
+    await type()
+    await store.erase({ at, serverErasePending: false, followedEpoch: 2 })
+    expect(await typed()).toHaveLength(1)
+    expect(await readHealthEraseCount(db)).toBe(1)
+    await store.erase({ at, serverErasePending: false, followedEpoch: 3 })
+    expect(await typed()).toEqual([])
+  })
+
+  it('only the answer to the saved request ends "pending"', async () => {
+    const store = openStore()
+    await store.erase({ at, serverErasePending: true })
+    await store.erase({ at, serverErasePending: true })
+    await store.recordServerState({ healthEpoch: 1, healthImportSince: at, requestId: 'request-1' })
+    await store.recordServerState({ healthEpoch: 2, healthImportSince: at })
+    expect(await store.getState()).toMatchObject({ healthEpoch: 2, serverErasePending: true })
+    await store.recordServerState({ healthEpoch: 3, healthImportSince: at, requestId: 'request-2' })
+    expect(await store.getState()).toMatchObject({ healthEpoch: 3, serverErasePending: false })
+    expect(await store.pendingRequest()).toBeNull()
+  })
+
+  it('never lowers the stored epoch', async () => {
+    const store = openStore()
+    await store.recordServerState({ healthEpoch: 4, healthImportSince: null })
+    await store.recordServerState({ healthEpoch: 2, healthImportSince: null })
+    expect((await store.getState()).healthEpoch).toBe(4)
+  })
+
+  it('an erase put back after a sign-out keeps its id and time and deletes nothing', async () => {
+    const store = openStore()
+    const checkIns = await count('checkins')
+    expect(checkIns).toBeGreaterThan(0)
+    await store.restorePendingErase({ at, requestId: 'carried', requestedAt: '2026-11-30T09:00:00.000Z', knownEpoch: 2 })
+    expect(await count('checkins')).toBe(checkIns)
+    expect(await store.getState()).toMatchObject({ serverErasePending: true, healthImportSince: at })
+    expect(await store.pendingRequest()).toEqual({ requestId: 'carried', knownEpoch: 2, requestedAt: '2026-11-30T09:00:00.000Z', isCarried: true })
+    // A new tap here is an ordinary request again.
+    await store.erase({ at, serverErasePending: true })
+    expect(await store.pendingRequest()).toEqual({ requestId: 'request-1', knownEpoch: 2, requestedAt: at, isCarried: false })
+  })
+
+  it('one put back without its tap time stays pending without one, until it is answered', async () => {
+    const store = openStore()
+    await store.restorePendingErase({ at, requestId: null, requestedAt: null, knownEpoch: null })
+    expect(await store.getState()).toMatchObject({ healthEpoch: 0, serverErasePending: true, healthImportSince: at })
+    expect(await store.pendingRequest()).toEqual({ requestId: 'request-1', knownEpoch: 0, requestedAt: null, isCarried: true })
+    await store.recordServerState({ healthEpoch: 1, healthImportSince: at, requestId: 'request-1' })
+    expect(await store.pendingRequest()).toBeNull()
+    await store.erase({ at, serverErasePending: true })
+    expect(await store.pendingRequest()).toMatchObject({ requestedAt: at, isCarried: false })
+  })
+
+  it('an erase put back without an id gets one; a newer pending erase keeps its own', async () => {
+    const store = openStore()
+    await store.restorePendingErase({ at, requestId: null, requestedAt: null, knownEpoch: null })
+    expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-1' })
+    await store.restorePendingErase({ at, requestId: 'carried', requestedAt: '2026-11-30T09:00:00.000Z', knownEpoch: 2 })
+    expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-1' })
   })
 })
 

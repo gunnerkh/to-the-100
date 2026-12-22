@@ -240,7 +240,7 @@ select is(pg_temp.switches_on('ab'), 1, 'and change no switch');
 -- "Delete my health information" writes no consent row, so it changes no switch.
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
-select public.erase_my_health_data();
+select public.erase_my_health_data(gen_random_uuid());
 reset role;
 select is(pg_temp.switches_on('ab'), 1, 'Delete my health information keeps the switches');
 

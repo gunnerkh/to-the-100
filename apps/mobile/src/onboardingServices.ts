@@ -8,6 +8,7 @@ import {
   expoSecureKeyValueStore,
   readBackendConfig,
   readStoredUserId,
+  withRequestTimeout,
   type AuthService,
   type EdgeFunctionCaller,
   type SessionStorage,
@@ -161,6 +162,8 @@ const clientSessionStorage: SessionStorage = {
 // One door for every server call (RF-126). The account gate closes and opens it.
 const requestDoor = createRequestDoor()
 const guardedFetch = requestDoor.guard((input, init) => fetch(input, init))
+// The export and the account deletion have no Cancel, so a request that stalls would keep their screen waiting for good.
+const accountFetch = withRequestTimeout(guardedFetch, { timeoutMs: 60_000 })
 
 export const appBackend = (): AppBackend | null => {
   if (backend !== undefined) return backend
@@ -176,7 +179,7 @@ export const appBackend = (): AppBackend | null => {
     rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`),
     callFunction: createEdgeFunctionCaller({ ...functions, accessToken: async () => (await openAppSync()).ownerAccessToken() }),
     accountFunction: (name, body, accessToken) =>
-      toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, accessToken: async () => accessToken }))(name, body),
+      toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, fetch: accountFetch, accessToken: async () => accessToken }))(name, body),
     anonCallFunction: createKeyOnlyEdgeFunctionCaller(functions),
     refreshSession: createRefreshSession(client.auth),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),
@@ -485,7 +488,11 @@ const appHealthEmptyLoads = createHealthEmptyLoadCount({
 
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  // Read last, before the store is returned, so an erase while it opens is not missed (RF-131).
+  const healthEraseCount = await readHealthEraseCount(db)
   return createCheckInStore(sync.checkIns, {
+    healthEraseCount,
     now: () => new Date(),
     newId: randomUUID,
     deviceId: sync.deviceId,
@@ -621,6 +628,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     region: deviceRegion(),
     language: i18n.language,
     onHealthConsentChanged: onAppHealthConsentChanged,
+    onConsentDeclined: () => sync.request('recordSaved'),
     profile: sync.profile,
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),

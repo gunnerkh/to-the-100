@@ -57,7 +57,7 @@ select is(
 
 -- Phone A deletes the health information ----------------------------------------------------------------------------------
 
-select is(public.erase_my_health_data(), 1, 'A''s erase returns epoch 1');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'A''s erase returns epoch 1');
 reset role;
 select is((select count(*)::int from public.checkins where user_id = '44444444-4444-4444-4444-444444444444'), 0,
   'both phones'' check-ins are gone from the server');
@@ -117,7 +117,7 @@ select is((select code from refusals where name = 'a_current'), null, 'A, alread
 
 -- B offline while A erases again --------------------------------------------------------------------------------------------
 
-select is(public.erase_my_health_data(), 2, 'A erases again while B is offline: epoch 2');
+select is(public.erase_my_health_data(gen_random_uuid()), 2, 'A erases again while B is offline: epoch 2');
 select pg_temp.refusal('b_offline_push', $$ select public.sync_push('checkins', '[{"op": "insert", "record": {
   "id": "d0000000-0000-0000-0000-0000000000b4", "day": "2026-12-02", "mood": 3, "device_id": "phone-b"}}]'::jsonb, 1) $$);
 select results_eq($$ select code, detail from refusals where name = 'b_offline_push' $$, $$ values ('PT409', '2') $$,

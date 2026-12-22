@@ -79,3 +79,65 @@ describe('the onboarding context follows the synced profile (RF-89)', () => {
     expect(hook.result.current.completed).toBe(true)
   })
 })
+
+describe('a health erase during the first load (RF-131)', () => {
+  // The erase commits, then the listeners hear it, as in the app.
+  const open = async (eraseWhen: 'after the count is read' | 'between the load and the first render') => {
+    const repository = createMemoryRepository({
+      currentStep: 'save',
+      answers: JSON.stringify({ ...answers, mainFocus: 'sleep' }),
+      completedAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: 't',
+    })
+    const listeners = new Set<() => void>()
+    let eraseCount = 0
+    const erase = async () => {
+      if (eraseCount > 0) return
+      eraseCount = 1
+      await repository.saveState({ currentStep: 'save', answers: JSON.stringify(answers), completedAt: '2026-12-01T10:00:00.000Z', updatedAt: 't' })
+      listeners.forEach((listener) => listener())
+    }
+    const base = createOnboardingStore(repository, {
+      consentPurpose: 'healthProcessing',
+      now: () => new Date('2026-12-10T10:00:00Z'),
+      newId: () => 'id',
+      region: 'GB',
+      language: 'en',
+      onHealthConsentChanged: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+      readHealthEraseCount: async () => {
+        const count = eraseCount
+        if (eraseWhen === 'after the count is read') await erase()
+        return count
+      },
+    })
+    const store = {
+      ...base,
+      load: async () => {
+        const loaded = await base.load()
+        if (eraseWhen === 'between the load and the first render') {
+          void (async () => {
+            for (let turn = 0; turn < 10; turn += 1) await Promise.resolve()
+            await erase()
+          })()
+        }
+        return loaded
+      },
+    }
+    const openStore = async () => store
+    const services = createFakeServices()
+    const hook = await renderHook(() => useOnboardingState(openStore, services))
+    return { hook, listeners }
+  }
+
+  it.each(['after the count is read', 'between the load and the first render'] as const)('%s: the answers and the erase count are read again', async (eraseWhen) => {
+    const { hook, listeners } = await open(eraseWhen)
+    await waitFor(() => expect(hook.result.current.status).toBe('ready'))
+    await waitFor(() => expect(hook.result.current.answersHealthEraseCount).toBe(1))
+    expect(hook.result.current.answers.mainFocus).toBeNull()
+    await hook.unmount()
+    expect(listeners.size).toBe(0)
+  })
+})

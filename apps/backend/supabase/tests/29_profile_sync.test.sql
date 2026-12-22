@@ -59,7 +59,7 @@ select is(jsonb_array_length((select result -> 'records' from pulls where name =
 
 -- A deletes the health information ------------------------------------------------------------------------------------
 
-select is(public.erase_my_health_data(), 1, 'A''s erase returns epoch 1');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'A''s erase returns epoch 1');
 reset role;
 select is(
   (select (wheelchair is null and updated_at = now())
