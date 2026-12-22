@@ -1865,8 +1865,10 @@ export const az: TranslationResource = {
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
         // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's signed EN (#233). Needs her AZ check, then a native and legal
         // reader.
+        // Last sentence: RF-129 (Seima, 22 Dec 2026; batch 16 row 6), NEEDS NATIVE REVIEW, LEGAL until counsel. "Before
+        // then" is written out ("until this phone goes online"): "o vaxta qədər" would point to the 30 days.
         doneServerPending:
-          'Sağlamlıq məlumatlarınız bu telefondan silindi. Bu telefon növbəti dəfə internetə qoşulanda serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək.',
+          'Sağlamlıq məlumatlarınız bu telefondan silindi. Bu telefon növbəti dəfə internetə qoşulanda serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Bu telefon internetə qoşulana qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',
@@ -2039,6 +2041,20 @@ export const az: TranslationResource = {
       wipeFailed:
         'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
+      // RF-126, nobody signed in (Seima, 22 Dec 2026; batch 16 rows 1-3). NEEDS NATIVE REVIEW; row 3 LEGAL until
+      // counsel. Impersonal "daxil olunmazdan əvvəl": the reader may not be the one who signed in. Row 3 = `deleteBody`
+      // and the last sentence of `deleteAccount.intro`.
+      titleSignedOut: 'Bu telefondakı məlumatları görmək üçün daxil olun',
+      bodySignedOut:
+        'Bu məlumatlar əvvəlki hesaba, yəni başqa hesabla daxil olunmazdan əvvəl burada istifadə olunan hesaba aiddir. Əvvəlki hesabla daxil olub onlara baxa və ya onları bu telefondan silə bilərsiniz.',
+      deleteBodySignedOut:
+        'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
+    },
+    // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. No "məlumatlarınız" (a stranger may hold the
+    // phone) and no "itə bilər" (lost, W3). Second sentence of `body` = `onboarding.storageError.body`.
+    unreadable: {
+      title: 'To-the-100 hazırda açılmır',
+      body: 'Tətbiq bu telefonda saxlanılanları oxuya bilmədi. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
