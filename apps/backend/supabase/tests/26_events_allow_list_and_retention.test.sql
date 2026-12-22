@@ -98,7 +98,7 @@ select matches(
 select set_config('request.jwt.claims',
   '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
-select lives_ok($$ select public.erase_my_health_data() $$, 'A deletes the health information');
+select lives_ok($$ select public.erase_my_health_data(gen_random_uuid()) $$, 'A deletes the health information');
 reset role;
 select results_eq(
   $$ select name from public.events where user_id = '11111111-1111-1111-1111-111111111111' order by name $$,

@@ -79,11 +79,17 @@ One entry per record, with an operation: `insert` for a record created on this d
 
 ## Delete my health information and Delete my account (F15)
 
-`src/accountData.ts`. Everything comes in by injection; platform-storage's `createHealthEraseStore(db)` is the local
+`src/accountData.ts`. Everything comes in by injection; platform-storage's `createHealthEraseStore(db, newId)` is the local
 side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
 
 - `deleteHealthData(deps)`: phone erase in one transaction (sets `healthImportSince`, and `healthErasePending` when
-  signed in), then `erase_my_health_data()`. Offline: the server part stays pending.
+  signed in), then `erase_my_health_data`. Offline: the server part stays pending.
+- **One request deletes once (RF-129).** Every tap has its own id, sent with each try; the server runs an id once and
+  answers a repeat with the epoch it made. `completePendingHealthErase` sends one erase at a time per server object, and
+  goes on while a newer tap waits. Only the answer to the saved id ends "pending".
+- **A request older than another erase (RF-132).** The phone sends the epoch it knew and the age of the tap. When the
+  server skips the request it answers the known epoch, and the phone follows the later erase; a request carried over a
+  sign-out takes the current epoch instead, so the new setup is not erased.
 - `createHealthEraseAwareSync(client, deps)`: a pending server erase blocks every pass until it succeeds; a
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
   `healthEpoch` so every call sends `p_health_epoch`. `twoPhoneHealthErase.test.ts` runs the whole two-phone script
@@ -91,7 +97,7 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   pushed again, B takes the server's epoch and erase time (even with a slow clock), consents keep syncing, and a phone
   offline through two erases follows once. The server half is pgTAP 16.
 - `readHealthImportFloor(deps)`: before the first Health read after sign-in. The later of the phone's and the server's
-  erase time; `canReadHealth: false` when offline (decision 53).
+  erase time; `canReadHealth: false` when offline (decision 53) or while this phone's own erase has not reached the server.
 - `deleteAccount(deps)`: offline check, Apple re-authorization, `delete-account`, then the injected wipe. With
   `deps.receipts` (architecture 5.4.1, Dr. Fatima's ruling 7.4 E) it follows the phone decision table
   (`decideAccountDeletion`, pure, one Vitest case per row): the first "Delete" saves a receipt (`createDeletionReceipt`,

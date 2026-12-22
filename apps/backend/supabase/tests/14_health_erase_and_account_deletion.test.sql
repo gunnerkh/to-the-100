@@ -64,6 +64,7 @@ select set_eq(
        ('private', 'ai_log_attempts', 'user_id', false),
        ('private', 'entitlements', 'user_id', false),
        ('private', 'health_epochs', 'user_id', false),
+       ('private', 'health_erase_requests', 'user_id', false),
        ('public', 'activities', 'user_id', true),
        ('public', 'buddies', 'buddy_user_id', false),
        ('public', 'buddies', 'user_id', false),
@@ -90,10 +91,10 @@ select results_eq(
   $$ values ('epoch'), ('erased_at'), ('user_id') $$,
   'health_epochs holds only user_id, epoch and erased_at (no content)');
 select ok(
-  has_function_privilege('authenticated', 'public.erase_my_health_data()', 'execute')
+  has_function_privilege('authenticated', 'public.erase_my_health_data(uuid, integer, bigint)', 'execute')
   and has_function_privilege('authenticated', 'public.health_erase_status()', 'execute')
   and has_function_privilege('authenticated', 'public.health_import_since()', 'execute')
-  and not has_function_privilege('anon', 'public.erase_my_health_data()', 'execute')
+  and not has_function_privilege('anon', 'public.erase_my_health_data(uuid, integer, bigint)', 'execute')
   and not has_function_privilege('anon', 'public.health_import_since()', 'execute'),
   'signed-in users (not anonymous ones) can erase and read their erase status');
 select ok(
@@ -132,7 +133,7 @@ select is((select score from public.buddy_shared_status()), 72::smallint,
 
 select set_config('request.jwt.claims',
   '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
-select is(public.erase_my_health_data(), 1, 'the first erase returns epoch 1');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'the first erase returns epoch 1');
 
 select is((select count(*)::int from public.buddy_shared_status()), 0, 'still nothing for A as a buddy');
 reset role;
@@ -202,7 +203,7 @@ select lives_ok($$ select public.sync_pull('consents', null, 500, 0) $$,
 select lives_ok($$ select public.sync_pull('user_settings', null, 500) $$,
   'user_settings sync with no epoch: not health data');
 
-select is(public.erase_my_health_data(), 2, 'a second erase raises the epoch to 2');
+select is(public.erase_my_health_data(gen_random_uuid()), 2, 'a second erase raises the epoch to 2');
 select throws_ok($$ select public.sync_pull('food_days', null, 500, 1) $$,
   'PT409', 'health_erased', 'after the second erase, epoch 1 is behind too');
 
@@ -213,7 +214,7 @@ reset role;
 -- An erase needs a signed-in user.
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
-select throws_ok($$ select public.erase_my_health_data() $$, '42501', null, 'anonymous callers cannot erase');
+select throws_ok($$ select public.erase_my_health_data(gen_random_uuid()) $$, '42501', null, 'anonymous callers cannot erase');
 reset role;
 
 -- Account deletion (C) ------------------------------------------------------------------------------------------------------

@@ -186,6 +186,7 @@ let isOffline = false
 let pulledCheckIns: object[] = []
 // How often the owner's health data was erased on the server.
 let serverHealthEpoch = 0
+const eraseRequests = new Map<string, number>()
 
 const sessionOf = (id: string, expiresInSeconds = 3600) => ({
   access_token: `token-${id}`,
@@ -221,7 +222,12 @@ const network: typeof fetch = async (input, init) => {
     return answer({ accepted: records.map(({ record }) => ({ ...record, updated_at: '2026-12-22T10:00:01.000000+00:00' })) })
   }
   if (path.endsWith('/health_erase_status')) return answer([{ epoch: serverHealthEpoch, erased_at: serverHealthEpoch > 0 ? '2026-12-21T10:00:00Z' : null }])
-  if (path.endsWith('/erase_my_health_data')) return answer((serverHealthEpoch += 1))
+  if (path.endsWith('/erase_my_health_data')) {
+    const { p_request_id: requestId } = JSON.parse(body) as { p_request_id: string }
+    const epoch = eraseRequests.get(requestId) ?? (serverHealthEpoch += 1)
+    eraseRequests.set(requestId, epoch)
+    return answer(epoch)
+  }
   if (path.endsWith('/export-data')) return answer({ tables: {} })
   return answer([])
 }
@@ -346,6 +352,7 @@ beforeEach(() => {
   isOffline = false
   pulledCheckIns = []
   serverHealthEpoch = 0
+  eraseRequests.clear()
 })
 
 afterEach(async () => {
@@ -632,7 +639,8 @@ describe('"Delete my health information" (RF-126)', () => {
       nextUser = 'user-a'
       expect(await signInByEmail()).toBe('signedIn')
       expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
-      // The pass at the sign-in and this one may both send it; a repeat deletes again (RF-129).
+      // However often it was sent, the server ran it once (RF-129).
+      expect(serverHealthEpoch).toBe(1)
       expect(new Set(eraseCalls().map(({ token }) => token))).toEqual(new Set(['token-user-a']))
       expect(await isServerErasePending()).toBe(false)
     },
@@ -886,7 +894,7 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     ['an event', 'sync_push', { p_table: 'events', p_records: [] }],
     ['a health row', 'sync_push', { p_table: 'health_numbers', p_records: [] }],
     ['a pull', 'sync_pull', { p_table: 'checkins', p_cursor: null }],
-    ['the health erase', 'erase_my_health_data', {}],
+    ['the health erase', 'erase_my_health_data', { p_request_id: 'r' }],
     ['its status', 'health_erase_status', {}],
     ['the import start', 'health_import_since', {}],
     ['a deletion receipt', 'register_account_deletion', {}],
@@ -909,6 +917,33 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     await call(name, {})
     expect(await call(name, {})).toMatchObject({ status: 401 })
     expect(tokensOf(name)).toEqual(['token-user-a'])
+  })
+
+  it.each([
+    ['export-data', 'no answer'],
+    ['delete-account', 'no answer'],
+    ['export-data', 'headers, then a body that stalls'],
+    ['delete-account', 'headers, then a body that stalls'],
+  ] as const)('%s gives up after a minute: %s', async (name, stall) => {
+    await openAsOwner()
+    // Only this call: a stalled background pass would outlive the test.
+    serveWith((input, init) => {
+      if (!String(input).endsWith(`/${name}`)) return network(input, init)
+      if (stall !== 'no answer') return Promise.resolve(new Response(new ReadableStream({ start: (body) => body.enqueue(new TextEncoder().encode('{')) })))
+      return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('stopped'))))
+    })
+    jest.useFakeTimers()
+    try {
+      const outcome = backend()
+        .accountFunction(name, {}, 'token-user-a')
+        .then(() => 'answered', () => 'no answer')
+      await jest.advanceTimersByTimeAsync(59_000)
+      expect(await Promise.race([outcome, Promise.resolve('waiting')])).toBe('waiting')
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(await outcome).toBe('no answer')
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it.each(['quota', 'ai-extract'])('AI reading (%s)', async (name) => {
@@ -969,7 +1004,7 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     ])
     expect(linesWith(/createEdgeFunctionCaller\(/)).toEqual([
       'onboardingServices.ts: callFunction: createEdgeFunctionCaller({ ...functions, accessToken: async () => (await openAppSync()).ownerAccessToken() }),',
-      'onboardingServices.ts: toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, accessToken: async () => accessToken }))(name, body),',
+      'onboardingServices.ts: toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, fetch: accountFetch, accessToken: async () => accessToken }))(name, body),',
     ])
     expect(linesWith(/sessionAccessToken\(|server\.rpc|backend\.rpc|backend\.invoke/)).toEqual([
       'onboardingServices.ts: rpc: boundRpc(server.rpc, server.auth, createSyncStateRepository(db)),',
@@ -1112,4 +1147,30 @@ it('the first sign-in on a new phone adopts what is there, loses no save made du
   expect(savedMoods()).toEqual([3])
   await settle(200)
   expect(services.appAccountGate().state()).toBe('open')
+})
+
+// The phone sends one erase at a time (RF-129), so one that never gets an answer would hold up every later one, and with
+// it each sync pass and the Health reads. The limit is the backend client's (`defaultRequestTimeoutMs`).
+it('"Delete my health information" gives up after 30 s without an answer; the next pass sends the erase again', async () => {
+  await openAsOwner()
+  const { createAppDeleteHealthData } = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices')
+  const sync = await app.services.openAppSync()
+  await sync.scheduler.settled()
+  let isStalled = true
+  serveWith((input, init) => {
+    if (!isStalled || !String(input).endsWith('/erase_my_health_data')) return network(input, init)
+    return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('stopped'))))
+  })
+  let outcome: string = 'still deleting'
+  void createAppDeleteHealthData(app.services.openAppSync)().then((result) => (outcome = result))
+  await settle(200)
+  for (let second = 0; second < 31; second += 1) {
+    jest.advanceTimersByTime(1_000)
+    await settle(2)
+  }
+  isStalled = false
+  await settle(200)
+  expect(outcome).toBe('pending')
+  await sync.syncNow()
+  expect(serverHealthEpoch).toBe(1)
 })

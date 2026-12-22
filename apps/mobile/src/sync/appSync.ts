@@ -71,6 +71,7 @@ import {
   type EdgeFunctionCaller,
   type HealthEraseDeps,
   type HealthEraseLocal,
+  type PendingHealthErase,
   type HealthEraseServer,
   type HealthImportFloor,
   type KeepAccountResult,
@@ -676,7 +677,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   // The phone side of the health erase. Every erase, this phone's own or one followed from another phone, reloads the
   // screens that show health data: the synced tables' listeners, then the rest (onboarding answers, Home).
-  const eraseStore = createHealthEraseStore(db)
+  const eraseStore = createHealthEraseStore(db, newId)
   const eraseLocal: HealthEraseLocal = {
     ...eraseStore,
     erase: async (options) => {
@@ -712,18 +713,19 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     : null
 
   // A health erase this account signed out with before it reached the server (`carriedHealthErase.ts`) goes back on
-  // this database as pending, once per account and app start, before any pass can pull: the erase-aware pass then
-  // deletes the server copy first, and the Health import floor keeps the erase time.
+  // this database as pending, with the same request id, once per account and app start, before any pass can pull: the
+  // erase-aware pass then deletes the server copy first, and the Health import floor keeps the erase time. Nothing is
+  // deleted here: this database is newer than the request (RF-129).
   let carriedCheck: { userId: string; done: Promise<void> } | null = null
   const restoreCarriedErase = (userId: string): Promise<void> => {
     const marker = localData?.marker
     if (!marker) return Promise.resolve()
     if (carriedCheck?.userId !== userId) {
       const done = (async () => {
-        const carried = await readCarriedHealthErase(marker, userId, now())
+        const carried = await readCarriedHealthErase(marker, userId)
         if (!carried) return
-        await eraseLocal.erase({ at: carried.at, serverErasePending: true })
-        await dropCarriedHealthErase(marker, userId, now())
+        await eraseStore.restorePendingErase(carried)
+        await dropCarriedHealthErase(marker, userId)
       })()
       // A failed read or erase is tried again by the next call.
       done.catch(() => {
@@ -890,7 +892,17 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // nothing is left to erase on the server. Sync and Health reads use `healthEraseDeps`: a sign-in waits for them.
   const personalHealthEraseDeps = async (): Promise<HealthEraseDeps> => ({
     ...(await healthEraseDeps()),
-    local: { ...eraseLocal, erase: (options) => runPersonal(() => eraseLocal.erase(options)) },
+    local: {
+      ...eraseLocal,
+      erase: (options) =>
+        runPersonal(async () => {
+          // Read again: a sign-in this waited for may have given the database its owner, whose server copy goes too
+          // (RF-129). The next pass sends that one.
+          const gotOwner = !options.serverErasePending && healthServer !== null && (await state.get(syncedUserKey)) !== null
+          await eraseLocal.erase({ ...options, serverErasePending: options.serverErasePending || gotOwner })
+          if (gotOwner) scheduler.request('recordSaved')
+        }),
+    },
   })
 
   const recordParked = async (result: SyncRunResult) => {
@@ -1002,16 +1014,21 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // the database gone: the first attempt already did this.
   const keepPendingErase = async (marker: PendingWipeSteps['marker'], mode: WipeMode) => {
     let owner: string | null
-    let erase: { serverErasePending: boolean; healthImportSince: string | null }
+    let request: PendingHealthErase | null
+    let healthImportSince: string | null
     try {
       owner = await state.get(syncedUserKey)
-      erase = await eraseStore.getState()
+      request = await eraseStore.pendingRequest()
+      healthImportSince = (await eraseStore.getState()).healthImportSince
     } catch {
       return
     }
     if (owner === null) return
-    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner, now())
-    else if (erase.serverErasePending) await carryHealthErase(marker, { owner, at: erase.healthImportSince ?? now().toISOString() }, now())
+    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner)
+    else if (request !== null) {
+      const { requestId, requestedAt, knownEpoch } = request
+      await carryHealthErase(marker, { owner, at: healthImportSince ?? now().toISOString(), requestId, requestedAt, knownEpoch })
+    }
   }
 
   const wipe = async (mode: WipeMode = 'signOut') => {

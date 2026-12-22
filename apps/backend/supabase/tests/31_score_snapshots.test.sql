@@ -211,7 +211,7 @@ reset role;
 select set_config('request.jwt.claims',
   '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
-select is(public.erase_my_health_data(), 1, 'A deletes the health information');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'A deletes the health information');
 reset role;
 select is_empty($$ select 1 from public.score_snapshots where user_id = '11111111-1111-1111-1111-111111111111' $$,
   'Delete my health information removes every snapshot, tombstones included');

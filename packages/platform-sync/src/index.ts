@@ -57,6 +57,7 @@ export type {
   HealthEraseLocal,
   HealthEraseServer,
   HealthImportFloor,
+  PendingHealthErase,
   PendingHealthEraseOutcome,
   PrivacyDeletionServices,
   RefreshSession,

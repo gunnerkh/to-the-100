@@ -24,7 +24,7 @@ import { randomUUID } from 'node:crypto'
 import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
 import { aiLoggingConsentPurpose, consentVersionFor, healthConsentPurpose } from '../consts'
-import { createAppSync, type AppSync } from './appSync'
+import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
 // platform-auth's index also exports the Keychain store; this test keeps sessions in memory instead.
@@ -117,7 +117,11 @@ const closePhone = async (phone: Phone) => {
 const openPhone = async (
   name: string,
   email: string,
-  { consent = true, beforeFirstSync }: { consent?: boolean; beforeFirstSync?: (sync: AppSync) => Promise<unknown> } = {},
+  {
+    consent = true,
+    beforeFirstSync,
+    throughNetwork = (rpc) => rpc,
+  }: { consent?: boolean; beforeFirstSync?: (sync: AppSync) => Promise<unknown>; throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller } = {},
 ): Promise<Phone> => {
   const sessionStorage = createChunkedSessionStorage(memoryKeyStore())
   const client = createBackendClient({
@@ -143,7 +147,7 @@ const openPhone = async (
     `${name}: start sync`,
     createAppSync({
       db,
-      backend: { auth, rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`) },
+      backend: { auth, rpc: throughNetwork((fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`)) },
       hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
       allowsProductEvents: async () => false,
       appVersion: 'test',
@@ -797,6 +801,108 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       }
     } finally {
       await step('delete the erase test user', admin().auth.admin.deleteUser(eraseUserId))
+    }
+  })
+
+  // RF-129, on the real function: one request deletes once, and a late one deletes all health data on the server.
+  it('an erase whose answer is lost is not run again: what phone B added since stays on the server and both phones', async () => {
+    const lostEmail = `two-phones-lost-${randomUUID()}@example.test`
+    const lostUserId = await createTestUser(lostEmail)
+    try {
+      let losesEraseAnswer = true
+      const phoneA = await openPhone('A', lostEmail, {
+        throughNetwork: (rpc) => async (fn, args, accessToken) => {
+          const answer = await rpc(fn, args, accessToken)
+          if (fn === 'erase_my_health_data' && losesEraseAnswer) throw new TypeError('Network request failed')
+          return answer
+        },
+      })
+      const phoneB = await openPhone('B', lostEmail)
+      await phoneA.checkIns.saveAnswers('2026-12-02', { mood: 3 })
+      await syncOk(phoneA)
+
+      expect(await step('A: delete, answer lost', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'pending' })
+      expect(await serverCount('checkins', lostUserId)).toBe(0)
+      await phoneB.checkIns.saveAnswers('2026-12-03', { mood: 5 })
+      // The first pass meets the erase and drops what B had; B's next entry is newer than the erase.
+      await syncOk(phoneB)
+      await phoneB.checkIns.saveAnswers('2026-12-04', { mood: 4 })
+      expect((await syncOk(phoneB)).pushed).toBe(1)
+
+      losesEraseAnswer = false
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay('2026-12-04')) !== null)
+      expect(await (await phoneA.sync.healthEraseDeps()).local.getState()).toMatchObject({ healthEpoch: 1, serverErasePending: false })
+      expect(await serverRows(lostUserId)).toMatchObject([{ day: '2026-12-04', mood: 4, deleted: false }])
+      await syncOk(phoneB)
+      expect(await phoneB.sync.checkIns.loadDay('2026-12-04')).toMatchObject({ mood: 4 })
+    } finally {
+      await step('delete the lost-answer test user', admin().auth.admin.deleteUser(lostUserId))
+    }
+  })
+
+  it('a late erase deletes what phone B added after the tap; what phone A added stays, and so does a new health "yes"', async () => {
+    const lateEmail = `two-phones-late-${randomUUID()}@example.test`
+    const lateUserId = await createTestUser(lateEmail)
+    try {
+      let isOffline = false
+      const phoneA = await openPhone('A', lateEmail, {
+        throughNetwork: (rpc) => async (fn, args, accessToken) => {
+          if (isOffline) throw new TypeError('Network request failed')
+          return rpc(fn, args, accessToken)
+        },
+      })
+      const phoneB = await openPhone('B', lateEmail)
+      isOffline = true
+      expect(await step('A: delete offline', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'pending' })
+      await phoneA.checkIns.saveAnswers('2026-12-05', { mood: 2 })
+
+      await phoneB.checkIns.saveAnswers('2026-12-04', { mood: 4 })
+      await createOnboardingRepository(phoneB.db).recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
+      await syncOk(phoneB)
+      expect(await serverCount('checkins', lateUserId)).toBe(1)
+      const consentsBefore = await serverCount('consents', lateUserId)
+
+      isOffline = false
+      await syncOk(phoneA)
+      expect(await serverRows(lateUserId)).toMatchObject([{ day: '2026-12-05', mood: 2, deleted: false }])
+      expect(await serverCount('consents', lateUserId)).toBe(consentsBefore)
+      await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay('2026-12-05')) !== null)
+      expect(await phoneB.sync.checkIns.loadDay('2026-12-04')).toBeNull()
+      expect(await phoneA.sync.checkIns.loadDay('2026-12-05')).toMatchObject({ mood: 2 })
+    } finally {
+      await step('delete the late-erase test user', admin().auth.admin.deleteUser(lateUserId))
+    }
+  })
+
+  // RF-132, on the real function and with the server's own clock.
+  it('a request that waited while phone B erased deletes nothing on the server, and phone A follows B\'s erase', async () => {
+    const olderEmail = `two-phones-older-${randomUUID()}@example.test`
+    const olderUserId = await createTestUser(olderEmail)
+    try {
+      let isOffline = false
+      const phoneA = await openPhone('A', olderEmail, {
+        throughNetwork: (rpc) => async (fn, args, accessToken) => {
+          if (isOffline) throw new TypeError('Network request failed')
+          return rpc(fn, args, accessToken)
+        },
+      })
+      const phoneB = await openPhone('B', olderEmail)
+      isOffline = true
+      expect(await step('A: delete offline', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'pending' })
+      await phoneA.checkIns.saveAnswers('2026-12-05', { mood: 2 })
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      expect(await step('B: delete', phoneB.sync.deleteHealthData())).toMatchObject({ server: 'erased' })
+      await phoneB.checkIns.saveAnswers('2026-12-06', { mood: 5 })
+      await syncOk(phoneB)
+
+      isOffline = false
+      await syncOk(phoneA)
+      expect(await serverRows(olderUserId)).toMatchObject([{ day: '2026-12-06', mood: 5, deleted: false }])
+      expect(await phoneA.sync.checkIns.loadDay('2026-12-05')).toBeNull()
+      expect(await (await phoneA.sync.healthEraseDeps()).local.getState()).toMatchObject({ healthEpoch: 1, serverErasePending: false })
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay('2026-12-06'))?.mood === 5)
+    } finally {
+      await step('delete the older-request test user', admin().auth.admin.deleteUser(olderUserId))
     }
   })
 })
