@@ -8,6 +8,7 @@ import {
   expoSecureKeyValueStore,
   readBackendConfig,
   readStoredUserId,
+  withRequestTimeout,
   type AuthService,
   type EdgeFunctionCaller,
   type SessionStorage,
@@ -161,6 +162,8 @@ const clientSessionStorage: SessionStorage = {
 // One door for every server call (RF-126). The account gate closes and opens it.
 const requestDoor = createRequestDoor()
 const guardedFetch = requestDoor.guard((input, init) => fetch(input, init))
+// The export and the account deletion have no Cancel, so a request that stalls would keep their screen waiting for good.
+const accountFetch = withRequestTimeout(guardedFetch, { timeoutMs: 60_000 })
 
 export const appBackend = (): AppBackend | null => {
   if (backend !== undefined) return backend
@@ -176,7 +179,7 @@ export const appBackend = (): AppBackend | null => {
     rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`),
     callFunction: createEdgeFunctionCaller({ ...functions, accessToken: async () => (await openAppSync()).ownerAccessToken() }),
     accountFunction: (name, body, accessToken) =>
-      toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, accessToken: async () => accessToken }))(name, body),
+      toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, fetch: accountFetch, accessToken: async () => accessToken }))(name, body),
     anonCallFunction: createKeyOnlyEdgeFunctionCaller(functions),
     refreshSession: createRefreshSession(client.auth),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),

@@ -562,7 +562,7 @@ Two groups, both with an explicit `redirectTo`:
 
 A write lands in A's database because a sign-in never changes the open database. All statements share one queue, so the answer in step 7 is read after writes already queued. **One limit:** a request that left the phone before the cut-off can still be completed by the server. It carries A's token, so it only reaches A's account.
 
-**Sending again after the cut-off** (checked by Gunduz). Sync is safe: ids stay the same, a repeated insert is ignored and an update writes the same row. Two calls outside the outbox can run twice: **an AI read may count twice against the quota, and `erase_my_health_data` may run again and also delete what another phone added in between.** A lost connection can already cause both today. Accepted.
+**Sending again after the cut-off** (checked by Gunduz). Sync is safe: ids stay the same, a repeated insert is ignored and an update writes the same row. The health erase is safe too since RF-129: every try sends the same request id, and the server runs an id once ([F15 plan, 5.3](f15-privacy-and-account-plan.md)). One call outside the outbox can still run twice: **an AI read may count twice against the quota.** A lost connection can already cause that today. Accepted.
 
 A second call to `switchAccount` while one runs gets the first one's result: steps 2 and 3 can take up to 5 s. The Apple and Google buttons and the email form get a visible busy state in PR 2 (Dr. Fatima, 22 Dec; look and rules: [other-screens, "While someone signs in"](../design/other-screens.md#3-this-phone-has-information-from-another-account-mismatch)). The email form ignores a second tap today but shows nothing. While sync is paused, `syncNow()` answers `notAllowed` at once, or the mismatch screen's delete would wait for it.
 
@@ -887,7 +887,7 @@ Full design, gaps and build plan: [F10 Family plan](f10-family-plan.md).
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
 - Account deletion: the `delete-account` edge function deletes all rows, the RevenueCat subscriber and the auth user (and revokes the Sign in with Apple token); then the app wipes the local database and key (the same wipe as sign-out, 5.3.3); backups expire within 30 days.
-- Delete my health information (decision 51): deletes the health tables on the phone and, when signed in, on the server (`erase_my_health_data()`), keeps the account, settings and `consents` rows; other phones learn through a health epoch on sync.
+- Delete my health information (decision 51): deletes the health tables on the phone and, when signed in, on the server (`erase_my_health_data(p_request_id)`), keeps the account, settings and `consents` rows; other phones learn through a health epoch on sync. One request deletes once, however often it is sent (RF-129; `private.health_erase_requests`). A request that reaches the server late deletes all health data there, also what another phone added after the tap; what the asking phone added after the tap stays (Dr. Fatima, 22 Dec).
 - Full plan, edge cases and estimates: [F15 technical plan](f15-privacy-and-account-plan.md).
 
 ### 5.4.1 Account-delete retry after the token expires (1 Dec 2026, Hirao; founder approved the round)

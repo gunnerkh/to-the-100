@@ -101,7 +101,7 @@ reset role;
 select set_config('request.jwt.claims',
   '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
-select is(public.erase_my_health_data(), 1, 'A erases the health data');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'A erases the health data');
 reset role;
 
 set local role service_role;

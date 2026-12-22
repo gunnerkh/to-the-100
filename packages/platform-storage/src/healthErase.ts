@@ -92,6 +92,8 @@ export const healthEraseStateKeys = {
   epoch: 'healthEpoch',
   /** Set when this phone erased while signed in and the server erase has not succeeded yet: blocks every sync pass. */
   serverErasePending: 'healthErasePending',
+  /** The id of the pending erase, sent with every try: the server runs one id only once (RF-129). */
+  eraseRequestId: 'healthEraseRequestId',
   /** ISO time: Apple Health and Health Connect are read only from here on (decision 53). */
   importSince: 'healthImportSince',
   /** The erase committed but VACUUM did not run yet (app killed): run it on the next start. */
@@ -141,6 +143,8 @@ export type EraseHealthDataOptions = {
   at: string
   /** True when the phone is bound to an account: the server erase must follow before anything syncs again (E2). */
   serverErasePending: boolean
+  /** With `serverErasePending`: this request's id. Without one, `pendingRequestId` makes it before the first try. */
+  requestId?: string
 }
 
 /**
@@ -181,7 +185,12 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
       transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
     const stored = await transaction.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.importSince])
     await write(healthEraseStateKeys.importSince, laterOf(stored?.value ?? null, options.at))
-    if (options.serverErasePending) await write(healthEraseStateKeys.serverErasePending, options.at)
+    if (options.serverErasePending) {
+      await write(healthEraseStateKeys.serverErasePending, options.at)
+      // A new request never keeps the id of an earlier one: the server may have run that one already (RF-129).
+      if (options.requestId === undefined) await transaction.run('DELETE FROM sync_state WHERE key = ?', [healthEraseStateKeys.eraseRequestId])
+      else await write(healthEraseStateKeys.eraseRequestId, options.requestId)
+    }
     await write(healthEraseStateKeys.vacuumPending, options.at)
     await write(healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))
   })
@@ -219,34 +228,77 @@ export type HealthEraseState = {
   healthImportSince: string | null
 }
 
+const readState = async (db: SqlDatabase, key: string): Promise<string | null> =>
+  (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null
+
+const writeState = (db: SqlDatabase, key: string, value: string) =>
+  db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
+
+const readEpoch = async (db: SqlDatabase): Promise<number> => {
+  const epoch = Number(await readState(db, healthEraseStateKeys.epoch))
+  return Number.isInteger(epoch) && epoch > 0 ? epoch : 0
+}
+
+const keepLaterImportSince = async (db: SqlDatabase, at: string): Promise<void> => {
+  await writeState(db, healthEraseStateKeys.importSince, laterOf(await readState(db, healthEraseStateKeys.importSince), at))
+}
+
 /**
  * The phone side of platform-sync's `HealthEraseLocal`: the erase, and the health-erase state in `sync_state`.
- * Pass it to `deleteHealthData`, `completePendingHealthErase` and `followHealthErase`.
+ * Pass it to `deleteHealthData`, `completePendingHealthErase` and `followHealthErase`. `newId` makes the request ids
+ * (UUIDs).
  */
-export const createHealthEraseStore = (db: SqlDatabase) => {
-  const read = async (key: string) => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null
+export const createHealthEraseStore = (db: SqlDatabase, newId: () => string) => {
+  // The pending erase's id. One from an app version before RF-129 has none yet and gets one here.
+  const requestIdOf = async (transaction: SqlDatabase): Promise<string> => {
+    const stored = await readState(transaction, healthEraseStateKeys.eraseRequestId)
+    if (stored !== null) return stored
+    const requestId = newId()
+    await writeState(transaction, healthEraseStateKeys.eraseRequestId, requestId)
+    return requestId
+  }
 
   return {
-    erase: (options: EraseHealthDataOptions) => eraseHealthData(db, options),
-    getState: async (): Promise<HealthEraseState> => {
-      const epoch = Number(await read(healthEraseStateKeys.epoch))
-      return {
-        healthEpoch: Number.isInteger(epoch) && epoch > 0 ? epoch : 0,
-        serverErasePending: (await read(healthEraseStateKeys.serverErasePending)) !== null,
-        healthImportSince: await read(healthEraseStateKeys.importSince),
-      }
-    },
-    /** After the server erase (or after learning of one): epoch and import floor stored, pending flag cleared, at once. */
-    recordServerState: async (state: { healthEpoch: number; healthImportSince: string | null }): Promise<void> => {
+    /** Every call is a new request with a new id; only retries of it send the same one. */
+    erase: ({ at, serverErasePending }: Omit<EraseHealthDataOptions, 'requestId'>) =>
+      eraseHealthData(db, serverErasePending ? { at, serverErasePending, requestId: newId() } : { at, serverErasePending }),
+    getState: async (): Promise<HealthEraseState> => ({
+      healthEpoch: await readEpoch(db),
+      serverErasePending: (await readState(db, healthEraseStateKeys.serverErasePending)) !== null,
+      healthImportSince: await readState(db, healthEraseStateKeys.importSince),
+    }),
+    /** The id to send for the pending erase, or null when nothing is pending. */
+    pendingRequestId: async (): Promise<string | null> => {
+      let requestId: string | null = null
       await db.transaction(async (transaction) => {
-        const write = (key: string, value: string) =>
-          transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
-        await write(healthEraseStateKeys.epoch, String(state.healthEpoch))
-        if (state.healthImportSince !== null) {
-          const stored = await transaction.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.importSince])
-          await write(healthEraseStateKeys.importSince, laterOf(stored?.value ?? null, state.healthImportSince))
-        }
-        await transaction.run('DELETE FROM sync_state WHERE key = ?', [healthEraseStateKeys.serverErasePending])
+        if ((await readState(transaction, healthEraseStateKeys.serverErasePending)) !== null) requestId = await requestIdOf(transaction)
+      })
+      return requestId
+    },
+    /**
+     * Puts an erase from before a sign-out back as pending. Deletes nothing: that database is gone, so whatever this
+     * one holds was added after the request, and stays (Dr. Fatima, 22 Dec 2026). An erase already pending here is newer
+     * and keeps its own id.
+     */
+    restorePendingErase: async ({ at, requestId }: { at: string; requestId: string | null }): Promise<void> => {
+      await db.transaction(async (transaction) => {
+        await keepLaterImportSince(transaction, at)
+        if ((await readState(transaction, healthEraseStateKeys.serverErasePending)) !== null) return
+        await writeState(transaction, healthEraseStateKeys.serverErasePending, at)
+        await writeState(transaction, healthEraseStateKeys.eraseRequestId, requestId ?? newId())
+      })
+    },
+    /**
+     * After the server erase, or after learning of another phone's: the epoch (never a lower one) and the import floor.
+     * Only the answer to the saved request ends "pending": not the answer to an earlier request, and not another
+     * phone's erase, which comes without a `requestId` (RF-129).
+     */
+    recordServerState: async (state: { healthEpoch: number; healthImportSince: string | null; requestId?: string }): Promise<void> => {
+      await db.transaction(async (transaction) => {
+        await writeState(transaction, healthEraseStateKeys.epoch, String(Math.max(await readEpoch(transaction), state.healthEpoch)))
+        if (state.healthImportSince !== null) await keepLaterImportSince(transaction, state.healthImportSince)
+        if (state.requestId === undefined || state.requestId !== (await readState(transaction, healthEraseStateKeys.eraseRequestId))) return
+        await transaction.run('DELETE FROM sync_state WHERE key IN (?, ?)', [healthEraseStateKeys.serverErasePending, healthEraseStateKeys.eraseRequestId])
       })
     },
   }

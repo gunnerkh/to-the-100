@@ -1175,7 +1175,9 @@ describe('a health delete that has not reached the server at sign-out', () => {
   const eraseServer = () => {
     let isOnline = false
     const calls: string[] = []
+    const requestIds: unknown[] = []
     const rpc: RpcCaller = jest.fn(async (fn, args) => {
+      if (fn === 'erase_my_health_data') requestIds.push(args.p_request_id)
       calls.push(fn === 'sync_pull' || fn === 'sync_push' ? `${fn}:${String(args.p_table)}` : fn)
       if (!isOnline) throw new TypeError('Network request failed')
       if (fn === 'erase_my_health_data') return { data: 2, error: null }
@@ -1189,6 +1191,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
     return {
       rpc,
       calls,
+      requestIds,
       goOnline: () => {
         isOnline = true
       },
@@ -1221,7 +1224,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, localData: wipeSteps(marker) })
     await sync.deleteHealthData()
     await sync.wipe()
-    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString() }])
+    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString(), requestId: server.requestIds[0] }])
 
     // Signed in again on this phone, with a new database, still offline: nothing syncs, nothing is pulled.
     db = await openTestDatabase()
@@ -1229,7 +1232,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
     const again = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, localData: wipeSteps(marker) })
     await expect(again.syncNow()).rejects.toThrow('The server health erase is still pending')
     expect(server.calls).toEqual(['erase_my_health_data'])
-    expect(await createHealthEraseStore(db).getState()).toEqual({ healthEpoch: 0, serverErasePending: true, healthImportSince: now().toISOString() })
+    expect(await createHealthEraseStore(db, () => 'unused').getState()).toEqual({ healthEpoch: 0, serverErasePending: true, healthImportSince: now().toISOString() })
     expect(carried(marker)).toEqual([])
 
     // Online: the server copy goes first, then the pass runs.
@@ -1237,20 +1240,55 @@ describe('a health delete that has not reached the server at sign-out', () => {
     server.calls.length = 0
     await again.syncNow()
     expect(server.calls.slice(0, 3)).toEqual(['erase_my_health_data', 'health_erase_status', 'sync_pull:user_settings'])
-    expect(await createHealthEraseStore(db).getState()).toMatchObject({ healthEpoch: 2, serverErasePending: false })
+    expect(await createHealthEraseStore(db, () => 'unused').getState()).toMatchObject({ healthEpoch: 2, serverErasePending: false })
+    // One request, whatever the sign-out did to the database (RF-129).
+    expect(typeof server.requestIds[0]).toBe('string')
+    expect(new Set(server.requestIds).size).toBe(1)
+  })
+
+  it('what is in the new database before the erase comes back stays (Dr. Fatima, 22 Dec 2026)', async () => {
+    const marker = memoryMarker()
+    marker.items.set(carriedHealthEraseKey, JSON.stringify([{ owner: 'user-1', at: now().toISOString(), requestId: 'carried' }]))
+    const auth = fakeAuth(null)
+    const server = eraseServer()
+    server.goOnline()
+    const sync = await open({ backend: { auth, rpc: server.rpc }, localData: wipeSteps(marker) })
+    await saveMood(sync, 4)
+    auth.setUser('user-1')
+    await sync.syncNow()
+    expect(server.requestIds).toEqual(['carried'])
+    expect(await sync.checkIns.loadDay(day)).toMatchObject({ mood: 4 })
+  })
+
+  it('no owner at the tap, and the sign-in gives it one before the phone erase: the server copy goes too', async () => {
+    const server = eraseServer()
+    server.goOnline()
+    const auth = fakeAuth(null)
+    const state = createSyncStateRepository(db)
+    // The sign-in the phone erase waits for: it binds the database first.
+    const runPersonal = async <Result,>(action: () => Promise<Result>) => {
+      await state.set('syncedUserId', 'user-1')
+      auth.setUser('user-1')
+      return action()
+    }
+    const sync = await open({ backend: { auth, rpc: server.rpc }, runPersonal })
+    expect((await sync.deleteHealthData()).server).toBe('pending')
+    await sync.syncNow()
+    expect(new Set(server.requestIds).size).toBe(1)
+    expect((await createHealthEraseStore(db, () => 'unused').getState()).serverErasePending).toBe(false)
   })
 
   it('another account signing in on this phone leaves it for its own account', async () => {
     const marker = memoryMarker()
-    marker.items.set(carriedHealthEraseKey, JSON.stringify([{ owner: 'user-1', at: now().toISOString() }]))
+    marker.items.set(carriedHealthEraseKey, JSON.stringify([{ owner: 'user-1', at: now().toISOString(), requestId: 'carried-user-1' }]))
     const server = eraseServer()
     server.goOnline()
     const other = await open({ backend: { auth: fakeAuth('user-2'), rpc: server.rpc }, localData: wipeSteps(marker) })
 
     await other.syncNow()
     expect(server.calls).not.toContain('erase_my_health_data')
-    expect(await createHealthEraseStore(db).getState()).toMatchObject({ serverErasePending: false })
-    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString() }])
+    expect(await createHealthEraseStore(db, () => 'unused').getState()).toMatchObject({ serverErasePending: false })
+    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString(), requestId: 'carried-user-1' }])
   })
 
   it('the mismatch delete keeps it for the earlier account; a delete with nothing pending keeps nothing', async () => {
@@ -1260,7 +1298,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
     await sync.deleteHealthData()
     auth.setUser('user-2')
     await sync.wipe('keepSession')
-    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString() }])
+    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString(), requestId: expect.any(String) }])
 
     db = await openTestDatabase()
     const fresh = memoryMarker()
@@ -1277,8 +1315,8 @@ describe('a health delete that has not reached the server at sign-out', () => {
     marker.items.set(
       carriedHealthEraseKey,
       JSON.stringify([
-        { owner: 'user-1', at: now().toISOString() },
-        { owner: 'user-9', at: now().toISOString() },
+        { owner: 'user-1', at: now().toISOString(), requestId: 'carried-user-1' },
+        { owner: 'user-9', at: now().toISOString(), requestId: 'carried-user-9' },
       ]),
     )
     const server = eraseServer()
@@ -1289,12 +1327,12 @@ describe('a health delete that has not reached the server at sign-out', () => {
     marker.items.set(
       carriedHealthEraseKey,
       JSON.stringify([
-        { owner: 'user-1', at: now().toISOString() },
-        { owner: 'user-9', at: now().toISOString() },
+        { owner: 'user-1', at: now().toISOString(), requestId: 'carried-user-1' },
+        { owner: 'user-9', at: now().toISOString(), requestId: 'carried-user-9' },
       ]),
     )
     await sync.wipe('deleteAccount')
-    expect(carried(marker)).toEqual([{ owner: 'user-9', at: now().toISOString() }])
+    expect(carried(marker)).toEqual([{ owner: 'user-9', at: now().toISOString(), requestId: 'carried-user-9' }])
   })
 })
 
@@ -1383,7 +1421,7 @@ describe('the checked token is the sent token (RF-128, test 4c)', () => {
     ['sync_push', { p_table: 'checkins', p_records: [] }],
     ['sync_push', { p_table: 'consents', p_records: [] }],
     ['sync_pull', { p_table: 'checkins', p_cursor: null }],
-    ['erase_my_health_data', {}],
+    ['erase_my_health_data', { p_request_id: 'r' }],
     ['health_erase_status', {}],
     ['health_import_since', {}],
     ['health_consent_floors', {}],

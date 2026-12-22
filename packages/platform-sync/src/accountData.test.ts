@@ -23,19 +23,27 @@ const serverTime = '2026-12-01T09:00:00.500Z'
 // The phone's erase state, as platform-storage's createHealthEraseStore keeps it.
 const fakeLocal = (initial: Partial<{ healthEpoch: number; serverErasePending: boolean; healthImportSince: string | null }> = {}) => {
   const state = { healthEpoch: 0, serverErasePending: false, healthImportSince: null as string | null, ...initial }
+  let requests = 0
+  let requestId = state.serverErasePending ? 'request-0' : null
   const erases: { at: string; serverErasePending: boolean }[] = []
   const later = (a: string | null, b: string | null) => (a === null ? b : b === null ? a : Date.parse(a) >= Date.parse(b) ? a : b)
   const local: HealthEraseLocal = {
     erase: async (options) => {
       erases.push(options)
       state.healthImportSince = later(state.healthImportSince, options.at)
-      if (options.serverErasePending) state.serverErasePending = true
+      if (!options.serverErasePending) return
+      state.serverErasePending = true
+      requests += 1
+      requestId = `request-${requests}`
     },
     getState: async () => ({ ...state }),
-    recordServerState: async ({ healthEpoch, healthImportSince }) => {
-      state.healthEpoch = healthEpoch
+    pendingRequestId: async () => requestId,
+    recordServerState: async ({ healthEpoch, healthImportSince, requestId: answered }) => {
+      state.healthEpoch = Math.max(state.healthEpoch, healthEpoch)
       state.healthImportSince = later(state.healthImportSince, healthImportSince)
+      if (answered === undefined || answered !== requestId) return
       state.serverErasePending = false
+      requestId = null
     },
   }
   return { local, state, erases }
@@ -45,11 +53,17 @@ const fakeServer = (options: { offline?: boolean; epoch?: number; erasedAt?: str
   let epoch = options.epoch ?? 0
   let erasedAt = options.erasedAt ?? null
   let offline = options.offline ?? false
+  const requestIds: string[] = []
+  const ran = new Map<string, number>()
   const server: HealthEraseServer = {
-    erase: async () => {
+    erase: async (requestId) => {
+      requestIds.push(requestId)
       if (offline) throw new AccountDataError('offline')
+      const before = ran.get(requestId)
+      if (before !== undefined) return before
       epoch += 1
       erasedAt = serverTime
+      ran.set(requestId, epoch)
       return epoch
     },
     status: async () => {
@@ -57,7 +71,7 @@ const fakeServer = (options: { offline?: boolean; epoch?: number; erasedAt?: str
       return { healthEpoch: epoch, erasedAt }
     },
   }
-  return { server, goOnline: () => (offline = false), epoch: () => epoch }
+  return { server, goOnline: () => (offline = false), epoch: () => epoch, requestIds }
 }
 
 const deps = (local: HealthEraseLocal, server: HealthEraseServer | null): HealthEraseDeps => ({ local, server, now: () => now })
@@ -174,6 +188,89 @@ describe('another phone erased (E4)', () => {
   })
 })
 
+// RF-129: a health erase deletes only once.
+describe('one server erase per request', () => {
+  const heldServer = (server: HealthEraseServer) => {
+    const releases: (() => void)[] = []
+    const held: HealthEraseServer = {
+      ...server,
+      erase: async (requestId) => {
+        await new Promise<void>((resolve) => releases.push(resolve))
+        return server.erase(requestId)
+      },
+    }
+    return { held, releases }
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('a retry sends the same id; a new tap sends a new one', async () => {
+    const { local } = fakeLocal()
+    const { server, goOnline, requestIds, epoch } = fakeServer({ offline: true })
+    await deleteHealthData(deps(local, server))
+    await completePendingHealthErase(deps(local, server))
+    goOnline()
+    await completePendingHealthErase(deps(local, server))
+    expect(requestIds).toEqual(['request-1', 'request-1', 'request-1'])
+    await deleteHealthData(deps(local, server))
+    expect(requestIds.at(-1)).toBe('request-2')
+    expect(epoch()).toBe(2)
+  })
+
+  it('two at once: only one call is on its way, and the second finds nothing left to send', async () => {
+    const { local, state } = fakeLocal({ serverErasePending: true })
+    const { server, requestIds } = fakeServer()
+    const { held, releases } = heldServer(server)
+    const both = Promise.all([completePendingHealthErase(deps(local, held)), completePendingHealthErase(deps(local, held))])
+    await settle()
+    expect(releases).toHaveLength(1)
+    releases[0]?.()
+    expect(await both).toEqual(['done', 'nothingPending'])
+    expect(requestIds).toEqual(['request-0'])
+    expect(state).toMatchObject({ healthEpoch: 1, serverErasePending: false })
+  })
+
+  it('a new tap while an erase is on its way: the first answer does not end it, and it is sent next', async () => {
+    const { local, state } = fakeLocal({ serverErasePending: true })
+    const { server, requestIds } = fakeServer()
+    const { held, releases } = heldServer(server)
+    const first = completePendingHealthErase(deps(local, held))
+    await settle()
+    const tap = deleteHealthData(deps(local, held))
+    await settle()
+    releases[0]?.()
+    await settle()
+    expect(state.serverErasePending).toBe(true)
+    releases[1]?.()
+    expect(await first).toBe('done')
+    expect(await tap).toMatchObject({ server: 'erased', healthEpoch: 2 })
+    expect(requestIds).toEqual(['request-0', 'request-1'])
+  })
+
+  it('a failed call does not hold up the next one', async () => {
+    const { local } = fakeLocal({ serverErasePending: true })
+    const { server, goOnline } = fakeServer({ offline: true })
+    expect(await completePendingHealthErase(deps(local, server))).toBe('failed')
+    goOnline()
+    expect(await completePendingHealthErase(deps(local, server))).toBe('done')
+  })
+
+  it('the database got its owner while the erase waited for a sign-in: pending, not "no account"', async () => {
+    const { local } = fakeLocal()
+    const bound: HealthEraseLocal = { ...local, erase: (options) => local.erase({ ...options, serverErasePending: true }) }
+    expect(await deleteHealthData(deps(bound, null))).toMatchObject({ server: 'pending' })
+  })
+
+  it('following another phone sends this phone’s own erase first, and does not erase it again', async () => {
+    const { local, erases } = fakeLocal({ serverErasePending: true })
+    expect(await followHealthErase(deps(local, fakeServer({ epoch: 1 }).server), 1)).toBe(true)
+    expect(erases).toEqual([])
+    const waiting = fakeLocal({ serverErasePending: true })
+    expect(await followHealthErase(deps(waiting.local, fakeServer({ offline: true }).server), 1)).toBe(false)
+    expect(waiting.erases).toEqual([])
+    expect(waiting.state.serverErasePending).toBe(true)
+  })
+})
+
 describe('readHealthImportFloor (decision 53; Dr. Fatima R3/R4)', () => {
   it('a new phone or reinstall takes the server erase time, and erases if the server epoch is ahead', async () => {
     const { local, state, erases } = fakeLocal()
@@ -193,6 +290,30 @@ describe('readHealthImportFloor (decision 53; Dr. Fatima R3/R4)', () => {
   it('offline: no Health reads, so no deleted day can come back', async () => {
     const { local } = fakeLocal()
     expect(await readHealthImportFloor(deps(local, fakeServer({ offline: true }).server))).toEqual({ canReadHealth: false, reason: 'offline' })
+  })
+
+  // RF-129 (c): this phone's own erase waits for the server, and another phone's erase put the server's epoch ahead.
+  it('a pending erase is sent first: this phone is not erased again, so what was added after the tap stays', async () => {
+    const { local, state, erases } = fakeLocal({ serverErasePending: true, healthImportSince: '2026-11-30T10:00:00.000Z' })
+    const { server, epoch } = fakeServer({ epoch: 1, erasedAt: '2026-11-30T12:00:00.000Z' })
+    expect(await readHealthImportFloor(deps(local, server))).toMatchObject({ canReadHealth: true })
+    expect(erases).toEqual([])
+    expect(state).toMatchObject({ healthEpoch: 2, serverErasePending: false })
+    expect(epoch()).toBe(2)
+  })
+
+  it('a pending erase the server does not take: no Health yet, and the request is kept', async () => {
+    const { local, state, erases } = fakeLocal({ serverErasePending: true })
+    const { server } = fakeServer({ epoch: 1, erasedAt: '2026-11-30T12:00:00.000Z' })
+    const refusing: HealthEraseServer = {
+      ...server,
+      erase: async () => {
+        throw new AccountDataError('server')
+      },
+    }
+    expect(await readHealthImportFloor(deps(local, refusing))).toEqual({ canReadHealth: false, reason: 'offline' })
+    expect(erases).toEqual([])
+    expect(state.serverErasePending).toBe(true)
   })
 
   it('no erase anywhere: Health may be read without a floor; without an account, the phone floor only', async () => {
@@ -313,18 +434,18 @@ describe('createSupabaseAccountServer', () => {
       health_erase_status: { data: [{ epoch: 2, erased_at: serverTime }], error: null },
     })
     const server = createSupabaseAccountServer({ rpc, invoke: vi.fn() })
-    expect(await server.erase()).toBe(2)
+    expect(await server.erase('request-1')).toBe(2)
     expect(await server.status()).toEqual({ healthEpoch: 2, erasedAt: serverTime })
-    expect(rpc).toHaveBeenCalledWith('erase_my_health_data', {})
+    expect(rpc).toHaveBeenCalledWith('erase_my_health_data', { p_request_id: 'request-1' })
   })
 
   it('maps failures to offline, auth, server and response', async () => {
     const thrown: RpcCaller = async () => {
       throw new TypeError('Network request failed')
     }
-    await expect(createSupabaseAccountServer({ rpc: thrown, invoke: vi.fn() }).erase()).rejects.toMatchObject({ kind: 'offline' })
+    await expect(createSupabaseAccountServer({ rpc: thrown, invoke: vi.fn() }).erase('request-1')).rejects.toMatchObject({ kind: 'offline' })
     const denied = rpcAnswering({ erase_my_health_data: { data: null, error: { code: '42501' } } })
-    await expect(createSupabaseAccountServer({ rpc: denied, invoke: vi.fn() }).erase()).rejects.toMatchObject({ kind: 'auth' })
+    await expect(createSupabaseAccountServer({ rpc: denied, invoke: vi.fn() }).erase('request-1')).rejects.toMatchObject({ kind: 'auth' })
     const odd = rpcAnswering({ health_erase_status: { data: [{ epoch: 'x' }], error: null } })
     await expect(createSupabaseAccountServer({ rpc: odd, invoke: vi.fn() }).status()).rejects.toMatchObject({ kind: 'response' })
   })

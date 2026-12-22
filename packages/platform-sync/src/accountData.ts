@@ -30,18 +30,26 @@ export type HealthEraseLocal = {
   /**
    * In one transaction: deletes the health tables with their outbox entries and cursors, clears the health answers in
    * the profile and onboarding, sets the import floor to `at` (or keeps a later one) and, with `serverErasePending`,
-   * the flag that blocks sync until the server erase succeeds.
+   * the flag that blocks sync until the server erase succeeds, with a new request id (RF-129).
    */
   erase: (options: { at: string; serverErasePending: boolean }) => Promise<void>
   getState: () => Promise<{ healthEpoch: number; serverErasePending: boolean; healthImportSince: string | null }>
-  /** Stores the epoch and the later of the local and given import floor, and clears the pending flag, in one write. */
-  recordServerState: (state: { healthEpoch: number; healthImportSince: string | null }) => Promise<void>
+  /** The id of the pending erase, sent with every try; null when nothing is pending. */
+  pendingRequestId: () => Promise<string | null>
+  /**
+   * In one write: the later of the local and given import floor, and the epoch, never a lower one than stored. Ends
+   * "pending" only when `requestId` is the pending erase's (RF-129).
+   */
+  recordServerState: (state: { healthEpoch: number; healthImportSince: string | null; requestId?: string }) => Promise<void>
 }
 
 /** The server side of the health erase. `createSupabaseAccountServer` implements it. Methods throw when offline. */
 export type HealthEraseServer = {
-  /** `erase_my_health_data()`: returns the new epoch. */
-  erase: () => Promise<number>
+  /**
+   * `erase_my_health_data(p_request_id)`: returns the epoch this request made. The server runs an id once; a repeat
+   * deletes nothing and gets the same epoch, even when another phone's erase has raised it since (RF-129).
+   */
+  erase: (requestId: string) => Promise<number>
   /** `health_erase_status()`: epoch 0 and `erasedAt` null before any erase. */
   status: () => Promise<{ healthEpoch: number; erasedAt: string | null }>
 }
@@ -124,27 +132,41 @@ const laterOf = (first: string | null, second: string | null): string | null => 
   return Date.parse(first) >= Date.parse(second) ? first : second
 }
 
+const sendPendingErases = async (local: HealthEraseLocal, server: HealthEraseServer): Promise<PendingHealthEraseOutcome> => {
+  let outcome: PendingHealthEraseOutcome = 'nothingPending'
+  // Again when the person asked once more while this one was on its way: that is a request of its own.
+  for (let requestId = await local.pendingRequestId(); requestId !== null; requestId = await local.pendingRequestId()) {
+    let epoch: number
+    try {
+      epoch = await server.erase(requestId)
+    } catch {
+      return 'failed'
+    }
+    // The erase is done; the time only makes the floor more exact, so a failure here keeps the phone's own time.
+    const erasedAt = await server.status().then(
+      (status) => status.erasedAt,
+      () => null,
+    )
+    await local.recordServerState({ healthEpoch: epoch, healthImportSince: erasedAt, requestId })
+    outcome = 'done'
+  }
+  return outcome
+}
+
+// The last erase call per server: a phone sends one at a time (RF-129). The screen, a sync pass and a Health read can ask
+// at once; whoever waited finds nothing left to send.
+const lastEraseCall = new WeakMap<HealthEraseServer, Promise<unknown>>()
+
 /**
  * Finishes a health erase the server has not done yet. Every sync pass calls it first (`createHealthEraseAwareSync`):
  * while it answers `failed`, nothing else syncs, or a pull could bring the deleted rows back.
  */
 export const completePendingHealthErase = async ({ local, server }: HealthEraseDeps): Promise<PendingHealthEraseOutcome> => {
-  const state = await local.getState()
-  if (!state.serverErasePending) return 'nothingPending'
-  if (!server) return 'failed'
-  let epoch: number
-  try {
-    epoch = await server.erase()
-  } catch {
-    return 'failed'
-  }
-  // The erase is done; the time only makes the floor more exact, so a failure here keeps the phone's own time.
-  const erasedAt = await server.status().then(
-    (status) => status.erasedAt,
-    () => null,
-  )
-  await local.recordServerState({ healthEpoch: epoch, healthImportSince: erasedAt })
-  return 'done'
+  if (!server) return (await local.getState()).serverErasePending ? 'failed' : 'nothingPending'
+  const send = () => sendPendingErases(local, server)
+  const call = (lastEraseCall.get(server) ?? Promise.resolve()).then(send, send)
+  lastEraseCall.set(server, call)
+  return call
 }
 
 /**
@@ -154,11 +176,13 @@ export const completePendingHealthErase = async ({ local, server }: HealthEraseD
 export const deleteHealthData = async (deps: HealthEraseDeps): Promise<DeleteHealthDataResult> => {
   const at = deps.now().toISOString()
   await deps.local.erase({ at, serverErasePending: deps.server !== null })
-  const outcome = deps.server ? await completePendingHealthErase(deps) : 'nothingPending'
+  // `nothingPending` with an account: a sync pass sent it first. `failed` without a server: the database got its owner
+  // while the erase waited for a sign-in, and the next pass sends it.
+  const outcome = await completePendingHealthErase(deps)
   const state = await deps.local.getState()
   return {
     status: 'erased',
-    server: deps.server === null ? 'noAccount' : outcome === 'done' ? 'erased' : 'pending',
+    server: outcome === 'failed' ? 'pending' : deps.server === null ? 'noAccount' : 'erased',
     healthImportSince: state.healthImportSince ?? at,
     healthEpoch: state.healthEpoch,
   }
@@ -166,30 +190,36 @@ export const deleteHealthData = async (deps: HealthEraseDeps): Promise<DeleteHea
 
 /**
  * Another phone erased (sync answered `health_erased` with the server's epoch, E4): erase here too, without the pending
- * flag (the server is already done), and store the epoch and the server's erase time.
+ * flag (the server is already done), and store the epoch and the server's erase time. This phone's own pending erase goes
+ * first: it is the newer request, and what was added here after it stays (RF-129). False while the server has not taken it.
  */
-export const followHealthErase = async (deps: HealthEraseDeps, serverEpoch: number): Promise<void> => {
+export const followHealthErase = async (deps: HealthEraseDeps, serverEpoch: number): Promise<boolean> => {
+  if ((await completePendingHealthErase(deps)) === 'failed') return false
+  if ((await deps.local.getState()).healthEpoch >= serverEpoch) return true
   await deps.local.erase({ at: deps.now().toISOString(), serverErasePending: false })
   const status = deps.server ? await deps.server.status().catch(() => null) : null
   await deps.local.recordServerState({
     healthEpoch: Math.max(serverEpoch, status?.healthEpoch ?? 0),
     healthImportSince: status?.erasedAt ?? null,
   })
+  return true
 }
 
 export type HealthImportFloor =
   | { canReadHealth: true; healthImportSince: string | null }
-  /** The server could not be asked: read no Health data yet (a deleted day must never come back). */
+  /** The server could not be asked, or has not taken this phone's own erase: read no Health data yet (a deleted day must never come back). */
   | { canReadHealth: false; reason: 'offline' }
 
 /**
  * Before the first Apple Health or Health Connect read after a sign-in (new phone, reinstall, account switch) and on
  * app open when signed in: the import floor is the later of the phone's and the server's (decision 53, R3/R4). If the
- * server's epoch is ahead, this phone erases first (`followHealthErase`). Without an account, the phone's floor only.
+ * server's epoch is ahead, this phone erases first (`followHealthErase`). A pending erase of its own is finished before
+ * that (RF-129). Without an account, the phone's floor only.
  */
 export const readHealthImportFloor = async (deps: HealthEraseDeps): Promise<HealthImportFloor> => {
+  if (!deps.server) return { canReadHealth: true, healthImportSince: (await deps.local.getState()).healthImportSince }
+  if ((await completePendingHealthErase(deps)) === 'failed') return { canReadHealth: false, reason: 'offline' }
   const local = await deps.local.getState()
-  if (!deps.server) return { canReadHealth: true, healthImportSince: local.healthImportSince }
   let status: { healthEpoch: number; erasedAt: string | null }
   try {
     status = await deps.server.status()
@@ -197,7 +227,7 @@ export const readHealthImportFloor = async (deps: HealthEraseDeps): Promise<Heal
     return { canReadHealth: false, reason: 'offline' }
   }
   if (status.healthEpoch > local.healthEpoch) {
-    await followHealthErase(deps, status.healthEpoch)
+    if (!(await followHealthErase(deps, status.healthEpoch))) return { canReadHealth: false, reason: 'offline' }
   } else if (status.erasedAt !== null && laterOf(local.healthImportSince, status.erasedAt) !== local.healthImportSince) {
     await deps.local.recordServerState({ healthEpoch: local.healthEpoch, healthImportSince: status.erasedAt })
   }
@@ -219,7 +249,7 @@ export const createHealthEraseAwareSync = (client: SyncClient, deps: HealthErase
     for (let follow = 0; follow < 2; follow += 1) {
       const epoch = result.status === 'failed' ? healthErasedEpoch(result.error) : null
       if (epoch === null) break
-      await followHealthErase(deps, epoch)
+      if (!(await followHealthErase(deps, epoch))) return { status: 'blocked', reason: 'healthErasePending' }
       result = await client.sync()
     }
     return result
@@ -759,8 +789,8 @@ export const createSupabaseAccountServer = ({
   rpc: RpcCaller
   invoke: EdgeFunctionCaller
 }): HealthEraseServer & AccountDeletionServer => ({
-  erase: async () => {
-    const epoch = await rpcValue(rpc, 'erase_my_health_data')
+  erase: async (requestId) => {
+    const epoch = await rpcValue(rpc, 'erase_my_health_data', { p_request_id: requestId })
     if (typeof epoch !== 'number' || !Number.isInteger(epoch) || epoch < 1) throw new AccountDataError('response')
     return epoch
   },

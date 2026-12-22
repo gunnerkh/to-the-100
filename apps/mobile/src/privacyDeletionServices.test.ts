@@ -78,12 +78,16 @@ const fakeServer = ({ epoch = 0, erasedAt = null as string | null } = {}): FakeS
   const calls: string[] = []
   const pushEpochs: unknown[] = []
   const accepted: string[] = []
+  const eraseRequests = new Map<unknown, number>()
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     calls.push(fn)
     if (offline) throw new Error('network')
     if (fn === 'erase_my_health_data') {
+      const before = eraseRequests.get(args.p_request_id)
+      if (before !== undefined) return { data: before, error: null }
       serverEpoch += 1
       serverErasedAt = '2026-11-30T10:00:05.000Z'
+      eraseRequests.set(args.p_request_id, serverEpoch)
       return { data: serverEpoch, error: null }
     }
     if (fn === 'health_erase_status') return { data: [{ epoch: serverEpoch, erased_at: serverErasedAt }], error: null }

@@ -197,7 +197,7 @@ select is(
 -- Delete my health information --------------------------------------------------------------------------------------
 
 set local role authenticated;
-select is(public.erase_my_health_data(), 1, 'A deletes the health information');
+select is(public.erase_my_health_data(gen_random_uuid()), 1, 'A deletes the health information');
 reset role;
 select is_empty(
   $$ select 1 from public.health_numbers where user_id = '11111111-1111-1111-1111-111111111111'
