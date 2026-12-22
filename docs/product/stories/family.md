@@ -172,7 +172,7 @@ Acceptance criteria:
 
 | State | Family tab |
 |---|---|
-| Signed out | "Health habits stick better with someone you know." and "Sign in to invite a buddy". After sign-in the person is back on Family |
+| Signed out | "Health habits stick better with someone you know." and "Sign in to invite a buddy", with "Buddies aren't available in every country." After sign-in the person is back on Family |
 | Build with no server | The tab stays as it is today; no invite, dot or Family card |
 | No buddies, no invites | The same line, "Invite a buddy" and "Got an invite? Open the link again on this phone." "What I share" is hidden |
 | Loading for the first time | A loading state, never the empty state |
@@ -184,6 +184,7 @@ Acceptance criteria:
 | Session lost without signing out | As offline after a cold start, but "Sign in to see updates." with "Sign in". Shared values are cleared. Waiting actions say "until you sign in" or "Will be sent when you sign in". Inviting, accepting and turning an item on lead to sign-in. If also offline, the offline line wins |
 | Session lost, nothing stored | "Sign in to see updates." with "Sign in", and nothing else. Never the empty state. After sign-in the list loads |
 | Health information off | The list, invites, cheers, Remove and Block still work. Nothing of mine is shared (FB4) |
+| Family isn't open in my country, or in a buddy's | A short text instead of inviting, cheers and sharing; Remove, Block, Unblock and "Cancel invite" still work. Nobody is told that the other person's country is the reason. All cases: [build spec 3.5](../../design/family.md#35-family-isnt-open-in-my-country) |
 
 - Signing out removes buddies, names and waiting cheers from the phone. The links and sharing choices stay in the account (K17). A waiting off, remove or block is sent first; if it can't be, it counts in the unsynced warning. A waiting cheer doesn't.
 - The sign-out screen says: "Your buddies can still see anything you share with them. To stop, turn it off in Family first." It shows when an item is on, or when the phone can't tell (signed in, no stored list). It is hidden while sharing is paused (updated agreement waiting, or app too old for it), because buddies see nothing then. If the phone can't tell whether sharing is paused, it shows.

@@ -111,13 +111,98 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 2. **Need help?** (row 2, directly under the name, and on Me's first screen at 200% text; see [need-help.md](need-help.md#2-how-to-reach-it)).
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
 4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
-5. Privacy and data: consents (health data, AI features) with toggles; **What I share**, a row that opens that section on Family (with F10; sharing is set per buddy, so there is no single switch, [family.md 12.4](family.md#124-other-places)); app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
+5. Privacy and data: consents (health data, AI features) with toggles; **Your country**, directly after them ([below](#your-country-22-dec-2026-halimat)); **What I share**, a row that opens that section on Family (with F10; sharing is set per buddy, so there is no single switch, [family.md 12.4](family.md#124-other-places)); app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
 6. Notifications: daily check-in reminder (on or off, time), weekly review (day, reminder on or off, time), "Show details in notifications". Shows "Reminders are off in your phone's settings" when the permission is off. Build spec: [notifications, NT7](notifications.md#me--notifications-nt7-build-spec). No nudge setting (the app's own nudge is Coming soon, decision 71). Quit-plan and sleep reminders, buddy cheers (off until turned on) and the free-month notice get a switch here when they are built.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units.
 10. Help and contact; About; Terms.
 11. **Sign out** (signed in only; last row; [below](#sign-out-and-the-account-mismatch-screen-architecture-533-4-dec-2026)).
+
+### Your country (22 Dec 2026, Halimat)
+
+**RF-130: its own PR (Sulaman), before any build leaves the team. Not part of F10.** What belongs to buddies is marked "with F10" and comes with it. The rules are Dr. Fatima's (22 Dec 2026); the dialog text is hers too, for counsel. **All English in 7 is signed or approved by her, 22 Dec 2026;** the rows marked "for counsel" stay inside the team until counsel answers. It changes the saved market (`user_settings.consent_market`, [architecture 13.4](../architecture/architecture.md#134-health-consent-versions-build-design-c1-c7-1-dec-2026-hirao)), which decides the health agreement and, with F10, whether Family is open ([family.md 3.5](family.md#35-family-isnt-open-in-my-country)). No new data is stored: only the market, never the exact country.
+
+**1. The row.** Me → Privacy and data, after the AI reading row: "Your country", the saved choice under it as the helper line, and a chevron (`LinkRow`). No choice saved: no helper line. It works signed out and offline. **With F10, one exception:** offline, when something is shared or the app can't tell, the row says "Needs internet" in place of the chevron and doesn't open. In the same case with a lost session, it opens sign-in.
+
+**2. The country screen.** A pushed screen: Back, title "Your country", one paragraph, then six radio rows of at least 48 pt. The saved one has a tick and reads as selected. No search, no Save button, nothing suggested.
+
+1. European Union, Norway, Iceland, Liechtenstein or Switzerland
+2. United Kingdom
+3. United States
+4. Japan
+5. Azerbaijan
+6. Another country
+
+Six rows, not a list of countries, because these are all the agreements there are. Moving inside row 1 changes nothing.
+
+**3. What a tap does.**
+
+| Situation | What happens |
+|---|---|
+| The saved choice | Nothing |
+| Health information is on, or an agreement is waiting | The dialog (4) |
+| Health information is off (the last answer is "no") or was never answered | Saved at once, no dialog, back to Me. Turning it on later shows the new country's agreement |
+| Back to the country whose "yes" is still the latest answer. The latest answer decides (Dr. Fatima, 22 Dec): if anything was answered in between, the old "yes" doesn't return and the rows above apply | Saved at once, no dialog, back to Me. The old "yes" counts again and the score returns. With F10: sharing stays off |
+
+**With F10, the last two rows get a dialog too** when the person has buddies or the app can't tell (Dr. Fatima, 22 Dec): title "Change your country?", text "Buddies aren't available in every country. If they aren't available there, sharing stops both ways and won't start again by itself.", the same two buttons. "Change country" then saves and goes back to Me; no agreement opens. In Part 1 the app can't know whether the new country is open, so the dialog always shows in these cases. In the first version these two rows have no dialog.
+
+**4. The dialog** (`ConfirmDialog`). At 200% it must scroll, buttons at the end; RF-130 adds the scroll view to the shared component and checks the dialogs that already use it. Title "Change your country?". Body as in the table below. Primary "Change country", secondary "Cancel". Cancel and Android Back change nothing.
+
+**5. After "Change country":**
+- The country is saved, first on this phone. If it can't be saved, the dialog stays with the existing `common.saveError` and nothing has changed. Offline it is sent later; with F10, only when the app knows that nothing is shared.
+- **With F10, when something is shared or the app can't tell** (Dr. Fatima and Hirao, 22 Dec): the new country is sent first, and the server turns every sharing item off. The phone saves it only once the server has accepted it. Meanwhile "Change country" shows "Loading…" and ignores taps. If it fails, nothing changes: the dialog stays with `family.actionError` ("That didn't go through. Check your internet connection, then try again.").
+- The new country's agreement opens at once: the existing health consent screen (`HealthConsentView`), box unticked. In place of the "This agreement has changed" and "What's new" lines ([family.md 12.3](family.md#123-the-updated-health-agreement)) it shows "You changed your country, so we're asking you again. Until you agree, your score is paused." and the "Not now" line below. With F10: no sharing box, because every item is already off.
+- **When the "Not now" line shows, nothing on this screen is sticky** (Dr. Fatima, 22 Dec): the tick box, "Agree and continue" and "Not now" come at the end of the scroll, as with the sharing box in [family.md 12.3](family.md#123-the-updated-health-agreement). Order: title, "You changed" line, "Not now" line, agreement text, "Read more", tick box, its error line, the two buttons.
+- **Agree:** a "yes" for the new country is stored. Back to Me; the score is on. With F10: sharing stays off.
+- **"Not now":** a "no". Health information and AI reading turn off, as in the health-off dialog. Back to Me.
+- **✕ or Back:** stores no answer. Back to Me, paused.
+- **This app is too old for that country's agreement:** the "Update the app to keep using your score" screen (texts in 12.3), which RF-130 builds. The country stays saved.
+- Saved information is always kept.
+
+**6. While the agreement is unanswered.**
+
+| Where | What shows |
+|---|---|
+| Me, "Health information for your score" | "Paused" in place of On or Off. Under the row: "Your score is paused until you answer the health agreement." and the text link "Read the agreement". The row and the link both open it. No app start or reminder opens it by itself |
+| Home and area pages | Their existing "score off" state. "Turn it on" opens the agreement |
+| Family, What I share (with F10) | [family.md 7.4](family.md#74-when-sharing-is-off-or-paused); or 3.5 when Family is closed there |
+| Another phone of the same person | The same, after its next sync. A phone that is paused or off doesn't fetch the change or the answer, so the person may have to answer there too. The agreement doesn't open by itself |
+
+The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
+
+**7. Texts.**
+
+| Key | English | State |
+|---|---|---|
+| `me.privacy.country.row` | Your country | Signed. Row and screen title |
+| `me.privacy.country.body` | This decides which health agreement you see. At first it comes from your phone's region setting, never from your location. Need help has its own country setting. | Signed (Dr. Fatima's words) |
+| `me.privacy.country.az` · `.jp` · `.uk` · `.us` | Azerbaijan · Japan · United Kingdom · United States | Signed |
+| `me.privacy.country.eu` | European Union, Norway, Iceland, Liechtenstein or Switzerland | Signed (Dr. Fatima's words) |
+| `me.privacy.country.ww` | Another country | Signed. Same words as `help.country.other` |
+| `me.privacy.country.confirmTitle` | Change your country? | **Dr. Fatima, for counsel** |
+| `me.privacy.country.confirmBody` | The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused. | **Dr. Fatima's draft, for counsel.** The first version, for everyone. After F10: when the app knows there are no buddies |
+| `me.privacy.country.confirmBodyWithBuddies` | The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused. Sharing with your buddies turns off, and you choose again what each buddy sees. | **Dr. Fatima's draft, for counsel. With F10**, not in the first version: with buddies, or when the app can't tell |
+| `me.privacy.country.confirmBodyFamily` | Buddies aren't available in every country. If they aren't available there, sharing stops both ways and won't start again by itself. | **Dr. Fatima, for counsel. With F10**, not in the first version. When it shows: 3 |
+| `me.privacy.country.change` | Change country | Signed. Dialog button; with F10 also the link on Family's closed text |
+| `healthConsent.countryChanged` | You changed your country, so we're asking you again. Until you agree, your score is paused. | Wording approved, for counsel |
+| `healthConsent.countryDeclineNote` | “Not now” turns off your health information, and AI reading if it's on. To answer later, close this screen. | Wording approved, for counsel. The quoted words must match the button in each language |
+| `me.privacy.paused` | Paused | Signed |
+| `me.privacy.healthPaused` | Your score is paused until you answer the health agreement. | Signed |
+| `me.privacy.country.readAgreement` | Read the agreement | Signed. New key, same words as `family.share.readAgreement` (F10) |
+| `me.privacy.country.cancel` | Cancel | Signed. New key, existing word |
+
+Existing: `common.saveError`; with F10, `snap.offline.button` ("Needs internet").
+
+**8. Accessibility.** Country screen: Back, title, paragraph, six rows ("Japan, selected", radio button). Dialog: title, body, "Change country", "Cancel". Agreement: the order in 5. After closing, focus goes to the "Your country" row; "Paused" and its line are read there with the health row. At 200% on 360 x 800 everything scrolls, row 1 wraps to several lines, nothing is cut, no red.
+
+**9. Test IDs.** `me.privacy.country`; `me.country.title`, `me.country.option.az` (and `.jp`, `.uk`, `.us`, `.eu`, `.ww`); `me.countryDialog.title`, `.body`, `.confirm`, `.cancel`, `.saveError`; `me.privacy.healthData.paused`, `me.privacy.healthData.pausedLine`, `me.privacy.healthData.readAgreement`; `snap.healthConsent.countryChanged`, `snap.healthConsent.countryDeclineNote`.
+
+**10. Checks for Malik.** Closing the agreement stores no answer; the way back is in Me, also after a restart. Changing back before answering brings the score back without a new question; after any answer in between, it asks again (after a "yes") or stays off (after a "no"). "Not now" turns off health information and AI reading. Saved check-ins are still there in every case. A new phone region or a new Need help country changes nothing here, and the other way round. With F10: a buddy sees no shared value after the change has reached the server, and sharing stays off after changing back; offline with an item on, the country can't be changed.
+
+**Needs** PR H (agreement status and versions). RF-130 also builds the scroll view in `ConfirmDialog` and the "update the app" screen, moved from F10. With F10 the server turns the sharing items off when the country changes ([plan, PR 2a](../architecture/f10-family-plan.md#10-build-plan)), and PR 8a adds "Needs internet".
+
+**For counsel** (Dr. Fatima, 22 Dec), with the rows marked in 7: is "Not now" a good enough label for a "no" when an agreement is asked again?
 
 ### App lock (decision 52, 1 Dec 2026)
 
@@ -279,7 +364,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 - **Turning health information on again restarts nothing.** Every switch is still off, and each one asks with its consent sheet again ([family.md 7.4](family.md#74-when-sharing-is-off-or-paused)). The app offers no "restore".
 - Offline, if something was being shared, Family says "Your buddies may still see what you shared until you're online."
 - `healthOff.body` gets no F10 version: the app no longer shows it, so it can be deleted from the code.
-- The dialog is longer now. At 200% it must scroll, buttons at the end. **`ConfirmDialog` has no scroll view today** (read in the code, 22 Dec); PR 6 adds it ([family.md 2](family.md#2-screens-and-how-they-connect)).
+- The dialog is longer now. At 200% it must scroll, buttons at the end. **`ConfirmDialog` has no scroll view today** (read in the code, 22 Dec); RF-130 adds it ([family.md 2](family.md#2-screens-and-how-they-connect)).
 - Test ID unchanged for both: `me.healthOff.body`. Until F10's flag is on, the old text stays.
 
 - The first three sentences are Dr. Fatima's words exactly. **Ruled (Dr. Fatima, 1 Dec 2026):** the interim "To delete everything, use Delete my account." is **removed**. "Delete my account" is the right name, but the row doesn't exist until F15, and a dialog that points to a missing row is a broken promise. Nor may it say "delete the app" (backups, the sign-in kept by the phone, and it isn't "in Me"). So until F15 the body ends at "You can turn this back on in Me."
