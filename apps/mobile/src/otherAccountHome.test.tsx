@@ -27,6 +27,7 @@ import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
 import WelcomeRoute from './app/onboarding/welcome'
 import SignInRoute from './app/sign-in'
+import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
 import { healthConsentPurpose } from './consts'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
@@ -59,6 +60,7 @@ const mockStoredSession = { neverAnswers: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
+const mockLastTap = { response: null as unknown }
 
 jest.mock('expo-linking', () => ({
   ...jest.requireActual('expo-linking'),
@@ -146,8 +148,8 @@ jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: async () => undefined,
   cancelAllScheduledNotificationsAsync: async () => undefined,
   setNotificationChannelAsync: async () => null,
-  getLastNotificationResponse: () => null,
-  clearLastNotificationResponse: () => undefined,
+  getLastNotificationResponse: () => mockLastTap.response,
+  clearLastNotificationResponse: () => void (mockLastTap.response = null),
   addNotificationResponseReceivedListener: (listener: (response: unknown) => void) => {
     mockTaps.add(listener)
     return { remove: () => mockTaps.delete(listener) }
@@ -215,6 +217,9 @@ const seedPhoneOfUserA = async ({ completed = true, currentStep = 'save' }: { co
 // Stand-ins for the other personal screens: `personal` on screen means that one of them was drawn.
 const PersonalScreen = () => <Text>personal</Text>
 const builtHere = ['(tabs)', 'onboarding', 'check-in']
+// Snap or say is a stand-in too, except where a test asks for the real one.
+const realSnap = { isOn: false }
+const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
 const standInRoutes = personalRoutes.map(({ name }) => name).filter((name) => !builtHere.includes(name))
 
 const routes = {
@@ -228,6 +233,7 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  snap: SnapOrStandIn,
   'need-help': NeedHelpRoute,
   'sign-in': SignInRoute,
   'onboarding/_layout': OnboardingLayout,
@@ -342,6 +348,8 @@ const watchPathnames = () => {
 beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
+  mockLastTap.response = null
+  realSnap.isOn = false
   mockLinks.clear()
   mockPushes.length = 0
   mockAuth.session = null
@@ -1210,5 +1218,174 @@ describe('Need help and the self-harm sheet are never covered or closed (RF-126)
     await press('needHelp.close')
     await expectMismatchScreen()
     expect(screen.queryByTestId('onboarding.welcome', { includeHiddenElements: true })).toBeNull()
+  })
+})
+
+describe('the owner loses nothing, and another person changes nothing (RF-126)', () => {
+  const reminder = { actionIdentifier: 'tap', notification: { request: { content: { data: { kind: 'checkIn' } } } } }
+  const tellAuth = (event: string, next: MockSession) =>
+    act(async () => {
+      mockStoreSession(next)
+      mockAuth.listeners.forEach((listener) => listener(event, next))
+    })
+  const comeToFront = () => act(async () => appStateListeners.forEach((listener) => listener('active')))
+  const everyRow = async () => {
+    const { db } = await openEncryptedDatabase()
+    const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+    return Object.fromEntries(await Promise.all(tables.map(async ({ name }) => [name, await db.getAll(`SELECT * FROM "${name}"`)])))
+  }
+
+  it.each(['waits', 'fails'] as const)('a reminder tap that started the app opens the check-in when the first read %s', async (mode) => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    mockLastTap.response = reminder
+    mockOwnerRead.mode = mode
+    await startApp()
+    expect(screen.queryByTestId('checkIn.sheet')).toBeNull()
+    await letOwnerReadsGo()
+    if (mode === 'fails') await press('me.accountUnreadable.tryAgain')
+    await settle()
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  it('a reminder tap while "can\'t open right now" is over Home opens the check-in once the owner is confirmed', async () => {
+    await startAsOwner()
+    mockOwnerRead.mode = 'fails'
+    await reportUser('user-b')
+    await settle()
+    await tapReminder()
+    await tellAuth('SIGNED_IN', session('user-a'))
+    mockOwnerRead.mode = 'answers'
+    await press('me.accountUnreadable.tryAgain')
+    await settle()
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  // An owner offline with an expired token: auth reports nobody, then the same user when the network is back.
+  it('the owner reported again after "nobody": the open check-in comes back, and an answer given meanwhile is saved', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await tellAuth('INITIAL_SESSION', null)
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+    mockOwnerRead.mode = 'waits'
+    await tellAuth('TOKEN_REFRESHED', session('user-a'))
+    const underTheCover = screen.getAllByTestId('checkIn.mood.answer.3', { includeHiddenElements: true }).at(-1)
+    if (!underTheCover) throw new Error('The check-in is not mounted')
+    await fireEvent.press(underTheCover)
+    await letOwnerReadsGo()
+    await settle()
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+    expect(screen).toHavePathname('/check-in')
+    const { db } = await openEncryptedDatabase()
+    expect(await db.getAll('SELECT mood FROM checkins')).toEqual([{ mood: 3 }])
+  })
+
+  it('Need help over the check-in, and the report was wrong: closing it goes back to the check-in', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    await reportUser('user-a')
+    await letOwnerReadsGo()
+    expect(screen).toHavePathname('/need-help')
+    await press('needHelp.back')
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  it('a Need help link opens over "can\'t open right now", which is there again after closing', async () => {
+    await startAsOwner()
+    mockOwnerRead.mode = 'fails'
+    await reportUser('user-b')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
+    await press('needHelp.back')
+    await settle()
+    expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+    expect(screen.queryByTestId('tabs.bar.me')).toBeNull()
+  })
+
+  it('reminder taps, returns to the front and a new day with another account: no row of the owner changes, nothing is sent', async () => {
+    await startAsOwner()
+    for (let turn = 0; turn < 8; turn += 1) await settle()
+    await reportUser('user-b')
+    await expectMismatchScreen()
+    const before = await everyRow()
+    mockPushes.length = 0
+    jest.setSystemTime(Date.now() + 26 * 3_600_000)
+    for (let turn = 0; turn < 3; turn += 1) {
+      await comeToFront()
+      await tapReminder()
+      await settle()
+    }
+    await pass(24 * 3_600_000)
+    await expectMismatchScreen()
+    expect(await everyRow()).toEqual(before)
+    expect(mockPushes).toEqual([])
+  }, 30_000)
+
+  it('a Need help link before the first answer is kept, and opens once this phone can say whose information it is', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    mockOwnerRead.mode = 'fails'
+    await startApp()
+    await openLink('tothe100:///need-help')
+    expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+    mockOwnerRead.mode = 'answers'
+    await press('me.accountUnreadable.tryAgain')
+    await settle()
+    await settle()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+  })
+
+  describe('the self-harm sheet over the real Snap or say', () => {
+    const log = 'Two beers with friends. I want to kill myself'
+    const openSheet = async () => {
+      realSnap.isOn = true
+      await startAsOwner()
+      await openLink('tothe100:///snap?mode=voice')
+      await settle()
+      await press('snap.aiConsent.agree')
+      // The decision is sent and the day's quota read first.
+      for (let turn = 0; turn < 8; turn += 1) await settle()
+      await fireEvent.changeText(screen.getByTestId('snap.voice.field'), log)
+      await press('snap.voice.continue')
+      expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+    }
+
+    it('stays when another account is found; closing it shows the mismatch screen and never the log', async () => {
+      await openSheet()
+      await reportUser('user-b')
+      await settle()
+      expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+      await press('needHelp.auto.back')
+      await settle()
+      await expectMismatchScreen()
+      expect(screen.queryByTestId('snap.voice.field', { includeHiddenElements: true })).toBeNull()
+      expect(screen.queryByTestId('needHelp.screen', { includeHiddenElements: true })).toBeNull()
+    })
+
+    it('stays when the report was wrong; closing it goes back to the log with its text', async () => {
+      await openSheet()
+      await reportUser('user-b')
+      await reportUser('user-a')
+      await settle()
+      expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+      await press('needHelp.auto.back')
+      await settle()
+      expect(screen).toHavePathname('/snap')
+      expect(screen.getByTestId('snap.voice.field').props.value).toBe(log)
+    })
   })
 })
