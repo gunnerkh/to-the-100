@@ -38,6 +38,8 @@ Behaviour: [Family stories](../product/stories/family.md) (Kataoka, FB1-FB13; wr
 
 ## 4. Server
 
+**Built in PR 1** (`20270104100000_buddy_links_end_together`, `20270104100100_buddy_consent_per_link`; pgTAP 37 and 38): everything in 4.2, the last paragraph of 4.3 ("What a buddy gets") and `private.lock_people()`. The rest is planned.
+
 ### 4.1 Tables
 
 New tables go in `private`: row-level security on, no policy, no grant to app users; `service_role` gets select and delete. They are reached only through the functions in 4.3. Each has `id`, `created_at`, `updated_at` and the `set_updated_at` trigger. Every user column is `references auth.users on delete cascade` and is in `private.user_data_tables` for deletion, with `erase_with_health = false`.
@@ -51,7 +53,7 @@ New tables go in `private`: row-level security on, no policy, no grant to app us
 
 - **`cheer`** has a check: `well_done`, `keep_going`, `thinking_of_you`, `heart`. The server holds no cheer text; the phone turns the id into words with `core-i18n`.
 - **`cheers`** has `unique (user_id, recipient_id, day)` and an index on `(recipient_id, user_id, sent_at desc)`. The 7-day limit is in the query and again on the phone, so a late purge shows nothing old.
-- **`public.buddies`** gains `linked_at timestamptz not null default clock_timestamp()` and `from_my_invite boolean not null default false` (true only on the inviter's own row). `updated_at` can't serve as "accepted at", because a switch change moves it.
+- **`public.buddies`** gains, in PR 2a with the first function that fills them, `linked_at timestamptz not null default clock_timestamp()` and `from_my_invite boolean not null default false` (true only on the inviter's own row). `updated_at` can't serve as "accepted at", because a switch change moves it.
 - **Names** are the only free text: 1 to 40 characters after trimming, no line break, `/` or `@`, checked on the server. They go through the self-harm check on the phone (T-RS12).
 - **The token** is `gen_random_bytes(16)`. It is stored as it is, not hashed, so "Share link again" gives the same link on any of the inviter's phones. It works once, for 7 days, and only starts a link with every item off. It is never logged. In the web link it comes after `#`, so it doesn't reach the web server. It isn't cleared at a decline, because that would show the decline.
 
@@ -64,19 +66,19 @@ New tables go in `private`: row-level security on, no policy, no grant to app us
 - **How:** a sharing version ends in the language of its text (`1.0-az`, compliance 3.3), but `consent_major()` expects a market: it reads `1.0-az` and returns null for `1.0-en` and `1.0-ja`. A small `private.buddy_consent_major()` accepts only `en`, `az` and `ja`. The floor is one row in `private.consent_floors` with purpose `buddy_sharing` and market `all`; the table's checks and `set_consent_floor` learn that pair, so the audit trail stays the same. The migration sets it to 1, `seed.sql` lowers it to 0 on local machines only, and the launch check also fails when it is missing or under 1. `consents.language` is filled from the version.
 - The phone already skips consent rows that have an item (`packages/platform-storage/src/consents.ts:229`).
 
-**Health information off (G8).** When a health-data "no" reaches the server, whatever phone or path it came from, the same transaction sets every sharing switch of that person to off and writes a "no" consent row for each item that was on. It applies to every "no" that arrives, even one older than the latest decision. pgTAP: "no" then "yes" in one push leaves every item off; a "no" from a second phone does the same; the buddy gets nothing.
+**Health information off (G8).** When a health-data "no" reaches the server, whatever phone or path it came from, the same transaction sets every sharing switch of that person to off and writes a "no" consent row for each item that was on. It applies to every "no" that arrives, even one older than the latest decision. Only active links change: an ended link shares nothing, and a change would restart its 30 days. pgTAP: "no" then "yes" in one push leaves every item off; a "no" from a second phone does the same; the buddy gets nothing.
 - **Where: an `after insert` trigger on `consents`,** like `delete_events_on_withdrawal` (`20261220100000_events_allow_list.sql:207-213`), but without its "only when it is the latest decision" test. A trigger covers every path; code in `sync_push` would cover one. It is security definer, because `sync_writer` can no longer write `buddies`.
 - **Order inside a push (checked):** `sync_push` handles the rows one by one in the order sent, in one transaction, and the phone sends its queue in the order written. The trigger runs per row, so the result is the same in any order. A resent "no" that is already stored inserts nothing, so it can't turn off items chosen later.
 - **A raised health-consent floor changes no switch.** The existing health check already pauses sharing. pgTAP: after a raise the buddy gets nothing until a new "yes", then the same items; a "no" instead turns every item off.
 - "Delete my health information" writes no consent row, so it changes no switch.
 
-**Both directions end together (G2).** An `after update` trigger on `buddies` that fires only when a row changes to `ended` or `deleted`: the opposite row ends too, and the cheers between the two people are deleted (the cheers part comes in PR 4, with the table).
+**Both directions end together (G2).** An `after update` trigger on `buddies` that fires only when an **active** row changes to `ended` or `deleted`: the opposite row ends too, and the cheers between the two people are deleted (the cheers part comes in PR 4, with the table). Deleting an old ended row, as inviting again does, leaves a new link between the same people alone. Until PR 2b the only way to end a link is `leave_buddy_link`, which needs the other person's row id. A phone can't read that id any more, and no app code calls it.
 
 **`buddies` leaves sync.** Its sync path could deadlock with the G2 trigger, could turn a switch on with no consent row, and has no user. PR 1 removes it from `sync_table_mode` (start from `20261217100000_health_numbers_entry.sql:88`) and from `packages/platform-sync/src/consts/syncTables.ts:12` and `syncTableLists.test.ts:27`, revokes UPDATE from `sync_writer` and drops `owner_update`.
 
 **A buddy no longer reads the owner's row (G3).** `owner_or_buddy_select` becomes `owner_select_active`, for the caller's own **active** rows only, so an ended link can't be seen through the Data API either. Test 01 requires a policy named `owner_select` to be exactly `user_id = (select auth.uid())`, so this one has its own name and takes the place of `owner_or_buddy_select` in that test's reviewed list.
 
-**Ended links are purged (G4)** 30 days after they end, by a batch of their own in the daily job, because the job's main loop covers only synced tables. Any change to the job starts from `20261220100000_events_allow_list.sql:95`, not from the older purge file, or the 13-month events purge is lost.
+**Ended links are purged (G4)** 30 days after they end, by a batch of their own in the daily job, because the job's main loop covers only synced tables. Any change to the job starts from `20261220100000_events_allow_list.sql:95`, not from the older purge file, or the 13-month events purge is lost. A partial index on ended and deleted rows keeps the daily search small.
 
 **Focus areas (G7).** Focus progress uses an allow-list: Activity, Food, Fitness, Sleep, Family and friends, Purpose. Any other area gives null, and its focus days don't move the 7-day window. pgTAP covers Smoke-free, Alcohol, Mood, Body and Health numbers.
 
@@ -108,10 +110,10 @@ All are `public`, security definer, `search_path = ''`, executable by `authentic
 - **Lost replies.** An accepted invite stays until it expires. The same person repeating the accept gets `accepted` again while the link is active; anyone else gets `unavailable`. `read_buddy_invite` answers `already` to the person who accepted, while the link is active. A decline never overwrites an accepted invite. Accepted invites are not in the overview.
 - **When a consent row is written.** Only when the switch, the latest decision for that link and item, or the version of a "yes" changes. pgTAP: after the required sharing version is raised, "Share" on the new text stores a new "yes" and sharing starts again. So "Not now" on an item with no decision yet stores a "no", and tapping it again stores nothing more.
 - **A "no" is never refused.** That covers an off, a remove, a block and a health "no". Each "no" row copies the `consent_version` of the latest decision for that link and item. If there is none, the switch goes off and no row is written. Off, `end_buddy_link` and the health-off trigger never check a version. pgTAP: a switch that is on with no consent row. "Not now" is the one "no" that names its own version, the text that was shown: the phone sends it in `p_consent_version`, which is null for a plain off.
-- **Locks.** `answer_buddy_invite`, `end_buddy_link` and `send_buddy_cheer` take an advisory lock on both people, in id order. `create_buddy_invite`, `set_buddy_share`, `set_family_name` and the health-off trigger lock the one person. After the lock, every check runs again in a separate statement. Accept finds the inviter from the token, locks, then reads the invite again `for update`. `decided_at` (in `set_buddy_share`, `end_buddy_link` and the trigger), `linked_at` and `sent_at` use `clock_timestamp()`, read after the lock: `now()` is the start of the transaction, so a call that waited for the lock would get too early a time. `set_buddy_share` is in the list so that an "on" can't slip in beside a health "no".
+- **Locks.** `answer_buddy_invite`, `end_buddy_link` and `send_buddy_cheer` take an advisory lock on both people through `private.lock_people()`, in the order of the lock keys. Id order isn't enough: two ids can share a key. `create_buddy_invite`, `set_buddy_share`, `set_family_name` and the health-off trigger lock the one person. After the lock, every check runs again in a separate statement. Accept finds the inviter from the token, locks, then reads the invite again `for update`. `decided_at` (in `set_buddy_share`, `end_buddy_link` and the trigger), `linked_at` and `sent_at` use `clock_timestamp()`, read after the lock: `now()` is the start of the transaction, so a call that waited for the lock would get too early a time. `set_buddy_share` is in the list so that an "on" can't slip in beside a health "no".
 - **Account deletion** doesn't take the lock and can rarely deadlock with a remove. Postgres then cancels one of the two, so the deletion must be retried.
 - **Releases.** Deploy the server first. Never remove these functions or change their signatures while a released app uses them.
-- **Two-session test.** pgTAP runs in one session and can't test races. PR 2 adds a small script with two database sessions: two people accept one link; two accepts reach the limit; an accept meets a remove. PR 3 adds "on" against a health "no".
+- **Two-session test.** pgTAP runs in one session and can't test races. PR 1 added `scripts/test-buddy-locks.sh` with two database sessions: both people leave at once, two health "no"s at once, and a health "no" that waits for the lock. PR 2a adds: two people accept one link; two accepts reach the limit; PR 2b adds: an accept meets a remove. PR 3 adds "on" against a health "no".
 - **Re-inviting.** Accepting first tombstones an old ended pair, because `buddies` is unique among live rows (5.3.2, decision 2).
 
 **Sending a cheer.** `p_link_id` is my own row (me to them). In one transaction the server:
@@ -123,6 +125,9 @@ All are `public`, security definer, `search_path = ''`, executable by `authentic
 The sender is never told whether the cheer was seen.
 
 **What a buddy gets.** `buddy_shared_status()` sends only what is shown (PR 1): one row per link instead of seven days, with the caller's own link id, the window's last day, the newest score in the window, and that day's check-in and focus days. No row when there is nothing to show.
+- **Both directions must be active,** or there is no row.
+- **Check-in is true or null, never false,** and no focus day counted is null too. The buddy is never told "shared, but not done".
+- **Steps are Part 2.** They are not in the answer and don't move the 7-day window, even if the switch is on.
 
 ### 4.4 What happens when something ends
 
@@ -232,7 +237,7 @@ When it is built:
 
 ## 9. Privacy: ruled, and for counsel
 
-**Ruled by Dr. Fatima (22 Dec):** the order of waiting actions (5), the export (4.4), the required sharing version, the focus allow-list, and health off turning every item off (4.2). Consent rows gain the link id, so each decision names one buddy; the record stays after the link ends. Names, invites, blocks and cheers join the data inventory with the times in 4.1. The stored overview keeps buddies' names, cheers and invite links on the phone, encrypted, and no shared value.
+**Ruled by Dr. Fatima (22 Dec):** the order of waiting actions (5), the export (4.4), the required sharing version, the focus allow-list, and health off turning every item off (4.2). Consent rows gain the link id, so each decision names one link; after the link is purged, the id shows only that each decision was about one separate link, not who the buddy was. Names, invites, blocks and cheers join the data inventory with the times in 4.1. The stored overview keeps buddies' names, cheers and invite links on the phone, encrypted, and no shared value.
 
 **Export format document** ([F15 plan 4](f15-privacy-and-account-plan.md#4-export-my-data)): "If someone says no to an invite, the export doesn't show it. Links that have ended aren't listed. Your sharing choices for them stay in your consent history, without a name."
 

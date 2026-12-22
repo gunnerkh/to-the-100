@@ -231,7 +231,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 - Push local changes, then pull changes since the last cursor; last-write-wins per record, except that a delete always wins (5.3.1). Safe because each record has one owner (the user).
 - "Last write" means last to reach the server: the server sets `updated_at` on every write, so only server times are compared, never phone clocks (a phone with a wrong clock cannot win or lose a conflict). A local change not yet pushed wins over a pulled copy, because it reaches the server later, unless the pulled copy is a delete. Deletes are tombstones (`deleted = true`) that sync like any change and are final: a deleted record is never brought back. Implemented in `platform-sync` (`mergeRecord`) and the `sync_push` and `sync_pull` RPCs; follow-up rules for same-day records, old cursors, rejected changes and dropped updates are in 5.3.2.
 - Runs on app open, after a check-in, and when connectivity returns. Background sync is best-effort.
-- Server tables mirror the synced tables. Row-level security: users can read and write only their own rows; buddies can read only the `shared_status` view (score, steps, check-in done, focus progress) for items the owner has turned on.
+- Server tables mirror the synced tables. Row-level security: users can read and write only their own rows; buddies can read only the `shared_status` view (newest score, today's check-in, focus progress) for items the owner has turned on. Steps are Part 2 (5.3.11).
 
 ### 5.3.1 Sync decisions (29 Nov 2026, Hirao)
 
@@ -350,15 +350,16 @@ Changes for Gunduz (about 0.5 day):
 - Sync carries records the caller owns and can change. The buddy cannot change the owner's link (row-level security lets only the owner update it), so there is nothing for the buddy to push, and a synced copy could only go stale.
 - Consent: a synced copy of someone else's sharing switches would stay on the buddy's phone after the owner turns sharing off, until the next pull. What a buddy sees of another person is read live through `buddy_shared_status()` (security definer; checks the switch, the latest item consent and, since #105, that the owner's health grant counts at the floor for their market, on every call; 13.4) and is not stored in the encrypted database.
 - When F10 is built, the buddy's list of incoming links comes from the same kind of live call. Ending a link from the buddy's side is not sync either: it is `leave_buddy_link` (below).
-- **Changed for F10 (22 Dec 2026, planned, not built):** `buddies` leaves sync completely: no push, no pull. Both sides read `family_overview()`, `end_buddy_link` replaces `leave_buddy_link` and ends both directions, and SQL functions replace the `invite` edge function named below. What a buddy shares is still read live and never stored (5.3.11).
+- **Changed for F10 (22 Dec 2026):** `buddies` left sync completely in `20270104100000`: no push, no pull. `end_buddy_link` (replaces `leave_buddy_link`) follows in PR 2b and `family_overview()`, which both sides read, in PR 3. SQL functions replace the `invite` edge function named below. What a buddy shares is still read live and never stored (5.3.11).
 
 Changes for Gunduz (about 15 minutes): a comment in `sync_pull` and a line in the `platform-sync` README saying that buddy-side links are deliberately not pulled, pointing here.
 
 **Leaving a link, and ended is final (RF-67, #383; 17 Dec 2026, Hirao).** Migration `20270102100000_buddy_leave_and_ended_final`, pgTAP `33_buddy_leave_and_ended_final`.
-- **The buddy leaves with `public.leave_buddy_link(p_link_id)`.** Security definer, because the buddy has no write grant on the owner's row; it checks `auth.uid()` itself and only sets `status = 'ended'` on a live link where the caller is the buddy. The owner's sharing switches are left as they are. `updated_at` moves, so the owner's phone sees the end on its next pull.
+- **The buddy leaves with `public.leave_buddy_link(p_link_id)`.** Security definer, because the buddy has no write grant on the owner's row; it checks `auth.uid()` itself and only sets `status = 'ended'` on a live link where the caller is the buddy. The owner's sharing switches are left as they are.
+- **Since `20270104100000` both directions end together,** by a trigger, and neither person can read an ended link: the read policy covers a person's own active rows only. That row still shows the other person's account id (`buddy_user_id`) until PR 3. The owner's phone no longer learns of it by pull, and `sync_push` refuses `buddies`. Until PR 2a the data export can still list a person's own ended link.
 - **One answer for everything else.** An owner's own link, a stranger's link, a deleted link and an id that does not exist all give the same 42501, so link ids cannot be probed. Leaving an ended link again is a no-op, so the phone can retry.
-- **Ended is final on every path.** The `keep_buddy_ended` trigger (before update on `buddies`) refuses any change from `ended` to another status, whether it comes from `sync_push`, a direct update, `service_role` or `postgres`. It raises 42501, which `sync_push` turns into a per-row `forbidden`, so the owner's other rows still push. Other columns of an ended link can still change, so a tombstone or a switch edit still syncs.
-- **Phone rules, for when the buddy screens are built (F10).** A 42501 from `leave_buddy_link` counts as done: the link is already gone or was never the caller's, and there is nothing to retry. An owner phone that gets `forbidden` on a `buddies` row is holding a stale copy (the buddy left); it pulls that table and does not retry the push.
+- **Ended is final on every path.** The `keep_buddy_ended` trigger (before update on `buddies`) refuses any change from `ended` to another status, whether it comes from a function, a direct update, `service_role` or `postgres`. It raises 42501. Other columns of an ended link can still change, so it can still be tombstoned.
+- **Phone rule, until `end_buddy_link` replaces this function (PR 2b).** A 42501 from `leave_buddy_link` counts as done: the link is already gone or was never the caller's, and there is nothing to retry.
 - **Sharing with the same person again is a new link.** The `invite` edge function, when it is built, creates it. Because `buddies (user_id, buddy_user_id)` is unique only among live rows (decision 2), it must first tombstone the old ended row for that pair, then insert the new one.
 
 **7. The 10-second settle window is acceptable for Version 1, but the 8-second timeout must be pinned and guarded, not assumed.**
@@ -868,14 +869,16 @@ This generalises 5.3.8 (1), which was written for phone migration 13 only. It ap
 - **Order when a change touches both.** Undo on the phone first, then the server rollback, so phones never push to a table that has lost its sync mode (5.3.8 (1)).
 - **Trade-off.** Data the undone migration held is lost on the phone; after launch that is real users' data, so a phone undo needs the same review as a new feature migration.
 
-### 5.3.11 Family tab: cheers, invites and the phone's copy (F10; 22 Dec 2026, Hirao; planned, not built)
+### 5.3.11 Family tab: cheers, invites and the phone's copy (F10; 22 Dec 2026, Hirao; server PR 1 built, the rest planned)
 
 Full design, gaps and build plan: [F10 Family plan](f10-family-plan.md).
+
+**Built in PR 1** (`20270104100000`, `20270104100100`; pgTAP 37 and 38; `scripts/test-buddy-locks.sh`): consent per link, the sharing floor (`buddy_sharing`, `all`), both directions end together, the 30-day purge, the health "no" trigger and the focus-area allow-list. `buddy_shared_status()` returns `link_id, last_day, score, checkin_done, focus_progress_days`, one row per link with something to show, and only while both directions are active. Check-in is true or null, and no focus days is null, so "not done" looks the same as "not shared". Steps are Part 2.
 
 - **Family is not sync.** The phone reads `family_overview()` and replaces its stored copy in `sync_state`. Changes are separate server calls, and work with the health consent off, except turning an item on.
 - **Why not `sync_pull`:** it doesn't report hard deletes (a buddy who deletes their account would stay on the phone), and it stops when health information is off, when Remove and Block must still work.
 - **Cheers** are four fixed ids, checked on the server, one per buddy per check-in day, kept 7 days.
-- **Sharing consent becomes per buddy and item**, with a required version, and ending a link ends both directions. `buddies` leaves `sync_push` and `sync_pull`; only the Family functions write it.
+- **Sharing consent becomes per buddy and item**, with a required version, and ending a link ends both directions. `buddies` is out of `sync_push` and `sync_pull`; only the Family functions write it.
 - **A health-data "no" turns every sharing item off on the server**, by a trigger on `consents`, whatever phone it came from. Turning health on again restores nothing. A new required version of the health consent only pauses sharing until the person answers.
 - **Order on the phone:** waiting offs, removes and blocks are sent before anything else in a pass, and no health "yes" or health row is pushed while one is unsent.
 - **Export:** a function of its own names every Family field, so a token, a decline, an ended link or another person's account id never gets in.

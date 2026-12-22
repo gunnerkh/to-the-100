@@ -3,7 +3,8 @@
 --   1. no consents row with major version 0 in any purpose ("0.1-en", the older "0.x-test"), deleted or not;
 --   2. no health_processing row whose version is major 0 or does not parse (dated "2026-11-29-eu" rows are
 --      major 0, C1; "test-default" does not parse);
---   3. a health floor of at least 1 for every market in public.consent_markets().
+--   3. a health floor of at least 1 for every market in public.consent_markets();
+--   4. a buddy-sharing floor of at least 1 (F10; one row, market 'all').
 -- AI versions end in a language ("1.0-en"), not a market, so rule 2 applies to health rows only.
 -- Fails (psql exit status 3 with ON_ERROR_STOP) on the first broken rule. Read-only: it changes nothing.
 --
@@ -19,6 +20,7 @@ declare
   health_rows bigint;
   health_users bigint;
   low_markets text;
+  sharing_floor integer;
 begin
   select count(*), count(distinct user_id)
     into test_rows, test_users
@@ -54,6 +56,16 @@ begin
       using hint = 'This project ran supabase/seed.sql (local only) or lost a floor. Raise floors with private.set_consent_floor.';
   end if;
 
-  raise notice 'launch check OK: no major-0 or unparseable consents, every health floor is at least 1';
+  select f.required_major into sharing_floor
+  from private.consent_floors f
+  where f.purpose = 'buddy_sharing' and f.market = 'all';
+
+  if coalesce(sharing_floor, 0) < 1 then
+    raise exception 'launch check FAILED: buddy-sharing consent floor under 1 or missing: all=%',
+      coalesce(sharing_floor::text, 'missing')
+      using hint = 'This project ran supabase/seed.sql (local only) or lost the floor. Raise it with private.set_consent_floor.';
+  end if;
+
+  raise notice 'launch check OK: no major-0 or unparseable consents, every health and sharing floor is at least 1';
 end
 $$;

@@ -5,7 +5,7 @@
 -- A = 1111... (consent, pushes, erases), B = 2222... (A's buddy), C = 3333... (no health consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -156,24 +156,19 @@ insert into public.focus_days (user_id, week_start, day, action, source, marked_
   ('11111111-1111-1111-1111-111111111111', current_date - 4, current_date - 2, 'sleep.sameBedtime', 'tap', current_date - 2),
   ('11111111-1111-1111-1111-111111111111', current_date - 4, current_date - 2, 'sleep.sameBedtime', 'automatic', current_date - 2),
   ('11111111-1111-1111-1111-111111111111', current_date - 4, current_date, 'sleep.sameBedtime', 'tap', current_date);
-insert into public.consents (user_id, purpose, item, consent_version, granted, decided_at) values
-  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'v1', true, now() - interval '1 hour');
-insert into public.buddies (user_id, buddy_user_id, share_focus) values
-  ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true);
+insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, granted, decided_at) values
+  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'd0000000-0000-4000-8000-0000000000ab', '1.0-en', true, now() - interval '1 hour');
+insert into public.buddies (id, user_id, buddy_user_id, share_focus) values
+  ('d0000000-0000-4000-8000-0000000000ab', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true),
+  ('d0000000-0000-4000-8000-0000000000ba', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', false);
 
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
 select results_eq(
-  $$ select focus_progress_days::int from public.shared_status
-     where owner_id = '11111111-1111-1111-1111-111111111111' and day >= current_date - 2 order by day $$,
-  $$ values (1), (1), (2) $$,
-  'buddy progress: distinct days of the live action from counts_from, up to each day');
-select is(
-  (select focus_progress_days from public.shared_status
-   where owner_id = '11111111-1111-1111-1111-111111111111' and day = current_date - 6),
-  null::smallint,
-  'no focus on a day before the week: no progress');
+  $$ select focus_progress_days::int from public.shared_status $$,
+  $$ values (2) $$,
+  'buddy progress: distinct days of the live action from counts_from, up to the last day');
 reset role;
 
 -- Delete my health information --------------------------------------------------------------------------------------
