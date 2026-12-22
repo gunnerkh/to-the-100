@@ -473,6 +473,31 @@ describe('an erase at every point of a pass (RF-131)', () => {
     expect(await sync.storedHealthImportSince()).toBe(now().toISOString())
     expect(await readHealthEraseCount(db)).toBe(1)
   })
+
+  it.each(['a sync pass', 'a Health read'])('the status call fails while %s follows an erase: the next Health read asks for the import limit again', async (finder) => {
+    const server = createServer()
+    const slow = () => new Date(now().getTime() - 24 * 60 * 60 * 1000)
+    const sync = await open(server.rpc, { now: slow })
+    const statusCalls = () => server.calls.filter((name) => name === 'health_erase_status').length
+    const isPass = finder === 'a sync pass'
+    if (isPass) {
+      // Checked already: a second read does not ask.
+      await sync.healthImportFloor()
+      await sync.healthImportFloor()
+      expect(statusCalls()).toBe(1)
+    }
+    server.eraseFromAnotherPhone()
+    // The call that follows the erase fails; a Health read has its own call before it.
+    sync.onHealthErased(() => server.failNext('health_erase_status', async () => undefined))
+    await (isPass ? sync.syncNow() : sync.healthImportFloor())
+    expect(statusCalls()).toBe(2)
+    expect(await sync.storedHealthImportSince()).toBe(slow().toISOString())
+
+    expect(await sync.healthImportFloor()).toEqual({ canReadHealth: true, healthImportSince: now().toISOString() })
+    expect(await sync.storedHealthImportSince()).toBe(now().toISOString())
+    await sync.healthImportFloor()
+    expect(statusCalls()).toBe(3)
+  })
 })
 
 describe('a "no" to health data while a pass runs (RF-131)', () => {

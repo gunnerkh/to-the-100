@@ -696,13 +696,19 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // The phone side of the health erase. Every erase, this phone's own or one followed from another phone, reloads the
   // screens that show health data: the synced tables' listeners, then the rest (onboarding answers, Home).
   const eraseStore = createHealthEraseStore(db, newId)
+  // The account whose server import floor is confirmed: once per app start and new binding (F15 plan 5.2), and again
+  // after every erase here, whose server time may not be stored yet (RF-131).
+  let importFloorCheckedFor: string | null = null
+  let erasesHere = 0
   const eraseLocal: HealthEraseLocal = {
     ...eraseStore,
     erase: async (options) => {
       try {
         await eraseStore.erase(options)
       } finally {
-        // Also when only the compacting failed: the data is gone by then.
+        // Also when only the compacting failed: the data is gone by then. First the import floor, which the reloads read.
+        importFloorCheckedFor = null
+        erasesHere += 1
         healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
         healthErasedListeners.forEach((listener) => listener())
       }
@@ -832,17 +838,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return { db, invoke: isOwner && backend?.invoke ? boundInvoke({ invoke: backend.invoke }, backend.auth, state) : null, serverSkipped: null }
   }
 
-  // The account whose server import floor this app start has confirmed (F15 plan 5.2: once per new binding).
-  let importFloorCheckedFor: string | null = null
-
   const healthImportFloor = async (): Promise<HealthImportFloor> => {
     const deps = await healthEraseDeps()
     const owner = await state.get(syncedUserKey)
     if (deps.server === null || owner === importFloorCheckedFor) {
       return { canReadHealth: true, healthImportSince: (await eraseLocal.getState()).healthImportSince }
     }
+    const erasesBefore = erasesHere
     const floor = await readHealthImportFloor(deps)
-    if (floor.canReadHealth) importFloorCheckedFor = owner
+    // An erase during the check: the next read asks again.
+    if (floor.canReadHealth && erasesHere === erasesBefore) importFloorCheckedFor = owner
     return floor
   }
 
