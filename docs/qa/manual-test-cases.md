@@ -1716,7 +1716,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Delete on phone 1 online | `introSignedIn` and `confirmBodySignedIn` texts; phone 2 follows after its next sync | |
-| 2 | Delete offline | "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that." (`doneServerPending`) | |
+| 2 | Delete offline | "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too." (`doneServerPending`) | |
 
 #### MT-BE-07 · Delete my account, signed in · **P0**
 
