@@ -71,6 +71,7 @@ import {
   type EdgeFunctionCaller,
   type HealthEraseDeps,
   type HealthEraseLocal,
+  type PendingHealthErase,
   type HealthEraseServer,
   type HealthImportFloor,
   type KeepAccountResult,
@@ -721,10 +722,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (!marker) return Promise.resolve()
     if (carriedCheck?.userId !== userId) {
       const done = (async () => {
-        const carried = await readCarriedHealthErase(marker, userId, now())
+        const carried = await readCarriedHealthErase(marker, userId)
         if (!carried) return
-        await eraseStore.restorePendingErase({ at: carried.at, requestId: carried.requestId })
-        await dropCarriedHealthErase(marker, userId, now())
+        await eraseStore.restorePendingErase(carried)
+        await dropCarriedHealthErase(marker, userId)
       })()
       // A failed read or erase is tried again by the next call.
       done.catch(() => {
@@ -1013,18 +1014,21 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // the database gone: the first attempt already did this.
   const keepPendingErase = async (marker: PendingWipeSteps['marker'], mode: WipeMode) => {
     let owner: string | null
-    let requestId: string | null
+    let request: PendingHealthErase | null
     let healthImportSince: string | null
     try {
       owner = await state.get(syncedUserKey)
-      requestId = await eraseStore.pendingRequestId()
+      request = await eraseStore.pendingRequest()
       healthImportSince = (await eraseStore.getState()).healthImportSince
     } catch {
       return
     }
     if (owner === null) return
-    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner, now())
-    else if (requestId !== null) await carryHealthErase(marker, { owner, at: healthImportSince ?? now().toISOString(), requestId }, now())
+    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner)
+    else if (request !== null) {
+      const { requestId, requestedAt, knownEpoch } = request
+      await carryHealthErase(marker, { owner, at: healthImportSince ?? now().toISOString(), requestId, requestedAt, knownEpoch })
+    }
   }
 
   const wipe = async (mode: WipeMode = 'signOut') => {

@@ -400,7 +400,7 @@ Migration `20261209100000_health_erase_and_account_deletion.sql`, tests
 to adopt for every health push and pull, its queued rows never stored, consents still sync; B offline through two
 erases). The phone half of the same script is platform-sync's `twoPhoneHealthErase.test.ts`.
 
-- **`erase_my_health_data(p_request_id)`** (signed-in user): hard-deletes the caller's rows in every registry table marked
+- **`erase_my_health_data(p_request_id, p_known_epoch, p_age_ms)`** (signed-in user): hard-deletes the caller's rows in every registry table marked
   `erase_with_health` (checkins, food_days, activities, health_daily, health_numbers, weekly_answers,
   periodic_answers, tobacco, extras, focus, score_snapshots), sets `profile.wheelchair` to null, and raises the
   caller's **health epoch** in `private.health_epochs` (user_id, epoch, erased_at; nothing else). Returns the new
@@ -409,7 +409,9 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 - **One request deletes once (RF-129,** migration `20270105100000`, pgTAP 39, `scripts/test-health-erase-locks.sh`**).**
   `private.health_erase_requests` (user_id, request_id, epoch, erased_at) keeps every id that ran. A repeat deletes
   nothing and returns the epoch that request made. Not exported, not removed by the erase, removed with the account.
-  After a rollback the ids are gone and the app's call is refused, so phones keep an erase pending and don't sync.
+  A request that waited while a later erase ran deletes nothing and gets `p_known_epoch` back (RF-132; F15 plan 5.3).
+  **Rollback:** only before real users. The ids are lost and the app's call is refused, so phones keep an erase pending
+  and don't sync. With real users, fix it forward.
 - **Import floor (decision 53).** `erased_at` is kept on the server, so a new phone, a reinstall or a new sign-in reads
   it (`health_erase_status()` returns epoch and erased_at; `health_import_since()` returns erased_at alone) before its
   first Apple Health or Health Connect read and imports nothing earlier.

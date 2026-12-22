@@ -873,4 +873,36 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await step('delete the late-erase test user', admin().auth.admin.deleteUser(lateUserId))
     }
   })
+
+  // RF-132, on the real function and with the server's own clock.
+  it('a request that waited while phone B erased deletes nothing on the server, and phone A follows B\'s erase', async () => {
+    const olderEmail = `two-phones-older-${randomUUID()}@example.test`
+    const olderUserId = await createTestUser(olderEmail)
+    try {
+      let isOffline = false
+      const phoneA = await openPhone('A', olderEmail, {
+        throughNetwork: (rpc) => async (fn, args, accessToken) => {
+          if (isOffline) throw new TypeError('Network request failed')
+          return rpc(fn, args, accessToken)
+        },
+      })
+      const phoneB = await openPhone('B', olderEmail)
+      isOffline = true
+      expect(await step('A: delete offline', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'pending' })
+      await phoneA.checkIns.saveAnswers('2026-12-05', { mood: 2 })
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      expect(await step('B: delete', phoneB.sync.deleteHealthData())).toMatchObject({ server: 'erased' })
+      await phoneB.checkIns.saveAnswers('2026-12-06', { mood: 5 })
+      await syncOk(phoneB)
+
+      isOffline = false
+      await syncOk(phoneA)
+      expect(await serverRows(olderUserId)).toMatchObject([{ day: '2026-12-06', mood: 5, deleted: false }])
+      expect(await phoneA.sync.checkIns.loadDay('2026-12-05')).toBeNull()
+      expect(await (await phoneA.sync.healthEraseDeps()).local.getState()).toMatchObject({ healthEpoch: 1, serverErasePending: false })
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay('2026-12-06'))?.mood === 5)
+    } finally {
+      await step('delete the older-request test user', admin().auth.admin.deleteUser(olderUserId))
+    }
+  })
 })

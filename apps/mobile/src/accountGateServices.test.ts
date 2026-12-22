@@ -919,11 +919,17 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(tokensOf(name)).toEqual(['token-user-a'])
   })
 
-  it.each(['export-data', 'delete-account'] as const)('%s gives up after a minute without an answer', async (name) => {
+  it.each([
+    ['export-data', 'no answer'],
+    ['delete-account', 'no answer'],
+    ['export-data', 'headers, then a body that stalls'],
+    ['delete-account', 'headers, then a body that stalls'],
+  ] as const)('%s gives up after a minute: %s', async (name, stall) => {
     await openAsOwner()
     // Only this call: a stalled background pass would outlive the test.
     serveWith((input, init) => {
       if (!String(input).endsWith(`/${name}`)) return network(input, init)
+      if (stall !== 'no answer') return Promise.resolve(new Response(new ReadableStream({ start: (body) => body.enqueue(new TextEncoder().encode('{')) })))
       return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('stopped'))))
     })
     jest.useFakeTimers()
@@ -1141,4 +1147,30 @@ it('the first sign-in on a new phone adopts what is there, loses no save made du
   expect(savedMoods()).toEqual([3])
   await settle(200)
   expect(services.appAccountGate().state()).toBe('open')
+})
+
+// The phone sends one erase at a time (RF-129), so one that never gets an answer would hold up every later one, and with
+// it each sync pass and the Health reads. The limit is the backend client's (`defaultRequestTimeoutMs`).
+it('"Delete my health information" gives up after 30 s without an answer; the next pass sends the erase again', async () => {
+  await openAsOwner()
+  const { createAppDeleteHealthData } = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices')
+  const sync = await app.services.openAppSync()
+  await sync.scheduler.settled()
+  let isStalled = true
+  serveWith((input, init) => {
+    if (!isStalled || !String(input).endsWith('/erase_my_health_data')) return network(input, init)
+    return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('stopped'))))
+  })
+  let outcome: string = 'still deleting'
+  void createAppDeleteHealthData(app.services.openAppSync)().then((result) => (outcome = result))
+  await settle(200)
+  for (let second = 0; second < 31; second += 1) {
+    jest.advanceTimersByTime(1_000)
+    await settle(2)
+  }
+  isStalled = false
+  await settle(200)
+  expect(outcome).toBe('pending')
+  await sync.syncNow()
+  expect(serverHealthEpoch).toBe(1)
 })

@@ -51,11 +51,12 @@ const createFakeBackend = () => {
   // private.health_erase_requests: the epoch each request id made.
   const eraseRequests = new Map<string, number>()
   let tick = 0
+  let waitedMs = 0
   const calls: RpcCall[] = []
   // Server time: one second per write, from 1 Dec 2026 09:00 UTC.
   const stamp = () => {
     tick += 1
-    return new Date(Date.UTC(2026, 11, 1, 9, 0, tick)).toISOString()
+    return new Date(Date.UTC(2026, 11, 1, 9, 0, tick) + waitedMs).toISOString()
   }
   const rowsOf = (table: string) => {
     const rows = tables.get(table) ?? new Map<string, WireRow>()
@@ -104,6 +105,13 @@ const createFakeBackend = () => {
         const requestId = args.p_request_id as string
         const before = eraseRequests.get(requestId)
         if (before !== undefined) return { data: before, error: null }
+        const knownEpoch = args.p_known_epoch as number
+        const ageMs = args.p_age_ms as number | null
+        const sinceErase = erasedAt === null ? Number.NaN : Date.parse(stamp()) - Date.parse(erasedAt)
+        if (epoch > knownEpoch && ageMs !== null && ageMs >= 0 && sinceErase < ageMs) {
+          eraseRequests.set(requestId, knownEpoch)
+          return { data: knownEpoch, error: null }
+        }
         // The epoch first, then a hard delete of every health table (no tombstones).
         epoch += 1
         erasedAt = stamp()
@@ -139,6 +147,7 @@ const createFakeBackend = () => {
     calls,
     rows: (table: string) => [...rowsOf(table).values()],
     status: () => ({ epoch, erasedAt }),
+    wait: (ms: number) => (waitedMs += ms),
   }
 }
 
@@ -149,6 +158,7 @@ const openPhone = (backend: Backend, name: string, clock: { now: Date }) => {
   let online = true
   let losesEraseAnswer = false
   let requestId: string | null = null
+  let requestedAt = ''
   let requests = 0
   const outbox = createMemoryOutbox()
   const records = new Map<SyncTable, Map<string, Row>>()
@@ -204,9 +214,10 @@ const openPhone = (backend: Backend, name: string, clock: { now: Date }) => {
       eraseState.serverErasePending = true
       requests += 1
       requestId = `${name}-request-${requests}`
+      requestedAt = at
     },
     getState: async () => ({ ...eraseState }),
-    pendingRequestId: async () => requestId,
+    pendingRequest: async () => (requestId === null ? null : { requestId, knownEpoch: eraseState.healthEpoch, requestedAt, isCarried: false }),
     recordServerState: async ({ healthEpoch, healthImportSince, requestId: answered }) => {
       eraseState.healthEpoch = Math.max(eraseState.healthEpoch, healthEpoch)
       eraseState.healthImportSince = later(eraseState.healthImportSince, healthImportSince)
@@ -512,21 +523,6 @@ describe('two phones, one account: one request deletes once (RF-129)', () => {
     for (const rows of [backend.rows('checkins'), a.rows('checkins'), b.rows('checkins')]) expect(ids(rows)).toEqual([newOnA])
   })
 
-  it('a late erase after phone B’s own erase: a Health read on phone A sends it and keeps A’s new entries', async () => {
-    const { backend, a, b } = await twoSyncedPhones()
-    a.goOffline()
-    await a.deleteHealth()
-    const newOnA = await a.saveCheckIn('2026-12-02', 4)
-    await b.deleteHealth()
-    expect(await a.importFloor()).toEqual({ canReadHealth: false, reason: 'offline' })
-    a.goOnline()
-    expect(await a.importFloor()).toMatchObject({ canReadHealth: true })
-    expect(backend.status().epoch).toBe(2)
-    expect(ids(a.rows('checkins'))).toEqual([newOnA])
-    await syncComplete(a)
-    expect(ids(backend.rows('checkins'))).toEqual([newOnA])
-  })
-
   it('a new health "yes" in between does not cancel the erase, and the erase does not touch the "yes"', async () => {
     const { backend, a, b } = await twoSyncedPhones()
     a.goOffline()
@@ -548,5 +544,99 @@ describe('two phones, one account: one request deletes once (RF-129)', () => {
     expect(eraseCalls(backend)).toBe(1)
     expect(backend.status().epoch).toBe(1)
     expect(a.eraseState()).toMatchObject({ healthEpoch: 1, serverErasePending: false })
+  })
+})
+
+// RF-132 (Dr. Fatima, 22 Dec 2026): a request that waited while a later erase ran is done. It deletes nothing on the server,
+// and the phone follows the later erase like any other phone. Whenever that can't be shown, the request deletes.
+describe('two phones, one account: a request older than another erase (RF-132)', () => {
+  const minute = 60_000
+  const day = 24 * 60 * minute
+
+  /** A taps delete offline and adds an entry, B deletes and adds one, A adds another: 10 minutes between the steps. */
+  const waitingWhileBErases = async ({ clockShift = 0, clockChange = 0 } = {}) => {
+    const phones = await twoSyncedPhones()
+    const { backend, a, b, clockA, clockB } = phones
+    const wait = () => {
+      backend.wait(10 * minute)
+      for (const clock of [clockA, clockB]) clock.now = new Date(clock.now.getTime() + 10 * minute)
+    }
+    const shiftA = (ms: number) => (clockA.now = new Date(clockA.now.getTime() + ms))
+    shiftA(clockShift)
+    a.goOffline()
+    await a.deleteHealth()
+    const beforeOnA = await a.saveCheckIn('2026-12-02', 4)
+    wait()
+    expect(await b.deleteHealth()).toMatchObject({ server: 'erased' })
+    const newOnB = await b.saveCheckIn('2026-12-03', 5)
+    await syncComplete(b)
+    wait()
+    const afterOnA = await a.saveCheckIn('2026-12-04', 3)
+    shiftA(clockChange)
+    a.goOnline()
+    return { ...phones, wait, beforeOnA, afterOnA, newOnB }
+  }
+  const eraseCalls = (backend: Backend, phone: string) => backend.calls.filter((call) => call.phone === phone && call.fn === 'erase_my_health_data').length
+
+  it.each([
+    ['its clock is right', 0],
+    ['its clock is a day ahead', day],
+    ['its clock is a day behind', -day],
+  ])('B’s newer data stays, and A follows B’s erase with its entries from before and after it: %s', async (_name, clockShift) => {
+    const { backend, a, b, newOnB } = await waitingWhileBErases({ clockShift })
+    await syncComplete(a)
+    await syncComplete(b)
+    for (const rows of [backend.rows('checkins'), a.rows('checkins'), b.rows('checkins')]) expect(ids(rows)).toEqual([newOnB])
+    expect(a.eraseState()).toMatchObject({ healthEpoch: 1, serverErasePending: false })
+    // No loop: the request is over, and later entries sync as usual.
+    const later = await a.saveCheckIn('2026-12-05', 4)
+    await syncComplete(a)
+    expect(eraseCalls(backend, 'phoneA')).toBe(1)
+    expect(backend.status().epoch).toBe(1)
+    expect(ids(backend.rows('checkins'))).toEqual([newOnB, later].sort())
+  })
+
+  it('the same when a Health read on A comes first', async () => {
+    const { backend, a, newOnB } = await waitingWhileBErases()
+    expect(await a.importFloor()).toMatchObject({ canReadHealth: true })
+    expect(a.rows('checkins')).toEqual([])
+    expect(backend.status().epoch).toBe(1)
+    expect(ids(backend.rows('checkins'))).toEqual([newOnB])
+  })
+
+  it('the answer to the skipped request is lost: the same answer comes again', async () => {
+    const { backend, a, newOnB } = await waitingWhileBErases()
+    a.loseEraseAnswer(true)
+    expect((await a.sync()).status).toBe('blocked')
+    a.loseEraseAnswer(false)
+    await syncComplete(a)
+    expect(backend.status().epoch).toBe(1)
+    expect(ids(a.rows('checkins'))).toEqual([newOnB])
+  })
+
+  it('can’t tell, because A’s clock was moved back while it waited: it deletes, and A keeps its entries', async () => {
+    const { backend, a, b, beforeOnA, afterOnA } = await waitingWhileBErases({ clockChange: -day })
+    await syncComplete(a)
+    await syncComplete(b)
+    expect(backend.status().epoch).toBe(2)
+    for (const rows of [backend.rows('checkins'), a.rows('checkins'), b.rows('checkins')]) expect(ids(rows)).toEqual([beforeOnA, afterOnA].sort())
+  })
+
+  it('B’s erase came before the tap and A had not heard of it: A’s request deletes', async () => {
+    const { backend, a, b, clockA } = await twoSyncedPhones()
+    a.goOffline()
+    await b.deleteHealth()
+    await b.saveCheckIn('2026-12-03', 5)
+    await syncComplete(b)
+    backend.wait(10 * minute)
+    await a.deleteHealth()
+    const newOnA = await a.saveCheckIn('2026-12-04', 3)
+    backend.wait(5 * minute)
+    clockA.now = new Date(clockA.now.getTime() + 5 * minute)
+    a.goOnline()
+    await syncComplete(a)
+    expect(backend.status().epoch).toBe(2)
+    expect(ids(backend.rows('checkins'))).toEqual([newOnA])
+    expect(ids(a.rows('checkins'))).toEqual([newOnA])
   })
 })

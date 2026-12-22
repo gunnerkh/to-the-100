@@ -1,11 +1,13 @@
 -- Rolls back 20270105100000_health_erase_request_ids: erase_my_health_data() without an id again (as in
 -- 20261220100000_events_allow_list), and the table of request ids goes.
 --
+-- For the time before real users only: afterwards this is fixed forward, not rolled back (Hirao, 22 Dec 2026).
+--
 -- No health data is lost, but the ids are: a phone that sends an erase again after this deletes again. An app that sends an
 -- id gets PGRST202 from the old function and keeps its erase pending (nothing else syncs on that phone) until the
 -- migration is back or the app is updated.
 
-drop function public.erase_my_health_data(uuid);
+drop function public.erase_my_health_data(uuid, integer, bigint);
 
 create function public.erase_my_health_data()
 returns integer

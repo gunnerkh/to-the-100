@@ -83,10 +83,13 @@ One entry per record, with an operation: `insert` for a record created on this d
 side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
 
 - `deleteHealthData(deps)`: phone erase in one transaction (sets `healthImportSince`, and `healthErasePending` when
-  signed in), then `erase_my_health_data(p_request_id)`. Offline: the server part stays pending.
+  signed in), then `erase_my_health_data`. Offline: the server part stays pending.
 - **One request deletes once (RF-129).** Every tap has its own id, sent with each try; the server runs an id once and
   answers a repeat with the epoch it made. `completePendingHealthErase` sends one erase at a time per server object, and
   goes on while a newer tap waits. Only the answer to the saved id ends "pending".
+- **A request older than another erase (RF-132).** The phone sends the epoch it knew and the age of the tap. When the
+  server skips the request it answers the known epoch, and the phone follows the later erase; a request carried over a
+  sign-out takes the current epoch instead, so the new setup is not erased.
 - `createHealthEraseAwareSync(client, deps)`: a pending server erase blocks every pass until it succeeds; a
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
   `healthEpoch` so every call sends `p_health_epoch`. `twoPhoneHealthErase.test.ts` runs the whole two-phone script

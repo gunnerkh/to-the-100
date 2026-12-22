@@ -91,10 +91,10 @@ select results_eq(
   $$ values ('epoch'), ('erased_at'), ('user_id') $$,
   'health_epochs holds only user_id, epoch and erased_at (no content)');
 select ok(
-  has_function_privilege('authenticated', 'public.erase_my_health_data(uuid)', 'execute')
+  has_function_privilege('authenticated', 'public.erase_my_health_data(uuid, integer, bigint)', 'execute')
   and has_function_privilege('authenticated', 'public.health_erase_status()', 'execute')
   and has_function_privilege('authenticated', 'public.health_import_since()', 'execute')
-  and not has_function_privilege('anon', 'public.erase_my_health_data(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.erase_my_health_data(uuid, integer, bigint)', 'execute')
   and not has_function_privilege('anon', 'public.health_import_since()', 'execute'),
   'signed-in users (not anonymous ones) can erase and read their erase status');
 select ok(
