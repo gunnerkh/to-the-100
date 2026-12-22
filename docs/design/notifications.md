@@ -27,7 +27,7 @@
 |---|---|---|
 | Quit plan check-in | User-set time in quit mode | "Your daily check-in for your plan" |
 | Sleep wind-down | User-set, optional, off by default | "Time to start winding down" |
-| Buddy cheer | When a buddy cheers, **only if the user turned on "Buddy cheers" in Me → Notifications**. Off until the user turns it on. Max 2 a day, bundled after that. Tapping it opens Family, which clears the [Family tab dot](other-screens.md#family-tab-dot-rf-110-18-dec-2026-halimat) | "You have a new cheer." (no name) |
+| Buddy cheer | When a buddy cheers, **only if the user turned on "Buddy cheers" in Me → Notifications**. Off until the user turns it on. **F10 Part 2** (FB13): the first Family release has no cheer notification and no switch, because the phone can't schedule one for a cheer it doesn't know about yet. At most 2 per check-in day; later cheers that day send none, and there is no bundle and no count. None between 21:30 and 08:00, and none sent later for those. Tapping it opens Family, which clears the [Family tab dot](other-screens.md#family-tab-dot-rf-110-18-dec-2026-halimat) | "You have a new cheer." (no name) |
 | Free-month notice | 3 days before the free month ends, **only if the user chose it**: a visible option, ticked, at trial start ("Remind me before my free month ends"), plus a switch in Me → Notifications | "Your free month ends soon." (no date on the lock screen) |
 
 Both are choices the user makes, so the onboarding line "Only the reminders you choose" holds (Dr. Fatima, PR #245 review, 6 Dec 2026). Their switches are added to [NT7](#me--notifications-nt7-build-spec) when each is built; they are not in the NT7 build now.

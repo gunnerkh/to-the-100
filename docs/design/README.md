@@ -20,7 +20,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
 | [Focus detail](focus-detail.md) | Build spec 1.0 for K6 / story WR11: the screen behind Home's focus card: "Done today", yesterday until 12:00, Undo, counted from steps, one-off ideas, "Change focus" (picker change mode), all states, strings, test IDs, tests |
 | [Quit plan](quit-plan.md) | Build spec 1.0 for PRD F9's date flow: set a quit date (Today = the check-in day), the plan screen before the date, on day 1 and day N, slips, change and stop, smokers and vapers (decision 59), strings, test IDs, tests |
-| [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
+| [Family tab](family.md) | Build spec 1.0 for PRD F10 Part 1 (22 Dec 2026): buddies, invites, What I share per buddy, cheers, remove and block, all states, Home's Family card, strings, test IDs, open questions |
+| [Family tab dot, quit mode and Me](other-screens.md) | Family tab dot (RF-110), quit mode, Me, app lock, privacy and delete screens, sign out |
 | [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |
 | [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
 | [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, notifications (no microphone: voice uses the keyboard's dictation); denied states; Me → Phone permissions |

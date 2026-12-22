@@ -6,23 +6,16 @@
 
 ## Family tab
 
+> **Build spec (22 Dec 2026): [family.md](family.md).** Every screen, state, string and test ID for F10 Part 1 is there. This section keeps only a short summary and the tab dot.
+
 **Purpose:** encourage each other without pressure or exposure.
 
-**Layout**
-1. Title "Family".
-2. Buddy list: name, avatar initial, one line of shared activity ("Reached her step goal today"), and "Cheer" button. Up to 5 buddies.
-3. "Invite a buddy" button (link via WhatsApp, Telegram, LINE, SMS or copy link).
-4. "What I share" settings: toggles per item, all **off** by default: Score · Steps · Check-in done · Focus progress. Never shareable: mood, alcohol, smoking, weight, health numbers.
-
-**Cheers:** preset only: "Well done" · "Keep going" · "Thinking of you" · a heart. No free-text chat in Version 1.
-
-**Invite flow:** sender chooses a name → share link → receiver installs or opens the app → sees "Leyla invited you to be health buddies" → accepts → chooses what to share (all off by default) → both see each other.
-
-**Family plan link:** if the user pays for a family plan, invited buddies can join the plan from the invite screen ("Leyla's family plan covers you"). Plan membership never shares health data.
-
-**States:** no buddies ("Health habits stick better with someone you know." + invite); pending invite ("Waiting for Murad"); buddy removed (silent, no notification to the other person).
-
-**Safety:** block and remove a buddy from their row menu.
+- **Buddies:** up to 5, waiting invites included. A row shows the name and, on one line, only what that person shares: "Score 68 · Checked in today · 3 focus days this week". It never says why something is missing.
+- **What I share:** set for each buddy and each item, all **off** at first: Score · Check-in done · Focus progress. Steps come in Part 2, as a count, never "reached the step goal" (the goal hints at age). Never shareable: smoking, vaping, the quit plan, the name of a focus, mood, alcohol, food, sleep, weight, health numbers.
+- **Turning health information off turns all sharing off.** Turning it on again restarts nothing.
+- **Cheers:** "Well done" · "Keep going" · "Thinking of you" · a heart. One per buddy per check-in day. No free text.
+- **Remove and Block** end the link both ways, silently.
+- **Family plan** lines on the invite come with F14. Plan membership never shares health data.
 
 ### Family tab dot (RF-110, 18 Dec 2026, Halimat)
 
@@ -32,17 +25,17 @@ Spec for build, together with the Family tab (F10). Until F10 ships, nothing in 
 1. **A cheer you received** (F10 preset cheers: "Well done", "Keep going", "Thinking of you", a heart).
 2. **An invite you sent was accepted**: someone who was "Waiting for Murad" is now a buddy.
 
-Never news, so never a dot: a buddy's shared activity or score changing (daily changes would turn the dot into pressure), a link ended, left, removed or blocked by the other person (that stays silent, see States above), a family-plan membership change, anything from the quit plan (smoking is never shared). An invite you *received* arrives through the link outside the app, so it is not tab news either.
+Never news, so never a dot: a buddy's shared activity or score changing (daily changes would turn the dot into pressure), a link ended, left, removed or blocked by the other person (that stays silent), a family-plan membership change, anything from the quit plan (smoking is never shared). An invite you *received* arrives through the link outside the app, so it is not tab news either.
 
 **What sets it.** At least one news item with a server time later than this phone's "Family last seen" time. One dot, never a number, whatever the count. No dot while the Family tab is the screen in front: news that arrives then just appears on the screen with "New".
 
-**What clears it.** Opening the Family tab, by any route: tapping the tab, the "You have a new cheer." notification, or a link from Home's Family card. Seeing the same cheer on Home's Family card does not clear it (one rule: the dot means "something new on Family"). "Family last seen" is set when the Family screen is shown. Items marked "New" keep the word for that visit and lose it on the next one.
+**What clears it.** Opening the Family tab, by any route: tapping the tab, a link from Home's Family card, or (Part 2) the "You have a new cheer." notification. Seeing the same cheer on Home's Family card does not clear it (one rule: the dot means "something new on Family"). When the Family screen is shown, "Family last seen" moves to the newest news shown, in the server's time, not the phone's clock. Items marked "New" keep the word for that visit and lose it on the next one.
 - If the only news came from someone who is then blocked, removed or ends the link, the dot goes quietly.
-- New install or new phone: "Family last seen" starts at the first time the tabs are shown on that phone, so older cheers are never a flood of news.
+- New install or new phone: "Family last seen" starts at the server time (`asOf`) of the first `family_overview()` answer on that phone, so older cheers are never a flood of news.
 
 **Per phone, not synced.** "Family last seen" is a screen marker in this phone's local settings. It is not synced, not health data and not in Export my data. Someone with two phones may see the dot on the second phone after reading the news on the first; opening Family there clears it. That is acceptable for a P2 nicety and avoids a new synced column.
 
-**Where the data comes from.** The phone checks for news when the app comes to the front, after each pull and when a cheer notification arrives. Accepted invites: the owner's `buddies` row changes status on pull (architecture 5.3.2). Received cheers: from the F10 cheers call, which Hirao designs with F10; the dot needs only a server time per cheer and the sender's link id. Offline, the dot keeps its last state.
+**Where the data comes from.** One call, `family_overview()`, when the app comes to the front, after each sync pass, when Home or Family opens, and after a Family action ([F10 plan 5 and 6](../architecture/f10-family-plan.md#6-the-tab-dot-rf-110)). It is not part of the sync pull. An accepted invite is news by its `linkedAt`, only on a link from my own invite; a cheer is news by its `sentAt`. Offline, the stored answer keeps the dot as it was.
 
 **Look.**
 - A filled circle, **10 pt** across, with a **2 pt ring in the tab bar's background colour** around it (14 pt overall), so it stays separate from the icon whether the icon is grey or blue.
@@ -59,9 +52,9 @@ Never news, so never a dot: a buddy's shared activity or score changing (daily c
 
 **Large text (RF-109 label rules unchanged).** The dot is on the icon, and the icon does not grow with text size, so the dot stays 10 pt at every size. The label keeps its rules: up to 1.2x, one line, shrinks to no less than 14 pt, never cut. The iOS long-press large-content viewer shows "Family" as today; the Family screen's "New" words are the large-text way to see what is new. At 200% the dot still never touches the label.
 
-**On the Family screen.** The Family layout did not say where a received cheer shows; this fills that gap and adds nothing else:
+**On the Family screen** (full row layout: [family.md 4](family.md#4-buddy-row)):
 - A received cheer shows on the sender's row, under the activity line: "Sent you a cheer: Keep going", or "Sent you a heart". Only the latest cheer from that buddy in the last 7 days is shown.
-- A newly accepted invite turns "Waiting for Murad" into Murad's buddy row.
+- A newly accepted invite replaces "Waiting for Murad" with a buddy row, under the name the person gave, which may be a different one. It says "Accepted your invite" on that first visit.
 - Each news item carries the word **"New"** (a small neutral tag with the word, not a colour alone) on the visit when it is first seen.
 
 **Strings (English, new; Seima for AZ and JA; nothing here touches health, so no Dr. Fatima check needed):**
@@ -82,7 +75,7 @@ Never news, so never a dot: a buddy's shared activity or score changing (daily c
 5. VoiceOver reads "Family, new, tab, 3 of 4"; TalkBack reads "Family, new" then its own "tab" and position; without news both read as today.
 6. Light and dark: the dot is visible with Family selected and not selected; no red.
 7. Text size at 200% (and Android font scale 2.0): the dot keeps its size and position and never covers the label.
-8. Tapping the cheer notification opens Family with no dot left behind.
+8. **Part 2 only:** tapping the cheer notification opens Family with no dot left behind.
 
 ## Quit mode
 
@@ -118,7 +111,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 2. **Need help?** (row 2, directly under the name, and on Me's first screen at 200% text; see [need-help.md](need-help.md#2-how-to-reach-it)).
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
 4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
-5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
+5. Privacy and data: consents (health data, AI features) with toggles; **What I share**, a row that opens that section on Family (with F10; sharing is set per buddy, so there is no single switch, [family.md 12.4](family.md#124-other-places)); app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
 6. Notifications: daily check-in reminder (on or off, time), weekly review (day, reminder on or off, time), "Show details in notifications". Shows "Reminders are off in your phone's settings" when the permission is off. Build spec: [notifications, NT7](notifications.md#me--notifications-nt7-build-spec). No nudge setting (the app's own nudge is Coming soon, decision 71). Quit-plan and sleep reminders, buddy cheers (off until turned on) and the free-month notice get a switch here when they are built.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
@@ -277,7 +270,17 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Key | English | When |
 |---|---|---|
 | `me.privacy.healthOff.body` (**changed**) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can turn this back on in Me. | **Now, internal builds only**, until "Delete my health information" ships (F15) |
-| `me.privacy.healthOff.bodyWithDelete` (new) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | From F15, when section 2 is built. Then `body` is retired |
+| `me.privacy.healthOff.bodyWithDelete` (new) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | From F15, when section 2 is built. Then `body` is retired. **Replaced with F10 by the two rows below** |
+| `me.privacy.healthOff.bodyWithDelete` (**changes with F10**; Dr. Fatima, 22 Dec 2026) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. **Sharing with your buddies will stop too, and won't start again by itself. If you turn this back on, you choose again what each buddy sees.** What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | F10: the person has a buddy, **or the app can't tell** (signed in, no stored list) |
+| `me.privacy.healthOff.bodyWithDeleteNoBuddies` (**new with F10**; Dr. Fatima, 22 Dec 2026) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | F10: the app knows there are no buddies (signed out, or a stored list with none) |
+
+**With F10: turning health information off turns all sharing off** (Dr. Fatima, 22 Dec 2026; the two bold sentences are her words).
+- "Turn off" also sets every item for every buddy to off, at once on this phone and, when it reaches the server, on all of them. Buddies, invites and cheers stay.
+- **Turning health information on again restarts nothing.** Every switch is still off, and each one asks with its consent sheet again ([family.md 7.4](family.md#74-when-sharing-is-off-or-paused)). The app offers no "restore".
+- Offline, if something was being shared, Family says "Your buddies may still see what you shared until you're online."
+- `healthOff.body` gets no F10 version: the app no longer shows it, so it can be deleted from the code.
+- The dialog is longer now. At 200% it must scroll, buttons at the end. **`ConfirmDialog` has no scroll view today** (read in the code, 22 Dec); PR 6 adds it ([family.md 2](family.md#2-screens-and-how-they-connect)).
+- Test ID unchanged for both: `me.healthOff.body`. Until F10's flag is on, the old text stays.
 
 - The first three sentences are Dr. Fatima's words exactly. **Ruled (Dr. Fatima, 1 Dec 2026):** the interim "To delete everything, use Delete my account." is **removed**. "Delete my account" is the right name, but the row doesn't exist until F15, and a dialog that points to a missing row is a broken promise. Nor may it say "delete the app" (backups, the sign-in kept by the phone, and it isn't "in Me"). So until F15 the body ends at "You can turn this back on in Me."
 - **Gate (Dr. Fatima):** compliance 3.3 says withdrawal "offers deletion", and onboarding screen 3 promises "You can delete everything at any time". Neither is true without F15. The interim body is acceptable **only while builds are internal** (decision 42: team and founder, no real users). **No build goes to anyone outside the team until F15 ships "Delete my health information" and "Delete my account" together and `bodyWithDelete` replaces `body`.** This answers Kataoka's open point below: build both delete rows together in F15.
@@ -319,7 +322,8 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Heading | `me.privacy.deleteHealth.keptTitle` (new) | What stays | Always |
 | Item | `me.privacy.deleteHealth.kept.account` (new; **changed by Dr. Fatima**: "paid plan", so it isn't read as the quit plan above) | Your account, and your paid plan if you have one. Deleting doesn't cancel it. | Always |
 | Item | `me.privacy.deleteHealth.kept.profile` (new; **changed by Dr. Fatima**: names exactly what stays; MF-03: "You can change them in Me." dropped until Me has a Profile row, Dr. Fatima; no full stop as a single noun phrase, Halimat) | Your birth year, sex, height and typical day | Always |
-| Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always |
+| Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always. **With F10:** only when the app knows that nothing is shared with any buddy |
+| Item | `me.privacy.deleteHealth.kept.settingsAndSharing` (**new with F10**; Dr. Fatima, 22 Dec 2026) | Your settings, reminders and buddies, and what you chose to share with them | With F10, in place of the row above: at least one item is on for a buddy, **or the app can't tell** (signed in, no stored list) |
 | Item | `me.privacy.deleteHealth.kept.choices` (new; **changed by Dr. Fatima**: no unconfirmed legal duty) | A record of what you agreed to and turned off. We keep it to show we followed your choices. | Always |
 | Item | `me.privacy.deleteHealth.kept.healthApp` (new) | Everything in {healthApp}. We only delete our copy. | Always |
 | Line | `me.privacy.deleteHealth.restartLine` (new; **changed by Dr. Fatima**: says plainly what comes back, and how to stop it; **changed again for decision 58**) | Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first. | Only while health information is **on**. **Round 20 (Dr. Fatima):** "steps from tomorrow" → "steps from the next full day, starting at midnight". The build drops steps by calendar date (`toLocalDateKey`, midnight), so a delete between 00:00 and 03:59 brings steps back only after the *next* midnight, while the app's own "today" (check-in day, 04:00) would make "tomorrow" mean the day that starts at 04:00. The new words are true at any hour. **Changed 1 Dec 2026 (decision 58, founder-approved):** on the day of a health delete the app drops that whole day's steps, so steps come back from the next day and sleep from the moment of deletion (`healthImportSince`, Hirao's F15 plan 5.2). One line covers both, so neither half promises more than the build does. "From today on" stays retired (it would copy back steps the user just deleted) |
@@ -368,7 +372,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 - **At once, and after a restart (MF-20, MF-21, #280; Dr. Fatima: the "What's deleted" wording stands).** Home, area detail and the focus card show the rebuilt state as soon as the person leaves the done screen, with no restart. The onboarding answers in the deleted list (tobacco status, main focus, "stay healthy for", screen 8's check-in) are gone too, so after a restart nothing comes back: Smoke-free stays "Not added yet", the focus card says "Choose a focus", and the onboarding focus is not re-created. Regression tests in `apps/mobile/src`: `deleteHealthReload`, `deleteHealthSmoker`, `deleteHealthOnboardingCheckIn`. **Not yet closed:** two narrow timing windows in which the onboarding focus can still come back (a write racing the erase, or an erase pulled while the store is opening) are tracked as RF-101 (open, Hirao).
 - **After deleting, health information off:** Home stays H1 (score off). Turning health back on later starts from nothing, as above.
 - **Weekly review after deleting (MF-20; Halimat, Dr. Fatima agreed):** this week has no saved review, so on review day "Your weekly review is ready" shows as usual. The card is not hidden: the review is where the person picks next week's focus, and hiding it would feel like a penalty for deleting. The review itself uses only what was saved after the delete: no "compared with last week", no "Same as last week · {value}" from an earlier answer, no old numbers, days or levels, and no trend anywhere. If nothing has been saved since the delete, the week screen shows "A quiet week. That's okay." (`weeklyReview.week.quiet`). With health information off after the delete, there is no review card (H1), as before. For Malik: delete on the day before review day, then on review day the card shows, and no screen in the review shows anything from before the delete.
-- **Buddies:** see the score only if it's on and shared, as before; they're never told anything was deleted.
+- **Buddies:** sharing choices stay, so buddies see none of the deleted data, and new values are shared as before; they're never told anything was deleted. The screen says the choices stay (`kept.settingsAndSharing`, with F10).
 - ~~**The profile question (Dr. Fatima to rule):** height, sex and wheelchair use are in `profile`, are used for scoring, and could count as health information. I keep them, because they're shown and editable in Me → Profile and the screen says so (`kept.profile`). If she rules they must go, move them to the deleted list and the copy changes.~~ **Ruled (Dr. Fatima, 1 Dec 2026):** birth year, sex, height and typical day stay (ordinary personal data; height alone reveals no health status, and the waist and weight that would make it one are deleted). **Wheelchair use is deleted**: it reveals a disability, which is health data (GDPR Art. 4(15), 9; APPI special-care-required information, verify). The main focus and the "stay healthy for" answers are deleted too ("Quit smoking", "Drink less" and free text can reveal health facts). Copy: `deleted.wheelchair`, `deleted.focusAndWhy`, `kept.profile` above.
 - **Before any hosted backend:** server copies are deleted at once, hard delete, on this action, whatever counsel says on Q28 (Dr. Fatima, compliance 3.3 ruling of 1 Dec 2026; Hirao's F15 plan 5.3). Then `intro` and `confirmBody` change from "from this phone" to the wording in that ruling. "From this phone" is deliberate until then.
 - **"Other phones" in the signed-in health delete (Dr. Fatima, 6 Dec 2026; RF-08, #233):** the signed-in wording may name the person's other phones only once **H-S3** passes (the health epoch makes other phones erase too; [F15 checklist 9.2 rule 3](../compliance/f15-consent-checklist.md)). It does not wait for A13, which is the account-delete rule in section 3 below.
@@ -435,7 +439,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | 7 | `deleted.account` | Your account and sign-in | Signed in only | **New** (Round 19) |
 | 8 | `deleted.health` | Your health information, score history, check-ins and logs | Always | **New** (Round 19 words, 9.2 item 1) |
 | 9 | `deleted.profile` | Your profile and settings, including reminders and app lock | Always | **New** (Round 19: names app lock) |
-| 10 | `deleted.buddies` | Your buddy connections | Signed in only (no buddies without an account) | **New** (Round 19; replaces `deleted.people`) |
+| 10 | `deleted.buddies` | Your buddy connections. **With F10:** Your buddies, invites, cheers and blocked list, and the name your buddies see | Signed in only (no buddies without an account) | **New** (Round 19; replaces `deleted.people`). F10 text: Dr. Fatima, 22 Dec 2026; LEGAL until counsel, like the other deletion lines (W10). It replaces the first text when F10's flag is on |
 | 11 | `deleted.family` | Your family plan membership | Signed in and in a family plan (payer or member), **once Family exists** | **New** (Round 19; replaces `deleted.people`) |
 | 12 | `keptTitle` (heading) | What stays | Always | **New** |
 | 13 | `keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Always | **Changed** (list item now; same words as `deleteHealth.kept.healthApp`, so Seima reuses the translation) |
@@ -552,7 +556,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | `deleteAccount.deleted.account` | Your account and sign-in | New |
 | `deleteAccount.deleted.health` | Your health information, score history, check-ins and logs | New |
 | `deleteAccount.deleted.profile` | Your profile and settings, including reminders and app lock | New |
-| `deleteAccount.deleted.buddies` | Your buddy connections | New |
+| `deleteAccount.deleted.buddies` | Your buddy connections | New; changes with F10 (step 1 table, row 10) |
 | `deleteAccount.deleted.family` | Your family plan membership | New (ships with Family) |
 | `deleteAccount.keptTitle` | What stays | New (same as `deleteHealth.keptTitle`) |
 | `deleteAccount.keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Changed (same as `deleteHealth.kept.healthApp`) |
@@ -614,6 +618,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Ask | Title | `account.signOut.title` | Sign out on this phone? | **Changed** (says where; the sign-out is local) |
 | Ask | Body | `account.signOut.body` | Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen. | **Changed** (says both places plainly) |
 | Ask | Line | `account.signOut.settingsLine` | App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | **New** (5.3.3 trade-off: local-only settings go too). **Dr. Fatima, 4 Dec:** names the reminder time (phone-only, EF4 `checkInTime`); "saved only", not "kept only" |
+| Ask | Line | `account.signOut.buddiesLine` | Your buddies can still see anything you share with them. To stop, turn it off in Family first. | **New with F10** (Dr. Fatima, 22 Dec 2026). When an item is on, or the phone can't tell. Not while sharing is paused. After the settings line |
 | Ask | Line | `account.signOut.healthAppLine` | Nothing in {healthApp} changes. | **New** (same idea as `deleteAccount.keptHealthApp`; `{healthApp}` as there, no AZ suffix) |
 | Ask | Primary | `account.signOut.confirm` | Sign out | Same |
 | Ask | Secondary | `account.signOut.cancel` | Cancel | Same. Cancel, ✕ and Back: back to Me, nothing changed |
@@ -623,6 +628,8 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Unsynced | Line | `account.unsynced.stuckLine` | {count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account. Trying again won't help, but updating the app may. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (Hirao, 4 Dec: replaces Halimat's `phoneOnlyLine`; Halimat confirmed 4 Dec with one edit: "won't help, but updating the app may" ends on what the person can do). Shown when `stuck` > 0 (parked changes). Meals sync, so they are not here. When both counts are above 0, body and line each say what happens to their own changes; that repeat is deliberate. Sign-out screen only (the mismatch screen has its own, section 3). See finding 2 |
 | Unsynced, stuck only | Title | `account.unsynced.stuckTitle` | Some changes can't reach your account | **New** (Hirao, 4 Dec: replaces `phoneOnlyTitle`; confirmed as is). Replaces `unsynced.title` when `pending` is 0 and `stuck` > 0; then `body` and Try again are hidden (retrying can't help) |
 | Unsynced | Line | `account.unsynced.heldLine` | Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone. | **New** (RF-89, #273, 10 Dec). English by **Dr. Fatima**, LEGAL until counsel like the other deletion lines; no "turn it on" sentence (she ruled it out). Placement by Halimat. Shown only when onboarding copies are held on this phone **because the health-data consent is off** (`SignOutCheck.heldOnPhone`): a flag, no count, no plural. Held copies with the consent on (no complete pass yet, say offline) count in `pending` instead, since Try again settles them. Order: body, stuck line, held line. Sign-out screen only; the mismatch screen doesn't get it. AZ and JA: **translated by Seima (10 Dec)**, awaiting Dr. Fatima's check and a native review. The quoted setting name matches `me.privacy.healthData`, "Me" matches the tab name, and the deletion sentences match `body` and `stuckLine` in each language |
+| Unsynced | Line | `account.unsynced.buddyLine` | {name} may still see what you shared. If you sign out now, this change won't be made. | **New with F10** (Dr. Fatima, 22 Dec 2026). One line per person, when an off, remove or block couldn't be sent. After the body, before the stuck line. These changes count in `pending`; a waiting cheer doesn't |
+| Unsynced | Line | `account.unsynced.buddiesLine` | Your buddies may still see what you shared. If you sign out now, this change won't be made. | **New with F10** (Dr. Fatima, 22 Dec 2026). When a health-information "off" couldn't be sent and something was shared. Replaces the lines per person |
 | Unsynced, held only | Title | `account.unsynced.stuckTitle` | Some changes can't reach your account | When `pending` and `stuck` are 0 and held copies exist: the stuck title, only the held line, no Try again, "Sign out anyway" primary in normal style, Cancel stays (Halimat, #273) |
 | Unsynced | Primary | `account.unsynced.retry` | Try again | Same. Hidden in the stuck-only and held-only cases |
 | Unsynced | Secondary | `account.unsynced.confirm` | Sign out anyway | Same (secondary style, not destructive; primary in the stuck-only and held-only cases, normal style) |
@@ -635,7 +642,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Welcome screen | Notice | `account.signOut.doneNotice` | You're signed out. | **New**. Once, above the welcome title, after a sign-out (same place and style as `deleteAccount.deletedNotice`) |
 
 - Checking and working: show the line only after 300 ms, so a fast pass doesn't flash; busy state, ✕ hidden (as built). The line is the spinner's label and is announced once (polite).
-- Screen reader order (ask): title, body, settings line, {healthApp} line, Sign out, Cancel. Focus on the title on every state change; failed and wipe-failed lines are announced.
+- Screen reader order (ask): title, body, settings line, buddies line (with F10, when shown), {healthApp} line, Sign out, Cancel. Focus on the title on every state change; failed and wipe-failed lines are announced.
 - `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0, or held copies exist (`heldLine`, no count).
 - **Dr. Fatima's conditions for `heldLine` (#273):** (1) a test shows that signing out anyway really deletes held copies from the phone: `apps/mobile/src/sync/profileSync.test.ts`, "signing out anyway deletes the held copies from this phone (Dr. Fatima, condition 1)", with platform-storage `openEncryptedDatabase.test.ts`, "deleteEncryptedDatabase closes the open connection, deletes the file, then removes the key"; (2) the line shows only when held items exist, and only for the health-consent cause: `heldOnPhone` is set only when the consent is off (`appSync.ts` `countHeldOnboardingCopies`); with it on they count in `pending` (tests in `profileSync.test.ts` and `signOutScreen.test.tsx`). AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
 
