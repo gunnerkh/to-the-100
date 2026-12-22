@@ -92,7 +92,14 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   sign-out takes the current epoch instead, so the new setup is not erased.
 - `createHealthEraseAwareSync(client, deps)`: a pending server erase blocks every pass until it succeeds; a
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
-  `healthEpoch` so every call sends `p_health_epoch`. `twoPhoneHealthErase.test.ts` runs the whole two-phone script
+  `healthEpoch` so every call sends `p_health_epoch`.
+- **An erase while a pass runs (RF-131).** `beforeRun` starts each run: the app reads the erase count and the epoch there
+  (platform-storage `createHealthEraseGuard(db).begin`), and the transport sends that saved epoch for the whole run. The
+  client's store and outbox write through `guard.db`, which writes nothing after an erase and throws; the wrapper
+  (`isErasedDuringPass: isHealthErasedError`) then runs the pass again, at most twice. Each client needs its own guard.
+- `hasHealthConsent` is asked before every try of every call except `user_settings` and `consents`. After a "no" the pass
+  ends as `failed` with `consentRequired`; what was queued stays queued.
+- `twoPhoneHealthErase.test.ts` runs the whole two-phone script
   (F14) through the real client, transport and wrapper: B's queued health changes are dropped by its erase and never
   pushed again, B takes the server's epoch and erase time (even with a slow clock), consents keep syncing, and a phone
   offline through two erases follows once. The server half is pgTAP 16.

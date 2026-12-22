@@ -5,6 +5,7 @@ import {
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
+  readHealthEraseCount,
   type CheckInRecord,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -62,6 +63,7 @@ export const setUpWeeklyReview = async ({
   repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: consent, recordedAt: 't' })
   const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
   const checkInStore = createMemoryCheckInStore(records)
+  checkInStore.healthEraseCount = await readHealthEraseCount(db)
   let ids = 0
   const repositories = {
     weeklyAnswers: createWeeklyAnswersRepository(db),

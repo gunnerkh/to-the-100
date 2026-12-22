@@ -1086,3 +1086,53 @@ describe('backoffDelay', () => {
     expect(backoffDelay(2, { ...options, random: () => 0 })).toBe(200)
   })
 })
+
+describe('the start of a run and the consent (RF-131)', () => {
+  it('awaits beforeRun before every run, and a throw there ends the run with nothing sent', async () => {
+    let runs = 0
+    const { server, local, outbox, client } = setup({
+      beforeRun: async () => {
+        runs += 1
+        if (runs === 2) throw new Error('erased')
+      },
+    })
+    await client.sync()
+    const pulls = server.calls.pull.length
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await expect(client.sync()).rejects.toThrow('erased')
+    expect([server.calls.push.length, server.calls.pull.length]).toEqual([0, pulls])
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 1 })
+  })
+
+  it('after a "no" sends no health batch, but still the market and the consents', async () => {
+    const { server, local, outbox, client } = setup({ hasHealthConsent: async () => false, pullTables: ['checkins', 'consents'] })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await outbox.enqueue('consents', record('k1'), 'insert')
+    await outbox.enqueue('user_settings', record('s1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'failed', table: 'checkins', pushed: 2, error: { kind: 'consentRequired', retryable: false } })
+    expect(server.calls.push.map(({ table }) => table)).toEqual(['user_settings', 'consents'])
+    expect(await outbox.size()).toBe(1)
+  })
+
+  it('asks before each batch of one table', async () => {
+    let asked = 0
+    const { server, local, outbox, client } = setup({ pushBatchSize: 1, hasHealthConsent: async () => (asked += 1) < 2 })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await saveLocally(local, outbox, record('c2'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', pushed: 1 })
+    expect(server.calls.push).toHaveLength(1)
+  })
+
+  it('a "no" is not waited out: asked once, with no back-off', async () => {
+    let asked = 0
+    const { local, outbox, client, delays } = setup({
+      hasHealthConsent: async () => {
+        asked += 1
+        return false
+      },
+    })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'failed', error: { kind: 'consentRequired' } })
+    expect([asked, delays]).toEqual([1, []])
+  })
+})

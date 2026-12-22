@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { createFocusDaysRepository, createFocusRepository, type FocusInput, type SqlDatabase } from '@tothe100/platform-storage'
+import { createFocusDaysRepository, createFocusRepository, eraseHealthData, type FocusInput, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
@@ -145,6 +145,24 @@ describe('focus detail: automatic steps idea', () => {
     expect(screen.getByTestId('focus.detail.howItCounts')).toHaveTextContent('Counts by itself on days with 7,000 steps or more. You can also tap Done today.')
     expect(screen.getByTestId('focus.detail.progress')).toHaveTextContent('2 of 5 days')
     expect(await storedDays(harness)).toEqual(['2026-12-01:automatic', '2026-12-02:automatic'])
+  })
+
+  it('RF-131: "Delete my health information" while the steps are being read: no day is counted from them', async () => {
+    const setup = stepsSetup({ '2026-12-01': 8000, '2026-12-02': 7200 })
+    const read = setup.services?.healthAdapter?.readDailySteps
+    if (!read) throw new Error('no Health adapter')
+    let release: () => void = () => undefined
+    const released = new Promise<void>((resolve) => (release = resolve))
+    const readDailySteps = jest.fn(async (range: Parameters<typeof read>[0]) => released.then(() => read(range)))
+    const harness = await renderDetail({ ...setup, services: { healthAdapter: { ...setup.services!.healthAdapter!, readDailySteps } } })
+    const insert = jest.spyOn(harness.focusDaysRepository, 'insertFocusDays')
+    await waitFor(() => expect(readDailySteps).toHaveBeenCalled())
+    expect(await screen.findByTestId('focus.detail.doneToday')).toBeTruthy()
+    await eraseHealthData(harness.db, { at: at(14).toISOString(), serverErasePending: false })
+    await act(async () => release())
+    await waitFor(() => expect(insert).toHaveBeenCalled())
+    expect(await insert.mock.results[0]?.value).toEqual([])
+    expect(await storedDays(harness)).toEqual([])
   })
 
   it('case 19: under the number, Done today and the steps line; never a warning', async () => {

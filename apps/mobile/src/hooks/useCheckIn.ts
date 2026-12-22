@@ -38,6 +38,7 @@ import {
   type WeeklyScore,
   type WeeklyScoreState,
 } from '../scoreTrend'
+import type { HealthEraseGuard } from '../weeklyReviewStore'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export { historyDayCount } from '../checkInScore'
@@ -104,6 +105,8 @@ export type CheckInContextValue = {
   scoringUpdated: boolean
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
+  // The health erase count from before `health` and the check-ins were read (RF-131). Undefined when the store has none.
+  healthEraseCount: number | undefined
   // Everything but the check-ins that today's score is calculated from, as they are now: the onboarding answers, the
   // country, Health, the weekly review answers, the quit plan and the tobacco row. Read by the dev seed (DebugSeedScreen),
   // so a row it writes is scored from the same sources as Home.
@@ -139,7 +142,7 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, healthConsent, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
   const onboardingRef = useRef({ answers, healthConsent, completedAt })
   onboardingRef.current = { answers, healthConsent, completedAt }
@@ -169,6 +172,7 @@ export const useCheckInState = (
   const [records, setRecords] = useState<CheckInRecord[]>([])
   const [dateKeys, setDateKeys] = useState<readonly string[]>([])
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
+  const [healthEraseCount, setHealthEraseCount] = useState<number | undefined>(undefined)
   const [saveError, setSaveError] = useState(false)
   const [toast, setToast] = useState<CheckInToast | null>(null)
   const [toastPlace, setToastPlace] = useState<CheckInToastPlace>('home')
@@ -311,6 +315,7 @@ export const useCheckInState = (
         setAll(loaded)
         setDateKeys(keys)
         setHealth(report)
+        setHealthEraseCount(store.healthEraseCount)
         setStatus('ready')
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
@@ -496,6 +501,10 @@ export const useCheckInState = (
     const day = scored.day
     const { completedAt: finishedAt, isWeeklySettled: weeklySettled, weeklyData: weeklyNow, mayReadHealth: healthExpected, ...rest } = snapshotSources.current
     const sources = { ...rest, weekly: weeklyNow }
+    // RF-131: a score worked out from data an erase has deleted since is never stored. The older of the two reads counts:
+    // the check-ins with Health, or the onboarding answers.
+    const eraseCounts = [healthEraseCount, answersHealthEraseCount].filter((count): count is number => count !== undefined)
+    const guard: HealthEraseGuard = { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined }
     const onboardingDay = finishedAt ? checkInDayFor(new Date(finishedAt)) : null
     if (weeklySettled && weeklyNow) {
       const saves = weeklyAnswerSaves(weeklyNow)
@@ -538,7 +547,7 @@ export const useCheckInState = (
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await writeQueue.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources })
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, guard })
       return true
     }
     const retryLater = () => {
@@ -613,11 +622,11 @@ export const useCheckInState = (
         },
       )
       .then(async () => {
-        await snapshotStore.save(day, result)
+        await snapshotStore.save(day, result, guard)
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
-  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus, firstPullTick, isQuitPlanFailed])
+  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus, firstPullTick, isQuitPlanFailed, healthEraseCount, answersHealthEraseCount])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(
@@ -660,7 +669,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

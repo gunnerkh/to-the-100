@@ -571,6 +571,14 @@ describe('"Delete my health information" (RF-126)', () => {
     expect(eraseCalls()).toEqual([])
   })
 
+  // Scores and automatic focus days are not stored when this count is behind (RF-131): without it that check is off.
+  it('the check-in store the app opens carries the erase count, and one opened after an erase the new one', async () => {
+    await openAsOwner()
+    expect((await app.services.openAppCheckInStore()).healthEraseCount).toBe(0)
+    expect(await deleteHealth()).toBe('erased')
+    expect((await app.services.openAppCheckInStore()).healthEraseCount).toBe(1)
+  })
+
   it('the owner still can, signed in or signed out', async () => {
     await openAsOwner()
     await saveMood()
@@ -645,6 +653,82 @@ describe('"Delete my health information" (RF-126)', () => {
       expect(await isServerErasePending()).toBe(false)
     },
   )
+
+  it('RF-131: a "no" on the onboarding consent screen asks for a sync by itself', async () => {
+    await openAsOwner()
+    const { healthConsentPurpose } = jest.requireActual('./consts')
+    const store = await app.services.openAppOnboardingStore()
+    await store.recordConsent({ purpose: healthConsentPurpose, version: '1.0-eu', granted: false })
+    jest.advanceTimersByTime(2_000)
+    await settle(200)
+    const pushes = dataCalls().filter(({ path }) => path.endsWith('/sync_push'))
+    expect(pushes.some(({ body }) => body.includes('"consents"') && body.includes('"granted":false'))).toBe(true)
+  })
+
+  // RF-131: the owner's pass, with a downloaded day on its way back to the phone until `release`.
+  const holdDownload = async () => {
+    await openAsOwner()
+    await settle()
+    pulledCheckIns = [{ id: '00000000-0000-4000-8000-0000000000aa', day: dayKey, mood: 4, updated_at: '2026-12-21T10:00:01.000000+00:00', deleted: false, device_id: null }]
+    let release: () => void = () => undefined
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let isHeld = false
+    serveWith(async (input, init) => {
+      const response = await network(input, init)
+      if (!isHeld && String(input).includes('/sync_pull') && String(init?.body).includes('"checkins"')) {
+        isHeld = true
+        await released
+      }
+      return response
+    })
+    const sync = await app.services.openAppSync()
+    sync.request('foreground')
+    await settleUntil(() => isHeld)
+    return { sync, release }
+  }
+
+  it('the owner’s erase during a download, which ends while another account signs in: the deleted day does not come back', async () => {
+    const { sync, release } = await holdDownload()
+    expect(await deleteHealth()).toBe('erased')
+    const switching = signInByEmail()
+    await settle()
+    release()
+    expect(await switching).toBe('otherAccount')
+    await sync.scheduler.settled()
+    expect(savedMoods()).toEqual([])
+    expect(serverHealthEpoch).toBe(1)
+  })
+
+  it.each([
+    ['another account', 'user-b', 'otherAccount'],
+    ['the owner again', 'user-a', 'signedIn'],
+  ])('a download still running when %s signs in, then the owner’s erase: the deleted day does not come back', async (_who, user, outcome) => {
+    const { sync, release } = await holdDownload()
+    // Each sign-in stops waiting for the pass after 5 s.
+    const signInPastTheWait = async (id: string) => {
+      nextUser = id
+      const switching = signInByEmail()
+      await settle()
+      jest.advanceTimersByTime(5_000)
+      await settle()
+      return switching
+    }
+    expect(await signInPastTheWait(user)).toBe(outcome)
+    if (user !== 'user-a') expect(await signInPastTheWait('user-a')).toBe('signedIn')
+    expect(await deleteHealth()).toBe('erased')
+    release()
+    // The sign-in cut the held call off, so the pass tries it again after a short wait.
+    for (let second = 0; second < 5; second += 1) {
+      await settle()
+      jest.advanceTimersByTime(1_000)
+    }
+    await sync.scheduler.settled()
+    expect(savedMoods()).toEqual([])
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(savedMoods()).toEqual([])
+    expect(dataCalls().filter(({ path, body }) => path.endsWith('/sync_push') && body.includes('"checkins"'))).toEqual([])
+    expect(serverHealthEpoch).toBe(1)
+  })
 
   it('a pass that follows an erase from another phone finishes during a sign-in', async () => {
     await openAsOwner()
@@ -803,7 +887,9 @@ describe('who gets in at app start', () => {
     // Long enough for Supabase to try the refresh before the gate asks who is signed in.
     await settle(300)
     void services.appAccountGate().refresh()
-    await settle(300)
+    // Opening the database (sql.js) takes real time, more on a busy machine, so not a fixed number of turns.
+    for (let turns = 0; turns < 5_000 && services.appAccountGate().state() === 'checking'; turns += 10) await settle(10)
+    await settle()
     // Supabase removed the session meanwhile.
     expect(mockSecureItems.has('tothe100.auth.count')).toBe(false)
     expect(services.appAccountGate().state()).toBe('otherAccount')
@@ -829,6 +915,7 @@ describe('who gets in at app start', () => {
     mockKeychain.fails = false
     await gate.retry()
     expect(gate.state()).toBe('otherAccount')
+    await settleUntil(() => !gate.isSignedIn())
     await settle(300)
     // Auth is followed from here on: B's revoked session is gone, and the mark still keeps A's data closed.
     expect(gate.isSignedIn()).toBe(false)

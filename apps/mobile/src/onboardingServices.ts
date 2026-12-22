@@ -488,7 +488,11 @@ const appHealthEmptyLoads = createHealthEmptyLoadCount({
 
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  // Read last, before the store is returned, so an erase while it opens is not missed (RF-131).
+  const healthEraseCount = await readHealthEraseCount(db)
   return createCheckInStore(sync.checkIns, {
+    healthEraseCount,
     now: () => new Date(),
     newId: randomUUID,
     deviceId: sync.deviceId,
@@ -624,6 +628,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     region: deviceRegion(),
     language: i18n.language,
     onHealthConsentChanged: onAppHealthConsentChanged,
+    onConsentDeclined: () => sync.request('recordSaved'),
     profile: sync.profile,
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),

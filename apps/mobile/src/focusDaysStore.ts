@@ -1,14 +1,18 @@
 import type { FocusDay, NewFocusDay } from '@tothe100/core-scoring'
 import type { FocusDaysRepository } from '@tothe100/platform-storage'
 import type { ProductEventName } from './sync'
+import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // Counted focus days (architecture 5.3.6) in the encrypted database: platform-storage's `focus_days` repository. Each
 // insert and undo is queued for sync in the same transaction; a health table, so it syncs under the health-data consent.
 export type FocusDaysStore = {
   /** The live rows of one focus week, oldest day first. */
   listFocusDays: (weekStart: string) => Promise<FocusDay[]>
-  /** Stores the rows from `markFocusDay` or `automaticFocusDays`, all or none. Rejects when the write fails. */
-  insertFocusDays: (rows: readonly NewFocusDay[]) => Promise<FocusDay[]>
+  /**
+   * Stores the rows from `markFocusDay` or `automaticFocusDays`, all or none. Rejects when the write fails. `guard`: for
+   * automatic days, the erase count read before Health was; after an erase since then nothing is stored (RF-131).
+   */
+  insertFocusDays: (rows: readonly NewFocusDay[], guard?: HealthEraseGuard) => Promise<FocusDay[]>
   /** Undo: tombstones the rows from `focusDaysToUndo`. Rejects when the write fails. */
   tombstoneFocusDays: (ids: readonly string[]) => Promise<void>
   /** Rows were pulled from another phone, or "Delete my health information" ran: read them again. */
@@ -31,8 +35,8 @@ export const createFocusDaysStore = (
   { now, newId, deviceId, onSaved, onEvent, onExternalChange }: FocusDaysStoreDependencies,
 ): FocusDaysStore => ({
   listFocusDays: (weekStart) => repository.listFocusDays(weekStart),
-  insertFocusDays: async (rows) => {
-    const stored = await repository.insertFocusDays(rows, { updatedAt: now().toISOString(), newId, deviceId })
+  insertFocusDays: async (rows, guard) => {
+    const stored = await repository.insertFocusDays(rows, { updatedAt: now().toISOString(), newId, deviceId, ...guard })
     onSaved?.()
     stored.forEach(() => onEvent?.('focus_day_counted'))
     return stored

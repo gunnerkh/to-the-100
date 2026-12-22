@@ -201,7 +201,11 @@ const openPhone = (backend: Backend, name: string, clock: { now: Date }) => {
   const eraseState = { healthEpoch: 0, serverErasePending: false, healthImportSince: null as string | null }
   const later = (a: string | null, b: string | null) => (a === null ? b : b === null ? a : Date.parse(a) >= Date.parse(b) ? a : b)
   const local: HealthEraseLocal = {
-    erase: async ({ at, serverErasePending }) => {
+    erase: async ({ at, serverErasePending, followedEpoch }) => {
+      if (followedEpoch !== undefined) {
+        if (eraseState.healthEpoch >= followedEpoch) return
+        eraseState.healthEpoch = followedEpoch
+      }
       for (const table of phoneHealthTables) {
         const queued = await outbox.pendingIds(table)
         await outbox.discard([...queued].map((id) => ({ table, id })))

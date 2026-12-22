@@ -393,11 +393,24 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
 })
 
 describe('the two settles are independent (#273)', () => {
+  // Settling clears the copy's key; that write fails (the pass has its own repositories, RF-131).
+  const failClearing = (key: string) => {
+    const run = db.run
+    jest.spyOn(db, 'run').mockImplementation(async (sql, params = []) => {
+      if (sql.startsWith('DELETE FROM sync_state') && params.includes(key)) throw new Error('disk full')
+      return run(sql, params)
+    })
+  }
+
   it('a throw in the tobacco settle still settles the profile and asks for its push; the pass reports the error', async () => {
     const server = profileServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.tobacco.saveOnboardingCopy(
+      { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
+      { updatedAt: now().toISOString(), newId },
+    )
     await finishOnboarding(onboardingStoreOf(sync))
-    jest.spyOn(sync.tobacco, 'settleOnboardingCopy').mockRejectedValueOnce(new Error('disk full'))
+    failClearing(tobaccoCopyPendingKey)
     const request = jest.spyOn(sync.scheduler, 'request')
 
     await expect(sync.syncNow()).rejects.toThrow('disk full')
@@ -413,7 +426,7 @@ describe('the two settles are independent (#273)', () => {
       { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
       { updatedAt: now().toISOString(), newId },
     )
-    jest.spyOn(sync.profile, 'settleOnboardingCopy').mockRejectedValueOnce(new Error('disk full'))
+    failClearing(profileCopyPendingKey)
     const request = jest.spyOn(sync.scheduler, 'request')
 
     await expect(sync.syncNow()).rejects.toThrow('disk full')

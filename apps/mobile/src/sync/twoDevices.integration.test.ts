@@ -905,4 +905,61 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await step('delete the older-request test user', admin().auth.admin.deleteUser(olderUserId))
     }
   })
+
+  // RF-131, on the real functions: the pass has what was deleted in memory, from a download and for an upload.
+  it.each(['sync_pull', 'sync_push'] as const)(
+    'an erase while phone A has a %s on its way back: the record is gone on phone A, the server and phone B, and a later entry is not',
+    async (heldCall) => {
+      const raceEmail = `two-phones-race-${randomUUID()}@example.test`
+      const raceUserId = await createTestUser(raceEmail)
+      try {
+        let isArmed = false
+        let markReached: () => void = () => undefined
+        let release: () => void = () => undefined
+        const reached = new Promise<void>((resolve) => (markReached = resolve))
+        const released = new Promise<void>((resolve) => (release = resolve))
+        const phoneA = await openPhone('A', raceEmail, {
+          throughNetwork: (rpc) => async (fn, args, accessToken) => {
+            const answer = await rpc(fn, args, accessToken)
+            if (isArmed && fn === heldCall && args.p_table === 'checkins') {
+              isArmed = false
+              markReached()
+              await released
+            }
+            return answer
+          },
+        })
+        const phoneB = await openPhone('B', raceEmail)
+        await phoneB.checkIns.saveAnswers('2026-12-02', { mood: 3 })
+        await syncOk(phoneB)
+        await waitForSettleWindow()
+        // A check-in and a food day: two batches, the second still in memory when the first comes back.
+        await phoneA.checkIns.saveAnswers('2026-12-03', { mood: 4 })
+        await phoneA.sync.foodDays.addLog(
+          '2026-12-03',
+          { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' },
+          { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId },
+        )
+        isArmed = true
+        const pass = phoneA.sync.syncNow()
+        await step('A: the call is on its way back', reached)
+        expect(await step('A: delete', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'erased' })
+        await phoneA.checkIns.saveAnswers('2026-12-04', { mood: 5 })
+        release()
+        expect(await step('A: the running pass', pass, syncDeadlineMs)).toMatchObject({ status: 'complete' })
+        await syncOk(phoneA)
+
+        expect(await serverRows(raceUserId)).toMatchObject([{ day: '2026-12-04', mood: 5, deleted: false }])
+        expect(await serverCount('food_days', raceUserId)).toBe(0)
+        await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay('2026-12-04')) !== null)
+        for (const phone of [phoneA, phoneB]) {
+          expect(await phone.sync.checkIns.listDays('2026-12-01', '2026-12-31')).toMatchObject([{ day: '2026-12-04', mood: 5 }])
+          expect(await localCount(phone, 'checkins')).toBe(1)
+          expect(await localCount(phone, 'food_days')).toBe(0)
+        }
+      } finally {
+        await step('delete the race test user', admin().auth.admin.deleteUser(raceUserId))
+      }
+    },
+  )
 })

@@ -257,6 +257,22 @@ describe('createHealthEraseStore', () => {
     expect(await store.pendingRequest()).toMatchObject({ requestId: 'request-1' })
   })
 
+  it('RF-131: following another phone saves the epoch with the erase, and erases nothing when it has that epoch', async () => {
+    const store = openStore()
+    const type = () => db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typed', '1', ?)", [at])
+    const typed = () => db.getAll("SELECT key FROM weekly_review_state WHERE key = 'typed'")
+    await type()
+    await store.erase({ at, serverErasePending: false, followedEpoch: 2 })
+    expect(await store.getState()).toMatchObject({ healthEpoch: 2, serverErasePending: false })
+    expect(await typed()).toEqual([])
+    await type()
+    await store.erase({ at, serverErasePending: false, followedEpoch: 2 })
+    expect(await typed()).toHaveLength(1)
+    expect(await readHealthEraseCount(db)).toBe(1)
+    await store.erase({ at, serverErasePending: false, followedEpoch: 3 })
+    expect(await typed()).toEqual([])
+  })
+
   it('only the answer to the saved request ends "pending"', async () => {
     const store = openStore()
     await store.erase({ at, serverErasePending: true })
