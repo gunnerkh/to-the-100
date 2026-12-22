@@ -17,22 +17,27 @@ const body = JSON.stringify({ access_token: 'a'.repeat(900), user: { id: 'u1' } 
 // body and ends in onError: under the preset's polyfill, fetch aborts here and the body is never read to the end.
 class SplitBodyDispatcher extends Dispatcher {
   override dispatch(_options: Dispatcher.DispatchOptions, handler: Dispatcher.DispatchHandlers): boolean {
+    // undici 6's handler API. A newer undici (7: onRequestStart, onResponseStart) must fail here, not pass by sending nothing.
+    const { onConnect, onHeaders, onData, onComplete, onError } = handler
+    if (!onConnect || !onHeaders || !onData || !onComplete || !onError) {
+      throw new Error('SplitBodyDispatcher: fetch gave a handler without undici 6 onConnect/onHeaders/onData/onComplete/onError; update this fake')
+    }
     let aborted = false
     const timers: ReturnType<typeof setTimeout>[] = []
     const later = (send: () => void) => timers.push(setTimeout(() => aborted || send(), 5))
-    handler.onConnect?.((error) => {
+    onConnect.call(handler, (error) => {
       if (aborted) return
       aborted = true
       timers.forEach(clearTimeout)
-      handler.onError?.(error ?? new Error('aborted'))
+      onError.call(handler, error ?? new Error('aborted'))
     })
     if (aborted) return true
-    handler.onHeaders?.(200, [Buffer.from('content-type'), Buffer.from('application/json')], () => undefined, 'OK')
+    onHeaders.call(handler, 200, [Buffer.from('content-type'), Buffer.from('application/json')], () => undefined, 'OK')
     later(() => {
-      handler.onData?.(Buffer.from(body.slice(0, 500)))
+      onData.call(handler, Buffer.from(body.slice(0, 500)))
       later(() => {
-        handler.onData?.(Buffer.from(body.slice(500)))
-        handler.onComplete?.(null)
+        onData.call(handler, Buffer.from(body.slice(500)))
+        onComplete.call(handler, null)
       })
     })
     return true
