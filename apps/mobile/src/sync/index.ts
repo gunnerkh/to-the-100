@@ -3,6 +3,7 @@ export {
   boundInvoke,
   boundRpc,
   createAppSync,
+  OtherAccountError,
   healthEraseSyncTables,
   HealthErasePendingError,
   countHeldOnboardingCopies,
@@ -21,6 +22,7 @@ export {
   weeklyReviewSyncTables,
 } from './appSync'
 export type {
+  AccountAnswer,
   AccountBinding,
   AccountDeletionDeps,
   AppDeletionReceipts,
@@ -29,6 +31,8 @@ export type {
   AppSyncDependencies,
   ExportSources,
   ProductEventName,
+  SessionEdgeFunctionCaller,
+  SessionRpcCaller,
   SignOutCheck,
 } from './appSync'
 export {

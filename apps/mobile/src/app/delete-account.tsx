@@ -9,7 +9,7 @@ import { useAppLock } from '../hooks'
 import { appSeedFlags, isDebugSeedEnabled } from '../debugSeed'
 import { recordPendingReminderShown } from '../deletionReceipts'
 import { requestExportRowFocus } from '../exportRowFocus'
-import { appBackend, markDeletedNotice, openAppSync, resetAppServices } from '../onboardingServices'
+import { appBackend, createAppEmailSignIn, markDeletedNotice, openAppSync, resetAppServices } from '../onboardingServices'
 import { requestKeptToast } from '../pendingDeleteReminder'
 import {
   createAppDeleteAccountContext,
@@ -40,7 +40,7 @@ const servicesForThisVisit = () => {
       loadContext: appLoadContext,
       keepAccount: auth ? appKeepAccount : undefined,
       isDeletionSettled: auth ? appIsDeletionSettled : undefined,
-      signIn: auth ? { emailSignIn: { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode }, signedInAccount: appSignedInAccount } : null,
+      signIn: auth ? { emailSignIn: createAppEmailSignIn(), signedInAccount: appSignedInAccount } : null,
     }
   }
   const context = fakeContextFor(fake, Platform.OS === 'ios' ? 'apple' : 'google')

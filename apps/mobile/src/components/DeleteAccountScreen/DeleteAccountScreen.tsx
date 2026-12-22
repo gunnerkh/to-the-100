@@ -276,7 +276,7 @@ export const DeleteAccountScreen = ({
         testID="me.deleteAccount"
         footer={<TextLink label={t('me.privacy.deleteAccount.cancel')} onPress={() => setIsSigningIn(false)} testID="me.deleteAccount.signInNeeded.cancel" />}
       >
-        <EmailSignInForm emailSignIn={signIn.emailSignIn} onSignedIn={() => void finishSignIn()} testID="me.deleteAccount.signInNeeded.email" />
+        <EmailSignInForm emailSignIn={signIn.emailSignIn} onSignedIn={() => void finishSignIn()} onOtherAccount={() => void finishSignIn()} testID="me.deleteAccount.signInNeeded.email" />
       </DeletionFrame>
     )
   }

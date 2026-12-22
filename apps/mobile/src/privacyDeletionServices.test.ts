@@ -53,6 +53,8 @@ const fakeAuth = (userId: string | null = 'user-1'): AuthService => ({
   signInWithProvider: jest.fn(async () => 'unavailable' as const),
   hasProvider: () => false,
   current: async () => ({ userId }),
+  storedUserId: async () => userId,
+  currentSession: async () => (userId ? { userId: userId, accessToken: `token-${userId}` } : null),
   onChange: () => () => undefined,
   signOut: async () => undefined,
 })
@@ -474,7 +476,7 @@ describe('Delete my account', () => {
     const hash = (invoke as jest.Mock).mock.calls[0]?.[1]?.receiptHash as string
     expect(hash).toMatch(/^[0-9a-f]{64}$/)
     expect(registered?.[1]).toEqual({ p_hash: `\\x${hash}` })
-    expect(invoke).toHaveBeenCalledWith('delete-account', { receiptHash: hash })
+    expect(invoke).toHaveBeenCalledWith('delete-account', { receiptHash: hash }, 'token-user-1')
     // The app removes the receipt in its own wipe, never before.
     expect(await store.read()).toMatchObject({ userId: 'user-1' })
     expect(wipe).not.toHaveBeenCalled()

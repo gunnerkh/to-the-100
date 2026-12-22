@@ -193,3 +193,39 @@ describe('createAuthService', () => {
     })
   })
 })
+
+describe('storedUserId (RF-126)', () => {
+  const stored = (value: string | null) => ({ getItem: vi.fn(async () => value) })
+
+  it('names the user of the stored session without asking supabase, so an expired token offline still counts', async () => {
+    const auth = createFakeAuth()
+    const sessionStorage = stored(JSON.stringify({ access_token: 'old', expires_at: 1, user: { id: 'user-b' } }))
+    expect(await createAuthService(auth, { sessionStorage }).storedUserId()).toBe('user-b')
+    expect(sessionStorage.getItem).toHaveBeenCalledWith('tothe100.auth')
+    expect(auth.getSession).not.toHaveBeenCalled()
+  })
+
+  it.each([null, 'not json', 'null', '{}', '{"user":null}', '{"user":{"id":7}}'])('reads %s as no session, as supabase does', async (value) => {
+    expect(await createAuthService(createFakeAuth(), { sessionStorage: stored(value) }).storedUserId()).toBeNull()
+  })
+
+  it('throws when the storage fails: that is not signed out', async () => {
+    const sessionStorage = { getItem: vi.fn(async () => Promise.reject(new Error('keychain'))) }
+    await expect(createAuthService(createFakeAuth(), { sessionStorage }).storedUserId()).rejects.toThrow('keychain')
+  })
+})
+
+describe('currentSession (RF-128)', () => {
+  it('answers the user and the token of one read', async () => {
+    const getSession = vi
+      .fn()
+      .mockResolvedValueOnce({ data: { session: { access_token: 'token-a', user: { id: 'user-a' } } } })
+      .mockResolvedValue({ data: { session: { access_token: 'token-b', user: { id: 'user-b' } } } })
+    expect(await createAuthService(createFakeAuth({ getSession })).currentSession()).toEqual({ userId: 'user-a', accessToken: 'token-a' })
+    expect(getSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers null when signed out', async () => {
+    expect(await createAuthService(createFakeAuth()).currentSession()).toBeNull()
+  })
+})

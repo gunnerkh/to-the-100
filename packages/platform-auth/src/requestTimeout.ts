@@ -22,7 +22,7 @@ const requestPath = (input: Parameters<typeof fetch>[0]): string => {
 /**
  * Wraps `fetch` so a request with no answer is aborted after `timeoutMs` instead of waiting for the platform's own
  * limit (minutes in Node's undici, none in some React Native builds). The limit runs until the response headers
- * arrive. PostgREST and Auth send their JSON at once, so a stall happens before the headers. The caller's own
+ * arrive; behind the request door (`requestDoor.ts`) until the whole body has. PostgREST and Auth send their JSON at once, so a stall happens before the headers. The caller's own
  * signal still works. The aborted request rejects like a dropped connection: supabase-js turns that into an error
  * result, which sync retries and sign-in reports as failed.
  */

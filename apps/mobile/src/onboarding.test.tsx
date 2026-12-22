@@ -827,6 +827,52 @@ describe('email sign-in with a code (Supabase Auth)', () => {
     expect(repository.state?.completedAt).toBeNull()
   })
 
+  // RF-126: this phone's data belongs to someone else, so nothing here is finished for the person who signed in.
+  it.each(['email', 'google'] as const)('save: another account, by %s, does not finish onboarding and is no error', async (way) => {
+    const auth = emailSignIn({ verifyCode: jest.fn(async () => 'otherAccount' as const) })
+    const signIn = jest.fn(async () => 'otherAccount' as const)
+    const { repository, view } = await start({ step: 'save', services: { emailSignIn: auth, signIn } })
+
+    await press(`onboarding.save.signIn.${way}`)
+    if (way === 'email') {
+      await fireEvent.changeText(screen.getByTestId('onboarding.save.email.address'), 'someone@example.com')
+      await press('onboarding.save.email.sendCode')
+      await fireEvent.changeText(await screen.findByTestId('onboarding.save.email.code'), '123456')
+      await press('onboarding.save.email.verify')
+    }
+
+    expect(way === 'email' ? auth.verifyCode : signIn).toHaveBeenCalledTimes(1)
+    expect(repository.state?.completedAt).toBeNull()
+    expect(view.getPathname()).toBe('/onboarding/save')
+    expect(screen.queryByTestId('onboarding.save.email.error')).toBeNull()
+  })
+
+  it.each(['email', 'google'] as const)('I already have an account: another account, by %s, does not go on to the steps', async (way) => {
+    const auth = emailSignIn({ verifyCode: jest.fn(async () => 'otherAccount' as const) })
+    const signIn = jest.fn(async () => 'otherAccount' as const)
+    const { view } = await start({ services: { emailSignIn: auth, signIn } })
+
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    await press(`onboarding.signIn.${way}`)
+    if (way === 'email') {
+      await fireEvent.changeText(screen.getByTestId('onboarding.signIn.emailForm.address'), 'someone@example.com')
+      await press('onboarding.signIn.emailForm.sendCode')
+      await fireEvent.changeText(await screen.findByTestId('onboarding.signIn.emailForm.code'), '123456')
+      await press('onboarding.signIn.emailForm.verify')
+    }
+
+    expect(way === 'email' ? auth.verifyCode : signIn).toHaveBeenCalledTimes(1)
+    expect(view.getPathname()).toBe('/onboarding/sign-in')
+    expect(screen.queryByTestId('onboarding.signIn.emailForm.error')).toBeNull()
+  })
+
+  it('save: a session that cannot be read is not taken as signed in or out', async () => {
+    await start({ step: 'save', services: { isSignedIn: jest.fn(async () => Promise.reject(new Error('keychain'))) } })
+    expect(await screen.findByTestId('onboarding.save.signIn.email')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.save.continue')).toBeNull()
+  })
+
   it('save: a code that cannot be sent says so', async () => {
     await start({ step: 'save', services: { emailSignIn: emailSignIn({ sendCode: jest.fn(async () => 'invalidEmail' as const) }) } })
 

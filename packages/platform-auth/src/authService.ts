@@ -1,9 +1,11 @@
+import { sessionStorageKey } from './createBackendClient'
 import type {
   AuthService,
   AuthSnapshot,
   NativeIdTokenProvider,
   NativeProvider,
   SendEmailCodeResult,
+  SessionStorage,
   SignInMethod,
   VerifyEmailCodeResult,
 } from './types'
@@ -12,7 +14,7 @@ type AuthErrorLike = { status?: number; code?: string }
 
 // `app_metadata.provider` is the method the session signed in with (Supabase Auth: `email` for the emailed code,
 // `apple`, `google`). The user's email and name are on the same object; nothing here reads them.
-type SessionLike = { user: { id: string; app_metadata?: { provider?: unknown } } } | null
+type SessionLike = { access_token?: string; user: { id: string; app_metadata?: { provider?: unknown } } } | null
 
 /**
  * The part of `SupabaseClient['auth']` this package uses. Kept narrow so tests can pass a fake;
@@ -40,6 +42,8 @@ export type AuthClient = {
 export type AuthServiceOptions = {
   /** ID-token sources for Sign in with Apple and Google. Leave out a provider that is not set up. */
   nativeProviders?: Partial<Record<NativeProvider, NativeIdTokenProvider>>
+  /** The storage given to `createBackendClient`. `storedUserId` needs it and throws without it. */
+  sessionStorage?: Pick<SessionStorage, 'getItem'>
 }
 
 // A light check only; Supabase Auth checks the address properly.
@@ -59,6 +63,26 @@ const snapshotOf = (session: SessionLike): AuthSnapshot => ({
   userId: session?.user.id ?? null,
   signInMethod: session ? signInMethodOf(session) : null,
 })
+
+// supabase-js stores the session as JSON and treats anything it can't parse as no session; so does this.
+const userIdInStoredSession = (stored: string | null): string | null => {
+  if (stored === null) return null
+  try {
+    const session: unknown = JSON.parse(stored)
+    if (typeof session !== 'object' || session === null || !('user' in session)) return null
+    const { user } = session
+    return typeof user === 'object' && user !== null && 'id' in user && typeof user.id === 'string' ? user.id : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The user id of the session stored on this phone (RF-126), without a Supabase client: creating one starts a refresh,
+ * which removes a revoked session. Throws when the storage can't be read.
+ */
+export const readStoredUserId = async (storage: Pick<SessionStorage, 'getItem'>): Promise<string | null> =>
+  userIdInStoredSession(await storage.getItem(sessionStorageKey))
 
 const sendResultFor = (error: AuthErrorLike): SendEmailCodeResult => {
   if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
@@ -123,6 +147,16 @@ export const createAuthService = (auth: AuthClient, options: AuthServiceOptions 
     hasProvider: (provider) => nativeProviders[provider] !== undefined,
 
     current: async () => snapshotOf((await auth.getSession()).data.session),
+
+    currentSession: async () => {
+      const { session } = (await auth.getSession()).data
+      return session?.access_token ? { userId: session.user.id, accessToken: session.access_token } : null
+    },
+
+    storedUserId: async () => {
+      if (!options.sessionStorage) throw new Error('No session storage configured')
+      return readStoredUserId(options.sessionStorage)
+    },
 
     onChange: (listener) => {
       const { data } = auth.onAuthStateChange((_event, session) => listener(snapshotOf(session)))

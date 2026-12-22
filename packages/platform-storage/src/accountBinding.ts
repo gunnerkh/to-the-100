@@ -12,13 +12,19 @@ export const syncedUserIdKey = 'syncedUserId'
 /** How the bound owner signed in: `apple`, `google` or `email`. Never an email address, relay address or name. */
 export const syncedProviderKey = 'syncedProvider'
 
+/**
+ * `1` once a session of another account was seen on this phone (RF-126, architecture 5.3.3 "the account gate"). Never a
+ * user id. While it is set, a phone where nobody is signed in stays closed until the owner signs in again.
+ */
+export const otherAccountSeenKey = 'otherAccountSeen'
+
 export const signInMethods = ['apple', 'google', 'email'] as const
 
 export type SyncedSignInMethod = (typeof signInMethods)[number]
 
 /**
  * `adopted`: this database had no owner and now belongs to the user. `bound`: it already belongs to the user.
- * `otherAccount`: it belongs to someone else; nothing is changed (the mismatch screen takes over).
+ * `otherAccount`: it belongs to someone else; only `otherAccountSeen` is set (the mismatch screen takes over).
  */
 export type AccountBindingResult = 'bound' | 'adopted' | 'otherAccount'
 
@@ -30,14 +36,33 @@ const read = async (db: SqlDatabase, key: string) =>
 const write = (db: SqlDatabase, key: string, value: string) =>
   db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
 
+export const readOtherAccountSeen = async (db: SqlDatabase): Promise<boolean> => (await read(db, otherAccountSeenKey)) !== null
+
+/** Written once, so a pass that is refused again and again does not write again. */
+export const markOtherAccountSeen = async (db: SqlDatabase): Promise<void> => {
+  if (!(await readOtherAccountSeen(db))) await write(db, otherAccountSeenKey, '1')
+}
+
+const clearOtherAccountSeen = async (db: SqlDatabase): Promise<void> => {
+  if (await readOtherAccountSeen(db)) await db.run('DELETE FROM sync_state WHERE key = ?', [otherAccountSeenKey])
+}
+
 /**
  * Binds the database to the signed-in user (architecture 5.3.3): never re-binds, never resets cursors. On adoption it
  * also keeps the sign-in method (platform-auth's `AuthSnapshot.signInMethod`), in the same transaction, so a database
  * never has an owner with another owner's method. Only `apple`, `google` or `email` is stored; anything else (null,
  * an unknown provider) stores nothing, and the mismatch screen then shows no hint. The method is written only at
  * adoption (Dr. Fatima, condition 1): a phone bound before this shipped keeps no method until its next wipe.
+ * `otherAccount` sets `otherAccountSeen`; the owner's own sign-in removes it (RF-126).
  */
 export const bindAccount = async (db: SqlDatabase, userId: string, signInMethod: unknown): Promise<AccountBindingResult> => {
+  const result = await bindOwner(db, userId, signInMethod)
+  if (result === 'otherAccount') await markOtherAccountSeen(db)
+  else await clearOtherAccountSeen(db)
+  return result
+}
+
+const bindOwner = async (db: SqlDatabase, userId: string, signInMethod: unknown): Promise<AccountBindingResult> => {
   const owner = await read(db, syncedUserIdKey)
   if (owner === userId) return 'bound'
   if (owner !== null) return 'otherAccount'
