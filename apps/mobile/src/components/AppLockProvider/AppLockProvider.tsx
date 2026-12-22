@@ -75,7 +75,7 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
       >
         {snapshot.isLocked ? (
           showsNeedHelp ? (
-            <NeedHelpScreen services={needHelpServices} onClose={() => setShowsNeedHelp(false)} showUnverified={__DEV__} />
+            <NeedHelpScreen services={needHelpServices} onClose={() => setShowsNeedHelp(false)} showUnverified={__DEV__} isInsideCover />
           ) : (
             <LockScreen isStillLocked={snapshot.isStillLocked} onUnlock={controller.unlock} onNeedHelp={() => setShowsNeedHelp(true)} />
           )

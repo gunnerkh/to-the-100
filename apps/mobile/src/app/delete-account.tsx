@@ -9,7 +9,7 @@ import { useAppLock } from '../hooks'
 import { appSeedFlags, isDebugSeedEnabled } from '../debugSeed'
 import { recordPendingReminderShown } from '../deletionReceipts'
 import { requestExportRowFocus } from '../exportRowFocus'
-import { appBackend, createAppEmailSignIn, markDeletedNotice, openAppSync, resetAppServices } from '../onboardingServices'
+import { appBackend, createAppEmailSignIn, markDeletedNotice, openAppSync, requestAppRestart } from '../onboardingServices'
 import { requestKeptToast } from '../pendingDeleteReminder'
 import {
   createAppDeleteAccountContext,
@@ -54,17 +54,12 @@ const DeleteAccountRoute = () => {
   const { from } = useLocalSearchParams<{ from?: string }>()
   const services = useMemo(servicesForThisVisit, [])
   const { confirmIdentity } = useAppLock()
-  const onDeleted = useCallback(() => {
-    router.dismissAll()
-    router.replace('/')
-    resetAppServices()
-  }, [router])
   // Keep my account found the account already gone and wiped the phone: Welcome says once that it is deleted.
   const onDeletedElsewhere = useCallback(() => {
     void markDeletedNotice()
       .catch(() => undefined)
-      .then(onDeleted)
-  }, [onDeleted])
+      .then(requestAppRestart)
+  }, [])
   // W8 and Dr. Fatima H6: the export link leaves the way Cancel does, onto Me's Export my data row, focused.
   const openExport = () => {
     requestExportRowFocus()
@@ -80,7 +75,7 @@ const DeleteAccountRoute = () => {
       loadContext={services.loadContext}
       wipePhone={appWipePhone}
       confirmIdentity={confirmIdentity}
-      onDeleted={onDeleted}
+      onDeleted={requestAppRestart}
       onClose={() => router.back()}
       onOpenExport={openExport}
       keepAccount={services.keepAccount}

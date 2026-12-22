@@ -727,6 +727,14 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **200% text:** two short lines, centred; they wrap and are never cut.
 - **Checking again (`rechecking`):** sign-in or sync reported another user while the app was open. The same cover shows **at once**, over everything, open dialogs and sheets too; "Loading…" after 1 second. **Exception:** an open Need help or self-harm sheet is not covered. The cover comes when it closes, if the check hasn't ended ([the account gate](../architecture/architecture.md#rf-126-account-gate)).
 
+**Need help? on both screens (RF-135, designed 22 Dec, not built yet):** a text link, `help.link`, at least 48 pt high, centred and fixed at the bottom above the safe area, at every text size. Same place and size on both screens, so it doesn't move when one follows the other or when "Loading…" shows. On `unreadable` the rest scrolls above it and is never covered by it. This replaces "nothing is sticky" for this link only.
+- **On the checking cover** it appears together with "Loading…", after 1 second. Its space and the space for "Loading…" are kept free from the start, so the app name doesn't move. The same on `rechecking`.
+- **While Need help? is open** it stays open, whatever the check answers. Closing it shows what is true then: the cover, "can't open right now", the mismatch screen or the app. The 10-second limit keeps running.
+- **Screen reader:** on the cover: app name, "Loading…", Need help?. Only "Loading…" is announced. On `unreadable` the order doesn't change: title, body, Try again, "Loading…" when shown, Need help?. After closing, focus returns to the link if that screen is still there; otherwise it goes where the new screen puts it.
+- **App lock** comes first: while locked, only the lock screen's own Need help? shows.
+- Test ID: `me.accountChecking.needHelp`.
+- **When it is built, update:** "No buttons" on the cover, "Nothing is sticky" on `unreadable`, and the "Need help? is open" exception, which must also name the cover.
+
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
 - **After 300 ms:** a spinner and "Loading…" (`common.loading`) directly above the buttons; in the email form, directly under its button. No new text. Apple's and Google's own sheets open on top as usual.

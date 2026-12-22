@@ -1,4 +1,4 @@
-import { Stack, usePathname, useRouter } from 'expo-router'
+import { Stack, usePathname, useRouter, type Href } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -32,6 +32,7 @@ import {
   appLifecycle,
   createAppOnboardingServices,
   markDeletedNotice,
+  onAppRestartRequested,
   onAppServicesReset,
   openAppCheckInStore,
   openAppFocusDaysStore,
@@ -40,10 +41,12 @@ import {
   openAppQuitPlanStore,
   openAppSync,
   openAppWeeklyReviewStore,
+  requestAppRestart,
   resetAppServices,
 } from '../onboardingServices'
 import { appPendingDeleteReminder } from '../pendingDeleteReminder'
 import { alwaysOpenRoutes, mismatchRoutes, personalRoutes } from '../routeGate'
+import { appScreenLinks } from '../screenLinks'
 
 // The still-pending delete reminder (architecture 5.4.2 section 6): once per check-in day, and the foreground check.
 const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
@@ -80,16 +83,34 @@ const RootLayout = () => {
   const showDeletedElsewhere = useCallback(() => {
     void markDeletedNotice()
       .catch(() => undefined)
-      .then(() => {
-        router.replace('/')
-        resetAppServices()
-      })
-  }, [router])
+      .then(requestAppRestart)
+  }, [])
+  // Every wipe ends here: sign-out, a deleted account, the mismatch delete.
+  const [isRestartWaiting, setIsRestartWaiting] = useState(false)
+  useEffect(() => onAppRestartRequested(() => setIsRestartWaiting(true)), [])
+  const restart = useCallback(() => {
+    setIsRestartWaiting(false)
+    // The mismatch screen leaves by itself once the new, empty database is read.
+    if (gate.state() !== 'otherAccount') router.replace('/')
+    resetAppServices()
+  }, [gate, router])
   const closeOpenScreens = useCallback(() => {
     const hasOpenScreens = router.canDismiss()
     if (hasOpenScreens) router.dismissAll()
     return hasOpenScreens
   }, [router])
+  const followClosing = useCallback(
+    (isClosing: boolean) => {
+      if (isClosing) {
+        appScreenLinks.startClosing()
+        return
+      }
+      const path = appScreenLinks.finishClosing()
+      // The new stack is not ready in the same turn.
+      if (path) setTimeout(() => router.push(path as Href), 0)
+    },
+    [router],
+  )
   const openDeleteReminder = useCallback(() => router.push('/delete-account?from=reminder'), [router])
   // A tap while that screen is already on top does not stack a second one (RF-54).
   const openReminder = useCallback((kind: ReminderKind) => openReminderRoute(router, pathnameRef.current, kind), [router])
@@ -100,7 +121,7 @@ const RootLayout = () => {
           setting again (gone after the wipe), so a wiped phone never asks to unlock an empty app. */}
       <AppLockProvider services={appLockServices} needHelpServices={needHelpServices} generation={servicesGeneration}>
         <ScreenHoldsContext.Provider value={screenHolds}>
-          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} closeOpenScreens={closeOpenScreens}>
+          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} onClosingChange={followClosing}>
             {({ isOtherAccount, mismatchCount }) => (
               // Another account: a new key too, so nothing of the owner's stays in memory for a tap to change (RF-126).
               <SyncProvider

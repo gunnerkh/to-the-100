@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AppState, BackHandler, StyleSheet, View } from 'react-native'
 import type { AccountGate } from '../../accountGate'
 import type { AccountGateView } from '../../accountGateView'
@@ -14,6 +14,11 @@ export type AccountGateScreensProps = {
   needHelpServices: NeedHelpServices
   /** Closes the screens open above the first one; answers whether there were any. */
   closeOpenScreens: () => boolean
+  /** The phone was wiped and the app starts again: `onRestart` is called once the open screens are closed. */
+  isRestartWaiting: boolean
+  onRestart: () => void
+  /** True while the open screens close; false once the app is mounted again. */
+  onClosingChange: (isClosing: boolean) => void
   /** The app: its stores and its routes. Not called before the first answer. */
   children: (view: Pick<AccountGateView, 'isOtherAccount' | 'mismatchCount'>) => ReactNode
 }
@@ -24,7 +29,7 @@ export type AccountGateScreensProps = {
  * owner comes back to the same screen. The cover is app lock's (`WindowCover`), so it is also above full-screen modals
  * and dialogs; app lock's own comes first.
  */
-export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, children }: AccountGateScreensProps) => {
+export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, isRestartWaiting, onRestart, onClosingChange, children }: AccountGateScreensProps) => {
   const view = useAccountGateView(gate)
   const appLock = useOptionalAppLock()
   const isUnderAppLock = appLock ? appLock.snapshot.isLocked || appLock.snapshot.isCovered : false
@@ -34,23 +39,40 @@ export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, c
   const isStarted = hasStarted || (view.hasAnswer && !showsNeedHelp)
   if (isStarted !== hasStarted) setHasStarted(isStarted)
 
-  // Someone else's information: the open screens close first, under the cover, and only then does the app remount with the
-  // mismatch screen. Remounting the stack while two modals are open (Snap or say or Need help over the check-in) leaves
+  // Someone else's information, or a wiped phone: the open screens close first, under the cover, and only then does the app
+  // remount. Remounting the stack while two modals are open (Snap or say or Need help over the check-in) leaves
   // an empty one of them on screen on iOS, black and with no way out.
   const [closedCount, setClosedCount] = useState(view.mismatchCount)
   // Nothing is open before the start.
   if (!isStarted && closedCount !== view.mismatchCount) setClosedCount(view.mismatchCount)
-  const isClosing = isStarted && closedCount !== view.mismatchCount
+  // Need help and the self-harm sheet stay until the person closes them.
+  const isHeld = useSyncExternalStore(gate.onChange, gate.isHeld)
+  const isRestarting = isStarted && isRestartWaiting && !isHeld
+  const isClosing = isRestarting || (isStarted && closedCount !== view.mismatchCount)
+  const closingSince = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (!isClosing) return undefined
-    const finish = () => setClosedCount(view.mismatchCount)
-    if (!closeOpenScreens()) {
+    const finish = () => {
+      closingSince.current = null
+      setClosedCount(view.mismatchCount)
+      if (isRestarting) onRestart()
+    }
+    if (closeOpenScreens()) closingSince.current = performance.now()
+    // A second reason that comes meanwhile waits for the same screens.
+    const waitMs = closingSince.current === null ? 0 : closingSince.current + closeScreensMs - performance.now()
+    if (waitMs <= 0) {
       finish()
       return undefined
     }
-    const timer = setTimeout(finish, closeScreensMs)
+    const timer = setTimeout(finish, waitMs)
     return () => clearTimeout(timer)
-  }, [isClosing, view.mismatchCount, closeOpenScreens])
+  }, [isClosing, isRestarting, view.mismatchCount, closeOpenScreens, onRestart])
+
+  useLayoutEffect(() => {
+    if (!isClosing) return undefined
+    onClosingChange(true)
+    return () => onClosingChange(false)
+  }, [isClosing, onClosingChange])
 
   // The first read, and another each time the app comes back while it can't be opened.
   useEffect(() => {
@@ -63,7 +85,7 @@ export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, c
   }, [gate, isStarted])
 
   const layer = (() => {
-    if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={() => setShowsNeedHelp(false)} showUnverified={__DEV__} />
+    if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={() => setShowsNeedHelp(false)} showUnverified={__DEV__} isInsideCover />
     if (view.layer === 'checking' || (isClosing && view.layer === 'none')) return <AccountCheckingCover />
     if (view.layer === 'unreadable') {
       return <AccountUnreadableView isRetrying={view.isRetrying} onTryAgain={() => void gate.retry()} onNeedHelp={() => setShowsNeedHelp(true)} />

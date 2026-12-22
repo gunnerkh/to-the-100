@@ -59,7 +59,7 @@ const fakes = (overrides: Partial<Fakes> = {}): Fakes => ({
   ...overrides,
 })
 
-const gate: ExportMyDataDeps['gate'] = { state: () => 'open', run: (work) => work(new AbortController().signal) }
+const gate: ExportMyDataDeps['gate'] = { state: () => 'open', onChange: () => () => undefined, run: (work) => work(new AbortController().signal) }
 
 const exportWith = (deps: Fakes): ExportMyData => createExportMyData({ ...deps, gate, now: () => new Date(2026, 11, 3, 9, 0) })
 

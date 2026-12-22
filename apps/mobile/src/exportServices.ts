@@ -79,7 +79,7 @@ export const createBuildExportDocument =
 export const createAppExportMyData = (
   openSources: () => Promise<ExportSources>,
   confirmIdentity: () => Promise<boolean>,
-  gate: Pick<AccountGate, 'run' | 'state'>,
+  gate: Pick<AccountGate, 'run' | 'state' | 'onChange'>,
 ): ExportMyData =>
   createExportMyData({
     gate,

@@ -152,6 +152,10 @@ describe('the lock screen', () => {
     await screen.findByTestId('needHelp.close')
     expect(screen.queryByTestId('lock.unlock')).toBeNull()
     expect(fake.prompts).toHaveLength(1)
+    // The share sheet would open under the lock (RF-133).
+    await fireEvent.press(screen.getByTestId('needHelp.trust.message'))
+    expect(needHelpServices.openUrl).toHaveBeenCalledWith(expect.stringMatching(/^sms:&body=/))
+    expect(needHelpServices.share).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('needHelp.close'))
     expect(screen.getByTestId('lock.unlock')).toBeTruthy()
   })

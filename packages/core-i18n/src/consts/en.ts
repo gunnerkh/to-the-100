@@ -1159,6 +1159,8 @@ export const en = {
       heading: 'Talk to someone you trust',
       button: 'Message someone you trust',
       message: 'Can you call me when you have a moment?',
+      // Dr. Fatima, 22 Dec 2026. iPhone, Need help inside a cover: Messages could not open.
+      messagesNotOpened: "Messages didn't open. Try calling someone you trust, or use another messaging app.",
     },
     footer: 'To-the-100 is not a medical or emergency service.',
     fallback: {

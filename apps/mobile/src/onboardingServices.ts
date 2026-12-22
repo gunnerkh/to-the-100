@@ -449,6 +449,23 @@ export const resetAppServices = (): void => {
 
 const resetListeners = new Set<() => void>()
 
+const restartListeners = new Set<() => void>()
+
+/**
+ * After a wipe: start again at the first screen. The root layout closes the open screens under the cover, then goes to
+ * `/` and calls `resetAppServices`. Don't call that from a screen: with two full-screen screens open its remount leaves
+ * a black one on iOS (RF-137).
+ */
+export const requestAppRestart = (): void => restartListeners.forEach((listener) => listener())
+
+/** For the root layout. Returns an unsubscribe. */
+export const onAppRestartRequested = (listener: () => void): (() => void) => {
+  restartListeners.add(listener)
+  return () => {
+    restartListeners.delete(listener)
+  }
+}
+
 /** The root layout remounts its providers when the app services were reset. Returns an unsubscribe. */
 export const onAppServicesReset = (listener: () => void): (() => void) => {
   resetListeners.add(listener)

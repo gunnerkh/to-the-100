@@ -198,7 +198,7 @@ describe('app lock comes first', () => {
     })
     const app = (isLocked: boolean) => (
       <AppLockContext.Provider value={lock(isLocked)}>
-        <AccountGateScreens gate={gate} needHelpServices={fakeNeedHelpServices()} closeOpenScreens={() => false}>
+        <AccountGateScreens gate={gate} needHelpServices={fakeNeedHelpServices()} closeOpenScreens={() => false} isRestartWaiting={false} onRestart={jest.fn()} onClosingChange={jest.fn()}>
           {() => null}
         </AccountGateScreens>
       </AppLockContext.Provider>

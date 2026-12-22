@@ -53,6 +53,8 @@ export type AccountGate = {
    * Work follows `state()` all the same. Returns the release.
    */
   holdScreens: () => () => void
+  /** Whether Need help or the self-harm sheet is on top now. */
+  isHeld: () => boolean
   /** Runs, waits or is refused, by the state. Never call it from inside gated work: that would wait for itself. */
   run: <T>(work: GatedWork<T>) => Promise<T>
   /** Resolves when no personal work is running. */
@@ -409,6 +411,7 @@ export const createAccountGate = ({
     },
     screenState,
     holdScreens,
+    isHeld: () => screenHolds > 0,
     settled,
     whenOpen: async () => {
       if (state() === 'checking' || (state() === 'unreadable' && !reading && phase === 'none')) await (reading ?? read())

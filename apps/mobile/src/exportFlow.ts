@@ -159,8 +159,11 @@ export type ExportMyDataDeps = {
   share: (uri: string) => Promise<void>
   removeFile: (uri: string) => Promise<void>
   now: () => Date
-  /** RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. */
-  gate: Pick<AccountGate, 'run' | 'state'>
+  /**
+   * RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. The app can't close
+   * the phone's share sheet, so when another account comes meanwhile the file goes: the open sheet has nothing to give.
+   */
+  gate: Pick<AccountGate, 'run' | 'state' | 'onChange'>
 }
 
 /** Runs one export, telling each phase. A second call while one runs answers `failed` without doing anything. */
@@ -200,12 +203,17 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
         return 'failed'
       }
       onPhase({ kind: 'sharing' })
+      const removeForOtherAccount = () => {
+        if (deps.gate.state() === 'otherAccount') void deps.removeFile(uri).catch(() => undefined)
+      }
+      const stopWatching = deps.gate.onChange(removeForOtherAccount)
       try {
         await deps.share(uri)
       } catch {
         onPhase({ kind: 'failed' })
         return 'failed'
       } finally {
+        stopWatching()
         // The file leaves the phone only through the sheet; it isn't kept afterwards (F15 plan 4, E14 for a kill).
         await deps.removeFile(uri).catch(() => undefined)
       }
