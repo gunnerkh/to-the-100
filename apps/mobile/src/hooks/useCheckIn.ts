@@ -154,9 +154,13 @@ export const useCheckInState = (
     [planFromProvider, settingsQuitDate],
   )
   // The live tobacco row is the scoring base once it exists (Hirao, #167 review); else the onboarding answer.
-  const tobaccoRow = quitPlanState?.status === 'ready' ? quitPlanState.row : null
-  // The plan is read (and ended on its anniversary) before anything is scored (architecture 6.3 section 3).
-  const isQuitPlanLoading = quitPlanState?.status === 'loading'
+  const tobaccoRow = quitPlanState?.isRead ? quitPlanState.row : null
+  // The plan is read (and ended on its anniversary) before anything is scored (architecture 6.3 section 3): no number
+  // while it loads or after its first read failed (Home shows the failure), never one from the onboarding answer instead.
+  const isQuitPlanUnread = quitPlanState !== null && !quitPlanState.isRead
+  // A failed read again keeps the number from the last good read on screen, but nothing is stored from it: the plan
+  // may have changed since (a pulled row, its anniversary). The writer runs again once a read succeeds.
+  const isQuitPlanFailed = quitPlanState?.status === 'error'
   const [status, setStatus] = useState<CheckInStatus>('loading')
   const [storedScore, setStoredScore] = useState<StoredScore | null>(null)
   // Read by the load below without reloading on each change: a retry after an error shows loading, even on a new day.
@@ -416,7 +420,7 @@ export const useCheckInState = (
   const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     if (!hasScoreConsent) return { state: { status: 'noConsent' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
-    if (status !== 'ready' || isQuitPlanLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (status !== 'ready' || isQuitPlanUnread) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
@@ -433,7 +437,7 @@ export const useCheckInState = (
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:
@@ -451,6 +455,7 @@ export const useCheckInState = (
   // missed day has no row, so a later load still finds it. Writes run in order on their own queue; a failure is logged
   // and never shown, because the check-in answers themselves were saved.
   // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
+  // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
   const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled, mayReadHealth })
@@ -484,7 +489,7 @@ export const useCheckInState = (
     }
   }, [])
   useEffect(() => {
-    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading) return
+    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading || isQuitPlanFailed) return
     const store = storeRef.current
     if (!store) return
     const { result } = scored.state
@@ -612,7 +617,7 @@ export const useCheckInState = (
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
-  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus, firstPullTick])
+  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus, firstPullTick, isQuitPlanFailed])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(
