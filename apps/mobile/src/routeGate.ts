@@ -1,5 +1,7 @@
 import type { NativeStackNavigationOptions } from 'expo-router'
 
+import { notBuiltRouteName } from './notBuiltTarget'
+
 type RouteOptions = NativeStackNavigationOptions | ((screen: { route: { params?: object } }) => NativeStackNavigationOptions)
 
 export type GatedRoute = { name: string; options?: RouteOptions }
@@ -42,7 +44,7 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'quit-plan/date' },
   // Health numbers entry (health-numbers 3, 5.1 E8): Back asks before discarding typed values.
   { name: 'health-numbers/add', options: noSwipe },
-  { name: 'not-built' },
+  { name: notBuiltRouteName },
   { name: 'debug/account-delete-fake' },
   { name: 'debug/app-lock-fake' },
   { name: 'debug/health' },
