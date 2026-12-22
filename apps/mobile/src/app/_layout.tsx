@@ -20,6 +20,7 @@ import {
 } from '../components'
 import { createAppLockServices } from '../appLockServices'
 import { withAppDevClock } from '../debugSeedServices'
+import { tabs } from '../consts'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
@@ -44,6 +45,10 @@ import { appPendingDeleteReminder } from '../pendingDeleteReminder'
 // The still-pending delete reminder (architecture 5.4.2 section 6): once per check-in day, and the foreground check.
 const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
 const checkPendingDeletion = async () => (await openAppSync()).checkPendingAccountDeletion()
+
+// Where the account-mismatch screen takes over again (RF-125). Other screens, Need help? included, are left alone and
+// lead back to a tab.
+const tabPaths: readonly string[] = tabs.map(({ name }) => (name === 'index' ? '/' : `/${name}`))
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {
@@ -70,9 +75,33 @@ const RootLayout = () => {
   // Sync tells this on every pass it refuses; open the screen once, not again while it is open.
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
+  const hasSeenMismatch = useRef(false)
   const showAccountMismatch = useCallback(() => {
-    if (pathnameRef.current !== '/account-mismatch') router.push('/account-mismatch')
+    hasSeenMismatch.current = true
+    // `navigate`, not `push`: a second call does not stack a second screen while the mismatch screen is on top, even before
+    // it shows. With another screen above it (the check-in), a second one is still stacked: RF-126.
+    if (pathnameRef.current !== '/account-mismatch') router.navigate('/account-mismatch')
   }, [router])
+  // RF-125: sync tells it once per pass, but a navigation right after can cover or replace the screen (onboarding's last
+  // step, a link to Home), and the next pass may be a long way off. So once told, every arrival on a tab asks again.
+  useEffect(() => {
+    if (!hasSeenMismatch.current || !tabPaths.includes(pathname)) return undefined
+    let isActive = true
+    openAppSync()
+      .then((sync) => sync.accountBinding())
+      .then(
+        (binding) => {
+          if (!isActive) return
+          if (binding === 'otherAccount') showAccountMismatch()
+          else hasSeenMismatch.current = false
+        },
+        // Not readable now: asked again on the next arrival, and by the next sync pass.
+        () => undefined,
+      )
+    return () => {
+      isActive = false
+    }
+  }, [pathname, showAccountMismatch])
   // The foreground check found the account gone and wiped the phone: Welcome says once that it is deleted.
   const showDeletedElsewhere = useCallback(() => {
     void markDeletedNotice()
