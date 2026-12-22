@@ -135,18 +135,18 @@ Last updated: 22 December 2026 (night): #497-#501 merged: F10 server PR 1 (#498)
 
 **Merged 22 Dec (night): #498-#501.**
 - **F10 server PR 1 (#498, Gunduz):** sharing consent per buddy and item, both directions of a link end together, health information off turns all sharing off, and `buddies` no longer syncs. 951 database assertions pass; turbo 41/41.
-  - Reviews: Hirao, Dr. Fatima. Merged (ID-498).
+  - Reviews: Hirao, Dr. Fatima. Merged (76f202a).
 - **Family tab build spec (#499, Halimat):** `docs/design/family.md`, with the stories and Hirao's plan matched to it. Dr. Fatima signed the English; the rows marked "for counsel" stay inside the team until counsel answers. Adds RF-127.
   - F10 Part 1 is now about 34.5 days, not 27.5 (Gunduz 17.5, Sulaman 14.5, Malik 2.5). New: PR H (agreement versions), PR 8 in two parts, and a server list of the markets where Family is open. With PR 1 done, about 30.5 days are left.
-  - Reviews: Kataoka, Dr. Fatima, Hirao. Merged (ID-499).
+  - Reviews: Kataoka, Dr. Fatima, Hirao. Merged (0eb2713).
 - **RF-126 gate design (#500, Hirao):** architecture 5.3.3 "the account gate", in two PRs, with Halimat's screens and Dr. Fatima's texts.
-  - Reviews: Gunduz, Dr. Fatima. Merged (ID-500).
+  - Reviews: Gunduz, Dr. Fatima. Merged (3326c7f).
 - **RF-128 fixed, and RF-126 part 1 of 2 (#501, Sulaman).**
   - RF-128 (new P1): when another account signed in at the wrong moment, one person's changes could go out with the other's sign-in. Hirao found it; Gunduz reproduced it in a test. Now the token that is checked is the token that is sent.
   - RF-126 part 1: running saves, Health reads, sync and exports finish or are cut off before another account's sign-in, and the app's stores stay closed while the phone's data belongs to someone else.
   - Merged before part 2 on Hirao's advice. Until part 2, four states are worse than before when testing with two accounts on one phone; they are listed in #501.
   - Also adds RF-129 (below).
-  - Reviews: Gunduz, Hirao and Malik approved after changes; Malik added 16 tests. Merged (ID-501).
+  - Reviews: Gunduz, Hirao and Malik approved after changes; Malik added 16 tests. Merged (bbe7c95).
 
 **Two findings now block every build: RF-126 part 2 and RF-129. No build leaves the team before both are merged.** (Malik's full G1 run, founder item 2, is still needed too.)
 
