@@ -1,15 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { AppState, BackHandler, Modal, StyleSheet, View } from 'react-native'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { AppState, BackHandler, StyleSheet, View } from 'react-native'
 import type { AccountGate } from '../../accountGate'
 import type { AccountGateView } from '../../accountGateView'
+import { closeScreensMs } from '../../consts'
 import { useAccountGateView, useOptionalAppLock } from '../../hooks'
 import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
+import { WindowCover } from '../WindowCover'
 import { AccountCheckingCover } from './AccountCheckingCover'
 import { AccountUnreadableView } from './AccountUnreadableView'
 
 export type AccountGateScreensProps = {
   gate: AccountGate
   needHelpServices: NeedHelpServices
+  /** Closes the screens open above the first one; answers whether there were any. */
+  closeOpenScreens: () => boolean
   /** The app: its stores and its routes. Not called before the first answer. */
   children: (view: Pick<AccountGateView, 'isOtherAccount' | 'mismatchCount'>) => ReactNode
 }
@@ -17,10 +21,10 @@ export type AccountGateScreensProps = {
 /**
  * The account gate on screen (RF-126, architecture 5.3.3): nothing of the app is mounted before this phone has said
  * whose information it holds. After that the screens stay mounted, under a cover while the answer is read again, so the
- * owner comes back to the same screen. The cover is a `Modal`, as app lock's, so it is also above full-screen modals and
- * dialogs; app lock's own comes first.
+ * owner comes back to the same screen. The cover is app lock's (`WindowCover`), so it is also above full-screen modals
+ * and dialogs; app lock's own comes first.
  */
-export const AccountGateScreens = ({ gate, needHelpServices, children }: AccountGateScreensProps) => {
+export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, children }: AccountGateScreensProps) => {
   const view = useAccountGateView(gate)
   const appLock = useOptionalAppLock()
   const isUnderAppLock = appLock ? appLock.snapshot.isLocked || appLock.snapshot.isCovered : false
@@ -29,6 +33,24 @@ export const AccountGateScreens = ({ gate, needHelpServices, children }: Account
   const [hasStarted, setHasStarted] = useState(false)
   const isStarted = hasStarted || (view.hasAnswer && !showsNeedHelp)
   if (isStarted !== hasStarted) setHasStarted(isStarted)
+
+  // Someone else's information: the open screens close first, under the cover, and only then does the app remount with the
+  // mismatch screen. Remounting the stack while two modals are open (Snap or say or Need help over the check-in) leaves
+  // an empty one of them on screen on iOS, black and with no way out.
+  const [closedCount, setClosedCount] = useState(view.mismatchCount)
+  // Nothing is open before the start.
+  if (!isStarted && closedCount !== view.mismatchCount) setClosedCount(view.mismatchCount)
+  const isClosing = isStarted && closedCount !== view.mismatchCount
+  useLayoutEffect(() => {
+    if (!isClosing) return undefined
+    const finish = () => setClosedCount(view.mismatchCount)
+    if (!closeOpenScreens()) {
+      finish()
+      return undefined
+    }
+    const timer = setTimeout(finish, closeScreensMs)
+    return () => clearTimeout(timer)
+  }, [isClosing, view.mismatchCount, closeOpenScreens])
 
   // The first read, and another each time the app comes back while it can't be opened.
   useEffect(() => {
@@ -42,7 +64,7 @@ export const AccountGateScreens = ({ gate, needHelpServices, children }: Account
 
   const layer = (() => {
     if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={() => setShowsNeedHelp(false)} showUnverified={__DEV__} />
-    if (view.layer === 'checking') return <AccountCheckingCover />
+    if (view.layer === 'checking' || (isClosing && view.layer === 'none')) return <AccountCheckingCover />
     if (view.layer === 'unreadable') {
       return <AccountUnreadableView isRetrying={view.isRetrying} onTryAgain={() => void gate.retry()} onNeedHelp={() => setShowsNeedHelp(true)} />
     }
@@ -54,7 +76,7 @@ export const AccountGateScreens = ({ gate, needHelpServices, children }: Account
     if (showsNeedHelp) setShowsNeedHelp(false)
     else if (view.layer === 'unreadable') BackHandler.exitApp()
   }
-  // Before the start there is no `Modal` and no screen: Back leaves the app by itself.
+  // Before the start there is no cover and no screen: Back leaves the app by itself.
   useEffect(() => {
     if (isStarted || !showsNeedHelp) return undefined
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -69,16 +91,16 @@ export const AccountGateScreens = ({ gate, needHelpServices, children }: Account
   return (
     <>
       <View
-        style={styles.fill}
+        style={[styles.fill, isCovered && styles.covered]}
         accessibilityElementsHidden={isCovered}
         importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
         testID="me.accountGate.content"
       >
-        {children(view)}
+        {children({ isOtherAccount: view.isOtherAccount && !isClosing, mismatchCount: closedCount })}
       </View>
-      <Modal visible={isCovered && !isUnderAppLock} animationType="none" statusBarTranslucent onRequestClose={goBack} testID="me.accountGate.cover">
+      <WindowCover visible={isCovered && !isUnderAppLock} onRequestClose={goBack} testID="me.accountGate.cover">
         {layer}
-      </Modal>
+      </WindowCover>
     </>
   )
 }
@@ -86,5 +108,9 @@ export const AccountGateScreens = ({ gate, needHelpServices, children }: Account
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
+  },
+  // Still mounted, but not drawn: nothing personal is there if the cover comes a moment late.
+  covered: {
+    opacity: 0,
   },
 })

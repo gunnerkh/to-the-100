@@ -23,7 +23,9 @@ const NeedHelpRoute = () => {
   const close = useCallback(() => {
     const wasOtherAccount = isOtherAccount()
     releaseScreens.current()
-    // The screen underneath is closed by now: Back would show it for a moment.
+    // Now someone else's information: the account gate closes every open screen, this one too, under its cover.
+    if (isOtherAccount() && !wasOtherAccount && router.canGoBack()) return
+    // The owner is back: the mismatch screen underneath is closed by now, and Back would show it for a moment.
     if (isOtherAccount() !== wasOtherAccount || !router.canGoBack()) router.replace('/')
     else router.back()
   }, [isOtherAccount, router])

@@ -129,12 +129,14 @@ describe('while someone signs in', () => {
     await fireEvent.changeText(screen.getByTestId('account.signIn.emailForm.address'), 'someone@example.com')
     await press('account.signIn.emailForm.sendCode')
     expectBusy(['account.signIn.emailForm.sendCode', 'onboarding.back'])
+    expect(screen.getByTestId('account.signIn.emailForm.address')).toHaveProp('editable', false)
     expect(isAndroidBackIgnored()).toBe(true)
     await pass(300)
     expect(screen.getByTestId('account.signIn.emailForm.busy')).toBeOnTheScreen()
     await sent.answer('sent')
     await fireEvent.changeText(screen.getByTestId('account.signIn.emailForm.code'), '123456')
     await press('account.signIn.emailForm.verify')
+    expect(screen.getByTestId('account.signIn.emailForm.code')).toHaveProp('editable', false)
     expectBusy(['account.signIn.emailForm.verify', 'account.signIn.emailForm.resend', 'onboarding.back'])
     await press('onboarding.back')
     expect(onBack).not.toHaveBeenCalled()
@@ -144,6 +146,7 @@ describe('while someone signs in', () => {
     expect(screen.queryByTestId('account.signIn.emailForm.busy')).toBeNull()
     expect(screen.getByTestId('account.signIn.emailForm.error')).toBeOnTheScreen()
     expect(screen.getByTestId('account.signIn.emailForm.verify')).toBeEnabled()
+    expect(screen.getByTestId('account.signIn.emailForm.code')).toHaveProp('editable', true)
     await press('onboarding.back')
     expect(onBack).toHaveBeenCalledTimes(1)
   })
@@ -195,7 +198,7 @@ describe('app lock comes first', () => {
     })
     const app = (isLocked: boolean) => (
       <AppLockContext.Provider value={lock(isLocked)}>
-        <AccountGateScreens gate={gate} needHelpServices={fakeNeedHelpServices()}>
+        <AccountGateScreens gate={gate} needHelpServices={fakeNeedHelpServices()} closeOpenScreens={() => false}>
           {() => null}
         </AccountGateScreens>
       </AppLockContext.Provider>

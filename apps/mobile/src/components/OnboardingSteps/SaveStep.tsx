@@ -1,9 +1,9 @@
 import { useNavigation, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { consentMarketFor, storageNoteKeys } from '../../consts'
-import { useOnboarding, type SignInProvider } from '../../hooks'
-import { AppText, OnboardingScreen, PrimaryButton, StatusMessage } from '../OnboardingParts'
+import { consentMarketFor, deletingLineDelayMs, storageNoteKeys } from '../../consts'
+import { useDelayedFlag, useOnboarding, type SignInProvider } from '../../hooks'
+import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
 import { SignInButtons } from './SignInButtons'
 
@@ -21,6 +21,7 @@ export const SaveStep = () => {
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isSignedIn, setIsSignedIn] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
+  const showsFinishing = useDelayedFlag(isBusy && isSignedIn, deletingLineDelayMs)
   // The iOS edge swipe is Back too, which does nothing while a sign-in runs.
   const changeBusy = (isNowBusy: boolean) => {
     setIsBusy(isNowBusy)
@@ -60,6 +61,13 @@ export const SaveStep = () => {
     router.replace('/')
   }
 
+  const continueSignedIn = async () => {
+    if (isBusy) return
+    changeBusy(true)
+    await finish()
+    changeBusy(false)
+  }
+
   const signIn = async (provider: SignInProvider) => {
     if (isBusy) return null
     if (provider === 'email' && services.emailSignIn) {
@@ -83,7 +91,10 @@ export const SaveStep = () => {
       footer={
         <>
           {isSignedIn ? (
-            <PrimaryButton label={t('common.continue')} onPress={() => void finish()} testID="onboarding.save.continue" />
+            <>
+              {showsFinishing ? <LoadingLine testID="onboarding.save.busy" /> : null}
+              <PrimaryButton label={t('common.continue')} onPress={() => void continueSignedIn()} testID="onboarding.save.continue" isBusy={isBusy} />
+            </>
           ) : showEmailForm ? null : (
             <SignInButtons
               platform={services.healthAdapter.platform}

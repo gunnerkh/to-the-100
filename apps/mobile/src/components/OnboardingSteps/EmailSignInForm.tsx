@@ -91,6 +91,8 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
             textContentType="emailAddress"
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={inputStyle}
+            editable={!isBusy}
+            accessibilityState={{ disabled: isBusy }}
           />
           <PrimaryButton label={t('onboarding.emailSignIn.sendCode')} onPress={() => void sendCode()} testID={`${testID}.sendCode`} isBusy={isBusy} />
           {busyLine}
@@ -109,6 +111,8 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
             textContentType="oneTimeCode"
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={inputStyle}
+            editable={!isBusy}
+            accessibilityState={{ disabled: isBusy }}
           />
           <PrimaryButton label={t('onboarding.emailSignIn.verify')} onPress={() => void verify()} testID={`${testID}.verify`} isBusy={isBusy} />
           {busyLine}

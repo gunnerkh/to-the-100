@@ -703,7 +703,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - It shows on ask, confirm delete, unsynced, failed and wipe-failed. It is hidden while checking and working.
 - It opens `/need-help`. Closing that returns to the same step.
 
-**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. It never shows a name, an account or anything saved.
+**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. **Exception:** if Need help? is open inside this view, it stays open, and the app opens when the person closes it. It never shows a name, an account or anything saved.
 
 | Part | Key | English |
 |---|---|---|
@@ -737,7 +737,14 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 
 #### 4. Accessibility and languages
 
-17 pt body, 20 pt title, 48 pt buttons; at 200% the body scrolls and the footer grows, nothing truncates, primary first in the footer. The unsynced state has three buttons stacked full width at every size. AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800; the footer must not cover the last line. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
+17 pt body, 20 pt title, 48 pt buttons; nothing truncates, primary first in the footer. The unsynced state has three buttons stacked full width at every size.
+
+**Large text:**
+- **Sign out:** at 200% the body scrolls and the footer grows. The footer must not cover the last line.
+- **Mismatch screen, every state (Halimat, 22 Dec 2026):** from 150% text size nothing is sticky. The title (with ✕ when shown), Need help?, the text and the buttons scroll together, in that order, and each new state starts at the top. Below 150% the title and the buttons stay fixed. Why: at 200% on a small phone a fixed title and footer leave only about 2 lines for the text that says what is deleted.
+- **Other screens that use `SnapFrame`** don't change; the AI consent sheet keeps its sticky footer.
+
+AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
 
 #### 5. Test IDs
 

@@ -2,7 +2,7 @@
 import 'expo-linking'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 import { checkInDayFor } from '@tothe100/core-scoring'
-import { AppState, BackHandler, Text, type AppStateStatus } from 'react-native'
+import { AppState, BackHandler, Text, type AppStateStatus, Platform } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
 import {
@@ -19,6 +19,7 @@ import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import { closeScreensMs } from './consts'
 import NeedHelpRoute from './app/need-help'
 import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
@@ -28,7 +29,7 @@ import { addDays } from './checkInAnswers'
 import { healthConsentPurpose } from './consts'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, openAppSync, resetAppServices } from './onboardingServices'
-import { personalRoutes } from './routeGate'
+import { needHelpFromCoverPath, personalRoutes } from './routeGate'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
 // signed in never syncs, so its first pull never finishes and Home would wait for it for ever. The person must be on
@@ -309,6 +310,10 @@ const signInByEmail = async (form: string) => {
 
 const expectOneMismatchScreen = async () => {
   await settle()
+  // Open screens close under the cover first, and then the app remounts and reads again.
+  await pass(closeScreensMs)
+  await settle()
+  expect(screen.queryByTestId('me.accountChecking')).toBeNull()
   expect(screen).toHavePathname('/account-mismatch')
   // One mismatch screen, on top: none stays under it to come back after the earlier account signs in.
   expect(readScreens()).toEqual(['account-mismatch'])
@@ -737,6 +742,7 @@ describe('the cover (RF-126)', () => {
     expect(screen.queryByText('personal')).toBeNull()
     expect(screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })).toHaveProp('accessibilityElementsHidden', true)
     expect(screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })).toHaveProp('importantForAccessibility', 'no-hide-descendants')
+    expect(screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })).toHaveStyle({ opacity: 0 })
     await pass(1_000)
     expect(screen.getByTestId('me.accountChecking.loading')).toBeOnTheScreen()
     mockStoreSession(session('user-a'))
@@ -821,6 +827,7 @@ describe('the information cannot be read (RF-126)', () => {
   })
 
   it('Android Back leaves the app, and from Need help comes back to it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
     const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
     await startAsOwner()
     mockOwnerRead.mode = 'fails'
@@ -876,6 +883,48 @@ describe('the information cannot be read (RF-126)', () => {
   })
 })
 
+describe('screens that are open when the information turns out to be someone else\'s (RF-126)', () => {
+  // On iOS a remount with two modals open leaves an empty black one on screen, so the order matters.
+  it('two modals: both close under the cover first, and the mismatch screen comes after that', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///ai-consent')
+    await settle()
+    expect(readScreens()).toEqual(['(tabs)', 'check-in', 'ai-consent'])
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    await letOwnerReadsGo()
+    expect(appAccountGate().state()).toBe('otherAccount')
+    expect(readScreens()).toEqual(['(tabs)'])
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    await expectMismatchScreen()
+  })
+
+  it('nothing open: the mismatch screen comes at once', async () => {
+    await startAsOwner()
+    await reportUser('user-b')
+    await settle()
+    expect(screen).toHavePathname('/account-mismatch')
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+  })
+
+  it('the owner is back before they have closed: Home, not the mismatch screen', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await reportUser('user-b')
+    await settle()
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    await reportUser('user-a')
+    await settle()
+    await pass(closeScreensMs)
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+  })
+})
+
 describe('Need help and the self-harm sheet are never covered or closed (RF-126)', () => {
   const sheet = () => screen.queryByTestId('needHelp.screen')
 
@@ -898,6 +947,22 @@ describe('Need help and the self-harm sheet are never covered or closed (RF-126)
     expect(pathnames()).not.toContain('/check-in')
   })
 
+  it('Need help over the mismatch screen, and the owner is back meanwhile: closing it goes Home', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await press('me.accountMismatch.needHelp')
+    await settle()
+    await reportUser('user-a')
+    await settle()
+    expect(appAccountGate().state()).toBe('open')
+    expect(sheet()).toBeOnTheScreen()
+    await press('needHelp.back')
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(readScreens()).toEqual(['(tabs)'])
+  })
+
   it('Android Back closes Need help the same way', async () => {
     const addListener = jest.spyOn(BackHandler, 'addEventListener')
     await startAsOwner()
@@ -909,6 +974,23 @@ describe('Need help and the self-harm sheet are never covered or closed (RF-126)
     await settle()
     expect(screen).toHavePathname('/need-help')
     await act(async () => void addListener.mock.calls.at(-1)?.[1]({} as never))
+    await expectMismatchScreen()
+  })
+
+  it('a link to Need help while the cover is up opens it without the slide that would show the screen under it', async () => {
+    await startAsOwner('/focus')
+    const needHelpLink = { path: 'tothe100:///need-help', initial: false }
+    expect(nativeIntent.redirectSystemPath(needHelpLink)).toBe(needHelpLink.path)
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    const path = nativeIntent.redirectSystemPath(needHelpLink)
+    expect(path).toBe(needHelpFromCoverPath)
+    await openLink(needHelpLink.path)
+    await settle()
+    expect(screen).toHavePathname('/need-help')
+    expect(sheet()).toBeOnTheScreen()
+    await letOwnerReadsGo()
+    await press('needHelp.back')
     await expectMismatchScreen()
   })
 

@@ -782,6 +782,27 @@ describe('save: the sign-in and the account gate (RF-126)', () => {
     expect(await screen.findByTestId('onboarding.save.continue')).toBeOnTheScreen()
   })
 
+  it('Continue is busy while onboarding finishes, and one tap finishes it once', async () => {
+    const { repository } = await start({ step: 'save', services: { isSignedIn: async () => true } })
+    await screen.findByTestId('onboarding.save.continue')
+    let fail: () => void = () => undefined
+    const saveState = jest.fn(
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          fail = () => reject(new Error('disk'))
+        }),
+    )
+    repository.saveState = saveState
+    await press('onboarding.save.continue')
+    await press('onboarding.save.continue')
+    expect(screen.getByTestId('onboarding.save.continue')).toHaveProp('accessibilityState', expect.objectContaining({ disabled: true, busy: true }))
+    expect(await screen.findByTestId('onboarding.save.busy')).toHaveTextContent('Loading…')
+    expect(saveState).toHaveBeenCalledTimes(1)
+    await act(async () => fail())
+    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.save.continue')).toBeEnabled()
+  })
+
   it('follows a session that ends while the step is open', async () => {
     let isSignedIn = true
     let tell: () => void = () => undefined

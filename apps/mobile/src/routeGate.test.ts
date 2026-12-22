@@ -25,6 +25,22 @@ describe('every route is either closed for another account or allowed (RF-126)',
   })
 })
 
+it('the mismatch screen takes the place of the cover without a slide', () => {
+  expect(mismatchRoutes[0]?.options).toMatchObject({ animation: 'none' })
+})
+
+describe('how Need help opens', () => {
+  const optionsFor = (params?: object) => {
+    const options = alwaysOpenRoutes.find(({ name }) => name === 'need-help')?.options
+    return typeof options === 'function' ? options({ route: { params } }) : options
+  }
+
+  it('slides in, but not from under the account cover', () => {
+    expect(optionsFor()).toEqual({ presentation: 'fullScreenModal' })
+    expect(optionsFor({ from: 'cover' })).toEqual({ presentation: 'fullScreenModal', animation: 'none' })
+  })
+})
+
 describe('a link that arrives while the app runs', () => {
   it.each(['tothe100:///need-help', 'tothe100://need-help', '/need-help/', 'tothe100:///need-help?from=x#y'])('%s always opens', (link) => {
     expect(canOpenLink(link, false)).toBe(true)

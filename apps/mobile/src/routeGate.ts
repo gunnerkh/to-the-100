@@ -1,6 +1,8 @@
 import type { NativeStackNavigationOptions } from 'expo-router'
 
-export type GatedRoute = { name: string; options?: NativeStackNavigationOptions }
+type RouteOptions = NativeStackNavigationOptions | ((screen: { route: { params?: object } }) => NativeStackNavigationOptions)
+
+export type GatedRoute = { name: string; options?: RouteOptions }
 
 const modal: NativeStackNavigationOptions = { presentation: 'fullScreenModal' }
 // Back is handled inside the screen, step by step, or asks first, so the edge swipe is off.
@@ -49,16 +51,23 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'debug/snap-fake' },
 ]
 
-/** Open only while the information belongs to another account. */
-export const mismatchRoutes: readonly GatedRoute[] = [{ name: 'account-mismatch', options: { ...modal, ...noSwipe } }]
-
-/** Always open: neither shows anything saved on this phone. */
-export const alwaysOpenRoutes: readonly GatedRoute[] = [
-  { name: 'need-help', options: modal },
-  { name: 'sign-in', options: modal },
+/** Open only while the information belongs to another account. It takes the cover's place at once, without a slide. */
+export const mismatchRoutes: readonly GatedRoute[] = [
+  { name: 'account-mismatch', options: { ...modal, ...noSwipe, animation: 'none' } },
 ]
 
 export const needHelpPath = '/need-help'
+
+/** Need help opened by a link while the account cover is up: it opens at once, or the slide would show what is under it. */
+export const needHelpFromCoverPath = `${needHelpPath}?from=cover`
+
+const isFromCover = (params: object | undefined) => params !== undefined && 'from' in params && params.from === 'cover'
+
+/** Always open: neither shows anything saved on this phone. */
+export const alwaysOpenRoutes: readonly GatedRoute[] = [
+  { name: 'need-help', options: ({ route }) => (isFromCover(route.params) ? { ...modal, animation: 'none' } : modal) },
+  { name: 'sign-in', options: modal },
+]
 
 const pathOf = (link: string): string => {
   const [address = ''] = link.split(/[?#]/)

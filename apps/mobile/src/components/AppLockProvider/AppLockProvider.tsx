@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import type { AppLockServices } from '../../appLock'
 import { AppLockContext, useAppLockController, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
 import { AppText, PrimaryButton } from '../OnboardingParts'
+import { WindowCover } from '../WindowCover'
 import { LockScreen } from './LockScreen'
 
 export type AppLockProviderProps = {
@@ -30,8 +31,8 @@ const PrivacyCover = ({ testID }: { testID: string }) => {
 /**
  * F15 app lock (decision 52; Hirao's F15 plan 3; other-screens "App lock"). The lock is an overlay, not a route: the
  * screens under it stay mounted, so after unlocking the person is on the same screen with the same scroll, a half-done
- * check-in included, and a link opened while locked is there after unlock. A `Modal`, so it also covers the stack's
- * full-screen modals (check-in, Snap or say) and any open dialog. Background sync keeps running under it.
+ * check-in included, and a link opened while locked is there after unlock. A `WindowCover`, so it also covers the
+ * stack's full-screen modals (check-in, Snap or say) and any open dialog. Background sync keeps running under it.
  */
 export const AppLockProvider = ({ services, needHelpServices, generation, children }: AppLockProviderProps) => {
   const { t } = useTranslation()
@@ -51,7 +52,7 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
     <AppLockContext.Provider value={controller}>
       <View style={styles.fill}>
         {/* Hidden from screen readers until the setting is known, and while locked or covered: Home's number and the
-            tab bar must not be reachable under the lock (Malik's L3). The Modal alone isn't relied on for that. */}
+            tab bar must not be reachable under the lock (Malik's L3). The cover alone isn't relied on for that. */}
         <View
           style={styles.fill}
           accessibilityElementsHidden={hidesContent}
@@ -67,10 +68,8 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
           </View>
         ) : null}
       </View>
-      <Modal
+      <WindowCover
         visible={isLockModalVisible}
-        animationType="none"
-        statusBarTranslucent
         // Android back: from Need help back to the lock screen; on the lock screen it stays locked.
         onRequestClose={() => setShowsNeedHelp(false)}
       >
@@ -83,7 +82,7 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
         ) : (
           <PrivacyCover testID="lock.cover" />
         )}
-      </Modal>
+      </WindowCover>
       <ConfirmDialog visible={snapshot.showsTurnedOffNotice} onCancel={controller.dismissTurnedOffNotice} testID="lock.turnedOff">
         <AppText>{t('appLock.turnedOffNotice')}</AppText>
         <PrimaryButton label={t('common.ok')} onPress={controller.dismissTurnedOffNotice} testID="lock.turnedOff.ok" />
