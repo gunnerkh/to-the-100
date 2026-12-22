@@ -1,6 +1,6 @@
 # F10 Family tab: cheers, invites and the phone's copy
 
-Hirao, 22 Dec 2026. **Status: proposed (this PR), with the changes from Gunduz's and Dr. Fatima's reviews.** Nothing here is built yet.
+Hirao, 22 Dec 2026. **Status: approved in review (#495), with the changes from Gunduz's and Dr. Fatima's reviews.** Nothing here is built yet.
 
 Behaviour: [Family stories](../product/stories/family.md) (Kataoka, FB1-FB13; written in parallel, may merge just after this). Design: [Family tab and tab dot](../design/other-screens.md#family-tab). This plan unblocks F10 and [RF-110](../process/review-findings-2026-12-05.md).
 
