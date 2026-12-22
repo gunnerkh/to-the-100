@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build, 22 Dec 2026 (Halimat).** Covers stories FB1-FB11. **English signed by Dr. Fatima, 22 Dec 2026** (wellness wording, privacy and consent; not legal advice), so Seima can translate. The rows marked **for counsel** in section 13 can be translated, built and tested inside the team, but nothing with them leaves the team before counsel answers |
+| Status | **1.0 for build, 22 Dec 2026 (Halimat).** Covers stories FB1-FB11. **English signed by Dr. Fatima, 22 Dec 2026** (wellness wording, privacy and consent; not legal advice), so Seima can translate, the closed-country texts (3.5, 13.7) included. The rows marked **for counsel** in section 13 can be translated, built and tested inside the team, but nothing with them leaves the team before counsel answers |
 | Behaviour | [Family stories](../product/stories/family.md) (Kataoka). If this page and the stories disagree on behaviour, the stories win |
 | What the server sends | [F10 plan](../architecture/f10-family-plan.md) (Hirao), sections 4 to 6. Nothing on these screens may need more than that. Where I wanted more, it is in [section 14](#14-open-questions) |
 | Tab dot | [Family tab dot, RF-110](other-screens.md#family-tab-dot-rf-110-18-dec-2026-halimat) |
@@ -34,7 +34,7 @@
 | **Your name** (10) | Pushed | "Change your name" on Family |
 
 - Sheets have a "Close" button, scroll at large text, and never sit on top of another sheet: choosing something closes the More sheet first. Android Back closes the sheet.
-- **`ConfirmDialog` doesn't scroll today** (read in the code, 22 Dec). It needs a scroll view before the longer health-off dialog and the Remove and Block dialogs are built, or their buttons can be cut off at 200%. PR 6 adds it.
+- **`ConfirmDialog` doesn't scroll today** (read in the code, 22 Dec). It needs a scroll view before the longer health-off dialog and the Remove and Block dialogs are built, or their buttons can be cut off at 200%. RF-130 adds it, before PR 6.
 - All of this stays behind the one build flag until PR 11 (plan 10). In a build with no server, the tab stays as it is today: no invite, dot, Family card, Me row or new lines on other screens.
 
 ## 3. The Family tab
@@ -58,7 +58,7 @@ Top to bottom. A block with nothing in it is not shown at all.
 
 | State | What shows | Buttons |
 |---|---|---|
-| **Signed out** | "Health habits stick better with someone you know." If an invite was opened and is waiting: "Sign in to see your invite." instead | Primary "Sign in to invite a buddy" (or "Sign in" with a waiting invite). After sign-in the person is back on Family, or on the invite |
+| **Signed out** | "Health habits stick better with someone you know." If an invite was opened and is waiting: "Sign in to see your invite." instead. Under either: "Buddies aren't available in every country." | Primary "Sign in to invite a buddy" (or "Sign in" with a waiting invite). After sign-in the person is back on Family, or on the invite |
 | **Loading, nothing stored** | Two grey row shapes. Screen readers hear "Loading…". Never the empty state | None |
 | **No buddy** (no buddies, no invites) | "Health habits stick better with someone you know." Under the button: "Got an invite? Open the link again on this phone." My name and Blocked still show if there are any | Primary "Invite a buddy" |
 | **Invite sent** | "Waiting for {name}" row with "More" | "Invite a buddy" (secondary) or the limit line |
@@ -74,6 +74,7 @@ Top to bottom. A block with nothing in it is not shown at all.
 | **Session lost** (not signed out by the person) | "Sign in to see updates." Stored list, no shared lines | "Sign in" (text link). Invite, accept, and turning an item on also open sign-in |
 | **Session lost, nothing stored** | "Sign in to see updates." and nothing else; never the empty state. After sign-in the list loads | Primary "Sign in" |
 | **Health information off, or waiting for the updated agreement** | The tab works as usual. Only What I share changes (7.4) | — |
+| **Not open in my country, or the country isn't known** | 3.5 | 3.5 |
 
 "Try again" keeps the screen as it is and shows "Loading…" beside the link. The result is announced.
 
@@ -91,6 +92,42 @@ They show under the state line until the change has reached the server, one line
 | I turned health information off while something was shared | "Your buddies may still see what you shared until you're online." This one replaces the lines above | "Your buddies may still see what you shared until you sign in." |
 
 Nothing shows if nothing was shared with that person.
+
+### 3.5 Family isn't open in my country
+
+**Halimat, 22 Dec 2026. Approved by Dr. Fatima, 22 Dec, with her changes (texts: 13.7).** The server has a list of markets where Family is open, empty at first ([plan 10](../architecture/f10-family-plan.md#10-build-plan)). "Market" is our word; people read "country", as in Need help. The market is the saved one, never the phone's location. No text says "yet" or "soon", or gives a reason.
+
+| Situation | What shows | Buttons |
+|---|---|---|
+| **Closed, no buddies** | "Buddies aren't available in your country. Everything else in the app works as usual." No invite button, no "Got an invite?" line. Waiting and expired invites, my name and Blocked still show if there are any | None |
+| **Closed, with buddies** (it was open before, or I changed my country) | "Sharing, cheers and invites aren't available in your country. Nothing you chose to share is being shared, and it won't start again by itself. You can still remove or block a buddy." Then the buddies, with names only and no shared values | "More" on each row: "Remove", "Block", "Close" |
+| **Not known: no country saved, and the app isn't too old** | "Before you use Family, answer the health agreement. You can agree or say no." Either answer saves the market; then the tab loads again | Primary "Read the agreement" |
+| **Not known: this app is too old for the agreement** (`updateApp`, no country saved) | "Update the app to use Family." Not "Sharing is paused…", which isn't true here | None |
+| **Not known: the market hasn't reached the server** (just signed in) | "Loading…". The app sends the market, then reads again. If that fails: "Couldn't load your buddies." Never the closed text | "Try again" after a failure |
+| **Signed out** | As in 3.2, with a fixed line under the text, the same for everyone: "Buddies aren't available in every country." The same line on sign-in from an invite (6.2). The phone doesn't read the country list before sign-in | As 3.2 |
+| **Offline or session lost, last answer "closed"** | The closed text, without a state line. It is read again when online | As closed |
+| **Offline or session lost, last answer "open" or none** | As in 3.2. Never the closed text | As 3.2 |
+
+- **Place:** the text takes the place of the state line (3.3), as plain text on the page: no card, icon or colour, no ✕. The whole tab scrolls.
+- **"Change country"** (`me.privacy.country.change`), a text link under both closed texts, opens the [country screen](other-screens.md#your-country-22-dec-2026-halimat). Only once Me has that row; until then, no link.
+- **What is hidden while closed:** Cheer, "Share link again", "Invite again", "Change your name", and the "What I share" section, More row and Me row. **What still works:** Remove, Block, Unblock, "Cancel invite", "Remove" on an expired invite, and "Remove my name" (10), which stands under my name in place of "Change your name" when there are no buddies or waiting invites.
+- **Elsewhere while closed:** no Family card on Home, no new tab dot, no sign-out buddies line (12.4), no agreement box (12.3), and no "may still see" lines: the server sends buddies nothing.
+- **It closes while a screen is open:** the next action is refused. The app closes that screen or sheet and shows Family with the closed text, which is announced. Nothing was shared or sent.
+- **It opens:** the normal tab shows at the next read. No message and no dot.
+
+**My buddy's or friend's country is closed, mine is open.** I am never told that their country is the reason.
+
+| Situation | What I see | What the other person sees |
+|---|---|---|
+| **I invite someone there** | On Invite a buddy, for everyone and always: "Buddies aren't available in every country, so the link may not work for everyone." Then "Waiting for {name}", later "expired", as for any invite | 6.2, `closed` |
+| **Someone there invited me before it closed** | "This invite can't be used any more. Ask for a new one." (`unavailable`, as for a block) | The invite waits, then expires |
+| **We are already buddies** | The row stays with the name and "More", no shared line and no "Cheer". On "What I share with {name}": "Sharing with {name} isn't available. Nothing you chose to share with {name} is being shared." and the switches off, which can't be turned on. No reason, no message, no dot; the row itself says nothing | The closed tab |
+
+**Closing and opening again while people are linked** (question 18; agreed by Dr. Fatima and Hirao, 22 Dec). The same rules hold when one person's saved country changes to a closed one.
+- Buddies stay buddies.
+- When a market closes, the server turns every sharing item off, in both directions, for each link with a person there. It writes no "no", because nobody said no.
+- When it opens again, there is no message and everything is still off. Each "on" shows the consent sheet. This keeps the rule "nothing starts again by itself".
+- Trade-off: after a short closure people must choose again. The alternative is to pause the switches and let them continue, which would restart sharing without anyone tapping.
 
 ## 4. Buddy row
 
@@ -141,7 +178,7 @@ The name and lines are one element, then the two buttons:
 1. Title "Invite a buddy". Back arrow.
 2. **Your name** (only when I have none). Under it: "Your buddies see this name. A first name or nickname is fine." Empty, with the phone's autofill off: never filled in from Apple, Google or contacts.
 3. **Their name.** Under it: "This is for your own list. Your buddy doesn't see it."
-4. "The link works for one person, for 7 days."
+4. "The link works for one person, for 7 days." Under it: "Buddies aren't available in every country, so the link may not work for everyone." (3.5)
 5. Primary "Share link", in the footer above the keyboard. It is never disabled.
 
 **On "Share link":** the names are trimmed and checked, then the self-harm check runs (5.2), then the invite is made, then the phone's share sheet opens. While it is being made the button shows "Loading…" and ignores taps. When the share sheet closes, however it closes, the person is on Family with "Waiting for {name}".
@@ -210,9 +247,11 @@ One text and one button. Titles have the header role and get focus.
 | `own` | "This is your own invite. Send it to someone you know." | "Close" |
 | `already` | "You and {name} are already buddies." | "Close" |
 | `full` | "You can have up to 5 buddies. Remove a buddy or cancel an invite to accept." The invite stays valid, so opening the link again works | "Close" |
+| `closed`: Family isn't open in **my** country (3.5) | "You can't use this invite, because buddies aren't available in your country. The person who invited you isn't told." The server checks this **before** it looks at the link, so the text is the same for every link and says nothing about the inviter. The invite isn't used up | "Close" |
+| My country isn't known (3.5) | The 3.5 text for that case. The app keeps the invite and shows it after the answer | "Read the agreement", or "Try again" |
 | No connection | "Couldn't open the invite. Check your internet connection." | "Try again" |
 | The server fails | "Couldn't open the invite. Try again in a moment." | "Try again" |
-| Signed out | Sign-in screen with "Sign in to see your invite." above its text | As the sign-in screen |
+| Signed out | Sign-in screen with "Sign in to see your invite." and "Buddies aren't available in every country." above its text | As the sign-in screen |
 
 "Close" goes to Family.
 
@@ -277,6 +316,7 @@ The phone knows which one from `healthConsentStatus` ([architecture 13.4](../arc
 |---|---|---|---|
 | Off (`none`, `declined`) | "Sharing is off because your health information is off. To share again, turn it on, then choose what each buddy sees." | "Turn it on" opens the health consent, then comes back | All off, can't be turned on |
 | Updated agreement waiting (`askAgain`) | "Sharing is paused until you answer the updated health agreement." | "Read the agreement" opens it | As they were. Can be turned off, not on |
+| I changed my country and haven't answered its agreement (`askAgain`, `marketChanged`; [your country](other-screens.md#your-country-22-dec-2026-halimat)) | "Sharing is off because you changed your country. To share again, first agree to the health agreement. Then choose what each buddy sees." If the new country is closed: 3.5 instead | "Read the agreement" opens it | All off, can't be turned on |
 | This app is too old for the agreement (`updateApp`) | "Sharing is paused until you update the app." | None | As they were. Can be turned off, not on |
 
 - After turning health on again, every switch is still off. The app adds no reminder and no "restore" button.
@@ -355,6 +395,7 @@ Below the fold, heading "Family". Worked out when Home appears.
 | Nothing stored, and still loading, couldn't load, offline or session lost | No card. Family itself shows the state. The app must not show the invite card when it doesn't know |
 | Offline, session lost | Stored cheers and names; shared values as in 3.2. No extra line here: Home's header has the offline note |
 | Health information off | The card stays |
+| Family isn't open in my country, or the country isn't known (3.5) | No card |
 
 The whole card except "Cheer" opens Family. Seeing a cheer here doesn't clear the dot. At large text "Cheer" goes under its text. Screen reader: each update is one button ("Leyla. Leyla's To-the-100 score, 68 out of 100. Checked in today. Opens Family."), then "Cheer Leyla".
 
@@ -364,7 +405,7 @@ Full text and rules: [other-screens, health-off dialog](other-screens.md#1-the-h
 
 ### 12.3 The updated health agreement
 
-12.3 is **PR 8b**, except the two `ConsentStep.tsx` fixes below, which are in **PR H**.
+12.3 is **PR 8b**, except the two `ConsentStep.tsx` fixes below, which are in **PR H**, and the "update the app" screen, which is in **RF-130** in both places: the health agreement screen and onboarding screen 3.
 
 Only for `askAgain`, on the health consent screen and on onboarding screen 3 (three lines differ there, see below). A bordered box above the consent text and under the "changed" line, so it is seen before the tick box. It is not part of the consent text and isn't in the stored version.
 
@@ -373,6 +414,7 @@ Only for `askAgain`, on the health consent screen and on onboarding screen 3 (th
 | Stored list, at least one item on | "If you agree, these buddies can see this again:", one row per buddy ("Murad · Score, Check-in done"), "You can change this first in Family." |
 | Signed in, no stored list | "If you agree, your buddies can see again what you chose to share with them. You can change this first in Family." |
 | No item on, before sign-in, or turning health on after a "no" | No box |
+| After a country change (`marketChanged`; [your country](other-screens.md#your-country-22-dec-2026-halimat)) | Never a box, also with no stored list: every item is off. Its own first line replaces the "changed" line |
 
 Last line in both boxes: "“Not now” turns off sharing with every buddy." (Dr. Fatima, 22 Dec: "Not now" sounds like "later", but here it is a "no" that can't be restored in one tap. The quoted words must match the button in each language.)
 
@@ -420,7 +462,7 @@ Last line in both: "“Continue without agreeing” turns off sharing with every
 - **Me → Privacy and data:** a row "What I share", helper "Choose what each buddy sees.", with a chevron. After the AI reading row. Opens Family at that section; with no buddies, at the top.
 - **Delete my health information**, "What stays": see [other-screens](other-screens.md#2-delete-my-health-information-f15).
 - **Sign out:** see [other-screens, sign out](other-screens.md#2-sign-out-flow-and-copy). The buddies line shows when an item is on, or when the phone can't tell (signed in, no stored list). Not while sharing is paused (`askAgain`, `updateApp`), because buddies see nothing then; if the phone can't tell whether it is paused, it shows (Dr. Fatima, 22 Dec).
-- **Sign-in screen:** "Sign in to see your invite." (6.2).
+- **Sign-in screen,** from an invite: "Sign in to see your invite." and "Buddies aren't available in every country." (6.2).
 
 ## 13. Strings
 
@@ -589,6 +631,24 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `account.unsynced.buddiesLine` | Your buddies may still see what you shared. If you sign out now, this change won't be made. | **DF** (W3) |
 | `me.privacy.deleteAccount.deleted.buddies` (**changed**) | Your buddies, invites, cheers and blocked list, and the name your buddies see | **DF. For counsel**, like the other deletion lines (W10). Replaces "Your buddy connections" when F10 is on |
 
+### 13.7 Not open in my country (3.5)
+
+**Dr. Fatima, 22 Dec 2026:** all rows are signed or approved. "For counsel" as above.
+
+| Key | English | Note |
+|---|---|---|
+| `family.closed.body` | Buddies aren't available in your country. Everything else in the app works as usual. | **Signed.** No buddies |
+| `family.closed.bodyWithBuddies` | Sharing, cheers and invites aren't available in your country. Nothing you chose to share is being shared, and it won't start again by itself. You can still remove or block a buddy. | **DF. For counsel:** whether people must be told more when a country closes |
+| `family.closed.updateFirst` | Update the app to use Family. | **DF. Signed.** App too old and no country saved |
+| `family.closed.answerFirst` | Before you use Family, answer the health agreement. You can agree or say no. | **For counsel:** asking for an answer before Family can be used. Button: `family.share.readAgreement` |
+| `family.closed.shareWith` | Sharing with {name} isn't available. Nothing you chose to share with {name} is being shared. | The buddy's country is closed. **DF. For counsel:** whether not giving the reason is fine |
+| `family.invite.closed` | You can't use this invite, because buddies aren't available in your country. The person who invited you isn't told. | **For counsel**, same question |
+| `family.invite.countryNote` | Buddies aren't available in every country, so the link may not work for everyone. | **Signed.** The same for everyone. Goes when Family is open everywhere |
+| `family.closed.notEverywhere` | Buddies aren't available in every country. | **Signed.** The same for everyone: signed out on Family, and sign-in from an invite. Goes when Family is open everywhere |
+| `family.share.countryChanged` | Sharing is off because you changed your country. To share again, first agree to the health agreement. Then choose what each buddy sees. | **DF. Signed.** 7.4, after a country change. Link: `family.share.readAgreement` |
+
+**For Seima:** "country", with the same word as in Need help. AZ: not "region", which reads as a district.
+
 **For Seima (string inventory and glossary are hers):** retire `family.buddy.activityStep` (step goal); `family.share.steps` waits for Part 2; `family.invite.planCovers` waits for F14.
 
 ## 14. Open questions
@@ -608,14 +668,19 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | 11 | A waiting invite can expire while the phone is offline. The plan didn't say the phone gets the expiry time | **Solved (Hirao, 22 Dec):** the server sends `expiresAt`, so the row changes by itself (5.3) | Closed |
 | 12 | An off, remove or block fails while the phone is online. "Until you're online" is then not quite right | **Answered (Hirao, 22 Dec): accepted.** The app tries again by itself, also while online. The line stays until it has gone. No extra text | Closed |
 | 13 | Delete my account lists only "Your buddy connections" (`me.privacy.deleteAccount.deleted.buddies`), but F10 also deletes my name, invites, blocks and cheers | **Answered (Dr. Fatima, 22 Dec):** "Your buddies, invites, cheers and blocked list, and the name your buddies see" (13.6). Counsel sees it with the other deletion lines | Closed |
-| 14 | `updateApp` has no text for sharing in the stories, and its own health screen isn't written | **Answered (Dr. Fatima, 22 Dec):** the sharing texts (7.3, 7.4) and the health screen (12.3) are written and signed. The screen is part of PR 8b | Closed |
-| 15 | The phone can't yet tell "off" from "updated agreement waiting": `healthConsentStatus` (`askAgain`, `updateApp`) and the screen's "changed" line are in the architecture, not in the code | **Answered (Hirao, 22 Dec):** PR H builds the status first; PR 8 is split. 8a: sharing with health on or off. 8b: the paused rows, the "changed" line, "update the app" and the agreement box, before the flag goes on (plan 10) | Closed |
+| 14 | `updateApp` has no text for sharing in the stories, and its own health screen isn't written | **Answered (Dr. Fatima, 22 Dec):** the sharing texts (7.3, 7.4) and the health screen (12.3) are written and signed. The screen is part of RF-130 | Closed |
+| 15 | The phone can't yet tell "off" from "updated agreement waiting": `healthConsentStatus` (`askAgain`, `updateApp`) and the screen's "changed" line are in the architecture, not in the code | **Answered (Hirao, 22 Dec):** PR H builds the status first; PR 8 is split. 8a: sharing with health on or off. 8b: the paused rows, the "changed" line and the agreement box, before the flag goes on (plan 10). "Update the app" moved to RF-130 | Closed |
 | 16 | The first real health consent (`1.0`) must mention optional sharing with buddies (Dr. Fatima, 22 Dec) | No string in this spec. She writes it with counsel. **Gate:** Family doesn't leave the team before that text is live | Dr. Fatima, counsel |
 | 17 | Someone who signs in on a new phone can meet the updated agreement on **onboarding screen 3**, where the second button says "Continue without agreeing", not "Not now". The signed last line of the box would name a button that isn't there | **Answered (Dr. Fatima, 22 Dec): yes.** The box shows there once the person is signed in, with the last line "“Continue without agreeing” turns off sharing with every buddy." and "You can change this in Family after setup." (12.3, 13.6) | Closed |
+| 18 | A market closes while people are linked. The plan doesn't say what happens to the switches, or when it opens again | Turn every item off in both directions, write no "no", and let people choose again (3.5). **Dr. Fatima, 22 Dec: agreed**, also when one person's saved country changes to a closed one. **Hirao: agreed** | Closed |
+| 19 | The phone must tell three things apart: open, closed, and not known. The plan has one yes or no, and no saved market counts as closed | **Answered (Hirao, 22 Dec): yes.** `family_overview()` answers `open`, `closed` or `unknown`, and gives each buddy a `canShare` mark, without a reason. `read_buddy_invite` and the other calls get `closed`, for the caller's own country only, checked before the link. A buddy's closed country gives `unavailable` on an invite. "Remove my name" also works while closed | Closed |
+| 20 | Someone signed out sees "Sign in to invite a buddy" and learns only after signing in that Family is closed. The same for an invite | **Answered (Hirao, 22 Dec): the phone doesn't read the country list before sign-in.** A fixed line for everyone instead: "Buddies aren't available in every country." (3.5) | Closed |
+| 21 | The saved market can be wrong, for example when the person has moved. "Your country" is then not true, and Me has no row to change it yet (architecture 13.4) | **Dr. Fatima, 22 Dec: the row is needed before any build leaves the team.** Designed: [your country](other-screens.md#your-country-22-dec-2026-halimat). It is RF-130, its own PR (Sulaman), not part of F10. English signed or approved (Dr. Fatima, 22 Dec). The closed text links to it once it exists | Closed |
 
 ## 15. Accessibility and large text
 
 - **Reading order, Family:** title, state line and its link, "may still see" lines, each buddy (text, Cheer, More), waiting and expired invites with their actions, Invite a buddy or the limit line, What I share, my name, Blocked, tab bar.
+- **Reading order, not open in my country (3.5):** title, the text as one element, its button if there is one, each buddy (name, then "More for {name}"), waiting and expired invites, my name, Blocked, tab bar. The hidden buttons are gone, not disabled. The text is announced only when it appears while the screen is open. On an opened invite: ✕, the text (header role, gets focus), "Close". On Invite a buddy the country line is read after the "7 days" line, before "Share link".
 - **Reading order, one buddy's sharing screen:** Back, title, state text and link, each switch followed by its line, the two paragraphs.
 - **Reading order, consent sheet:** title, text, tick box ("checkbox", with its state; Azerbaijan), Share, Not now, Close. "Tick the box to continue." is announced when it appears.
 - **Reading order, updated agreement:** as the layout in 12.3. The box is read as plain text, one element per line.
@@ -633,6 +698,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | Screen | IDs |
 |---|---|
 | Family tab | `family.list.title`, `family.list.state.signedOut`, `.state.loading`, `.state.empty`, `.state.offline`, `.state.offlineCold`, `.state.sessionLost`, `.state.loadError`, `.state.updateError`; `family.list.tryAgain`, `.signIn`, `.invite`, `.limitLine`, `.pendingLine.0`, `.myName`, `.changeName` |
+| Not open in my country (3.5) | `family.list.state.closed`, `.state.closedWithBuddies`, `.state.answerFirst`, `.state.updateFirst`; `family.list.countryLine` (signed out); `family.list.readAgreement`, `.changeCountry`, `.removeName`; `family.inviteForm.countryNote`; `family.inviteOpen.state.closed`, `.state.answerFirst`; `family.sharing.state.closed` |
 | Buddy row | `family.list.buddy.0`, `family.list.buddy.0.shared`, `.new`, `.accepted`, `.cheerLine`, `.cheer`, `.cheerState`, `.more` |
 | Invite rows | `family.list.waiting.0`, `family.list.waiting.0.more`; `family.list.expired.0`, `family.list.expired.0.again`, `.remove` |
 | Blocked | `family.list.blocked.0`, `family.list.blocked.0.unblock` |
@@ -655,14 +721,17 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | PR (plan 10) | Sections |
 |---|---|
 | H | No new screen. The phone's part of the agreement versions, with `healthConsentStatus` (7.4), and the two fixes in `ConsentStep.tsx` (12.3): on `askAgain` the tick box starts empty, and a repeated "yes" is stored. Before 8a is tested |
-| 6 | 3, 4 (without Cheer), 9, 11; scrolling in `ConfirmDialog` (section 2) |
+| RF-130 | Before F10: [your country](other-screens.md#your-country-22-dec-2026-halimat), scrolling in `ConfirmDialog` (section 2), and the "update the app" screen (12.3), on the health agreement screen and on onboarding screen 3 |
+| 6 | 3, 4 (without Cheer), 9, 11 |
 | 7 | 5, 6 (not 6.3), 10 |
 | 8a | 7 (7.4: only the "Off" row), 12.2, and in 12.4 the Me row, the delete screen line and the sign-out lines |
-| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H: the "changed" line, "update the app" and the agreement box, also on onboarding screen 3. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
+| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H and the "update the app" screen in RF-130: the "changed" line and the agreement box, also on onboarding screen 3. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
 | 9 | 8 |
 | 10 | RF-110 |
 | 11 | 12.1; flag on |
 | Later | 6.3 |
+
+**3.5 (not open in my country):** PR 6 builds the tab; PR 7 the invite texts; PR 8a the buddy's sharing screen and the hidden Me and sign-out lines; PR 8b "Read the agreement"; PR 9 the hidden "Cheer"; PR 11 the hidden Home card.
 
 ## 18. Checks for Malik
 
@@ -682,3 +751,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 14. A kept invite shows once after onboarding. After ✕ and a restart it doesn't come back; the link opens it.
 15. Azerbaijan: "Share" unticked shows the line and shares nothing; ticked and "Not now" is a "no"; the box is empty the next time.
 16. App too old on onboarding screen 3, signed in: no tick box, connect button or ✕. "Continue" stores no decision, keeps every sharing choice, shows no "No problem…" message and skips screens 5 to 7. Test it twice: once with an old "yes", once with no answer. Without a store link, "Continue" is the only button.
+17. Family closed in my country: each row of 3.5, with and without buddies, at 200% in AZ. Remove, Block, Unblock and "Cancel invite" work; no invite button, Cheer, Home card or Me row.
+18. Two phones, one country open and one closed: the person in the open country never sees a word about the other's country, on the waiting row, the invite, the buddy row or the sharing screen. In the closed country, a valid, a used and an invented link all give the same text.
+19. Offline, no answer yet, or no market saved: never the closed text, unless "closed" was the last answer.
+20. A country closes and opens again, or one person changes to a closed country and back: no message, and nothing is shared again until someone chooses it.
