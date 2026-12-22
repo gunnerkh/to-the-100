@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
-import { canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
+import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
 import { PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { isAppAiReadingAvailable } from '../../snapServices'
@@ -14,7 +14,7 @@ import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from
 import { useExportMyData, useExportRowFocus, useThemeColors } from '../../hooks'
 
 const openExportSources = async () => (await openAppSync()).exportSources()
-const createExport = (confirmIdentity: () => Promise<boolean>) => createAppExportMyData(openExportSources, confirmIdentity)
+const createExport = (confirmIdentity: () => Promise<boolean>) => createAppExportMyData(openExportSources, confirmIdentity, appAccountGate())
 
 // Me is still a placeholder. "Need help?" is already here, as the first row (need-help.md 2: row 2, under the
 // name and plan, which don't exist yet), then Privacy and data with its consent, app lock, Export my data and delete

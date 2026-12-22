@@ -52,6 +52,9 @@ export type AuthSnapshot = {
   signInMethod?: SignInMethod | null
 }
 
+/** One read of the session: whose it is and the token that proves it, together (RF-128). */
+export type AuthSession = { userId: string; accessToken: string }
+
 export type AuthService = {
   /** Emails a one-time code (and a magic link) to the address. Creates the account if it is new. */
   sendEmailCode: (email: string) => Promise<SendEmailCodeResult>
@@ -61,6 +64,17 @@ export type AuthService = {
   /** Whether the provider can be offered in this build. */
   hasProvider: (provider: NativeProvider) => boolean
   current: () => Promise<AuthSnapshot>
+  /**
+   * The user and the access token from one read (supabase-js refreshes an expired one first), or null when signed out.
+   * A caller that checks the user sends this same token: read separately, the session can change in between (RF-128).
+   */
+  currentSession: () => Promise<AuthSession | null>
+  /**
+   * The user id of the session stored on this phone, or null without one (RF-126). Reads the session storage only: no
+   * refresh and no network call, so an expired token offline still names its user, where `current()` answers null.
+   * Throws when the storage can't be read, which is not the same as signed out.
+   */
+  storedUserId: () => Promise<string | null>
   /** Called on sign-in, sign-out and token refresh. Returns an unsubscribe function. */
   onChange: (listener: (snapshot: AuthSnapshot) => void) => () => void
   /** Signs out on this phone only (`scope: 'local'`). Works offline. Throws only if the session is still stored. */

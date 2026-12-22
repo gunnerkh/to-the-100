@@ -21,7 +21,7 @@ import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
 import SignInRoute from './app/sign-in'
 import { healthConsentPurpose } from './consts'
-import { openAppSync, resetAppServices } from './onboardingServices'
+import { forgetAccountGate, openAppSync, resetAppServices } from './onboardingServices'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
 // signed in never syncs, so its first pull never finishes and Home would wait for it for ever. The person must be on
@@ -30,11 +30,18 @@ import { openAppSync, resetAppServices } from './onboardingServices'
 // The real root layout, providers, tabs, routes, services, sync and account binding run here. Only the native edges are
 // stand-ins: SQLite (sql.js), secure storage, the Supabase client and the notification taps.
 
-type MockSession = { user: { id: string; app_metadata: { provider: string } } } | null
+type MockSession = { access_token: string; user: { id: string; app_metadata: { provider: string } } } | null
 type MockAuthListener = (event: string, session: MockSession) => void
 
 const mockSecureItems = new Map<string, string>()
 const mockAuth = { session: null as MockSession, nextUser: 'user-b', keepsSession: false, listeners: new Set<MockAuthListener>() }
+const mockStoreSession = (session: MockSession) => {
+  mockAuth.session = session
+  mockSecureItems.delete('tothe100.auth.count')
+  if (!session) return
+  mockSecureItems.set('tothe100.auth.0', JSON.stringify(session))
+  mockSecureItems.set('tothe100.auth.count', '1')
+}
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
 
@@ -128,13 +135,14 @@ jest.mock('expo-notifications', () => ({
 // supabase-js as the app sees it: a sign-in keeps the session, tells the listeners, then answers the caller.
 jest.mock('@tothe100/platform-auth', () => {
   const signIn = (session: MockSession, event: string) => {
-    mockAuth.session = session
+    mockStoreSession(session)
     mockAuth.listeners.forEach((listener) => listener(event, session))
   }
   return {
     ...jest.requireActual('@tothe100/platform-auth'),
     readBackendConfig: () => ({ url: 'https://backend.invalid', publishableKey: 'key' }),
     createBackendClient: () => ({
+      // The app reads the stored session itself (RF-126), so the stand-in keeps it where supabase-js does.
       auth: {
         getSession: async () => ({ data: { session: mockAuth.session }, error: null }),
         onAuthStateChange: (listener: MockAuthListener) => {
@@ -143,7 +151,7 @@ jest.mock('@tothe100/platform-auth', () => {
         },
         signInWithOtp: async () => ({ error: null }),
         verifyOtp: async () => {
-          signIn({ user: { id: mockAuth.nextUser, app_metadata: { provider: 'email' } } }, 'SIGNED_IN')
+          signIn({ access_token: `token-${mockAuth.nextUser}`, user: { id: mockAuth.nextUser, app_metadata: { provider: 'email' } } }, 'SIGNED_IN')
           return { data: { session: mockAuth.session }, error: null }
         },
         signOut: async () => {
@@ -153,16 +161,18 @@ jest.mock('@tothe100/platform-auth', () => {
         startAutoRefresh: async () => undefined,
         stopAutoRefresh: async () => undefined,
       },
-      rpc: async (_name: string, args: { p_cursor?: unknown }) => ({
-        data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false },
-        error: null,
-        status: 200,
+      rpc: (_name: string, args: { p_cursor?: unknown }) => ({
+        setHeader: async () => ({
+          data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false },
+          error: null,
+          status: 200,
+        }),
       }),
     }),
   }
 })
 
-const session = (id: string): MockSession => ({ user: { id, app_metadata: { provider: 'email' } } })
+const session = (id: string): MockSession => ({ access_token: `token-${id}`, user: { id, app_metadata: { provider: 'email' } } })
 
 let appStateListeners: ((state: AppStateStatus) => void)[] = []
 
@@ -268,6 +278,7 @@ beforeEach(async () => {
     return { remove: () => void (appStateListeners = appStateListeners.filter((other) => other !== changed)) }
   })
   await deleteEncryptedDatabase()
+  forgetAccountGate()
   resetAppServices()
   mockAuth.listeners.clear()
 })
@@ -277,7 +288,7 @@ afterEach(() => jest.restoreAllMocks())
 describe("another account on this phone's database is never left on Home (RF-125)", () => {
   it('cold start with the other account signed in', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     await startApp()
     await expectMismatchScreen()
   })
@@ -293,7 +304,7 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it('"Sign in with the earlier account", then the wrong account again', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     await startApp()
     await press('me.accountMismatch.signInEarlier')
     await settle()
@@ -305,7 +316,7 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it('"Sign in with the earlier account" could not end the session, then Back', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     mockAuth.keepsSession = true
     await startApp()
     await press('me.accountMismatch.signInEarlier')
@@ -317,24 +328,32 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it('back to the front after the session changed while the app was away', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-a')
+    mockStoreSession(session('user-a'))
     await startApp()
     expect(screen).toHavePathname('/')
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     await act(async () => appStateListeners.forEach((listener) => listener('active')))
     await expectMismatchScreen()
   })
 
-  it('a reminder tap over the mismatch screen: closing the check-in returns to it', async () => {
+  it('a link to the check-in over the mismatch screen: closing it returns to it', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await openLink('tothe100:///check-in')
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+    await act(async () => router.back())
+    await expectMismatchScreen()
+  })
+
+  it('a reminder tap over the mismatch screen opens nothing (RF-126)', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
     await startApp()
     await act(async () =>
       mockTaps.forEach((listener) => listener({ actionIdentifier: 'tap', notification: { request: { content: { data: { kind: 'checkIn' } } } } })),
     )
-    await settle()
-    expect(screen).toHavePathname('/check-in')
-    await act(async () => router.back())
     await expectMismatchScreen()
   })
 
@@ -349,7 +368,7 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it('a link to Home opened over the mismatch screen', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     await startApp()
     await openLink('tothe100:///')
     await expectMismatchScreen()
@@ -370,7 +389,7 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it('a link to another tab opened over the mismatch screen', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     await startApp()
     await openLink('tothe100:///me')
     await expectMismatchScreen()
@@ -378,9 +397,9 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it('two passes refused at the same moment open one mismatch screen', async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-a')
+    mockStoreSession(session('user-a'))
     await startApp()
-    mockAuth.session = session('user-b')
+    mockStoreSession(session('user-b'))
     const sync = await openAppSync()
     await act(async () => void (await Promise.all([sync.syncNow(), sync.syncNow()])))
     await expectMismatchScreen()
@@ -388,7 +407,7 @@ describe("another account on this phone's database is never left on Home (RF-125
 
   it("the database's own account: going through the tabs never asks", async () => {
     await seedPhoneOfUserA()
-    mockAuth.session = session('user-a')
+    mockStoreSession(session('user-a'))
     await startApp()
     expect(await countChecksAcrossTabs()).toBe(0)
   })

@@ -18,6 +18,7 @@ export const AccountSignInScreen = ({ onSignedIn, onBack }: AccountSignInScreenP
     <SignInPanel
       services={services}
       onSignedIn={onSignedIn}
+      onOtherAccount={onSignedIn}
       onBack={onBack}
       testID="account.signIn"
       body={t('account.signIn.body')}

@@ -22,13 +22,15 @@ const verifyErrors: Record<string, TranslationKey> = {
 export type EmailSignInFormProps = {
   emailSignIn: EmailSignIn
   onSignedIn: () => void
+  // Signed in, but this phone's information belongs to another account (RF-126): the mismatch screen takes over.
+  onOtherAccount: () => void
   // "onboarding.save.email" or "onboarding.signIn.email"
   testID: string
 }
 
 // Email, then the code from the email (Supabase Auth). The address and code stay in this component's state
 // only; they are never stored on the phone or logged.
-export const EmailSignInForm = ({ emailSignIn, onSignedIn, testID }: EmailSignInFormProps) => {
+export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, testID }: EmailSignInFormProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<Phase>('email')
@@ -58,6 +60,7 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, testID }: EmailSignIn
     const result = await emailSignIn.verifyCode(email, code)
     setIsBusy(false)
     if (result === 'signedIn') onSignedIn()
+    else if (result === 'otherAccount') onOtherAccount()
     else setError(verifyErrors[result] ?? 'onboarding.emailSignIn.verifyFailed')
   }
 

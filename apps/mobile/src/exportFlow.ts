@@ -1,4 +1,5 @@
 import type { LocalDataExport } from '@tothe100/platform-storage'
+import { WorkCutOffError, type AccountGate } from './accountGate'
 import type { ServerDataExport, ServerExportSection } from '@tothe100/platform-sync'
 
 /**
@@ -166,6 +167,8 @@ export type ExportMyDataDeps = {
   share: (uri: string) => Promise<void>
   removeFile: (uri: string) => Promise<void>
   now: () => Date
+  /** RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. */
+  gate: Pick<AccountGate, 'run' | 'state'>
 }
 
 /** Runs one export, telling each phase. A second call while one runs answers `failed` without doing anything. */
@@ -184,11 +187,23 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
       }
       onPhase({ kind: 'preparing' })
       let uri: string
+      let isCutOff = () => false
       try {
         const now = deps.now()
-        uri = await deps.writeFile(exportFileName(now), JSON.stringify(await deps.buildDocument(), null, 2))
+        uri = await deps.gate.run(async (cutOff) => {
+          isCutOff = () => cutOff.aborted
+          const contents = JSON.stringify(await deps.buildDocument(), null, 2)
+          if (isCutOff()) throw new WorkCutOffError()
+          return deps.writeFile(exportFileName(now), contents)
+        })
       } catch {
         // Not logged: the error can carry stored values.
+        onPhase({ kind: 'failed' })
+        return 'failed'
+      }
+      // Written just before a sign-in began: this file may be another person's by now.
+      if (isCutOff() || deps.gate.state() !== 'open') {
+        await deps.removeFile(uri).catch(() => undefined)
         onPhase({ kind: 'failed' })
         return 'failed'
       }

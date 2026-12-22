@@ -24,7 +24,9 @@ import {
   createHealthEraseStore,
   healthRevealingEventNames,
   localHealthTables,
+  markOtherAccountSeen,
   readFirstScoreMark,
+  readOtherAccountSeen,
   readSyncedProvider,
   runPendingVacuum,
   storeFirstScoreMark,
@@ -216,9 +218,9 @@ export const onAnyTableChanged =
 
 export type AppSyncBackend = {
   auth: AuthService
-  rpc: RpcCaller
+  rpc: SessionRpcCaller
   /** Edge functions as the signed-in user (`delete-account`). Throws when offline. Without it account deletion fails. */
-  invoke?: EdgeFunctionCaller
+  invoke?: SessionEdgeFunctionCaller
   /**
    * Edge functions with the publishable key, no session (architecture 5.4.2 section 3): `account-deletion-status` goes here,
    * so it works after the session died and the gateway logs never link the receipt to a user. Default: `invoke`.
@@ -235,6 +237,13 @@ export type AppDeletionReceipts = {
 
 export type AppSyncDependencies = {
   db: SqlDatabase
+  /**
+   * The same database behind the account gate (`accountGate.ts`, RF-126), for the repositories screens use. Whatever a
+   * pass touches, the binding, the erase, the export and the wipe keep `db`. Default: `db`.
+   */
+  personalDb?: SqlDatabase
+  /** The account gate's `run`, for `recordEvent` as one piece of work. Default: runs at once. */
+  runPersonal?: <T>(work: () => Promise<T>) => Promise<T>
   /** `null` when this build has no backend configured: nothing syncs, and nothing is sent anywhere. */
   backend: AppSyncBackend | null
   /**
@@ -286,8 +295,8 @@ export type SignOutCheck = UnsyncedChanges & {
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
- * `serverSkipped`: `otherAccount` when the database belongs to another account than the one signed in, so the file says
- * why the server's copy isn't in it (Hirao, #147 review); null otherwise.
+ * `serverSkipped` is always null since RF-126: another account's export is refused (`OtherAccountError`), not written
+ * without the server's copy.
  */
 export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null; serverSkipped: 'otherAccount' | null }
 
@@ -301,6 +310,14 @@ export type AccountDeletionDeps = {
   receipts?: AccountDeletionReceiptDeps
 }
 
+/** Another account is, or was last, signed in on this phone: the data may not be read for them (RF-126). */
+export class OtherAccountError extends Error {
+  constructor() {
+    super('The information on this phone belongs to another account')
+    this.name = 'OtherAccountError'
+  }
+}
+
 /** A sync pass did not run because this phone's health erase has not reached the server yet (F15 5.3, E2). */
 export class HealthErasePendingError extends Error {
   constructor() {
@@ -308,6 +325,12 @@ export class HealthErasePendingError extends Error {
     this.name = 'HealthErasePendingError'
   }
 }
+
+/**
+ * RF-126 (architecture 5.3.3, "the account gate"): whether this phone's data may be shown and changed now, and whether a
+ * session is stored on the phone (the mismatch screen's words).
+ */
+export type AccountAnswer = { state: 'open' | 'otherAccount'; isSignedIn: boolean }
 
 export type AppSync = {
   request: (trigger: SyncTrigger) => void
@@ -363,6 +386,18 @@ export type AppSync = {
   onAccountMismatch: (listener: () => void) => () => void
   /** The database's owner compared with the signed-in account; binds an unowned database. `signedOut` without a session. */
   accountBinding: () => Promise<AccountBinding | 'signedOut'>
+  /**
+   * RF-126: whose data this is against the session stored on the phone, with no network call. `otherAccount` also while
+   * nobody is signed in, once another account was (`otherAccountSeen`). Throws when the phone can't tell.
+   * `knownUserId`: the user read or reported before, when the stored session may already be gone (app start, auth's
+   * own change event).
+   */
+  accountState: (knownUserId?: string | null) => Promise<AccountAnswer>
+  /** The owner's access token for a call outside sync (AI reading), or null for anyone else (RF-128). */
+  ownerAccessToken: () => Promise<string | null>
+  /** RF-126: no new pass from here; resolves when the running ones have finished. `resume` ends it. */
+  pause: () => Promise<void>
+  resume: () => void
   /** One last pass (at most `signOutSyncLimitMs`, no error offline), then the changes a wipe would lose: `pending` and `stuck`. */
   signOut: () => Promise<SignOutCheck>
   /**
@@ -396,8 +431,8 @@ export type AppSync = {
   keepAccount: () => Promise<KeepAccountResult>
   /**
    * "Export my data" (F15 plan 4): this phone's database, and the caller for `export-data` while signed in to the
-   * account this database belongs to. Null otherwise (no account, no edge functions, or another account's database,
-   * then with `serverSkipped: 'otherAccount'`), so the file says why the server wasn't included.
+   * account this database belongs to. Null otherwise (no account, no edge functions), so the file says why the server
+   * wasn't included. Throws `OtherAccountError` for anyone but the owner (RF-126).
    */
   exportSources: () => Promise<ExportSources>
   /**
@@ -467,38 +502,54 @@ export const consentsOnlyOutbox = (outbox: Outbox): Outbox => {
 }
 
 
+/** An RPC sent with exactly this access token, not with whatever session is stored when it leaves (RF-128). */
+export type SessionRpcCaller = (fn: Parameters<RpcCaller>[0], args: Parameters<RpcCaller>[1], accessToken: string) => ReturnType<RpcCaller>
+
+/** An edge function call sent with exactly this access token (RF-128). */
+export type SessionEdgeFunctionCaller = (name: Parameters<EdgeFunctionCaller>[0], body: Parameters<EdgeFunctionCaller>[1], accessToken: string) => ReturnType<EdgeFunctionCaller>
+
 /**
- * The guard inside the RPC caller (architecture 5.3.3): every `sync_push` and `sync_pull` checks that the signed-in
- * account owns this database, so a session that changes during a pass cannot push one account's records to another.
- * A refusal looks like an auth error (401), which the transport already treats as not retryable.
+ * The access token to send, only when the session is the bound owner's; null otherwise. The user and the token come from
+ * one read, so the token that was checked is the token that is sent: a session that changes afterwards can't put one
+ * account's records under another account (RF-128).
+ */
+const readOwnerAccessToken = async (
+  auth: Pick<AuthService, 'currentSession'>,
+  state: Pick<SyncStateRepository, 'get'>,
+): Promise<string | null> => {
+  const [session, owner] = await Promise.all([auth.currentSession(), state.get(syncedUserKey)])
+  return session !== null && session.userId === owner ? session.accessToken : null
+}
+
+/**
+ * The guard inside the RPC caller (architecture 5.3.3): every RPC checks that the signed-in account owns this database
+ * and carries the token it checked. A refusal looks like an auth error (401), which the transport already treats as not
+ * retryable.
  */
 export const boundRpc =
-  (rpc: RpcCaller, auth: Pick<AuthService, 'current'>, state: Pick<SyncStateRepository, 'get'>): RpcCaller =>
+  (rpc: SessionRpcCaller, auth: Pick<AuthService, 'currentSession'>, state: Pick<SyncStateRepository, 'get'>): RpcCaller =>
   async (fn, args) => {
-    const [{ userId }, owner] = await Promise.all([auth.current(), state.get(syncedUserKey)])
-    if (userId === null || userId !== owner) {
-      return { data: null, error: { code: 'account_mismatch' }, status: 401 }
-    }
-    return rpc(fn, args)
+    const accessToken = await readOwnerAccessToken(auth, state)
+    if (accessToken === null) return { data: null, error: { code: 'account_mismatch' }, status: 401 }
+    return rpc(fn, args, accessToken)
   }
 
 /**
- * `delete-account` acts on the JWT's user, so it is sent only when the session's user is the bound owner (architecture
- * 5.4.2 section 4): a phone bound to A but signed in as B never deletes B. Otherwise 401 without a request. Every other
- * function passes through; `account-deletion-status` goes to `anonInvoke` (no session).
+ * Edge functions act on the JWT's user, so each is sent only with the bound owner's own token (architecture 5.4.2
+ * section 4): a phone bound to A but signed in as B never deletes B, nor puts B's server copy in A's export. Otherwise
+ * 401 without a request. `account-deletion-status` goes to `anonInvoke` (no session).
  */
 export const boundInvoke =
   (
-    { invoke, anonInvoke }: { invoke: EdgeFunctionCaller; anonInvoke?: EdgeFunctionCaller },
-    auth: Pick<AuthService, 'current'>,
+    { invoke, anonInvoke }: { invoke: SessionEdgeFunctionCaller; anonInvoke?: EdgeFunctionCaller },
+    auth: Pick<AuthService, 'currentSession'>,
     state: Pick<SyncStateRepository, 'get'>,
   ): EdgeFunctionCaller =>
   async (name, body) => {
-    if (name === 'account-deletion-status') return (anonInvoke ?? invoke)(name, body)
-    if (name !== 'delete-account') return invoke(name, body)
-    const [{ userId }, owner] = await Promise.all([auth.current(), state.get(syncedUserKey)])
-    if (userId === null || userId !== owner) return { status: 401, data: null }
-    return invoke(name, body)
+    if (name === 'account-deletion-status' && anonInvoke) return anonInvoke(name, body)
+    const accessToken = await readOwnerAccessToken(auth, state)
+    if (accessToken === null) return { status: 401, data: null }
+    return invoke(name, body, accessToken)
   }
 
 const timedOut = Symbol('timedOut')
@@ -530,29 +581,43 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
 }
 
+const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook) => ({
+  checkIns: createCheckInRepository(db),
+  foodDays: createFoodDayRepository(db),
+  weeklyAnswers: createWeeklyAnswersRepository(db),
+  periodicAnswers: createPeriodicAnswersRepository(db),
+  focus: createFocusRepository(db),
+  focusDays: createFocusDaysRepository(db),
+  tobacco: createTobaccoRepository(db),
+  // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
+  // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
+  // when a Me edit is built (pass `deviceId`).
+  profile: createProfileRepository(db, { onRecordChanged }),
+  healthNumbers: createHealthNumbersRepository(db),
+  healthNumberSettings: createHealthNumberSettingsRepository(db),
+  scoreSnapshots: createScoreSnapshotRepository(db),
+})
+
+/**
+ * RF-126: whether an owned phone stays closed while nobody is signed in: only after another account was signed in here
+ * (approved by Dr. Fatima, 22 Dec 2026). The one place for this rule.
+ */
+const staysClosedSignedOut = (db: SqlDatabase): Promise<boolean> => readOtherAccountSeen(db)
+
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
   const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData } = dependencies
   const isOnline = dependencies.isOnline ?? (async () => true)
   const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
-  const checkIns = createCheckInRepository(db)
-  const foodDays = createFoodDayRepository(db)
-  const weeklyAnswers = createWeeklyAnswersRepository(db)
-  const periodicAnswers = createPeriodicAnswersRepository(db)
-  const focus = createFocusRepository(db)
-  const focusDays = createFocusDaysRepository(db)
-  const tobacco = createTobaccoRepository(db)
   // Asks for a pass after a queued write. `scheduler` is created below; the hook only runs after a write, by then it exists.
   const onRecordChanged: RecordChangeHook = async () => {
     scheduler.request('recordSaved')
   }
-  // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
-  // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
-  // when a Me edit is built (pass `deviceId`).
-  const profile = createProfileRepository(db, { onRecordChanged })
-  const healthNumbers = createHealthNumbersRepository(db)
-  const healthNumberSettings = createHealthNumberSettingsRepository(db)
-  const scoreSnapshots = createScoreSnapshotRepository(db)
+  // RF-126: the screens' repositories go through the account gate, the sync client's do not. A pass that waited for the
+  // gate while a sign-in waits for the pass would never end, so nothing a pass runs may use `personal`.
+  const personalDb = dependencies.personalDb ?? db
+  const own = createRecordRepositories(db, onRecordChanged)
+  const personal = personalDb === db ? own : createRecordRepositories(personalDb, onRecordChanged)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -560,15 +625,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const tables = localSyncTables({
     userSettings: createUserSettingsRepository(db),
     consents: createConsentSyncRepository(db),
-    checkIns,
-    foodDays,
-    weekly: { weeklyAnswers, periodicAnswers, focus },
-    tobacco,
-    profile,
-    focusDays,
-    healthNumbers,
-    healthNumberSettings,
-    scoreSnapshots,
+    checkIns: own.checkIns,
+    foodDays: own.foodDays,
+    weekly: { weeklyAnswers: own.weeklyAnswers, periodicAnswers: own.periodicAnswers, focus: own.focus },
+    tobacco: own.tobacco,
+    profile: own.profile,
+    focusDays: own.focusDays,
+    healthNumbers: own.healthNumbers,
+    healthNumberSettings: own.healthNumberSettings,
+    scoreSnapshots: own.scoreSnapshots,
   })
   const pullTables = pullTablesFor(tables)
 
@@ -678,6 +743,19 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return binding
   }
 
+  // Local reads only: `backend.auth.current()` would call the server for an expired token, hold the start offline, and
+  // read its failure as "signed out" (RF-126).
+  const accountState = async (knownUserId?: string | null): Promise<AccountAnswer> => {
+    if (!backend) return { state: 'open', isSignedIn: false }
+    const [owner, user] = await Promise.all([state.get(syncedUserKey), knownUserId === undefined ? backend.auth.storedUserId() : knownUserId])
+    if (user === null) return { state: owner !== null && (await staysClosedSignedOut(db)) ? 'otherAccount' : 'open', isSignedIn: false }
+    if (owner === null || owner === user) return { state: 'open', isSignedIn: true }
+    // Here too, not only in `bindAccount`, which needs a working session: the app may close, and that session be revoked,
+    // before it runs (Dr. Fatima's condition 1).
+    await markOtherAccountSeen(db)
+    return { state: 'otherAccount', isSignedIn: true }
+  }
+
   // A database that belongs to an account has a server copy, signed in or not: its erase stays pending until the
   // owner's session reaches the server (boundRpc refuses any other). An unowned database is bound first when signed in.
   const healthEraseDeps = async (): Promise<HealthEraseDeps> => {
@@ -723,9 +801,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const exportSources = async (): Promise<ExportSources> => {
     const binding = await accountBinding()
-    if (binding === 'otherAccount') return { db, invoke: null, serverSkipped: 'otherAccount' }
+    // Never another person's data in a file (RF-126). The stored session decides, so offline with an expired token too.
+    if ((await accountState()).state === 'otherAccount') throw new OtherAccountError()
     const isOwner = binding === 'adopted' || binding === 'bound'
-    return { db, invoke: isOwner ? (backend?.invoke ?? null) : null, serverSkipped: null }
+    return { db, invoke: isOwner && backend?.invoke ? boundInvoke({ invoke: backend.invoke }, backend.auth, state) : null, serverSkipped: null }
   }
 
   // The account whose server import floor this app start has confirmed (F15 plan 5.2: once per new binding).
@@ -784,27 +863,28 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
-  const recordEvent = async (name: ProductEventName): Promise<void> => {
-    try {
-      if ((await state.get(syncedUserKey)) === null) {
-        // Before an account only the first score leaves a mark: its check-in day, nothing queued (RF-100).
-        if (name === 'first_score_seen' && (await state.get(eventSentKey(name))) === null) {
-          await storeFirstScoreMark(db, checkInDayFor(now()))
-        }
-        return
+  // Everything inside uses the plain handle: behind the gate it would wait for itself.
+  const storeEvent = async (name: ProductEventName): Promise<void> => {
+    if ((await state.get(syncedUserKey)) === null) {
+      // Before an account only the first score leaves a mark: its check-in day, nothing queued (RF-100).
+      if (name === 'first_score_seen' && (await state.get(eventSentKey(name))) === null) {
+        await storeFirstScoreMark(db, checkInDayFor(now()))
       }
-      if (!(await allowsProductEvents())) return
-      if (healthRevealingEvents.has(name) && !(await hasHealthConsent())) return
-      if (onceEvents.has(name)) {
-        if ((await state.get(eventSentKey(name))) !== null) return
-        await state.set(eventSentKey(name), now().toISOString())
-      }
-      await outbox.enqueue('events', eventRecord(name, { newId, now, appVersion, deviceId }), 'insert')
-      scheduler.request('recordSaved')
-    } catch {
-      // Product events are best effort.
+      return
     }
+    if (!(await allowsProductEvents())) return
+    if (healthRevealingEvents.has(name) && !(await hasHealthConsent())) return
+    if (onceEvents.has(name)) {
+      if ((await state.get(eventSentKey(name))) !== null) return
+      await state.set(eventSentKey(name), now().toISOString())
+    }
+    await outbox.enqueue('events', eventRecord(name, { newId, now, appVersion, deviceId }), 'insert')
+    scheduler.request('recordSaved')
   }
+
+  const runPersonal = dependencies.runPersonal ?? ((work) => work())
+  // Product events are best effort.
+  const recordEvent = (name: ProductEventName): Promise<void> => runPersonal(() => storeEvent(name)).catch(() => undefined)
 
   const recordParked = async (result: SyncRunResult) => {
     if (result.parked.length === 0 || !(await allowsProductEvents())) return
@@ -824,8 +904,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // would be sent as an insert and land on that row. The copy stays held until a pass whose pull held nothing back.
   const settleOnboardingCopies = async (heldBack: readonly SyncTable[]) => {
     const [tobaccoSettle, profileSettle] = await Promise.allSettled([
-      heldBack.includes('tobacco') ? Promise.resolve('none' as const) : tobacco.settleOnboardingCopy(),
-      pullTables.includes('profile') && !heldBack.includes('profile') ? profile.settleOnboardingCopy() : Promise.resolve('none' as const),
+      heldBack.includes('tobacco') ? Promise.resolve('none' as const) : own.tobacco.settleOnboardingCopy(),
+      pullTables.includes('profile') && !heldBack.includes('profile') ? own.profile.settleOnboardingCopy() : Promise.resolve('none' as const),
     ])
     const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
@@ -890,6 +970,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const directPasses = new Set<Promise<unknown>>()
 
   const syncNow = async (): Promise<SyncRunResult | 'notAllowed'> => {
+    // Paused for a sign-in (RF-126): answered at once, or the sign-out and the mismatch delete would wait for it.
+    if (scheduler.isPaused()) return 'notAllowed'
     if (!(await canSync())) return 'notAllowed'
     const result = await run()
     await recordParked(result)
@@ -951,18 +1033,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
     onTableChanged,
     deviceId,
-    checkIns,
-    foodDays,
-    weeklyAnswers,
-    periodicAnswers,
-    focus,
-    focusDays,
-    tobacco,
-    profile,
+    ...personal,
     onRecordChanged,
-    healthNumbers,
-    healthNumberSettings,
-    scoreSnapshots,
     pullTables,
     outbox,
     syncNow: trackedSyncNow,
@@ -975,6 +1047,18 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       }
     },
     accountBinding,
+    accountState,
+    ownerAccessToken: async () => {
+      // Binds data without an owner first, as a pass does, so AI reading works right after the first sign-in.
+      if (!backend) return null
+      await accountBinding()
+      return readOwnerAccessToken(backend.auth, state)
+    },
+    pause: async () => {
+      scheduler.pause()
+      await Promise.all([scheduler.settled(), Promise.allSettled([...directPasses])])
+    },
+    resume: scheduler.resume,
     signOut: async () => {
       // Offline, refused or slow: the count below says what did not make it.
       await withinLimit(

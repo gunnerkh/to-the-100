@@ -1,4 +1,4 @@
-export { createAuthService } from './authService'
+export { createAuthService, readStoredUserId } from './authService'
 export type { AuthClient, AuthServiceOptions } from './authService'
 export { createChunkedSessionStorage, defaultChunkSize } from './chunkedSessionStorage'
 export { createBackendClient, readBackendConfig, sessionStorageKey } from './createBackendClient'
@@ -7,9 +7,12 @@ export { createEdgeFunctionCaller, createKeyOnlyEdgeFunctionCaller, sessionAcces
 export type { EdgeFunctionCaller, EdgeFunctionCallerOptions, EdgeFunctionReply, KeyOnlyEdgeFunctionCallerOptions } from './edgeFunctionCaller'
 export { defaultRequestTimeoutMs, withRequestTimeout } from './requestTimeout'
 export type { RequestTimeoutOptions } from './requestTimeout'
+export { createRequestDoor, RequestCutOffError } from './requestDoor'
+export type { RequestDoor } from './requestDoor'
 export { expoSecureKeyValueStore } from './expoSecureKeyValueStore'
 export type {
   AuthService,
+  AuthSession,
   AuthSnapshot,
   NativeIdTokenProvider,
   NativeProvider,

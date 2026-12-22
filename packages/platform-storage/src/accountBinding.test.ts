@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
-import { bindAccount, readSyncedProvider, readSyncedUserId, syncedProviderKey } from './accountBinding'
+import {
+  bindAccount,
+  markOtherAccountSeen,
+  otherAccountSeenKey,
+  readOtherAccountSeen,
+  readSyncedProvider,
+  readSyncedUserId,
+  syncedProviderKey,
+} from './accountBinding'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
 import { eraseHealthData } from './healthErase'
@@ -81,5 +89,31 @@ describe('where the method lives', () => {
     await eraseHealthData(db, { at: '2026-12-04T10:00:00.000Z', serverErasePending: true })
     expect(await readSyncedProvider(db)).toBe('google')
     expect(await readSyncedUserId(db)).toBe('user-a')
+  })
+})
+
+describe('otherAccountSeen (RF-126)', () => {
+  it('another account sets it, the owner removes it', async () => {
+    await bindAccount(db, 'user-a', 'email')
+    expect(await readOtherAccountSeen(db)).toBe(false)
+    await bindAccount(db, 'user-b', 'email')
+    expect(await readOtherAccountSeen(db)).toBe(true)
+    await bindAccount(db, 'user-a', 'email')
+    expect(await readOtherAccountSeen(db)).toBe(false)
+  })
+
+  it('holds no user id, is not in the export and is never queued for sync', async () => {
+    await bindAccount(db, 'user-a', 'email')
+    await bindAccount(db, 'user-b', 'email')
+    expect(await db.getFirst('SELECT value FROM sync_state WHERE key = ?', [otherAccountSeenKey])).toEqual({ value: '1' })
+    expect(JSON.stringify(await exportLocalData(db))).not.toContain('otherAccountSeen')
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
+  })
+
+  it('"Delete my health information" keeps it: the phone stays closed to the other account', async () => {
+    await bindAccount(db, 'user-a', 'email')
+    await markOtherAccountSeen(db)
+    await eraseHealthData(db, { at: '2026-12-04T10:00:00.000Z', serverErasePending: true })
+    expect(await readOtherAccountSeen(db)).toBe(true)
   })
 })

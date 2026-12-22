@@ -37,7 +37,12 @@ export type SyncScheduler = {
   /** Never blocks and never throws: the pass runs in the background. */
   request: (trigger: SyncTrigger) => void
   stop: () => void
-  /** Resolves when no pass is running (tests). */
+  /** No new pass starts until `resume`; one already running goes on (`settled` waits for it). RF-126. */
+  pause: () => void
+  /** Ends a pause, if there is one, and asks for one pass: the last may have been refused or cut off (RF-126). */
+  resume: () => void
+  isPaused: () => boolean
+  /** Resolves when no pass is running. */
   settled: () => Promise<void>
 }
 
@@ -67,6 +72,7 @@ export const createSyncScheduler = ({
   now = () => Date.now(),
 }: SyncSchedulerOptions): SyncScheduler => {
   let stopped = false
+  let paused = false
   let running: Promise<void> | null = null
   let again = false
   let failures = 0
@@ -118,6 +124,8 @@ export const createSyncScheduler = ({
 
   const start = () => {
     if (stopped) return
+    // `resume` starts one pass for all that was asked meanwhile.
+    if (paused) return
     if (running) {
       again = true
       return
@@ -145,6 +153,15 @@ export const createSyncScheduler = ({
       stopped = true
       clearPending()
     },
+    pause: () => {
+      paused = true
+    },
+    resume: () => {
+      paused = false
+      clearPending()
+      start()
+    },
+    isPaused: () => paused,
     settled: async () => {
       while (running) await running
     },

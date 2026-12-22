@@ -13,6 +13,8 @@ import {
   healthRevealingEventNames,
   readFirstScoreMark,
   type SqlDatabase,
+  readOtherAccountSeen,
+  createCheckInRepository,
 } from '@tothe100/platform-storage'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,6 +24,8 @@ import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
   boundInvoke,
+  boundRpc,
+  OtherAccountError,
   createAppSync,
   localOnlyRecordTables,
   mealLogSyncTables,
@@ -53,6 +57,8 @@ const fakeAuth = (userId: string | null = 'user-1'): AuthService & { setUser: (i
     signInWithProvider: jest.fn(async () => 'unavailable' as const),
     hasProvider: () => false,
     current: async () => ({ userId: current }),
+    storedUserId: async () => current,
+    currentSession: async () => (current ? { userId: current, accessToken: `token-${current}` } : null),
     onChange: () => () => undefined,
     signOut: async () => undefined,
     setUser: (id) => {
@@ -508,6 +514,18 @@ describe('createAppSync', () => {
     // Name, time, app version and device only: no table, reason, ids or values.
     expect(Object.keys(events[0]?.record ?? {}).sort()).toEqual(['appVersion', 'deleted', 'deviceId', 'id', 'name', 'occurredAt', 'updatedAt'])
     expect(events[0]?.record).toMatchObject({ name: parkedEventName, appVersion: '1.0.0' })
+  })
+
+  it('queues it on the plain database: a sign-in waits for the pass, so the pass must not wait for the gate (RF-126)', async () => {
+    const closed = async (): Promise<never> => Promise.reject(new Error('behind the gate'))
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: fakeRpc({ reject: true }).rpc },
+      allowsProductEvents: async () => true,
+      personalDb: { ...db, execute: closed, run: closed, getAll: closed, getFirst: closed, transaction: closed },
+    })
+    await createCheckInRepository(db).saveAnswers(day, { mood: 3 }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    for (let pass = 0; pass < 3; pass += 1) await sync.syncNow()
+    expect((await createSyncOutboxRepository(db).peek(10)).filter((entry) => entry.table === 'events')).toHaveLength(1)
   })
 
   it('RF-18 (Dr. Fatima 2026-12-06): sync_change_parked carries no table name, reason, id or health detail', () => {
@@ -1122,7 +1140,7 @@ describe('boundInvoke', () => {
     if (owner) await state.set('syncedUserId', owner)
     const invoke = jest.fn(async () => ({ status: 200, data: { status: 'deleted' } }))
     const anonInvoke = jest.fn(async () => ({ status: 200, data: { status: 'pending' } }))
-    const auth = { current: async () => ({ userId: sessionUser }) }
+    const auth = { currentSession: async () => (sessionUser ? { userId: sessionUser, accessToken: `token-${sessionUser}` } : null) }
     return { invoke, anonInvoke, caller: boundInvoke({ invoke, anonInvoke }, auth, state) }
   }
 
@@ -1143,7 +1161,7 @@ describe('boundInvoke', () => {
   it('the bound owner: delete-account goes with the session; the status never carries it', async () => {
     const { invoke, anonInvoke, caller } = await setup('user-a', 'user-a')
     await caller('delete-account', { receiptHash: 'h' })
-    expect(invoke).toHaveBeenCalledWith('delete-account', { receiptHash: 'h' })
+    expect(invoke).toHaveBeenCalledWith('delete-account', { receiptHash: 'h' }, 'token-user-a')
     await caller('account-deletion-status', { receipt: 'r' })
     expect(invoke).toHaveBeenCalledTimes(1)
     expect(anonInvoke).toHaveBeenCalledTimes(1)
@@ -1277,5 +1295,135 @@ describe('a health delete that has not reached the server at sign-out', () => {
     )
     await sync.wipe('deleteAccount')
     expect(carried(marker)).toEqual([{ owner: 'user-9', at: now().toISOString() }])
+  })
+})
+
+describe('the account gate reads whose data this is (RF-126)', () => {
+  const ownedBy = async (owner: string | null, stored: string | null) => {
+    if (owner) await createSyncStateRepository(db).set('syncedUserId', owner)
+    const auth = { ...fakeAuth(stored), current: jest.fn(async () => ({ userId: null })), currentSession: jest.fn(async () => null) }
+    return { auth, sync: await open({ backend: { auth, rpc: fakeRpc().rpc } }) }
+  }
+
+  it.each([
+    ['no owner, nobody signed in', null, null, { state: 'open', isSignedIn: false }],
+    ['no owner, someone signed in', null, 'user-b', { state: 'open', isSignedIn: true }],
+    ['the owner, nobody signed in', 'user-a', null, { state: 'open', isSignedIn: false }],
+    ['the owner signed in', 'user-a', 'user-a', { state: 'open', isSignedIn: true }],
+    ['another account signed in', 'user-a', 'user-b', { state: 'otherAccount', isSignedIn: true }],
+  ] as const)('%s, from the stored session only', async (_name, owner, stored, expected) => {
+    const { auth, sync } = await ownedBy(owner, stored)
+    expect(await sync.accountState()).toEqual(expected)
+    expect(auth.current).not.toHaveBeenCalled()
+    expect(await readOtherAccountSeen(db)).toBe(expected.state === 'otherAccount')
+    expect(auth.currentSession).not.toHaveBeenCalled()
+  })
+
+  it('the other account stays shut out after its session is gone, until the owner signs in', async () => {
+    const auth = fakeAuth('user-b')
+    await createSyncStateRepository(db).set('syncedUserId', 'user-a')
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    await sync.accountState()
+    auth.setUser(null)
+    expect(await sync.accountState()).toEqual({ state: 'otherAccount', isSignedIn: false })
+    auth.setUser('user-a')
+    await sync.accountBinding()
+    auth.setUser(null)
+    expect(await sync.accountState()).toEqual({ state: 'open', isSignedIn: false })
+  })
+
+  it('a user known from before counts when the stored session is already gone', async () => {
+    const { sync } = await ownedBy('user-a', null)
+    expect(await sync.accountState('user-b')).toMatchObject({ state: 'otherAccount' })
+    expect(await sync.accountState()).toMatchObject({ state: 'otherAccount' })
+  })
+
+  it('paused: syncNow answers at once, although a pass is still running; pause waits for that pass', async () => {
+    let answer: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    const rpc: RpcCaller = jest.fn(async () => {
+      await held
+      return { data: { records: [], next_cursor: null, has_more: false }, error: null }
+    })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+    const pass = sync.syncNow()
+    while (jest.mocked(rpc).mock.calls.length === 0) await new Promise((resolve) => setImmediate(resolve))
+    let isPaused = false
+    const pausing = sync.pause().then(() => (isPaused = true))
+    expect(await sync.syncNow()).toBe('notAllowed')
+    expect(isPaused).toBe(false)
+    answer()
+    await pass
+    await pausing
+    sync.resume()
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+  })
+
+  it("the export refuses another account, offline with an expired token too: the owner's data is in no file", async () => {
+    const { sync } = await ownedBy('user-a', 'user-b')
+    await expect(sync.exportSources()).rejects.toBeInstanceOf(OtherAccountError)
+  })
+})
+
+// RF-128: the user was checked, then supabase-js read the token again right before sending. A session that changed in
+// between sent the owner's records with the other account's token.
+describe('the checked token is the sent token (RF-128, test 4c)', () => {
+  // The session of `user-a`, which becomes `user-b`'s right after it was read once.
+  const switchingAuth = () => {
+    const sessions = [{ userId: 'user-a', accessToken: 'token-a' }]
+    return { currentSession: jest.fn(async () => sessions.shift() ?? { userId: 'user-b', accessToken: 'token-b' }) }
+  }
+  const ownedByA = async () => {
+    const state = createSyncStateRepository(db)
+    await state.set('syncedUserId', 'user-a')
+    return state
+  }
+
+  it.each([
+    ['sync_push', { p_table: 'checkins', p_records: [] }],
+    ['sync_push', { p_table: 'consents', p_records: [] }],
+    ['sync_pull', { p_table: 'checkins', p_cursor: null }],
+    ['erase_my_health_data', {}],
+    ['health_erase_status', {}],
+    ['health_import_since', {}],
+    ['health_consent_floors', {}],
+    ['register_account_deletion', { p_hash: 'h' }],
+    ['cancel_account_deletion', { p_hash: 'h' }],
+  ] as const)('%s %j goes out with the owner’s token, then not at all', async (fn, args) => {
+    const rpc = jest.fn(async () => ({ data: null, error: null }))
+    const call = boundRpc(rpc, switchingAuth(), await ownedByA())
+    await call(fn, args)
+    expect(rpc).toHaveBeenCalledWith(fn, args, 'token-a')
+    expect(await call(fn, args)).toMatchObject({ status: 401 })
+    expect(rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['delete-account', 'export-data'] as const)('%s goes out with the owner’s token, then not at all', async (name) => {
+    const invoke = jest.fn(async () => ({ status: 200, data: {} }))
+    const call = boundInvoke({ invoke }, switchingAuth(), await ownedByA())
+    await call(name, {})
+    expect(invoke).toHaveBeenCalledWith(name, {}, 'token-a')
+    expect(await call(name, {})).toEqual({ status: 401, data: null })
+    expect(invoke).toHaveBeenCalledTimes(1)
+  })
+
+  it("the export's server copy is checked when it is sent, not only when the export began", async () => {
+    await ownedByA()
+    const auth = fakeAuth('user-a')
+    const invoke = jest.fn(async () => ({ status: 200, data: {} }))
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc, invoke } })
+    const sources = await sync.exportSources()
+    auth.setUser('user-b')
+    expect(await sources.invoke?.('export-data', {})).toEqual({ status: 401, data: null })
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it('AI reading gets a token only for the owner', async () => {
+    await ownedByA()
+    const auth = fakeAuth('user-a')
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await sync.ownerAccessToken()).toBe('token-user-a')
+    auth.setUser('user-b')
+    expect(await sync.ownerAccessToken()).toBeNull()
   })
 })

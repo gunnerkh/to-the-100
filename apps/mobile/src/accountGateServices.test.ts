@@ -1,0 +1,832 @@
+import type * as NodeFs from 'node:fs'
+import type * as NodePath from 'node:path'
+import type { ReactElement } from 'react'
+import type * as Storage from '@tothe100/platform-storage'
+import type { Database as MockSqlFile } from 'sql.js'
+import type * as MockTimers from 'timers'
+import type { EmailSignIn } from './hooks'
+import type * as Services from './onboardingServices'
+import type * as ExportServices from './exportServices'
+import type * as Sync from './sync'
+
+// RF-126 and RF-128 with the app's real services, sync, storage, export and Supabase client. Stand-ins only at the
+// edges: SQLite (sql.js), secure storage, files, the share sheet, Apple Health and the network (`fetch`).
+//
+// `coldStart` loads the modules again, so nothing in memory survives, as when the phone closed the app.
+
+// The library is loaded inside a test, where it can't add its own clean-up hooks.
+process.env.RNTL_SKIP_AUTO_CLEANUP = 'true'
+
+type MockHold = { matches: (what: string) => boolean; released: Promise<void>; wasReached: boolean }
+
+const mockSecureItems = new Map<string, string>()
+const mockSqlFiles = new Map<string, MockSqlFile>()
+const mockFiles = new Map<string, string>()
+const mockShare = jest.fn(async (_uri: string) => undefined)
+const mockReadSteps = jest.fn<Promise<{ date: string; steps: number | null }[]>, []>()
+const mockEvents: string[] = []
+const mockKeychain = { fails: false }
+let mockSqlHold: MockHold | null = null
+let mockAccountDeletionScreen: { signIn: { emailSignIn: EmailSignIn } | null } | null = null
+
+const mockWaitFor = async (hold: MockHold | null, what: string) => {
+  if (!hold?.matches(what)) return
+  hold.wasReached = true
+  await hold.released
+}
+
+jest.mock('expo-secure-store', () => ({
+  getItem: (key: string) => mockSecureItems.get(key) ?? null,
+  getItemAsync: async (key: string) => {
+    if (key.startsWith('tothe100.auth')) {
+      mockEvents.push('session read')
+      if (mockKeychain.fails) throw new Error('keychain')
+    }
+    return mockSecureItems.get(key) ?? null
+  },
+  setItemAsync: async (key: string, value: string) => {
+    if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
+    mockSecureItems.set(key, value)
+  },
+  deleteItemAsync: async (key: string) => {
+    if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
+    mockSecureItems.delete(key)
+  },
+}))
+
+jest.mock('expo-crypto', () => {
+  const crypto = jest.requireActual('node:crypto')
+  return {
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    randomUUID: () => crypto.randomUUID(),
+    getRandomBytes: (count: number) => new Uint8Array(crypto.randomBytes(count)),
+    getRandomBytesAsync: async (count: number) => new Uint8Array(crypto.randomBytes(count)),
+  }
+})
+
+jest.mock('expo-network', () => ({
+  useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
+  getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
+}))
+
+jest.mock('expo-sqlite/kv-store', () => ({ SQLiteStorage: class {} }))
+
+jest.mock('expo-sqlite', () => {
+  const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
+  const before = async (sql: string) => {
+    await new Promise<void>((resolve) => nextTurn(resolve))
+    await mockWaitFor(mockSqlHold, sql)
+  }
+  return {
+    openDatabaseAsync: async (name: string) => {
+      mockEvents.push('database opened')
+      const sqlJs = await jest.requireActual('sql.js')()
+      const database: MockSqlFile = mockSqlFiles.get(name) ?? new sqlJs.Database()
+      mockSqlFiles.set(name, database)
+      const select = async (sql: string, params: readonly unknown[] = []) => {
+        await before(sql)
+        if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
+        const statement = database.prepare(sql, params as never)
+        const rows: unknown[] = []
+        while (statement.step()) rows.push(statement.getAsObject())
+        statement.free()
+        return rows
+      }
+      return {
+        execAsync: async (sql: string) => {
+          await before(sql)
+          database.exec(sql)
+        },
+        runAsync: async (sql: string, params: readonly unknown[] = []) => {
+          await before(sql)
+          database.run(sql, params as never)
+        },
+        getAllAsync: select,
+        getFirstAsync: async (sql: string, params?: readonly unknown[]) => (await select(sql, params))[0] ?? null,
+        closeAsync: async () => undefined,
+      }
+    },
+    deleteDatabaseAsync: async (name: string) => void mockSqlFiles.delete(name),
+  }
+})
+
+jest.mock('expo-file-system', () => {
+  class File {
+    uri: string
+    constructor(folder: { uri: string } | string, name?: string) {
+      this.uri = typeof folder === 'string' ? folder : `${folder.uri}/${name}`
+    }
+    get exists() {
+      return mockFiles.has(this.uri)
+    }
+    create() {
+      mockFiles.set(this.uri, '')
+    }
+    write(contents: string) {
+      mockFiles.set(this.uri, contents)
+    }
+    delete() {
+      mockFiles.delete(this.uri)
+    }
+  }
+  class Directory {
+    uri: string
+    constructor(parent: string, name: string) {
+      this.uri = `${parent}/${name}`
+    }
+    get exists() {
+      return true
+    }
+    create() {}
+    delete() {}
+  }
+  return { File, Directory, Paths: { cache: 'file:///cache' } }
+})
+
+jest.mock('expo-sharing', () => ({ shareAsync: (uri: string) => mockShare(uri) }))
+
+jest.mock('@tothe100/platform-health', () => ({
+  ...jest.requireActual('@tothe100/platform-health'),
+  createHealthAdapter: () => ({
+    platform: 'ios',
+    readDailySteps: () => mockReadSteps(),
+    readSleepSegments: async () => [],
+    readDataSources: async () => ({ steps: [], sleep: [] }),
+  }),
+}))
+
+// The real package, with a backend configured and Apple's native sheet answering at once.
+jest.mock('@tothe100/platform-auth', () => {
+  const actual = jest.requireActual('@tothe100/platform-auth')
+  return {
+    ...actual,
+    readBackendConfig: () => ({ url: 'https://backend.invalid', publishableKey: 'sb_publishable_test' }),
+    createAuthService: (auth: unknown, options: object) =>
+      actual.createAuthService(auth, { ...options, nativeProviders: { apple: { getIdToken: async () => ({ idToken: 'apple' }) } } }),
+  }
+})
+
+jest.mock('expo-router', () => ({ useRouter: () => ({}), useLocalSearchParams: () => ({}) }))
+jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }) }))
+jest.mock('./components', () => ({
+  DeleteAccountScreen: (props: { signIn: { emailSignIn: EmailSignIn } | null }) => {
+    mockAccountDeletionScreen = props
+    return null
+  },
+}))
+
+type SentRequest = { path: string; token: string | null; body: string }
+
+const requests: SentRequest[] = []
+let networkHold: MockHold | null = null
+let nextUser = 'user-b'
+let isCodeRight = true
+let isOffline = false
+let pulledCheckIns: object[] = []
+
+const sessionOf = (id: string, expiresInSeconds = 3600) => ({
+  access_token: `token-${id}`,
+  refresh_token: `refresh-${id}`,
+  token_type: 'bearer',
+  expires_in: expiresInSeconds,
+  expires_at: Math.floor(Date.now() / 1000) + expiresInSeconds,
+  user: { id, app_metadata: { provider: 'email' }, user_metadata: {}, aud: 'authenticated', created_at: '2026-01-01T00:00:00Z' },
+})
+
+const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+const network: typeof fetch = async (input, init) => {
+  const path = new URL(String(input)).pathname
+  const body = String(init?.body ?? '')
+  requests.push({ path, token: new Headers(init?.headers).get('authorization')?.replace('Bearer ', '') ?? null, body })
+  if (isOffline) throw new TypeError('Network request failed')
+  if (path === '/auth/v1/logout') return answer({})
+  if (path.startsWith('/auth/v1/')) {
+    if (body.includes('refresh_token')) return answer({ error_code: 'refresh_token_not_found', msg: 'revoked' }, 400)
+    return isCodeRight ? answer(sessionOf(nextUser)) : answer({ error_code: 'otp_expired', msg: 'wrong' }, 403)
+  }
+  await mockWaitFor(networkHold, `${path} ${body}`)
+  if (path.endsWith('/sync_pull')) {
+    const records = body.includes('"checkins"') ? pulledCheckIns.splice(0) : []
+    return answer({ records, next_cursor: null, has_more: false })
+  }
+  if (path.endsWith('/sync_push')) {
+    const { p_records: records } = JSON.parse(body) as { p_records: { record: object }[] }
+    return answer({ accepted: records.map(({ record }) => ({ ...record, updated_at: '2026-12-22T10:00:01.000000+00:00' })) })
+  }
+  if (path.endsWith('/health_erase_status')) return answer([{ epoch: 0, erased_at: null }])
+  if (path.endsWith('/export-data')) return answer({ tables: {} })
+  return answer([])
+}
+
+let serve: typeof fetch = network
+
+const serveWith = (next: typeof fetch) => {
+  serve = next
+  globalThis.fetch = next
+}
+
+const storeSession = (session: object | null) => {
+  mockSecureItems.delete('tothe100.auth.count')
+  if (!session) return
+  mockSecureItems.set('tothe100.auth.0', JSON.stringify(session))
+  mockSecureItems.set('tothe100.auth.count', '1')
+}
+
+const hold = (matches: (what: string) => boolean) => {
+  let release: () => void = () => undefined
+  const held: MockHold = { matches, released: new Promise((resolve) => (release = resolve)), wasReached: false }
+  return { held, release: () => release() }
+}
+
+type App = { services: typeof Services; storage: typeof Storage; exports: typeof ExportServices; sync: typeof Sync }
+
+let app: App
+
+const coldStart = (): App => {
+  jest.resetModules()
+  app = {
+    services: jest.requireActual('./onboardingServices'),
+    storage: jest.requireActual('@tothe100/platform-storage'),
+    exports: jest.requireActual('./exportServices'),
+    sync: jest.requireActual('./sync'),
+  }
+  // After the modules: Expo installs its own.
+  globalThis.fetch = serve
+  return app
+}
+
+const settle = async (turns = 80) => {
+  const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
+  for (let turn = 0; turn < turns; turn += 1) {
+    jest.advanceTimersByTime(0)
+    await new Promise<void>((resolve) => nextTurn(resolve))
+  }
+}
+
+const settleUntil = async (isReached: () => boolean) => {
+  for (let turn = 0; turn < 60 && !isReached(); turn += 1) await settle(10)
+  expect(isReached()).toBe(true)
+}
+
+const dayKey = '2026-12-22'
+const range = { dateKeys: [dayKey], start: new Date('2026-12-22T00:00:00Z'), end: new Date('2026-12-23T00:00:00Z'), timeZone: 'UTC' } as never
+
+const everyRow = (sql: string) => mockSqlFiles.values().next().value?.exec(sql)[0]?.values ?? []
+const savedMoods = () => everyRow('SELECT mood FROM checkins').map(([mood]) => mood)
+const owner = () => everyRow("SELECT value FROM sync_state WHERE key = 'syncedUserId'").flat()
+const isMarked = () => everyRow("SELECT value FROM sync_state WHERE key = 'otherAccountSeen'").length > 0
+const authCalls = () => requests.filter(({ path }) => path.startsWith('/auth/v1/'))
+const dataCalls = () => requests.filter(({ path }) => !path.startsWith('/auth/v1/'))
+
+const backend = () => {
+  const server = app.services.appBackend()
+  if (!server) throw new Error('No backend')
+  return server
+}
+
+const recordConsent = async (id: string, purpose: string, version: string, granted: boolean) =>
+  app.storage.createOnboardingRepository(await app.services.openAppDatabase()).recordConsent({ id, purpose, version, granted, recordedAt: '2026-12-01T10:00:00.000Z' })
+
+// The phone of user-a, signed in, app open and synced once, with the health-data consent.
+const openAsOwner = async () => {
+  storeSession(sessionOf('user-a'))
+  const { services, storage } = coldStart()
+  const { healthConsentPurpose } = jest.requireActual('./consts')
+  await storage.bindAccount(await services.openAppDatabase(), 'user-a', 'email')
+  await recordConsent('00000000-0000-4000-8000-000000000001', healthConsentPurpose, '1.0-eu', true)
+  await services.appAccountGate().refresh()
+  expect(services.appAccountGate().state()).toBe('open')
+  await settle()
+  requests.length = 0
+}
+
+const signInByEmail = async () => app.services.createAppEmailSignIn()?.verifyCode('someone@example.com', '123456')
+
+const signInWays: [string, () => Promise<unknown>][] = [
+  ['an emailed code', async () => app.services.createAppOnboardingServices().emailSignIn?.verifyCode('b@example.com', '123456')],
+  ['Apple', async () => app.services.createAppOnboardingServices().signIn('apple')],
+  [
+    'the sign-in inside Delete my account',
+    async () => {
+      const React = jest.requireActual('react')
+      const { render } = jest.requireActual('@testing-library/react-native')
+      const Route: () => ReactElement = jest.requireActual('./app/delete-account').default
+      await render(React.createElement(Route))
+      return mockAccountDeletionScreen?.signIn?.emailSignIn.verifyCode('b@example.com', '123456')
+    },
+  ],
+]
+
+const realFetch = globalThis.fetch
+
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['Date', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'performance'] })
+  serve = network
+  mockSecureItems.clear()
+  mockSqlFiles.clear()
+  mockFiles.clear()
+  mockShare.mockClear()
+  mockReadSteps.mockReset().mockResolvedValue([{ date: dayKey, steps: 4000 }])
+  mockEvents.length = 0
+  requests.length = 0
+  mockSqlHold = null
+  networkHold = null
+  mockKeychain.fails = false
+  mockAccountDeletionScreen = null
+  nextUser = 'user-b'
+  isCodeRight = true
+  isOffline = false
+  pulledCheckIns = []
+})
+
+afterEach(async () => {
+  // What the test left running ends in its own database, not the next one's.
+  await settle()
+  app.services.forgetAccountGate()
+  app.services.appLifecycle.onBackground()
+  jest.useRealTimers()
+  globalThis.fetch = realFetch
+})
+
+const track = (work: Promise<unknown>) => {
+  let isDone = false
+  const finish = () => {
+    isDone = true
+  }
+  void work.then(finish, finish)
+  return () => isDone
+}
+
+// Each starts one piece of the owner's work and holds it half way.
+const saveHeld = async () => {
+  const { held, release } = hold((sql) => /INSERT INTO checkins/.test(sql))
+  const store = await app.services.openAppCheckInStore()
+  mockSqlHold = held
+  const work = store.saveAnswers(dayKey, { mood: 3 })
+  await settleUntil(() => held.wasReached)
+  return { release, work, isDone: () => savedMoods().length === 1 }
+}
+
+const passHeld = async () => {
+  const { held, release } = hold((request) => request.includes('/sync_pull'))
+  networkHold = held
+  const sync = await app.services.openAppSync()
+  sync.request('foreground')
+  await settleUntil(() => held.wasReached)
+  const work = sync.scheduler.settled()
+  return { release, work, isDone: track(work) }
+}
+
+const healthHeld = async () => {
+  let release: () => void = () => undefined
+  mockReadSteps.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve([{ date: dayKey, steps: 1 }]))))
+  const work = app.services.createAppOnboardingServices().healthAdapter.readDailySteps(range)
+  const isDone = track(work)
+  await settleUntil(() => mockReadSteps.mock.calls.length === 1)
+  return { release, work, isDone }
+}
+
+const exportHeld = async () => {
+  const { held, release } = hold((sql) => /FROM "?checkins/.test(sql))
+  mockSqlHold = held
+  const gate = app.services.appAccountGate()
+  const work = app.exports.createAppExportMyData(async () => (await app.services.openAppSync()).exportSources(), async () => true, gate)(() => undefined)
+  const isDone = track(work)
+  await settleUntil(() => held.wasReached)
+  return { release, work, isDone: () => isDone() || mockFiles.size > 0 }
+}
+
+const kinds = [['a save', saveHeld], ['a sync pass', passHeld], ['a Health read', healthHeld], ['an export', exportHeld]] as const
+
+const everyKindAndWay = kinds.flatMap(([kind, start]) => signInWays.map(([way, signIn]) => [kind, way, start, signIn] as const))
+
+describe('another account signs in while work is running (test 4)', () => {
+  it.each(everyKindAndWay)('4a: %s that finishes within 5 s goes first, with %s', async (_kind, _way, start, signIn) => {
+    await openAsOwner()
+    const { release, work, isDone } = await start()
+    const switching = signIn()
+    await settle()
+    jest.advanceTimersByTime(4_000)
+    await settle()
+    expect(authCalls()).toEqual([])
+    let wasDoneFirst: boolean | null = null
+    serveWith((input, init) => {
+      if (String(input).includes('/auth/v1/')) wasDoneFirst ??= isDone()
+      return network(input, init)
+    })
+    release()
+    expect(await switching).toBe('otherAccount')
+    await Promise.allSettled([work])
+    expect(wasDoneFirst).toBe(true)
+    const rowsAfter = savedMoods()
+    await expect((await app.services.openPersonalDatabase()).run('DELETE FROM checkins')).rejects.toThrow('another account')
+    expect(savedMoods()).toEqual(rowsAfter)
+    expect(owner()).toEqual(['user-a'])
+    expect(requests.filter(({ token }) => token === 'token-user-b')).toEqual([])
+  })
+
+  it.each(everyKindAndWay)('4b: %s still held after 5 s reaches only the owner’s database, with %s', async (_kind, _way, start, signIn) => {
+    await openAsOwner()
+    const { release, work } = await start()
+    const switching = signIn()
+    await settle()
+    jest.advanceTimersByTime(5_000)
+    await settle()
+    expect(authCalls().length).toBeGreaterThan(0)
+    release()
+    expect(await switching).toBe('otherAccount')
+    // Past every retry of a pass that was cut off.
+    for (let retry = 0; retry < 6; retry += 1) {
+      jest.advanceTimersByTime(10_000)
+      await settle()
+    }
+    const [result] = await Promise.allSettled([work])
+
+    expect(requests.slice(requests.indexOf(authCalls()[0] as SentRequest)).filter(({ path }) => !path.startsWith('/auth/v1/'))).toEqual([])
+    expect([...mockFiles.keys()]).toEqual([])
+    expect(mockShare).not.toHaveBeenCalled()
+    expect(owner()).toEqual(['user-a'])
+    if (start === saveHeld) expect(savedMoods()).toEqual([3])
+    if (start === healthHeld) expect(result).toMatchObject({ status: 'rejected' })
+    if (start === exportHeld) expect(result).toEqual({ status: 'fulfilled', value: 'failed' })
+  })
+
+  it('4b with a wrong code: the save and the Health read are made, never "no data", and sync runs again', async () => {
+    await openAsOwner()
+    isCodeRight = false
+    const store = await app.services.openAppCheckInStore()
+    const { release, work } = await healthHeld()
+    const switching = signInByEmail()
+    await settle()
+    const waitingSave = store.saveAnswers(dayKey, { mood: 2 })
+    await settle()
+    expect(savedMoods()).toEqual([])
+    jest.advanceTimersByTime(5_000)
+    expect(await switching).toBe('invalidCode')
+    release()
+    await waitingSave
+    expect(savedMoods()).toEqual([2])
+    expect(await work).toEqual([{ date: dayKey, steps: 4000 }])
+    expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
+  })
+
+  it('a pass cut off by a wrong code runs again at once', async () => {
+    await openAsOwner()
+    isCodeRight = false
+    const { release } = await passHeld()
+    const switching = signInByEmail()
+    await settle()
+    networkHold = null
+    jest.advanceTimersByTime(5_000)
+    expect(await switching).toBe('invalidCode')
+    requests.length = 0
+    for (let retry = 0; retry < 3; retry += 1) {
+      jest.advanceTimersByTime(3_000)
+      await settle()
+    }
+    release()
+    expect(dataCalls().some(({ path }) => path.endsWith('/sync_pull'))).toBe(true)
+  })
+
+  // What a pass touches is never behind the gate: it would wait for the sign-in, which waits for the pass.
+  it('4a, sync: a pass writing pulled check-ins does not hold the sign-in', async () => {
+    await openAsOwner()
+    pulledCheckIns = [
+      { id: '00000000-0000-4000-8000-000000000009', day: '2026-12-20', mood: 4, updated_at: '2026-12-20T10:00:01.000000+00:00', deleted: false, device_id: 'other' },
+    ]
+    const { held, release } = hold((sql) => /INSERT INTO checkins/.test(sql))
+    mockSqlHold = held
+    const sync = await app.services.openAppSync()
+    sync.request('foreground')
+    await settleUntil(() => held.wasReached)
+    const isPassDone = track(sync.scheduler.settled())
+    const switching = signInByEmail()
+    await settle()
+    expect(isPassDone()).toBe(false)
+    release()
+    // No time passes on the clock, so the 5 s limit can't end the wait.
+    await settleUntil(() => authCalls().length > 0)
+    expect(isPassDone()).toBe(true)
+    expect(await switching).toBe('otherAccount')
+    expect(savedMoods()).toEqual([4])
+  })
+
+  it('4a: a product event half way finishes first and does not wait for itself', async () => {
+    await openAsOwner()
+    const { productEventsConsentPurpose } = jest.requireActual('./consts')
+    await recordConsent('00000000-0000-4000-8000-000000000004', productEventsConsentPurpose, '1.0-eu', true)
+    const { held, release } = hold((sql) => /FROM consents/.test(sql))
+    const sync = await app.services.openAppSync()
+    mockSqlHold = held
+    const isStored = track(sync.recordEvent('checkin_completed'))
+    await settleUntil(() => held.wasReached)
+    const switching = signInByEmail()
+    await settle()
+    release()
+    // No time passes on the clock here either.
+    await settleUntil(() => authCalls().length > 0)
+    expect(isStored()).toBe(true)
+    expect(await switching).toBe('otherAccount')
+    expect(everyRow("SELECT 1 FROM sync_outbox WHERE table_name = 'events'")).toHaveLength(1)
+  })
+})
+
+describe('the result of a sign-in is not trusted (step 6)', () => {
+  const answerInstead = (result: 'failed' | 'signedIn') => {
+    const { auth } = backend()
+    const verify = auth.verifyEmailCode
+    jest.spyOn(auth, 'verifyEmailCode').mockImplementation(async (email, code) => {
+      await verify(email, code)
+      return result
+    })
+  }
+
+  it('"failed", but B’s session was stored: A’s data does not come back', async () => {
+    await openAsOwner()
+    answerInstead('failed')
+    expect(await signInByEmail()).toBe('otherAccount')
+    expect(app.services.appAccountGate().state()).toBe('otherAccount')
+  })
+
+  it('"failed", but A’s session was stored: signed in', async () => {
+    await openAsOwner()
+    await app.services.signOutKeepingData()
+    nextUser = 'user-a'
+    answerInstead('failed')
+    expect(await signInByEmail()).toBe('signedIn')
+    expect(app.services.appAccountGate().state()).toBe('open')
+  })
+
+  it.each([['invalidCode', 'invalidCode'], ['failed', 'failed'], ['signedIn', 'failed']] as const)(
+    '%s while A’s revoked session is removed: %s, never signed in',
+    async (reported, expected) => {
+      await openAsOwner()
+      jest.spyOn(backend().auth, 'verifyEmailCode').mockImplementation(async () => {
+        storeSession(null)
+        return reported
+      })
+      expect(await signInByEmail()).toBe(expected)
+      expect(app.services.appAccountGate().isSignedIn()).toBe(false)
+    },
+  )
+})
+
+describe('who gets in at app start', () => {
+  const restart = async () => {
+    const { services } = coldStart()
+    await services.appAccountGate().refresh()
+    return services.appAccountGate()
+  }
+
+  it('B offline with an expired token stays out', async () => {
+    await openAsOwner()
+    storeSession(sessionOf('user-b', -60))
+    isOffline = true
+    expect((await restart()).state()).toBe('otherAccount')
+  })
+
+  it('A offline with an expired token, and A signed out, get in without waiting for the server', async () => {
+    await openAsOwner()
+    serveWith(() => new Promise(() => undefined))
+    storeSession(sessionOf('user-a', -60))
+    expect((await restart()).state()).toBe('open')
+    storeSession(null)
+    expect((await restart()).state()).toBe('open')
+  })
+
+  it('4d: with B signed in the door is closed, though no sign-in ran', async () => {
+    await openAsOwner()
+    storeSession(sessionOf('user-b'))
+    await restart()
+    requests.length = 0
+    expect(await backend().accountFunction('delete-account', {}, 'token-user-b')).toMatchObject({ status: 401 })
+    expect(requests).toEqual([])
+    await backend().anonCallFunction('account-deletion-status', {})
+    expect(requests.map(({ path }) => path)).toEqual(['/functions/v1/account-deletion-status'])
+  })
+
+  it('"Sign in with the earlier account" signs B out; going back does not open A’s data', async () => {
+    await openAsOwner()
+    storeSession(sessionOf('user-b'))
+    const gate = await restart()
+    await app.services.signOutKeepingData()
+    await settle()
+    await gate.refresh()
+    expect(gate.state()).toBe('otherAccount')
+    expect(gate.isSignedIn()).toBe(false)
+    nextUser = 'user-a'
+    expect(await signInByEmail()).toBe('signedIn')
+    expect(gate.state()).toBe('open')
+    expect(isMarked()).toBe(false)
+  })
+
+  // supabase-js's constructor listens to its own auth and lets a failed first read go unhandled. A development build
+  // shows a warning; nothing else follows. Jest fails a test for it, so only that listener is left out here: any other
+  // unhandled failure still fails the test.
+  const ignoreSupabaseOwnListener = () => {
+    const platformAuth = jest.requireActual<typeof NodePath>('node:path').dirname(require.resolve('@tothe100/platform-auth'))
+    const { SupabaseClient } = jest.requireActual(require.resolve('@supabase/supabase-js', { paths: [platformAuth] }))
+    jest.spyOn(SupabaseClient.prototype, '_listenForAuthEvents').mockReturnValue(undefined)
+  }
+
+  const firstUses: [string, () => unknown][] = [
+    ['_layout.tsx', () => app.services.createAppOnboardingServices()],
+    ['SyncProvider', () => app.services.appLifecycle.onForeground()],
+    ['snapServices', () => jest.requireActual('./snapServices').isAppAiReadingAvailable()],
+  ]
+
+  it.each(firstUses)('B’s session was revoked and bindAccount never ran, client created first by %s: A’s data stays closed', async (_name, createClient) => {
+    await openAsOwner()
+    expect(isMarked()).toBe(false)
+    storeSession(sessionOf('user-b', -60))
+    const { services } = coldStart()
+    createClient()
+    // Long enough for Supabase to try the refresh before the gate asks who is signed in.
+    await settle(300)
+    void services.appAccountGate().refresh()
+    await settle(300)
+    // Supabase removed the session meanwhile.
+    expect(mockSecureItems.has('tothe100.auth.count')).toBe(false)
+    expect(services.appAccountGate().state()).toBe('otherAccount')
+    expect(isMarked()).toBe(true)
+    expect((await restart()).state()).toBe('otherAccount')
+  })
+
+  it.each(firstUses)('the stored user can’t be read, client created first by %s: Supabase changes nothing until a read succeeds', async (_name, createClient) => {
+    await openAsOwner()
+    storeSession(sessionOf('user-b', -60))
+    mockKeychain.fails = true
+    const { services } = coldStart()
+    ignoreSupabaseOwnListener()
+    mockEvents.length = 0
+    createClient()
+    const gate = services.appAccountGate()
+    await gate.refresh()
+    await settle(300)
+    expect(gate.state()).toBe('unreadable')
+    await expect(services.isSignedIn()).rejects.toThrow('keychain')
+    expect(mockEvents).not.toContain('session changed')
+    expect(mockSecureItems.has('tothe100.auth.count')).toBe(true)
+    mockKeychain.fails = false
+    await gate.retry()
+    expect(gate.state()).toBe('otherAccount')
+    await settle(300)
+    // Auth is followed from here on: B's revoked session is gone, and the mark still keeps A's data closed.
+    expect(gate.isSignedIn()).toBe(false)
+    expect(gate.state()).toBe('otherAccount')
+  })
+
+  it('auth reports another user while A’s data is open: closed, without a sign-in of ours', async () => {
+    await openAsOwner()
+    // Straight to auth, past the gate.
+    await backend().auth.verifyEmailCode('b@example.com', '123456')
+    await settle(200)
+    expect(app.services.appAccountGate().state()).toBe('otherAccount')
+  })
+
+  it('a pass refused during a recheck: tried once, and one new pass sends the changes when the answer is open', async () => {
+    await openAsOwner()
+    const store = await app.services.openAppCheckInStore()
+    await store.saveAnswers(dayKey, { mood: 5 })
+    const gate = app.services.appAccountGate()
+    const sync = await app.services.openAppSync()
+    let finish: () => void = () => undefined
+    const asked = new Promise<void>((resolve) => (finish = resolve))
+    const read = sync.accountState
+    jest.spyOn(sync, 'accountState').mockImplementationOnce(async (user) => {
+      await asked
+      return read(user)
+    })
+    const recheck = gate.recheck()
+    await settle()
+    expect(gate.state()).toBe('rechecking')
+    requests.length = 0
+    const guarded = jest.spyOn(backend(), 'rpc')
+    expect(await sync.syncNow()).toMatchObject({ status: 'failed' })
+    expect(guarded.mock.calls.length).toBeLessThanOrEqual(1)
+    expect(dataCalls()).toEqual([])
+    finish()
+    await recheck
+    await settle(400)
+    expect(gate.state()).toBe('open')
+    expect(dataCalls().filter(({ path, body }) => path.endsWith('/sync_push') && body.includes('"mood":5'))).toHaveLength(1)
+  })
+})
+
+describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
+  // The session changes to B right after the owner's was read for the check.
+  const switchSessionAfterCheck = () => {
+    const { auth } = backend()
+    const read = auth.currentSession
+    jest.spyOn(auth, 'currentSession').mockImplementation(async () => {
+      const session = await read()
+      storeSession(sessionOf('user-b'))
+      return session
+    })
+  }
+  const stateOf = async () => app.storage.createSyncStateRepository(await app.services.openAppDatabase())
+  const tokensOf = (name: string) => requests.filter(({ path }) => path.endsWith(`/${name}`)).map(({ token }) => token)
+
+  it.each([
+    ['a health-data "yes"', 'sync_push', { p_table: 'consents', p_records: [{ op: 'insert', record: { purpose: 'health_processing', granted: true } }] }],
+    ['a health-data "no"', 'sync_push', { p_table: 'consents', p_records: [{ op: 'insert', record: { purpose: 'health_processing', granted: false } }] }],
+    ['an AI reading "no"', 'sync_push', { p_table: 'consents', p_records: [{ op: 'insert', record: { purpose: 'ai_logging', granted: false } }] }],
+    ['settings', 'sync_push', { p_table: 'user_settings', p_records: [] }],
+    ['an event', 'sync_push', { p_table: 'events', p_records: [] }],
+    ['a health row', 'sync_push', { p_table: 'health_numbers', p_records: [] }],
+    ['a pull', 'sync_pull', { p_table: 'checkins', p_cursor: null }],
+    ['the health erase', 'erase_my_health_data', {}],
+    ['its status', 'health_erase_status', {}],
+    ['the import start', 'health_import_since', {}],
+    ['a deletion receipt', 'register_account_deletion', {}],
+    ['keep my account', 'cancel_account_deletion', {}],
+  ] as const)('%s (%s)', async (_name, fn, args) => {
+    await openAsOwner()
+    const { rpc, auth } = backend()
+    const call = app.sync.boundRpc(rpc, auth, await stateOf())
+    switchSessionAfterCheck()
+    await call(fn, args)
+    expect(await call(fn, args)).toMatchObject({ status: 401 })
+    expect(tokensOf(fn)).toEqual(['token-user-a'])
+  })
+
+  it.each(['export-data', 'delete-account'] as const)('%s', async (name) => {
+    await openAsOwner()
+    const { accountFunction, auth } = backend()
+    const call = app.sync.boundInvoke({ invoke: accountFunction }, auth, await stateOf())
+    switchSessionAfterCheck()
+    await call(name, {})
+    expect(await call(name, {})).toMatchObject({ status: 401 })
+    expect(tokensOf(name)).toEqual(['token-user-a'])
+  })
+
+  it.each(['quota', 'ai-extract'])('AI reading (%s)', async (name) => {
+    await openAsOwner()
+    const { callFunction } = backend()
+    switchSessionAfterCheck()
+    expect(await callFunction(name, {})).toMatchObject({ status: 'answered' })
+    expect(await callFunction(name, {})).toEqual({ status: 'signedOut' })
+    expect(tokensOf(name)).toEqual(['token-user-a'])
+  })
+
+  it('AI reading keeps Cancel', async () => {
+    await openAsOwner()
+    serveWith((input, init) => {
+      if (!String(input).includes('ai-extract')) return network(input, init)
+      requests.push({ path: '/ai-extract', token: null, body: '' })
+      return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError'))))
+    })
+    const controller = new AbortController()
+    const reading = backend().callFunction('ai-extract', {}, controller.signal)
+    await settleUntil(() => tokensOf('ai-extract').length === 1)
+    controller.abort()
+    expect(await reading).toEqual({ status: 'aborted' })
+  })
+
+  it('AI reading binds a phone without an owner first, and after a wipe goes by the new database', async () => {
+    storeSession(sessionOf('user-a'))
+    coldStart()
+    await app.services.appAccountGate().refresh()
+    const { callFunction } = backend()
+    expect(await callFunction('quota', {})).toMatchObject({ status: 'answered' })
+    expect(owner()).toEqual(['user-a'])
+    expect(isMarked()).toBe(false)
+
+    await app.storage.deleteEncryptedDatabase({ db: await app.services.openAppDatabase() })
+    storeSession(sessionOf('user-b'))
+    app.services.resetAppServices()
+    await app.services.appAccountGate().refresh()
+    expect(await callFunction('quota', {})).toMatchObject({ status: 'answered' })
+    expect(owner()).toEqual(['user-b'])
+    expect(tokensOf('quota')).toEqual(['token-user-a', 'token-user-b'])
+  })
+
+  it('no app code calls the server past the check', () => {
+    const { readdirSync, readFileSync } = jest.requireActual<typeof NodeFs>('node:fs')
+    const { join } = jest.requireActual<typeof NodePath>('node:path')
+    const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    const linesWith = (pattern: RegExp) =>
+      files.flatMap((file) =>
+        readFileSync(join(__dirname, file), 'utf8')
+          .split('\n')
+          .filter((line) => pattern.test(line) && !/^\s*(\/\/|\*)/.test(line))
+          .map((line) => `${file}: ${line.trim()}`),
+      )
+    // The client's own rpc: once, with the checked token. The bare callers: only handed to the bound ones.
+    expect(linesWith(/client\.rpc\(|client\.functions/)).toEqual([
+      "onboardingServices.ts: rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`),",
+    ])
+    expect(linesWith(/createEdgeFunctionCaller\(/)).toEqual([
+      'onboardingServices.ts: callFunction: createEdgeFunctionCaller({ ...functions, accessToken: async () => (await openAppSync()).ownerAccessToken() }),',
+      'onboardingServices.ts: toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, accessToken: async () => accessToken }))(name, body),',
+    ])
+    expect(linesWith(/sessionAccessToken\(|server\.rpc|backend\.rpc|backend\.invoke/)).toEqual([
+      'onboardingServices.ts: rpc: boundRpc(server.rpc, server.auth, createSyncStateRepository(db)),',
+      'onboardingServices.ts: rpc: server.rpc,',
+      'sync/appSync.ts: const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null',
+      'sync/appSync.ts: invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),',
+      expect.stringContaining('boundInvoke({ invoke: backend.invoke }, backend.auth, state)'),
+    ])
+  })
+})

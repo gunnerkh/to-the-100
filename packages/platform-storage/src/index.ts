@@ -5,7 +5,17 @@ export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createSyncOutboxRepository } from './syncOutboxRepository'
 export type { SyncOutboxRepository } from './syncOutboxRepository'
 export { createSyncStateRepository } from './syncStateRepository'
-export { bindAccount, readSyncedProvider, readSyncedUserId, signInMethods, syncedProviderKey, syncedUserIdKey } from './accountBinding'
+export {
+  bindAccount,
+  markOtherAccountSeen,
+  otherAccountSeenKey,
+  readOtherAccountSeen,
+  readSyncedProvider,
+  readSyncedUserId,
+  signInMethods,
+  syncedProviderKey,
+  syncedUserIdKey,
+} from './accountBinding'
 export type { AccountBindingResult, SyncedSignInMethod } from './accountBinding'
 export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'

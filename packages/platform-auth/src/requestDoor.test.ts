@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createEdgeFunctionCaller } from './edgeFunctionCaller'
+import { createBackendClient } from './createBackendClient'
+import { createRequestDoor, RequestCutOffError } from './requestDoor'
+
+const rpcUrl = 'https://region.example.com/rest/v1/rpc/sync_push'
+const answers = () => vi.fn<typeof fetch>(async () => new Response('{}'))
+
+describe('createRequestDoor', () => {
+  it('lets every request through while open, and again after it was closed', async () => {
+    const network = answers()
+    const door = createRequestDoor()
+    const guarded = door.guard(network)
+    await guarded(rpcUrl)
+    door.close()
+    expect((await guarded(rpcUrl)).status).toBe(401)
+    door.open()
+    await guarded(rpcUrl)
+    expect(network).toHaveBeenCalledTimes(2)
+  })
+
+  it('closed: only Auth and the deletion status leave the phone', async () => {
+    const network = answers()
+    const door = createRequestDoor()
+    const guarded = door.guard(network)
+    door.close()
+    await guarded('https://region.example.com/auth/v1/token?grant_type=refresh_token')
+    await guarded('https://region.example.com/functions/v1/account-deletion-status')
+    for (const path of ['/functions/v1/export-data', '/functions/v1/delete-account', '/functions/v1/account-deletion-status-x', '/rest/v1/rpc/x?next=/auth/v1/']) {
+      expect((await guarded(`https://region.example.com${path}`)).status).toBe(401)
+    }
+    expect(network).toHaveBeenCalledTimes(2)
+  })
+
+  it('closing aborts what is in flight, even when the network never answers', async () => {
+    const signals: AbortSignal[] = []
+    const network: typeof fetch = (_input, init) => {
+      if (init?.signal) signals.push(init.signal)
+      return new Promise(() => undefined)
+    }
+    const door = createRequestDoor()
+    const guarded = door.guard(network)
+    const held = guarded(rpcUrl)
+    door.close()
+    await expect(held).rejects.toBeInstanceOf(RequestCutOffError)
+    expect(signals.map((signal) => signal.aborted)).toEqual([true])
+  })
+
+  it("the caller's own signal still aborts", async () => {
+    const network: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError'))))
+    const controller = new AbortController()
+    const held = createRequestDoor().guard(network)(rpcUrl, { signal: controller.signal })
+    controller.abort()
+    await expect(held).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('a call cut off half way reads as offline, a new one as refused', async () => {
+    const door = createRequestDoor()
+    const network = vi.fn<typeof fetch>(() => new Promise(() => undefined))
+    const call = createEdgeFunctionCaller({ url: 'https://region.example.com', publishableKey: 'key', accessToken: async () => 'token', fetch: door.guard(network) })
+    const held = call('ai-extract', {})
+    await vi.waitFor(() => expect(network).toHaveBeenCalledTimes(1))
+    door.close()
+    expect(await held).toEqual({ status: 'offline' })
+    expect(await call('ai-extract', {})).toMatchObject({ status: 'answered', httpStatus: 401 })
+  })
+
+  it('supabase-js passes the refusal on as 401: no sign-out, no refresh, nothing sent', async () => {
+    const session = { access_token: 'token', refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'user-a' } }
+    const storage = { getItem: async () => JSON.stringify(session), setItem: vi.fn(async () => undefined), removeItem: vi.fn(async () => undefined) }
+    const door = createRequestDoor()
+    const network = answers()
+    const client = createBackendClient({ url: 'https://region.example.com', publishableKey: 'key', storage, autoRefreshToken: false, fetch: door.guard(network) })
+    door.close()
+    expect(await client.rpc('sync_push')).toMatchObject({ status: 401, error: { code: 'account_mismatch' } })
+    expect(network).not.toHaveBeenCalled()
+    expect(storage.removeItem).not.toHaveBeenCalled()
+    expect(storage.setItem).not.toHaveBeenCalled()
+  })
+})
