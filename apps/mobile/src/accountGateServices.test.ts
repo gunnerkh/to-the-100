@@ -632,7 +632,7 @@ describe('"Delete my health information" (RF-126)', () => {
       nextUser = 'user-a'
       expect(await signInByEmail()).toBe('signedIn')
       expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
-      // The pass at the sign-in and this one may both send it; a repeat changes nothing.
+      // The pass at the sign-in and this one may both send it; a repeat deletes again (RF-129).
       expect(new Set(eraseCalls().map(({ token }) => token))).toEqual(new Set(['token-user-a']))
       expect(await isServerErasePending()).toBe(false)
     },
