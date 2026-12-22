@@ -154,7 +154,7 @@ const createServer = ({ profile = false }: { profile?: boolean } = {}) => {
     /** The next such call never reaches the server; `during` runs meanwhile. */
     failNext: (name: string, during: () => Promise<unknown>) => failures.set(name, during),
     rows: (table: string) => tables.get(table) ?? [],
-    eraseFromAnotherPhone: () => erase('phone-2-request'),
+    eraseFromAnotherPhone: (requestId = 'phone-2-request') => erase(requestId),
   }
 }
 
@@ -739,5 +739,66 @@ describe('the guard costs the person nothing (RF-131, Malik)', () => {
     expect(await pass).toMatchObject({ status: 'complete' })
     expect(pages).toBe(2)
     expect(await stateOf('cursor.checkins')).toBeNull()
+  })
+})
+
+describe('after an erase, later ones are followed and Health is read again (RF-131, Malik)', () => {
+  const epoch = async () => (await createHealthEraseStore(db, newId).getState()).healthEpoch
+
+  it.each(['a sync pass', 'a Health read'])('another erase while this phone follows the first: %s follows that one too', async (next) => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    server.eraseFromAnotherPhone('first')
+    let erases = 0
+    sync.onHealthErased(() => {
+      erases += 1
+      if (erases === 1) server.eraseFromAnotherPhone('second')
+    })
+    expect(await sync.healthImportFloor()).toMatchObject({ canReadHealth: true })
+    // The status call already said 2; only 1 was erased for.
+    expect([await epoch(), erases]).toEqual([1, 1])
+    await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
+    if (next === 'a sync pass') expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    else expect(await sync.healthImportFloor()).toMatchObject({ canReadHealth: true })
+    expect([await epoch(), erases, await readHealthEraseCount(db)]).toEqual([2, 2, 2])
+    expect(await liveDays()).toEqual([])
+    // Settled: nothing is erased a third time.
+    await sync.checkIns.saveAnswers(day, { mood: 4 }, at())
+    await sync.syncNow()
+    await sync.healthImportFloor()
+    expect([erases, await liveDays()]).toEqual([2, [day]])
+  })
+
+  it('compacting fails every time (no space): the erase is followed once, and sync goes on', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    server.eraseFromAnotherPhone()
+    const { run } = db
+    db.run = async (sql, params) => (sql === 'VACUUM' ? Promise.reject(new Error('disk full')) : run(sql, params))
+    const reload = jest.fn()
+    sync.onHealthErased(reload)
+    await expect(sync.syncNow()).rejects.toThrow('disk full')
+    // The data is gone, so the screens must not keep showing it.
+    expect(reload).toHaveBeenCalledTimes(1)
+    await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(await sync.healthImportFloor()).toMatchObject({ canReadHealth: true })
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 5 }])
+    expect(await readHealthEraseCount(db)).toBe(1)
+  })
+
+  it('deleted offline after Health was confirmed: no Health read until the server has the erase, then again, asked for once', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    expect(await sync.healthImportFloor()).toMatchObject({ canReadHealth: true })
+    server.failNext('erase_my_health_data', async () => undefined)
+    expect((await sync.deleteHealthData()).server).toBe('pending')
+    server.failNext('erase_my_health_data', async () => undefined)
+    expect(await sync.healthImportFloor()).toEqual({ canReadHealth: false, reason: 'offline' })
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(await sync.healthImportFloor()).toEqual({ canReadHealth: true, healthImportSince: now().toISOString() })
+    const asked = server.calls.filter((name) => name === 'health_erase_status').length
+    await sync.healthImportFloor()
+    expect(server.calls.filter((name) => name === 'health_erase_status')).toHaveLength(asked)
   })
 })
