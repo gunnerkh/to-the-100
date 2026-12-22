@@ -673,9 +673,60 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Wipe-failed | Button | `account.signOut.retry` | Try again | Only button, no ✕, Back does nothing |
 | After the delete | Notice | `account.mismatch.doneNotice` | The earlier account's information is deleted from this phone. | **New**. **Dr. Fatima, 4 Dec:** "earlier", not "other" (every other line says "the earlier account"; "other" could suggest a third account). Once, above the welcome title (onboarding screen 1, signed in as the new account; finding 4), same style as `account.signOut.doneNotice` |
 
-- Screen reader order (ask): title, body, method hint (when shown), Sign in with the earlier account, Delete the information on this phone. Focus on the title.
+- Screen reader order (ask): title, Need help? (from RF-126, below), body, method hint (when shown), Sign in with the earlier account, Delete the information on this phone. Focus on the title.
 - The screen names no account (no email, no name): the phone knows the earlier account's user id and, for accounts bound after this ships, its sign-in method only.
 - **Method hint state rule** (Dr. Fatima's conditions, 4 Dec): shown on the **ask state only**, directly after the body, same 17 pt body style, no icon, no colour. Shown **only when `sync_state.syncedProvider` is known** (`apple`, `google` or `email`, saved when the phone is bound to an account); when it is missing (phones bound before this ships) the line is not rendered at all, no gap, no placeholder, and the rest of the copy is unchanged. Only the method is ever shown: never an email, masked email, Apple relay address, name or avatar, and none of those is stored. `syncedProvider` is stored on the phone only: never sent to the server, never in an analytics event or log; every wipe removes it (sign-out, mismatch delete, account delete). Wording never says "you" (on a shared phone the holder may not be the earlier person). Not shown on confirm delete, unsynced, failed or wipe-failed.
+
+**RF-126 additions (Halimat, 22 Dec 2026; design, not built).** They go with the [account gate](../architecture/architecture.md#rf-126-account-gate). **All new English below: Dr. Fatima, 22 Dec 2026.** `deleteBodySignedOut` is LEGAL until counsel, like the other deletion lines (W10). Seima can translate.
+
+**Signed out on a phone with an earlier account's information.** Same screen, buttons and steps as above. These texts replace the usual ones when nobody is signed in:
+
+| State | Part | Key | English |
+|---|---|---|---|
+| Ask | Title | `account.mismatch.titleSignedOut` (**new**) | Sign in to see the information on this phone |
+| Ask | Body | `account.mismatch.bodySignedOut` (**new**) | It belongs to the earlier account, the one used here before another account signed in. Sign in with the earlier account to see it, or delete it from this phone. |
+| Confirm delete | Body | `account.mismatch.deleteBodySignedOut` (**new**, LEGAL until counsel) | This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then the app starts again from the welcome screen. |
+
+- Why its own title: the person may be the owner coming back, and then "another account" is wrong.
+- The method hint shows here too, by the same rule as above.
+- The unsynced, failed and wipe-failed texts don't change. They don't mention the account that just signed in.
+- After a tap on "Sign in with the earlier account", keep the text that is showing until the sign-in screen opens. The text must not switch while the new account is being signed out.
+
+**"Need help?" on this screen.** Text link `help.link`, at least 48 pt, directly under the title and before the body. Not in the footer: the unsynced state already has three buttons there.
+- It shows on ask, confirm delete, unsynced, failed and wipe-failed. It is hidden while checking and working.
+- It opens `/need-help`. Closing that returns to the same step.
+
+**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. It never shows a name, an account or anything saved.
+
+| Part | Key | English |
+|---|---|---|
+| Small line | `app.name` | To-the-100 |
+| Title | `account.unreadable.title` (**new**) | To-the-100 can't open right now |
+| Body | `account.unreadable.body` (**new**) | The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else. |
+| Primary | `common.tryAgain` | Try again |
+| Text link | `help.link` | Need help? |
+
+- **What the words avoid:** "your information" (a stranger may be holding the phone), and "it is still on this phone" or "nothing was deleted" (the app can't know either when the database won't open).
+- **Layout:** as the [app lock screen](#app-lock-decision-52-1-dec-2026): one centred column, plain background, in the order of the table. No ✕, no icon, no red. Android Back leaves the app and never shows a screen underneath.
+- **Try again:** the screen stays and further taps are ignored. After 300 ms, a spinner and "Loading…" (`common.loading`) show under the button. Need help? keeps working. If it works, the app opens. If not, the same screen stays.
+- **Need help?** opens inside this view, as on the lock screen, and closes back to it.
+- **Screen reader:** focus on the title, then body, Try again, Need help?. "Loading…" is announced once. After a failed retry the title gets focus and is announced again, so the person hears that it ended. While app lock is locked, this view is hidden from screen readers.
+- **200% text on 360 x 800:** the whole column scrolls and starts at the top when it doesn't fit. Nothing is cut and nothing is sticky.
+
+**While the app checks (`checking`).**
+- **Layout:** the plain cover: background and the app name in the centre. No buttons and nothing personal. Usually too short to notice.
+- **After 1 second:** a spinner and "Loading…" under the name ([standard states](README.md#7-standard-states)). After 10 seconds at most it becomes the `unreadable` screen.
+- **Screen reader:** the app name can be read but isn't announced. "Loading…" is announced once, when it appears. The spinner is hidden. When the app opens, focus goes where that screen normally puts it.
+- **200% text:** two short lines, centred; they wrap and are never cut.
+- **Checking again (`rechecking`):** sign-in or sync reported another user while the app was open. The same cover shows **at once**, over everything, open dialogs and sheets too; "Loading…" after 1 second. **Exception:** an open Need help or self-harm sheet is not covered. The cover comes when it closes, if the check hasn't ended ([the account gate](../architecture/architecture.md#rf-126-account-gate)).
+
+**While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. **PR 2 builds this.** Today the Apple and Google buttons have no busy state, and the email form only ignores a second tap without showing anything. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
+- **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
+- **After 300 ms:** a spinner and "Loading…" (`common.loading`) directly above the buttons; in the email form, directly under its button. No new text. Apple's and Google's own sheets open on top as usual.
+- **Ends:** signed in: the next screen. Cancelled: the buttons work again, no message. Not ready or failed: the existing line for that screen, and the buttons work again. Another account's information on this phone: the mismatch screen. Can't be read: the `unreadable` screen.
+- **Screen reader:** the buttons are marked as disabled and busy. "Loading…" is announced once. After a cancel, focus returns to the button that was tapped.
+- **200% text:** the line is short and may wrap; the buttons stay stacked at full width.
+- **Email:** the same for "Send code" and for checking the code.
 
 #### 4. Accessibility and languages
 
@@ -694,6 +745,10 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 | Wipe-failed line and button | `me.signOut.wipeFailed`, `me.signOut.wipeFailedRetry`; `me.accountMismatch.wipeFailed`, `me.accountMismatch.wipeFailedRetry` |
 | Mismatch unsynced primary (replaces `me.accountMismatch.retry`) | `me.accountMismatch.unsyncedSignIn` |
 | Notices | `onboarding.welcome.signedOutNotice`; `onboarding.welcome.mismatchDoneNotice` (the mismatch delete lands on welcome, finding 4) |
+| Need help? on the mismatch screen (RF-126) | `me.accountMismatch.needHelp` |
+| Unreadable screen (RF-126) | `me.accountUnreadable`, `.title`, `.body`, `.tryAgain`, `.loading`, `.needHelp` |
+| Checking cover (RF-126) | `me.accountChecking`, `.loading` |
+| Sign-in busy line (RF-126) | `.busy` under the screen's own root, for example `account.signIn.busy`, `onboarding.signIn.busy` |
 
 **For Malik:** online with nothing pending (ask → checking → welcome, notice once); airplane mode with a pending check-in (unsynced, count 1, singular words; Try again offline stays on unsynced; online → welcome); a parked change only (stuck title and line, no Try again); force the check to fail (failed line, nothing deleted, Cancel works); force the wipe to fail (wipe-failed, no ✕, Back does nothing, Try again finishes; close the app, next start finishes, welcome screen); other phone still signed in after sign-out; {healthApp} unchanged. Mismatch: account B on phone A (no ✕ on ask, Back does nothing, nothing pushed or pulled); Sign in with the earlier account (B signed out on this phone, A's data intact, sync resumes after A signs in); delete with A's pending change (mismatch unsynced, "Sign in with the earlier account" first, no Try again); delete with nothing pending (B's information comes down; welcome screen with `onboarding.welcome.mismatchDoneNotice` once); mismatch with a parked change only (mismatch stuck title and line, "earlier account" wording, no "sign out" words); force the mismatch check to fail (`me.accountMismatch.failed`, nothing deleted, `failedCancel` returns to ask) and the mismatch wipe to fail (`me.accountMismatch.wipeFailed`, only `wipeFailedRetry`, finishes the delete, B still signed in). Method hint: A bound with Apple, Google, email (each sentence on ask; not on confirm delete or unsynced); a phone bound with no stored method (no `me.accountMismatch.methodHint`, no gap); no email or name anywhere on screen, in logs or analytics; after each wipe (sign-out, mismatch delete, account delete) `syncedProvider` is gone. EN, AZ, JA at 200% on 360 x 800.
 
