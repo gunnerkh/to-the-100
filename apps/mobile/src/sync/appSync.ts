@@ -699,9 +699,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const eraseLocal: HealthEraseLocal = {
     ...eraseStore,
     erase: async (options) => {
-      await eraseStore.erase(options)
-      healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
-      healthErasedListeners.forEach((listener) => listener())
+      try {
+        await eraseStore.erase(options)
+      } finally {
+        // Also when only the compacting failed: the data is gone by then.
+        healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
+        healthErasedListeners.forEach((listener) => listener())
+      }
     },
   }
 

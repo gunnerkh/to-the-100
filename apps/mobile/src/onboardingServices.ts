@@ -628,6 +628,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     region: deviceRegion(),
     language: i18n.language,
     onHealthConsentChanged: onAppHealthConsentChanged,
+    onConsentDeclined: () => sync.request('recordSaved'),
     profile: sync.profile,
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),

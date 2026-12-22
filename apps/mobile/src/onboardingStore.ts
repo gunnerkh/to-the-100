@@ -44,6 +44,8 @@ export type OnboardingStoreDependencies = {
   region: string | null
   language: string
   onHealthConsentChanged?: OnboardingStore['onExternalChange']
+  // A "no" is stored: the app asks for a sync pass, so the server hears it soon (RF-131), as Me's withdrawal does.
+  onConsentDeclined?: () => void
   // The synced profile (RF-89, platform-storage `ProfileRepository`). Left out: the answers alone, as before sync.
   profile?: { load: () => Promise<SyncedProfile | null> }
   // A pull of the profile, a merge after the first pull, or a health erase. Returns an unsubscribe function.
@@ -98,7 +100,7 @@ export const firstStep: OnboardingStep = 'welcome'
 
 export const createOnboardingStore = (
   repository: OnboardingRepository,
-  { consentPurpose, now, newId, region, language, onHealthConsentChanged, profile: syncedProfile, onProfileChanged, readHealthEraseCount }: OnboardingStoreDependencies,
+  { consentPurpose, now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, readHealthEraseCount }: OnboardingStoreDependencies,
 ): OnboardingStore => {
   // The first completion time is kept; later saves never move it.
   let completedAt: string | null = null
@@ -144,8 +146,10 @@ export const createOnboardingStore = (
       completedAt = nextCompletedAt
     },
 
-    recordConsent: ({ purpose, version, granted }) =>
-      repository.recordConsent({ id: newId(), purpose, version, granted, recordedAt: now().toISOString() }),
+    recordConsent: async ({ purpose, version, granted }) => {
+      await repository.recordConsent({ id: newId(), purpose, version, granted, recordedAt: now().toISOString() })
+      if (!granted) onConsentDeclined?.()
+    },
 
     // A profile row that already exists (pulled from the account mid-onboarding) keeps its values for what the person
     // left unanswered: finishing onboarding never blanks the account's profile.

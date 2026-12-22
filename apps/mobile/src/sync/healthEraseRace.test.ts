@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createHealthEraseStore, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
+import { createHealthEraseStore, readHealthEraseCount, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -422,6 +422,56 @@ describe('an erase at every point of a pass (RF-131)', () => {
     await floor
     expect(await liveDays()).toEqual([day])
     expect((await createHealthEraseStore(db, newId).getState()).healthEpoch).toBe(1)
+  })
+
+  // Hirao's review: compacting the file (VACUUM) after an erase takes time, and the person can go on typing.
+  const onVacuum = (task: () => Promise<void>) => {
+    const { run } = db
+    db.run = async (sql, params) => {
+      if (sql !== 'VACUUM') return run(sql, params)
+      db.run = run
+      await task()
+      return run(sql, params)
+    }
+  }
+
+  it('refused while a Health read’s erase compacts the file, just after a save: the entry stays and is sent', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    const { reached, release } = server.hold('sync_pull:checkins on the way there')
+    const pass = sync.syncNow()
+    await reached
+    server.eraseFromAnotherPhone()
+    onVacuum(async () => {
+      await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
+      release()
+      // The pass is refused, follows the erase and runs again, all before the compacting ends.
+      expect(await pass).toMatchObject({ status: 'complete' })
+    })
+    expect(await sync.healthImportFloor()).toMatchObject({ canReadHealth: true })
+    expect(await liveDays()).toEqual([day])
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 5 }])
+    expect(await readHealthEraseCount(db)).toBe(1)
+  })
+
+  it('the app is closed while the file is compacted: what is typed offline stays, and the import limit is asked for again', async () => {
+    const server = createServer()
+    server.eraseFromAnotherPhone()
+    // This phone's clock is a day slow, so the server's erase time is the later one.
+    const slow = () => new Date(now().getTime() - 24 * 60 * 60 * 1000)
+    const closed = await open(server.rpc, { now: slow })
+    onVacuum(async () => Promise.reject(new Error('closed')))
+    await expect(closed.healthImportFloor()).rejects.toThrow('closed')
+    expect(await closed.storedHealthImportSince()).toBe(slow().toISOString())
+
+    const sync = await open(server.rpc, { now: slow })
+    await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(await liveDays()).toEqual([day])
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 5 }])
+    expect(await sync.healthImportFloor()).toEqual({ canReadHealth: true, healthImportSince: now().toISOString() })
+    expect(await sync.storedHealthImportSince()).toBe(now().toISOString())
+    expect(await readHealthEraseCount(db)).toBe(1)
   })
 })
 

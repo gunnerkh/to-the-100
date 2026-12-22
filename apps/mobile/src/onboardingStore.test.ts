@@ -56,6 +56,19 @@ describe('createOnboardingStore', () => {
     expect(createStore().store.onExternalChange).toBeUndefined()
   })
 
+  it('RF-131: tells the app about a stored "no", not about a "yes" or a "no" that could not be stored', async () => {
+    const repository = createMemoryRepository()
+    const onConsentDeclined = jest.fn()
+    const store = createOnboardingStore(repository, { consentPurpose: 'healthProcessing', now: () => new Date(), newId: () => 'id', region: null, language: 'en', onConsentDeclined })
+    await store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: true })
+    expect(onConsentDeclined).not.toHaveBeenCalled()
+    await store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: false })
+    expect(onConsentDeclined).toHaveBeenCalledTimes(1)
+    jest.spyOn(repository, 'recordConsent').mockRejectedValueOnce(new Error('disk full'))
+    await expect(store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: false })).rejects.toThrow('disk full')
+    expect(onConsentDeclined).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the first completion time on later saves', async () => {
     const { store, repository } = createStore(createMemoryRepository(), ['2026-11-29T10:00:00Z', '2026-11-30T10:00:00Z'])
     const snapshot = { answers: emptyAnswers, currentStep: 'save' as const, completed: true }

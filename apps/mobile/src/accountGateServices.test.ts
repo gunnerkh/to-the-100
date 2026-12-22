@@ -646,6 +646,17 @@ describe('"Delete my health information" (RF-126)', () => {
     },
   )
 
+  it('RF-131: a "no" on the onboarding consent screen asks for a sync by itself', async () => {
+    await openAsOwner()
+    const { healthConsentPurpose } = jest.requireActual('./consts')
+    const store = await app.services.openAppOnboardingStore()
+    await store.recordConsent({ purpose: healthConsentPurpose, version: '1.0-eu', granted: false })
+    jest.advanceTimersByTime(2_000)
+    await settle(200)
+    const pushes = dataCalls().filter(({ path }) => path.endsWith('/sync_push'))
+    expect(pushes.some(({ body }) => body.includes('"consents"') && body.includes('"granted":false'))).toBe(true)
+  })
+
   // RF-131: the owner's pass, with a downloaded day on its way back to the phone until `release`.
   const holdDownload = async () => {
     await openAsOwner()
@@ -868,7 +879,9 @@ describe('who gets in at app start', () => {
     // Long enough for Supabase to try the refresh before the gate asks who is signed in.
     await settle(300)
     void services.appAccountGate().refresh()
-    await settle(300)
+    // Opening the database (sql.js) takes real time, more on a busy machine, so not a fixed number of turns.
+    for (let turns = 0; turns < 5_000 && services.appAccountGate().state() === 'checking'; turns += 10) await settle(10)
+    await settle()
     // Supabase removed the session meanwhile.
     expect(mockSecureItems.has('tothe100.auth.count')).toBe(false)
     expect(services.appAccountGate().state()).toBe('otherAccount')
