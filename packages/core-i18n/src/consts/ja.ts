@@ -13,6 +13,9 @@ export const ja: TranslationResource = {
     // NEEDS NATIVE REVIEW: Sulaman's draft for the iOS screen-reader tab label.
     a11y: {
       label: '{label}、タブ、{count}個中{position}個目',
+      // RF-110 (Seima, 22 Dec 2026; batch 17 rows 1-2). 「新着あり」 = something new has arrived.
+      labelNew: '{label}、新着あり、タブ、{count}個中{position}個目',
+      labelNewAndroid: '{label}、新着あり',
     },
   },
   // NEEDS NATIVE REVIEW: `common`, `term`, `checkIn`, `home`, `help` and `onboarding` below. Glossary terms (G-numbers) use the
@@ -456,6 +459,14 @@ export const ja: TranslationResource = {
       choose: '目標を選ぶ',
       change: '目標を変更する',
       a11yLabel: '今週の目標、{area}。{progress}。',
+    },
+    // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. The text adds 「さん」, so {name} must not contain it.
+    family: {
+      update: '{name}さん・{items}',
+      cheer: '{name}さんから応援が届きました：{cheer}',
+      heart: '{name}さんからハートが届きました',
+      seeBuddies: '仲間を見る',
+      opensA11yHint: '「家族」を開きます',
     },
     areas: {
       title: '項目',
@@ -1474,11 +1485,175 @@ export const ja: TranslationResource = {
       noDailyValues: '日ごとの値は含まれていません。',
     },
   },
+  // NEEDS NATIVE REVIEW: Family tab (F10; Seima, 22 Dec 2026; docs/localisation/native-review-batch-17.md). JA of Dr.
+  // Fatima's signed English (family.md 13). Rules: buddy = 「仲間」 (G64); the text adds 「さん」 after another person's
+  // name, never after the reader's own (`name.shown`); "Family" in a sentence is the tab name, 「家族」タブ. Removing is
+  // 「一覧から外す」, never 「仲間から外す」 (close to 仲間外れ, leaving someone out).
+  family: {
+    // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 8. Back-translation: "Healthy habits are easier to
+    // keep up together with someone close to you."
+    intro: '健康のための習慣は、身近な人と一緒だと続けやすくなります。',
+    signInToInvite: 'ログインして仲間を招待する',
+    inviteButton: '仲間を招待する',
+    gotInvite: '招待を受け取りましたか？このスマートフォンで、もう一度リンクを開いてください。',
+    limit: '仲間は5人までです。返事を待っている招待も、この人数に含まれます。',
+    actionError: '完了できませんでした。インターネット接続を確認してから、もう一度お試しください。',
+    cancel: 'キャンセル',
+    newTag: '新着',
+    state: {
+      updatesWhenOnline: '最新の情報は、インターネットにつながると表示されます。',
+      signInForUpdates: '最新の情報を見るには、ログインしてください。',
+      loadError: '仲間の一覧を読み込めませんでした。',
+      updateError: '最新の情報を読み込めませんでした。',
+    },
+    buddy: {
+      score: 'スコア {score}',
+      scoreA11yLabel: '{name}さんのTo-the-100スコア、100点中{score}点',
+      checkedIn: '今日のチェックが完了',
+      // Not 「今週の目標：3日」, which would read as a target of 3 days.
+      focusDays: '今週、目標に取り組んだ日：{count, plural, other {#日}}',
+      acceptedInvite: '招待を受けてくれました',
+      more: 'その他',
+      moreA11yLabel: '{name}さんについてのその他の操作',
+      // "From the list": the same button removes an expired invite.
+      remove: '一覧から外す',
+      block: 'ブロックする',
+    },
+    name: {
+      yours: 'ご自分の名前',
+      yoursHelper: 'この名前が仲間に表示されます。下の名前だけでも、ニックネームでもかまいません。',
+      theirs: '相手の名前',
+      errorEmpty: '先に名前を入力してください。',
+      errorLong: '40文字以内で入力してください。',
+      errorCharacters: '名前に「/」や「@」は使えません。',
+      shown: '仲間に表示される名前：{name}',
+      change: '名前を変更する',
+      save: '保存する',
+      remove: '名前を削除する',
+    },
+    invite: {
+      linkNote: 'リンクを使えるのは1人だけで、7日間有効です。',
+      countryNote: '仲間の機能は、一部の国ではご利用いただけません。そのため、相手によってはリンクを使えないことがあります。',
+      share: 'リンクを送る',
+      // From one person to another. A space before the link, so messaging apps recognise it.
+      shareMessage: 'To-the-100で、一緒に応援し合いませんか？ {link}',
+      createError: '招待を作成できませんでした。インターネット接続を確認してください。',
+      pending: '{name}さんの返事を待っています',
+      shareAgain: 'リンクをもう一度送る',
+      cancel: '招待を取り消す',
+      expired: '{name}さんへの招待は、期限が切れました',
+      again: 'もう一度招待する',
+      againA11yLabel: '{name}さんをもう一度招待する',
+      removeA11yLabel: '{name}さんへの招待を一覧から外す',
+      signInFirst: '招待を見るには、ログインしてください。',
+      received: '{name}さんから、健康仲間へのお誘いが届きました',
+      nothingShared: '招待を受けると、{name}さんにご自分の名前が表示されます。ご自分でオンにしない限り、ほかの情報は共有されません。',
+      accept: '招待を受ける',
+      decline: 'いいえ、けっこうです',
+      declineNote: 'お断りになっても、{name}さんにお知らせすることはありません。',
+      unavailable: 'この招待は、もう使えません。新しい招待を送ってもらってください。',
+      own: 'これは、ご自分で作った招待です。お知り合いに送ってください。',
+      already: '{name}さんとは、すでに仲間です。',
+      full: '仲間は5人までです。招待を受けるには、仲間を1人一覧から外すか、送った招待を1つ取り消してください。',
+      openErrorOffline: '招待を開けませんでした。インターネット接続を確認してください。',
+      openError: '招待を開けませんでした。少し待ってから、もう一度お試しください。',
+    },
+    share: {
+      title: '共有する内容',
+      titleFor: '{name}さんと共有する内容',
+      score: 'スコア',
+      checkInDone: '今日のチェックの完了',
+      focusProgress: '今週の目標の進み具合',
+      row: '{name}さん・{items}',
+      nothing: 'まだありません',
+      separator: '、',
+      rowA11yLabel: '{name}さん。共有している内容：{items}',
+      rowNothingA11yLabel: '{name}さん。まだ何も共有していません',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 69. Back-translation: "Your answers about
+      // tobacco, e-cigarettes, alcohol, mood, weight and health numbers are never visible to your buddies. Part of your
+      // score is worked out from these answers, but what buddies see is only the number."
+      neverShared:
+        'たばこ、電子たばこ、お酒、気分、体重、健康の数値についての回答が、仲間に見えることはありません。スコアの一部はこれらの回答をもとに計算されますが、仲間に見えるのは数字だけです。',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 70. Back-translation: "Progress on this week's
+      // focus shows only the number of days; what the focus is, is never visible. While the focus is Smoke-free, Alcohol,
+      // Mood, Body or Health numbers, it isn't shared."
+      focusNote:
+        '今週の目標の進み具合で見えるのは日数だけで、目標の内容が見えることはありません。目標が「たばこなし」「お酒」「気分」「体格」「健康の数値」のいずれかの間は、共有されません。',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 71. Back-translation: "Because use of your health
+      // information is off, sharing is off too. To share again, turn use of health information on, then choose what to
+      // show each buddy."
+      healthOff:
+        '健康情報の利用がオフになっているため、共有もオフになっています。もう一度共有するには、健康情報の利用をオンにしてから、仲間ごとに見せる内容を選んでください。',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 72. Back-translation: "Sharing is paused until you
+      // answer the updated consent text about health information."
+      agreementPaused: '更新された健康情報の同意文にお答えいただくまで、共有は一時停止しています。',
+      readAgreement: '同意文を読む',
+      updatePaused: 'アプリを更新するまで、共有は一時停止しています。',
+      updateToShare: 'これを共有するには、アプリを更新してください。',
+      offPending: 'インターネットにつながるまで、{name}さんにはまだこれが見える可能性があります。',
+      offPendingSignIn: 'ログインするまで、{name}さんにはまだこれが見える可能性があります。',
+      endPending: 'インターネットにつながるまで、{name}さんには共有した内容がまだ見える可能性があります。',
+      endPendingSignIn: 'ログインするまで、{name}さんには共有した内容がまだ見える可能性があります。',
+      healthOffPending: 'インターネットにつながるまで、仲間には共有した内容がまだ見える可能性があります。',
+      healthOffPendingSignIn: 'ログインするまで、仲間には共有した内容がまだ見える可能性があります。',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 120. Back-translation: "Because you changed the
+      // country, sharing is off. To share again, first agree to the consent text about health information. After that,
+      // choose what to show each buddy."
+      countryChanged:
+        '国を変更したため、共有はオフになっています。もう一度共有するには、まず健康情報の同意文に同意してください。そのあと、仲間ごとに見せる内容を選んでください。',
+    },
+    // 「仲間の機能」 (the buddies feature): 「仲間は利用できません」 alone would be about the people.
+    closed: {
+      body: 'お住まいの国では、仲間の機能をご利用いただけません。アプリのほかの機能は、これまでどおり使えます。',
+      updateFirst: '「家族」を使うには、アプリを更新してください。',
+      notEverywhere: '仲間の機能は、一部の国ではご利用いただけません。',
+    },
+    // G66-G68. The three texts go from one person to another; register is question 1 in batch 17.
+    cheer: {
+      button: '応援する',
+      title: '{name}さんを応援する',
+      wellDone: 'すごいですね',
+      keepGoing: 'その調子です',
+      thinkingOfYou: 'いつも気にかけています',
+      heart: 'ハートを送る',
+      sent: '応援を送りました',
+      waiting: 'インターネットにつながると送られます',
+      waitingSignIn: 'ログインすると送られます',
+      error: '応援を送れませんでした。',
+      received: '応援が届きました：{cheer}',
+      receivedHeart: 'ハートが届きました',
+    },
+    remove: {
+      title: '{name}さんを一覧から外しますか？',
+      body: '{name}さんとの仲間としてのつながりが終わり、お互いの共有も止まります。{name}さんにメッセージは届きません。',
+    },
+    block: {
+      title: '{name}さんをブロックしますか？',
+      body: '{name}さんとの仲間としてのつながりが終わり、お互いの共有も止まります。ブロックを解除するまで、お互いへの招待は使えません。{name}さんにメッセージは届きません。',
+    },
+    blocked: {
+      title: 'ブロック中の人',
+      note: 'ブロックを解除しても、仲間には戻りません。お互いに、あらためて招待できます。',
+      noName: 'ブロックした人',
+      unblock: 'ブロックを解除する',
+      unblockA11yLabel: '{name}さんのブロックを解除する',
+      unblockNoNameA11yLabel: 'ブロックした人のブロックを解除する',
+    },
+  },
   // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
   // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
   healthConsent: {
     tickBoxError: '続けるには、チェックを入れてください。',
     agree: '同意して続ける',
+    // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+    updateApp: {
+      title: 'スコアを引き続き使うには、アプリを更新してください',
+      // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 112. Back-translation: "The consent text about
+      // health information has changed, but this version of the app can't show the new text. Until you update the app,
+      // your score is paused. Records you've already saved stay as they are."
+      body: '健康情報の同意文が変わりましたが、このバージョンのアプリでは新しい同意文を表示できません。アプリを更新するまで、スコアは一時停止しています。すでに保存した記録はそのまま残ります。',
+      open: '{store}を開く',
+    },
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
@@ -1576,6 +1751,30 @@ export const ja: TranslationResource = {
       on: 'オン',
       off: 'オフ',
       loadError: 'この設定を読み込めませんでした。',
+      // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+      shareHelper: '仲間ごとに、見せる内容を選べます。',
+      // RF-130 (Seima, 22 Dec 2026; docs/localisation/native-review-batch-18.md). NEEDS NATIVE REVIEW. Country names as in
+      // `help.country.name`.
+      country: {
+        row: 'お住まいの国',
+        // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 2. Back-translation: "This setting decides
+        // which consent text about health information is shown. At first it is decided from the smartphone's region setting,
+        // and never from your current location. The country setting in Need help is separate from this."
+        body: 'この設定によって、表示される健康情報の同意文が決まります。最初はスマートフォンの地域設定をもとに決まり、現在地をもとに決まることはありません。「困ったときは」の国の設定は、これとは別です。',
+        eu: 'EU（欧州連合）、ノルウェー、アイスランド、リヒテンシュタイン、スイスのいずれか',
+        uk: 'イギリス',
+        us: 'アメリカ',
+        jp: '日本',
+        az: 'アゼルバイジャン',
+        ww: 'その他の国',
+        change: '国を変更する',
+        readAgreement: '同意文を読む',
+        cancel: 'キャンセル',
+      },
+      paused: '一時停止中',
+      // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
+      // consent text about health information, the score is paused."
+      healthPaused: '健康情報の同意文にお答えいただくまで、スコアは一時停止しています。',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). 「1分以上」: it locks at 60 s.
       appLock: {
         row: 'アプリのロック',
@@ -1603,6 +1802,10 @@ export const ja: TranslationResource = {
         // From F15 (decision 51; inventory row 586).
         bodyWithDelete:
           'スコア、各項目のレベル、週のふりかえり、健康の数値はオフになり、{healthApp}から歩数と睡眠のデータを読み込むこともなくなります。共有している相手にも、スコアは表示されなくなります。すでに保存した記録はこのスマートフォンに残りますが、使われることはありません。マイページから、保存した記録を削除することも、またオンにすることもできます。',
+        // HW checked by Dr. Fatima 22 Dec 2026 (F10), batch 17 row 109. `bodyWithDelete` without the sentence about
+        // people you share with; every other word is the same. NEEDS NATIVE REVIEW.
+        bodyWithDeleteNoBuddies:
+          'スコア、各項目のレベル、週のふりかえり、健康の数値はオフになり、{healthApp}から歩数と睡眠のデータを読み込むこともなくなります。すでに保存した記録はこのスマートフォンに残りますが、使われることはありません。マイページから、保存した記録を削除することも、またオンにすることもできます。',
         // Its own paragraph, only while AI reading is on.
         // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 11, LEGAL).
         aiLine: 'AIによる写真・テキストの読み取りもオフになります。',
@@ -1621,11 +1824,11 @@ export const ja: TranslationResource = {
         row: '健康情報を削除する',
         rowHelper: 'アカウントと設定は残ります。',
         title: '健康情報を削除しますか？',
-        intro: 'この操作で、健康情報がこのスマートフォンから削除されます。アカウントは残るので、アプリはこれまでどおり使えます。',
+        intro: 'この操作で、健康情報がこのスマートフォンから削除されます。アカウントは残るので、アプリは引き続きお使いいただけます。',
         // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's signed EN (#233). Needs her JA check, then a native and legal
         // reader. 「お使いのほかのスマートフォン」 stays only while the health erase reaches other phones (F15 checklist 9).
         introSignedIn:
-          'この操作で、健康情報がこのスマートフォン、お使いのほかのスマートフォン、当社のサーバーから削除されます。アカウントは残るので、アプリはこれまでどおり使えます。',
+          'この操作で、健康情報がこのスマートフォン、お使いのほかのスマートフォン、当社のサーバーから削除されます。アカウントは残るので、アプリは引き続きお使いいただけます。',
         deletedTitle: '削除されるもの',
         deleted: {
           answers: '今日のチェック、週のふりかえり、その他の質問への回答',
@@ -1642,6 +1845,8 @@ export const ja: TranslationResource = {
           account: 'アカウントと、ご利用中の有料プラン。削除しても、有料プランは解約されません。',
           profile: '生まれた年、性別、身長、ふだんの1日',
           settings: '設定、お知らせ、仲間',
+          // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+          settingsAndSharing: '設定、お知らせ、仲間と、仲間に共有すると選んだ内容',
           choices: '同意したことと、オフにしたことの記録。ご希望どおりに対応したことを示すために保管します。',
           healthApp: '{healthApp}のデータすべて。削除するのは、このアプリに取り込んだ分だけです。',
         },
@@ -1774,6 +1979,9 @@ export const ja: TranslationResource = {
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
       settingsLine:
         'アプリのロック、「困ったときは」で選んだ国、お知らせの時間は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
+      // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.
+      buddiesLine:
+        '共有している内容があれば、仲間は引き続きそれを見ることができます。止めるには、先に「家族」タブで共有をオフにしてください。',
       healthAppLine: '{healthApp}のデータは何も変わりません。',
       confirm: 'ログアウト',
       cancel: 'キャンセル',
@@ -1793,6 +2001,9 @@ export const ja: TranslationResource = {
         '{count, plural, other {#件の変更}}を、アカウントに保存できませんでした。もう一度試しても解決しませんが、アプリを更新すると解決することがあります。今ログアウトすると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
       heldLine:
         '一部の情報は、このスマートフォンにだけ保存されています。マイページの「スコアに使う健康情報」がオフになっているためです。今ログアウトすると、その情報はこのスマートフォンから削除されます。この操作は取り消せません。',
+      // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
+      buddyLine: '{name}さんには、共有した内容がまだ見える可能性があります。今ログアウトすると、この変更は行われません。',
+      buddiesLine: '仲間には、共有した内容がまだ見える可能性があります。今ログアウトすると、この変更は行われません。',
       retry: 'もう一度試す',
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',

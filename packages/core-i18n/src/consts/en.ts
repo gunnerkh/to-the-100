@@ -11,6 +11,10 @@ export const en = {
     a11y: {
       // new: spoken tab label on iOS (VoiceOver adds "button" and "selected" itself)
       label: '{label}, tab, {position} of {count}',
+      // RF-110, the Family tab dot (Halimat, other-screens "Family tab dot"): iOS gets the whole sentence, Android only
+      // the word, because TalkBack adds "tab" and the position itself.
+      labelNew: '{label}, new, tab, {position} of {count}',
+      labelNewAndroid: '{label}, new',
     },
   },
   // Keys from docs/localisation/string-inventory.md; the "Fixed English" column is used where it has one.
@@ -459,6 +463,14 @@ export const en = {
       choose: 'Choose a focus',
       change: 'Change focus',
       a11yLabel: "This week's focus, {area}. {progress}.",
+    },
+    // Home's Family card (F10, docs/design/family.md 12.1, 13.6). The card's heading is `tabs.family`.
+    family: {
+      update: '{name} · {items}',
+      cheer: '{name} sent you a cheer: {cheer}',
+      heart: '{name} sent you a heart',
+      seeBuddies: 'See your buddies',
+      opensA11yHint: 'Opens Family',
     },
     areas: {
       title: 'Your areas',
@@ -1502,11 +1514,162 @@ export const en = {
       noDailyValues: 'Per-day values are not included.',
     },
   },
+  // Family tab (F10, docs/design/family.md 13.2-13.5). English signed by Dr. Fatima, 22 Dec 2026; any change goes back to
+  // her. Left out until counsel answers: `name.theirsHelper`, all of `shareConsent`, and `healthConsent.sharing`,
+  // `healthConsent.changed` and `healthConsent.whatsNew` below. `newTag`, `cheer.received` and `cheer.receivedHeart` are
+  // Halimat's (RF-110).
+  family: {
+    intro: 'Health habits stick better with someone you know.',
+    signInToInvite: 'Sign in to invite a buddy',
+    inviteButton: 'Invite a buddy',
+    gotInvite: 'Got an invite? Open the link again on this phone.',
+    limit: "You can have up to 5 buddies, including invites you're waiting on.",
+    actionError: "That didn't go through. Check your internet connection, then try again.",
+    cancel: 'Cancel',
+    newTag: 'New',
+    state: {
+      updatesWhenOnline: "Updates show when you're online.",
+      signInForUpdates: 'Sign in to see updates.',
+      loadError: "Couldn't load your buddies.",
+      updateError: "Couldn't load updates.",
+    },
+    buddy: {
+      score: 'Score {score}',
+      scoreA11yLabel: "{name}'s To-the-100 score, {score} out of 100",
+      checkedIn: 'Checked in today',
+      focusDays: '{count, plural, one {# focus day} other {# focus days}} this week',
+      acceptedInvite: 'Accepted your invite',
+      more: 'More',
+      moreA11yLabel: 'More for {name}',
+      // Also the button on an expired invite.
+      remove: 'Remove',
+      block: 'Block',
+    },
+    name: {
+      yours: 'Your name',
+      yoursHelper: 'Your buddies see this name. A first name or nickname is fine.',
+      theirs: 'Their name',
+      errorEmpty: 'Add a name first.',
+      errorLong: 'Use up to 40 characters.',
+      errorCharacters: "Names can't include / or @.",
+      shown: 'Your buddies see you as {name}',
+      change: 'Change your name',
+      save: 'Save',
+      remove: 'Remove my name',
+    },
+    invite: {
+      linkNote: 'The link works for one person, for 7 days.',
+      // Always shown, the same for everyone (family.md 3.5). Goes when Family is open everywhere.
+      countryNote: "Buddies aren't available in every country, so the link may not work for everyone.",
+      share: 'Share link',
+      // Leaves the app, through the phone's share sheet: no health word.
+      shareMessage: 'Join me on To-the-100, and we can support each other: {link}',
+      createError: "Couldn't make the invite. Check your internet connection.",
+      pending: 'Waiting for {name}',
+      shareAgain: 'Share link again',
+      cancel: 'Cancel invite',
+      expired: 'Your invite to {name} has expired',
+      again: 'Invite again',
+      againA11yLabel: 'Invite {name} again',
+      removeA11yLabel: 'Remove the invite to {name}',
+      signInFirst: 'Sign in to see your invite.',
+      received: '{name} invited you to be health buddies',
+      nothingShared: 'If you accept, {name} sees your name. Nothing else is shared unless you turn it on.',
+      accept: 'Accept',
+      decline: 'No, thanks',
+      declineNote: "If you say no, {name} isn't told.",
+      // One text for every reason; never hint which.
+      unavailable: "This invite can't be used any more. Ask for a new one.",
+      own: 'This is your own invite. Send it to someone you know.',
+      already: 'You and {name} are already buddies.',
+      full: 'You can have up to 5 buddies. Remove a buddy or cancel an invite to accept.',
+      openErrorOffline: "Couldn't open the invite. Check your internet connection.",
+      openError: "Couldn't open the invite. Try again in a moment.",
+    },
+    share: {
+      title: 'What I share',
+      titleFor: 'What I share with {name}',
+      score: 'Score',
+      checkInDone: 'Check-in done',
+      focusProgress: 'Focus progress',
+      row: '{name} · {items}',
+      // Goes in `{items}`.
+      nothing: 'Nothing yet',
+      // Between items.
+      separator: ', ',
+      rowA11yLabel: '{name}. You share: {items}',
+      rowNothingA11yLabel: '{name}. You share nothing yet',
+      neverShared:
+        'Buddies never see your answers about smoking, vaping, drinking, mood, weight or health numbers. Your score is partly worked out from them, but buddies see only the number.',
+      focusNote:
+        "Focus progress shows only a number of days, never what your focus is. It isn't shared while your focus is Smoke-free, Alcohol, Mood, Body or Health numbers.",
+      healthOff:
+        'Sharing is off because your health information is off. To share again, turn it on, then choose what each buddy sees.',
+      agreementPaused: 'Sharing is paused until you answer the updated health agreement.',
+      readAgreement: 'Read the agreement',
+      updatePaused: 'Sharing is paused until you update the app.',
+      updateToShare: 'Update the app to share this.',
+      offPending: "{name} may still see this until you're online.",
+      offPendingSignIn: '{name} may still see this until you sign in.',
+      endPending: "{name} may still see what you shared until you're online.",
+      endPendingSignIn: '{name} may still see what you shared until you sign in.',
+      healthOffPending: "Your buddies may still see what you shared until you're online.",
+      healthOffPendingSignIn: 'Your buddies may still see what you shared until you sign in.',
+      // After a country change (family.md 7.4). Link: `readAgreement`.
+      countryChanged:
+        'Sharing is off because you changed your country. To share again, first agree to the health agreement. Then choose what each buddy sees.',
+    },
+    // Family isn't open in this country (family.md 3.5, 13.7). `closed.bodyWithBuddies`, `closed.answerFirst`,
+    // `closed.shareWith` and `invite.closed` wait for counsel.
+    closed: {
+      body: "Buddies aren't available in your country. Everything else in the app works as usual.",
+      updateFirst: 'Update the app to use Family.',
+      notEverywhere: "Buddies aren't available in every country.",
+    },
+    cheer: {
+      button: 'Cheer',
+      title: 'Cheer {name}',
+      wellDone: 'Well done',
+      keepGoing: 'Keep going',
+      thinkingOfYou: 'Thinking of you',
+      heart: 'Send a heart',
+      sent: 'Cheer sent',
+      waiting: "Will be sent when you're online",
+      waitingSignIn: 'Will be sent when you sign in',
+      error: "Your cheer wasn't sent.",
+      // `{cheer}` is one of the three preset texts above.
+      received: 'Sent you a cheer: {cheer}',
+      receivedHeart: 'Sent you a heart',
+    },
+    remove: {
+      title: 'Remove {name}?',
+      body: "You and {name} will stop being buddies, and sharing stops both ways. {name} doesn't get a message.",
+    },
+    block: {
+      title: 'Block {name}?',
+      body: "You and {name} will stop being buddies, and sharing stops both ways. Invites between you won't work until you unblock. {name} doesn't get a message.",
+    },
+    blocked: {
+      title: 'Blocked',
+      note: "Unblocking doesn't bring a buddy back. You can invite each other again.",
+      noName: 'Someone you blocked',
+      unblock: 'Unblock',
+      unblockA11yLabel: 'Unblock {name}',
+      unblockNoNameA11yLabel: 'Unblock someone you blocked',
+    },
+  },
   // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
   // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
   healthConsent: {
     tickBoxError: 'Tick the box to continue.',
     agree: 'Agree and continue',
+    // The app is too old for the updated agreement (family.md 12.3; Dr. Fatima, 22 Dec 2026). `{store}` is this phone's
+    // store (`deleteAccount.storeApple`, `storeGoogle`), never translated.
+    updateApp: {
+      title: 'Update the app to keep using your score',
+      body: "The health agreement has changed, and this version of the app can't show the new one. Until you update, your score is paused. What you've already saved is kept.",
+      open: 'Open {store}',
+    },
   },
   // AI reading consent (docs/design/snap-confirm.md section 15, Dr. Fatima, 30 Nov 2026): English final pending
   // counsel (LEGAL on every line). Each paragraph's bold lead words are their own `lead` key. The {AI_…} and
@@ -1602,6 +1765,27 @@ export const en = {
       on: 'On',
       off: 'Off',
       loadError: "This setting couldn't be loaded.",
+      // F10: under the "What I share" row (`family.share.title`; family.md 12.4).
+      shareHelper: 'Choose what each buddy sees.',
+      // RF-130, "Your country" (Halimat, other-screens; signed by Dr. Fatima, 22 Dec 2026). Ships before F10. The dialog
+      // (`confirmTitle`, `confirmBody`, `confirmBodyWithBuddies`, `confirmBodyFamily`) and `healthConsent.countryChanged`
+      // and `countryDeclineNote` wait for counsel. `ww` has the same words as `help.country.other`.
+      country: {
+        row: 'Your country',
+        body: "This decides which health agreement you see. At first it comes from your phone's region setting, never from your location. Need help has its own country setting.",
+        eu: 'European Union, Norway, Iceland, Liechtenstein or Switzerland',
+        uk: 'United Kingdom',
+        us: 'United States',
+        jp: 'Japan',
+        az: 'Azerbaijan',
+        ww: 'Another country',
+        change: 'Change country',
+        readAgreement: 'Read the agreement',
+        cancel: 'Cancel',
+      },
+      // RF-130: the health row while an agreement is unanswered, in place of On or Off, and the line under it.
+      paused: 'Paused',
+      healthPaused: 'Your score is paused until you answer the health agreement.',
       // F15 app lock row. The spec's `me.privacy.appLock` (row) is `me.privacy.appLock.row` here: one key can't be
       // both a string and the parent of `.helper`. "1 minute" follows `appLockGraceSeconds` (decision 52).
       appLock: {
@@ -1629,6 +1813,11 @@ export const en = {
         // row 586). Replaces `body` once both delete rows ship. {healthApp} = Apple Health / Health Connect, never translated.
         bodyWithDelete:
           "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
+        // F10 (Dr. Fatima, 22 Dec 2026): when the app knows there are no buddies. `bodyWithDelete` above also changes with
+        // F10, but the app shows it today, so it keeps the old text until F10's flag is on (other-screens, health-off 1).
+        // The new text in EN, AZ and JA waits in docs/localisation/native-review-batch-17.md, section 4.
+        bodyWithDeleteNoBuddies:
+          "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
         // Its own paragraph, only while AI reading is on.
         aiLine: 'AI reading of photos and text will turn off too.',
         confirm: 'Turn off',
@@ -1667,6 +1856,8 @@ export const en = {
           account: "Your account, and your paid plan if you have one. Deleting doesn't cancel it.",
           profile: 'Your birth year, sex, height and typical day',
           settings: 'Your settings, reminders and buddies',
+          // F10 (Dr. Fatima, 22 Dec 2026): replaces `settings` when something is shared, or the app can't tell.
+          settingsAndSharing: 'Your settings, reminders and buddies, and what you chose to share with them',
           choices: 'A record of what you agreed to and turned off. We keep it to show we followed your choices.',
           healthApp: 'Everything in {healthApp}. We only delete our copy.',
         },
@@ -1793,6 +1984,8 @@ export const en = {
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
       settingsLine:
         "App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
+      // F10 (Dr. Fatima, 22 Dec 2026): when an item is on, or the phone can't tell (family.md 12.4).
+      buddiesLine: 'Your buddies can still see anything you share with them. To stop, turn it off in Family first.',
       healthAppLine: 'Nothing in {healthApp} changes.',
       confirm: 'Sign out',
       cancel: 'Cancel',
@@ -1814,6 +2007,10 @@ export const en = {
       // counsel, like the other deletion lines), Halimat's placement (other-screens, sign-out). Sign-out only.
       heldLine:
         "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone.",
+      // F10 (Dr. Fatima, 22 Dec 2026): an off, remove or block that hasn't reached the server. `buddiesLine` replaces the
+      // lines per person after health information was turned off.
+      buddyLine: "{name} may still see what you shared. If you sign out now, this change won't be made.",
+      buddiesLine: "Your buddies may still see what you shared. If you sign out now, this change won't be made.",
       retry: 'Try again',
       confirm: 'Sign out anyway',
       cancel: 'Cancel',
