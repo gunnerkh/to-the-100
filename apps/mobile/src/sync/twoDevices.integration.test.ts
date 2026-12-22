@@ -119,15 +119,16 @@ const openPhone = async (
   email: string,
   { consent = true, beforeFirstSync }: { consent?: boolean; beforeFirstSync?: (sync: AppSync) => Promise<unknown> } = {},
 ): Promise<Phone> => {
+  const sessionStorage = createChunkedSessionStorage(memoryKeyStore())
   const client = createBackendClient({
     url: url ?? '',
     publishableKey: publishableKey ?? '',
-    storage: createChunkedSessionStorage(memoryKeyStore()),
+    storage: sessionStorage,
     autoRefreshToken: false,
     fetch: realFetch,
     requestTimeout,
   })
-  const auth = createAuthService(client.auth)
+  const auth = createAuthService(client.auth, { sessionStorage })
   const code = await emailCode(name, email)
   expect(await step(`${name}: sign in`, auth.verifyEmailCode(email, code))).toBe('signedIn')
 
@@ -142,7 +143,7 @@ const openPhone = async (
     `${name}: start sync`,
     createAppSync({
       db,
-      backend: { auth, rpc: (fn, args) => client.rpc(fn, args) },
+      backend: { auth, rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`) },
       hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
       allowsProductEvents: async () => false,
       appVersion: 'test',

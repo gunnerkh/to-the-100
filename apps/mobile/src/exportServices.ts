@@ -3,6 +3,7 @@ import { serverExportSection } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
 import { shareAsync } from 'expo-sharing'
+import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
@@ -75,8 +76,13 @@ export const createBuildExportDocument =
  * Export my data for this app. `confirmIdentity` is app lock's check with the prompt's reason already given. Only the
  * Me → Privacy and data Export row starts it (Dr. Fatima H6), with `me.privacy.export.authReason` as the reason.
  */
-export const createAppExportMyData = (openSources: () => Promise<ExportSources>, confirmIdentity: () => Promise<boolean>): ExportMyData =>
+export const createAppExportMyData = (
+  openSources: () => Promise<ExportSources>,
+  confirmIdentity: () => Promise<boolean>,
+  gate: Pick<AccountGate, 'run' | 'state'>,
+): ExportMyData =>
   createExportMyData({
+    gate,
     confirmIdentity,
     buildDocument: createBuildExportDocument(openSources),
     writeFile: writeExportFile,

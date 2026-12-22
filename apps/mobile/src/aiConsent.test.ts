@@ -23,6 +23,8 @@ const signedIn: AuthService = {
   signInWithProvider: async () => 'unavailable',
   hasProvider: () => false,
   current: async () => ({ userId: 'user-1' }),
+  storedUserId: async () => 'user-1',
+  currentSession: async () => ({ userId: 'user-1', accessToken: 'token' }),
   onChange: () => () => undefined,
   signOut: async () => undefined,
 }

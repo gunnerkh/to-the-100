@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { PlaceholderScreen, PrivacySection } from './components'
 import { spacing } from './consts'
-import { createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import { createExportMyData, type ExportDocument, type ExportMyData, type ExportMyDataDeps } from './exportFlow'
 import { requestExportRowFocus } from './exportRowFocus'
 import { AppLockContext, useExportMyData, useExportRowFocus, type AppLockContextValue, type ExportRowFocus } from './hooks'
 
@@ -59,7 +59,9 @@ const fakes = (overrides: Partial<Fakes> = {}): Fakes => ({
   ...overrides,
 })
 
-const exportWith = (deps: Fakes): ExportMyData => createExportMyData({ ...deps, now: () => new Date(2026, 11, 3, 9, 0) })
+const gate: ExportMyDataDeps['gate'] = { state: () => 'open', run: (work) => work(new AbortController().signal) }
+
+const exportWith = (deps: Fakes): ExportMyData => createExportMyData({ ...deps, gate, now: () => new Date(2026, 11, 3, 9, 0) })
 
 type SectionOptions = { language?: string; reloadKey?: number; focusExportRequest?: number; onScrollTo?: (y: number) => void }
 
@@ -411,7 +413,7 @@ describe('useExportMyData', () => {
   it('asks app lock with "Confirm it\'s you to export your data." as the reason', async () => {
     const confirmIdentity = jest.fn(async () => false)
     const appLock = { confirmIdentity } as unknown as AppLockContextValue
-    const create = (confirm: () => Promise<boolean>) => createExportMyData({ ...fakes(), confirmIdentity: confirm, now: () => new Date() })
+    const create = (confirm: () => Promise<boolean>) => createExportMyData({ ...fakes(), gate, confirmIdentity: confirm, now: () => new Date() })
     await renderView(
       <AppLockContext.Provider value={appLock}>
         <Probe create={create} />

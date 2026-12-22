@@ -267,4 +267,38 @@ describe('createSyncScheduler', () => {
     await scheduler.settled()
     expect(run).not.toHaveBeenCalled()
   })
+
+  it('paused: nothing starts, and one pass runs after resume for all that was asked (RF-126)', async () => {
+    const { run, scheduler } = setUp()
+    scheduler.pause()
+    expect(scheduler.isPaused()).toBe(true)
+    scheduler.request('signedIn')
+    scheduler.request('checkInSaved')
+    jest.advanceTimersByTime(10_000)
+    await flush()
+    expect(run).not.toHaveBeenCalled()
+    scheduler.resume()
+    await scheduler.settled()
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('resume asks for one pass even when nothing was asked: the last may have been refused', async () => {
+    const { run, scheduler } = setUp()
+    scheduler.resume()
+    await scheduler.settled()
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('a pass still running at resume may have been cut off: one more follows it (RF-126)', async () => {
+    let finish: (result: SyncRunResult) => void = () => undefined
+    const run = jest.fn<Promise<SyncRunResult>, []>().mockReturnValueOnce(new Promise((resolve) => (finish = resolve))).mockResolvedValue(complete)
+    const { scheduler } = setUp({ run })
+    scheduler.request('appStart')
+    await flush()
+    scheduler.pause()
+    scheduler.resume()
+    finish(complete)
+    await scheduler.settled()
+    expect(run).toHaveBeenCalledTimes(2)
+  })
 })

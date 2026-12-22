@@ -148,7 +148,7 @@ select is_empty(
   'every generated owner_* policy is exactly user_id = (select auth.uid()) on its own command (RF-68)'
 );
 
--- The only hand-written policies, each reviewed: the buddy can see the link (03), events need the
+-- The only hand-written policies, each reviewed: a person reads only their own active links (37), events need the
 -- product_improvement consent, and an ai_logging grant needs a counting health grant (decision 44). A new one fails
 -- here until it is reviewed and added.
 select results_eq(
@@ -156,7 +156,7 @@ select results_eq(
      where schemaname = 'public'
        and policyname not in ('owner_select', 'owner_insert', 'owner_update', 'owner_delete')
      order by 1, 2 $$,
-  $$ values ('buddies'::text, 'owner_or_buddy_select'::text), ('consents', 'owner_insert_health_first'),
+  $$ values ('buddies'::text, 'owner_select_active'::text), ('consents', 'owner_insert_health_first'),
             ('events', 'owner_insert_with_consent') $$,
   'the only public policies besides the generated owner_* ones are the three reviewed ones (RF-68)'
 );

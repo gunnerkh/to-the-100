@@ -24,6 +24,8 @@ const phoneDocument = (): ExportDocument =>
     now,
   })
 
+const openGate: ExportMyDataDeps['gate'] = { state: () => 'open', run: (work) => work(new AbortController().signal) }
+
 type Fake = ExportMyDataDeps & { files: Map<string, string>; shared: string[]; phases: ExportPhase['kind'][] }
 
 const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
@@ -47,6 +49,7 @@ const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
     },
     removeFile: async (uri) => void files.delete(uri),
     now: () => now,
+    gate: openGate,
     ...overrides,
   }
 }
@@ -178,5 +181,29 @@ describe('createExportMyData', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     closers.shift()?.()
     expect(await second).toBe('shared')
+  })
+
+  it.each(['buildDocument', 'writeFile'] as const)('RF-126: a sign-in cuts it off during %s: nothing shared, no file left', async (step) => {
+    const cutOff = new AbortController()
+    const deps = fakeDeps({ gate: { state: () => 'open', run: (work) => work(cutOff.signal) } })
+    const real = deps[step] as (...args: unknown[]) => Promise<never>
+    const writeFile = jest.fn(deps.writeFile)
+    const during = async (...args: unknown[]) => {
+      const result = await real(...args)
+      cutOff.abort()
+      return result
+    }
+    expect(await run({ ...deps, writeFile, [step]: during })).toBe('failed')
+    // Cut off before the write, the data never reaches a file at all.
+    expect(writeFile).not.toHaveBeenCalled()
+    expect(deps.shared).toEqual([])
+    expect(deps.files.size).toBe(0)
+  })
+
+  it('RF-126: the file is ready but the data is closed by then: deleted, not shared', async () => {
+    const deps = fakeDeps({ gate: { ...openGate, state: () => 'switching' } })
+    expect(await run(deps)).toBe('failed')
+    expect(deps.shared).toEqual([])
+    expect(deps.files.size).toBe(0)
   })
 })

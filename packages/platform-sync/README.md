@@ -55,7 +55,7 @@ One entry per record, with an operation: `insert` for a record created on this d
 - **Push:** takes a snapshot of the outbox, groups it by table and sends batches (default 200, server maximum 500). Accepted changes are acknowledged and the server copies stored, except for records edited again meanwhile (still pending), unless the server copy is a tombstone. Rejected changes stay queued with `rejections` counted; after 3 (10 for `unanswered`) they are parked and listed in `parked`, which the app turns into the neutral event `sync_change_parked` (table and reason only). Rejected `events` are removed at once. **Same day on two phones:** an insert for a day (week, extra type, or the one profile or tobacco row) that already has a live record on the server is stored over that record and comes back in `rekeyed`. The client removes its own row (`SyncStore.removeRecords`, a hard delete: no other device knows that id) and stores the server row; an edit made during the push moves onto the server's id as an `update`. A dropped update is discarded and the local copy becomes a tombstone (`SyncStore.markDeleted`), keeping its last server `updatedAt`; it is not pushed.
 - **Pull:** for each table, from the saved cursor, pages (default 500, server maximum 1000) are merged and written, and the cursor is saved after each page. A server that says more pages follow without moving the cursor stops the pass (`stalledCursor`).
 - **Expired cursor:** a cursor more than 29 days old comes back with `cursorExpired` (the server purges tombstones after 30 days, so it may have missed a delete). The client pulls the table again from `null`, keeping the ids it sees in the store (`FullPullState`) page by page. When the last page is in, local records the full pull did not return are tombstoned (`reconciled`) and their pending updates discarded; pending inserts stay. A pass that fails half way resumes the full pull next time and reconciles only when it completes.
-- **Buddy links** are pulled only by their owner. This is deliberate (architecture 5.3.2, decision 6): the buddy reads what is shared live through `buddy_shared_status()` and never stores another person's sharing switches.
+- **Buddy links** are not synced (F10, `docs/architecture/f10-family-plan.md`). The phone will read them through the family functions, and what a buddy shares live through `buddy_shared_status()`; it never stores another person's sharing switches.
 - **Retries:** each call is tried up to 4 times with exponential back-off (500 ms doubling, capped at 30 s, jitter between half and the full delay). `retry.isRetryable` lets the app stop retrying errors such as a signed-out session. The pass stops at the first call that still fails; work done before it is kept.
 
 ## Supabase transport
@@ -147,7 +147,7 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 
 ## Not built yet
 
-- Sync for the other tables (`activities`, `health_daily`, `extras`, `buddies`, `score_snapshots`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
+- Sync for the other tables (`activities`, `health_daily`, `extras`, `score_snapshots`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
 - Carrying the table and reason with `sync_change_parked`: needs two enum-checked columns on `events` (Dr. Fatima to agree first).
 
 ## Round 2 decisions (architecture 5.3.2): all coded
@@ -159,7 +159,7 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 | 3 | Dropped update leaves a local tombstone (`SyncStore.markDeleted`), keeping the last server `updatedAt` | `handleDropped` in `syncClient.ts` |
 | 4 | Cursor older than 29 days: `cursorExpired`, full re-pull, tombstone what was not returned (pending inserts excepted), resumable | `20261202100300_sync_cursor_expiry.sql`, `pullTable` and `reconcile` in `syncClient.ts` |
 | 5 | Parked after 3 server rejections (10 for `unanswered`); network failures not counted; rejected `events` removed at once; `unparkAll` after an app update | `memoryOutbox.ts`, `handleRejections` in `syncClient.ts`, `consts/rejectionLimits.ts` |
-| 6 | Buddy links pulled only by their owner (deliberate) | comment in `sync_pull`, Pull section above |
+| 6 | Buddy links pulled only by their owner. Replaced by F10: `buddies` is not synced at all | `20270104100000_buddy_links_end_together.sql`, Pull section above |
 | 7 | `authenticated` statement timeout pinned at 8 s; settle window in `sync_settle_window()`; guard that timeout + 2 s <= window | `20261202100100_settle_window_and_timeout.sql`, guard in `34_sync_round_two`, PR checklist L |
 
 The settle window, cursor limit and natural keys are `public` functions, not `private` as first written in 5.3.2: `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema. `private.tombstone_retention()` stays private (the purge job runs as the service role).

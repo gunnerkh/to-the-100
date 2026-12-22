@@ -23,9 +23,13 @@ export const SaveStep = () => {
   // Signed in already ("I already have an account" before the steps): only finishing is left.
   useEffect(() => {
     let isActive = true
-    void services.isSignedIn().then((signedIn) => {
-      if (isActive) setIsSignedIn(signedIn)
-    })
+    services.isSignedIn().then(
+      (signedIn) => {
+        if (isActive) setIsSignedIn(signedIn)
+      },
+      // The session can't be read now: not known, so nothing changes.
+      () => undefined,
+    )
     return () => {
       isActive = false
     }
@@ -47,7 +51,9 @@ export const SaveStep = () => {
       setShowEmailForm(true)
       return
     }
-    if ((await services.signIn(provider)) === 'cancelled') return
+    const result = await services.signIn(provider)
+    // Another account's sign-in never finishes this person's onboarding (RF-126); the mismatch screen takes over.
+    if (result === 'cancelled' || result === 'otherAccount') return
     await finish()
   }
 
@@ -83,7 +89,7 @@ export const SaveStep = () => {
     >
       <AppText>{t('onboarding.save.body')}</AppText>
       {showEmailForm && services.emailSignIn && !isSignedIn ? (
-        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={() => void finish()} testID="onboarding.save.email" />
+        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={() => void finish()} onOtherAccount={() => undefined} testID="onboarding.save.email" />
       ) : null}
       {showSaveError ? <StatusMessage text={t('onboarding.save.finishError')} testID="onboarding.save.finishError" /> : null}
     </OnboardingScreen>

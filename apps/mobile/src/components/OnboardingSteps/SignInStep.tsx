@@ -9,6 +9,8 @@ import { EmailSignInForm } from './EmailSignInForm'
 export type SignInPanelProps = {
   services: Pick<OnboardingServices, 'healthAdapter' | 'signIn' | 'emailSignIn'>
   onSignedIn: () => void
+  // Signed in, but this phone's information belongs to another account (RF-126): the mismatch screen takes over.
+  onOtherAccount: () => void
   onBack: () => void
   // Root test ID: `onboarding.signIn` in onboarding, `account.signIn` from Me, the mismatch screen or a lost session.
   testID: string
@@ -18,7 +20,7 @@ export type SignInPanelProps = {
 
 // The sign-in buttons and the email form, shared by onboarding's "I already have an account" and the sign-in screen
 // outside onboarding (RF-29, architecture 5.3.3). Apple first on iOS, Google first on Android.
-export const SignInPanel = ({ services, onSignedIn, onBack, testID, body, unavailable }: SignInPanelProps) => {
+export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, testID, body, unavailable }: SignInPanelProps) => {
   const { t } = useTranslation()
   const [showUnavailable, setShowUnavailable] = useState(false)
   const [showEmailForm, setShowEmailForm] = useState(false)
@@ -36,7 +38,8 @@ export const SignInPanel = ({ services, onSignedIn, onBack, testID, body, unavai
       setShowUnavailable(true)
       return
     }
-    onSignedIn()
+    if (result === 'otherAccount') onOtherAccount()
+    else onSignedIn()
   }
 
   const apple = { label: t('onboarding.save.apple'), onPress: () => void signIn('apple'), testID: `${testID}.apple` }
@@ -60,12 +63,15 @@ export const SignInPanel = ({ services, onSignedIn, onBack, testID, body, unavai
     >
       <AppText>{body}</AppText>
       {showEmailForm && services.emailSignIn ? (
-        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={onSignedIn} testID={`${testID}.emailForm`} />
+        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={onSignedIn} onOtherAccount={onOtherAccount} testID={`${testID}.emailForm`} />
       ) : null}
       {showUnavailable ? <StatusMessage text={unavailable} testID={`${testID}.state.unavailable`} /> : null}
     </OnboardingFrame>
   )
 }
+
+// Onboarding doesn't go on over another person's answers (RF-126).
+const stayOnThisStep = () => undefined
 
 // "I already have an account" (Kataoka, 29 Nov): sign-in outside the numbered steps, so there is no
 // progress bar and Back returns to welcome. The saved onboarding step stays on welcome.
@@ -87,6 +93,7 @@ export const SignInStep = () => {
     <SignInPanel
       services={services}
       onSignedIn={goNext}
+      onOtherAccount={stayOnThisStep}
       onBack={goBack}
       testID="onboarding.signIn"
       body={t('onboarding.signIn.body')}

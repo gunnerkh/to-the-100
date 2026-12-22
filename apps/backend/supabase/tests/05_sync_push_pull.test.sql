@@ -5,7 +5,7 @@
 -- with the JWT claims set, like a request through the Data API.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select plan(60);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -47,8 +47,9 @@ grant select, insert on pages, pushes to authenticated;
 -- Guards.
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'public' and c.relkind = 'r' and public.sync_table_mode(c.relname) is null $$,
-  'every public table has a sync mode');
+     where n.nspname = 'public' and c.relkind = 'r' and public.sync_table_mode(c.relname) is null
+       and c.relname <> 'buddies' $$,
+  'every public table has a sync mode, except buddies (F10: read and written through its own functions)');
 select is_empty(
   $$ select t, public.sync_table_mode(t) from (
        select c.relname::text as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -132,9 +133,8 @@ select is(
     "a0000000-0000-0000-0000-000000000003", "a0000000-0000-0000-0000-000000000004",
     "a0000000-0000-0000-0000-000000000005"]'::jsonb,
   'A pulls exactly A''s rows, never B''s');
-select is(
-  public.sync_pull('buddies', null, 10) -> 'records' -> 0 ->> 'id', 'd0000000-0000-0000-0000-000000000001',
-  'the owner pulls their own buddy link');
+select throws_ok($$ select public.sync_pull('buddies', null, 10) $$, '22023', null,
+  'buddy links are not pulled, not even by their owner (F10: they are read through their own functions)');
 
 -- Pull input checks.
 select throws_ok($$ select public.sync_pull('checkins', 'garbage', 10) $$, '22023', null, 'a malformed cursor is refused');
@@ -304,23 +304,11 @@ select is(
   (select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'event'), 'forbidden',
   'events without product_improvement consent are rejected as forbidden');
 
--- Buddies are update-only for the owner.
-insert into pushes values ('buddy', public.sync_push('buddies', $$[
-  {"op": "update", "record": {"id": "d0000000-0000-0000-0000-000000000001", "share_score": true}},
-  {"op": "update", "record": {"id": "d0000000-0000-0000-0000-000000000099", "share_score": true}},
-  {"op": "insert", "record": {"id": "d0000000-0000-0000-0000-000000000098",
-                              "buddy_user_id": "22222222-2222-2222-2222-222222222222"}}]$$));
-select is(
-  (select (result -> 'accepted' -> 0 ->> 'share_score')::boolean from pushes where name = 'buddy'), true,
-  'the owner can push a sharing switch change');
-select is(
-  (select result -> 'dropped' from pushes where name = 'buddy'),
-  '["d0000000-0000-0000-0000-000000000099"]'::jsonb,
-  'an update of a buddy link that does not exist is dropped');
-select is(
-  (select result -> 'rejected' from pushes where name = 'buddy'),
-  '[{"id": "d0000000-0000-0000-0000-000000000098", "reason": "forbidden"}]'::jsonb,
-  'a buddy link cannot be created by a push');
+-- Buddies are not synced (F10): a push could turn a switch on with no consent row.
+select throws_ok(
+  $$ select public.sync_push('buddies',
+       '[{"op": "update", "record": {"id": "d0000000-0000-0000-0000-000000000001", "share_score": true}}]') $$,
+  '22023', null, 'the owner cannot push a sharing switch');
 
 -- Push input checks.
 select throws_ok(
@@ -345,15 +333,10 @@ select is(
   jsonb_path_query_array(public.sync_pull('checkins', null, 1000) -> 'records', '$[*].id'),
   '["b0000000-0000-0000-0000-000000000001"]'::jsonb,
   'B pulls exactly B''s rows, never A''s');
-select is(
-  public.sync_pull('buddies', null, 10) -> 'records', '[]'::jsonb,
-  'the buddy does not pull the owner''s link');
-select is(
-  (select public.sync_push('buddies',
-     $$[{"op": "update", "record": {"id": "d0000000-0000-0000-0000-000000000001", "share_steps": true}}]$$)
-     -> 'dropped'),
-  '["d0000000-0000-0000-0000-000000000001"]'::jsonb,
-  'the buddy cannot change the owner''s sharing switches');
+select throws_ok(
+  $$ select public.sync_push('buddies',
+       '[{"op": "update", "record": {"id": "d0000000-0000-0000-0000-000000000001", "share_steps": true}}]') $$,
+  '22023', null, 'the buddy cannot push the owner''s sharing switches');
 
 -- As postgres: B's row and A's switches were not touched by the other side's pushes.
 reset role;
@@ -363,8 +346,8 @@ select results_eq(
   'another user''s row is unchanged after the rejected and dropped pushes');
 select results_eq(
   $$ select share_score, share_steps from public.buddies where id = 'd0000000-0000-0000-0000-000000000001' $$,
-  $$ values (true, false) $$,
-  'only the owner''s switch change was stored');
+  $$ values (false, false) $$,
+  'no push changed a sharing switch');
 
 select * from finish();
 rollback;

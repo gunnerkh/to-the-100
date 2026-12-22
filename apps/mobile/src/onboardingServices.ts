@@ -4,11 +4,13 @@ import {
   createChunkedSessionStorage,
   createEdgeFunctionCaller,
   createKeyOnlyEdgeFunctionCaller,
+  createRequestDoor,
   expoSecureKeyValueStore,
   readBackendConfig,
-  sessionAccessToken,
+  readStoredUserId,
   type AuthService,
   type EdgeFunctionCaller,
+  type SessionStorage,
 } from '@tothe100/platform-auth'
 import { backendConfigWarning } from './backendConfigWarning'
 import { createHealthAdapter } from '@tothe100/platform-health'
@@ -31,13 +33,13 @@ import {
   createSupabaseAccountServer,
   type EdgeFunctionCaller as AccountEdgeFunctionCaller,
   type RefreshSession,
-  type RpcCaller,
 } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { CryptoDigestAlgorithm, digest, getRandomBytesAsync, randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
 import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
+import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
 import {
@@ -51,7 +53,7 @@ import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
-import type { OnboardingServices } from './hooks'
+import type { EmailSignIn, OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
@@ -77,6 +79,8 @@ import {
   welcomeNoticeKey,
   type AppSync,
   type PendingWipeSteps,
+  type SessionEdgeFunctionCaller,
+  type SessionRpcCaller,
   type WelcomeNotice,
 } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
@@ -101,9 +105,11 @@ const toAccountEdgeFunctionCaller =
 
 type AppBackend = {
   auth: AuthService
-  rpc: RpcCaller
-  // Edge functions (`quota`, `ai-extract`) as the signed-in user.
+  rpc: SessionRpcCaller
+  // AI reading (`quota`, `ai-extract`), only as the owner of this phone's data (RF-128).
   callFunction: EdgeFunctionCaller
+  // The account calls (`delete-account`, `export-data`), with the token their caller checked (RF-128).
+  accountFunction: SessionEdgeFunctionCaller
   // Edge functions with the publishable key and no session: only `account-deletion-status` (architecture 5.4.2 section 3).
   anonCallFunction: EdgeFunctionCaller
   // supabase-js `refreshSession`, once, before a wipe on `not_found` (Dr. Fatima C2).
@@ -121,23 +127,138 @@ if (backendWarning) console.warn(backendWarning)
 
 let backend: AppBackend | null | undefined
 
+const storedSession = createChunkedSessionStorage(expoSecureKeyValueStore)
+
+let userAtStart: Promise<string | null> | null = null
+
+// Read once per app start, before the backend client touches the session (RF-126): its refresh removes a revoked one.
+const readUserAtStart = (): Promise<string | null> => {
+  userAtStart ??= readStoredUserId(storedSession).catch((error: unknown) => {
+    userAtStart = null
+    throw error
+  })
+  return userAtStart
+}
+
+// The client's own storage. Whoever creates the client first, nothing it does comes before the read above. The waits in
+// `getItem` and `removeItem` cover for each other: Supabase reads the session before it removes one. So no test
+// fails when only one of the two is gone; with both gone, `accountGateServices.test.ts` does.
+const clientSessionStorage: SessionStorage = {
+  getItem: async (key) => {
+    await readUserAtStart()
+    return storedSession.getItem(key)
+  },
+  setItem: async (key, value) => {
+    await readUserAtStart()
+    await storedSession.setItem(key, value)
+  },
+  removeItem: async (key) => {
+    await readUserAtStart()
+    await storedSession.removeItem(key)
+  },
+}
+
+// One door for every server call (RF-126). The account gate closes and opens it.
+const requestDoor = createRequestDoor()
+const guardedFetch = requestDoor.guard((input, init) => fetch(input, init))
+
 export const appBackend = (): AppBackend | null => {
   if (backend !== undefined) return backend
   if (!backendConfig) {
     backend = null
     return backend
   }
-  const client = createBackendClient({ ...backendConfig, storage: createChunkedSessionStorage(expoSecureKeyValueStore) })
+  const functions = { ...backendConfig, fetch: guardedFetch }
+  const client = createBackendClient({ ...backendConfig, storage: clientSessionStorage, fetch: guardedFetch })
   backend = {
-    auth: createAuthService(client.auth),
-    rpc: (fn, args) => client.rpc(fn, args),
-    callFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: sessionAccessToken(client.auth) }),
-    anonCallFunction: createKeyOnlyEdgeFunctionCaller(backendConfig),
+    auth: createAuthService(client.auth, { sessionStorage: storedSession }),
+    // supabase-js keeps an Authorization header that is already set; without it, it reads the session's token again.
+    rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`),
+    callFunction: createEdgeFunctionCaller({ ...functions, accessToken: async () => (await openAppSync()).ownerAccessToken() }),
+    accountFunction: (name, body, accessToken) =>
+      toAccountEdgeFunctionCaller(createEdgeFunctionCaller({ ...functions, accessToken: async () => accessToken }))(name, body),
+    anonCallFunction: createKeyOnlyEdgeFunctionCaller(functions),
     refreshSession: createRefreshSession(client.auth),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),
     stopAutoRefresh: () => void client.auth.stopAutoRefresh(),
   }
   return backend
+}
+
+let accountGate: AccountGate | null = null
+let stopFollowingAuth: () => void = () => undefined
+
+/** The app's account gate (RF-126): one for the whole app. */
+export const appAccountGate = (): AccountGate => {
+  if (accountGate) return accountGate
+  const gate = createAccountGate({
+    hasBackend: backendConfig !== null,
+    readUserAtStart,
+    readStoredUser: () => readStoredUserId(storedSession),
+    openSync: openAppSync,
+    door: requestDoor,
+  })
+  accountGate = gate
+  stopFollowingAuth = followAuthUser(gate)
+  return gate
+}
+
+// Auth reports who is signed in: another user is checked with work waiting, "no user" isn't. The listener answers
+// nothing and waits for nothing, because supabase-js waits for its listeners before a sign-in returns.
+const followAuthUser = (gate: AccountGate): (() => void) => {
+  let isFollowing = true
+  let unsubscribe: () => void = () => undefined
+  // Supabase reads the session for every new listener, and nothing would catch that failing.
+  const followOnceReadable = () => {
+    const stopWaiting = gate.onChange(() => {
+      if (gate.state() === 'checking' || gate.state() === 'unreadable') return
+      stopWaiting()
+      void follow()
+    })
+    unsubscribe = stopWaiting
+  }
+  const follow = async () => {
+    let lastUserId: string | null
+    try {
+      lastUserId = await readUserAtStart()
+    } catch {
+      if (isFollowing) followOnceReadable()
+      return
+    }
+    if (!isFollowing) return
+    unsubscribe =
+      appBackend()?.auth.onChange(({ userId }) => {
+        if (userId === lastUserId) return
+        lastUserId = userId
+        void (userId === null ? gate.refresh() : gate.recheck(userId))
+      }) ?? unsubscribe
+  }
+  void follow()
+  return () => {
+    isFollowing = false
+    unsubscribe()
+  }
+}
+
+/** Tests only: what a cold start begins with. The next call builds a new gate and reads the stored session again. */
+export const forgetAccountGate = (): void => {
+  stopFollowingAuth()
+  accountGate = null
+  userAtStart = null
+  requestDoor.open()
+}
+
+/** Sign-in with an emailed code, in the gate's order (RF-126). Null in a build without a backend. */
+export const createAppEmailSignIn = (): EmailSignIn | null => {
+  const auth = appBackend()?.auth ?? null
+  if (!auth) return null
+  return {
+    sendCode: auth.sendEmailCode,
+    verifyCode: async (email, code) => {
+      const outcome = await appAccountGate().switchAccount(() => auth.verifyEmailCode(email, code))
+      return outcome === 'cancelled' || outcome === 'unavailable' ? 'failed' : outcome
+    },
+  }
 }
 
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
@@ -146,7 +267,11 @@ export const createAppOnboardingServices = (): OnboardingServices => {
   return {
     // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
     // information" never come back, and signed in, nothing is read until the server's erase time is known.
-    healthAdapter: createFlooredHealthAdapter(createHealthAdapter(), async () => (await openAppSync()).healthImportFloor()),
+    // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
+    healthAdapter: gateHealthAdapter(
+      createFlooredHealthAdapter(createHealthAdapter(), async () => (await openAppSync()).healthImportFloor()),
+      (work) => appAccountGate().run(work),
+    ),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),
     now: () => new Date(),
@@ -162,11 +287,11 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     // Apple and Google need the developer accounts (platform-auth README); until then they are unavailable.
     // A failed provider sign-in is treated like an unavailable one: onboarding finishes on the phone.
     signIn: async (provider) => {
-      if (!auth || provider === 'email') return 'unavailable'
-      const result = await auth.signInWithProvider(provider)
-      return result === 'failed' ? 'unavailable' : result
+      if (!auth || provider === 'email' || !auth.hasProvider(provider)) return 'unavailable'
+      const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
+      return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
     },
-    emailSignIn: auth ? { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode } : null,
+    emailSignIn: createAppEmailSignIn(),
     hasBackend: auth !== null,
     isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
@@ -174,8 +299,8 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
     // RF-53: in `sync_state` on this phone only (platform-storage appOpenMark.ts).
     lastAppOpenDay: {
-      read: async () => readLastAppOpenDay(await openAppDatabase()),
-      record: async (checkInDay) => storeLastAppOpenDay(await openAppDatabase(), checkInDay),
+      read: async () => readLastAppOpenDay(await openPersonalDatabase()),
+      record: async (checkInDay) => storeLastAppOpenDay(await openPersonalDatabase(), checkInDay),
     },
   }
 }
@@ -253,6 +378,10 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
   return openingDatabase
 }
 
+/** The app's database behind the account gate (RF-126), for everything that reads or writes the person's information. */
+export const openPersonalDatabase = async (): Promise<SqlDatabase> =>
+  gateDatabase(await openAppDatabase(), (work) => appAccountGate().run(work))
+
 let openingSync: Promise<AppSync> | null = null
 
 // Sync for the whole app (architecture 5.3). Consent is read from the local consents table before every pass.
@@ -261,13 +390,15 @@ export const openAppSync = (): Promise<AppSync> => {
     const db = await openAppDatabase()
     const consents = createOnboardingRepository(db)
     const server = appBackend()
-    return createAppSync({
+    const sync = await createAppSync({
       db,
+      runPersonal: (work) => appAccountGate().run(work),
+      personalDb: gateDatabase(db, (work) => appAccountGate().run(work)),
       backend: server
         ? {
             auth: server.auth,
             rpc: server.rpc,
-            invoke: toAccountEdgeFunctionCaller(server.callFunction),
+            invoke: server.accountFunction,
             anonInvoke: toAccountEdgeFunctionCaller(server.anonCallFunction),
           }
         : null,
@@ -281,11 +412,24 @@ export const openAppSync = (): Promise<AppSync> => {
       now: () => new Date(),
       localData: wipeSteps(db),
     })
+    // A refused pass of an account that is known already is not news.
+    sync.onAccountMismatch(() => {
+      if (appAccountGate().state() !== 'otherAccount') void appAccountGate().recheck()
+    })
+    return sync
   })().catch((error: unknown) => {
     openingSync = null
     throw error
   })
   return openingSync
+}
+
+// For the stores: opened only once the data may be read (RF-126), so a provider stays `loading` for another account.
+// Asked for again after the wait, since a wipe may have replaced the database meanwhile.
+const openPersonalSync = async (): Promise<AppSync> => {
+  await openAppSync()
+  await appAccountGate().whenOpen()
+  return openAppSync()
 }
 
 /**
@@ -296,6 +440,8 @@ export const openAppSync = (): Promise<AppSync> => {
 export const resetAppServices = (): void => {
   openingDatabase = null
   openingSync = null
+  // After the mismatch delete the old answer would refuse the new, empty database: work waits for the new one instead.
+  void (accountGate?.state() === 'otherAccount' ? accountGate.recheck() : accountGate?.refresh())
   resetListeners.forEach((listener) => listener())
 }
 
@@ -333,12 +479,12 @@ export const canSignIn = (): boolean => appBackend() !== null
 // The empty-Health load count, counted across restarts (`sync_state`, platform-storage healthEmptyLoads.ts). Built once:
 // it remembers a clear that failed after Health data until the next count (#466, Hirao's note 3).
 const appHealthEmptyLoads = createHealthEmptyLoadCount({
-  record: async (day) => recordHealthEmptyLoad(await openAppDatabase(), day),
-  clear: async () => clearHealthEmptyLoads(await openAppDatabase()),
+  record: async (day) => recordHealthEmptyLoad(await openPersonalDatabase(), day),
+  clear: async () => clearHealthEmptyLoads(await openPersonalDatabase()),
 })
 
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
-  const sync = await openAppSync()
+  const sync = await openPersonalSync()
   return createCheckInStore(sync.checkIns, {
     now: () => new Date(),
     newId: randomUUID,
@@ -370,7 +516,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
 // Snap or say's confirmed AI meal results (food_days), in the same encrypted database; synced like check-ins. A pull
 // from another phone reloads them, so the Drinks card's "From your logs" line is current without a restart.
 export const openAppMealLogStore = async (): Promise<MealLogStore> => {
-  const sync = await openAppSync()
+  const sync = await openPersonalSync()
   return createMealLogStore(sync.foodDays, {
     now: () => new Date(),
     newId: randomUUID,
@@ -386,8 +532,8 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
 // A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot), and a pull
 // of the profile reloads the typical day.
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
-  const sync = await openAppSync()
-  const db = await openAppDatabase()
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
   // Read before the store is returned, so an erase while it opens is not missed (RF-101).
   const healthEraseCount = await readHealthEraseCount(db)
   return createWeeklyReviewStore(
@@ -413,7 +559,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
 // Counted focus days (architecture 5.3.6, migration 13), in the same encrypted database. Each write is queued for sync
 // and asks for a pass. A pull from another phone, or a health erase, reads them again (focus detail, Home's card).
 export const openAppFocusDaysStore = async (): Promise<FocusDaysStore> => {
-  const sync = await openAppSync()
+  const sync = await openPersonalSync()
   return createFocusDaysStore(sync.focusDays, {
     now: () => new Date(),
     newId: randomUUID,
@@ -428,7 +574,7 @@ export const openAppFocusDaysStore = async (): Promise<FocusDaysStore> => {
 // check-ins the plan counts. Every save is queued for sync (migration 12) and asks for a pass. A pull of the row from
 // another phone, or a health erase here or followed from another phone, reads the row again.
 export const openAppQuitPlanStore = async (): Promise<QuitPlanStore> => {
-  const sync = await openAppSync()
+  const sync = await openPersonalSync()
   return createQuitPlanStore(sync.tobacco, sync.checkIns, {
     now: () => new Date(),
     newId: randomUUID,
@@ -466,8 +612,8 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
 // again. A profile answer queued for sync asks for a pass. In the phone-only build nothing syncs, and the row is the
 // one onboarding saved, so the answers read the same as before.
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
-  const sync = await openAppSync()
-  const db = await openAppDatabase()
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
   return createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
     consentPurpose: healthConsentPurpose,
     now: () => new Date(),
@@ -484,6 +630,9 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
 
 // App lifecycle hooks for the sync provider: the session refreshes only while the app is in front.
 export const appLifecycle = {
-  onForeground: () => appBackend()?.startAutoRefresh(),
+  onForeground: () => {
+    appBackend()?.startAutoRefresh()
+    void appAccountGate().refresh()
+  },
   onBackground: () => appBackend()?.stopAutoRefresh(),
 }

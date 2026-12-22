@@ -14,12 +14,13 @@ import { useExternalReload } from './useExternalReload'
 export type SignInProvider = 'apple' | 'google' | 'email'
 
 // "unavailable": this sign-in is not set up in this build, so the data stays on the phone (onboarding rules).
-export type SignInResult = 'signedIn' | 'cancelled' | 'unavailable'
+// "otherAccount": signed in, but the information on this phone belongs to another account (RF-126).
+export type SignInResult = 'signedIn' | 'otherAccount' | 'cancelled' | 'unavailable'
 
 // Sign-in with a code sent by email (Supabase Auth through platform-auth).
 export type EmailSignIn = {
   sendCode: (email: string) => Promise<SendEmailCodeResult>
-  verifyCode: (email: string, code: string) => Promise<VerifyEmailCodeResult>
+  verifyCode: (email: string, code: string) => Promise<VerifyEmailCodeResult | 'otherAccount'>
 }
 
 // Platform services the onboarding screens use, injected so tests can pass fakes.
