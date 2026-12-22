@@ -1688,7 +1688,8 @@ export const en = {
         doneTitle: 'Your health information is deleted',
         doneBody: 'Your account and settings are still here. You can start adding again whenever you like.',
         // RF-08: signed in and offline, the server part is still to come (E2). Dr. Fatima's wording on #233, 6 Dec 2026.
-        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that.",
+        // Last sentence: RF-129, Dr. Fatima, 22 Dec 2026 (signed for team builds, LEGAL until counsel).
+        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too.",
         // Only while health information is off.
         doneOffLine: 'Your score stays off. You can turn it back on in Me.',
         done: 'Done',
@@ -1848,6 +1849,20 @@ export const en = {
       wipeFailed:
         "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it.",
       doneNotice: "The earlier account's information is deleted from this phone.",
+      // RF-126: these replace `title`, `body` and `deleteBody` when nobody is signed in. Dr. Fatima, 22 Dec 2026
+      // (other-screens section 3, "RF-126 additions"). `deleteBodySignedOut` is LEGAL until counsel (W10).
+      titleSignedOut: 'Sign in to see the information on this phone',
+      bodySignedOut:
+        'It belongs to the earlier account, the one used here before another account signed in. Sign in with the earlier account to see it, or delete it from this phone.',
+      deleteBodySignedOut:
+        'This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then the app starts again from the welcome screen.',
+    },
+    // RF-126: the app can't read whose information is on this phone. Dr. Fatima, 22 Dec 2026 (other-screens section 3).
+    // Never "your information", "still on this phone" or "nothing was deleted": the app can't know. The rest of the
+    // screen reuses `app.name`, `common.tryAgain`, `common.loading` and `help.link`.
+    unreadable: {
+      title: "To-the-100 can't open right now",
+      body: "The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
   },
   // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's
