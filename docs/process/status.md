@@ -128,8 +128,8 @@ Last updated: 22 December 2026 (later): #493 merged; #494 (F10 stories), #495 (F
 
 **Next: RF-126 (P1, open, added in #496). It must be fixed before any build leaves the team.**
 - The problem: with B signed in on A's phone, a reminder or link opens A's screens. B can see and change A's answers, and they sync as A's later. Malik reproduced it in a test.
-- Agreed fix: one gate in the root layout, closed by default. Dr. Fatima accepts it in place of a check in each save.
-- Order: Hirao writes the architecture 5.3.3 note, then Sulaman (owner) builds it, then Malik tests it. 1.5-2 days.
+- Agreed fix: one gate in the root layout, closed by default. Dr. Fatima accepts it in place of a check in each save, on condition that the tests in the RF-126 row pass, including: running work stops or finishes before B's sign-in completes; and if the account can't be read, personal screens stay closed with "Try again" and Need help available.
+- Order: Hirao writes the architecture 5.3.3 note, then Sulaman (owner) builds it, then Malik tests it. 2.5-3 days for Sulaman (Hirao's estimate, to confirm with the note).
 
 **RF-110 (Family tab dot) waits for the F10 build.** The spec says it ships with the Family tab, which is still a placeholder on main. Coordinator's decision: no partial build. #495 gives it its design; it stays open until it is built.
 
@@ -143,7 +143,7 @@ Last updated: 22 December 2026 (later): #493 merged; #494 (F10 stories), #495 (F
 - **RF-125 (#496, Malik, new P2):** fixed in the PR. A phone with another account's data could stay on Home by 3 rare routes; 11 tests. Also adds RF-126 (above).
   - Reviews: Sulaman, Hirao.
 
-**Also open:** this PR (Kataoka, status); #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
+**Also open:** #497 (Kataoka, status); #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
 **Register after #496 merges:** 126 rows: 10 verified, **90 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress, 0 in PR, **4 open** (RF-59, RF-96, RF-110, RF-126), 1 closed; 4 P0 / 66 P1 / 55 P2 / 1 closed. New: RF-125 (fixed) and RF-126 (open).
 
