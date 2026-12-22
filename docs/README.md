@@ -10,7 +10,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Product requirements (PRD)](product/prd.md): what Version 1 does and why
 - [Decisions log](product/decisions-log.md): every founder decision, newest at the bottom
 - [Version 1 dates proposal](product/v1-dates-proposal.md): first internal test build and public launch, with the critical path (proposal, not decided)
-- User stories with acceptance criteria: [Weekly review and focus](product/stories/weekly-review.md) (F5; behaviour level, aligned with Halimat's build spec); [Privacy and account](product/stories/privacy-and-account.md) (F15 and quit day 1; mapped to Dr. Fatima's F15 checklist IDs); [Notifications](product/stories/notifications.md) (F16, local reminders only, NT1-NT7); [Health numbers](product/stories/health-numbers.md) (F7, number pad and lab photo on the fake AI vendor, HN1-HN8); [First score counted after sign-in](product/stories/first-score-seen.md) (RF-100, FS1, draft for Dr. Fatima)
+- User stories with acceptance criteria: [Weekly review and focus](product/stories/weekly-review.md) (F5; behaviour level, aligned with Halimat's build spec); [Privacy and account](product/stories/privacy-and-account.md) (F15 and quit day 1; mapped to Dr. Fatima's F15 checklist IDs); [Notifications](product/stories/notifications.md) (F16, local reminders only, NT1-NT7); [Health numbers](product/stories/health-numbers.md) (F7, number pad and lab photo on the fake AI vendor, HN1-HN8); [First score counted after sign-in](product/stories/first-score-seen.md) (RF-100, FS1, draft for Dr. Fatima); [Family tab and buddies](product/stories/family.md) (F10, FB1-FB13, approved 22 Dec 2026)
 
 ## Scoring
 - [Scoring spec](scoring/scoring-spec.md): exact formula per pillar, missing-data rule, rolling windows, levels, trends, config and test cases (draft, needs advisor sign-off)
@@ -23,6 +23,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 ## Architecture
 - [Technical architecture](architecture/architecture.md): stack, monorepo layout, data on the phone vs server, sync, AI pipeline, backend, security, testing, effort estimate and spikes
 - [F15 technical plan](architecture/f15-privacy-and-account-plan.md): app lock, data export, "Delete my health information" and account deletion, with the Sulaman and Gunduz split
+- [F10 Family plan](architecture/f10-family-plan.md): cheers, invites, sharing per buddy, the phone's copy, the tab dot and the build plan
 - Scoring engine code: `packages/core-scoring` (implements the scoring spec, with tests)
 
 ## Compliance
