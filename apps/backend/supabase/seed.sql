@@ -12,3 +12,12 @@ where exists (
   select 1 from private.consent_floors f
   where f.purpose = 'health_processing' and f.market = m and f.required_major > 0
 );
+
+-- The same for the sharing consent (F10): one floor for every market, so a "0.1-en" sharing text counts here only.
+select private.set_consent_floor('buddy_sharing', 'all', 0, '0.1-en',
+  'Local development: major-0 test texts must count on this machine only.',
+  'supabase/seed.sql', 'local development seed')
+where exists (
+  select 1 from private.consent_floors f
+  where f.purpose = 'buddy_sharing' and f.market = 'all' and f.required_major > 0
+);

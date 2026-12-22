@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **0.5, 22 Dec 2026 (Kataoka):** Dr. Fatima's final FB4 texts, and two existing texts that must change with F10 ("Done for Part 1"). **Approved by Halimat, Dr. Fatima and Hirao**, with Hirao's small wording fixes included. **Open: only the "Share" / "Not now" consent text (FB4) is unsigned; the sharing screens don't ship before Dr. Fatima signs it.** 0.4, same day: her ruling that turning health information off turns every sharing item off (FB4, FB7, FB8, K10); also FB1 and FB11. 0.3, same day: their review changes (FB1-FB9, FB11, conflict 12); IDs unchanged. 0.2, same day: matched to Hirao's [F10 plan](../../architecture/f10-family-plan.md). 0.1, same day: first version |
+| Status | **0.7, 22 Dec 2026 (Kataoka):** Dr. Fatima's signed English from the [build spec](../../design/family.md) (FB1, FB2, FB4, FB8) and the [release conditions](#before-family-leaves-the-team). **Open: counsel hasn't cleared the sharing consent text (FB4), so it stays at version 0.1 and inside the team.** 0.6, same day: matched to Halimat's [build spec](../../design/family.md): "Remove my name" (FB1), app too old to share (FB4), offline with nothing stored and the sign-out warning for health information off (FB8), sign-out lines in PR 8a, updated agreement in PR 8b. IDs unchanged. 0.5, same day: Dr. Fatima's final FB4 texts, and two existing texts that must change with F10 ("Done for Part 1"). **Approved by Halimat, Dr. Fatima and Hirao**, with Hirao's small wording fixes included. 0.4, same day: her ruling that turning health information off turns every sharing item off (FB4, FB7, FB8, K10); also FB1 and FB11. 0.3, same day: their review changes (FB1-FB9, FB11, conflict 12); IDs unchanged. 0.2, same day: matched to Hirao's [F10 plan](../../architecture/f10-family-plan.md). 0.1, same day: first version |
 | Based on | [PRD F10 and user flow 6](../prd.md#f10-buddy-p1), decisions 10, 24, 35, 43, 51, 55 and 62 ([log](../decisions-log.md)), [Family tab and tab dot](../../design/other-screens.md#family-tab), [score display rules H1, H13, H15](../../design/score-display-rules.md#priority-table), [notifications types](../../design/notifications.md#types), [Home's Family card](../../design/home-and-pillars.md#below-the-fold), [consent matrix](../../compliance/compliance.md#33-consent-matrix), [vape ruling 7.2](../../compliance/vape-quit-plan-ruling-2026-12-02.md), [architecture 5.3.2, buddy links](../../architecture/architecture.md), [backend README](../../../apps/backend/README.md) |
 | Build spec | These stories describe **behaviour only**. Halimat owns layout, final English and test IDs; the English here is working text unless a spec is linked. Hirao owns how it is built ([F10 plan](../../architecture/f10-family-plan.md)). Tell Kataoka if either changes a behaviour below |
 | Owners | Hirao (plan, review), Gunduz (server), Sulaman (screens), Halimat (spec), Dr. Fatima (consent and sharing text), Seima (AZ, JA), Malik (tests) |
@@ -32,6 +32,8 @@ Acceptance criteria:
 - "Invite a buddy" is on the Family tab and, with no buddies, on Home's Family card (FB9).
 - The first invite asks for **my name**, which buddies will see. It is asked once, saved, and can be changed on the Family tab. Each invite also asks for **their name**, used only for my "Waiting for {name}" row (K1).
 - Under my name: "Your buddies see this name. A first name or nickname is fine." It is never filled in from Apple or Google.
+- Under their name: "This is for your own list. Your buddy doesn't see it."
+- "Remove my name" is offered only when I have no buddies and no waiting invites, and needs internet. Afterwards the next invite, or accepting one, asks for my name again.
 - Both names are 1-40 characters after trimming, with no line break, "/" or "@". Both fields, and later edits, go through the on-phone self-harm check (T-RS12).
 - A name that can't be used shows one line under its field, read by the screen reader, with the typed text kept and no red: empty, "Add a name first."; too long, "Use up to 40 characters."; "/" or "@", "Names can't include / or @." The fields are one line; a pasted line break becomes a space, so it needs no message.
 - Creating an invite needs internet. If it fails: "Couldn't make the invite. Check your internet connection." with "Try again". The names stay filled in, and no "Waiting for {name}" row appears unless the invite was in fact made.
@@ -50,7 +52,7 @@ As someone who got a link, I want to see who invited me and decide freely.
 
 Acceptance criteria:
 - The link opens "{name} invited you to be health buddies" with "Accept" and "No, thanks". It shows the inviter's name and nothing else about them.
-- It says that nothing is shared unless I turn it on.
+- It says: "If you accept, {name} sees your name. Nothing else is shared unless you turn it on."
 - **Not signed in, or onboarding not finished:** I finish those first, then the invite shows by itself. The sign-in step says "Sign in to see your invite." The invite is kept if the app closes during onboarding. App lock on: it shows after unlock.
 - **App not installed:** the link opens a web page that says how to get the app and to tap the link again after installing (K5).
 - "Accept" asks for my name if I have none yet. We then both see each other in Family, with **every item off in both directions**.
@@ -90,19 +92,27 @@ Acceptance criteria:
 - Turning an item on for a buddy first shows a short consent text naming the **item and the person**, with "Share" and "Not now". Only "Share" turns it on. It is shown every time an item goes from off to on ([consent rules](../../compliance/compliance.md#33-consent-matrix)).
 - Turning an item off takes one tap, with no question. The buddy isn't told.
 - Turning Score off for Murad doesn't change what Leyla sees, and the other way round.
-- Every grant and withdrawal is kept as a consent record with its version and time. "Not now" on the consent text is stored as a "no".
-- **Open:** the final consent text waits for Dr. Fatima's signature.
+- Every grant and withdrawal is kept as a consent record with its version and time. "Not now" on the consent text is stored as a "no". Closing it with "Close" or Back stores nothing, and the item stays off.
+- **Azerbaijan only:** the consent text has one tick box, empty each time: "I agree to share this health information with {name}." "Share" without the tick shows "Tick the box to continue." and shares nothing. A ticked box followed by "Not now" is a "no".
+- The consent text is Dr. Fatima's, in the [build spec 7.3](../../design/family.md#73-the-consent-sheet). **Open:** counsel hasn't cleared it. Until then its version is `0.1-{lang}`, which production refuses ([release conditions](#before-family-leaves-the-team)).
 - Once an off reaches the server, the item is gone the next time the buddy opens Home or Family.
 - **Offline:** an off shows as off at once. If the item was being shared, a line says "{name} may still see this until you're online." It is sent when the phone is back online. An item can't be turned **on** offline: "Needs internet" (K9).
 - The screen says: "Buddies never see your answers about smoking, vaping, drinking, mood, weight or health numbers. Your score is partly worked out from them, but buddies see only the number. Focus progress shows only a number of days, never what your focus is. It isn't shared while your focus is Smoke-free, Alcohol, Mood, Body or Health numbers."
 - **Health information off:** turning it off also turns off every item for every buddy, on all my phones. It counts as a "no" for each item that was on. Buddies stay. The screen says: "Sharing is off because your health information is off. To share again, turn it on, then choose what each buddy sees." This text shows only when health is off, not while an updated agreement is waiting. "Turn it on" opens the health consent (decision 55). Saying no to that consent on any phone, in onboarding too, does the same.
 - **Turning health information on again** never turns an item on. I choose again for each buddy, with the consent text each time (K10).
 - **Offline:** if I was sharing anything, a line says "Your buddies may still see what you shared until you're online." A health "no" and any waiting off, remove or block reach the server before a later health "yes".
-- **Health agreement asked again because its text changed:** sharing pauses until I answer. Items can be turned off but not on. Family says: "Sharing is paused until you answer the updated health agreement." Before I agree, the agreement screen shows what will be shared again (text below), beside the consent text, not inside it. If I agree, my choices stay. If I say no, every item goes off. Here "Not now" is a "no". Closing the screen changes nothing.
+- **Health agreement asked again because its text changed:** sharing pauses until I answer. Items can be turned off but not on. Family says: "Sharing is paused until you answer the updated health agreement." Before I agree, the agreement screen shows what will be shared again (text below), beside the consent text, not inside it. If I agree, my choices stay. If I say no, every item goes off. Here "Not now" is a "no": it turns off sharing with every buddy, and the box says so. Closing the screen changes nothing.
   - With a stored list: "If you agree, these buddies can see this again:", one row per buddy ("Murad · Score, Check-in done"), then "You can change this first in Family."
   - Signed in with no stored list: "If you agree, your buddies can see again what you chose to share with them. You can change this first in Family."
-  - No item on, or before sign-in: no line. Never shown when health is turned back on after a "no".
-  - Accepted gap (Dr. Fatima): a new phone, before sign-in, can't show the line.
+  - Last line in both: "“Not now” turns off sharing with every buddy."
+  - In onboarding (screen 3, on a new phone), once I am signed in: the same box, with two different lines ([build spec 12.3](../../design/family.md#123-the-updated-health-agreement)). "You can change this in Family after setup." replaces "You can change this first in Family.", and the last line is "“Continue without agreeing” turns off sharing with every buddy."
+  - When the agreement is asked again, its tick box starts empty, in onboarding too. A new "yes" is stored with its new version, even if my last answer was also "yes".
+  - No item on, or before sign-in: no box. Never shown when health is turned back on after a "no".
+  - Accepted gap (Dr. Fatima): a new phone, before sign-in, can't show the box.
+- **App too old** (texts signed by Dr. Fatima, 22 Dec):
+  - For the current sharing consent text: turning an item on says "Update the app to share this.", with no "Share". The item stays off; items can still be turned off.
+  - For the updated health agreement: sharing is paused as above, but the line says "Sharing is paused until you update the app."
+  - The same in onboarding (screen 3, once I am signed in): the screen shows only the signed "Update the app to keep using your score" text ([build spec 12.3](../../design/family.md#123-the-updated-health-agreement)), with "Open {store}" and "Continue" (only "Continue" without a store link). "Continue" records neither a "yes" nor a "no": sharing stays paused, every sharing choice is kept, and onboarding goes on as without consent.
 - "Delete my health information" keeps buddies and choices ([what stays](../../design/other-screens.md#health-off-and-deleting-health-information-decision-51-1-dec-2026)); buddies see none of the deleted data. If I share anything, the delete screen says that my sharing choices stay. New values are shared as before.
 
 ## FB5. See my buddies
@@ -168,14 +178,17 @@ Acceptance criteria:
 | Loading for the first time | A loading state, never the empty state |
 | Offline, values already loaded | The last values stay, with "Offline · will sync". When my check-in day changes (04:00), shared values from before it are no longer shown |
 | Offline after a cold start | Names, invites and received cheers from last time, with "Updates show when you're online." No shared values (K16) |
+| Offline, signed in, nothing stored (new phone) | "Updates show when you're online." and nothing else. Never the empty state. It loads by itself when back online |
 | Couldn't load, online, nothing stored | "Couldn't load your buddies." with "Try again". Never the empty state |
 | Couldn't load, online, list stored | The stored list stays and works, including Remove and Block. Above it: "Couldn't load updates." with "Try again". The same line if only the shared values fail |
 | Session lost without signing out | As offline after a cold start, but "Sign in to see updates." with "Sign in". Shared values are cleared. Waiting actions say "until you sign in" or "Will be sent when you sign in". Inviting, accepting and turning an item on lead to sign-in. If also offline, the offline line wins |
+| Session lost, nothing stored | "Sign in to see updates." with "Sign in", and nothing else. Never the empty state. After sign-in the list loads |
 | Health information off | The list, invites, cheers, Remove and Block still work. Nothing of mine is shared (FB4) |
 
 - Signing out removes buddies, names and waiting cheers from the phone. The links and sharing choices stay in the account (K17). A waiting off, remove or block is sent first; if it can't be, it counts in the unsynced warning. A waiting cheer doesn't.
-- If I share anything, the sign-out screen says: "Your buddies can still see what you share with them. To stop, turn it off in Family first."
-- If an off, remove or block couldn't be sent, the warning says: "{name} may still see what you shared. If you sign out now, this change is lost."
+- The sign-out screen says: "Your buddies can still see anything you share with them. To stop, turn it off in Family first." It shows when an item is on, or when the phone can't tell (signed in, no stored list). It is hidden while sharing is paused (updated agreement waiting, or app too old for it), because buddies see nothing then. If the phone can't tell whether sharing is paused, it shows.
+- If an off, remove or block couldn't be sent, the unsynced warning says: "{name} may still see what you shared. If you sign out now, this change won't be made."
+- If turning health information off couldn't be sent and I was sharing anything, one line replaces the lines per person: "Your buddies may still see what you shared. If you sign out now, this change won't be made."
 - Every state works at 200% text on 360 x 800 in EN, AZ and JA with nothing cut off, and has a screen-reader label. No red.
 
 ## FB9. Family card on Home
@@ -287,11 +300,18 @@ Team decisions, not founder decisions. The founder may overrule any of them.
 - **Halimat, then Seima: two existing texts change and must ship with F10** (English by Dr. Fatima, 22 Dec):
   - Delete screen, `me.privacy.deleteHealth.kept.settings`, when at least one item is on or the app can't tell: "Your settings, reminders and buddies, and what you chose to share with them".
   - Health-off dialog, `me.privacy.healthOff.body` and `bodyWithDelete`, in place of "People you share with won't see your score.": "Sharing with your buddies will stop too, and won't start again by itself. If you turn this back on, you choose again what each buddy sees." Left out only when the app knows there are no buddies.
-- **Dr. Fatima:** signs the final consent text (**open**, before the sharing screens ship); reviews consent records per buddy and item; adds names, invites and cheers to the data inventory with how long they are kept; says what counsel must answer before F10 leaves the team: the five questions in [plan section 9](../../architecture/f10-family-plan.md#9-privacy-ruled-and-for-counsel) (see also [Japan question 4](../../compliance/lawyer-questions-japan.md)).
+- **Dr. Fatima:** signs the English (done, 22 Dec); reviews consent records per buddy and item; adds names, invites and cheers to the data inventory with how long they are kept; says what counsel must answer before F10 leaves the team: the five questions in [plan section 9](../../architecture/f10-family-plan.md#9-privacy-ruled-and-for-counsel) (see also [Japan question 4](../../compliance/lawyer-questions-japan.md)).
 - **Gunduz:** server part with pgTAP: a stranger, an ended link and a blocked person get nothing; each item off gives nothing; a Smoke-free, Alcohol, Mood, Body or Health numbers focus gives nothing (today's server hides only the first two). Also the [plan 4.2](../../architecture/f10-family-plan.md#42-fixes-to-what-exists) tests. Health off: a "no" turns every item off, also when a "yes" follows in the same push or the "no" comes from a second phone, and the buddy gets nothing. Raised agreement version: the buddy gets nothing until a new "yes", then the same items; a "no" turns every item off.
-- **Sulaman:** the FB1-FB11 screens and RF-110, after Gunduz's server calls and phone storage merge (T-RS5).
-- **Seima:** AZ and JA after the English is signed, with no suffix on names in AZ and 「さん」 in JA.
+- **Sulaman:** the FB1-FB11 screens and RF-110, after Gunduz's server calls and phone storage merge (T-RS5). The sign-out lines (FB8) ship in PR 8a, with What I share. FB4's updated health agreement, and its "app too old" case for that agreement, ship in PR 8b, before the flag goes on (PR 11).
+- **Seima:** AZ and JA from the signed English, with no suffix on names in AZ and 「さん」 in JA.
 - **Malik:** a two-phone test plan for FB1-FB11, including every row of FB3 and FB8, one buddy off while another is on, and quit-plan case Q62-5.
+
+### Before Family leaves the team
+Building and team tests don't wait for these. Owner of both: Dr. Fatima, with counsel.
+1. The first real health consent text (`1.0`) mentions optional sharing with buddies, and is live ([build spec, question 16](../../design/family.md#14-open-questions)).
+2. Counsel has cleared the sharing consent text. It is version `0.1-{lang}` until then, and `1.0-{lang}` once cleared.
+
+Counsel's other questions are in Dr. Fatima's line above; the invite address is below.
 
 ## Question for the founder
 1. **Which web address do invite links use?** A link that opens the app, or a web page when the app isn't installed, needs a domain we own. **Recommendation:** use the company's own neutral domain, the same one as the bundle ID (decision 43), so links keep working if the app name changes (decision 41). Building and team tests can start without it; invites can't go to anyone outside the team until it exists.

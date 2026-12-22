@@ -24,8 +24,9 @@ insert into public.user_settings (user_id, consent_market) values
   ('22222222-2222-2222-2222-222222222222', 'eu');
 insert into public.consents (user_id, purpose, item, consent_version, language, granted, decided_at) values
   ('11111111-1111-1111-1111-111111111111', 'health_processing', null, '1.0-eu', 'en', true, now() - interval '1 day'),
-  ('22222222-2222-2222-2222-222222222222', 'health_processing', null, '1.0-eu', 'en', true, now() - interval '1 day'),
-  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'score', 'v1', null, true, now() - interval '1 day');
+  ('22222222-2222-2222-2222-222222222222', 'health_processing', null, '1.0-eu', 'en', true, now() - interval '1 day');
+insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, language, granted, decided_at) values
+  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'score', 'd0000000-0000-4000-8000-0000000000ab', '1.0-en', 'en', true, now() - interval '1 day');
 
 insert into public.profile (user_id, birth_year, sex, height_cm, wheelchair) values
   ('11111111-1111-1111-1111-111111111111', 1960, 'female', 165, true),
@@ -47,8 +48,9 @@ insert into public.focus (user_id, week_start, pillar, action) values
 insert into public.score_snapshots (user_id, day, score, measured_count, config_version) values
   ('11111111-1111-1111-1111-111111111111', current_date, 72, 8, 'v1'),
   ('22222222-2222-2222-2222-222222222222', current_date, 65, 8, 'v1');
-insert into public.buddies (user_id, buddy_user_id, share_score) values
-  ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true);
+insert into public.buddies (id, user_id, buddy_user_id, share_score) values
+  ('d0000000-0000-4000-8000-0000000000ab', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true),
+  ('d0000000-0000-4000-8000-0000000000ba', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', false);
 
 -- Schema ----------------------------------------------------------------------------------------------------------------
 
@@ -118,12 +120,12 @@ select results_eq($$ select epoch, erased_at from public.health_erase_status() $
 select is(public.health_import_since(), null::timestamptz, 'before any erase: no import floor');
 select is(jsonb_array_length(public.sync_pull('checkins', null, 500) -> 'records') >= 0, true,
   'a pull without an epoch works before any erase (old phones keep working)');
-select is((select count(*)::int from public.buddy_shared_status()), 0, 'A is not anyone''s buddy');
+select is((select count(*)::int from public.buddy_shared_status()), 0, 'B shares nothing with A');
 
 -- B sees A's score before the erase.
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
-select is((select score from public.buddy_shared_status() where day = current_date), 72::smallint,
+select is((select score from public.buddy_shared_status()), 72::smallint,
   'before the erase, B sees A''s shared score');
 
 -- A erases ----------------------------------------------------------------------------------------------------------------
@@ -169,7 +171,7 @@ select results_eq(
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
-select is((select score from public.buddy_shared_status() where day = current_date), null::smallint,
+select is((select score from public.buddy_shared_status()), null::smallint,
   'after the erase, B sees no score for A');
 
 -- A, after the erase: status and import floor ---------------------------------------------------------------------------
