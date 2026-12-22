@@ -140,7 +140,9 @@ const readUserAtStart = (): Promise<string | null> => {
   return userAtStart
 }
 
-// The client's own storage. Whoever creates the client first, nothing it does comes before the read above.
+// The client's own storage. Whoever creates the client first, nothing it does comes before the read above. The waits in
+// `getItem` and `removeItem` cover for each other: Supabase reads the session before it removes one. So no test
+// fails when only one of the two is gone; with both gone, `accountGateServices.test.ts` does.
 const clientSessionStorage: SessionStorage = {
   getItem: async (key) => {
     await readUserAtStart()

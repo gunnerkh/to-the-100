@@ -2,11 +2,13 @@
 import 'expo-linking'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 import { router } from 'expo-router'
+import { checkInDayFor } from '@tothe100/core-scoring'
 import { AppState, type AppStateStatus } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
 import {
   bindAccount,
+  createCheckInRepository,
   createOnboardingRepository,
   deleteEncryptedDatabase,
   openEncryptedDatabase,
@@ -20,7 +22,9 @@ import CheckInRoute from './app/check-in'
 import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
 import SignInRoute from './app/sign-in'
+import { addDays } from './checkInAnswers'
 import { healthConsentPurpose } from './consts'
+import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { forgetAccountGate, openAppSync, resetAppServices } from './onboardingServices'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
@@ -42,6 +46,7 @@ const mockStoreSession = (session: MockSession) => {
   mockSecureItems.set('tothe100.auth.0', JSON.stringify(session))
   mockSecureItems.set('tothe100.auth.count', '1')
 }
+const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
 
@@ -161,12 +166,16 @@ jest.mock('@tothe100/platform-auth', () => {
         startAutoRefresh: async () => undefined,
         stopAutoRefresh: async () => undefined,
       },
-      rpc: (_name: string, args: { p_cursor?: unknown }) => ({
-        setHeader: async () => ({
-          data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false },
-          error: null,
-          status: 200,
-        }),
+      rpc: (name: string, args: { p_cursor?: unknown; p_table?: string; p_records?: { record: Record<string, unknown> }[] }) => ({
+        setHeader: async () => {
+          if (name === 'sync_push') {
+            const records = args.p_records ?? []
+            mockPushes.push({ table: String(args.p_table), records })
+            const updatedAt = new Date().toISOString()
+            return { data: { accepted: records.map(({ record }) => ({ ...record, updated_at: updatedAt })) }, error: null, status: 200 }
+          }
+          return { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false }, error: null, status: 200 }
+        },
       }),
     }),
   }
@@ -268,6 +277,7 @@ beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
   mockLinks.clear()
+  mockPushes.length = 0
   mockAuth.session = null
   mockAuth.nextUser = 'user-b'
   mockAuth.keepsSession = false
@@ -411,4 +421,117 @@ describe("another account on this phone's database is never left on Home (RF-125
     await startApp()
     expect(await countChecksAcrossTabs()).toBe(0)
   })
+})
+
+// RF-126, part 1: what another account can still do in the check-in, which a link opens over the mismatch screen.
+describe("another account's tap in the check-in (RF-126)", () => {
+  const today = () => checkInDayFor(new Date())
+  const settleTimes = async (times: number) => {
+    for (let turn = 0; turn < times; turn += 1) await settle()
+  }
+
+  // User A: onboarding finished 45 days ago, 40 answered days, today's mood 5.
+  const seedScoredPhone = async () => {
+    await seedPhoneOfUserA()
+    const { db } = await openEncryptedDatabase()
+    const finishedAt = new Date(Date.now() - 45 * 86_400_000).toISOString()
+    const answers = {
+      ...emptyAnswers,
+      alcohol: 'yes' as const,
+      profile: { ...emptyProfile, birthYear: 1965, sex: 'male' as const, heightCm: 175, weightKg: 74 },
+      tobacco: { ...emptyTobacco, status: 'never' as const },
+      baseline: { ...emptyBaseline, closePeople: '3-5' as const, strengthDays: '2+' as const },
+    }
+    await createOnboardingRepository(db).saveState({ currentStep: 'save', answers: serializeAnswers(answers), completedAt: finishedAt, updatedAt: finishedAt })
+    const checkIns = createCheckInRepository(db)
+    for (let back = 0; back < 40; back += 1) {
+      await checkIns.saveAnswers(
+        addDays(today(), -back),
+        { mood: back === 0 ? 5 : 2 + (back % 4), drinks: back % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false },
+        { updatedAt: new Date().toISOString(), newId: () => `00000000-0000-4000-8000-0000000001${String(back).padStart(2, '0')}`, deviceId: 'phone-a' },
+      )
+    }
+    return db
+  }
+  // The screens under the check-in stay mounted; the last match is on top.
+  const pressTop = async (testID: string) => {
+    const top = screen.getAllByTestId(testID).at(-1)
+    if (!top) throw new Error(`${testID} is not on screen`)
+    await fireEvent.press(top)
+  }
+  const savedMood = async (db: Awaited<ReturnType<typeof seedScoredPhone>>) =>
+    (await db.getFirst<{ mood: number }>('SELECT mood FROM checkins WHERE day = ?', [today()]))?.mood
+  const savedScore = (db: Awaited<ReturnType<typeof seedScoredPhone>>) =>
+    db.getFirst<{ score: number; pillar_fractions: string }>('SELECT score, pillar_fractions FROM score_snapshots WHERE day = ?', [today()])
+
+  const tapMoodAsUserB = async () => {
+    mockStoreSession(session('user-b'))
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await settle()
+    expect(screen).toHavePathname('/account-mismatch')
+    mockPushes.length = 0
+    await openLink('tothe100:///check-in')
+    await settle()
+    await pressTop('checkIn.mood.answer.1')
+    await settleTimes(6)
+  }
+  const signOwnerBackIn = async () => {
+    await act(async () => router.back())
+    await settle()
+    mockAuth.nextUser = 'user-a'
+    await pressTop('me.accountMismatch.signInEarlier')
+    await settle()
+    await press('account.signIn.email')
+    await signInByEmail('account.signIn.emailForm')
+    await settleTimes(15)
+  }
+
+  it("a cold start with the other account: the check-in shows none of the owner's answers", async () => {
+    await seedScoredPhone()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await openLink('tothe100:///check-in')
+    await settleTimes(6)
+    expect(screen).toHavePathname('/check-in')
+    expect(screen.queryAllByTestId(/^checkIn\.mood\.answer/)).toHaveLength(0)
+  })
+
+  it("the app already open: the tap is not saved, not scored and not sent, and the owner's answer stays", async () => {
+    const db = await seedScoredPhone()
+    mockStoreSession(session('user-a'))
+    await startApp()
+    await settleTimes(12)
+    const scoreBefore = await savedScore(db)
+    expect(scoreBefore?.score).toEqual(expect.any(Number))
+    await tapMoodAsUserB()
+    expect(screen.queryAllByTestId('checkIn.footer.saveError')).toHaveLength(1)
+    expect(await savedMood(db)).toBe(5)
+    expect(await savedScore(db)).toEqual(scoreBefore)
+    expect(mockPushes).toEqual([])
+    await signOwnerBackIn()
+    expect(await savedMood(db)).toBe(5)
+  }, 30_000)
+
+  // Known open until the screens follow the gate (RF-126 part 2): the refused tap stays in memory, so the owner's next
+  // answer is scored with it and that score is sent. `failing` turns red once it is fixed; then make it a plain `it`.
+  it.failing('the refused tap is not in the score sent after the owner is back', async () => {
+    const db = await seedScoredPhone()
+    mockStoreSession(session('user-a'))
+    await startApp()
+    await settleTimes(12)
+    await tapMoodAsUserB()
+    await signOwnerBackIn()
+    const moodBefore = JSON.parse((await savedScore(db))?.pillar_fractions ?? '{}').mood
+    await openLink('tothe100:///check-in')
+    await settle()
+    await pressTop('checkIn.drinks.answer.3plus')
+    await settleTimes(15)
+    const sentMoods = mockPushes
+      .filter(({ table }) => table === 'score_snapshots')
+      .flatMap(({ records }) => records.map(({ record }) => record))
+      .filter(({ day }) => day === today())
+      .map(({ pillar_fractions: fractions }) => (fractions as { mood: number }).mood)
+    expect(sentMoods.length).toBeGreaterThan(0)
+    expect(new Set(sentMoods)).toEqual(new Set([moodBefore]))
+  }, 30_000)
 })

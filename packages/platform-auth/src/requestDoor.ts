@@ -1,13 +1,17 @@
 /**
  * The last step before the network (RF-126, architecture 5.3.3, "the cut-off"): while it is closed no request leaves
- * the phone and a new one is answered 401 here; closing it aborts the ones in flight, which the server may have handled.
+ * the phone and a new one is answered 401 here; closing it aborts the ones in flight, until their whole body has
+ * arrived. The server may have handled those.
  * Two kinds pass a closed door: Supabase Auth (the sign-in that closed it) and `account-deletion-status`, which carries
  * a receipt and no session.
  */
 export type RequestDoor = {
   close: () => void
   open: () => void
-  /** Wraps the `fetch` given to a backend client or an edge function caller. Every caller shares one door. */
+  /**
+   * Wraps the `fetch` given to a backend client or an edge function caller. Every caller shares one door. Resolves once
+   * the whole body has arrived, and only for text answers.
+   */
   guard: (baseFetch: typeof fetch) => typeof fetch
 }
 
@@ -22,6 +26,17 @@ export class RequestCutOffError extends Error {
 // The answer `boundRpc` gives for another account too: sync doesn't try it again, and nothing signs out or refreshes on it.
 const refusal = (): Response =>
   new Response(JSON.stringify({ code: 'account_mismatch', message: '' }), { status: 401, headers: { 'content-type': 'application/json' } })
+
+const abortError = (): Error => Object.assign(new Error('The request was aborted'), { name: 'AbortError' })
+
+// The answer with its body already here, so a request is over when `guard` resolves: Cancel, a time limit and the door
+// reach the body too, and nothing stays registered for a body nobody reads. The response itself is not wrapped: Expo's
+// is a native object that reads its body natively, and React Native's own has no stream. Every guarded answer is JSON
+// text, so nothing is streamed or binary. An empty text becomes null, which 204 needs.
+const withWholeBody = async (response: Response): Promise<Response> => {
+  const text = await response.text()
+  return new Response(text === '' ? null : text, { status: response.status, statusText: response.statusText, headers: response.headers })
+}
 
 const passesClosedDoor = (input: Parameters<typeof fetch>[0]): boolean => {
   const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
@@ -48,21 +63,24 @@ export const createRequestDoor = (): RequestDoor => {
     guard: (baseFetch) => async (input, init) => {
       if (passesClosedDoor(input)) return baseFetch(input, init)
       if (isClosed) return refusal()
-      const controller = new AbortController()
       const outer = init?.signal ?? undefined
-      const followOuter = () => controller.abort()
-      if (outer?.aborted) controller.abort()
-      else outer?.addEventListener('abort', followOuter)
-      let cut = followOuter
-      const wasCut = new Promise<never>((_resolve, reject) => {
-        cut = () => {
+      if (outer?.aborted) throw abortError()
+      const controller = new AbortController()
+      let cut: () => void = () => undefined
+      let followOuter: () => void = () => undefined
+      // Rejects by itself, so nothing depends on how soon the platform's fetch notices the abort.
+      const stopped = new Promise<never>((_resolve, reject) => {
+        const stopWith = (error: Error) => {
           controller.abort()
-          reject(new RequestCutOffError())
+          reject(error)
         }
+        cut = () => stopWith(new RequestCutOffError())
+        followOuter = () => stopWith(abortError())
       })
       cutsInFlight.add(cut)
+      outer?.addEventListener('abort', followOuter)
       try {
-        return await Promise.race([baseFetch(input, { ...init, signal: controller.signal }), wasCut])
+        return await Promise.race([baseFetch(input, { ...init, signal: controller.signal }).then(withWholeBody), stopped])
       } finally {
         cutsInFlight.delete(cut)
         outer?.removeEventListener('abort', followOuter)

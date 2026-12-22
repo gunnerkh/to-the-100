@@ -122,6 +122,18 @@ describe('the first answer', () => {
     expect(work).toHaveBeenCalledTimes(1)
   })
 
+  it('unreadable at start: the door is closed until an answer is read (test 4d)', async () => {
+    const answer = defer<AccountAnswer>()
+    const { gate, isDoorClosed } = setUp(() => answer.promise)
+    void gate.refresh()
+    await jest.advanceTimersByTimeAsync(10_000)
+    expect(gate.state()).toBe('unreadable')
+    expect(isDoorClosed()).toBe(true)
+    answer.resolve(open)
+    await flush()
+    expect(isDoorClosed()).toBe(false)
+  })
+
   it('Try again waits for an open that is still running, and its 10 s start over', async () => {
     const opening = defer<void>()
     const { gate, sync } = setUp()

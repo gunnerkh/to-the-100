@@ -980,3 +980,136 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     ])
   })
 })
+
+describe('what the other account reaches through stores opened before it signed in (RF-126)', () => {
+  // Everything stored, so a write to any table shows.
+  const everything = () => {
+    const file = mockSqlFiles.values().next().value
+    const tables = (file?.exec("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")[0]?.values ?? []).flat().map(String)
+    return Object.fromEntries(tables.map((table) => [table, everyRow(`SELECT * FROM "${table}"`)]))
+  }
+
+  it.each<[string, () => Promise<() => Promise<unknown>>]>([
+    [
+      'the AI consent',
+      async () => {
+        const { appAiConsentGate } = jest.requireActual('./aiConsentServices')
+        return () => appAiConsentGate().decide(true, 'en')
+      },
+    ],
+    [
+      'an onboarding decision',
+      async () => {
+        const store = await app.services.openAppOnboardingStore()
+        return () => store.recordConsent({ granted: true, version: '1.0-eu', language: 'en' } as never)
+      },
+    ],
+    [
+      'the day the app was opened',
+      async () => {
+        const { lastAppOpenDay } = app.services.createAppOnboardingServices()
+        return async () => lastAppOpenDay?.record('2026-12-23')
+      },
+    ],
+    [
+      'the count of empty Health loads',
+      async () => {
+        const store = await app.services.openAppCheckInStore()
+        return async () => store.scoreSnapshots?.noteHealthEmptyLoad(dayKey)
+      },
+    ],
+  ])('%s is refused and nothing is stored', async (_name, open) => {
+    await openAsOwner()
+    const write = await open()
+    expect(await signInByEmail()).toBe('otherAccount')
+    await settle()
+    const before = everything()
+    await expect(write()).rejects.toMatchObject({ name: 'AccountGateClosedError' })
+    await settle()
+    expect(everything()).toEqual(before)
+  })
+
+  it('a product event is dropped, not queued as the owner’s', async () => {
+    await openAsOwner()
+    const { productEventsConsentPurpose } = jest.requireActual('./consts')
+    await recordConsent('00000000-0000-4000-8000-000000000004', productEventsConsentPurpose, '1.0-eu', true)
+    const sync = await app.services.openAppSync()
+    expect(await signInByEmail()).toBe('otherAccount')
+    await settle()
+    await sync.recordEvent('checkin_completed')
+    expect(everyRow("SELECT record_id FROM sync_outbox WHERE table_name = 'events'")).toEqual([])
+  })
+})
+
+describe('how the gate hears of another account without a sign-in of ours (RF-126)', () => {
+  it('a return to the front reads the stored session again', async () => {
+    await openAsOwner()
+    storeSession(sessionOf('user-b'))
+    app.services.appLifecycle.onForeground()
+    await settle(200)
+    expect(app.services.appAccountGate().state()).toBe('otherAccount')
+  })
+
+  it('a pass refused because of the account closes the gate', async () => {
+    await openAsOwner()
+    storeSession(sessionOf('user-b'))
+    await (await app.services.openAppSync()).syncNow()
+    await settle(200)
+    expect(app.services.appAccountGate().state()).toBe('otherAccount')
+  })
+
+  it('auth reports another user: a save waits for the answer and is then refused', async () => {
+    await openAsOwner()
+    const store = await app.services.openAppCheckInStore()
+    const sync = await app.services.openAppSync()
+    let finish: () => void = () => undefined
+    const asked = new Promise<void>((resolve) => (finish = resolve))
+    const read = sync.accountState
+    jest.spyOn(sync, 'accountState').mockImplementationOnce(async (user) => {
+      await asked
+      return read(user)
+    })
+    await backend().auth.verifyEmailCode('b@example.com', '123456')
+    // At once: a moment later a refused pass reports the mismatch too.
+    expect(app.services.appAccountGate().state()).toBe('rechecking')
+    const save = store.saveAnswers(dayKey, { mood: 1 })
+    const isDone = track(save)
+    await settle()
+    expect(isDone()).toBe(false)
+    expect(savedMoods()).toEqual([])
+    finish()
+    await expect(save).rejects.toMatchObject({ name: 'AccountGateClosedError' })
+    expect(savedMoods()).toEqual([])
+  })
+
+  it('after the mismatch delete, the first save on the empty phone waits for the new answer and is not refused', async () => {
+    await openAsOwner()
+    expect(await signInByEmail()).toBe('otherAccount')
+    await settle()
+    const db = await app.services.openAppDatabase()
+    await db.run('DELETE FROM sync_state')
+    app.services.resetAppServices()
+    const personal = await app.services.openPersonalDatabase()
+    await personal.run("INSERT INTO sync_state (key, value) VALUES ('written', '1')")
+    expect(everyRow("SELECT value FROM sync_state WHERE key = 'written'")).toEqual([['1']])
+    await settle(200)
+    expect(app.services.appAccountGate().state()).toBe('open')
+  })
+})
+
+it('the first sign-in on a new phone adopts what is there, loses no save made during it, and sets no mark (test 12)', async () => {
+  const { services } = coldStart()
+  const store = await services.openAppCheckInStore()
+  await store.saveAnswers(dayKey, { mood: 4 })
+  expect(isMarked()).toBe(false)
+  nextUser = 'user-a'
+  const switching = signInByEmail()
+  const save = store.saveAnswers(dayKey, { mood: 3 })
+  expect(await switching).toBe('signedIn')
+  await save
+  expect(owner()).toEqual(['user-a'])
+  expect(isMarked()).toBe(false)
+  expect(savedMoods()).toEqual([3])
+  await settle(200)
+  expect(services.appAccountGate().state()).toBe('open')
+})
