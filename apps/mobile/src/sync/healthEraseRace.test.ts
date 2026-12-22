@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createHealthEraseStore, readHealthEraseCount, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
+import { createHealthEraseStore, createOnboardingRepository, readHealthEraseCount, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -544,5 +544,200 @@ describe('a "no" to health data while a pass runs (RF-131)', () => {
     expect(await pass).toMatchObject({ ...stopped, phase: 'pull' })
     expect(server.calls.at(-1)).toBe('sync_pull:consents')
     expect(await liveDays()).toEqual([])
+  })
+})
+
+describe('the guard costs the person nothing (RF-131, Malik)', () => {
+  const add = (sync: AppSync, on: string, mood: number) => sync.checkIns.saveAnswers(on, { mood }, at())
+  const count = (server: ReturnType<typeof createServer>, name: string) => server.calls.filter((call) => call === name).length
+  const parked = async () => (await db.getAll('SELECT record_id FROM sync_outbox WHERE parked = 1 OR rejections > 0')).length
+
+  it.each([
+    ['on its way back', 'sync_push:checkins'],
+    ['on its way there', 'sync_push:checkins on the way there'],
+  ])('the same day entered again after the tap, with its old upload %s: the new answer stays and goes up', async (_name, point) => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await add(sync, day, 1)
+    const { reached, release } = server.hold(point)
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    await add(sync, day, 5)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(await db.getAll('SELECT day, mood FROM checkins WHERE deleted = 0')).toEqual([{ day, mood: 5 }])
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 5 }])
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  // `rounds` erases, each while that round's check-in page is on its way back.
+  const eraseInRounds = async (rounds: number, server: ReturnType<typeof createServer>, sync: AppSync, pass: Promise<unknown>, first: ReturnType<ReturnType<typeof createServer>['hold']>) => {
+    let held = first
+    for (let round = 1; round <= rounds; round += 1) {
+      await Promise.race([held.reached, pass])
+      const next = round < rounds ? server.hold('sync_pull:checkins') : null
+      await erased(sync)
+      await add(sync, day, round)
+      held.release()
+      if (next) held = next
+    }
+  }
+
+  it('stopped twice by erases: the third round finishes, and the last answer is on the phone and the server', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    const first = server.hold('sync_pull:checkins')
+    const pass = sync.syncNow()
+    await eraseInRounds(2, server, sync, pass, first)
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 2 }])
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('stopped three times: the pass gives up with nothing lost, and the next one sends everything', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    const first = server.hold('sync_pull:checkins')
+    const pass = sync.syncNow().catch((error: unknown) => error)
+    await eraseInRounds(3, server, sync, pass, first)
+    expect(await pass).toMatchObject({ code: 'healthErased' })
+    expect(await db.getAll('SELECT day, mood FROM checkins WHERE deleted = 0')).toEqual([{ day, mood: 3 }])
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 3 }])
+    expect([await sync.outbox.size(), await parked()]).toEqual([0, 0])
+  })
+
+  it('stopped three times in the background: a retry comes by itself after 30 s at the latest', async () => {
+    const server = createServer()
+    const timers: { callback: () => void; milliseconds: number }[] = []
+    const sync = await open(server.rpc, {
+      scheduler: {
+        random: () => 1,
+        timers: {
+          setTimeout: (callback, milliseconds) => {
+            timers.push({ callback, milliseconds })
+            return timers.length as never
+          },
+          clearTimeout: () => undefined,
+        },
+      },
+    })
+    const first = server.hold('sync_pull:checkins')
+    sync.request('foreground')
+    await eraseInRounds(3, server, sync, new Promise(() => undefined), first)
+    while (timers.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(timers.map(({ milliseconds }) => milliseconds)).toEqual([30_000])
+    timers[0]?.callback()
+    while (server.rows('checkins').length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 3 }])
+  })
+
+  it('without an erase nothing is repeated: one call per table, and the consent asked once per call', async () => {
+    const server = createServer()
+    const hasHealthConsent = jest.fn(async () => true)
+    const sync = await open(server.rpc, { hasHealthConsent })
+    await sync.syncNow()
+    server.calls.length = 0
+    hasHealthConsent.mockClear()
+    await add(sync, day, 4)
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect([...server.calls].sort()).toEqual(['sync_push:checkins', ...sync.pullTables.map((table) => `sync_pull:${table}`)].sort())
+    // Two tables need no consent; the pass itself asks before, at the start and before settling.
+    expect(hasHealthConsent.mock.calls.length).toBeLessThanOrEqual(server.calls.length - 2 + 3)
+  })
+
+  it('two passes asked at once and an erase during them: both finish, and the answer goes up once', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    const { reached, release } = server.hold('sync_pull:checkins')
+    const passes = Promise.all([sync.syncNow(), sync.syncNow()])
+    await reached
+    await erased(sync)
+    await add(sync, day, 5)
+    release()
+    expect(await passes).toMatchObject([{ status: 'complete' }, { status: 'complete' }])
+    expect(count(server, 'sync_push:checkins')).toBe(1)
+    expect(server.rows('checkins')).toMatchObject([{ day, mood: 5 }])
+  })
+
+  it('a "no", then a "yes": all that waited goes up, nothing is parked or counted as refused', async () => {
+    const server = createServer()
+    const consent = { isGiven: true }
+    const sync = await open(server.rpc, { hasHealthConsent: async () => consent.isGiven })
+    await add(sync, day, 2)
+    await sync.foodDays.addLog(day, mealLog, at())
+    // More rounds than a refusal by the server may have before an entry is parked.
+    for (let round = 0; round < 6; round += 1) {
+      server.failNext('sync_push:checkins', async () => {
+        consent.isGiven = false
+      })
+      expect(await sync.syncNow()).toMatchObject({ status: 'failed', error: { kind: 'consentRequired' } })
+      consent.isGiven = true
+    }
+    expect([await queued('checkins'), await queued('food_days'), await parked()]).toEqual([1, 1, 0])
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect([server.rows('checkins').filter((row) => row.day === day), server.rows('food_days')]).toMatchObject([[{ mood: 2 }], [{ day }]])
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('the "no" itself reaches the server while an erase stops its pass, and is not lost from the queue', async () => {
+    const server = createServer()
+    const consent = { isGiven: true }
+    const sync = await open(server.rpc, { hasHealthConsent: async () => consent.isGiven })
+    await sync.syncNow()
+    const consents = createOnboardingRepository(db)
+    await consents.recordConsent({ id: '77777777-7777-4777-8777-777777777771', purpose: 'healthProcessing', version: 'v', granted: true, recordedAt: '2026-11-30T08:00:00.000Z' })
+    await consents.withdrawHealthConsent({ version: 'v', recordedAt: '2026-11-30T09:00:00.000Z', newId })
+    consent.isGiven = false
+    const { reached, release } = server.hold('sync_push:consents')
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(server.rows('consents').filter((row) => row.granted === false)).toHaveLength(1)
+    expect(await queued('consents')).toBe(0)
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 2 })
+  })
+
+  it('a "no" and its own pass while the old download is held: that pass starting does not let the deleted record in', async () => {
+    const server = createServer()
+    const consent = { isGiven: true }
+    const sync = await open(server.rpc, { hasHealthConsent: async () => consent.isGiven })
+    const { reached, release } = server.hold('sync_pull:checkins')
+    const old = sync.syncNow()
+    await reached
+    await erased(sync)
+    await createOnboardingRepository(db).recordConsent({ id: '77777777-7777-4777-8777-777777777772', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: '2026-11-30T09:00:00.000Z' })
+    consent.isGiven = false
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    release()
+    await old
+    expect(await liveDays()).toEqual([])
+  })
+
+  it('a page with no records but a new cursor, held over an erase: the old cursor is not stored', async () => {
+    const server = createServer()
+    let pages = 0
+    let release: () => void = () => undefined
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let reach: () => void = () => undefined
+    const reached = new Promise<void>((resolve) => (reach = resolve))
+    const sync = await open(async (fn, args) => {
+      if (fn !== 'sync_pull' || args.p_table !== 'checkins') return server.rpc(fn, args)
+      pages += 1
+      if (pages > 1) return { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false }, error: null }
+      reach()
+      await released
+      return { data: { records: [], next_cursor: 'before-the-erase', has_more: false }, error: null }
+    })
+    const pass = sync.syncNow()
+    await reached
+    await erased(sync)
+    release()
+    expect(await pass).toMatchObject({ status: 'complete' })
+    expect(pages).toBe(2)
+    expect(await stateOf('cursor.checkins')).toBeNull()
   })
 })

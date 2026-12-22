@@ -571,6 +571,14 @@ describe('"Delete my health information" (RF-126)', () => {
     expect(eraseCalls()).toEqual([])
   })
 
+  // Scores and automatic focus days are not stored when this count is behind (RF-131): without it that check is off.
+  it('the check-in store the app opens carries the erase count, and one opened after an erase the new one', async () => {
+    await openAsOwner()
+    expect((await app.services.openAppCheckInStore()).healthEraseCount).toBe(0)
+    expect(await deleteHealth()).toBe('erased')
+    expect((await app.services.openAppCheckInStore()).healthEraseCount).toBe(1)
+  })
+
   it('the owner still can, signed in or signed out', async () => {
     await openAsOwner()
     await saveMood()
@@ -907,6 +915,7 @@ describe('who gets in at app start', () => {
     mockKeychain.fails = false
     await gate.retry()
     expect(gate.state()).toBe('otherAccount')
+    await settleUntil(() => !gate.isSignedIn())
     await settle(300)
     // Auth is followed from here on: B's revoked session is gone, and the mark still keeps A's data closed.
     expect(gate.isSignedIn()).toBe(false)

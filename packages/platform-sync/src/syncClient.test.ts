@@ -1122,4 +1122,17 @@ describe('the start of a run and the consent (RF-131)', () => {
     expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', pushed: 1 })
     expect(server.calls.push).toHaveLength(1)
   })
+
+  it('a "no" is not waited out: asked once, with no back-off', async () => {
+    let asked = 0
+    const { local, outbox, client, delays } = setup({
+      hasHealthConsent: async () => {
+        asked += 1
+        return false
+      },
+    })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'failed', error: { kind: 'consentRequired' } })
+    expect([asked, delays]).toEqual([1, []])
+  })
 })

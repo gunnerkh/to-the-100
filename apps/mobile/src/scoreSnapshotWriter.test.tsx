@@ -18,11 +18,12 @@ import { Text } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { currentScoringConfig } from '@tothe100/core-scoring'
-import { emptySnapshot, useCheckIn, WeeklyReviewContext, type CheckInContextValue } from './hooks'
+import { emptySnapshot, OnboardingContext, useCheckIn, useOnboarding, WeeklyReviewContext, type CheckInContextValue } from './hooks'
 import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import type { WeeklyScoringData } from './weeklyReviewScore'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
-import { createFakeHealthAdapter } from './onboardingTestHarness'
+import { CheckInProvider } from './components'
+import { createFakeHealthAdapter, createFakeServices, OnboardingTestProviders } from './onboardingTestHarness'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import {
   createHealthEmptyLoadCount,
@@ -89,7 +90,13 @@ const WeeklyHost = ({ initial, children }: { initial: WeeklyReviewContextValue |
 const weeklyValue = (status: WeeklyReviewContextValue['status'], data: WeeklyScoringData) =>
   ({ status, data: { ...emptySnapshot, weeks: data.weeks, periodic: data.periodic } }) as unknown as WeeklyReviewContextValue
 
-const mount = async (setup: CheckInSetup = {}, { weekly = null }: { weekly?: WeeklyReviewContextValue | null } = {}) => {
+// The onboarding answers' own erase count, which a test can keep behind the check-in's.
+const AnswersEraseCount = ({ count, children }: { count: number | undefined; children: ReactNode }) => {
+  const value = useOnboarding()
+  return <OnboardingContext.Provider value={{ ...value, answersHealthEraseCount: count }}>{children}</OnboardingContext.Provider>
+}
+
+const mount = async (setup: CheckInSetup = {}, { weekly = null, answersCount }: { weekly?: WeeklyReviewContextValue | null; answersCount?: number } = {}) => {
   const harness = setUpCheckIn({ onboarding, records: [...seeded], ...setup })
   const base = createScoreSnapshotStore(repository, {
     now: () => new Date(2026, 10, 30, 15, 0),
@@ -124,9 +131,19 @@ const mount = async (setup: CheckInSetup = {}, { weekly = null }: { weekly?: Wee
   }
   const view = await render(
     <WeeklyHost initial={weekly}>
-      <harness.Providers>
-        <Probe />
-      </harness.Providers>
+      {answersCount === undefined ? (
+        <harness.Providers>
+          <Probe />
+        </harness.Providers>
+      ) : (
+        <OnboardingTestProviders repository={harness.repository} services={createFakeServices({ now: () => new Date(2026, 10, 30, 15, 0) })}>
+          <AnswersEraseCount count={answersCount}>
+            <CheckInProvider openStore={async () => harness.store}>
+              <Probe />
+            </CheckInProvider>
+          </AnswersEraseCount>
+        </OnboardingTestProviders>
+      )}
     </WeeklyHost>,
   )
   return { ...harness, view }
@@ -293,6 +310,20 @@ describe('the score writer in the check-in', () => {
     await until(async () => (await rowsFrom(today)).length === 1)
     for (let tick = 0; tick < 5; tick += 1) await settle()
     expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+  })
+
+  it.each([
+    ['read before the erase: nothing worked out from them is stored', 0, []],
+    ['read after it: the score is stored', 1, [today]],
+  ])('the check-in loaded after an erase, with onboarding answers %s', async (_name, answersCount, days) => {
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 30, 9, 0).toISOString() }
+    await eraseHealthData(db, { at: floor.healthImportSince!, serverErasePending: false })
+    const written: string[] = []
+    beforeSave = async (day) => void written.push(day)
+    await mount({}, { answersCount })
+    await until(async () => written.includes(today))
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual(days)
   })
 
   it('an erase while Apple Health or Health Connect is being read: nothing worked out from that read is stored', async () => {
