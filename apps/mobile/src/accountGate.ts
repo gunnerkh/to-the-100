@@ -106,7 +106,8 @@ export const createAccountGate = ({
   // `signingIn`: until `signIn` has answered. `answering`: signed in, the new answer isn't read yet.
   let phase: 'none' | 'signingIn' | 'answering' = 'none'
   let hasCutOff = false
-  let isDoorClosed = false
+  // The door was closed since sync last resumed: sync may be paused, or a pass refused. Neither goes on by itself.
+  let needsResume = false
   let cutOff = new AbortController()
 
   let isFirstRead = true
@@ -150,10 +151,12 @@ export const createAccountGate = ({
 
   // After every change: the door follows the state, and what waited runs or is refused.
   const settleState = () => {
-    const wasDoorClosed = isDoorClosed
-    isDoorClosed = !isDoorOpen()
-    if (isDoorClosed) door.close()
-    else door.open()
+    if (isDoorOpen()) {
+      door.open()
+    } else {
+      door.close()
+      needsResume = true
+    }
     const current = state()
     if (current === 'open' || current === 'otherAccount') {
       const work = waitingWork
@@ -164,8 +167,10 @@ export const createAccountGate = ({
       const listeners = openListeners
       openListeners = []
       listeners.forEach((listener) => listener())
-      // A pass refused at the closed door is never tried again by itself.
-      if (wasDoorClosed) resumeSync()
+      if (needsResume) {
+        needsResume = false
+        resumeSync()
+      }
     }
     changeListeners.forEach((listener) => listener())
   }
@@ -228,6 +233,8 @@ export const createAccountGate = ({
       const listeners = answerListeners
       answerListeners = []
       settleState()
+      // However the read began: nothing that started while the data was open goes on.
+      if (answer.state === 'otherAccount') cutOffWork()
       listeners.forEach((listener) => listener())
     })()
     reading = task

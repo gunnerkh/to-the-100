@@ -242,7 +242,7 @@ export type AppSyncDependencies = {
    * pass touches, the binding, the erase, the export and the wipe keep `db`. Default: `db`.
    */
   personalDb?: SqlDatabase
-  /** The account gate's `run`, for `recordEvent` as one piece of work. Default: runs at once. */
+  /** The account gate's `run`, for `recordEvent` and the person's own health erase, each as one piece of work. Default: runs at once. */
   runPersonal?: <T>(work: () => Promise<T>) => Promise<T>
   /** `null` when this build has no backend configured: nothing syncs, and nothing is sent anywhere. */
   backend: AppSyncBackend | null
@@ -886,6 +886,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // Product events are best effort.
   const recordEvent = (name: ProductEventName): Promise<void> => runPersonal(() => storeEvent(name)).catch(() => undefined)
 
+  // For the screens. Only the phone's erase waits for the gate, so another account can't delete the owner's data and
+  // nothing is left to erase on the server. Sync and Health reads use `healthEraseDeps`: a sign-in waits for them.
+  const personalHealthEraseDeps = async (): Promise<HealthEraseDeps> => ({
+    ...(await healthEraseDeps()),
+    local: { ...eraseLocal, erase: (options) => runPersonal(() => eraseLocal.erase(options)) },
+  })
+
   const recordParked = async (result: SyncRunResult) => {
     if (result.parked.length === 0 || !(await allowsProductEvents())) return
     for (const event of parkedEvents(result.parked, { newId, now, appVersion, deviceId })) {
@@ -1076,8 +1083,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       }
     },
     wipe,
-    deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),
-    healthEraseDeps,
+    deleteHealthData: async () => deleteHealthData(await personalHealthEraseDeps()),
+    healthEraseDeps: personalHealthEraseDeps,
     accountDeletionDeps,
     hasPendingAccountDeletion: hasPendingDeletion,
     pendingAccountDeletion: async () => {

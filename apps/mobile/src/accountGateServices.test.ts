@@ -7,6 +7,7 @@ import type * as MockTimers from 'timers'
 import type { EmailSignIn } from './hooks'
 import type * as Services from './onboardingServices'
 import type * as ExportServices from './exportServices'
+import type * as PrivacyServices from './privacyDeletionServices'
 import type * as Sync from './sync'
 
 // RF-126 and RF-128 with the app's real services, sync, storage, export and Supabase client. Stand-ins only at the
@@ -183,6 +184,8 @@ let nextUser = 'user-b'
 let isCodeRight = true
 let isOffline = false
 let pulledCheckIns: object[] = []
+// How often the owner's health data was erased on the server.
+let serverHealthEpoch = 0
 
 const sessionOf = (id: string, expiresInSeconds = 3600) => ({
   access_token: `token-${id}`,
@@ -207,6 +210,9 @@ const network: typeof fetch = async (input, init) => {
   }
   await mockWaitFor(networkHold, `${path} ${body}`)
   if (path.endsWith('/sync_pull')) {
+    if ((JSON.parse(body) as { p_health_epoch?: number }).p_health_epoch !== serverHealthEpoch) {
+      return answer({ code: 'PT409', message: 'health_erased', details: String(serverHealthEpoch) }, 409)
+    }
     const records = body.includes('"checkins"') ? pulledCheckIns.splice(0) : []
     return answer({ records, next_cursor: null, has_more: false })
   }
@@ -214,7 +220,8 @@ const network: typeof fetch = async (input, init) => {
     const { p_records: records } = JSON.parse(body) as { p_records: { record: object }[] }
     return answer({ accepted: records.map(({ record }) => ({ ...record, updated_at: '2026-12-22T10:00:01.000000+00:00' })) })
   }
-  if (path.endsWith('/health_erase_status')) return answer([{ epoch: 0, erased_at: null }])
+  if (path.endsWith('/health_erase_status')) return answer([{ epoch: serverHealthEpoch, erased_at: serverHealthEpoch > 0 ? '2026-12-21T10:00:00Z' : null }])
+  if (path.endsWith('/erase_my_health_data')) return answer((serverHealthEpoch += 1))
   if (path.endsWith('/export-data')) return answer({ tables: {} })
   return answer([])
 }
@@ -338,6 +345,7 @@ beforeEach(() => {
   isCodeRight = true
   isOffline = false
   pulledCheckIns = []
+  serverHealthEpoch = 0
 })
 
 afterEach(async () => {
@@ -387,11 +395,13 @@ const healthHeld = async () => {
   return { release, work, isDone }
 }
 
+const startExport = () =>
+  app.exports.createAppExportMyData(async () => (await app.services.openAppSync()).exportSources(), async () => true, app.services.appAccountGate())(() => undefined)
+
 const exportHeld = async () => {
   const { held, release } = hold((sql) => /FROM "?checkins/.test(sql))
   mockSqlHold = held
-  const gate = app.services.appAccountGate()
-  const work = app.exports.createAppExportMyData(async () => (await app.services.openAppSync()).exportSources(), async () => true, gate)(() => undefined)
+  const work = startExport()
   const isDone = track(work)
   await settleUntil(() => held.wasReached)
   return { release, work, isDone: () => isDone() || mockFiles.size > 0 }
@@ -532,6 +542,126 @@ describe('another account signs in while work is running (test 4)', () => {
   })
 })
 
+describe('"Delete my health information" (RF-126)', () => {
+  const deleteHealth = () => jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppDeleteHealthData(app.services.openAppSync)()
+  const isServerErasePending = async () =>
+    (await (await app.services.openAppSync()).healthEraseDeps()).local.getState().then(({ serverErasePending }) => serverErasePending)
+  const saveMood = async () => (await app.services.openAppCheckInStore()).saveAnswers(dayKey, { mood: 3 })
+  const eraseCalls = () => requests.filter(({ path }) => path.endsWith('/erase_my_health_data'))
+
+  it('another account can’t delete the owner’s data, on the phone or later on the server', async () => {
+    await openAsOwner()
+    await saveMood()
+    expect(await signInByEmail()).toBe('otherAccount')
+    await expect(deleteHealth()).rejects.toThrow('another account')
+    await expect((await app.services.openAppSync()).deleteHealthData()).rejects.toThrow('another account')
+    expect(savedMoods()).toEqual([3])
+    expect(await isServerErasePending()).toBe(false)
+    nextUser = 'user-a'
+    expect(await signInByEmail()).toBe('signedIn')
+    expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
+    expect(savedMoods()).toEqual([3])
+    expect(eraseCalls()).toEqual([])
+  })
+
+  it('the owner still can, signed in or signed out', async () => {
+    await openAsOwner()
+    await saveMood()
+    expect(await deleteHealth()).toBe('erased')
+    expect(savedMoods()).toEqual([])
+    expect(eraseCalls().map(({ token }) => token)).toEqual(['token-user-a'])
+
+    await saveMood()
+    await app.services.signOutKeepingData()
+    await settle()
+    expect(await deleteHealth()).toBe('pending')
+    expect(savedMoods()).toEqual([])
+    expect(await isServerErasePending()).toBe(true)
+  })
+
+  it('waits while the account is checked, and is refused when it is another', async () => {
+    await openAsOwner()
+    await saveMood()
+    const gate = app.services.appAccountGate()
+    const recheck = gate.recheck('user-b')
+    expect(gate.state()).toBe('rechecking')
+    const deleting = expect(deleteHealth()).rejects.toThrow('another account')
+    await recheck
+    await deleting
+    expect(savedMoods()).toEqual([3])
+  })
+
+  // The gate holds only the phone's part, so a sign-in can come between it and the server's part.
+  it.each(['before the server call is made', 'while the server call is on its way'])(
+    'another account signs in after the owner’s phone erase, %s: the server erase is never theirs and waits for the owner',
+    async (moment) => {
+      await openAsOwner()
+      await saveMood()
+      // No pass left running: the next one to ask for the token is the erase.
+      await settle()
+      await (await app.services.openAppSync()).scheduler.settled()
+      let switching: Promise<unknown> = Promise.resolve()
+      const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
+      if (moment.startsWith('before')) {
+        const { auth } = backend()
+        const read = auth.currentSession
+        jest.spyOn(auth, 'currentSession').mockImplementationOnce(async () => {
+          switching = signInByEmail()
+          await switching
+          return read()
+        })
+        expect(await deleteHealth()).toBe('pending')
+        expect(eraseCalls()).toEqual([])
+      } else {
+        networkHold = held
+        const deleting = deleteHealth()
+        await settleUntil(() => held.wasReached)
+        switching = signInByEmail()
+        expect(await deleting).toBe('pending')
+        expect(eraseCalls().map(({ token }) => token)).toEqual(['token-user-a'])
+      }
+      expect(await switching).toBe('otherAccount')
+      expect(savedMoods()).toEqual([])
+      expect(await isServerErasePending()).toBe(true)
+      await settle(200)
+      expect(eraseCalls().filter(({ token }) => token !== 'token-user-a')).toEqual([])
+
+      networkHold = null
+      release()
+      requests.length = 0
+      nextUser = 'user-a'
+      expect(await signInByEmail()).toBe('signedIn')
+      expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
+      // The pass at the sign-in and this one may both send it; a repeat changes nothing.
+      expect(new Set(eraseCalls().map(({ token }) => token))).toEqual(new Set(['token-user-a']))
+      expect(await isServerErasePending()).toBe(false)
+    },
+  )
+
+  it('a pass that follows an erase from another phone finishes during a sign-in', async () => {
+    await openAsOwner()
+    await saveMood()
+    await settle()
+    serverHealthEpoch = 1
+    // Held before the server says so: the erase itself then starts while the sign-in is waiting.
+    const { held, release } = hold((request) => request.includes('/sync_pull'))
+    networkHold = held
+    const sync = await app.services.openAppSync()
+    sync.request('foreground')
+    await settleUntil(() => held.wasReached)
+    const isPassDone = track(sync.scheduler.settled())
+    const switching = signInByEmail()
+    await settle()
+    expect(isPassDone()).toBe(false)
+    release()
+    // No time passes on the clock, so the 5 s limit can't end the wait.
+    await settleUntil(() => authCalls().length > 0)
+    expect(isPassDone()).toBe(true)
+    expect(await switching).toBe('otherAccount')
+    expect(savedMoods()).toEqual([])
+  })
+})
+
 describe('the result of a sign-in is not trusted (step 6)', () => {
   const answerInstead = (result: 'failed' | 'signedIn') => {
     const { auth } = backend()
@@ -570,6 +700,26 @@ describe('the result of a sign-in is not trusted (step 6)', () => {
       expect(app.services.appAccountGate().isSignedIn()).toBe(false)
     },
   )
+})
+
+describe('a return to the front that finds another account', () => {
+  it('an export that is running writes no file at all', async () => {
+    await openAsOwner()
+    // Waiting for the server's part; the closing door ends that call, and the export would go on without it.
+    const { held, release } = hold((request) => request.includes('/export-data'))
+    networkHold = held
+    const written = jest.spyOn(mockFiles, 'set')
+    const work = startExport()
+    await settleUntil(() => held.wasReached)
+    storeSession(sessionOf('user-b'))
+    await app.services.appAccountGate().refresh()
+    expect(app.services.appAccountGate().state()).toBe('otherAccount')
+    expect(await work).toBe('failed')
+    expect(written).not.toHaveBeenCalled()
+    expect(mockShare).not.toHaveBeenCalled()
+    written.mockRestore()
+    release()
+  })
 })
 
 describe('who gets in at app start', () => {

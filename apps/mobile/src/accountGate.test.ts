@@ -225,6 +225,21 @@ describe('reading again', () => {
     expect(signal?.aborted).toBe(true)
   })
 
+  it('a normal read that finds another account cuts off running work too', async () => {
+    const { gate, sync } = await opened()
+    let signal: AbortSignal | undefined
+    void gate.run((cutOff) => {
+      signal = cutOff
+      return never()
+    })
+    await gate.refresh()
+    expect(signal?.aborted).toBe(false)
+    sync.accountState.mockResolvedValue(otherAccount)
+    await gate.refresh()
+    expect(gate.state()).toBe('otherAccount')
+    expect(signal?.aborted).toBe(true)
+  })
+
   it('the reported user is kept until a read with it succeeds', async () => {
     const { gate, sync } = await opened()
     sync.accountState.mockRejectedValueOnce(new Error('database'))
@@ -390,6 +405,23 @@ describe('switchAccount', () => {
     await flush()
     expect(log.indexOf('signedIn')).toBeLessThan(log.indexOf('binding'))
     expect(sync.accountState.mock.calls).toEqual([['user-b']])
+  })
+
+  it('cancelled while the first answer is still being read: sync goes on once that answer opens the app', async () => {
+    const answer = defer<AccountAnswer>()
+    const { gate, sync } = setUp(() => answer.promise)
+    void gate.refresh()
+    await flush()
+    const switching = gate.switchAccount(async () => 'cancelled')
+    await flush()
+    expect(await switching).toBe('cancelled')
+    expect(gate.state()).toBe('checking')
+    expect(sync.pause).toHaveBeenCalledTimes(1)
+    expect(sync.resume).not.toHaveBeenCalled()
+    answer.resolve(open)
+    await flush()
+    expect(gate.state()).toBe('open')
+    expect(sync.resume).toHaveBeenCalledTimes(1)
   })
 
   it('a mismatch sync reported during a cancelled sign-in is checked after it', async () => {
