@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 22 December 2026: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 22 December 2026 (later): #493 merged; #494 (F10 stories), #495 (F10 design) and #496 (RF-125) merged; RF-126 (P1) added in #496, next to fix (126 rows, 90 fixed, 4 open); follow-ups updated. Earlier on 22 December: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (22 Dec 2026)
 
@@ -117,24 +117,37 @@ Last updated: 22 December 2026: #491 merged; #492 (RF-124) merged (124 rows, 89 
   - Reviews: Halimat approved. Hirao requested changes (no re-read after a mid-session failure); fixed, then approved. Merged (1e875ca).
 - **#491 (Kataoka):** status after #488-#490. Merged (4d5573c).
 
-**Merged 22 Dec: #492.**
+**Merged 22 Dec: #492-#496.**
 - **RF-124 (#492, Malik, new P2):** fixed.
   - The problem: `nodeWebStreams.test.ts` started a real HTTP server on 127.0.0.1. Where a local port is blocked (`listen EPERM`, as in the agents' sandbox), it hung silently until the 30 s limit.
   - The fix: it now uses a fake undici Dispatcher, with no port. The test still catches the RF-25 regressions. The fake fails clearly if undici's handler API changes. The RF-96 row now says the undici upgrade must recheck this.
   - Results: inside the sandbox, 0 failures in 100 runs idle and 0 in 60 under load.
   - Not explained: the one 40/41 turbo run before #490 merged ran outside the sandbox, so its cause is unknown. If a full run fails again, the log is kept.
   - Reviews: Sulaman approved. Hirao approved with two follow-ups, which were applied; re-review at 355f4f2 approved. Merged (6270bab).
+- **#493 (Kataoka):** status after #491-#492. Merged (6525292).
+- **#494 (Kataoka):** F10 (Family tab) user stories, FB1-FB13, and PRD 0.15.
+  - Reviews: Halimat, Dr. Fatima and Hirao approved. Merged (c9b4dfb).
+- **#495 (Hirao):** F10 design, `docs/architecture/f10-family-plan.md`. Part 1 is about 27.5 working days (Gunduz 14, Sulaman 11, Malik 2.5). It gives RF-110 its design.
+  - Reviews: Gunduz and Dr. Fatima approved. Merged (363e636).
+- **RF-125 (#496, Malik, new P2):** fixed. A phone with another account's data could stay on Home by 3 rare routes; 11 tests. Also adds RF-126 (below).
+  - Reviews: Sulaman and Hirao approved. Merged (b29cfd0).
 
-**RF-110 (Family tab dot) waits for F10.** We tried to build it this round; Sulaman stopped before writing code. The spec says it ships with the Family tab (F10), and on main the Family tab is a placeholder, there is no cheers call or data, and `buddies` is server-only, with no local copy. Coordinator's decision: no partial build; it waits for F10, as the spec says. It stays open and first needs Hirao's F10 cheers-call design and a local buddy-status signal.
+**Next: RF-126 (P1, open, added in #496). It must be fixed before any build leaves the team.**
+- The problem: with B signed in on A's phone, a reminder or link opens A's screens. B can see and change A's answers, and they sync as A's later. Malik reproduced it in a test.
+- Agreed fix: one gate in the root layout, closed by default. Dr. Fatima accepts it in place of a check in each save, on condition that the tests in the RF-126 row pass, including: running work stops or finishes before B's sign-in completes; and if the account can't be read, personal screens stay closed with "Try again" and Need help available.
+- Order: Hirao writes the architecture 5.3.3 note, then Sulaman (owner) builds it, then Malik tests it. 2.5-3 days for Sulaman (Hirao's estimate, to confirm with the note).
+
+**RF-110 (Family tab dot) waits for the F10 build.** The spec says it ships with the Family tab, which is still a placeholder on main. Coordinator's decision: no partial build. #495 gives it its design; it stays open until it is built.
 
 **Simulator finding (21 Dec, iPhone 17, AZ 200%):** a fresh user's building card is about 140 px shorter than the loading card. The card only shrinks, so no fix is needed (recorded in #481).
 
-**Open:** #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
+**Open:** #497 (Kataoka, status); #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (22 Dec, after #492):** 124 rows: 10 verified, **89 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed; 4 P0 / 65 P1 / 54 P2 / 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Since 21 Dec: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486), RF-123 (#490) and RF-124 (#492) added and fixed; RF-115 added (#471) and fixed (#474). The 3 open:
+**Register (22 Dec, after #496):** 126 rows: 10 verified, **90 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **4 open**, 1 closed; 4 P0 / 66 P1 / 55 P2 / 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Since 21 Dec: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486), RF-123 (#490), RF-124 (#492) and RF-125 (#496) added and fixed; RF-115 added (#471) and fixed (#474); RF-126 added (#496), open. The 4 open:
+- RF-126 (another account's screens open from a reminder or link, P1): next to fix (above).
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec). The undici upgrade must recheck #492's fake Dispatcher.
-- RF-110 (Family tab dot): waits for F10 (above). Sulaman builds it with the Family tab, after Hirao's F10 cheers-call design and a local buddy-status signal.
+- RF-110 (Family tab dot): waits for the F10 build (above). Sulaman builds it with the Family tab, from the design in #495.
 
 RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421, #459, #460, #462, #465, #466, #472); the score card height follow-up is done (#468). Item 5 no change now; item 6 is watch only.
 
@@ -151,8 +164,15 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 - Native AZ check at 200%: alcohol, active-minutes and push-ups status lines: Seima.
 - Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik's joiner check (below); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
 - Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
-- F10 (Family tab): Malik checks that a database owned by another account (`otherAccount`) never leaves a user on Home, since its first pull never finishes and Home's status line would wait for ever (RF-113 note, #462).
-- F10 (Family tab): the F10 cheers-call design and a local buddy-status signal (today `buddies` is server-only), which unblock RF-110 (above). Owner: Hirao.
+- **RF-126 first** (above): Hirao's architecture 5.3.3 note, then Sulaman, then Malik.
+- Then F10 PR 1, the first server part; it needs the local database running. Owner: Gunduz.
+- F10: the build spec, and the spec edits from the #494 review (including the health-off dialog, the delete screen, and the text for a blocked person with no name). Owner: Halimat. Then Seima translates, after Dr. Fatima signs the English.
+- F10, Dr. Fatima: sign the sharing consent text before PR 8 ships; make the health consent 1.0 text mention optional buddy sharing; a compliance PR now that #495 is merged.
+- F10: legal counsel answers the questions in section 9 of the plan (#495) before F10 leaves the team.
+- F10: the founder picks the web address for invite links ([founder list](#founder-list-20-dec-2026), item 23). Not urgent; building can start without it.
+- RF-96 upgrades start after the sprint ends on 24 Dec. Owner: Hirao.
+- ~~F10: check that a database owned by another account (`otherAccount`) never leaves a user on Home: Malik~~ done (RF-125, #496).
+- ~~F10: the cheers-call design and a local buddy-status signal: Hirao~~ done (#495).
 - ~~Architecture 5.3.2 still describes the old rekey order: Hirao~~ done (#478).
 - ~~Set `testTimeout: 30_000` once in the mobile jest config: Malik~~ done (#484).
 - ~~iOS 26 Maestro: the consent checkbox `checked: true/false` fails on iOS: Malik~~ done (RF-122, #486).
@@ -209,6 +229,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 16 | **Record the Actions pause as decision 83**, with Actions back by 4 Jan ([wording](../meetings/2026-12-12-status-check.md#5-founder-decisions-needed-5-ranked)). Kataoka recommends yes | The pause still has no written rule or end date | Wed 16 Dec, **overdue** | |
 | 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77). Kataoka recommends yes | Recruiting for 18 Jan must start before the holidays | Fri 18 Dec, **overdue** | |
 | 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Before the 18 Jan beta | |
+| 23 | **Web address for Family invite links** (F10). Kataoka recommends the company's neutral domain, the same as the bundle ID (decision 43) | Invite links need an address; building can start without it | Not urgent | |
 
 ### 3. External, waiting on someone else
 
