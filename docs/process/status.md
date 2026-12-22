@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 21 December 2026 (latest, late night, later): #487 merged; #488-#490 open and approved, waiting for the founder's merge in that order; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open once merged); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026 (latest, late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (21 Dec 2026)
 
@@ -105,22 +105,22 @@ Last updated: 21 December 2026 (latest, late night, later): #487 merged; #488-#4
   - Reviews: Hirao, Sulaman. Merged (3dbfc5b).
 - **#487 (Kataoka):** status after #484-#486. Merged (afa1672).
 
-**Open and approved, waiting for the founder's merge (21 Dec, late night).** Merge in this order: #488, #489, #490.
+**Merged 22 Dec: #488-#490.**
 - **#488 (coordinator, RF-122 follow-up):** `onboarding-happy-path` passed on the iPhone 17 simulator (iOS 26.4), which checks the Health sheet allow-path points: Turn On All 50%,51% and Allow 50%,86%. Comments and docs only. The e2e.md note now says why the sheet appears on every run: `launchApp clearState: true` reinstalls the app.
-  - Review: Hirao (two nits, applied).
+  - Review: Hirao (two nits, applied). Merged (b69ba9c).
 - **#489 (Malik, RF-121 follow-up):** new test `quitPlanReloadHome.test.tsx`: Home doesn't blank or flash while the quit plan reloads mid-session. One sentence added to RF-121; no new row.
-  - Reviews: Hirao, Sulaman.
+  - Reviews: Hirao, Sulaman. Merged (06703ec).
 - **RF-123 (#490, Sulaman, new P2):** fixed.
   - The bug: when the quit plan read failed, Home scored the user from the onboarding tobacco answer, so someone on a quit plan was scored as a smoker. The snapshot writer saved that number too, including the 7-day backfill.
   - The fix: a failed re-read keeps the last good plan. No number until the plan has been read. A failed first read shows the score card's failed state with "Try again". The writer pauses while the plan is in error. The plan is read again on foreground and on sync pull after a failure.
   - 6 tests, all failing on main. Spec: a "Failed" bullet in home-and-pillars.md 3.4.
-  - Reviews: Halimat approved. Hirao requested changes (no re-read after a mid-session failure); fixed, then approved.
+  - Reviews: Halimat approved. Hirao requested changes (no re-read after a mid-session failure); fixed, then approved. Merged (1e875ca).
 
 **Simulator finding (21 Dec, iPhone 17, AZ 200%):** a fresh user's building card is about 140 px shorter than the loading card. The card only shrinks, so no fix is needed (recorded in #481).
 
-**Open:** #488-#490 (above); #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
+**Open:** #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (21 Dec, late night, after #488-#490 merge):** 123 rows: 10 verified, **88 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed; 4 P0 / 65 P1 / 53 P2 / 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486) and RF-123 (#490) added and fixed; RF-115 added (#471) and fixed (#474). The 3 open:
+**Register (22 Dec, after #488-#490):** 123 rows: 10 verified, **88 fixed, 14 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **3 open**, 1 closed; 4 P0 / 65 P1 / 53 P2 / 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). Today: RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486) and RF-123 (#490) added and fixed; RF-115 added (#471) and fixed (#474). The 3 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
