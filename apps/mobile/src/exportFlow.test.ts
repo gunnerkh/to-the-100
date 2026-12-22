@@ -24,7 +24,7 @@ const phoneDocument = (): ExportDocument =>
     now,
   })
 
-const openGate: ExportMyDataDeps['gate'] = { state: () => 'open', run: (work) => work(new AbortController().signal) }
+const openGate: ExportMyDataDeps['gate'] = { state: () => 'open', run: (work) => work(new AbortController().signal), onChange: () => () => undefined }
 
 type Fake = ExportMyDataDeps & { files: Map<string, string>; shared: string[]; phases: ExportPhase['kind'][] }
 
@@ -88,18 +88,6 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
     expect(document.serverIncluded).toBe(true)
     expect(document.serverNotIncludedReason).toBeNull()
     expect(document.server).toBe(serverCopy)
-  })
-
-  it("says `otherAccount` when another account's database is on the phone, ahead of the server section's reason", () => {
-    const document = buildExportDocument({
-      tables: {},
-      serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
-      serverSkipped: 'otherAccount',
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null },
-      appVersion: '1.0.0',
-      now,
-    })
-    expect(document).toMatchObject({ serverIncluded: false, serverNotIncludedReason: 'otherAccount', server: null })
   })
 
   it('has no database key or sync internals', () => {
@@ -185,7 +173,7 @@ describe('createExportMyData', () => {
 
   it.each(['buildDocument', 'writeFile'] as const)('RF-126: a sign-in cuts it off during %s: nothing shared, no file left', async (step) => {
     const cutOff = new AbortController()
-    const deps = fakeDeps({ gate: { state: () => 'open', run: (work) => work(cutOff.signal) } })
+    const deps = fakeDeps({ gate: { ...openGate, run: (work) => work(cutOff.signal) } })
     const real = deps[step] as (...args: unknown[]) => Promise<never>
     const writeFile = jest.fn(deps.writeFile)
     const during = async (...args: unknown[]) => {
@@ -198,6 +186,32 @@ describe('createExportMyData', () => {
     expect(writeFile).not.toHaveBeenCalled()
     expect(deps.shared).toEqual([])
     expect(deps.files.size).toBe(0)
+  })
+
+  it.each([
+    ['otherAccount', false],
+    ['rechecking', true],
+  ] as const)('the account changes to %s while the share sheet is open: the file is still there: %s (RF-126)', async (nextState, isKept) => {
+    let state: ReturnType<ExportMyDataDeps['gate']['state']> = 'open'
+    const listeners = new Set<() => void>()
+    const deps: Fake = fakeDeps({
+      gate: {
+        ...openGate,
+        state: () => state,
+        onChange: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      share: async (uri) => {
+        state = nextState
+        listeners.forEach((listener) => listener())
+        expect(deps.files.has(uri)).toBe(isKept)
+      },
+    })
+    expect(await run(deps)).toBe('shared')
+    expect(deps.files.size).toBe(0)
+    expect(listeners.size).toBe(0)
   })
 
   it('RF-126: the file is ready but the data is closed by then: deleted, not shared', async () => {

@@ -1,22 +1,22 @@
 import { useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { SignOutScreen } from '../components'
-import { markWelcomeNotice, openAppSync, readEarlierSignInMethod, resetAppServices, signOutKeepingData } from '../onboardingServices'
+import { useIsSignedInNow } from '../hooks'
+import { appAccountGate, markWelcomeNotice, openAppSync, readEarlierSignInMethod, requestAppRestart, signOutKeepingData } from '../onboardingServices'
+import { needHelpPath } from '../routeGate'
 
-// "This phone has information from another account" (architecture 5.3.3), opened by the root layout when sync finds
-// that a different account is signed in. Nothing syncs while it is open. After the delete the person lands on
-// onboarding screen 1, still signed in as the new account, with the done notice once (5.3.3 decided 4 Dec, item 4).
+// "This phone has information from another account" (architecture 5.3.3), shown by the root layout while the account
+// gate says so, and gone when it no longer does (RF-126): nothing navigates to it or away. Nothing syncs meanwhile.
+// After the delete the person lands on onboarding screen 1, still signed in as the new account, with the done notice
+// once (5.3.3 decided 4 Dec, item 4).
 const AccountMismatchRoute = () => {
   const router = useRouter()
+  const isSignedIn = useIsSignedInNow(appAccountGate())
   const onWiped = useCallback(() => {
     void markWelcomeNotice('mismatchDone')
       .catch(() => undefined)
-      .then(() => {
-        router.dismissAll()
-        router.replace('/')
-        resetAppServices()
-      })
-  }, [router])
+      .then(requestAppRestart)
+  }, [])
   // Leaves the new account's session (the information stays, bound to the earlier account), then opens sign-in in
   // place of this screen, so the person can sign in with the earlier account (RF-29, 5.3.3).
   const signInEarlier = useCallback(() => {
@@ -30,9 +30,12 @@ const AccountMismatchRoute = () => {
       variant="accountMismatch"
       openSync={openAppSync}
       onWiped={onWiped}
-      onClose={() => router.back()}
+      // Never called: this screen has no ✕, and Back goes one step back inside it.
+      onClose={() => undefined}
       onSignInEarlier={signInEarlier}
       readSignInMethod={readEarlierSignInMethod}
+      isSignedIn={isSignedIn}
+      onNeedHelp={() => router.push(needHelpPath)}
     />
   )
 }

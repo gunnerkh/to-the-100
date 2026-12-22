@@ -38,11 +38,10 @@ export type ExportDocument = {
 }
 
 /**
- * Why the server's copy isn't in the file. `otherAccount`: this phone's database belongs to another account than the
- * one signed in, so the signed-in account's server copy isn't this data's and isn't asked for (Hirao, #147 review).
- * The rest come from platform-sync's `serverExportSection`.
+ * Why the server's copy isn't in the file, from platform-sync's `serverExportSection`. Another account's export makes no
+ * file at all (RF-126).
  */
-export type ServerNotIncludedReason = 'otherAccount' | 'noAccount' | 'offline' | 'auth' | 'server'
+export type ServerNotIncludedReason = 'noAccount' | 'offline' | 'auth' | 'server'
 
 /**
  * The first-score mark as the person reads it in the file. `description` is fixed English, like the file's key names
@@ -53,14 +52,9 @@ export type FirstScoreSeenEntry = { checkInDay: string; description: string }
 /** The last app-open day as the person reads it in the file; `description` is fixed English, like the entry above. */
 export type LastOpenDayEntry = { checkInDay: string; description: string }
 
-/** Set by the app before the server is asked: the server section is left out for this reason. */
-export type ServerSkipped = 'otherAccount' | null
-
 export type ExportDocumentParts = {
   tables: LocalDataExport
   serverSection: ServerExportSection
-  /** Takes precedence over the server section's own reason. */
-  serverSkipped?: ServerSkipped
   settings: ExportSettings
   /** The mark's check-in day (`readFirstScoreMark`), or null without one. */
   firstScoreSeenDay?: string | null
@@ -97,8 +91,7 @@ export const checkInTimeFrom = (tables: LocalDataExport): string | null => {
   return typeof time === 'string' && checkInTimePattern.test(time) ? time : null
 }
 
-const serverPart = (serverSection: ServerExportSection, serverSkipped: ServerSkipped): Pick<ExportDocument, 'serverIncluded' | 'serverNotIncludedReason' | 'server'> => {
-  if (serverSkipped) return { serverIncluded: false, serverNotIncludedReason: serverSkipped, server: null }
+const serverPart = (serverSection: ServerExportSection): Pick<ExportDocument, 'serverIncluded' | 'serverNotIncludedReason' | 'server'> => {
   if (serverSection.serverIncluded) return { serverIncluded: true, serverNotIncludedReason: null, server: serverSection.server }
   return { serverIncluded: false, serverNotIncludedReason: serverSection.reason, server: null }
 }
@@ -118,7 +111,6 @@ export const lastOpenDayEntry = (checkInDay: string): LastOpenDayEntry => ({
 export const buildExportDocument = ({
   tables,
   serverSection,
-  serverSkipped = null,
   settings,
   firstScoreSeenDay = null,
   lastOpenDay = null,
@@ -135,7 +127,7 @@ export const buildExportDocument = ({
     ...(firstScoreSeenDay ? { firstScoreSeen: firstScoreSeenEntry(firstScoreSeenDay) } : {}),
     ...(lastOpenDay ? { lastOpenDay: lastOpenDayEntry(lastOpenDay) } : {}),
   },
-  ...serverPart(serverSection, serverSkipped),
+  ...serverPart(serverSection),
 })
 
 const twoDigits = (value: number) => String(value).padStart(2, '0')
@@ -167,8 +159,11 @@ export type ExportMyDataDeps = {
   share: (uri: string) => Promise<void>
   removeFile: (uri: string) => Promise<void>
   now: () => Date
-  /** RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. */
-  gate: Pick<AccountGate, 'run' | 'state'>
+  /**
+   * RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. The app can't close
+   * the phone's share sheet, so when another account comes meanwhile the file goes: the open sheet has nothing to give.
+   */
+  gate: Pick<AccountGate, 'run' | 'state' | 'onChange'>
 }
 
 /** Runs one export, telling each phase. A second call while one runs answers `failed` without doing anything. */
@@ -208,12 +203,17 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
         return 'failed'
       }
       onPhase({ kind: 'sharing' })
+      const removeForOtherAccount = () => {
+        if (deps.gate.state() === 'otherAccount') void deps.removeFile(uri).catch(() => undefined)
+      }
+      const stopWatching = deps.gate.onChange(removeForOtherAccount)
       try {
         await deps.share(uri)
       } catch {
         onPhase({ kind: 'failed' })
         return 'failed'
       } finally {
+        stopWatching()
         // The file leaves the phone only through the sheet; it isn't kept afterwards (F15 plan 4, E14 for a kill).
         await deps.removeFile(uri).catch(() => undefined)
       }

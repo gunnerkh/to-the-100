@@ -1159,6 +1159,8 @@ export const az: TranslationResource = {
       heading: 'Etibar etdiyiniz biri ilə danışın',
       button: 'Etibar etdiyiniz birinə yazın',
       message: 'Vaxtınız olanda mənə zəng edə bilərsiniz?',
+      // Seima, 22 Dec 2026; checked by Dr. Fatima the same day; needs native review.
+      messagesNotOpened: 'Mesaj tətbiqi açılmadı. Etibar etdiyiniz birinə zəng edə və ya başqa mesajlaşma tətbiqindən yaza bilərsiniz.',
     },
     footer: 'To-the-100 tibbi və ya təcili yardım xidməti deyil.',
     fallback: {

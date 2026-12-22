@@ -137,10 +137,9 @@ describe('the first answer', () => {
   it('Try again waits for an open that is still running, and its 10 s start over', async () => {
     const opening = defer<void>()
     const { gate, sync } = setUp()
-    const openSync = jest.fn(async () => {
-      await opening.promise
-      return sync
-    })
+    // As the app's: one open for everybody who asks.
+    const opened = opening.promise.then(() => sync)
+    const openSync = () => opened
     const slow = createAccountGate({ hasBackend: true, readUserAtStart: async () => null, readStoredUser: async () => null, openSync, door: { close: () => undefined, open: () => undefined } })
     void slow.refresh()
     await jest.advanceTimersByTimeAsync(10_000)
@@ -151,7 +150,6 @@ describe('the first answer', () => {
     expect(slow.state()).toBe('checking')
     await jest.advanceTimersByTimeAsync(1)
     expect(slow.state()).toBe('unreadable')
-    expect(openSync).toHaveBeenCalledTimes(1)
     opening.resolve()
     await flush()
     expect(slow.state()).toBe('open')
@@ -558,5 +556,82 @@ describe('gateHealthAdapter', () => {
     if (next === otherAccount) expect(result).toBeInstanceOf(AccountGateClosedError)
     else expect(result).toEqual([{ date: '2026-12-22', steps: 4000 }])
     expect(read).toHaveBeenCalledTimes(next === otherAccount ? 1 : 2)
+  })
+})
+
+describe('what the screens follow', () => {
+  it('a hold keeps the last answer on screen while work follows the state; the release tells the screens', async () => {
+    const { gate, sync } = setUp()
+    await gate.refresh()
+    const release = gate.holdScreens()
+    sync.accountState.mockResolvedValue(otherAccount)
+    const reading = gate.recheck('user-b')
+    expect([gate.state(), gate.screenState()]).toEqual(['rechecking', 'open'])
+    await reading
+    expect([gate.state(), gate.screenState()]).toEqual(['otherAccount', 'open'])
+    await expect(gate.run(async () => undefined)).rejects.toBeInstanceOf(AccountGateClosedError)
+    const onChange = jest.fn()
+    gate.onChange(onChange)
+    release()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(gate.screenState()).toBe('otherAccount')
+    // A second release takes nobody else's hold away.
+    gate.holdScreens()
+    release()
+    sync.accountState.mockResolvedValue(open)
+    await gate.refresh()
+    expect([gate.state(), gate.screenState()]).toEqual(['open', 'otherAccount'])
+  })
+
+  it('a hold that begins under the cover lifts it: the self-harm sheet is never hidden', async () => {
+    const { gate, sync } = setUp()
+    await gate.refresh()
+    sync.accountState.mockImplementation(never)
+    void gate.recheck('user-b')
+    expect(gate.screenState()).toBe('rechecking')
+    const release = gate.holdScreens()
+    expect(gate.screenState()).toBe('open')
+    release()
+    expect(gate.screenState()).toBe('rechecking')
+  })
+})
+
+describe('a read that never comes back', () => {
+  it('Try again does not wait for it once its 10 s are over, and a late answer of it changes nothing', async () => {
+    const lost = defer<AccountAnswer>()
+    const { gate, sync } = setUp(() => lost.promise)
+    void gate.refresh()
+    await jest.advanceTimersByTimeAsync(10_000)
+    sync.accountState.mockResolvedValue(otherAccount)
+    await gate.retry()
+    expect(gate.state()).toBe('otherAccount')
+    // The new read had the same user as the lost one.
+    expect(sync.accountState.mock.calls).toEqual([['user-a'], ['user-a']])
+    lost.resolve(open)
+    await flush()
+    expect(gate.state()).toBe('otherAccount')
+  })
+
+  it('a sign-in behind it ends after Try again', async () => {
+    const { gate, sync } = setUp()
+    await gate.refresh()
+    sync.accountState.mockImplementationOnce(never)
+    const result = gate.switchAccount(signedIn)
+    await jest.advanceTimersByTimeAsync(10_000)
+    expect(gate.state()).toBe('unreadable')
+    await gate.retry()
+    await expect(result).resolves.toBe('signedIn')
+    expect(gate.state()).toBe('open')
+  })
+
+  it('the stored session not answering before a sign-in does not hold it', async () => {
+    const { gate, readStoredUser } = setUp()
+    await gate.refresh()
+    readStoredUser.mockImplementationOnce(never)
+    const signIn = jest.fn(signedIn)
+    const result = gate.switchAccount(signIn)
+    await jest.advanceTimersByTimeAsync(10_000)
+    expect(signIn).toHaveBeenCalledTimes(1)
+    await expect(result).resolves.toBe('signedIn')
   })
 })

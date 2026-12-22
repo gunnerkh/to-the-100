@@ -39,6 +39,8 @@ export type OnboardingServices = {
   hasBackend?: boolean
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>
+  // Called when that may have changed (RF-126). Returns an unsubscribe. Left out: never (tests).
+  onAccountChange?: (listener: () => void) => () => void
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
   // (other-screens 3). Reading it clears it. Left out: never shown.
   takeDeletedNotice?: () => Promise<boolean>

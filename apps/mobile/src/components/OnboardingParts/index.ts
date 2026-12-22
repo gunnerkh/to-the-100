@@ -9,6 +9,8 @@ export type { ChoiceItem, MultiChoiceProps, SingleChoiceProps } from './ChoiceGr
 export { Disclosure, StatusMessage } from './Disclosure'
 export type { DisclosureProps, StatusMessageProps } from './Disclosure'
 export { HealthConsentDetails, HealthConsentPoints } from './HealthConsentText'
+export { LoadingLine } from './LoadingLine'
+export type { LoadingLineProps } from './LoadingLine'
 export { OnboardingFrame, OnboardingScreen } from './OnboardingScreen'
 export type { OnboardingFrameProps, OnboardingScreenProps } from './OnboardingScreen'
 export { SelectionMark, selectionFrame } from './SelectionMark'

@@ -300,6 +300,33 @@ describe('This phone has information from another account', () => {
     expect(screen.getByTestId('me.accountMismatch.anyway')).toBeTruthy()
   })
 
+  it('the words stay as they are after "Sign in with the earlier account", while the new account is signed out (RF-126)', async () => {
+    const props = { openSync: async () => fakeSync(), onClose: jest.fn(), onWiped: jest.fn(), onSignInEarlier: jest.fn() }
+    const view = await render(<SignOutScreen variant="accountMismatch" {...props} isSignedIn />)
+    await pressAndWait('me.accountMismatch.signInEarlier')
+    await view.rerender(<SignOutScreen variant="accountMismatch" {...props} isSignedIn={false} />)
+    expect(screen.getByTestId('me.accountMismatch.title')).toHaveTextContent('This phone has information from another account')
+  })
+
+  it('Need help? is under the title on every step, and hidden while checking and working (RF-126)', async () => {
+    let answerCheck: () => void = () => undefined
+    const sync = { ...fakeSync(), signOut: () => new Promise<Awaited<ReturnType<SignOutSync['signOut']>>>((resolve) => {
+      answerCheck = () => resolve({ pending: 1, stuck: 0, healthErasePending: false, heldOnPhone: false })
+    }) }
+    const onNeedHelp = jest.fn()
+    await renderScreen('accountMismatch', sync, { onNeedHelp })
+    const link = () => screen.queryByTestId('me.accountMismatch.needHelp')
+    expect(link()).toHaveTextContent('Need help?')
+    await pressAndWait('me.accountMismatch.deleteData')
+    expect(link()).toBeOnTheScreen()
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(link()).toBeNull()
+    await act(async () => answerCheck())
+    expect(screen.getByTestId('me.accountMismatch.anyway')).toBeOnTheScreen()
+    await pressAndWait('me.accountMismatch.needHelp')
+    expect(onNeedHelp).toHaveBeenCalledTimes(1)
+  })
+
   it('never shows the held line (RF-89, #273)', async () => {
     await renderScreen('accountMismatch', fakeSync({ changes: { pending: 0, stuck: 1, heldOnPhone: true } }))
     await pressAndWait('me.accountMismatch.deleteData')

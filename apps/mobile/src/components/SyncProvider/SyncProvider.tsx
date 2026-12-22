@@ -6,20 +6,17 @@ export type SyncProviderProps = {
   openSync: () => Promise<AppSync>
   onForeground?: () => void
   onBackground?: () => void
-  /** A different account is signed in than the one the phone's data belongs to (architecture 5.3.3). */
-  onAccountMismatch?: () => void
   children: ReactNode
 }
 
 // Starts sync on app start and every time the app comes to the front (architecture 5.3). Renders nothing of
 // its own and never waits for sync: screens show what is on the phone. If opening sync fails (the keychain or the
 // database not ready yet), the next return to the front tries again, once at a time (RF-32).
-export const SyncProvider = ({ openSync, onForeground, onBackground, onAccountMismatch, children }: SyncProviderProps) => {
+export const SyncProvider = ({ openSync, onForeground, onBackground, children }: SyncProviderProps) => {
   useEffect(() => {
     let isActive = true
     let sync: AppSync | null = null
     let opening: Promise<void> | null = null
-    let stopMismatch: (() => void) | undefined
 
     const open = (trigger: SyncTrigger) => {
       if (sync || opening) return
@@ -28,7 +25,6 @@ export const SyncProvider = ({ openSync, onForeground, onBackground, onAccountMi
           opening = null
           if (!isActive) return
           sync = opened
-          if (onAccountMismatch) stopMismatch = opened.onAccountMismatch(onAccountMismatch)
           opened.request(trigger)
         },
         // The check-in and onboarding screens show their own storage error; sync tries again on the next foreground.
@@ -51,10 +47,9 @@ export const SyncProvider = ({ openSync, onForeground, onBackground, onAccountMi
     })
     return () => {
       isActive = false
-      stopMismatch?.()
       subscription.remove()
     }
-  }, [openSync, onForeground, onBackground, onAccountMismatch])
+  }, [openSync, onForeground, onBackground])
 
   return children
 }

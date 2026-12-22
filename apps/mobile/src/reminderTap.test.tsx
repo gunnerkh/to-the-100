@@ -1,4 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react-native'
+import type { AccountGateState } from './accountGate'
 import { setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { ReminderTapRouter } from './components'
 import { openReminderRoute, reminderKindOf, type ReminderKind, type ReminderResponse, type ReminderTaps } from './notificationServices'
@@ -35,7 +36,7 @@ const renderRouter = async (taps: ReminderTaps, setup: CheckInSetup = {}) => {
   const { Providers } = setUpCheckIn(setup)
   await render(
     <Providers>
-      <ReminderTapRouter taps={taps} onOpen={onOpen} />
+      <ReminderTapRouter taps={taps} accountState="open" onOpen={onOpen} />
     </Providers>,
   )
   return onOpen
@@ -83,13 +84,36 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     expect(onOpen).not.toHaveBeenCalledWith('weeklyReview')
   })
 
+  it('waits while the account gate is not open, and is dropped for another account (RF-126)', async () => {
+    const { taps, tapNow } = fakeTaps()
+    const onOpen = jest.fn()
+    const { Providers } = setUpCheckIn({})
+    const router = (accountState: AccountGateState) => (
+      <Providers>
+        <ReminderTapRouter taps={taps} accountState={accountState} onOpen={onOpen} />
+      </Providers>
+    )
+    const view = await render(router('rechecking'))
+    await tapNow('checkIn')
+    await act(async () => undefined)
+    expect(onOpen).not.toHaveBeenCalled()
+    await view.rerender(router('open'))
+    await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1))
+    await view.rerender(router('switching'))
+    await tapNow('checkIn')
+    await view.rerender(router('otherAccount'))
+    await view.rerender(router('open'))
+    await act(async () => undefined)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
   it('before onboarding is finished nothing opens', async () => {
     const { taps } = fakeTaps('checkIn')
     const repository = createMemoryRepository({ currentStep: 'rhythm', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't' })
     const onOpen = jest.fn()
     await render(
       <OnboardingTestProviders repository={repository} services={createFakeServices()}>
-        <ReminderTapRouter taps={taps} onOpen={onOpen} />
+        <ReminderTapRouter taps={taps} accountState="open" onOpen={onOpen} />
       </OnboardingTestProviders>,
     )
     await waitFor(() => expect(taps.clearLast).toHaveBeenCalled())

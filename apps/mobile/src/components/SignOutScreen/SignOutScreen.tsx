@@ -4,7 +4,7 @@ import { ActivityIndicator, BackHandler, Platform, StyleSheet, View, type ViewIn
 import { deletingLineDelayMs, spacing } from '../../consts'
 import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
 import { createSignOutFlow, type SignInMethod, type SignOutFlowServices, type SignOutPhase } from '../../signOutFlow'
-import { AppText, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { SnapFrame } from '../SnapScreen/SnapFrame'
 
 export type SignOutScreenProps = SignOutFlowServices & {
@@ -16,6 +16,10 @@ export type SignOutScreenProps = SignOutFlowServices & {
   onSignInEarlier?: () => void
   /** Mismatch only: how the earlier account signed in, for the method hint; null or left out: no hint. */
   readSignInMethod?: () => Promise<SignInMethod | null>
+  /** Mismatch only: false when nobody is signed in now, which has its own words (RF-126). */
+  isSignedIn?: boolean
+  /** Mismatch only: opens Need help?, the only way to it while the app's other screens are closed. */
+  onNeedHelp?: () => void
 }
 
 type Line = { text: string; testID: string }
@@ -23,11 +27,18 @@ type Line = { text: string; testID: string }
 // Sign out (Me) and "This phone has information from another account" (other-screens, "Sign out and the account
 // mismatch screen"; architecture 5.3.3). Both end in the same wipe; the screen shows the steps of `createSignOutFlow`.
 // One primary button per state; no red, no warning icon, "Sign out anyway" and "Delete anyway" are never destructive.
-export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMethod, openSync, onWiped }: SignOutScreenProps) => {
+export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMethod, isSignedIn = true, onNeedHelp, openSync, onWiped }: SignOutScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<SignOutPhase>({ kind: 'ask' })
   const [signInMethod, setSignInMethod] = useState<SignInMethod | null>(null)
+  // Signing the new account out must not change the words before the sign-in screen opens.
+  const [wasSignedInAtTap, setWasSignedInAtTap] = useState<boolean | null>(null)
+  const saysSignedOut = !(wasSignedInAtTap ?? isSignedIn)
+  const signInEarlier = () => {
+    setWasSignedInAtTap(isSignedIn)
+    onSignInEarlier?.()
+  }
   const titleRef = useRef<ViewInstance | null>(null)
   const isMismatch = variant === 'accountMismatch'
   const flow = useMemo(
@@ -75,6 +86,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
       if (phase.pending > 0) return isMismatch ? t('account.mismatch.unsyncedTitle') : t('account.unsynced.title')
       return isMismatch ? t('account.mismatch.stuckTitle') : t('account.unsynced.stuckTitle')
     }
+    if (isMismatch && saysSignedOut) return t('account.mismatch.titleSignedOut')
     return isMismatch ? t('account.mismatch.title') : t('account.signOut.title')
   })()
 
@@ -94,7 +106,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
       case 'ask':
         if (isMismatch) {
           return [
-            { text: t('account.mismatch.body'), testID: `${testID}.body` },
+            { text: t(saysSignedOut ? 'account.mismatch.bodySignedOut' : 'account.mismatch.body'), testID: `${testID}.body` },
             ...(signInMethod ? [{ text: t('account.mismatch.methodHint', { method: signInMethod }), testID: 'me.accountMismatch.methodHint' }] : []),
           ]
         }
@@ -104,7 +116,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           { text: t('account.signOut.healthAppLine', { healthApp }), testID: 'me.signOut.healthAppLine' },
         ]
       case 'confirmDelete':
-        return [{ text: t('account.mismatch.deleteBody'), testID: `${testID}.body` }]
+        return [{ text: t(saysSignedOut ? 'account.mismatch.deleteBodySignedOut' : 'account.mismatch.deleteBody'), testID: `${testID}.body` }]
       case 'erasePending':
         return [{ text: t('account.erasePending.body'), testID: 'me.signOut.erasePending.body' }]
       case 'unsynced':
@@ -135,7 +147,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
       case 'ask':
         return isMismatch ? (
           <>
-            <PrimaryButton label={t('account.mismatch.signInEarlier')} onPress={() => onSignInEarlier?.()} testID="me.accountMismatch.signInEarlier" />
+            <PrimaryButton label={t('account.mismatch.signInEarlier')} onPress={signInEarlier} testID="me.accountMismatch.signInEarlier" />
             <SecondaryButton label={t('account.mismatch.deleteData')} onPress={flow.askToDelete} testID="me.accountMismatch.deleteData" />
           </>
         ) : (
@@ -168,7 +180,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
         return isMismatch ? (
           // A retry can't push to the earlier account while the new one is signed in: signing in with it is the way.
           <>
-            <PrimaryButton label={t('account.mismatch.signInEarlier')} onPress={() => onSignInEarlier?.()} testID="me.accountMismatch.unsyncedSignIn" />
+            <PrimaryButton label={t('account.mismatch.signInEarlier')} onPress={signInEarlier} testID="me.accountMismatch.unsyncedSignIn" />
             <SecondaryButton label={t('account.mismatch.deleteUnsyncedConfirm')} onPress={() => void flow.wipe()} testID="me.accountMismatch.anyway" />
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.accountMismatch.unsyncedCancel" />
           </>
@@ -201,7 +213,12 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
   })()
 
   return (
-    <SnapFrame title={title} titleRef={titleRef} onClose={closeAction ?? undefined} testID={testID} footer={footer}>
+    <SnapFrame title={title} titleRef={titleRef} onClose={closeAction ?? undefined} testID={testID} footer={footer} largeTextStep={isMismatch ? phase.kind : undefined}>
+      {isMismatch && onNeedHelp && !isBusy ? (
+        <View style={styles.needHelp}>
+          <TextLink label={t('help.link')} onPress={onNeedHelp} testID="me.accountMismatch.needHelp" />
+        </View>
+      ) : null}
       {statusLine ? <StatusMessage text={statusLine.text} testID={statusLine.testID} /> : null}
       {lines.map((line) => (
         <AppText key={line.testID} testID={line.testID}>
@@ -224,6 +241,9 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
 }
 
 const styles = StyleSheet.create({
+  needHelp: {
+    alignItems: 'flex-start',
+  },
   busy: {
     marginTop: spacing.section,
     alignItems: 'center',

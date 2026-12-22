@@ -88,6 +88,7 @@ export const DeleteAccountScreen = ({
   const [context, setContext] = useState<DeleteAccountContext | null>(null)
   const [isKeeping, setIsKeeping] = useState(false)
   const [isSigningIn, setIsSigningIn] = useState(false)
+  const [isSignInBusy, setIsSignInBusy] = useState(false)
   // Keep my account only for a settled pending delete, asked again each time the unknown state shows (the receipt ages).
   const [isKeepOffered, setIsKeepOffered] = useState(false)
   const flow = useMemo(
@@ -272,11 +273,18 @@ export const DeleteAccountScreen = ({
     return (
       <DeletionFrame
         onBack={() => setIsSigningIn(false)}
+        isBusy={isSignInBusy}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
-        footer={<TextLink label={t('me.privacy.deleteAccount.cancel')} onPress={() => setIsSigningIn(false)} testID="me.deleteAccount.signInNeeded.cancel" />}
+        footer={<TextLink label={t('me.privacy.deleteAccount.cancel')} onPress={() => setIsSigningIn(false)} testID="me.deleteAccount.signInNeeded.cancel" isBusy={isSignInBusy} />}
       >
-        <EmailSignInForm emailSignIn={signIn.emailSignIn} onSignedIn={() => void finishSignIn()} onOtherAccount={() => void finishSignIn()} testID="me.deleteAccount.signInNeeded.email" />
+        <EmailSignInForm
+          emailSignIn={signIn.emailSignIn}
+          onSignedIn={() => void finishSignIn()}
+          onOtherAccount={() => void finishSignIn()}
+          onBusyChange={setIsSignInBusy}
+          testID="me.deleteAccount.signInNeeded.email"
+        />
       </DeletionFrame>
     )
   }

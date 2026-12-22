@@ -1,9 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 // First: expo-router's testing library replaces expo-linking with a stub without events, unless it is loaded already.
 import 'expo-linking'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
-import { router } from 'expo-router'
 import { checkInDayFor } from '@tothe100/core-scoring'
-import { AppState, type AppStateStatus } from 'react-native'
+import { Linking, AppState, BackHandler, Text, type AppStateStatus, Platform } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
 import {
@@ -13,19 +14,26 @@ import {
   deleteEncryptedDatabase,
   openEncryptedDatabase,
 } from '@tothe100/platform-storage'
+import * as nativeIntent from './app/+native-intent'
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import { closeScreensMs } from './consts'
+import NeedHelpRoute from './app/need-help'
 import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
+import WelcomeRoute from './app/onboarding/welcome'
 import SignInRoute from './app/sign-in'
+import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
 import { healthConsentPurpose } from './consts'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
-import { forgetAccountGate, openAppSync, resetAppServices } from './onboardingServices'
+import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
+import { appPendingDeleteReminder } from './pendingDeleteReminder'
+import { needHelpFromCoverPath, personalRoutes } from './routeGate'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
 // signed in never syncs, so its first pull never finishes and Home would wait for it for ever. The person must be on
@@ -46,9 +54,13 @@ const mockStoreSession = (session: MockSession) => {
   mockSecureItems.set('tothe100.auth.0', JSON.stringify(session))
   mockSecureItems.set('tothe100.auth.count', '1')
 }
+// The read that says whose database this is: answers, fails, or waits until `mockLetOwnerReadsGo`.
+const mockOwnerRead = { mode: 'answers' as 'answers' | 'fails' | 'waits', waiting: [] as (() => void)[] }
+const mockStoredSession = { neverAnswers: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
+const mockLastTap = { response: null as unknown }
 
 jest.mock('expo-linking', () => ({
   ...jest.requireActual('expo-linking'),
@@ -62,7 +74,10 @@ jest.mock('expo-linking', () => ({
 
 jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockSecureItems.get(key) ?? null,
-  getItemAsync: async (key: string) => mockSecureItems.get(key) ?? null,
+  getItemAsync: async (key: string) => {
+    if (mockStoredSession.neverAnswers && key.startsWith('tothe100.auth')) await new Promise<never>(() => undefined)
+    return mockSecureItems.get(key) ?? null
+  },
   setItemAsync: async (key: string, value: string) => void mockSecureItems.set(key, value),
   deleteItemAsync: async (key: string) => void mockSecureItems.delete(key),
 }))
@@ -96,6 +111,10 @@ jest.mock('expo-sqlite', () => {
       files.set(name, database)
       const select = async (sql: string, params: readonly unknown[] = []) => {
         await later()
+        if (sql.includes('sync_state') && params.includes('syncedUserId')) {
+          if (mockOwnerRead.mode === 'fails') throw new Error('The database can not be read')
+          if (mockOwnerRead.mode === 'waits') await new Promise<void>((resolve) => mockOwnerRead.waiting.push(resolve))
+        }
         if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
         const statement = database.prepare(sql, params as never)
         const rows: unknown[] = []
@@ -129,8 +148,8 @@ jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: async () => undefined,
   cancelAllScheduledNotificationsAsync: async () => undefined,
   setNotificationChannelAsync: async () => null,
-  getLastNotificationResponse: () => null,
-  clearLastNotificationResponse: () => undefined,
+  getLastNotificationResponse: () => mockLastTap.response,
+  clearLastNotificationResponse: () => void (mockLastTap.response = null),
   addNotificationResponseReceivedListener: (listener: (response: unknown) => void) => {
     mockTaps.add(listener)
     return { remove: () => mockTaps.delete(listener) }
@@ -186,24 +205,26 @@ const session = (id: string): MockSession => ({ access_token: `token-${id}`, use
 let appStateListeners: ((state: AppStateStatus) => void)[] = []
 
 // A phone whose information belongs to user-a, with onboarding finished or waiting on its last step.
-const seedPhoneOfUserA = async ({ completed = true } = {}) => {
+const seedPhoneOfUserA = async ({ completed = true, currentStep = 'save' }: { completed?: boolean; currentStep?: 'save' | 'welcome' } = {}) => {
   const { db } = await openEncryptedDatabase()
   await bindAccount(db, 'user-a', 'email')
   const onboarding = createOnboardingRepository(db)
   const at = new Date().toISOString()
   await onboarding.recordConsent({ id: '00000000-0000-4000-8000-000000000001', purpose: healthConsentPurpose, version: 'test', granted: true, recordedAt: at })
-  await onboarding.saveState({ currentStep: 'save', answers: '{}', completedAt: completed ? at : null, updatedAt: at })
+  await onboarding.saveState({ currentStep, answers: '{}', completedAt: completed ? at : null, updatedAt: at })
 }
 
-// The root layout names these screens; none is opened here.
-const unopenedRoutes = [
-  'snap', 'need-help', 'ai-consent', 'health-consent', 'sign-out', 'weekly-review', 'focus-picker', 'focus', 'area/[pillar]/index',
-  'area/[pillar]/why', 'how-score-works', 'why-score-moved', 'delete-health', 'delete-account', 'quit-plan/index', 'quit-plan/date',
-  'health-numbers/add',
-]
+// Stand-ins for the other personal screens: `personal` on screen means that one of them was drawn.
+const PersonalScreen = () => <Text>personal</Text>
+const builtHere = ['(tabs)', 'onboarding', 'check-in']
+// Snap or say is a stand-in too, except where a test asks for the real one.
+const realSnap = { isOn: false }
+const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
+const standInRoutes = personalRoutes.map(({ name }) => name).filter((name) => !builtHere.includes(name))
 
 const routes = {
-  ...Object.fromEntries(unopenedRoutes.map((route) => [route, () => null])),
+  ...Object.fromEntries(standInRoutes.map((route) => [route, PersonalScreen])),
+  '+native-intent': nativeIntent as never,
   _layout: RootLayout,
   '(tabs)/_layout': TabLayout,
   '(tabs)/index': HomeRoute,
@@ -212,9 +233,12 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  snap: SnapOrStandIn,
+  'need-help': NeedHelpRoute,
   'sign-in': SignInRoute,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/save': SaveRoute,
+  'onboarding/welcome': WelcomeRoute,
 }
 
 // `renderRouter` turns on fake timers, so time moves only here: 60 real turns of the event loop for the database calls,
@@ -257,6 +281,35 @@ const countChecksAcrossTabs = async () => {
   return accountBinding.mock.calls.length
 }
 
+// Auth reports who is signed in, as after a session change outside the app's own sign-in.
+const reportUser = (id: string) =>
+  act(async () => {
+    mockStoreSession(session(id))
+    mockAuth.listeners.forEach((listener) => listener('SIGNED_IN', mockAuth.session))
+  })
+
+const letOwnerReadsGo = async () => {
+  mockOwnerRead.mode = 'answers'
+  const waiting = mockOwnerRead.waiting
+  mockOwnerRead.waiting = []
+  await act(async () => waiting.forEach((go) => go()))
+  await settle()
+}
+
+const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)))
+
+const tapReminder = () =>
+  act(async () =>
+    mockTaps.forEach((listener) => listener({ actionIdentifier: 'tap', notification: { request: { content: { data: { kind: 'checkIn' } } } } })),
+  )
+
+const startAsOwner = async (initialUrl = '/') => {
+  await seedPhoneOfUserA()
+  mockStoreSession(session('user-a'))
+  await startApp(initialUrl)
+  expect(screen).toHavePathname(initialUrl)
+}
+
 const signInByEmail = async (form: string) => {
   await fireEvent.changeText(await screen.findByTestId(`${form}.address`), 'someone@example.com')
   await press(`${form}.sendCode`)
@@ -264,23 +317,47 @@ const signInByEmail = async (form: string) => {
   await press(`${form}.verify`)
 }
 
-const expectMismatchScreen = async () => {
+const expectOneMismatchScreen = async () => {
   await settle()
-  expect(await (await openAppSync()).accountBinding()).toBe('otherAccount')
+  // Open screens close under the cover first, and then the app remounts and reads again.
+  await pass(closeScreensMs)
+  await settle()
+  expect(screen.queryByTestId('me.accountChecking')).toBeNull()
   expect(screen).toHavePathname('/account-mismatch')
-  expect(screen.getByTestId('me.accountMismatch.signInEarlier')).toBeOnTheScreen()
   // One mismatch screen, on top: none stays under it to come back after the earlier account signs in.
-  expect(readScreens().filter((name) => name === 'account-mismatch')).toHaveLength(1)
+  expect(readScreens()).toEqual(['account-mismatch'])
+}
+
+const expectMismatchScreen = async () => {
+  await expectOneMismatchScreen()
+  expect(appAccountGate().state()).toBe('otherAccount')
+  expect(screen.getByTestId('me.accountMismatch.signInEarlier')).toBeOnTheScreen()
+}
+
+// Every screen that was on top since, one entry per change of the navigation.
+const watchPathnames = () => {
+  const seen: string[] = []
+  const original = readScreens
+  const stop = appAccountGate().onChange(() => void seen.push(`/${original().at(-1)}`))
+  return () => {
+    stop()
+    return seen
+  }
 }
 
 beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
+  mockLastTap.response = null
+  realSnap.isOn = false
   mockLinks.clear()
   mockPushes.length = 0
   mockAuth.session = null
   mockAuth.nextUser = 'user-b'
   mockAuth.keepsSession = false
+  mockOwnerRead.mode = 'answers'
+  mockOwnerRead.waiting = []
+  mockStoredSession.neverAnswers = false
   appStateListeners = []
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     const changed = listener as (state: AppStateStatus) => void
@@ -346,14 +423,11 @@ describe("another account on this phone's database is never left on Home (RF-125
     await expectMismatchScreen()
   })
 
-  it('a link to the check-in over the mismatch screen: closing it returns to it', async () => {
+  it('a link to the check-in over the mismatch screen opens nothing (RF-126)', async () => {
     await seedPhoneOfUserA()
     mockStoreSession(session('user-b'))
     await startApp()
     await openLink('tothe100:///check-in')
-    await settle()
-    expect(screen).toHavePathname('/check-in')
-    await act(async () => router.back())
     await expectMismatchScreen()
   })
 
@@ -423,7 +497,7 @@ describe("another account on this phone's database is never left on Home (RF-125
   })
 })
 
-// RF-126, part 1: what another account can still do in the check-in, which a link opens over the mismatch screen.
+// RF-126: what is left of a check-in that was open when another account signed in.
 describe("another account's tap in the check-in (RF-126)", () => {
   const today = () => checkInDayFor(new Date())
   const settleTimes = async (times: number) => {
@@ -464,22 +538,23 @@ describe("another account's tap in the check-in (RF-126)", () => {
   const savedScore = (db: Awaited<ReturnType<typeof seedScoredPhone>>) =>
     db.getFirst<{ score: number; pillar_fractions: string }>('SELECT score, pillar_fractions FROM score_snapshots WHERE day = ?', [today()])
 
+  // User B signs in while user A's check-in is open, and taps before the phone has read whose information it holds.
   const tapMoodAsUserB = async () => {
-    mockStoreSession(session('user-b'))
-    await act(async () => appStateListeners.forEach((listener) => listener('active')))
-    await settle()
-    expect(screen).toHavePathname('/account-mismatch')
-    mockPushes.length = 0
     await openLink('tothe100:///check-in')
     await settle()
-    await pressTop('checkIn.mood.answer.1')
+    expect(screen).toHavePathname('/check-in')
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    const underTheCover = screen.getAllByTestId('checkIn.mood.answer.1', { includeHiddenElements: true }).at(-1)
+    if (!underTheCover) throw new Error('The check-in is not mounted')
+    await fireEvent.press(underTheCover)
+    mockPushes.length = 0
+    await letOwnerReadsGo()
     await settleTimes(6)
   }
   const signOwnerBackIn = async () => {
-    await act(async () => router.back())
-    await settle()
     mockAuth.nextUser = 'user-a'
-    await pressTop('me.accountMismatch.signInEarlier')
+    await press('me.accountMismatch.signInEarlier')
     await settle()
     await press('account.signIn.email')
     await signInByEmail('account.signIn.emailForm')
@@ -489,14 +564,13 @@ describe("another account's tap in the check-in (RF-126)", () => {
   it("a cold start with the other account: the check-in shows none of the owner's answers", async () => {
     await seedScoredPhone()
     mockStoreSession(session('user-b'))
-    await startApp()
-    await openLink('tothe100:///check-in')
+    await startApp('/check-in')
     await settleTimes(6)
-    expect(screen).toHavePathname('/check-in')
-    expect(screen.queryAllByTestId(/^checkIn\.mood\.answer/)).toHaveLength(0)
+    await expectMismatchScreen()
+    expect(screen.queryAllByTestId(/^checkIn/, { includeHiddenElements: true })).toHaveLength(0)
   })
 
-  it("the app already open: the tap is not saved, not scored and not sent, and the owner's answer stays", async () => {
+  it("the app already open: the check-in closes, the tap is not saved, not scored and not sent, and the owner's answer stays", async () => {
     const db = await seedScoredPhone()
     mockStoreSession(session('user-a'))
     await startApp()
@@ -504,7 +578,8 @@ describe("another account's tap in the check-in (RF-126)", () => {
     const scoreBefore = await savedScore(db)
     expect(scoreBefore?.score).toEqual(expect.any(Number))
     await tapMoodAsUserB()
-    expect(screen.queryAllByTestId('checkIn.footer.saveError')).toHaveLength(1)
+    await expectMismatchScreen()
+    expect(screen.queryAllByTestId(/^checkIn/, { includeHiddenElements: true })).toHaveLength(0)
     expect(await savedMood(db)).toBe(5)
     expect(await savedScore(db)).toEqual(scoreBefore)
     expect(mockPushes).toEqual([])
@@ -512,9 +587,7 @@ describe("another account's tap in the check-in (RF-126)", () => {
     expect(await savedMood(db)).toBe(5)
   }, 30_000)
 
-  // Known open until the screens follow the gate (RF-126 part 2): the refused tap stays in memory, so the owner's next
-  // answer is scored with it and that score is sent. `failing` turns red once it is fixed; then make it a plain `it`.
-  it.failing('the refused tap is not in the score sent after the owner is back', async () => {
+  it('the refused tap is not in the score sent after the owner is back', async () => {
     const db = await seedScoredPhone()
     mockStoreSession(session('user-a'))
     await startApp()
@@ -534,4 +607,785 @@ describe("another account's tap in the check-in (RF-126)", () => {
     expect(sentMoods.length).toBeGreaterThan(0)
     expect(new Set(sentMoods)).toEqual(new Set([moodBefore]))
   }, 30_000)
+})
+
+describe('routes while the information belongs to another account (RF-126)', () => {
+  const paths = ['/', '/me', '/progress', '/onboarding/save', '/check-in', ...standInRoutes.map((name) => `/${name.replace('[pillar]', 'mood').replace(/\/index$/, '')}`)]
+
+  it.each(paths)('%s opens nothing personal, by a link that starts the app or a later one', async (path) => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp(path)
+    await expectMismatchScreen()
+    expect(screen.queryByText('personal', { includeHiddenElements: true })).toBeNull()
+    await openLink(`tothe100://${path}`)
+    await expectMismatchScreen()
+    expect(screen.queryByText('personal', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('the same link opens for the owner, once the first answer is read', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    await startApp('/focus')
+    expect(screen).toHavePathname('/focus')
+    expect(screen.getByText('personal')).toBeOnTheScreen()
+  })
+
+  it('an address the app does not know leads to the mismatch screen too', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp('/')
+    await openLink('tothe100:///nothing-here')
+    await expectMismatchScreen()
+  })
+
+  it('a reminder tap is forgotten: it does not open the check-in once the owner is back', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await tapReminder()
+    await settle()
+    mockAuth.nextUser = 'user-a'
+    await press('me.accountMismatch.signInEarlier')
+    await settle()
+    await press('account.signIn.email')
+    await signInByEmail('account.signIn.emailForm')
+    await settle()
+    expect(screen).toHavePathname('/')
+  })
+
+  it('a reminder tap while the answer is read again waits, and opens the check-in for the owner', async () => {
+    await startAsOwner()
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    await tapReminder()
+    expect(screen).toHavePathname('/')
+    mockStoreSession(session('user-a'))
+    await act(async () => mockAuth.listeners.forEach((listener) => listener('SIGNED_IN', mockAuth.session)))
+    await letOwnerReadsGo()
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  it('nobody signed in after another account was: its own words, no Home, and no endless wait', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    expect(screen.getByText('This phone has information from another account')).toBeOnTheScreen()
+    await act(async () => {
+      mockStoreSession(null)
+      mockAuth.listeners.forEach((listener) => listener('SIGNED_OUT', null))
+    })
+    await expectMismatchScreen()
+    expect(screen.getByText('Sign in to see the information on this phone')).toBeOnTheScreen()
+    await press('me.accountMismatch.deleteData')
+    expect(screen.getByTestId('me.accountMismatch.body')).toHaveTextContent(/^This deletes everything To-the-100 has saved on this phone\./)
+  })
+
+  it('"Sign in with the earlier account" keeps the words that are showing until sign-in opens; Back comes back signed out', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    const seen: boolean[] = []
+    const stop = appAccountGate().onChange(() => void seen.push(screen.queryByText('Sign in to see the information on this phone') !== null))
+    await press('me.accountMismatch.signInEarlier')
+    await settle()
+    stop()
+    expect(screen).toHavePathname('/sign-in')
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen).not.toContain(true)
+    await press('onboarding.back')
+    await expectMismatchScreen()
+    expect(screen.getByText('Sign in to see the information on this phone')).toBeOnTheScreen()
+  })
+
+  it('Need help? opens from the mismatch screen and closes back to the same step', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await press('me.accountMismatch.deleteData')
+    await press('me.accountMismatch.needHelp')
+    await settle()
+    expect(screen).toHavePathname('/need-help')
+    await press('needHelp.back')
+    await expectOneMismatchScreen()
+    expect(screen.getByTestId('me.accountMismatch.deleteConfirm')).toBeOnTheScreen()
+  })
+
+  it('deleting the information leaves the mismatch screen by itself, for onboarding', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await press('me.accountMismatch.deleteData')
+    await press('me.accountMismatch.deleteConfirm')
+    await press('me.accountMismatch.anyway')
+    await settle()
+    await settle()
+    expect(screen).toHavePathname('/onboarding/welcome')
+    expect(readScreens()).not.toContain('account-mismatch')
+  })
+})
+
+describe('the cover (RF-126)', () => {
+  const cover = () => screen.queryByTestId('me.accountChecking')
+
+  it('at start: only the app name until the first answer, "Loading…" after 1 s', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    mockOwnerRead.mode = 'waits'
+    await startApp()
+    expect(cover()).toHaveTextContent('To-the-100')
+    expect(screen.queryByTestId('me.accountGate.content')).toBeNull()
+    await pass(1_000)
+    expect(screen.getByTestId('me.accountChecking.loading')).toHaveTextContent('Loading…')
+    await letOwnerReadsGo()
+    expect(cover()).toBeNull()
+    expect(screen).toHavePathname('/')
+  })
+
+  it.each(['/', '/focus'])('another user reported over %s: covered in the next render, and the same screen comes back for the owner', async (path) => {
+    await startAsOwner(path)
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    expect(cover()).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.accountChecking.loading')).toBeNull()
+    expect(screen.queryByTestId('tabs.bar.me')).toBeNull()
+    expect(screen.queryByText('personal')).toBeNull()
+    expect(screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })).toHaveProp('accessibilityElementsHidden', true)
+    expect(screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })).toHaveProp('importantForAccessibility', 'no-hide-descendants')
+    expect(screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })).toHaveStyle({ opacity: 0 })
+    await pass(1_000)
+    expect(screen.getByTestId('me.accountChecking.loading')).toBeOnTheScreen()
+    mockStoreSession(session('user-a'))
+    await act(async () => mockAuth.listeners.forEach((listener) => listener('SIGNED_IN', mockAuth.session)))
+    await letOwnerReadsGo()
+    expect(cover()).toBeNull()
+    expect(screen).toHavePathname(path)
+  })
+
+  it('a normal return to the front shows no cover', async () => {
+    await startAsOwner()
+    mockOwnerRead.mode = 'waits'
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await settle()
+    expect(cover()).toBeNull()
+    expect(screen.getByTestId('tabs.bar.me')).toBeOnTheScreen()
+  })
+
+  it('while the mismatch screen waits for a new answer, no personal screen is mounted under the cover', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-c')
+    expect(cover()).toBeOnTheScreen()
+    expect(readScreens()).toEqual(['account-mismatch'])
+  })
+})
+
+describe('the information cannot be read (RF-126)', () => {
+  const view = () => screen.queryByTestId('me.accountUnreadable')
+
+  it('at start: Try again says it is busy, ignores more taps, and opens the first link', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    mockOwnerRead.mode = 'fails'
+    await startApp('/focus')
+    expect(view()).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.accountGate.content')).toBeNull()
+    mockOwnerRead.mode = 'waits'
+    await press('me.accountUnreadable.tryAgain')
+    await press('me.accountUnreadable.tryAgain')
+    await pass(299)
+    expect(screen.queryByTestId('me.accountUnreadable.loading')).toBeNull()
+    await pass(1)
+    expect(screen.getByTestId('me.accountUnreadable.loading')).toHaveTextContent('Loading…')
+    expect(view()).toBeOnTheScreen()
+    await letOwnerReadsGo()
+    expect(view()).toBeNull()
+    expect(screen).toHavePathname('/focus')
+  })
+
+  it('Need help? opens inside it, and an answer that comes meanwhile does not close it', async () => {
+    await seedPhoneOfUserA()
+    mockOwnerRead.mode = 'fails'
+    await startApp()
+    await press('me.accountUnreadable.needHelp')
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    await press('needHelp.trust.message')
+    expect(openUrl).toHaveBeenCalledWith(expect.stringMatching(/^sms:&body=/))
+    openUrl.mockRestore()
+    mockOwnerRead.mode = 'answers'
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await settle()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    // The app starts behind it only once it is closed, so it isn't drawn again from the top meanwhile.
+    expect(screen.queryByTestId('me.accountGate.content', { includeHiddenElements: true })).toBeNull()
+    await press('needHelp.close')
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(screen.getByTestId('tabs.bar.me')).toBeOnTheScreen()
+  })
+
+  it.each(['fails', 'waits'] as const)("over the owner's Home after a report of another user (the read %s): a return to the front doesn't bring Home back", async (mode) => {
+    await startAsOwner()
+    mockOwnerRead.mode = mode
+    await reportUser('user-b')
+    await pass(10_000)
+    expect(view()).toBeOnTheScreen()
+    expect(screen.queryByTestId('tabs.bar.me')).toBeNull()
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await settle()
+    expect(view()).toBeOnTheScreen()
+    expect(screen.queryByTestId('tabs.bar.me')).toBeNull()
+  })
+
+  it('Android Back leaves the app, and from Need help comes back to it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
+    await startAsOwner()
+    mockOwnerRead.mode = 'fails'
+    await reportUser('user-b')
+    await settle()
+    const goBack = () => act(async () => screen.getByTestId('me.accountGate.cover').props.onRequestClose())
+    await press('me.accountUnreadable.needHelp')
+    await goBack()
+    expect(exitApp).not.toHaveBeenCalled()
+    expect(view()).toBeOnTheScreen()
+    await goBack()
+    expect(exitApp).toHaveBeenCalledTimes(1)
+  })
+
+  // Signs the owner in by email; `onSession` runs once auth has the new session, before the phone reads it.
+  const signInAndLose = async (onSession: () => void) => {
+    await seedPhoneOfUserA()
+    mockAuth.nextUser = 'user-a'
+    await startApp('/sign-in')
+    await press('account.signIn.email')
+    mockAuth.listeners.add(onSession)
+    await signInByEmail('account.signIn.emailForm')
+    mockAuth.listeners.delete(onSession)
+  }
+
+  it('a sign-in whose read of the stored session never comes back goes on after Try again', async () => {
+    await signInAndLose(() => {
+      mockStoredSession.neverAnswers = true
+    })
+    await pass(20_000)
+    expect(view()).toBeOnTheScreen()
+    // Those reads are lost for good; a new one answers.
+    mockStoredSession.neverAnswers = false
+    await press('me.accountUnreadable.tryAgain')
+    await settle()
+    expect(view()).toBeNull()
+    expect(screen).toHavePathname('/')
+  })
+
+  it('a sign-in whose database read never comes back ends on this screen, and each Try again too', async () => {
+    await signInAndLose(() => {
+      mockOwnerRead.mode = 'waits'
+    })
+    await pass(10_000)
+    expect(view()).toBeOnTheScreen()
+    await press('me.accountUnreadable.tryAgain')
+    await pass(400)
+    expect(screen.getByTestId('me.accountUnreadable.loading')).toBeOnTheScreen()
+    await pass(10_000)
+    expect(screen.queryByTestId('me.accountUnreadable.loading')).toBeNull()
+    await press('me.accountUnreadable.needHelp')
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+  })
+})
+
+describe('screens that are open when the information turns out to be someone else\'s (RF-126)', () => {
+  // On iOS a remount with two modals open leaves an empty black one on screen, so the order matters.
+  it('two modals: both close under the cover first, and the mismatch screen comes after that', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///ai-consent')
+    await settle()
+    expect(readScreens()).toEqual(['(tabs)', 'check-in', 'ai-consent'])
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    await letOwnerReadsGo()
+    expect(appAccountGate().state()).toBe('otherAccount')
+    expect(readScreens()).toEqual(['(tabs)'])
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    await expectMismatchScreen()
+  })
+
+  it('nothing open: the mismatch screen comes at once', async () => {
+    await startAsOwner()
+    await reportUser('user-b')
+    await settle()
+    expect(screen).toHavePathname('/account-mismatch')
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+  })
+
+  it('the owner is back before they have closed: Home, not the mismatch screen', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await reportUser('user-b')
+    await settle()
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    await reportUser('user-a')
+    await settle()
+    await pass(closeScreensMs)
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+  })
+})
+
+describe('the app starts again after a wipe (RF-137)', () => {
+  // The account was deleted on another phone: the check on return wipes this one for real.
+  const comeBackDeleted = async () => {
+    const sync = await openAppSync()
+    jest.spyOn(sync, 'checkPendingAccountDeletion').mockImplementation(async () => {
+      await sync.wipe('deleteAccount')
+      return 'deleted'
+    })
+    mockStoreSession(null)
+    await act(async () => appStateListeners.forEach((changed) => changed('active')))
+    await settle()
+  }
+  const expectWelcome = async () => {
+    await pass(closeScreensMs)
+    await settle()
+    await settle()
+    expect(screen).toHavePathname('/onboarding/welcome')
+    expect(readScreens()).toEqual(['onboarding'])
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+  }
+  beforeEach(() => {
+    // The app allows this check once in 10 minutes; every test needs its own.
+    jest.spyOn(appPendingDeleteReminder, 'shouldCheckOnForeground').mockReturnValue(true)
+  })
+
+  it('two full-screen screens open: they close under the cover before the app remounts, then Welcome', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///snap')
+    await settle()
+    expect(readScreens()).toEqual(['(tabs)', 'check-in', 'snap'])
+    const reset = jest.fn()
+    const stop = onAppServicesReset(reset)
+    await comeBackDeleted()
+    expect(readScreens()).toEqual(['(tabs)'])
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    expect(reset).not.toHaveBeenCalled()
+    await expectWelcome()
+    expect(reset).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('a Need help link during the wait opens after it; another link is dropped', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await reportUser('user-b')
+    await settle()
+    expect(readScreens()).toEqual(['(tabs)'])
+    await openLink('tothe100:///need-help')
+    expect(readScreens()).toEqual(['(tabs)'])
+    await pass(closeScreensMs)
+    await settle()
+    expect(screen).toHavePathname('/need-help')
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    await press('needHelp.back')
+    await settle()
+    await expectMismatchScreen()
+  })
+
+  it('another link during the wait after a wipe opens nothing', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await comeBackDeleted()
+    await openLink('tothe100:///check-in')
+    await expectWelcome()
+  })
+
+  it('from another tab too: Welcome, not that tab', async () => {
+    await startAsOwner('/me')
+    await comeBackDeleted()
+    await expectWelcome()
+  })
+
+  it.each([
+    ['a wipe', () => act(async () => requestAppRestart())],
+    ['the owner and then the other account again', async () => {
+      await reportUser('user-a')
+      for (let turn = 0; turn < 10; turn += 1) await pass(10)
+      expect(appAccountGate().state()).toBe('open')
+      await reportUser('user-b')
+    }],
+  ])('%s comes while the screens close: it waits only for what is left', async (_name, comeAgain) => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    const isCovered = () => screen.queryByTestId('me.accountChecking') !== null
+    // Short turns: the database answers between them.
+    const passSlowly = async (ms: number) => {
+      for (let passed = 0; passed < ms; passed += 10) await pass(10)
+    }
+    const until = async (isDone: () => boolean) => {
+      for (let turn = 0; turn < 100 && !isDone(); turn += 1) await pass(10)
+      expect(isDone()).toBe(true)
+    }
+    await reportUser('user-b')
+    await until(() => readScreens().length === 1)
+    const closedAt = performance.now()
+    await passSlowly(200)
+    await comeAgain()
+    await until(() => !isCovered())
+    const waited = performance.now() - closedAt
+    expect(waited).toBeGreaterThanOrEqual(closeScreensMs - 20)
+    expect(waited).toBeLessThan(closeScreensMs + 100)
+    await settle()
+  })
+
+  it('another account is reported twice: the second one waits only for what is left', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    const dismissedAt: number[] = []
+    const shownAt: number[] = []
+    const watch = async (turns: number) => {
+      for (let turn = 0; turn < turns; turn += 1) {
+        await pass(10)
+        if (dismissedAt.length === 0 && readScreens().length === 1) dismissedAt.push(performance.now())
+        if (shownAt.length === 0 && screen.queryByTestId('me.accountMismatch')) shownAt.push(performance.now())
+      }
+    }
+    await reportUser('user-b')
+    await watch(50)
+    expect(dismissedAt).toHaveLength(1)
+    expect(shownAt).toEqual([])
+    await reportUser('user-c')
+    await watch(60)
+    const waited = shownAt[0]! - dismissedAt[0]!
+    expect(waited).toBeGreaterThanOrEqual(closeScreensMs - 20)
+    expect(waited).toBeLessThan(closeScreensMs + 150)
+    await settle()
+    await expectMismatchScreen()
+  })
+
+  it('nothing open: no wait', async () => {
+    await startAsOwner()
+    await comeBackDeleted()
+    await settle()
+    expect(screen).toHavePathname('/onboarding/welcome')
+  })
+
+  it('Need help is open: it stays, and Welcome comes when it is closed, with no check-in in between', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    await comeBackDeleted()
+    await pass(closeScreensMs)
+    expect(screen).toHavePathname('/need-help')
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+    await press('needHelp.back')
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    await expectWelcome()
+  })
+
+  it('only the root layout resets the app: a screen asks for it with requestAppRestart', () => {
+    const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && file !== 'onboardingServices.ts')
+      .filter((file) => /^(?!\s*(\/\/|\/?\*)).*\bresetAppServices\b/m.test(readFileSync(join(__dirname, file), 'utf8')))
+    expect(files).toEqual(['app/_layout.tsx'])
+  })
+})
+
+describe('Need help and the self-harm sheet are never covered or closed (RF-126)', () => {
+  const sheet = () => screen.queryByTestId('needHelp.screen')
+
+  it('Need help over the check-in: it stays; closing it shows the mismatch screen, with no check-in in between', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    expect(sheet()).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+    await letOwnerReadsGo()
+    expect(appAccountGate().state()).toBe('otherAccount')
+    expect(screen).toHavePathname('/need-help')
+    const pathnames = watchPathnames()
+    await press('needHelp.back')
+    await expectMismatchScreen()
+    expect(pathnames()).not.toContain('/check-in')
+  })
+
+  it('Need help over the mismatch screen, and the owner is back meanwhile: closing it goes Home', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-b'))
+    await startApp()
+    await press('me.accountMismatch.needHelp')
+    await settle()
+    await reportUser('user-a')
+    await settle()
+    expect(appAccountGate().state()).toBe('open')
+    expect(sheet()).toBeOnTheScreen()
+    await press('needHelp.back')
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(readScreens()).toEqual(['(tabs)'])
+  })
+
+  it('Android Back closes Need help the same way', async () => {
+    const addListener = jest.spyOn(BackHandler, 'addEventListener')
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    await reportUser('user-b')
+    await settle()
+    expect(screen).toHavePathname('/need-help')
+    await act(async () => void addListener.mock.calls.at(-1)?.[1]({} as never))
+    await expectMismatchScreen()
+  })
+
+  it('a link to Need help while the cover is up opens it without the slide that would show the screen under it', async () => {
+    await startAsOwner('/focus')
+    const needHelpLink = { path: 'tothe100:///need-help', initial: false }
+    expect(nativeIntent.redirectSystemPath(needHelpLink)).toBe(needHelpLink.path)
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    const path = nativeIntent.redirectSystemPath(needHelpLink)
+    expect(path).toBe(needHelpFromCoverPath)
+    await openLink(needHelpLink.path)
+    await settle()
+    expect(screen).toHavePathname('/need-help')
+    expect(sheet()).toBeOnTheScreen()
+    await letOwnerReadsGo()
+    await press('needHelp.back')
+    await expectMismatchScreen()
+  })
+
+  it('Need help closed before the answer: the cover comes', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///need-help')
+    await settle()
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    await press('needHelp.back')
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+    await letOwnerReadsGo()
+    await expectMismatchScreen()
+  })
+
+  it('a check-in opened above Need help is covered', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///need-help')
+    await settle()
+    await openLink('tothe100:///check-in')
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    expect(screen.getByTestId('me.accountChecking')).toBeOnTheScreen()
+  })
+
+  it('the self-harm sheet stays; closing it shows the mismatch screen, and the text is not saved', async () => {
+    await seedPhoneOfUserA({ completed: false, currentStep: 'welcome' })
+    mockStoreSession(session('user-a'))
+    await startApp()
+    await press('onboarding.welcome.why.other')
+    await fireEvent.changeText(screen.getByTestId('onboarding.welcome.why.otherText'), 'I want to')
+    await settle()
+    mockOwnerRead.mode = 'waits'
+    await fireEvent.changeText(screen.getByTestId('onboarding.welcome.why.otherText'), 'I want to kill myself')
+    await press('onboarding.welcome.continue')
+    expect(sheet()).toBeOnTheScreen()
+    await reportUser('user-b')
+    expect(sheet()).toBeOnTheScreen()
+    await letOwnerReadsGo()
+    expect(sheet()).toBeOnTheScreen()
+    expect(appAccountGate().state()).toBe('otherAccount')
+    await press('needHelp.close')
+    await expectMismatchScreen()
+    expect(screen.queryByTestId('onboarding.welcome', { includeHiddenElements: true })).toBeNull()
+  })
+})
+
+describe('the owner loses nothing, and another person changes nothing (RF-126)', () => {
+  const reminder = { actionIdentifier: 'tap', notification: { request: { content: { data: { kind: 'checkIn' } } } } }
+  const tellAuth = (event: string, next: MockSession) =>
+    act(async () => {
+      mockStoreSession(next)
+      mockAuth.listeners.forEach((listener) => listener(event, next))
+    })
+  const comeToFront = () => act(async () => appStateListeners.forEach((listener) => listener('active')))
+  const everyRow = async () => {
+    const { db } = await openEncryptedDatabase()
+    const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+    return Object.fromEntries(await Promise.all(tables.map(async ({ name }) => [name, await db.getAll(`SELECT * FROM "${name}"`)])))
+  }
+
+  it.each(['waits', 'fails'] as const)('a reminder tap that started the app opens the check-in when the first read %s', async (mode) => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    mockLastTap.response = reminder
+    mockOwnerRead.mode = mode
+    await startApp()
+    expect(screen.queryByTestId('checkIn.sheet')).toBeNull()
+    await letOwnerReadsGo()
+    if (mode === 'fails') await press('me.accountUnreadable.tryAgain')
+    await settle()
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  it('a reminder tap while "can\'t open right now" is over Home opens the check-in once the owner is confirmed', async () => {
+    await startAsOwner()
+    mockOwnerRead.mode = 'fails'
+    await reportUser('user-b')
+    await settle()
+    await tapReminder()
+    await tellAuth('SIGNED_IN', session('user-a'))
+    mockOwnerRead.mode = 'answers'
+    await press('me.accountUnreadable.tryAgain')
+    await settle()
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  // An owner offline with an expired token: auth reports nobody, then the same user when the network is back.
+  it('the owner reported again after "nobody": the open check-in comes back, and an answer given meanwhile is saved', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await tellAuth('INITIAL_SESSION', null)
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+    mockOwnerRead.mode = 'waits'
+    await tellAuth('TOKEN_REFRESHED', session('user-a'))
+    const underTheCover = screen.getAllByTestId('checkIn.mood.answer.3', { includeHiddenElements: true }).at(-1)
+    if (!underTheCover) throw new Error('The check-in is not mounted')
+    await fireEvent.press(underTheCover)
+    await letOwnerReadsGo()
+    await settle()
+    expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+    expect(screen).toHavePathname('/check-in')
+    const { db } = await openEncryptedDatabase()
+    expect(await db.getAll('SELECT mood FROM checkins')).toEqual([{ mood: 3 }])
+  })
+
+  it('Need help over the check-in, and the report was wrong: closing it goes back to the check-in', async () => {
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    await reportUser('user-a')
+    await letOwnerReadsGo()
+    expect(screen).toHavePathname('/need-help')
+    await press('needHelp.back')
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  })
+
+  it('a Need help link opens over "can\'t open right now", which is there again after closing', async () => {
+    await startAsOwner()
+    mockOwnerRead.mode = 'fails'
+    await reportUser('user-b')
+    await settle()
+    await openLink('tothe100:///need-help')
+    await settle()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
+    await press('needHelp.back')
+    await settle()
+    expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+    expect(screen.queryByTestId('tabs.bar.me')).toBeNull()
+  })
+
+  it('reminder taps, returns to the front and a new day with another account: no row of the owner changes, nothing is sent', async () => {
+    await startAsOwner()
+    for (let turn = 0; turn < 8; turn += 1) await settle()
+    await reportUser('user-b')
+    await expectMismatchScreen()
+    const before = await everyRow()
+    mockPushes.length = 0
+    jest.setSystemTime(Date.now() + 26 * 3_600_000)
+    for (let turn = 0; turn < 3; turn += 1) {
+      await comeToFront()
+      await tapReminder()
+      await settle()
+    }
+    await pass(24 * 3_600_000)
+    await expectMismatchScreen()
+    expect(await everyRow()).toEqual(before)
+    expect(mockPushes).toEqual([])
+  }, 30_000)
+
+  it('a Need help link before the first answer is kept, and opens once this phone can say whose information it is', async () => {
+    await seedPhoneOfUserA()
+    mockStoreSession(session('user-a'))
+    mockOwnerRead.mode = 'fails'
+    await startApp()
+    await openLink('tothe100:///need-help')
+    expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+    mockOwnerRead.mode = 'answers'
+    await press('me.accountUnreadable.tryAgain')
+    await settle()
+    await settle()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+  })
+
+  describe('the self-harm sheet over the real Snap or say', () => {
+    const log = 'Two beers with friends. I want to kill myself'
+    const openSheet = async () => {
+      realSnap.isOn = true
+      await startAsOwner()
+      await openLink('tothe100:///snap?mode=voice')
+      await settle()
+      await press('snap.aiConsent.agree')
+      // The decision is sent and the day's quota read first.
+      for (let turn = 0; turn < 8; turn += 1) await settle()
+      await fireEvent.changeText(screen.getByTestId('snap.voice.field'), log)
+      await press('snap.voice.continue')
+      expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+    }
+
+    it('stays when another account is found; closing it shows the mismatch screen and never the log', async () => {
+      await openSheet()
+      await reportUser('user-b')
+      await settle()
+      expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.accountChecking')).toBeNull()
+      await press('needHelp.auto.back')
+      await settle()
+      await expectMismatchScreen()
+      expect(screen.queryByTestId('snap.voice.field', { includeHiddenElements: true })).toBeNull()
+      expect(screen.queryByTestId('needHelp.screen', { includeHiddenElements: true })).toBeNull()
+    })
+
+    it('stays when the report was wrong; closing it goes back to the log with its text', async () => {
+      await openSheet()
+      await reportUser('user-b')
+      await reportUser('user-a')
+      await settle()
+      expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+      await press('needHelp.auto.back')
+      await settle()
+      expect(screen).toHavePathname('/snap')
+      expect(screen.getByTestId('snap.voice.field').props.value).toBe(log)
+    })
+  })
 })

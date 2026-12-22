@@ -9,7 +9,9 @@ const SignInRoute = () => {
     if (router.canGoBack()) router.back()
     else router.replace('/')
   }, [router])
-  return <AccountSignInScreen onSignedIn={close} onBack={close} />
+  // The screens underneath are closed by now (RF-126), so there is nothing to go back to: `/` leads to the mismatch screen.
+  const leave = useCallback(() => router.replace('/'), [router])
+  return <AccountSignInScreen onSignedIn={close} onOtherAccount={leave} onBack={close} />
 }
 
 export default SignInRoute
