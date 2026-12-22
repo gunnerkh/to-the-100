@@ -37,15 +37,32 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   client sends. Sync pull cursors use the server clock.
 - **Consents and events are append-only.** A new consent decision is a new row; events are
   accepted only while the user's latest `product_improvement` consent is a grant.
-- **Buddies.** `buddies` holds one row per direction (owner shares with buddy) with one switch
-  per item (score, steps, check-in, focus), all off by default. Links are created by the future
-  `invite` edge function, so users have no insert policy. Buddies read
-  **`shared_status`**, a `security_invoker` view over `buddy_shared_status()`. That function is
-  one of only three security-definer functions in `public`, with `health_consent_ok()` and
-  `health_consent_floors()` (a guard test enforces this): it returns the
-  last 7 days for owners who share with the caller, and returns `null` for any item whose switch
-  is off **or** whose latest `buddy_sharing` consent for that item is not a grant. Buddies can
-  never read the owner's base tables, so mood and other check-in answers stay private.
+- **Buddies** (F10, `docs/architecture/f10-family-plan.md`). `buddies` holds one row per direction
+  (owner shares with buddy) with one switch per item (score, steps, check-in, focus), all off by
+  default. It is not synced: no app role can write it, and a person reads only their own active
+  rows, so nobody sees another person's switches or that a link ended. When an active row ends or
+  is deleted, a trigger ends the opposite row in the same transaction. Ended rows are purged after
+  30 days. The functions that create links and change switches come in the next F10 PRs; until
+  then the only write path for users is `leave_buddy_link`. Buddies read
+  **`shared_status`**, a `security_invoker` view over `buddy_shared_status()`, one of the few
+  security-definer functions in `public` (guard test 01 lists them). It returns one row per link
+  that has something to show: the caller's **own** link id, the last of the 7 days, the newest
+  score in them, and the last day's check-in (true or null, never false) and focus days. An item is
+  null when its switch is off **or** the owner's latest `buddy_sharing` consent **for that link and
+  item** is not a grant at the required version. Focus days are shown only for the areas in
+  `private.shareable_focus_areas()`. Steps are Part 2. Buddies can never read the owner's base
+  tables, so mood and other check-in answers stay private.
+- **Sharing consent** (migration `20270104100100`). `consents.buddy_link_id` names the owner's own
+  link; it is required for `buddy_sharing`, null otherwise, and has no foreign key, so the decision
+  outlives the link. Versions end in the language (`1.0-en`, `-az`, `-ja`) and are read by
+  `private.buddy_consent_major()`, not `consent_major()`. The required major is one row in
+  `private.consent_floors` (`buddy_sharing`, `all`), changed through `set_consent_floor` like the
+  health floors; `seed.sql` lowers it to 0 locally. **A stored health "no" turns every sharing
+  switch of that person off** and writes a "no" for each item that was on
+  (`stop_sharing_on_health_no`), so sharing never starts again by itself.
+- **Locks.** Anything that changes a link or a switch calls `private.lock_people(...)` first, with
+  both people for a link and one for a switch, and reads again after it. Two-session test:
+  `scripts/test-buddy-locks.sh`.
 - **Health-consent versions and floors** (architecture 13.4; Dr. Fatima's ruling of 1 Dec 2026,
   C1-C7; migration `20261208100000`). Health versions are `{major}.{minor}-{market}`, markets
   `public.consent_markets()` = `eu`, `uk`, `us`, `jp`, `az`, `ww`. `consent_major()` and
@@ -91,7 +108,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     the caller and `updated_at` the server clock, whatever the client sends. Each change runs in
     its own savepoint and is `accepted` (stored row), `rejected` (`conflict`, `invalid`,
     `forbidden`; never the database message) or `dropped`. `consents` and `events` take inserts
-    only; `buddies` takes the owner's updates only.
+    only. `buddies` is not synced and is refused (F10).
   - `sync_pull(table, cursor, limit)`: the caller's rows changed after the cursor, oldest first
     by `(updated_at, id)`, tombstones included, up to 1000 per page, with `next_cursor` and
     `has_more`. Rows younger than 10 seconds are held back (settle window), because
@@ -100,7 +117,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     when such younger rows exist, so the pull is not the whole table yet (RF-111); the app
     settles an onboarding copy only after a pull with `has_more` and `held_back` both false.
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
-    test checks it against every public table and its grants.
+    test checks it against every public table (except `buddies`) and its grants.
   - Both RPCs refuse every table except `consents`, `user_settings` and `events`
     (`sync_table_needs_health_consent`) with the error `consent_required`, SQLSTATE `PT403`
     (HTTP 403), while `health_consent_ok()` is false. `platform-sync` maps it to the
@@ -169,6 +186,9 @@ Rules:
   live row.
 
 ## Buddy check-in done and older app builds (RF-93)
+
+Since F10 (`20270104100100`) "not done" below means the buddy gets **nothing** for the check-in (null, or no row), never
+an explicit "not done", and only the last day is returned.
 
 Since RF-17 (#237, migration `20261219100000_buddy_checkin_done`) `buddy_shared_status()` reports
 a check-in as done only when the owner's row has `done_at` set, that is after the owner taps Done.
@@ -352,9 +372,12 @@ numbers are config, not code). Migration `20261201100000_ai_fair_use_cap.sql`.
 Migration `20261203100000_purge_job.sql`. `private.purge_expired_rows()` hard-deletes:
 
 - tombstones (`deleted = true`) older than `private.tombstone_retention()` (30 days) in every
-  synced table (`public.sync_table_mode(table)` is not null), and
+  synced table (`public.sync_table_mode(table)` is not null),
 - `private.ai_log_attempts` rows older than `private.ai_log_attempts_retention()` (35 days;
-  decided 29 Nov, only today and the last 24 hours are needed for the limits).
+  decided 29 Nov, only today and the last 24 hours are needed for the limits),
+- `events` older than `private.events_retention()` (13 months; `20261220100000`), and
+- `buddies` rows that ended or were deleted more than 30 days ago (`20270104100000`; the table is not synced, so it
+  has a batch of its own).
 
 Live rows are never touched. It is a procedure that commits after every batch (1000 rows by
 default), so each transaction is one delete statement (PR checklist L); a delete does not write
@@ -744,7 +767,7 @@ environment with real users.
   sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge functions** `invite` and `revenuecat-webhook` are not written. `delete-account` and `export-data` have run
+- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` have run
   only against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
 - **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
   runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
@@ -754,10 +777,10 @@ environment with real users.
   `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
   `supabase/functions`); if not, copy it in a build step.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
-  plan is in `private.entitlements`), quit-mode event history, display names for buddies, and
-  the 5-buddy limit (to be enforced by `invite`).
-- **Scheduled jobs:** events older than 13 months are not purged yet. No quota reset job is
-  needed: the limit is counted per local day. The tombstone and AI-attempt purge is built (see
+  plan is in `private.entitlements`), quit-mode event history, and the rest of F10: names, invites, the
+  5-buddy limit, switches, blocks and cheers (`docs/architecture/f10-family-plan.md`, PRs 2a to 4).
+- **Scheduled jobs:** no quota reset job is
+  needed: the limit is counted per local day. The purge is built (see
   "Scheduled jobs" above).
 - **Day boundaries.** The server stores no time zone. Since RF-104 (migration
   `20270101100000_buddy_owner_check_in_day`, pgTAP 32) `shared_status` ends its 7 days on the

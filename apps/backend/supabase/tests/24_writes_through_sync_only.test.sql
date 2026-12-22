@@ -41,8 +41,9 @@ select is_empty(
 select is_empty(
   $$ select t from registry
      where not has_table_privilege('sync_writer', format('public.%I', t), 'INSERT')
-       and not has_table_privilege('sync_writer', format('public.%I', t), 'UPDATE') $$,
-  'sync_writer can write every registry table (insert, update or both, by sync mode)');
+       and not has_table_privilege('sync_writer', format('public.%I', t), 'UPDATE')
+       and t <> 'buddies' $$,
+  'sync_writer can write every registry table (insert, update or both, by sync mode), except buddies (not synced, F10)');
 select is_empty(
   $$ select t, p from registry, unnest(array['DELETE', 'TRUNCATE']) as p
      where has_table_privilege('sync_writer', format('public.%I', t), p) $$,

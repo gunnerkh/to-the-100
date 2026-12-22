@@ -6,7 +6,7 @@
 -- A = 1111... (owner, 4-day focus week), C = 3333... (owner, 10-day focus week), B = 2222... (buddy).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -196,31 +196,27 @@ insert into public.focus_days (user_id, week_start, day, action, source, marked_
 insert into public.focus_days (user_id, week_start, day, action, source, marked_on)
   select '33333333-3333-3333-3333-333333333333'::uuid, current_date - 9, g::date, 'extra_vegetables', 'automatic', g::date
   from generate_series(current_date - 9, current_date - 1, interval '1 day') as g;
-insert into public.consents (user_id, purpose, item, consent_version, granted, decided_at) values
-  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'v1', true, now() - interval '1 hour'),
-  ('33333333-3333-3333-3333-333333333333', 'buddy_sharing', 'focus', 'v1', true, now() - interval '1 hour');
-insert into public.buddies (user_id, buddy_user_id, share_focus) values
-  ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true),
-  ('33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222', true);
+insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, granted, decided_at) values
+  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'd0000000-0000-4000-8000-0000000000ab', '1.0-en', true, now() - interval '1 hour'),
+  ('33333333-3333-3333-3333-333333333333', 'buddy_sharing', 'focus', 'd0000000-0000-4000-8000-0000000000cb', '1.0-en', true, now() - interval '1 hour');
+insert into public.buddies (id, user_id, buddy_user_id, share_focus) values
+  ('d0000000-0000-4000-8000-0000000000ab', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true),
+  ('d0000000-0000-4000-8000-0000000000ba', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', false),
+  ('d0000000-0000-4000-8000-0000000000cb', '33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222', true),
+  ('d0000000-0000-4000-8000-0000000000bc', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', false);
 
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
 
-select is(
-  (select count(*)::int from public.shared_status where owner_id = '11111111-1111-1111-1111-111111111111'),
-  7,
-  'decision 8: one row per day when a short focus week follows an older focus');
 select results_eq(
-  $$ select focus_progress_days::int from public.shared_status
-     where owner_id = '11111111-1111-1111-1111-111111111111' order by day $$,
-  $$ values (5), (5), (5), (1), (1), (1), (1) $$,
-  'decision 8: each day shows the latest focus that started on or before it');
+  $$ select focus_progress_days::int from public.shared_status where link_id = 'd0000000-0000-4000-8000-0000000000ba' $$,
+  $$ values (1) $$,
+  'decision 8: one row, with the latest focus that started on or before the last day (not the older one''s 5 days)');
 select results_eq(
-  $$ select focus_progress_days::int from public.shared_status
-     where owner_id = '33333333-3333-3333-3333-333333333333' order by day $$,
-  $$ values (4), (5), (6), (7), (8), (9), (9) $$,
-  'decision 8: a 10-day focus week is shown on every day, the last ones included (days counted up to each day, H9)');
+  $$ select focus_progress_days::int from public.shared_status where link_id = 'd0000000-0000-4000-8000-0000000000bc' $$,
+  $$ values (9) $$,
+  'decision 8: a 10-day focus week is still shown on its last day, with every day counted (H9)');
 
 select * from finish();
 rollback;

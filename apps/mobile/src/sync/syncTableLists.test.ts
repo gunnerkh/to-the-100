@@ -24,7 +24,6 @@ const serverOnlyTables: Readonly<Record<string, string>> = {
   activities: 'F6: not on the phone yet',
   health_daily: 'F6: not on the phone yet',
   extras: 'F6: not on the phone yet',
-  buddies: 'F14: buddy sharing is read through the server view, no local copy yet',
   events: 'write-only product events: pushed, never pulled',
 }
 

@@ -4,7 +4,7 @@
 #   1. the repo's backend config switches nothing on (scripts/check-release-config.sh);
 #   2. the project's edge function secrets do not include AI_ALLOW_FAKE_VENDOR at all;
 #   3. no `consents` row has major version 0, no health row is dated or unparseable, and every market's
-#      health-consent floor is at least 1 (scripts/check-launch-consents.sql; architecture 13.4).
+#      health-consent floor and the buddy-sharing floor are at least 1 (scripts/check-launch-consents.sql; architecture 13.4).
 #
 # Usage (from apps/backend, after `supabase login`):
 #   DATABASE_URL='postgresql://postgres.<ref>@<pooler host>:5432/postgres' bash scripts/check-launch.sh --project-ref <ref>

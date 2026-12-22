@@ -124,10 +124,11 @@ select is(private.health_consent_ok_for('33333333-3333-3333-3333-333333333333'),
   'C3: the same grant with no user_settings row: false');
 
 -- A's buddy link: score shared and consented, for the H15 check below.
-insert into public.consents (user_id, purpose, item, consent_version, granted, decided_at) values
-  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'score', 'v1', true, '2026-12-01T10:05:00Z');
-insert into public.buddies (user_id, buddy_user_id, share_score) values
-  ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true);
+insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, granted, decided_at) values
+  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'score', 'd0000000-0000-4000-8000-0000000000ab', '1.0-en', true, '2026-12-01T10:05:00Z');
+insert into public.buddies (id, user_id, buddy_user_id, share_score) values
+  ('d0000000-0000-4000-8000-0000000000ab', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true),
+  ('d0000000-0000-4000-8000-0000000000ba', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', false);
 insert into public.score_snapshots (user_id, day, score, measured_count, config_version)
   values ('11111111-1111-1111-1111-111111111111', current_date, 72, 8, 'v1');
 
@@ -152,7 +153,7 @@ reset role;
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
-select is((select count(*)::int from public.shared_status where owner_id = '11111111-1111-1111-1111-111111111111'), 7,
+select is((select count(*)::int from public.shared_status where link_id = 'd0000000-0000-4000-8000-0000000000ba'), 1,
   'H15: the buddy sees the owner while the owner''s health grant counts');
 reset role;
 
@@ -170,7 +171,7 @@ select results_eq(
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
-select is((select count(*)::int from public.shared_status where owner_id = '11111111-1111-1111-1111-111111111111'), 0,
+select is((select count(*)::int from public.shared_status), 0,
   'H15: below the floor the owner shares nothing');
 reset role;
 
@@ -275,7 +276,8 @@ select ok(
 reset role;
 select is((select count(*)::int from public.user_settings where user_id = '11111111-1111-1111-1111-111111111111'), 0,
   'nothing of A is left in user_settings');
-select is((select count(*)::int from private.consent_floors), 6, 'deletion leaves the floors alone');
+select is((select count(*)::int from private.consent_floors), 7,
+  'deletion leaves the floors alone (6 health markets and buddy sharing)');
 
 select * from finish();
 rollback;

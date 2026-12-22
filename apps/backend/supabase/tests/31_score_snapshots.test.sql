@@ -193,16 +193,16 @@ reset role;
 insert into public.focus_days (user_id, week_start, day, action, source, marked_on) values
   ('11111111-1111-1111-1111-111111111111', current_date - 2, current_date - 1, 'sleep.sameBedtime', 'tap', current_date - 1),
   ('11111111-1111-1111-1111-111111111111', current_date - 2, current_date, 'sleep.sameBedtime', 'tap', current_date);
-insert into public.consents (user_id, purpose, item, consent_version, granted, decided_at) values
-  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'v1', true, now() - interval '1 hour');
-insert into public.buddies (user_id, buddy_user_id, share_focus) values
-  ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true);
+insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, granted, decided_at) values
+  ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'd0000000-0000-4000-8000-0000000000ab', '1.0-en', true, now() - interval '1 hour');
+insert into public.buddies (id, user_id, buddy_user_id, share_focus) values
+  ('d0000000-0000-4000-8000-0000000000ab', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', true),
+  ('d0000000-0000-4000-8000-0000000000ba', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', false);
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
 select is(
-  (select focus_progress_days::int from public.shared_status
-   where owner_id = '11111111-1111-1111-1111-111111111111' and day = current_date),
+  (select focus_progress_days::int from public.shared_status),
   2, 'the buddy view still counts focus days (from focus_days, not the dropped column)');
 reset role;
 
