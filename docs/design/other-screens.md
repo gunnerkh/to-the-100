@@ -856,7 +856,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 **Large text:**
 - **Sign out:** at 200% the body scrolls and the footer grows. The footer must not cover the last line.
 - **Mismatch screen, every state (Halimat, 22 Dec 2026):** from 150% text size nothing is sticky. The title (with ✕ when shown), Need help?, the text and the buttons scroll together, in that order, and each new state starts at the top. Below 150% the title and the buttons stay fixed. Why: at 200% on a small phone a fixed title and footer leave only about 2 lines for the text that says what is deleted.
-- **Other screens that use `SnapFrame`** don't change; the AI consent sheet keeps its sticky footer.
+- **Other screens that use `SnapFrame`** don't change here. The AI consent sheet has its own rule ([snap-confirm 15.7](snap-confirm.md#157-layout-accessibility-and-tests), RF-169).
 
 AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
 
