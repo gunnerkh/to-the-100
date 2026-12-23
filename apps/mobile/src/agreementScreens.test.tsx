@@ -44,12 +44,13 @@ const show = async (language: SupportedLanguage, element: ReactElement) => {
 
 const doNothing = () => undefined
 
-const onboardingLines = async (market: ConsentMarket, language: SupportedLanguage, platform: HealthPlatform, reason: PauseReason) => {
+// `reason` null: the first time, with no earlier answer.
+const onboardingLines = async (market: ConsentMarket, language: SupportedLanguage, platform: HealthPlatform, reason: PauseReason | null) => {
   const repository = createMemoryRepository({ currentStep: 'consent', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't0' })
   const answeredIn = reason === 'countryChanged' ? (consentMarkets.find((other) => other !== market) ?? market) : market
   const { major, minor } = healthConsentText[answeredIn]
   repository.market = market
-  repository.consents.push({ id: 'earlier', purpose: 'healthProcessing', version: `${major}.${minor}-${answeredIn}`, granted: true, recordedAt: 't0' })
+  if (reason) repository.consents.push({ id: 'earlier', purpose: 'healthProcessing', version: `${major}.${minor}-${answeredIn}`, granted: true, recordedAt: 't0' })
   // The text changed since: a new major asks again.
   const text = reason === 'textChanged' ? { ...healthConsentText, [market]: { major: major + 1, minor: 0 } } : healthConsentText
   const property = jest.replaceProperty(healthConsentText, market, text[market])
@@ -65,7 +66,7 @@ const onboardingLines = async (market: ConsentMarket, language: SupportedLanguag
   return lines.filter((line) => line !== t('common.back') && line !== t('common.skip'))
 }
 
-const laterLines = async (market: ConsentMarket, language: SupportedLanguage, reason: PauseReason) => {
+const laterLines = async (market: ConsentMarket, language: SupportedLanguage, reason: PauseReason | null) => {
   await show(
     language,
     <HealthConsentView market={market} needsAppUpdate={false} reason={reason} isSaving={false} failedAnswer={null} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />,
@@ -77,10 +78,10 @@ const laterLines = async (market: ConsentMarket, language: SupportedLanguage, re
   return lines
 }
 
-const aiLines = async (language: SupportedLanguage, usesCheckbox: boolean, decline: AiConsentDecline) => {
+const aiLines = async (language: SupportedLanguage, isChanged: boolean, usesCheckbox: boolean, decline: AiConsentDecline) => {
   await show(
     language,
-    <AiConsentView isChanged usesCheckbox={usesCheckbox} decline={decline} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />,
+    <AiConsentView isChanged={isChanged} usesCheckbox={usesCheckbox} decline={decline} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />,
   )
   if (usesCheckbox) await press('snap.aiConsent.agree')
   const lines = linesOnScreen()
@@ -93,16 +94,27 @@ const aiLines = async (language: SupportedLanguage, usesCheckbox: boolean, decli
 describe('the frozen copies hold what the screens show (RF-149)', () => {
   it.each(supportedLanguages.flatMap((language) => consentMarkets.map((market) => [market, language] as const)))('health agreement, %s in %s', async (market, language) => {
     const { onboarding, later, askedAgain, ...shared } = healthAgreementContent(market, language)
-    const inOnboarding = [...(await onboardingLines(market, language, 'ios', 'textChanged')), ...(await onboardingLines(market, language, 'android', 'countryChanged'))]
+    const inOnboarding = [
+      ...(await onboardingLines(market, language, 'ios', null)),
+      ...(await onboardingLines(market, language, 'ios', 'textChanged')),
+      ...(await onboardingLines(market, language, 'android', 'countryChanged')),
+    ]
     // Onboarding has no note about "Continue without agreeing": it can't be closed to answer later.
     expect(sorted(inOnboarding)).toEqual(sorted(linesOf([shared, onboarding, askedAgain.textChanged, askedAgain.countryChanged])))
 
-    const inApp = [...(await laterLines(market, language, 'textChanged')), ...(await laterLines(market, language, 'countryChanged'))]
+    const inApp = [
+      ...(await laterLines(market, language, null)),
+      ...(await laterLines(market, language, 'textChanged')),
+      ...(await laterLines(market, language, 'countryChanged')),
+    ]
     expect(sorted(inApp)).toEqual(sorted(linesOf([shared, later, askedAgain])))
   })
 
   it.each([...supportedLanguages])('AI reading agreement in %s', async (language) => {
-    const lines = [...(await aiLines(language, false, 'chooseFoods')), ...(await aiLines(language, true, 'notNow'))]
+    const lines: string[] = []
+    for (const isChanged of [false, true]) {
+      lines.push(...(await aiLines(language, isChanged, false, 'chooseFoods')), ...(await aiLines(language, isChanged, true, 'notNow')))
+    }
     expect(sorted(lines)).toEqual(sorted(linesOf(aiAgreementContent(language))))
   })
 })
