@@ -424,12 +424,33 @@ describe('first score', () => {
   })
 
   it('lets the user choose a focus later', async () => {
-    const { repository } = await start({ step: 'firstScore', consent: 'granted', answers: { alcohol: 'noOrRarely' } })
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'granted',
+      answers: { baseline: { vegDays: null, closePeople: '3-5', strengthDays: null, bloodPressure: null } },
+    })
 
     await press('onboarding.firstScore.chooseLater')
 
     await screen.findByTestId('onboarding.rhythm')
     expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
+  })
+
+  // Dr. Fatima, RF-146. On day 1 Alcohol isn't measured yet for someone who drinks, so the first step is another area.
+  it('RF-146, test 1: someone who drinks gets no alcohol-free day as the first step', async () => {
+    await start({
+      step: 'firstScore',
+      consent: 'granted',
+      answers: { alcohol: 'yes', checkIn: { ...emptyAnswers.checkIn, drinksToday: 9 }, baseline: { vegDays: null, closePeople: '3-5', strengthDays: null, bloodPressure: null } },
+    })
+    expect(await screen.findByTestId('onboarding.firstScore.firstStep')).toBeOnTheScreen()
+    expect(screen.queryByText(/alcohol/i)).toBeNull()
+  })
+
+  it('RF-146, test 8: "No or rarely" with only Alcohol measured: no first step, only Continue', async () => {
+    await start({ step: 'firstScore', consent: 'granted', answers: { alcohol: 'noOrRarely' } })
+    expect(await screen.findByTestId('onboarding.firstScore.continue')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
   })
 
   // Compliance 6.3 and F3 (RF-02, Malik B1): Body is never the first step with a low BMI; the next area is.

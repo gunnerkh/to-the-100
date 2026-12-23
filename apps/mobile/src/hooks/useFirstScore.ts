@@ -44,12 +44,13 @@ export const useFirstScore = (): FirstScoreState => {
       const health = report ? summarizeHealth(report) : null
       const input = toScoringInput(answers, { now, country: services.region ?? '', health })
       const result = calculateScore(input)
-      // Day 1 has no drinks history, so the daily-drinking caution (Dr. Fatima 5.4) cannot apply yet.
       const firstStep = firstStepIdeaFor(result, {
         wheelchair: answers.profile.wheelchair === true,
         smokeAtHome: answers.tobacco.smokeAtHome,
         hasRecentSteps: hasRecentStepsFor(report, checkInDayFor(now)),
-        alcoholCaution: false,
+        drinksAlcohol: answers.alcohol === 'yes',
+        // Day 1: how much the person drinks isn't known yet (RF-146).
+        canOfferAlcoholFreeDay: false,
         lowBmi: isLowBmiForIdeas(input.body?.bmi, input.ageYears),
         tobaccoStatus: input.tobacco?.status ?? null,
         // Onboarding: no focus week has been counted yet.

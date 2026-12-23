@@ -44,7 +44,8 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     wheelchair: false,
     typicalDay: null,
     hasRecentSteps: false,
-    alcoholCaution: false,
+    drinksAlcohol: true,
+    canOfferAlcoholFreeDay: true,
     heldBackIdeas: [],
     focus: null,
     ...overrides,
@@ -156,10 +157,12 @@ describe('nextStepFor (section 5)', () => {
     expect(nextStepFor(context({ wheelchair: true }))).toMatchObject({ kind: 'idea', idea: { id: 'activity.moveEveryHour' } })
   })
 
-  it('Dr. Fatima 5.4: for the daily-drinking group the Alcohol next step is the smaller glass, never the alcohol-free day', () => {
+  it('Dr. Fatima 5.4: while the alcohol-free day may not be offered, the Alcohol next step is the smaller glass', () => {
     const alcohol = pillarResult({ id: 'alcohol', weight: 6, earned: 2, available: 6, components: [part('drinksPerWeek', 6, 2)] })
     expect(nextStepFor(context({ pillar: alcohol }))).toMatchObject({ kind: 'idea', idea: { id: 'alcohol.oneMoreFreeDay' } })
-    expect(nextStepFor(context({ pillar: alcohol, alcoholCaution: true }))).toMatchObject({ kind: 'idea', idea: { id: 'alcohol.smallerGlass' } })
+    expect(nextStepFor(context({ pillar: alcohol, canOfferAlcoholFreeDay: false }))).toMatchObject({ kind: 'idea', idea: { id: 'alcohol.smallerGlass' } })
+    // RF-146, test 8.
+    expect(nextStepFor(context({ pillar: alcohol, drinksAlcohol: false }))).toEqual({ kind: 'nothing' })
   })
 
   it('focus-detail 10.3: the steps idea only with a recent step total', () => {

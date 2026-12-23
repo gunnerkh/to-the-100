@@ -20,7 +20,7 @@ import { focusIdeaById, focusTargetDays, levelLabelKeys, pillarLabelKeys, spacin
 import { focusSlotFor } from '../../focusDays'
 import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
-import { currentFocusFor } from '../../weeklyReview'
+import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
@@ -125,7 +125,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         wheelchair: answers.profile.wheelchair === true,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         hasRecentSteps: offer.hasRecentSteps,
-        alcoholCaution: offer.alcoholCaution,
+        drinksAlcohol: offer.drinksAlcohol,
+        canOfferAlcoholFreeDay: offer.canOfferAlcoholFreeDay,
         heldBackIdeas: offer.heldBackIdeas,
         focus,
         quitPlan,
@@ -136,7 +137,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
 
   const saveFocus = async (idea: FocusIdea) => {
     setPendingIdea(null)
-    if (!weekly) return
+    // The offer can change while the sheet is open (RF-146).
+    if (!weekly || !isOfferedIdea(idea, offer)) return
     try {
       // A focus already running this week is replaced and counts from today (architecture 5.3.6, area detail K2).
       const { weekStart, countsFrom } = focusSlotFor(focusRows, today)
