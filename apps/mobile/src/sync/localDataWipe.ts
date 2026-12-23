@@ -48,7 +48,7 @@ export const deletedNoticeKey = 'tothe100.deleted-notice.v1'
 /**
  * Which notice onboarding screen 1 shows once after a sign-out (`account.signOut.doneNotice`) or the mismatch delete
  * (`account.mismatch.doneNotice`) (other-screens, "Sign out and the account mismatch screen"). Set after the wipe, in
- * the session or by the start-up finish, so the wipe never removes it. Holds only the notice's name: no id, no data.
+ * the session or by the start-up finish, because the wipe removes an old one. Holds only the notice's name: no id, no data.
  */
 export const welcomeNoticeKey = 'tothe100.welcome-notice.v1'
 
@@ -72,9 +72,9 @@ export type PendingWipeSteps = {
   deleteDatabase: () => Promise<void>
   cancelNotifications: () => Promise<void>
   /**
-   * Removes the phone-only things kept outside the database: the app lock setting (`appLockSettingKey`), the Need help
-   * country (`needHelpCountryKey`) and the export folder (`cacheDirectory/export/`, F15 plan 4 and E15). Removing one
-   * that isn't there is not an error.
+   * Removes the phone-only things kept outside the database: the notices of an earlier wipe, the app lock setting
+   * (`appLockSettingKey`), the Need help country (`needHelpCountryKey`) and the export folder (`cacheDirectory/export/`,
+   * F15 plan 4 and E15). Removing one that isn't there is not an error.
    */
   removeDeviceSettings: () => Promise<void>
 }
@@ -87,12 +87,15 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
 /**
  * The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app) and the
  * export folder (`clearExportFolder` from exportServices.ts in the app), with the Need help country. It also removes
- * the deletion receipt and the reminder's day (architecture 5.4.2 section 5): one line covers every wipe path, the
- * start-up finish included.
+ * the deletion receipt and the reminder's day (architecture 5.4.2 section 5), and a notice of an earlier wipe that Welcome
+ * never showed, or a sign-out would say "Your account is deleted." (RF-143): one line covers every wipe path, the
+ * start-up finish included. The wipe's own notice is set after this.
  */
 export const removeDeviceSettingsFrom =
   (secureStore: Pick<WipeMarkerStore, 'removeItem'>, clearExportFolder: () => Promise<void> = async () => undefined) =>
   async (): Promise<void> => {
+    await secureStore.removeItem(deletedNoticeKey)
+    await secureStore.removeItem(welcomeNoticeKey)
     await secureStore.removeItem(appLockSettingKey)
     await secureStore.removeItem(needHelpCountryKey)
     await secureStore.removeItem(deletionReceiptStorageKey)

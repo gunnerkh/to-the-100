@@ -1710,6 +1710,56 @@ describe('Try again after a wipe that failed', () => {
     expect(restarted).toHaveBeenCalledTimes(1)
   })
 
+  describe('a notice of an earlier wipe is still in the keychain (RF-143)', () => {
+    const deletedKey = 'tothe100.deleted-notice.v1'
+    const welcomeKey = 'tothe100.welcome-notice.v1'
+    const storedNotices = () => [...mockSecureItems].filter(([key]) => key === deletedKey || key === welcomeKey)
+    const leaveOldNotices = () => {
+      mockSecureItems.set(deletedKey, '1')
+      mockSecureItems.set(welcomeKey, 'signedOut')
+    }
+    const ownNotice = [
+      ['signOut', [welcomeKey, 'signedOut']],
+      ['keepSession', [welcomeKey, 'mismatchDone']],
+      ['deleteAccount', [deletedKey, '1']],
+    ] as const
+
+    it.each(ownNotice)('%s: Welcome gets only the notice of this wipe', async (mode, notice) => {
+      await openAsOwner()
+      leaveOldNotices()
+      watchRestarts()
+      await (await app.services.openAppSync()).wipe(mode)
+      expect(storedNotices()).toEqual([])
+      await app.services.restartAfterWipe()
+      expect(storedNotices()).toEqual([notice])
+    })
+
+    it.each(ownNotice)('%s finished by the next start: Welcome gets only the notice of this wipe', async (mode, notice) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+      leaveOldNotices()
+      coldStart()
+      await app.services.openAppDatabase()
+      expect(marker()).toBeUndefined()
+      expect(storedNotices()).toEqual([notice])
+    })
+
+    it.each([deletedKey, welcomeKey])('a deletion that can not remove %s stays unfinished: the failed screen, and the next start finishes it (RF-145)', async (key) => {
+      await openAsOwner()
+      leaveOldNotices()
+      mockFailingStep = `remove ${key}`
+      await expect((await app.services.openAppSync()).wipe('deleteAccount')).rejects.toThrow('Failed: remove')
+      expect(failedMode()).toBe('deleteAccount')
+      expect(marker()).toBe('deleteAccount')
+      app.services.appLifecycle.onBackground()
+      coldStart()
+      await app.services.openAppDatabase()
+      expect(marker()).toBeUndefined()
+      expect(storedNotices()).toEqual([[deletedKey, '1']])
+    })
+  })
+
   it('a deletion whose database does not open: the failed screen, and Try again finishes it (RF-145)', async () => {
     await openAsOwner()
     const restarted = watchRestarts()
