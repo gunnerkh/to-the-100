@@ -233,6 +233,7 @@ env:
     id: snap.healthConsent.checkbox
 - tapOn:
     id: snap.healthConsent.agree
+- runFlow: subflows/connect-health-not-now.yaml
 - extendedWaitUntil:
     visible:
       id: me.privacy.healthData.on

@@ -13,6 +13,8 @@ export type HomeLink =
   | { to: 'scoreConsent' }
   | { to: 'weeklyReview' }
   | { to: 'connectedData' }
+  // "Connect Apple Health" or "Connect to Health Connect" while this phone isn't connected (permissions 7.1).
+  | { to: 'connectHealth' }
   | { to: 'focusDetail' }
   | { to: 'focusPicker' }
   | { to: 'area'; pillar: PillarId }

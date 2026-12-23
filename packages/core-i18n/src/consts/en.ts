@@ -1774,6 +1774,15 @@ export const en = {
       'App lock is off because this phone has no screen lock now. You can turn it on again in Me after you set one up.',
   },
   me: {
+    // RF-154 (permissions 7.1): the step that connects Apple Health or Health Connect after setup.
+    // Signed by Dr. Fatima, 23 Dec 2026.
+    connectHealth: {
+      title: 'Bring in your steps and sleep',
+      body: 'The app reads your steps and sleep from {healthApp} for your score and suggestions. It never changes anything there.',
+      next: 'Next, your phone may ask what you want to share.',
+      connected:
+        'Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that To-the-100 is allowed.',
+    },
     privacy: {
       title: 'Privacy and data',
       aiReading: 'AI reading of photos and text',
@@ -1827,6 +1836,9 @@ export const en = {
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',
       healthDataHelper: 'Used only to build your score and suggestions.',
+      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
+      // Signed by Dr. Fatima, 23 Dec 2026.
+      connectHealthHelper: 'Brings in your steps and sleep.',
       healthOff: {
         title: 'Turn off use of your health information?',
         body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
@@ -2172,6 +2184,15 @@ export const en = {
     notifications: {
       showDetails: 'Show details in notifications',
       detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
+    },
+  },
+  // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
+  // Signed by Dr. Fatima, 23 Dec 2026.
+  permissions: {
+    hc: {
+      cancelledTwiceTitle: 'Turn on access in Health Connect',
+      cancelledTwiceBody: 'To bring in your steps and sleep, open Health Connect and allow To-the-100.',
+      open: 'Open Health Connect',
     },
   },
   // Local reminders (stories NT1, NT2, NT4). Halimat's copy, notifications.md "Reminder copy (round 26)" (PR #194);

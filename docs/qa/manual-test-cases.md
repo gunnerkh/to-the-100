@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 136 cases: 60 P0, 69 P1, 7 P2. 126 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 10 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 138 cases: 61 P0, 70 P1, 7 P2. 128 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 10 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 and 19 the one with RF-154 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1248,7 +1248,7 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, and "Your country" (MT-ME-10 to 17, RF-130). Me has **no** Profile, hide-weight, Notifications, Connected data or Language rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), and connecting Apple Health or Health Connect after setup (MT-ME-18 and 19, RF-154). Me has **no** Profile, hide-weight, Notifications, Connected data or Language rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1488,6 +1488,40 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 5 | Open "Your country" and leave with Back | Focus is on the "Your country" row | |
 | 6 | Change the country and agree; another time, tap "Continue without agreeing" | Both times focus is on the "Your country" row | |
 | 7 | **Important:** with health off, choose another country (saved without a dialog). Listen to the first thing that is read on Me | Focus is on the "Your country" row and it reads the **new** country. If it reads the old one: Fail | |
+
+#### MT-ME-18 · Connect Health Connect or Apple Health after setup · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-154, RF-155; permissions 7.1 | From the build with RF-154. "Continue without agreeing" in setup. The phone has steps and sleep in Health Connect or Apple Health | iPhone, AZ and JA at 200% on 360 x 800 and iPhone SE, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Health information for your score", tick the box, "Agree and continue" | "Bring in your steps and sleep" (`me.connectHealth.title`) opens by itself. No phone prompt yet. At 200%, ✕ has its own line above the title, and no word in the title breaks in the middle | |
+| 2 | Tap "Not now" | Back on Me, health "On". Directly under it: "Connect to Health Connect" (iPhone "Connect Apple Health") with "Brings in your steps and sleep." The step doesn't open by itself again, also after a restart | |
+| 3 | Open Home, then Activity | Home: "No step data" with the same Connect text under it, not "Check settings". Activity: the same text on the next step card and under Steps. Each opens the step; ✕ goes back, with screen-reader focus on the link | |
+| 4 | Open the step and tap Connect. Leave the phone's prompt and come back if the phone lets you | "Loading…"; only Connect is dimmed; "Not now" and ✕ work | |
+| 5 | Allow everything | "Steps and sleep will show on Home once Health Connect shares them. …" (`connected`), "Close" and, on Android only, "Open Health Connect" | |
+| 6 | Android: tap "Open Health Connect" and find To-the-100 (on Android 14 and later: "App permissions", then To-the-100 in the list; note the real taps). Go back | Health Connect opens on its own first page. Back shows the same page of the app | |
+| 6b | iPhone: open the Health app and find To-the-100 (permissions.md 2.4; note the real taps) | To-the-100 is there, with steps and sleep | |
+| 7 | Tap "Close" and open Home | Steps show without a restart. The row and the links are gone | |
+| 8 | Android: in Health Connect turn off steps only, and return. Then turn off sleep too, and return | First: sleep stays, steps "No step data", no row. Then: the row and the links are back | |
+| 9 | Turn health off and on again while connected; change the country and agree | No step, straight back to Me | |
+
+#### MT-ME-19 · Connecting refused, or Health Connect missing · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-154, RF-155; permissions 7.1 | Android, from the build with RF-154. Health on, not connected. Steps 5 and 6 need Android 13 or older without the Health Connect app | AZ, JA, 200% | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Connect to Health Connect" → Connect, and refuse | "No problem. You can add things yourself and connect later in Me." with "Close". The row stays | |
+| 2 | Connect again and refuse again | "Turn on access in Health Connect" with "Open Health Connect" and "Not now". If the phone shows no prompt this time, that is fine | |
+| 3 | Tap "Open Health Connect", allow only steps for To-the-100, and return | The Connected page. Steps arrive, sleep shows no data and never 0 | |
+| 4 | Remove all access in Health Connect. Tap Connect, and while the prompt is open turn health information off on another phone, if there is one | The late answer is not saved, and no screen opens | |
+| 5 | Health Connect missing: tap Connect | "Install Health Connect to add your steps automatically" with "Open Play Store" and "Not now" | |
+| 6 | Install it and return | The step again. Nothing is read until Connect is tapped | |
 
 ---
 
@@ -1962,13 +1996,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 1 | 0 | 9 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 10 | 6 | 1 | 17 |
+| MT-ME | 11 | 7 | 1 | 19 |
 | MT-PRIV | 6 | 2 | 1 | 9 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
 | MT-BE | 5 | 5 | 0 | 10 |
-| **All** | **60** | **69** | **7** | **136** |
+| **All** | **61** | **70** | **7** | **138** |
 
 ### 18.2 Stories and areas to cases
 
@@ -1992,6 +2026,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
 | PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09, 10 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
+| Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18, 19 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |

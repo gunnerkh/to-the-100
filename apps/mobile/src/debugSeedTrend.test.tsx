@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type ScoreSnapshotRepository, type TobaccoInput } from '@tothe100/platform-storage'
+import type * as MockReact from 'react'
 import { useState } from 'react'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { checkInHistoryFor } from './checkInScore'
@@ -32,7 +33,10 @@ import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 // Home's route (app/(tabs)/index.tsx) pushes through the router: `mockPush` records the href, and the test's navigator
 // swaps Home for the pushed screen.
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useFocusEffect: jest.requireActual<typeof MockReact>('react').useEffect,
+}))
 
 // The Home trend seed scenarios (debugSeed.ts: trendUp, trendDown, trendDownAreas, trendWaiting, trendOldConfig) take Home to the trend
 // states of score display rules rows 4b and 7, through the real check-in state and a real SQLite snapshot repository

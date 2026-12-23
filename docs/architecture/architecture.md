@@ -158,6 +158,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 - iOS cannot tell "denied" from "no data". The app shows one neutral message and a "How to connect" help sheet.
 - Android: detect Health Connect availability (`getSdkStatus`), prompt install where needed, request history and background permissions only if used.
 - Android: at least one of steps and sleep allowed counts as connected, and only the allowed types are read; the other is "no data", never 0 (RF-155). The status is read without a prompt at start and on each return to the app (`useHealthAccess`).
+- After setup, this phone is connected from one step (RF-154, permissions 7.1): `ConnectHealthScreen`, shown in place by the health agreement route after a "yes" that counts, or opened from the row in Me and the links on Home and Activity (`/health-consent?step=connect`). Never from Snap or say.
 
 ### 4.1 Japanese line breaks: no BudouX in Version 1 (20 Dec 2026, Hirao)
 

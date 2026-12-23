@@ -122,7 +122,7 @@ const Session = ({ gate }: { gate: AiConsentGate }) => {
       <HomeScreen onOpen={jest.fn()} />
       <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={() => setIsConsentOpen(true)} reloadKey={reloadKey} exportMyData={jest.fn()} onOpenCountry={() => setIsCountryOpen(true)} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />
       {isConsentOpen ? <HealthConsentScreen gate={gate} onAgreed={closeConsent} onDone={closeConsent} /> : null}
-      {isCountryOpen ? <CountryScreen gate={gate} onDone={closeConsent} /> : null}
+      {isCountryOpen ? <CountryScreen gate={gate} onAgreed={closeConsent} onDone={closeConsent} /> : null}
       <Probe />
     </>
   )

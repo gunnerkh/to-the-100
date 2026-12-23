@@ -85,13 +85,18 @@ export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibili
   )
 }
 
-export type TextLinkProps = ButtonProps & { role?: 'button' | 'link' }
+export type TextLinkProps = ButtonProps & {
+  role?: 'button' | 'link'
+  // Lets a screen move screen-reader focus back to this link.
+  ref?: Ref<ComponentRef<typeof Pressable>>
+}
 
 // Text-only action with a 48 pt target ("I already have an account", "Choose later", Back, Skip).
-export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isBusy = false, testID }: TextLinkProps) => {
+export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isBusy = false, testID, ref }: TextLinkProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
+      ref={ref}
       accessibilityRole={role}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}

@@ -6,8 +6,14 @@ import type { HealthConnection } from '../onboardingAnswers'
 import type { OnboardingStore } from '../onboardingStore'
 
 // `error`: the phone's prompt or the save failed; nothing is stored. `ignored`: health information was turned off or
-// the data was deleted while the phone was asking.
-export type HealthConnectAnswer = HealthConnection | 'error' | 'ignored'
+// the data was deleted, before the tap or while the phone was asking. `deniedAgain`: refused, and the saved answer was
+// already a refusal, so Android may no longer show its prompt.
+export type HealthConnectAnswer = HealthConnection | 'deniedAgain' | 'error' | 'ignored'
+
+type Asked = { epoch: number; eraseCount: number | undefined }
+
+// The agreement screen waits for the phone's status before it goes on, but not for longer than this.
+const linkCheckTimeoutMs = 1000
 
 type PhoneAnswer = { connection: HealthConnection; status: HealthPermissionStatus }
 
@@ -73,19 +79,26 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
 
   // Checked in the database, not only in memory: a "no" or a deletion may not have reached this screen yet. The database
   // is behind the account gate, so nothing is saved over another account's data.
-  const saveIfStillOn = useCallback(
-    async ({ connection, status: next }: PhoneAnswer, asked: { epoch: number; eraseCount: number | undefined }): Promise<boolean> => {
+  const isStillOn = useCallback(
+    async (asked: Asked): Promise<boolean> => {
       const store = storeRef.current
       if (!store) return false
       await localWrites.current.catch(() => undefined)
       const stored = await store.load()
-      if (epoch.current !== asked.epoch || stored.healthConsent !== 'granted' || stored.healthEraseCount !== asked.eraseCount) return false
+      return epoch.current === asked.epoch && stored.healthConsent === 'granted' && stored.healthEraseCount === asked.eraseCount
+    },
+    [localWrites, storeRef],
+  )
+
+  const saveIfStillOn = useCallback(
+    async ({ connection, status: next }: PhoneAnswer, asked: Asked): Promise<boolean> => {
+      if (!(await isStillOn(asked))) return false
       // Together, so Health is read once.
       save(connection)
       showStatus(next)
       return true
     },
-    [localWrites, save, showStatus, storeRef],
+    [isStillOn, save, showStatus],
   )
 
   const checkStatus = useCallback(async () => {
@@ -145,21 +158,36 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
 
   const connectHealth = useCallback(async (): Promise<HealthConnectAnswer> => {
     const asked = { epoch: epoch.current, eraseCount: eraseCount.current }
+    const wasDenied = adapter.platform === 'android' && savedRef.current === 'denied'
     try {
+      // Turned off on another phone or on another screen while this one was open: the phone is not asked.
+      if (!(await isStillOn(asked))) return 'ignored'
       const answer = await askOnce()
       // A status read that started before this answer is older than it.
       statusRead.current += 1
-      return (await saveIfStillOn(answer, asked)) ? answer.connection : 'ignored'
+      if (!(await saveIfStillOn(answer, asked))) return 'ignored'
+      return wasDenied && answer.connection === 'denied' ? 'deniedAgain' : answer.connection
     } catch {
       // Not logged: the error can carry health details. Nothing is stored, so the earlier answer stays (Hirao, 23 Dec).
       return 'error'
     }
-  }, [askOnce, eraseCount, saveIfStillOn])
+  }, [adapter, askOnce, eraseCount, isStillOn, saveIfStillOn])
+
+  // Straight after a "yes", before `healthLink` has caught up. A status that fails or takes too long: the saved answer.
+  const checkHealthLink = useCallback(async (): Promise<HealthLink> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), linkCheckTimeoutMs)
+    })
+    const next = await Promise.race([adapter.getPermissionStatus().catch(() => null), timeout])
+    clearTimeout(timer)
+    return healthLinkFor(adapter.platform, savedRef.current, next)
+  }, [adapter])
 
   const healthLink = useMemo<HealthLink | null>(
     () => (isOn && status !== undefined ? healthLinkFor(adapter.platform, saved, status) : null),
     [adapter, isOn, saved, status],
   )
 
-  return { healthLink, healthAccessVersion: accessVersion, connectHealth, dropPendingAnswers }
+  return { healthLink, healthAccessVersion: accessVersion, connectHealth, checkHealthLink, dropPendingAnswers }
 }

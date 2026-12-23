@@ -1765,6 +1765,15 @@ export const az: TranslationResource = {
       'Bu telefonda artıq ekran kilidi olmadığı üçün tətbiq kilidi söndürülüb. Ekran kilidini quraşdırandan sonra onu Profil bölməsində yenidən aça bilərsiniz.',
   },
   me: {
+    // RF-154 (permissions 7.1): the step that connects Apple Health or Health Connect after setup.
+    // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
+    connectHealth: {
+      title: 'Addım və yuxu məlumatlarınızı qoşun',
+      body: 'Bu tətbiq balınızı hesablamaq və sizə təkliflər hazırlamaq üçün {healthApp} tətbiqindən addım və yuxu məlumatlarınızı oxuyur. Orada heç vaxt heç nə dəyişdirmir.',
+      next: 'Sonra telefonunuz nəyi paylaşmaq istədiyinizi soruşa bilər.',
+      connected:
+        '{healthApp} tətbiqi addım və yuxu məlumatlarınızı paylaşandan sonra onlar Ana səhifədə görünəcək. Heç nə görünməsə, {healthApp} tətbiqini açın və To-the-100 tətbiqinə icazə verildiyini yoxlayın.',
+    },
     privacy: {
       title: 'Məxfilik və məlumatlar',
       // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 rows 9-10, LEGAL).
@@ -1831,6 +1840,9 @@ export const az: TranslationResource = {
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'Balınız üçün sağlamlıq məlumatları',
       healthDataHelper: 'Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur.',
+      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
+      // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
+      connectHealthHelper: 'Addım və yuxu məlumatlarınızı tətbiqə qoşur.',
       healthOff: {
         title: 'Sağlamlıq məlumatlarınızdan istifadə söndürülsün?',
         body: 'Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz.',
@@ -2224,6 +2236,15 @@ export const az: TranslationResource = {
       // Back-translation: "In both cases your notifications stay neutral. Nothing related to your health appears on your
       // lock screen."
       detailsHelper: 'Hər iki halda bildirişləriniz neytral qalır. Kilid ekranınızda sağlamlığınızla bağlı heç nə görünmür.',
+    },
+  },
+  // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
+  // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
+  permissions: {
+    hc: {
+      cancelledTwiceTitle: 'Health Connect tətbiqində icazəni açın',
+      cancelledTwiceBody: 'Addım və yuxu məlumatlarınızı qoşmaq üçün Health Connect tətbiqini açın və To-the-100 tətbiqinə icazə verin.',
+      open: 'Health Connect tətbiqini açın',
     },
   },
   // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings
