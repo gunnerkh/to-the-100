@@ -5,7 +5,7 @@ import {
   emptyProfile,
   emptyTobacco,
   type AlcoholAnswer,
-  type ConsentDecision,
+  type HealthConsentState,
   type OnboardingAnswers,
   type TobaccoAnswers,
   type TobaccoStatus,
@@ -38,9 +38,10 @@ const healthQuestionSteps: readonly OnboardingStep[] = ['tobacco', 'alcohol', 'b
 // under T9 it would be day 1's check-in. A late "yes" on screen 3 brings it back after screens 5-7.
 const stepsLeftOutWithoutConsent: readonly OnboardingStep[] = [...healthQuestionSteps, 'checkIn']
 
-// The steps this user goes through. Before the consent decision every step is still ahead.
-export const activeSteps = (healthConsent: ConsentDecision | null): readonly OnboardingStep[] =>
-  healthConsent === 'declined' ? onboardingSteps.filter((step) => !stepsLeftOutWithoutConsent.includes(step)) : onboardingSteps
+// The steps this user goes through. Before the first answer every step is still ahead. A "yes" that no longer counts asks
+// nothing about health either.
+export const activeSteps = (healthConsent: HealthConsentState | null): readonly OnboardingStep[] =>
+  healthConsent === null || healthConsent === 'granted' ? onboardingSteps : onboardingSteps.filter((step) => !stepsLeftOutWithoutConsent.includes(step))
 
 // The progress bar counts each pair as one step: check-in with its score reveal, rhythm with save.
 const progressGroup: Record<OnboardingStep, string> = {
@@ -60,7 +61,7 @@ const progressGroup: Record<OnboardingStep, string> = {
 export type Progress = { step: number; total: number }
 
 // 9 steps in the full flow, 6 once the health-data consent is declined.
-export const progressFor = (step: OnboardingStep, healthConsent: ConsentDecision | null): Progress => {
+export const progressFor = (step: OnboardingStep, healthConsent: HealthConsentState | null): Progress => {
   const groups = [...new Set(activeSteps(healthConsent).map((active) => progressGroup[active]))]
   return { step: groups.indexOf(progressGroup[step]) + 1, total: groups.length }
 }
@@ -87,7 +88,7 @@ export const stepPaths = {
 // then goes on to screens 5-7 and back to screen 8 with a score; a "no" goes straight back to screen 8.
 export const lateConsentParam = { returnTo: 'firstScore' } as const
 
-export const stepAfterLateConsent = (decision: ConsentDecision | null): OnboardingStep =>
+export const stepAfterLateConsent = (decision: HealthConsentState | null): OnboardingStep =>
   decision === 'granted' ? (healthQuestionSteps[0] ?? 'checkIn') : 'firstScore'
 
 // "I already have an account" opens sign-in. It sits outside the numbered flow (Kataoka, 29 Nov).
@@ -96,18 +97,18 @@ export const signInPath = '/onboarding/sign-in'
 export const isOnboardingStep = (value: string): value is OnboardingStep =>
   (onboardingSteps as readonly string[]).includes(value)
 
-export const nextStep = (step: OnboardingStep, healthConsent: ConsentDecision | null): OnboardingStep | null => {
+export const nextStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep | null => {
   const steps = onboardingSteps.slice(onboardingSteps.indexOf(step) + 1)
   return steps.find((candidate) => activeSteps(healthConsent).includes(candidate)) ?? null
 }
 
-export const previousStep = (step: OnboardingStep, healthConsent: ConsentDecision | null): OnboardingStep | null => {
+export const previousStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep | null => {
   const steps = onboardingSteps.slice(0, onboardingSteps.indexOf(step)).reverse()
   return steps.find((candidate) => activeSteps(healthConsent).includes(candidate)) ?? null
 }
 
 // Where a restart resumes: the saved step, or the next asked step if the saved one is no longer asked.
-export const resumeStep = (step: OnboardingStep, healthConsent: ConsentDecision | null): OnboardingStep =>
+export const resumeStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep =>
   activeSteps(healthConsent).includes(step) ? step : (nextStep(step, healthConsent) ?? step)
 
 // Screens with a visible Skip. Welcome needs none (Continue works with nothing chosen), consent offers
@@ -187,11 +188,11 @@ export const withoutHealthAnswers = (answers: OnboardingAnswers): OnboardingAnsw
 
 // Health data is read only after the health-data consent and a connection attempt (compliance 3.3).
 // The consent decision comes from the consents table, never from the answers document.
-export const canReadHealth = (healthConsent: ConsentDecision | null, answers: OnboardingAnswers): boolean =>
+export const canReadHealth = (healthConsent: HealthConsentState | null, answers: OnboardingAnswers): boolean =>
   healthConsent === 'granted' && (answers.healthConnection === 'connected' || answers.healthConnection === 'requested')
 
 // Without the health-data consent nothing is scored (compliance 3.3: "Yes for scoring").
-export const canCalculateScore = (healthConsent: ConsentDecision | null): boolean => healthConsent === 'granted'
+export const canCalculateScore = (healthConsent: HealthConsentState | null): boolean => healthConsent === 'granted'
 
 export const toggleItem = <T>(items: readonly T[], item: T): T[] =>
   items.includes(item) ? items.filter((existing) => existing !== item) : [...items, item]

@@ -3,8 +3,10 @@ import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { createAiConsentGate } from './aiConsent'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { AiConsentScreen, HealthConsentScreen, PrivacySection } from './components'
+import { createMemoryRepository } from './onboardingTestHarness'
 
 // Me → Privacy and data and the consent screen opened from it (snap-confirm 15.4).
 
@@ -241,7 +243,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
 describe('the health-data consent screen from Me', () => {
   it('agreeing (box ticked) turns health on and never turns AI reading back on', async () => {
     const gate = createMemoryAiConsentGate('granted')
-    await gate.withdrawHealth()
+    await gate.withdrawHealth('en')
     const onDone = jest.fn()
     await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
     await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
@@ -296,4 +298,24 @@ describe('the AI consent screen from Me without the health-data consent (decisio
     await render(<AiConsentScreen gate={createMemoryAiConsentGate('needed', { market: 'az' })} onDone={jest.fn()} />)
     expect(await screen.findByTestId('snap.aiConsent.checkbox')).toBeTruthy()
   })
+})
+
+it('RF-127, the health screen from Me: the country changes while it is open: nothing is stored, the box empties, and the next try saves the new one', async () => {
+  const repository = createMemoryRepository()
+  repository.market = 'uk'
+  const onDone = jest.fn()
+  const gate = createAiConsentGate({ openConsents: async () => repository, openSync: async () => null, newId: () => 'n', now: () => new Date('2026-12-23T10:00:00.000Z'), region: 'GB' })
+  await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
+  await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+  repository.market = 'eu'
+  await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+  expect(await screen.findByTestId('snap.healthConsent.saveError')).toBeTruthy()
+  expect(onDone).not.toHaveBeenCalled()
+  expect(repository.consents).toEqual([])
+  await waitFor(() => expect(screen.getByTestId('snap.healthConsent.checkbox')).not.toBeChecked())
+
+  await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
+  await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+  await waitFor(() => expect(onDone).toHaveBeenCalled())
+  expect(repository.consents).toMatchObject([{ version: '0.1-eu', granted: true, language: 'en' }])
 })

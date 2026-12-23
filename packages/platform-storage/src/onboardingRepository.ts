@@ -1,11 +1,15 @@
 import {
   aiLoggingConsentIn,
   latestConsentIn,
+  latestHealthDecisionIsGrant,
   recordConsentIn,
+  recordHealthDecisionIn,
   withdrawHealthConsentIn,
-  healthConsentPurpose,
+  type HealthDecisionInput,
+  type IsHealthConsentOn,
   type WithdrawHealthConsentInput,
 } from './consents'
+import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
 import { saveOnboardingProfileIn } from './profileRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -30,11 +34,16 @@ export type OnboardingRepository = {
   recordConsent: (consent: ConsentRecord) => Promise<void>
   // The latest decision for a purpose, or null if the user was never asked.
   latestConsent: (purpose: string) => Promise<ConsentRecord | null>
-  // The latest health-data decision is a grant. Sync, Snap or say and the AI consent screen ask this first.
+  // The latest decision, the saved market and the fetched floors, read together (healthConsentFacts.ts).
+  healthConsentFacts: () => Promise<HealthConsentFacts>
+  // The health-data consent is on (`isHealthConsentOn`, or the latest decision is a grant without it). Sync, Snap or
+  // say and the AI consent screen ask this first.
   hasHealthConsent: () => Promise<boolean>
   // The AI-logging decision in force under decision 44: the latest one, reported as not granted when the
   // health-data consent is off now or was off when it was granted. Null if never asked.
   aiLoggingConsent: () => Promise<ConsentRecord | null>
+  // The answer to a market's health-data text: the market and the decision, in one transaction (RF-127).
+  recordHealthDecision: (input: HealthDecisionInput) => Promise<{ aiWithdrawn: boolean }>
   // Turns the health-data consent off and, when AI logging is on, AI logging too, in one transaction (Dr. Fatima's
   // ruling, 30 Nov 2026). Turning health back on later does not turn AI logging on again.
   withdrawHealthConsent: (input: WithdrawHealthConsentInput) => Promise<{ aiWithdrawn: boolean }>
@@ -46,7 +55,12 @@ export type OnboardingRepository = {
 
 // Typed reads and writes for onboarding. Everything stays in the encrypted database on the phone.
 // `onRecordChanged` runs when a profile answer is queued for sync (not for the held onboarding copy).
-export const createOnboardingRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): OnboardingRepository => ({
+// `isHealthConsentOn` holds the version rules (architecture 13.4). The app always gives it: see `openOnboardingRepository`
+// in apps/mobile.
+export const createOnboardingRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, isHealthConsentOn = latestHealthDecisionIsGrant }: RepositoryHooks & { isHealthConsentOn?: IsHealthConsentOn } = {},
+): OnboardingRepository => ({
   loadState: async () => {
     const row = await db.getFirst<OnboardingStateRow>(
       'SELECT current_step, answers, completed_at, updated_at FROM onboarding_state WHERE id = 1',
@@ -68,13 +82,17 @@ export const createOnboardingRepository = (db: SqlDatabase, { onRecordChanged }:
       [state.currentStep, state.answers, state.completedAt, state.updatedAt],
     ),
 
-  recordConsent: (consent) => recordConsentIn(db, consent),
+  recordConsent: (consent) => recordConsentIn(db, consent, isHealthConsentOn),
 
   latestConsent: (purpose) => latestConsentIn(db, purpose),
 
-  hasHealthConsent: async () => (await latestConsentIn(db, healthConsentPurpose))?.granted === true,
+  healthConsentFacts: () => readHealthConsentFacts(db),
 
-  aiLoggingConsent: () => aiLoggingConsentIn(db),
+  hasHealthConsent: () => isHealthConsentOn(db),
+
+  aiLoggingConsent: () => aiLoggingConsentIn(db, isHealthConsentOn),
+
+  recordHealthDecision: (input) => recordHealthDecisionIn(db, input, isHealthConsentOn),
 
   withdrawHealthConsent: (input) => withdrawHealthConsentIn(db, input),
 

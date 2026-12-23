@@ -7,6 +7,7 @@ import {
   consentMarkets,
   effectiveHealthConsentFloor,
   fetchHealthConsentFloors,
+  healthConsentStatusFor,
   healthGrantCounts,
 } from './consentVersions'
 import type { RpcCaller } from './supabaseTransport'
@@ -92,5 +93,29 @@ describe('fetchHealthConsentFloors', () => {
         throw new Error('offline')
       }),
     ).rejects.toMatchObject({ kind: 'server', retryable: true })
+  })
+})
+
+describe('healthConsentStatusFor (architecture 13.4, phone item 4)', () => {
+  const texts = (major: number) => Object.fromEntries(consentMarkets.map((market) => [market, major]))
+  const yes = (version: string) => ({ granted: true, version })
+
+  it.each([
+    ['never asked', null, 'eu', 0, null, { status: 'none' }],
+    ['a "no"', { granted: false, version: '0.1-eu' }, 'eu', 0, { eu: 1 }, { status: 'declined' }],
+    ['a "yes" to this text', yes('0.1-eu'), 'eu', 0, null, { status: 'granted' }],
+    ['the same on a local server', yes('0.1-eu'), 'eu', 0, { eu: 0 }, { status: 'granted' }],
+    ['an old dated "yes" once this build has text 1.0', yes('2026-11-29-eu'), 'eu', 1, null, { status: 'askAgain', reason: 'belowFloor' }],
+    ['an old default "yes" even at floor 0: nobody chose its market', yes('2026-11-29-default'), 'ww', 0, null, { status: 'askAgain', reason: 'belowFloor' }],
+    ['an old default "yes" once this build has text 1.0', yes('2026-11-29-default'), 'ww', 1, null, { status: 'askAgain', reason: 'belowFloor' }],
+    ['a "yes" for another market', yes('1.0-eu'), 'uk', 1, null, { status: 'askAgain', reason: 'marketChanged' }],
+    ['a "yes" without a saved market', yes('1.0-eu'), null, 1, null, { status: 'askAgain', reason: 'marketChanged' }],
+    ['a "yes" whose version cannot be read', yes('1.0-EU'), 'eu', 1, null, { status: 'askAgain', reason: 'belowFloor' }],
+    ['a floor above this build\'s text', yes('0.1-eu'), 'eu', 0, { eu: 1 }, { status: 'updateApp' }],
+    ['another market whose floor is above this build\'s text', yes('1.0-eu'), 'uk', 1, { uk: 2 }, { status: 'updateApp' }],
+    ['a newer "yes" from another phone, on an older build', yes('2.0-eu'), 'eu', 1, { eu: 2 }, { status: 'granted' }],
+    ['a floor of another market', yes('1.0-eu'), 'eu', 1, { uk: 2 }, { status: 'granted' }],
+  ] as const)('%s', (_name, latest, market, textMajor, fetched, expected) => {
+    expect(healthConsentStatusFor(latest, market, texts(textMajor), fetched)).toEqual(expected)
   })
 })

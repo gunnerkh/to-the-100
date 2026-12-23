@@ -1,11 +1,11 @@
 import { healthConnectInstallUrl } from '@tothe100/platform-health'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { consentCheckboxKeys, consentMarketFor, spacing } from '../../consts'
+import { consentCheckboxKeys, spacing } from '../../consts'
 import { useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
-import type { ConsentDecision } from '../../onboardingAnswers'
+import type { HealthConsentState } from '../../onboardingAnswers'
 import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
 import {
   AppText,
@@ -22,14 +22,14 @@ import {
 // "Connect" with the box ticked gives consent; "Continue without agreeing" (RF-102) always stores a decline, ticked
 // box or not (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
-  const { t } = useTranslation()
-  const { healthConsent, services, recordHealthConsent, goToStep } = useOnboarding()
+  const { t, i18n } = useTranslation()
+  const { healthConsent, consentMarket: market, services, recordHealthConsent, goToStep } = useOnboarding()
   const { goNextWith, goTo } = useOnboardingNavigation('consent')
   const router = useRouter()
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
   // Opened again from screen 8 without consent (T8): a "yes" goes on to screens 5-7, a "no" back to screen 8.
   const isLateConsent = returnTo === lateConsentParam.returnTo
-  const goOn = (decision: ConsentDecision | null) => {
+  const goOn = (decision: HealthConsentState | null) => {
     if (!isLateConsent) {
       goNextWith(decision)
       return
@@ -44,25 +44,29 @@ export const ConsentStep = () => {
     else router.replace(stepPaths[target])
   }
   const { phase, connect } = useHealthConnection()
-  // Never pre-ticked; it shows ticked only if the user gave consent before and came back.
+  // Never pre-ticked; it shows ticked only if the user gave consent before, came back, and that "yes" still counts.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const [showTickError, setShowTickError] = useState(false)
   const [showNoConsent, setShowNoConsent] = useState(false)
   const [showSaveError, setShowSaveError] = useState(false)
-  const market = consentMarketFor(services.region)
   const isIos = services.healthAdapter.platform === 'ios'
 
-  // Stores the decision unless it is already the latest one. False when the write failed.
-  const storeDecision = async (granted: boolean): Promise<boolean> => {
-    if (healthConsent === (granted ? 'granted' : 'declined')) return true
+  // A "yes" that stops counting while the screen is open, or a text for another market, empties the box (RF-127).
+  useEffect(() => {
+    if (healthConsent !== 'granted') setIsTicked(false)
+  }, [healthConsent, market])
+
+  // Stores the decision (nothing new for the same answer to the same text) and answers where the consent stands then.
+  // 'failed' when the write failed.
+  const storeDecision = async (granted: boolean): Promise<HealthConsentState | null | 'failed'> => {
     try {
-      await recordHealthConsent(granted)
+      const consent = await recordHealthConsent(granted, i18n.language)
       setShowSaveError(false)
-      return true
+      return consent
     } catch {
       // Not logged: the error can carry stored details. The user stays here and can try again.
       setShowSaveError(true)
-      return false
+      return 'failed'
     }
   }
 
@@ -73,12 +77,19 @@ export const ConsentStep = () => {
       setShowTickError(true)
       return
     }
-    if (!(await storeDecision(true))) return
+    const consent = await storeDecision(true)
+    if (consent === 'failed') return
+    // A "yes" to a text the server no longer accepts: Health is not opened and no health question is asked. RF-130 shows
+    // "update the app" here instead of the box.
+    if (consent !== 'granted') {
+      goOn(consent)
+      return
+    }
     if ((await connect()) === 'continue') goOn('granted')
   }
 
   const onNotNow = async () => {
-    if (await storeDecision(false)) setShowNoConsent(true)
+    if ((await storeDecision(false)) !== 'failed') setShowNoConsent(true)
   }
 
   const continueButton = (

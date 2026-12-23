@@ -37,6 +37,7 @@ const fakeServer = (pages: Partial<Record<string, Record<string, unknown>[]>> = 
   const pulled: string[] = []
   const waiting = { ...pages }
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (fn === 'health_consent_floors') return { data: [], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       pushes.push(push)
@@ -186,7 +187,8 @@ describe('health numbers sync (RF-20)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
     await sync.healthNumbers.insertReading(bloodPressure, options(sync.deviceId))
     expect(await sync.syncNow()).toBe('notAllowed')
-    expect(server.rpc).not.toHaveBeenCalled()
+    // The floors only, which carry nothing of the person.
+    expect(jest.mocked(server.rpc).mock.calls.map(([fn]) => fn)).toEqual(['health_consent_floors'])
     expect(await sync.outbox.size()).toBe(1)
   })
 })

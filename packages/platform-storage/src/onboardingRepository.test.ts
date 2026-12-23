@@ -60,6 +60,7 @@ describe('consents', () => {
       granted: false,
       recordedAt: '2026-11-29T10:05:00.000Z',
       deviceId: null,
+      language: null,
     })
     expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 3 })
   })
@@ -91,6 +92,7 @@ describe('consents', () => {
       consentVersion: '1.0-az',
       granted: true,
       decidedAt: '2026-11-30T09:00:00.000Z',
+      language: null,
     })
     expect(outbox[1]?.record).toMatchObject({ granted: false, deviceId: null })
     expect(await db.getFirst('SELECT device_id FROM consents WHERE id = ?', ['c1'])).toEqual({ device_id: 'phone-1' })

@@ -26,21 +26,24 @@ export const aiConsentPlaceholders = {
 
 const consentLanguages = ['en', 'az', 'ja'] as const
 
-export type AiConsentLanguage = (typeof consentLanguages)[number]
+export type ConsentLanguage = (typeof consentLanguages)[number]
 
-// The language part of the version: the language the text was shown in (pseudo-locales count as English).
-export const aiConsentLanguageOf = (language: string): AiConsentLanguage =>
+// The language a consent text was shown in: part of the AI version, and stored with a health-data decision (C4).
+// Pseudo-locales count as English.
+export const consentLanguageOf = (language: string): ConsentLanguage =>
   consentLanguages.find((known) => language === known || language.startsWith(`${known}-`)) ?? 'en'
 
 export const aiConsentVersionFor = (language: string): string =>
-  `${aiConsentText.major}.${aiConsentText.minor}-${aiConsentLanguageOf(language)}`
+  `${aiConsentText.major}.${aiConsentText.minor}-${consentLanguageOf(language)}`
 
 // Per-market setting (Dr. Fatima's consent ruling, 30 Nov 2026, section 2): where a statement plus "Agree and
 // continue" may not count as explicit consent, the AI screen uses the onboarding T4 pattern instead: one unticked box
 // labelled with the agreement line, the same button, never disabled. On for Azerbaijan until counsel answers
 // (lawyer-questions-azerbaijan.md 7).
 export const aiConsentCheckboxMarkets: Readonly<Record<ConsentMarket, boolean>> = {
-  default: false,
+  ww: false,
+  uk: false,
+  us: false,
   eu: false,
   jp: false,
   az: true,

@@ -68,7 +68,7 @@ export const DebugSeedScreen = ({
   saveSyncedProfile,
   openQuitPlanStore,
 }: DebugSeedScreenProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const onboarding = useOnboarding()
   const checkIn = useCheckIn()
@@ -121,7 +121,7 @@ export const DebugSeedScreen = ({
         return seededAnswers
       })
       // Queued after the answers above, so once it resolves both are stored.
-      await recordHealthConsent(chosen.healthConsent)
+      await recordHealthConsent(chosen.healthConsent, i18n.language)
       // The synced profile row too, before any reload lays it over the answers.
       const profile = chosen.onboarding.profile
       if (profile && saveSyncedProfile) await saveSyncedProfile(profile)

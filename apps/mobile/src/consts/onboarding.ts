@@ -1,5 +1,6 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
+import { consentMarkets, type ConsentMarketCode } from '@tothe100/platform-sync'
 import type {
   BloodPressureKnown,
   MainFocus,
@@ -131,8 +132,7 @@ export const reviewDayOptions = [
   { value: 'mon', weekday: 1 },
 ] as const
 
-// Health-data consent (compliance 3.3). The version names the exact text shown; change it whenever
-// the consent text changes so the new text is asked for again.
+// Health-data consent (compliance 3.3). Its text and versions are below (`healthConsentText`).
 export const healthConsentPurpose = 'healthProcessing'
 // Product-improvement consent (compliance 3.6), off by default and not asked yet. Product events, such as
 // sync_change_parked, are queued only while its latest decision is a grant.
@@ -142,25 +142,49 @@ export const productEventsConsentPurpose = 'productImprovement'
 // consent screen (components/AiConsentSheet); the row syncs to the server's `consents` as `ai_logging`, which
 // `ai-extract` checks again. Text version and placeholders: consts/aiConsent.ts.
 export const aiLoggingConsentPurpose = 'aiLogging'
-export const healthConsentTextVersion = '2026-11-29'
 
-// EU and EEA countries get the GDPR Art. 9 wording, Japan the APPI wording, Azerbaijan its own.
-const euEeaRegions = [
+// The version of the health-data text per market, stored with every decision as `{major}.{minor}-{market}` (architecture
+// 13.4, C1). 0.1 is the test text: a hosted server doesn't count it (floor 1). Raise the market's version whenever its
+// text changes; a new major asks everyone in that market again. Rows from before RF-127 have dated versions, major 0.
+export type HealthConsentText = Readonly<Record<ConsentMarket, { major: number; minor: number }>>
+
+export const healthConsentText: HealthConsentText = {
+  eu: { major: 0, minor: 1 },
+  uk: { major: 0, minor: 1 },
+  us: { major: 0, minor: 1 },
+  jp: { major: 0, minor: 1 },
+  az: { major: 0, minor: 1 },
+  ww: { major: 0, minor: 1 },
+}
+
+export const healthConsentVersionFor = (market: ConsentMarket, text: HealthConsentText = healthConsentText): string =>
+  `${text[market].major}.${text[market].minor}-${market}`
+
+// EU and EEA countries get the GDPR Art. 9 wording, and so does Switzerland (Dr. Fatima, compliance 3.3, answer 6).
+const euTextRegions = [
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT',
-  'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
+  'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'CH',
 ]
 
-export type ConsentMarket = 'default' | 'eu' | 'jp' | 'az'
+// The areas with their own health-data text. `ww` is every other country. The same list as the server's.
+export { consentMarkets }
+export type ConsentMarket = ConsentMarketCode
 
+// Only the default for someone who has not answered yet. Once a market is saved, use the saved one: see
+// `consentMarketToShow` (healthConsent.ts).
 export const consentMarketFor = (regionCode: string | null): ConsentMarket => {
   const region = regionCode?.toUpperCase() ?? ''
   if (region === 'JP') return 'jp'
   if (region === 'AZ') return 'az'
-  return euEeaRegions.includes(region) ? 'eu' : 'default'
+  if (region === 'GB') return 'uk'
+  if (region === 'US') return 'us'
+  return euTextRegions.includes(region) ? 'eu' : 'ww'
 }
 
 export const consentCheckboxKeys: Record<ConsentMarket, TranslationKey> = {
-  default: 'onboarding.consent.checkbox.default',
+  ww: 'onboarding.consent.checkbox.default',
+  uk: 'onboarding.consent.checkbox.default',
+  us: 'onboarding.consent.checkbox.default',
   eu: 'onboarding.consent.checkbox.eu',
   jp: 'onboarding.consent.checkbox.jp',
   az: 'onboarding.consent.checkbox.az',
@@ -169,13 +193,13 @@ export const consentCheckboxKeys: Record<ConsentMarket, TranslationKey> = {
 // RF-09, T-RS8 (onboarding 9b): the storage line under the sign-in buttons, by market and not by app language. Azerbaijan
 // names no place until counsel answers (Dr. Fatima's ruling 2.2, founder decision 30).
 export const storageNoteKeys: Record<ConsentMarket, TranslationKey> = {
-  default: 'onboarding.save.storageNote',
+  ww: 'onboarding.save.storageNote',
+  uk: 'onboarding.save.storageNote',
+  us: 'onboarding.save.storageNote',
   eu: 'onboarding.save.storageNote',
   jp: 'onboarding.save.storageNote',
   az: 'onboarding.save.storageNoteAz',
 }
-
-export const consentVersionFor = (market: ConsentMarket): string => `${healthConsentTextVersion}-${market}`
 
 // Scoring spec 8: the baseline is the first 7 days.
 export const baselineDays = 7

@@ -77,7 +77,12 @@ export type ConsentRecord = {
   recordedAt: string
   // The phone that recorded the decision (sync_state device id); null for rows written before sync knew it.
   deviceId?: string | null
+  // The language of the screen a health-data decision was made on (architecture 13.4, C4). Null for the other purposes
+  // and for rows from before it was stored.
+  language?: ConsentLanguage | null
 }
+
+export type ConsentLanguage = 'en' | 'az' | 'ja'
 
 // A consent decision as pushed to the server's append-only `consents` table (apps/backend migration
 // 20261128100100), camelCase. `purpose` is the server's snake_case name ("aiLogging" -> "ai_logging"); the server
@@ -93,6 +98,7 @@ export type ConsentSyncRecord = {
   consentVersion: string
   granted: boolean
   decidedAt: string
+  language: ConsentLanguage | null
 }
 
 // Onboarding progress, kept on the phone only. `answers` is the app's own JSON; this package does not read it.

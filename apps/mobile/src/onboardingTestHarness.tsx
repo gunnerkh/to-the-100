@@ -1,7 +1,7 @@
 // Test helper only: nothing in the app imports this file.
 import { createI18n } from '@tothe100/core-i18n'
 import type { HealthAdapter, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
-import type { ConsentRecord, OnboardingRepository, OnboardingState, ProfileInput } from '@tothe100/platform-storage'
+import type { ConsentFloors, ConsentMarketSetting, ConsentRecord, OnboardingRepository, OnboardingState, ProfileInput } from '@tothe100/platform-storage'
 import { Stack } from 'expo-router'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -22,13 +22,16 @@ import FirstScoreRoute from './app/onboarding/score'
 import TobaccoRoute from './app/onboarding/tobacco'
 import WelcomeRoute from './app/onboarding/welcome'
 import { OnboardingProvider } from './components'
-import { healthConsentPurpose } from './consts'
+import { healthConsentPurpose, healthConsentVersionFor } from './consts'
+import { healthConsentStatusOf } from './healthConsent'
 import type { OnboardingServices } from './hooks'
 import { createOnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 
 export type MemoryRepository = OnboardingRepository & {
   state: OnboardingState | null
   consents: ConsentRecord[]
+  market: ConsentMarketSetting | null
+  floors: ConsentFloors
   profile: ProfileInput | null
 }
 
@@ -37,6 +40,8 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
   const repository: MemoryRepository = {
     state: initial,
     consents: [],
+    market: null,
+    floors: {},
     profile: null,
     loadState: async () => repository.state,
     saveState: async (state) => {
@@ -46,11 +51,26 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       repository.consents.push(consent)
     },
     latestConsent: async (purpose) => repository.consents.filter((consent) => consent.purpose === purpose).at(-1) ?? null,
-    hasHealthConsent: async () => (await repository.latestConsent(healthConsentPurpose))?.granted === true,
+    healthConsentFacts: async () => {
+      const latest = await repository.latestConsent(healthConsentPurpose)
+      return { latest: latest && { granted: latest.granted, version: latest.version }, market: repository.market, fetchedFloors: repository.floors }
+    },
+    hasHealthConsent: async () => healthConsentStatusOf(await repository.healthConsentFacts()).status === 'granted',
     aiLoggingConsent: () => repository.latestConsent('aiLogging'),
-    withdrawHealthConsent: async ({ version, recordedAt, newId }) => {
+    recordHealthDecision: async (input) => {
+      const { granted, version, language, market, recordedAt, newId, skipsRepeat } = input
+      const latest = await repository.latestConsent(healthConsentPurpose)
+      if (skipsRepeat && latest?.granted === granted && latest.version === version && (!granted || (await repository.hasHealthConsent()))) {
+        return { aiWithdrawn: false }
+      }
+      repository.market = market
+      if (!granted) return repository.withdrawHealthConsent(input)
+      repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted, recordedAt, language })
+      return { aiWithdrawn: false }
+    },
+    withdrawHealthConsent: async ({ version, language, recordedAt, newId }) => {
       const ai = await repository.latestConsent('aiLogging')
-      repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt })
+      repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt, language })
       if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt })
       return { aiWithdrawn: ai?.granted === true }
     },
@@ -59,6 +79,12 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     },
   }
   return repository
+}
+
+/** The answer to this build's health-data text, as stored earlier. Default: "yes" in the UK, the fake services' region. */
+export const storeMemoryHealthDecision = (repository: MemoryRepository, granted = true, market: ConsentMarketSetting = 'uk'): void => {
+  repository.market = market
+  repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: healthConsentVersionFor(market), granted, recordedAt: 't' })
 }
 
 const deniedOrUnknown: HealthPermissionStatus = { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [] }
@@ -105,24 +131,27 @@ type HarnessProps = {
   readHealthEraseCount?: () => Promise<number>
   // The onboarding store's synced profile row (RF-89). Left out: the answers alone, as before sync.
   profile?: OnboardingStoreDependencies['profile']
+  healthConsentText?: OnboardingStoreDependencies['healthConsentText']
+  onHealthConsentChanged?: OnboardingStoreDependencies['onHealthConsentChanged']
   children: ReactNode
 }
 
 let idCounter = 0
 
-export const OnboardingTestProviders = ({ repository, services, language = 'en', readHealthEraseCount, profile, children }: HarnessProps) => (
+export const OnboardingTestProviders = ({ repository, services, language = 'en', readHealthEraseCount, profile, healthConsentText, onHealthConsentChanged, children }: HarnessProps) => (
   <SafeAreaProvider initialMetrics={safeAreaMetrics}>
     <I18nextProvider i18n={createI18n({ language })}>
       <OnboardingProvider
         openStore={async () =>
           createOnboardingStore(repository, {
-            consentPurpose: healthConsentPurpose,
             now: services.now,
             newId: () => `id-${(idCounter += 1)}`,
             region: services.region,
             language,
             readHealthEraseCount,
             profile,
+            healthConsentText,
+            onHealthConsentChanged,
           })
         }
         services={services}
@@ -134,9 +163,14 @@ export const OnboardingTestProviders = ({ repository, services, language = 'en',
 )
 
 // Expo Router route map for renderRouter: the real onboarding routes plus a stand-in Home.
-export const createRouteMap = (repository: MemoryRepository, services: OnboardingServices, language = 'en') => {
+export const createRouteMap = (
+  repository: MemoryRepository,
+  services: OnboardingServices,
+  language = 'en',
+  store: Pick<OnboardingStoreDependencies, 'healthConsentText' | 'onHealthConsentChanged'> = {},
+) => {
   const RootLayout = () => (
-    <OnboardingTestProviders repository={repository} services={services} language={language}>
+    <OnboardingTestProviders repository={repository} services={services} language={language} {...store}>
       <Stack screenOptions={{ headerShown: false }} />
     </OnboardingTestProviders>
   )

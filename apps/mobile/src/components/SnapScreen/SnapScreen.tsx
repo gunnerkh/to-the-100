@@ -146,7 +146,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
       return (
         <AiConsentView
           isChanged={phase.isChanged}
-          usesCheckbox={aiConsentUsesCheckbox(services.consent.market)}
+          usesCheckbox={aiConsentUsesCheckbox(phase.market)}
           // From the Drinks card microphone: "Not now" goes back to the card; otherwise the Food card chips.
           decline={startWith === 'voice' ? 'notNow' : 'chooseFoods'}
           isSaving={phase.isSaving}
@@ -160,7 +160,8 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
     case 'healthConsent':
       return (
         <HealthConsentView
-          market={services.consent.market}
+          key={phase.market}
+          market={phase.market}
           isSaving={phase.isSaving}
           hasSaveError={phase.hasSaveError}
           onAgree={flow.agreeToHealth}

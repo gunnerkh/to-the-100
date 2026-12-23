@@ -27,7 +27,7 @@ type Phase = 'seeding' | 'error'
 // Writes a quit-plan seed (quitPlanSeed.ts, Malik's QF1) and hands back to Home. The route renders this only in a
 // development build bundled with EXPO_PUBLIC_E2E_SEED=1. Needs a finished onboarding.
 export const DebugQuitPlanSeedScreen = ({ params, openCheckInStore, openQuitPlanStore, clock, onFinished }: DebugQuitPlanSeedScreenProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const onboarding = useOnboarding()
   const { retry: reloadCheckIn } = useCheckIn()
@@ -53,7 +53,7 @@ export const DebugQuitPlanSeedScreen = ({ params, openCheckInStore, openQuitPlan
         const tobacco = seedTobaccoAnswers(seed.tobacco)
         update((answers) => ({ ...answers, tobacco }))
         // Queued after the answers above, so once it resolves both are stored.
-        await recordHealthConsent(true)
+        await recordHealthConsent(true, i18n.language)
         const answeredOn = completedAt ? checkInDayFor(new Date(completedAt)) : seed.today
         const row = tobaccoRowFromOnboarding(tobacco, answeredOn)
         if (!row) throw new Error('The seed tobacco answer has no row')

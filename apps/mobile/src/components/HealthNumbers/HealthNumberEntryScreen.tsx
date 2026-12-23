@@ -33,7 +33,6 @@ import {
   typesByNumber,
   unitFor,
   unitIds,
-  unitMarketFor,
   unitSettingsChange,
   unitSymbols,
   type BlockedMessage,
@@ -169,10 +168,9 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
   const { fontScale } = useWindowDimensions()
   // 4.4: the BP boxes sit side by side with "/" between them at default text, stacked from 150%.
   const isStacked = fontScale >= largeTextFontScale
-  const { services: onboardingServices } = useOnboarding()
+  const { services: onboardingServices, consentMarket: market } = useOnboarding()
   const language = i18n.language
   const separator = decimalSeparatorFor(language)
-  const market = unitMarketFor(onboardingServices.region)
   // The calendar date of the reading (Q-H2), not the 04:00 check-in day. Read once: the screen is short-lived.
   const [today] = useState(() => dateKey(onboardingServices.now()))
 

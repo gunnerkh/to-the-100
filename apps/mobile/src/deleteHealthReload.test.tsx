@@ -15,10 +15,10 @@ import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { Text } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { storeHealthDecision } from './healthConsentTestHarness'
 import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HomeScreen, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
-import { healthConsentPurpose } from './consts'
 import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewToday, type OnboardingServices } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices } from './onboardingTestHarness'
@@ -65,7 +65,7 @@ const seedDatabase = async (db: SqlDatabase) => {
     completedAt: '2026-11-26T10:00:00.000Z',
     updatedAt: '2026-11-26T10:00:00.000Z',
   })
-  await onboarding.recordConsent({ id: newId(), purpose: healthConsentPurpose, version: 'v', granted: true, recordedAt: '2026-11-26T10:00:00.000Z' })
+  await storeHealthDecision(db, { recordedAt: '2026-11-26T10:00:00.000Z' })
   // Last week's review answers (the "Same as last week" source) and this week's review, saved.
   const weeklyAnswers = createWeeklyAnswersRepository(db)
   const thisWeek = reviewWeekFor(today)
@@ -143,7 +143,6 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
         <OnboardingProvider
           openStore={async () =>
             createOnboardingStore(createOnboardingRepository(db), {
-              consentPurpose: healthConsentPurpose,
               now: () => now,
               newId,
               region: 'GB',

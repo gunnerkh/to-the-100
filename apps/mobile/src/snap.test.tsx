@@ -1,6 +1,7 @@
 import { az, en, ja } from '@tothe100/core-i18n'
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { createAiConsentGate } from './aiConsent'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
 import type { AiExtractClient } from './aiExtractClient'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
@@ -10,6 +11,7 @@ import { createFakeAiExtractClient, type FakeAiExtractClient, type FakeScenario 
 import type { SnapServices } from './hooks'
 import type { MealLogStore } from './mealLogStore'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
+import { createMemoryRepository } from './onboardingTestHarness'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 
 // Snap or say (docs/design/snap-confirm.md 0.3), with the fake ai-extract client and a fake camera.
@@ -206,12 +208,12 @@ describe('a build without AI reading (MF-07)', () => {
     const status = jest.spyOn(consent, 'status')
     const hasHealthConsent = jest.spyOn(consent, 'hasHealthConsent')
     const decide = jest.spyOn(consent, 'decide')
-    const grantHealth = jest.spyOn(consent, 'grantHealth')
-    return { consent, status, hasHealthConsent, decide, grantHealth }
+    const answerHealth = jest.spyOn(consent, 'answerHealth')
+    return { consent, status, hasHealthConsent, decide, answerHealth }
   }
 
   it('"Take a photo" and "Say it": the unavailable line, never a consent screen; nothing read or recorded', async () => {
-    const { consent, status, hasHealthConsent, decide, grantHealth } = unconsentedGate()
+    const { consent, status, hasHealthConsent, decide, answerHealth } = unconsentedGate()
     const quota = jest.fn(async () => ({ status: 'unavailable' as const, reason: 'not_configured' as const }))
     const extract = jest.fn(async () => ({ status: 'unavailable' as const, reason: 'not_configured' as const }))
     const { capture, handlers } = await renderSnap({ client: { quota, extract }, consent, isAvailable: false })
@@ -225,7 +227,7 @@ describe('a build without AI reading (MF-07)', () => {
     expect(status).not.toHaveBeenCalled()
     expect(hasHealthConsent).not.toHaveBeenCalled()
     expect(decide).not.toHaveBeenCalled()
-    expect(grantHealth).not.toHaveBeenCalled()
+    expect(answerHealth).not.toHaveBeenCalled()
     expect(consent.decisions).toStrictEqual([])
     expect(quota).not.toHaveBeenCalled()
     expect(extract).not.toHaveBeenCalled()
@@ -715,6 +717,29 @@ describe('health-data consent first (decision 44)', () => {
     expect(capture.takePhoto).toHaveBeenCalledTimes(1)
   })
 
+  it('RF-127: the country changes while the screen is open: the box empties, and the next try saves the new one', async () => {
+    const repository = createMemoryRepository()
+    repository.market = 'uk'
+    // The real gate, on a stored market.
+    const consent = Object.assign(
+      noHealth(),
+      createAiConsentGate({ openConsents: async () => repository, openSync: async () => null, newId: () => 'n', now: () => new Date('2026-12-23T10:00:00.000Z'), region: 'GB' }),
+    )
+    await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    repository.market = 'eu'
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.healthConsent.saveError')).toBeTruthy()
+    expect(repository.consents).toEqual([])
+    await waitFor(() => expect(screen.getByTestId('snap.healthConsent.checkbox')).not.toBeChecked())
+
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(repository.consents).toMatchObject([{ version: '0.1-eu', granted: true, language: 'en' }])
+  })
+
   it('the button is never disabled: unticked, it shows "Tick the box to continue." and stores nothing', async () => {
     const consent = noHealth()
     await renderSnap({ consent })
@@ -763,7 +788,7 @@ describe('health-data consent first (decision 44)', () => {
     await takePhoto()
     expect(await screen.findByTestId('snap.cameraOff')).toBeTruthy()
     // Health turned off elsewhere (Me) before the gallery tap: AI reading went off with it.
-    await consent.withdrawHealth()
+    await consent.withdrawHealth('en')
     await fireEvent.press(screen.getByTestId('snap.cameraOff.gallery'))
     expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
     expect(capture.choosePhoto).not.toHaveBeenCalled()
@@ -771,8 +796,8 @@ describe('health-data consent first (decision 44)', () => {
 
   it('health turned back on: the next AI tap shows only the AI screen (AI reading was not restored)', async () => {
     const consent = createMemoryAiConsentGate('granted')
-    await consent.withdrawHealth()
-    await consent.grantHealth()
+    await consent.withdrawHealth('en')
+    await consent.answerHealth({ granted: true, market: 'ww', language: 'en' })
     await renderSnap({ consent })
     await takePhoto()
     expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()

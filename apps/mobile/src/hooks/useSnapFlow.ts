@@ -3,7 +3,7 @@ import { StorageError } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AiConsentGate } from '../aiConsent'
 import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan, AiUnavailableReason } from '../aiExtractClient'
-import { snapReading } from '../consts'
+import { snapReading, type ConsentMarket } from '../consts'
 import type { CapturedPhoto, SnapCapture } from '../snapCapture'
 import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
 
@@ -39,10 +39,10 @@ export type SnapPhase =
   | { name: 'choose'; showsOfflineLine: boolean }
   // The AI reading consent screen (snap-confirm 15.2): asked on the user's own tap, before anything else. Also after
   // the server's `consent_required` (withdrawn on another phone, 7.3): the result is dropped and the read not counted.
-  | { name: 'consent'; next: SnapStart; voiceText: string; isChanged: boolean; isSaving: boolean; hasSaveError: boolean }
+  | { name: 'consent'; next: SnapStart; voiceText: string; market: ConsentMarket; isChanged: boolean; isSaving: boolean; hasSaveError: boolean }
   // Decision 44: without the health-data consent, the health-data consent screen comes first, then the AI one.
   // Declining it shows no AI screen and stores no AI row; the user goes back to where they were (consent ruling 3).
-  | { name: 'healthConsent'; next: SnapStart; voiceText: string; isSaving: boolean; hasSaveError: boolean }
+  | { name: 'healthConsent'; next: SnapStart; voiceText: string; market: ConsentMarket; isSaving: boolean; hasSaveError: boolean }
   | { name: 'checking'; source: SnapSource }
   | { name: 'limit'; limitKind: AiLimitKind }
   // AI reading can't be used (no AI-logging consent, signed out, no backend): capture stays closed, "Choose foods"
@@ -97,19 +97,21 @@ export type SnapFlowOptions = {
 
 type ReadInput = { source: 'photo'; photo: CapturedPhoto } | { source: 'voice'; transcript: string }
 
-const consentPhase = (next: SnapStart, voiceText: string, isChanged: boolean): SnapPhase => ({
+const consentPhase = (next: SnapStart, voiceText: string, market: ConsentMarket, isChanged: boolean): SnapPhase => ({
   name: 'consent',
   next,
   voiceText,
+  market,
   isChanged,
   isSaving: false,
   hasSaveError: false,
 })
 
-const healthConsentPhase = (next: SnapStart, voiceText: string): SnapPhase => ({
+const healthConsentPhase = (next: SnapStart, voiceText: string, market: ConsentMarket): SnapPhase => ({
   name: 'healthConsent',
   next,
   voiceText,
+  market,
   isSaving: false,
   hasSaveError: false,
 })
@@ -161,9 +163,9 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   // as consent: the health-data screen is shown and agreeing writes the row again.
   const askConsent = useCallback(
     async (next: SnapStart, voiceText: string, isChanged: boolean) => {
-      const hasHealth = await services.consent.hasHealthConsent().catch(() => false)
+      const [hasHealth, market] = await Promise.all([services.consent.hasHealthConsent().catch(() => false), services.consent.market()])
       if (!isMounted.current) return
-      setPhase(hasHealth ? consentPhase(next, voiceText, isChanged) : healthConsentPhase(next, voiceText))
+      setPhase(hasHealth ? consentPhase(next, voiceText, market, isChanged) : healthConsentPhase(next, voiceText, market))
     },
     [services],
   )
@@ -350,7 +352,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         await services.consent.decide(true, locale)
       } catch (error) {
         // The health-data consent was withdrawn meanwhile (another phone, Me): ask for it first, nothing stored.
-        setIfMounted(isHealthConsentMissing(error) ? healthConsentPhase(asked.next, asked.voiceText) : { ...asked, isSaving: false, hasSaveError: true })
+        setIfMounted(isHealthConsentMissing(error) ? healthConsentPhase(asked.next, asked.voiceText, asked.market) : { ...asked, isSaving: false, hasSaveError: true })
         return
       }
       if (isMounted.current) await proceed(asked.next, asked.voiceText)
@@ -370,25 +372,26 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     setPhase({ ...asked, isSaving: true, hasSaveError: false })
     void (async () => {
       try {
-        await services.consent.grantHealth()
+        await services.consent.answerHealth({ granted: true, market: asked.market, language: locale })
       } catch {
-        setIfMounted({ ...asked, isSaving: false, hasSaveError: true })
+        // Another market may have been saved meanwhile: its text is shown then, with an empty box.
+        setIfMounted({ ...asked, market: await services.consent.market(), isSaving: false, hasSaveError: true })
         return
       }
       // Turning health on never restores AI reading (consent ruling 3), so this is the AI screen in practice.
       const status = await services.consent.status().catch(() => 'needed' as const)
       if (!isMounted.current) return
       if (status === 'granted') await proceed(asked.next, asked.voiceText)
-      else setPhase(consentPhase(asked.next, asked.voiceText, status === 'changed'))
+      else setPhase(consentPhase(asked.next, asked.voiceText, asked.market, status === 'changed'))
     })()
-  }, [phase, proceed, services])
+  }, [locale, phase, proceed, services])
 
   const declineHealth = useCallback(async () => {
     if (phase.name !== 'healthConsent' || phase.isSaving) return
     setPhase({ ...phase, isSaving: true })
     // The user goes back even if the "no" could not be stored: nothing is captured or sent either way.
-    await services.consent.withdrawHealth().catch(() => undefined)
-  }, [phase, services])
+    await services.consent.answerHealth({ granted: false, market: phase.market, language: locale }).catch(() => undefined)
+  }, [locale, phase, services])
 
   const readTranscript = useCallback(
     (text: string) => {

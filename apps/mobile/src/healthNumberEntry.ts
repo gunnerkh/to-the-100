@@ -11,7 +11,7 @@ import {
 } from '@tothe100/core-health-numbers'
 import type { HealthNumberSettings, HealthNumberSettingsChange } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
-import { consentMarketFor, crisisLines, fallbackEmergencyNumber } from './consts'
+import { crisisLines, fallbackEmergencyNumber } from './consts'
 import { countryFromRegion, isCrisisCountry } from './needHelp'
 
 // The number pad entry's rules that are not in core-health-numbers (docs/design/health-numbers.md 4, 5): which test
@@ -59,20 +59,8 @@ export const unitSymbols: Readonly<Record<HealthNumberUnit, string>> = {
   'mg/dL': 'mg/dL',
 }
 
+/** The markets of the default units (ruling 1: by the consent market, `useOnboarding().consentMarket`, not by language). */
 export type UnitMarket = keyof typeof defaultUnitsByMarket
-
-/**
- * The market for the default units (ruling 1: by market, not by language), from the phone's region: Azerbaijan, Japan,
- * the US, the UK, the EU and EEA, and the rest. Matches the rows of `defaultUnitsByMarket`.
- */
-export const unitMarketFor = (region: string | null): UnitMarket => {
-  const code = region?.toUpperCase() ?? ''
-  if (code === 'AZ') return 'az'
-  if (code === 'JP') return 'jp'
-  if (code === 'US') return 'us'
-  if (code === 'GB') return 'uk'
-  return consentMarketFor(code) === 'eu' ? 'eu' : 'ww'
-}
 
 /** The remembered unit for the type wins over the market default (design 4.5); a remembered unit is never converted. */
 export const unitFor = (type: HealthNumberType, market: UnitMarket, settings: HealthNumberSettings): HealthNumberUnit => {

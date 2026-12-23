@@ -22,7 +22,6 @@ const setUp = async ({ completed, row }: { completed: boolean; row: SyncedProfil
     updatedAt: 't',
   })
   const store = createOnboardingStore(repository, {
-    consentPurpose: 'healthProcessing',
     now: () => new Date('2026-12-10T10:00:00Z'),
     newId: () => 'id',
     region: 'GB',
@@ -98,7 +97,6 @@ describe('a health erase during the first load (RF-131)', () => {
       listeners.forEach((listener) => listener())
     }
     const base = createOnboardingStore(repository, {
-      consentPurpose: 'healthProcessing',
       now: () => new Date('2026-12-10T10:00:00Z'),
       newId: () => 'id',
       region: 'GB',

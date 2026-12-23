@@ -30,7 +30,9 @@ export {
   productImprovementConsentPurpose,
   toConsentSyncRecord,
 } from './consents'
-export type { ConsentSyncRepository, WithdrawHealthConsentInput } from './consents'
+export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
+export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
+export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'
 export { defaultDatabaseName, deleteEncryptedDatabase, expoSecureKeyStore, openEncryptedDatabase, readSecureItemNow } from './openEncryptedDatabase'
 export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
@@ -148,6 +150,7 @@ export type {
   CheckInAnswers,
   CheckInRecord,
   CheckInSyncRecord,
+  ConsentLanguage,
   ConsentRecord,
   ConsentSyncRecord,
   FoodDayLog,

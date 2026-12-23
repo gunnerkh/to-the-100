@@ -22,7 +22,9 @@ export {
   consentCheckboxKeys,
   consentMarketFor,
   storageNoteKeys,
-  consentVersionFor,
+  consentMarkets,
+  healthConsentText,
+  healthConsentVersionFor,
   drinksStepperMax,
   drinksStepperStart,
   eveningCheckInTime,
@@ -43,7 +45,7 @@ export {
   tobaccoProductOptions,
   vegDayOptions,
 } from './onboarding'
-export type { ConsentMarket, LabelledOption, RangeOption } from './onboarding'
+export type { ConsentMarket, HealthConsentText, LabelledOption, RangeOption } from './onboarding'
 export {
   crisisCountries,
   crisisLines,
@@ -121,8 +123,8 @@ export {
   softDrinkChoices,
 } from './snap'
 export type { DishEntry, SnapLanguage } from './snap'
-export { aiConsentCheckboxMarkets, aiConsentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentUsesCheckbox, aiConsentVersionFor } from './aiConsent'
-export type { AiConsentLanguage } from './aiConsent'
+export { aiConsentCheckboxMarkets, consentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentUsesCheckbox, aiConsentVersionFor } from './aiConsent'
+export type { ConsentLanguage } from './aiConsent'
 export { evidenceByPillar, evidenceMeaningKeys, evidenceWordKeys, isPillarId, pillarIds, researchSources } from './scoreInfo'
 export type { EvidenceLevel } from './scoreInfo'
 export { appLockClockToleranceMs, appLockGraceSeconds, appLockOnValue } from './appLock'

@@ -10,10 +10,9 @@ import {
 import { renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { WeeklyReviewProvider } from './components'
-import { healthConsentPurpose } from './consts'
 import { useWeeklyReview } from './hooks'
 import { emptyAnswers, serializeAnswers } from './onboardingAnswers'
-import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
@@ -53,7 +52,7 @@ const setUp = async ({ beforeOpen, open }: Race) => {
     completedAt: new Date(2026, 10, 29, 10, 0).toISOString(),
     updatedAt: 't',
   })
-  onboarding.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: true, recordedAt: 't' })
+  storeMemoryHealthDecision(onboarding, true)
   const services = createFakeServices({ now: () => now })
   // Stands in for sync's onHealthErased: the listeners run after the erase committed, as in appSync.ts.
   const erasedListeners = new Set<() => void>()

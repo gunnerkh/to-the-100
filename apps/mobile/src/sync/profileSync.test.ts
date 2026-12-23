@@ -154,7 +154,6 @@ type OpenedSync = Awaited<ReturnType<typeof open>>
 // The onboarding store as the app builds it (onboardingServices.ts `openAppOnboardingStore`).
 const onboardingStoreOf = (sync: OpenedSync) =>
   createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
-    consentPurpose: 'healthProcessing',
     now,
     newId,
     region: 'GB',
@@ -536,7 +535,8 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
 
     expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
     expect(await heldCopyId()).toEqual(expect.any(String))
-    expect(server.rpc).not.toHaveBeenCalled()
+    // The floors only, which carry nothing of the person.
+    expect(jest.mocked(server.rpc).mock.calls.map(([fn]) => fn)).toEqual(['health_consent_floors'])
   })
 
   it('consent off: the held tobacco copy sets the same flag, with no count', async () => {

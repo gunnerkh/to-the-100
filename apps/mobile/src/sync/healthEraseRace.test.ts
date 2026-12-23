@@ -114,6 +114,8 @@ const createServer = ({ profile = false }: { profile?: boolean } = {}) => {
     return { accepted, rekeyed }
   }
   const rpc: RpcCaller = async (fn, args) => {
+    // Read once per app open, carries nothing of the person: not part of the order these tests check.
+    if (fn === 'health_consent_floors') return { data: [], error: null }
     const table = String(args.p_table)
     const isSync = fn === 'sync_pull' || fn === 'sync_push'
     const name = isSync ? `${fn}:${table}` : fn

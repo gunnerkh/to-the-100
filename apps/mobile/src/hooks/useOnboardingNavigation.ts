@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useCallback } from 'react'
-import type { ConsentDecision } from '../onboardingAnswers'
+import type { HealthConsentState } from '../onboardingAnswers'
 import { canSkip, nextStep, previousStep, skipStep, stepPaths, type OnboardingStep } from '../onboardingFlow'
 import { useOnboarding } from './useOnboarding'
 
@@ -21,7 +21,7 @@ export const useOnboardingNavigation = (step: OnboardingStep) => {
 
   // Lets the consent screen move on with the decision it has just stored, before the context re-renders.
   const goNextWith = useCallback(
-    (decision: ConsentDecision | null) => {
+    (decision: HealthConsentState | null) => {
       const target = nextStep(step, decision)
       if (target) goTo(target)
     },

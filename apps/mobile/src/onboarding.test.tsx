@@ -9,6 +9,7 @@ import {
   createFakeServices,
   createMemoryRepository,
   createRouteMap,
+  storeMemoryHealthDecision,
   type MemoryRepository,
 } from './onboardingTestHarness'
 import type { OnboardingServices } from './hooks'
@@ -45,7 +46,7 @@ const start = async ({ step = 'welcome', answers = {}, services = {}, language =
     updatedAt: 't0',
   })
   if (consent) {
-    repository.consents.push({ id: 'earlier', purpose: 'healthProcessing', version: '2026-11-29-default', granted: consent === 'granted', recordedAt: 't0' })
+    storeMemoryHealthDecision(repository, consent === 'granted')
   }
   const fakeServices = createFakeServices(services)
   const view = await renderRouter(createRouteMap(repository, fakeServices, language), { initialUrl: paths[step] })
@@ -280,8 +281,9 @@ describe('consent and Health (compliance 3.3)', () => {
 
     await screen.findByTestId('onboarding.profile')
     expect(repository.consents).toEqual([
-      { id: expect.any(String), purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt: expect.any(String) },
+      { id: expect.any(String), purpose: 'healthProcessing', version: '0.1-eu', granted: true, recordedAt: expect.any(String), language: 'en' },
     ])
+    expect(repository.market).toBe('eu')
     expect(adapter.requestPermissions).toHaveBeenCalledTimes(1)
     expect(storedAnswers(repository)).toMatchObject({ healthConnection: 'connected' })
   })
@@ -704,7 +706,7 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
       completedAt: null,
       updatedAt: 't0',
     })
-    repository.consents.push({ id: 'c1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: 't0' })
+    storeMemoryHealthDecision(repository, false)
     await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
 
     expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
@@ -730,7 +732,7 @@ describe('write failures', () => {
   it('stays on consent and never opens Health when the consent cannot be stored', async () => {
     const adapter = createFakeHealthAdapter()
     const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
-    repository.recordConsent = failingWrite()
+    repository.recordHealthDecision = failingWrite()
 
     await press('onboarding.consent.healthDataCheckbox')
     await press('onboarding.consent.connectHealth')
@@ -743,7 +745,7 @@ describe('write failures', () => {
 
   it('stays on consent when a decline cannot be stored', async () => {
     const { repository } = await start({ step: 'consent' })
-    repository.recordConsent = failingWrite()
+    repository.recordHealthDecision = failingWrite()
 
     await press('onboarding.consent.notNow')
 
