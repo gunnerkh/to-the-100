@@ -76,6 +76,8 @@ export type OnboardingContextValue = {
   // The market whose health-data text is shown and saved with the answer: the saved one once there is one (RF-127).
   // Use it, not the phone's region, for anything that depends on the market.
   consentMarket: ConsentMarket
+  // This build's health-data text is too old to ask with: "Update the app" in its place (RF-130).
+  needsAppUpdate: boolean
   currentStep: OnboardingStep
   completed: boolean
   // When onboarding first finished (ISO time); Home counts the first days from it.
@@ -89,7 +91,7 @@ export type OnboardingContextValue = {
   update: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => void
   goToStep: (step: OnboardingStep) => void
   // Both reject when the write fails, so the screen can stay where it is and say so. `language` is the screen's. Answers
-  // where the consent stands afterwards: a "yes" may not count when a newer text is required.
+  // where the consent stands afterwards: a "yes" isn't stored when a newer text is required.
   recordHealthConsent: (granted: boolean, language: string) => Promise<HealthConsentState | null>
   complete: () => Promise<void>
   retry: () => void
@@ -118,6 +120,7 @@ export const useOnboardingState = (
   const [snapshot, setSnapshot] = useState<OnboardingSnapshot>(initialSnapshot)
   const [healthConsent, setHealthConsent] = useState<HealthConsentState | null>(null)
   const [consentMarket, setConsentMarket] = useState<ConsentMarket>(() => consentMarketFor(services.region))
+  const [needsAppUpdate, setNeedsAppUpdate] = useState(false)
   const [completedAt, setCompletedAt] = useState<string | null>(null)
   const [answersHealthEraseCount, setAnswersHealthEraseCount] = useState<number | undefined>(undefined)
   const [saveError, setSaveError] = useState(false)
@@ -148,12 +151,13 @@ export const useOnboardingState = (
           read = await store.load()
           if (!isActive) return
         } while (hasMissedChange.current)
-        const { healthConsent: storedConsent, consentMarket: storedMarket, completedAt: storedCompletedAt, healthEraseCount, ...loaded } = read
+        const { healthConsent: storedConsent, consentMarket: storedMarket, needsAppUpdate: storedNeedsUpdate, completedAt: storedCompletedAt, healthEraseCount, ...loaded } = read
         storeRef.current = store
         snapshotRef.current = loaded
         setSnapshot(loaded)
         setHealthConsent(storedConsent)
         setConsentMarket(storedMarket)
+        setNeedsAppUpdate(storedNeedsUpdate)
         setCompletedAt(storedCompletedAt)
         setAnswersHealthEraseCount(healthEraseCount)
         setStatus('ready')
@@ -222,7 +226,10 @@ export const useOnboardingState = (
       })
       const now = stored?.healthConsent ?? null
       setHealthConsent(now)
-      if (stored) setConsentMarket(stored.consentMarket)
+      if (stored) {
+        setConsentMarket(stored.consentMarket)
+        setNeedsAppUpdate(stored.needsAppUpdate)
+      }
       if (!granted) await commit((current) => ({ ...current, answers: withoutHealthAnswers(current.answers) }))
       return now
     },
@@ -251,9 +258,10 @@ export const useOnboardingState = (
   // `load` lays the synced profile over the stored answers already. Unchanged answers keep their object, so nothing
   // downstream reloads for a consent change alone.
   const loadExternal = useCallback(async (store: OnboardingStore) => store.load(), [])
-  const applyExternal = useCallback(({ healthConsent: consent, consentMarket: market, answers: stored, healthEraseCount }: LoadedOnboarding) => {
+  const applyExternal = useCallback(({ healthConsent: consent, consentMarket: market, needsAppUpdate: needsUpdate, answers: stored, healthEraseCount }: LoadedOnboarding) => {
     setHealthConsent(consent)
     setConsentMarket(market)
+    setNeedsAppUpdate(needsUpdate)
     setAnswersHealthEraseCount(healthEraseCount)
     const current = snapshotRef.current
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
@@ -270,6 +278,7 @@ export const useOnboardingState = (
       answers: snapshot.answers,
       healthConsent,
       consentMarket,
+      needsAppUpdate,
       currentStep: snapshot.currentStep,
       completed: snapshot.completed,
       completedAt,
@@ -282,6 +291,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

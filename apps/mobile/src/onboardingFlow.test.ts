@@ -77,6 +77,17 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
     expect(resumeStep('profile', 'declined')).toBe('profile')
   })
 
+  it('RF-130: without an answer that counts, a restart after screen 3 goes back to it', () => {
+    for (const consent of [null, 'askAgain'] as const) {
+      for (const step of ['profile', 'alcohol', 'firstScore', 'save'] as const) expect(resumeStep(step, consent)).toBe('consent')
+      expect(resumeStep('mainFocus', consent)).toBe('mainFocus')
+      expect(resumeStep('consent', consent)).toBe('consent')
+    }
+    // Asking would not help until the app is updated.
+    expect(resumeStep('profile', 'updateApp')).toBe('profile')
+    expect(resumeStep('alcohol', 'updateApp')).toBe('firstScore')
+  })
+
   it('drops answers from screens 5-7 and the check-in', () => {
     const answered = answers({
       tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'] },

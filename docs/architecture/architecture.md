@@ -1710,12 +1710,12 @@ Also in #105, not part of C1-C7: `scripts/lib/docker-timeout.sh` puts time limit
 
 #### Phone as built (RF-127, 23 Dec 2026): items 1 to 4
 
-Where this differs from items 1 to 4 above, this is the reference. Items 5 (screens, RF-130), 6 (frozen texts) and the rest of 7 are not built.
+Where this differs from items 1 to 4 above, this is the reference. Of item 5 (screens), "update the app" and the paused row in Me are built (RF-130, part 1); the "changed" line isn't (F10 PR 8b), and the country can't be changed yet (RF-130, part 2). Item 6 (frozen texts) and the rest of 7 are not built.
 
 | Area | Built |
 |---|---|
 | The rule | `healthConsentStatusFor(latest, market, textMajors, fetchedFloors)` in `platform-sync` is pure. `apps/mobile/src/healthConsent.ts` feeds it with one read of the database (`readHealthConsentFacts`). The app opens the consent repository only through `openOnboardingRepository` there, so sync, AI reading, Health reads, scoring and the screens get the same answer; a test fails if other app code opens it directly |
-| `none`, `declined` | They stay as they are, even when the floor is above this build's text. A screen that is about to ask uses `healthTextCounts` to know whether a "yes" would count (RF-130) |
+| `none`, `declined` | They stay as they are, even when the floor is above this build's text. A screen that is about to ask uses `needsAppUpdate` in `healthConsent.ts` (RF-130): while health isn't on and a "yes" to this build's text for the market shown wouldn't count, it shows "Update the app" instead, also after a "no" or with no answer. For someone who never answered, the onboarding store then says `updateApp`, so steps 5 to 7 stay out, also after a restart. Once the updated app can ask, a restart after screen 3 with no answer that counts (none, or `askAgain`) goes back to screen 3 |
 | `updateApp` | Only for a "yes" that no longer counts, when this build's text for the **saved** market is below the server's floor |
 | `-default` | A "yes" to the old `-default` text is always asked again, also where the floor is 0. While that is the latest decision and the saved market is still the migrated `ww`, the market shown is the region's, as on a new install, and it is saved with the answer (Dr. Fatima, 22 Dec 2026). The phone is stricter than the server here |
 | No saved market | A dated "yes" (`-eu`, `-jp`, `-az`) from a phone set up between migration 8 and #513 has no market, so it doesn't count and the person is asked again. The market shown is the region's, and it is saved with the answer. No migration fills it in from the old answer: only team phones have such answers, and a hosted server refuses them anyway (major 0) |
@@ -1723,7 +1723,7 @@ Where this differs from items 1 to 4 above, this is the reference. Items 5 (scre
 | Turning off in Me | Shows no text, so it saves no market. The "no" carries the current version of the market's text; after a `-default` "yes" it keeps that version, so the market is still chosen when the person is asked again |
 | Floors | Read by the first pass after the app opens or comes to the front, once per account, and again when the server refuses with `consentRequired`. If the read fails, the last ones stay. A pending "Delete my health information" goes to the server first. The call runs with health off too; it carries nothing of the person |
 | Health off | A pass sends and pulls only `user_settings` and `consents`. It runs when one is waiting, or when the latest answer is a "yes" that doesn't count. After a "no", with nothing waiting, no pass runs (RF-152 will change this). When the pull brings a "yes" that counts, a full pass follows. When the pull held rows back (younger than 10 s), one more pass follows after the settle window; also when a full pass stopped because it brought a new country |
-| Onboarding | Only `granted` and "not answered yet" show steps 5 to 7. A "yes" to a text the server no longer accepts is stored, doesn't open Health, and goes on without those steps |
+| Onboarding | Only `granted` and "not answered yet" show steps 5 to 7. A "yes" to a text the server no longer accepts is not stored, there or anywhere else (RF-130): the screen changes to "Update the app", whose "Continue" stores nothing and goes on without those steps. A "yes" given in a newer app keeps counting on an older one, and the older one doesn't write its own version over it: a "yes" there stores nothing and counts as done, on every screen and also when the new floor isn't known yet (`hasNewerHealthGrant`). A "no" is always stored |
 | AI reading | An AI "yes" is kept while health is `askAgain` or `updateApp`, and counts again after a new health "yes" (C7) |
 
 #### Sync order as built (#113): settled 1 Dec 2026

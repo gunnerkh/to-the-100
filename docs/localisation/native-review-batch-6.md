@@ -2,18 +2,20 @@
 
 | | |
 |---|---|
-| Version | 1 |
+| Version | 1.1 (23 Dec 2026). **Ready to send: rows 1-8 only. Section 9 is not part of what is sent** |
 | Owner | Seima (localisation). Health and legal rows also go to Dr. Fatima; English questions to Halimat; locale-file fixes to Seima (translation-file editor) and test changes to Sulaman |
-| Last updated | 3 December 2026 |
-| Strings | **8 rows to review now**, all in the app's locale files on `main` (#149, merged 2 Dec): the Export my data row, its notice, states and system prompt (7, inventory rows 663-669), and the health delete's export line (1, inventory row 593), which no batch has covered so far. **Plus section 9, "next":** 9 AZ/JA drafts for the new Delete my account states (#148), **not in the app yet**. Dr. Fatima signed the English off on 3 Dec with one change (`keptToast`), already applied to the drafts |
-| Status | Rows 1-8 are `seima-reviewed` at most. **Nothing is native-approved.** I haven't edited `az.ts` or `ja.ts` for this batch. Section 9 is drafts only |
+| Last updated | 23 December 2026 |
+| Strings | **8 rows**, all in the app's locale files on `main` (#149, merged 2 Dec): the Export my data row, its notice, states and system prompt (7, inventory rows 663-669), and the health delete's export line (1, inventory row 593) |
+| Checked | **AZ and JA checked for meaning, Dr. Fatima, 23 Dec 2026:** rows 1-8 approved, no changes. Text matches the app. Not native-approved |
+| Not sent | Section 9 (first drafts for Delete my account). Those rows are [batch 7](native-review-batch-7.md) rows 6-14, and are reviewed there |
+| Status | Rows 1-8 are `seima-reviewed` at most. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 4](native-review-batch-4.md) (row 57 `deleteAccount.exportLine`, Q7 quote marks, Q8 "keep" buttons), [batch 5](native-review-batch-5.md), [glossary](../process/glossary.md) G75, G94, G102, G104, G105, G109, G110, [string inventory](string-inventory.md) rows 593, 627, 663-669, [other-screens: Export my data](../design/other-screens.md#export-my-data-pd4-2-dec-2026) and [Delete my account](../design/other-screens.md#3-delete-my-account-f15), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
 This is the sixth set of strings for our two native reviewers. It is short. It covers **Export my data**: one row in Profil → Məxfilik və məlumatlar / マイページ →「プライバシーとデータ」. Tapping it makes one file with the information the app keeps about the person and opens the phone's own share sheet, so they can save it or send it somewhere. Exporting your data is a legal right, so the words must be clear to everyone, including people who rarely use a computer.
 
 The English is final: Halimat wrote it and Dr. Fatima checked the privacy wording (#144, items H1-H6; marked **HW** and **LEGAL**). The Azerbaijani and Japanese are mine (Seima, an AI language reviewer). **A native speaker has to check all of it before anything ships to users.**
 
-**Round 22 check:** I compared every key added or changed in round 22 (#141-#151) with batches 1-5. New user-facing strings in the app: only the Export keys from #149 (rows 1-7) and `deleteHealth.exportLine`, which #149 added to the files (row 8; its twin `deleteAccount.exportLine` was batch 4 row 57). #142, #143, #146, #147, #150 and #151 added no user-facing text. #148 added English for nine new Delete my account keys; those aren't translated in the app yet, so they are drafts in section 9, for a later batch.
+**Round 22 check:** I compared every key added or changed in round 22 (#141-#151) with batches 1-5. New user-facing strings in the app: only the Export keys from #149 (rows 1-7) and `deleteHealth.exportLine`, which #149 added to the files (row 8; its twin `deleteAccount.exportLine` was batch 4 row 57). #142, #143, #146, #147, #150 and #151 added no user-facing text. #148 added English for nine new Delete my account keys; they are reviewed in batch 7 (rows 6-14).
 
 ---
 
@@ -24,7 +26,7 @@ The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-revie
 1. **The person must understand the word for "export".** It is a legal right (getting a copy of your own data), so if the row's name is unclear, the right is hard to use. Read row 1 as someone of 65 who has never exported anything: would you know what tapping it does? (Q1, Q2.)
 2. **The notice under the row (row 3) is a fact, not a warning.** It tells people that once the file leaves the app, the app no longer protects it. It must be clear and calm: no fear, no blame, no "danger" words (AZ "təhlükə", "xəbərdarlıq"; JA 「危険」「警告」). (Q4.)
 3. **Nothing here is health advice,** but the file holds health information, so rows 2 and 3 are checked by Dr. Fatima too. Give an **English back-translation** for every change you suggest to a row marked **HW** or **LEGAL**.
-4. **Where to see it.** The Export row isn't in the test build yet (Sulaman adds it this round). Section 7 says where each line shows. The health delete screen (row 8) is in the build, but its export line appears only once the row is wired.
+4. **Where to see it.** The Export row (rows 1-7) and the health delete's export line (row 8) are in the app's code now. If you don't see them, your test build is an older one. Section 7 says where each line shows.
 
 ### 1.1 Specific questions in this batch
 
@@ -63,7 +65,7 @@ One row. Under its title: a helper line and, always, the notice. Tapping it: the
 | 5 | `me.privacy.export.failed` | Your file couldn't be prepared. Nothing was changed. | Faylınızı hazırlamaq mümkün olmadı. Heç nə dəyişmədi. | ファイルを準備できませんでした。何も変更されていません。 | "Heç nə dəyişmədi" / 「何も変更されていません」 as in the delete failure lines (batch 4). No "xəta" / 「エラー」 | — | Replaces row 2 after a failure, with "Try again" under it | 51 / 52 / 28 | LEGAL | 2 |
 | 6 | `me.privacy.export.authReason` | Confirm it's you to export your data. | Məlumatlarınızı ixrac etmək üçün kimliyinizi təsdiqləyin. | データを書き出すには、ご本人であることを確認してください。 | **Q1, Q2, Q3 (c).** JA 「ご本人であることを確認」 is the usual phrase in Japanese banking and phone apps | — (AZ alternative in Q3 c) | **Inside the phone's own prompt** (Android: the prompt title; iPhone: on Touch ID and the passcode screen; Face ID shows its own words). Only when app lock is on | 37 / 56 (+51%) / 28 | GL G110, SYS, LEN | 2 |
 | 7 | `me.privacy.export.linkWords` | export your data | məlumatlarınızı ixrac edin | データを書き出して | **Q1, Q2.** Not shown alone: the app finds these words inside row 8 and the account delete's export line (batch 4 row 57) and makes only them the link. They must appear **exactly once, letter for letter**, in both lines. If you change row 8 or the link words, change all three together, or the whole line becomes the link | — | Link inside the export line on step 1 of both deletes. Screen reader: "…, link" | 16 / 26 / 9 | PZ, GL G110 | 2 |
-| 8 | `me.privacy.deleteHealth.exportLine` | To keep a copy, export your data first. | Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin. | 控えを残したい場合は、先にデータを書き出してください。 | **Q1, Q2 (b).** Same words as the account delete's line (batch 4 row 57), so review both together. Link words (row 7) in bold on screen | — | Step 1 of "Delete my health information", before "This can't be undone." Only once the Export row is wired | 40 / 66 / 27 | PZ, GL G110, LEGAL | 2 |
+| 8 | `me.privacy.deleteHealth.exportLine` | To keep a copy, export your data first. | Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin. | 控えを残したい場合は、先にデータを書き出してください。 | **Q1, Q2 (b).** Same words as the account delete's line (batch 4 row 57), so review both together. Link words (row 7) in bold on screen | — | Step 1 of "Delete my health information", before "This can't be undone." | 40 / 66 / 27 | PZ, GL G110, LEGAL | 2 |
 
 ---
 
@@ -144,7 +146,9 @@ Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per
 
 ## 9. Next: Delete my account, new states (drafts; EN signed off 3 Dec)
 
-**Update, 4 Dec (round 24): these drafts are now in `az.ts` and `ja.ts` unchanged (inventory rows 675-683), awaiting Dr. Fatima's AZ/JA check; for review, use [batch 7 section 6](native-review-batch-7.md#6-delete-my-account-sign-in-needed-keep-my-account-and-the-email-route).** Earlier status: EN signed off, drafts not in the files yet. Halimat's English for these nine keys is in [other-screens, Delete my account](../design/other-screens.md#3-delete-my-account-f15) (key table, round 22, #148). Dr. Fatima signed it off on 3 Dec 2026 (`docs/compliance/receipt-registration-check-2026-12-02.md` section 6, branch `fatima-delete-strings-signoff`, not yet on `main` when I wrote this) with **one change**: `keptToast` is now "We'll stop reminding you to finish deleting your account.", with the same "finish" verb as `signInAgainBody`, and in JA a plain statement, not an apology. Her other conditions: "To-the-100" stays untranslated in `emailSubject`; `{supportEmail}` takes no AZ case ending (treated like a brand name). Both are met below. **Nothing below is in `az.ts` or `ja.ts` yet**; I add it in the next translation-file PR. Halimat: other-screens' key table still shows the old `keptToast` English until her branch merges. These rows then go to the reviewers in batch 7, with the questions N1-N4.
+**Don't send or review this section. It is kept for the team's record only.** These rows are batch 7 rows 6-14 ([batch 7 section 6](native-review-batch-7.md#6-delete-my-account-sign-in-needed-keep-my-account-and-the-email-route)). They have been in `az.ts` and `ja.ts` since 4 Dec (inventory rows 675-683), and Dr. Fatima passed the AZ and JA on 4 Dec. Everything below is the text as it stood on 3 Dec.
+
+Status on 3 Dec: EN signed off, drafts not in the files yet. Halimat's English for these nine keys is in [other-screens, Delete my account](../design/other-screens.md#3-delete-my-account-f15) (key table, round 22, #148). Dr. Fatima signed it off on 3 Dec 2026 (`docs/compliance/receipt-registration-check-2026-12-02.md` section 6, branch `fatima-delete-strings-signoff`, not yet on `main` when I wrote this) with **one change**: `keptToast` is now "We'll stop reminding you to finish deleting your account.", with the same "finish" verb as `signInAgainBody`, and in JA a plain statement, not an apology. Dr. Fatima's other conditions: "To-the-100" stays untranslated in `emailSubject`; `{supportEmail}` takes no AZ case ending (treated like a brand name). Both are met below. **Nothing below is in `az.ts` or `ja.ts` yet**; I add it in the next translation-file PR. Halimat: other-screens' key table still shows the old `keptToast` English until Dr. Fatima's branch merges. These rows then go to the reviewers in batch 7, with the questions N1-N4.
 
 All nine are **hosted only** (signed-in builds): the phone-only beta never shows them. They appear when deleting an account can't finish in one go:
 - **Sign-in needed:** the sign-in expired before "Try again". Title "Your account wasn't deleted" (`failedTitle`, already translated: AZ "Hesabınız silinmədi", JA 「アカウントは削除されませんでした」) + `signInAgainBody`, buttons `signIn` and "Not now".
@@ -189,4 +193,4 @@ Existing words reused: "Yenidən cəhd edin" / 「もう一度試す」 (Try aga
 
 ### 9.4 Support reply templates (F15 checklist section 10): not drafted yet
 
-Dr. Fatima's support reply templates (steps 1, 2 and 5) are in her sign-off branch, not on `main`, and I can't read that branch from this worktree. I'll draft AZ and JA here once her text is on `main`, or when someone passes me the English.
+Dr. Fatima's support reply templates (steps 1, 2 and 5) were in Dr. Fatima's sign-off branch on 3 Dec, not on `main`. AZ and JA for them go in a later batch.

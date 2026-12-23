@@ -91,12 +91,13 @@ describe('the market on the consent screen', () => {
 })
 
 it.each([
-  ['an old `-default` one', { version: '2026-11-29-default', market: 'ww' }],
-  ['one for another country', { version: '0.1-eu', market: 'uk' }],
-  ['one below the floor', { version: '0.1-uk', market: 'uk', floors: { uk: 1 } }],
-] as const)('setup half done with a "yes" that no longer counts (%s): no health question is asked', async (_name, setup) => {
+  ['an old `-default` one', { version: '2026-11-29-default', market: 'ww' }, 'onboarding.consent.healthDataCheckbox'],
+  ['one for another country', { version: '0.1-eu', market: 'uk' }, 'onboarding.consent.healthDataCheckbox'],
+  // Asking would not help until the app is updated.
+  ['one below the floor', { version: '0.1-uk', market: 'uk', floors: { uk: 1 } }, 'onboarding.firstScore.state.noConsent'],
+] as const)('setup half done with a "yes" that no longer counts (%s): no health question before a new answer', async (_name, setup, shown) => {
   const { repository } = await openSetup({ step: 'alcohol', ...setup })
-  expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+  expect(await screen.findByTestId(shown)).toBeOnTheScreen()
   expect(screen.queryByTestId('onboarding.alcohol')).toBeNull()
   expect(repository.consents).toHaveLength(1)
 })
@@ -135,12 +136,5 @@ describe('the box', () => {
       { id: 'earlier', version: '0.1-eu' },
       { version: '1.0-eu', language: 'en', granted: true },
     ])
-  })
-
-  it('a text the server no longer accepts: Health is not opened', async () => {
-    const { adapter } = await openConsent({ region: 'GB', floors: { uk: 1 } })
-    await agree()
-    await screen.findByTestId('onboarding.profile')
-    expect(adapter.requestPermissions).not.toHaveBeenCalled()
   })
 })

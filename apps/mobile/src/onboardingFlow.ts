@@ -107,9 +107,17 @@ export const previousStep = (step: OnboardingStep, healthConsent: HealthConsentS
   return steps.find((candidate) => activeSteps(healthConsent).includes(candidate)) ?? null
 }
 
-// Where a restart resumes: the saved step, or the next asked step if the saved one is no longer asked.
-export const resumeStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep =>
-  activeSteps(healthConsent).includes(step) ? step : (nextStep(step, healthConsent) ?? step)
+const isAfterConsent = (step: OnboardingStep): boolean => onboardingSteps.indexOf(step) > onboardingSteps.indexOf('consent')
+
+/**
+ * Where a restart resumes: the saved step, or the next asked step if the saved one is no longer asked. After screen 3 with
+ * no answer that counts, screen 3 again: "Update the app" lets the person go on without answering, and the updated app
+ * must ask before any health question (RF-130, family.md 12.3).
+ */
+export const resumeStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep => {
+  if (isAfterConsent(step) && (healthConsent === null || healthConsent === 'askAgain')) return 'consent'
+  return activeSteps(healthConsent).includes(step) ? step : (nextStep(step, healthConsent) ?? step)
+}
 
 // Screens with a visible Skip. Welcome needs none (Continue works with nothing chosen), consent offers
 // "Not now" instead, and the score reveal and sign-in are not questions.
