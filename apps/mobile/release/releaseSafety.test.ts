@@ -2,14 +2,15 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
-import { supportedLanguages } from '@tothe100/core-i18n'
+import { supportedLanguages, translations } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
 import { notBuiltTargets } from '../src/notBuiltTarget'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
+import { aiVendorReleaseProblem, healthAgreementProblems } from './agreementTextGate'
 import { appVariantFrom } from './appIdentity'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
@@ -174,6 +175,87 @@ describe('AI reading consent version (consent ruling, 30 Nov 2026)', () => {
     expect(gateCallers.length).toBeGreaterThan(0)
     expect(gateCallers.filter((path) => read(path).includes('currentMajor')).map(shortPath)).toEqual([])
     expect(aiConsentStatusFor({ granted: true, version: '0.1-en' }, 1)).toBe('changed')
+  })
+})
+
+// Dr. Fatima, 23 Dec 2026 (RF-149): EAS runs this file with the profile's APP_VARIANT and EXPO_PUBLIC_SUPABASE_* values.
+describe('AI agreement placeholders (RF-149)', () => {
+  const filled = {
+    AI_VENDOR_NAME: 'Vendor',
+    AI_VENDOR_ADDRESS: '1 Street, City',
+    AI_REGION: 'the European Union',
+    TRANSFER_LINE_IF_NEEDED: '',
+    MARKET_LEGAL_LINE: '',
+  }
+
+  it('this build does not ask anyone to agree to a text with a placeholder in it', () => {
+    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    expect(aiVendorReleaseProblem(appVariantFrom(process.env.APP_VARIANT), isHosted)).toBeNull()
+  })
+
+  it.each([
+    ['local', true, false],
+    ['development', true, false],
+    ['preview', true, true],
+    ['production', true, true],
+    ['preview', false, false],
+    ['production', false, false],
+  ] as const)('no vendor name yet, %s build, backend %s: refused %s', (variant, isHosted, isRefused) => {
+    expect(aiVendorReleaseProblem(variant, isHosted, { ...filled, AI_VENDOR_NAME: '{AI_VENDOR_NAME}' }) !== null).toBe(isRefused)
+  })
+
+  it('allows a build with every value filled in, also without the two lines that are not always needed', () => {
+    expect(aiVendorReleaseProblem('production', true, filled)).toBeNull()
+  })
+
+  it.each(Object.keys(filled))('refuses while %s is the placeholder, and names it', (name) => {
+    expect(aiVendorReleaseProblem('production', true, { ...filled, [name]: `{${name}}` })).toContain(`no value for ${name} (`)
+  })
+
+  it('an empty name, address or region is not a value', () => {
+    expect(aiVendorReleaseProblem('preview', true, { ...filled, AI_VENDOR_NAME: ' ', AI_VENDOR_ADDRESS: '', AI_REGION: '' })).toContain(
+      'no value for AI_VENDOR_NAME, AI_VENDOR_ADDRESS, AI_REGION (',
+    )
+  })
+})
+
+// Architecture 13.4, phone item 7 (RF-149).
+describe('health agreement per country (RF-149)', () => {
+  const migrations = join(appRoot, '..', 'backend', 'supabase', 'migrations')
+  // The newest definition counts, so a migration that adds a country is seen here.
+  const serverMarkets = (): string[] => {
+    const definitions = readdirSync(migrations)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .flatMap((name) => [...read(join(migrations, name)).matchAll(/function public\.consent_markets\(\)[\s\S]*?select array\[([^\]]+)\]/g)])
+    return (definitions.at(-1)?.[1] ?? '').split(',').map((market) => market.trim().replace(/'/g, ''))
+  }
+  const problems = (changes: Partial<Parameters<typeof healthAgreementProblems>[0]> = {}) =>
+    healthAgreementProblems({ serverMarkets: serverMarkets(), translations, ...changes })
+  const reviewed = { major: 1, minor: 0 }
+  const allReviewed = { eu: reviewed, uk: reviewed, us: reviewed, jp: reviewed, az: reviewed, ww: reviewed }
+
+  it('every country has an agreement the server can read, and none is behind', () => {
+    expect(problems()).toEqual([])
+    expect(problems({ text: allReviewed })).toEqual([])
+  })
+
+  it('names a country that only one side knows', () => {
+    expect(problems({ serverMarkets: [...serverMarkets(), 'br'] })).toEqual(["br: on the server's list, but the app has no agreement for it"])
+    expect(problems({ serverMarkets: serverMarkets().filter((market) => market !== 'jp') })).toEqual(["jp: not on the server's list"])
+  })
+
+  it('names a country without an agreement line, per language', () => {
+    expect(problems({ translations: { ...translations, ja: {} } })).toContain('uk: no agreement line in ja')
+    expect(problems({ checkboxKeys: { eu: 'onboarding.consent.checkbox.eu' } })).toContain('az: no agreement line in en')
+  })
+
+  it("names a version the server can't read", () => {
+    expect(problems({ text: { ...healthConsentText, us: { major: 0, minor: -1 } } })).toEqual(["us: the server can't read version 0.-1-us"])
+  })
+
+  it('names every country still on a test text once one has a reviewed text', () => {
+    expect(problems({ text: { ...allReviewed, az: { major: 0, minor: 3 } } })).toEqual(['az: still a test text (0.3-az) in a build with reviewed texts'])
   })
 })
 

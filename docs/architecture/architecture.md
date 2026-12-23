@@ -1711,7 +1711,7 @@ Also in #105, not part of C1-C7: `scripts/lib/docker-timeout.sh` puts time limit
 
 #### Phone as built (RF-127, 23 Dec 2026): items 1 to 4
 
-Where this differs from items 1 to 4 above, this is the reference. Of item 5 (screens), "update the app" and the paused row in Me and "Your country" are built (RF-130), and so are the "This agreement has changed" line on the health agreement screen and on onboarding screen 3, and the paused score (RF-156). Item 6 (frozen texts) and the rest of 7 are not built.
+Where this differs from items 1 to 4 above, this is the reference. Of item 5 (screens), "update the app" and the paused row in Me and "Your country" are built (RF-130), and so are the "This agreement has changed" line on the health agreement screen and on onboarding screen 3, and the paused score (RF-156). Item 7 is built (RF-149, `apps/mobile/release/agreementTextGate.ts`), with one more check: a preview or production build with a backend refuses while the AI agreement has a placeholder in it. Item 6 (frozen texts) is not built.
 
 | Area | Built |
 |---|---|
