@@ -30,7 +30,8 @@ const mockSqlFiles = new Map<string, MockSqlFile>()
 const mockFiles = new Map<string, string>()
 // Files that can't be deleted.
 const mockStuckFiles = new Set<string>()
-const mockShare = jest.fn(async (_uri: string) => undefined)
+const mockShare = jest.fn<Promise<void>, [string]>(async () => undefined)
+const mockCloseShare = jest.fn()
 const mockReadSteps = jest.fn<Promise<{ date: string; steps: number | null }[]>, []>()
 const mockEvents: string[] = []
 const mockKeychain = { fails: false, hidesWipeMarker: false }
@@ -186,7 +187,9 @@ jest.mock('expo-file-system', () => {
       return true
     }
     create() {}
-    delete() {}
+    delete() {
+      this.list().forEach((file) => file.delete())
+    }
     list() {
       return [...mockFiles.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri))
     }
@@ -201,7 +204,7 @@ jest.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: async () => mockStep('cancel the reminders'),
 }))
 
-jest.mock('expo-sharing', () => ({ shareAsync: (uri: string) => mockShare(uri) }))
+jest.mock('./exportShareSheet', () => ({ shareExportFile: (uri: string) => mockShare(uri), closeExportShareSheet: () => mockCloseShare() }))
 
 jest.mock('@tothe100/platform-health', () => ({
   ...jest.requireActual('@tothe100/platform-health'),
@@ -407,7 +410,8 @@ beforeEach(() => {
   mockSqlFiles.clear()
   mockFiles.clear()
   mockStuckFiles.clear()
-  mockShare.mockClear()
+  mockShare.mockReset().mockResolvedValue(undefined)
+  mockCloseShare.mockReset()
   mockReadSteps.mockReset().mockResolvedValue([{ date: dayKey, steps: 4000 }])
   mockEvents.length = 0
   requests.length = 0
@@ -915,6 +919,23 @@ describe('a return to the front that finds another account', () => {
     expect(mockShare).not.toHaveBeenCalled()
     written.mockRestore()
     release()
+  })
+
+  it('with the share sheet open: the file goes first, then the sheet, and the export ends (RF-138)', async () => {
+    await openAsOwner()
+    let filesAtClose: number | null = null
+    mockShare.mockImplementation(() => new Promise<void>((resolve) => mockCloseShare.mockImplementation(() => {
+      filesAtClose ??= mockFiles.size
+      resolve()
+    })))
+    const work = startExport()
+    await settleUntil(() => mockShare.mock.calls.length === 1)
+    expect(mockFiles.size).toBe(1)
+    storeSession(sessionOf('user-b'))
+    await app.services.appAccountGate().refresh()
+    expect(app.services.appAccountGate().state()).toBe('otherAccount')
+    expect(await work).toBe('shared')
+    expect(filesAtClose).toBe(0)
   })
 })
 
@@ -1448,6 +1469,38 @@ describe('Try again after a wipe that failed', () => {
     expect(links().isBlocked()).toBe(false)
     expect(wipeState().snapshot()).toEqual({ failedMode: null, isRetrying: false, needsRestart: false })
   }
+
+  it('a wipe closes the export share sheet after the file is gone, and does not wait for it (RF-138)', async () => {
+    await openAsOwner()
+    const restarted = watchRestarts()
+    // The sheet never closes: the wipe finishes all the same.
+    mockShare.mockImplementation(() => new Promise<void>(() => undefined))
+    let filesAtClose: number | null = null
+    mockCloseShare.mockImplementation(() => void (filesAtClose ??= mockFiles.size))
+    void startExport()
+    await settleUntil(() => mockShare.mock.calls.length === 1)
+    expect(mockFiles.size).toBe(1)
+    await signOutFlow('signOut', () => undefined).start()
+    await settleUntil(() => restarted.mock.calls.length === 1)
+    expect(restarted).toHaveBeenCalledTimes(1)
+    expect(filesAtClose).toBe(0)
+    expect(marker()).toBeUndefined()
+  })
+
+  it('an export still being prepared when a wipe runs writes no file and opens no sheet (RF-138)', async () => {
+    await openAsOwner()
+    const { held, release } = hold((request) => request.includes('/export-data'))
+    networkHold = held
+    const written = jest.spyOn(mockFiles, 'set')
+    const work = startExport()
+    await settleUntil(() => held.wasReached)
+    await signOutFlow('signOut', () => undefined).start()
+    release()
+    expect(await work).toBe('failed')
+    expect(written).not.toHaveBeenCalled()
+    expect(mockShare).not.toHaveBeenCalled()
+    written.mockRestore()
+  })
 
   it.each(cases)('%s that failed at "%s" once finishes', async (_name, step, { mode, openPhone, startFlow }) => {
     await openPhone()
