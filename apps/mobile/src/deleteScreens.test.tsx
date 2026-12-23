@@ -224,7 +224,7 @@ describe('Delete my health information', () => {
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(await screen.findByTestId('me.deleteHealth.done.serverPending')).toHaveTextContent(
-      "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
+      "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
     )
     expect(screen.getByTestId('me.deleteHealth.done.title')).toHaveTextContent('Your health information is deleted')
     // doneBody stays, under the offline line.
@@ -279,17 +279,17 @@ describe('Delete my health information, signed in: the texts about other phones 
     en: {
       note: "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first.",
       dialog: "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone.",
-      done: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
+      done: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
     },
     az: {
       note: 'Digər telefonlarınızda sağlamlıq məlumatlarınız tətbiqi həmin telefonda növbəti dəfə açanda silinəcək. Bunun üçün həmin telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Telefonlarınızdan birini başqasına verirsinizsə, əvvəlcə tətbiqi həmin telefondan silin.',
       dialog: 'Məlumatlar bu telefondan və serverlərimizdən dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
-      done: 'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq, telefon isə internetə qoşulu olanda məlumatlar serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
+      done: 'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq olanda məlumatlar serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
     },
     ja: {
       note: 'お使いのほかのスマートフォンでは、ログインした状態で、インターネットにつながっているときに、次にアプリを開くと、健康情報が削除されます。スマートフォンを人に譲る場合は、先に、譲るほうのスマートフォンからアプリを削除してください。',
       dialog: 'このスマートフォンと当社のサーバーから、すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
-      done: '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンでアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+      done: '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
     },
   } as const satisfies Record<SupportedLanguage, unknown>
   const languages = ['en', 'az', 'ja'] as const

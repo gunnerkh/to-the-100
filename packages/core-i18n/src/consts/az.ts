@@ -1894,13 +1894,14 @@ export const az: TranslationResource = {
         working: 'Sağlamlıq məlumatlarınız silinir…',
         doneTitle: 'Sağlamlıq məlumatlarınız silindi',
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
-        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
-        // Your health information was deleted from this phone. The next time the app is open on this phone and the
-        // phone is connected to the internet, the information will be deleted from our servers, and within 30 days
-        // after that from backup copies too. Health information you add on another phone until it is deleted from our
-        // servers will be deleted too.
+        // Signed in added 23 Dec 2026 (RF-162; Dr. Fatima approved the English and checked the AZ). NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. Back-translation: Your health information was deleted from this phone. The
+        // next time the app is open on this phone, the information will be deleted from our servers. For this, you
+        // must be signed in to your account on this phone and the phone must be connected to the internet. Within 30
+        // days after it is deleted from our servers, the information will be deleted from backup copies too. Health
+        // information you add on another phone until it is deleted from our servers will be deleted too.
         doneServerPending:
-          'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq, telefon isə internetə qoşulu olanda məlumatlar serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
+          'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq olanda məlumatlar serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',

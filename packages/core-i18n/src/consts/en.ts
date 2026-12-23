@@ -1893,9 +1893,9 @@ export const en = {
         working: 'Deleting your health information…',
         doneTitle: 'Your health information is deleted',
         doneBody: 'Your account and settings are still here. You can start adding again whenever you like.',
-        // RF-08: signed in and offline, the server part is still to come (E2). RF-162: it needs the app open, not only a
-        // connection (Dr. Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
-        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
+        // RF-08: signed in and offline, the server part is still to come (E2). RF-162: it needs the app open and signed
+        // in, not only a connection (Dr. Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
+        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
         // Only while health information is off.
         doneOffLine: 'Your score stays off. You can turn it back on in Me.',
         done: 'Done',

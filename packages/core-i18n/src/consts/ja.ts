@@ -1898,13 +1898,13 @@ export const ja: TranslationResource = {
         working: '健康情報を削除しています…',
         doneTitle: '健康情報を削除しました',
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
-        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
-        // Your health information has been deleted from this phone. When the app is next open on this phone and it is
-        // connected to the internet, it is deleted from our servers, and within 30 days after that it is also deleted
-        // from backups. Health information you add on another phone before it is deleted from our servers is deleted
-        // too.
+        // Signed in added 23 Dec 2026 (RF-162; Dr. Fatima approved the English and checked the JA). NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. Back-translation: Your health information has been deleted from this phone.
+        // When the app is next open on this phone while signed in, and it is connected to the internet, it is deleted
+        // from our servers. Within 30 days after that, it is also deleted from backups. Health information you add on
+        // another phone before it is deleted from our servers is deleted too.
         doneServerPending:
-          '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンでアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+          '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
