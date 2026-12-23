@@ -143,7 +143,7 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, pauseReason, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
   const onboardingRef = useRef({ answers, healthConsent, completedAt })
   onboardingRef.current = { answers, healthConsent, completedAt }
@@ -329,7 +329,7 @@ export const useCheckInState = (
       isActive = false
       unsubscribeErase?.()
     }
-  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today, update])
+  }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setAll, today, update])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])

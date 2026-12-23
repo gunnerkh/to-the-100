@@ -151,8 +151,9 @@ const asOpened = <Store,>(store: Store) => store
 
 // The root layout's providers, each store opened the way onboardingServices.ts opens it.
 // Health Connect: connected, 9,000 steps a day, read only from the Health import floor on (decision 53), as in the app.
+const allAllowed = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
 const servicesFor = (sync: AppSync) =>
-  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(createFakeHealthAdapter(), () => sync.healthImportFloor()) })
+  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(createFakeHealthAdapter('android', allAllowed), () => sync.healthImportFloor()) })
 
 type AppProvidersProps = { phone: Phone; options: AppOptions; children: ReactNode }
 

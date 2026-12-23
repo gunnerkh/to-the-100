@@ -4,13 +4,15 @@ import type { ScoringConfig } from '@tothe100/core-scoring'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, type ConsentMarket } from '../consts'
+import type { HealthLink } from '../healthAccess'
 import type { PauseReason } from '../healthConsent'
-import { emptyAnswers, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
+import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
 import { firstStep, withSyncedProfile, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
+import { useHealthAccess, type HealthConnectAnswer } from './useHealthAccess'
 
 export type SignInProvider = 'apple' | 'google' | 'email'
 
@@ -81,6 +83,13 @@ export type OnboardingContextValue = {
   needsAppUpdate: boolean
   // Set while health information is off only because a stored "yes" waits for a new answer or an app update (RF-156).
   pauseReason: PauseReason | null
+  // Whether this phone is connected to Apple Health or Health Connect (RF-155). Null while health information is off, and
+  // until the phone's status was read.
+  healthLink: HealthLink | null
+  // Goes up when what the phone allows changed: read Health again.
+  healthAccessVersion: number
+  // Asks the phone and saves its answer, also when it comes after the screen closed. Only after a stored "yes".
+  connectHealth: () => Promise<HealthConnectAnswer>
   currentStep: OnboardingStep
   completed: boolean
   // When onboarding first finished (ISO time); Home counts the first days from it.
@@ -132,6 +141,7 @@ export const useOnboardingState = (
   const storeRef = useRef<OnboardingStore | null>(null)
   const snapshotRef = useRef<OnboardingSnapshot>(initialSnapshot)
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
+  const eraseCountRef = useRef<number | undefined>(undefined)
   // A change outside onboarding, heard during the first load and not read yet.
   const hasMissedChange = useRef(false)
 
@@ -165,6 +175,7 @@ export const useOnboardingState = (
         setNeedsAppUpdate(storedNeedsUpdate)
         setCompletedAt(storedCompletedAt)
         setAnswersHealthEraseCount(healthEraseCount)
+        eraseCountRef.current = healthEraseCount
         setStatus('ready')
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
@@ -214,6 +225,20 @@ export const useOnboardingState = (
     [commit],
   )
 
+  const saveHealthConnection = useCallback(
+    (connection: HealthConnection) => update((answers) => ({ ...answers, healthConnection: connection })),
+    [update],
+  )
+  const { healthLink, healthAccessVersion, connectHealth, dropPendingAnswers } = useHealthAccess({
+    adapter: services.healthAdapter,
+    isOn: status === 'ready' && healthConsent === 'granted',
+    saved: snapshot.answers.healthConnection,
+    storeRef,
+    localWrites: writeQueue,
+    eraseCount: eraseCountRef,
+    save: saveHealthConnection,
+  })
+
   const goToStep = useCallback(
     (step: OnboardingStep) => {
       void commit((current) => ({ ...current, currentStep: step }))
@@ -224,6 +249,7 @@ export const useOnboardingState = (
   // The consent row is written first; only a stored decision changes what the app may do.
   const recordHealthConsent = useCallback(
     async (granted: boolean, language: string) => {
+      if (!granted) dropPendingAnswers()
       let stored: HealthAgreement | undefined
       await enqueueStrict(async (store) => {
         await store.recordHealthDecision({ granted, market: consentMarket, language })
@@ -239,7 +265,7 @@ export const useOnboardingState = (
       if (!granted) await commit((current) => ({ ...current, answers: withoutHealthAnswers(current.answers) }))
       return now
     },
-    [commit, consentMarket, enqueueStrict],
+    [commit, consentMarket, dropPendingAnswers, enqueueStrict],
   )
 
   // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
@@ -265,6 +291,8 @@ export const useOnboardingState = (
   // downstream reloads for a consent change alone.
   const loadExternal = useCallback(async (store: OnboardingStore) => store.load(), [])
   const applyExternal = useCallback(({ healthConsent: consent, consentMarket: market, needsAppUpdate: needsUpdate, pauseReason: reason, answers: stored, healthEraseCount }: LoadedOnboarding) => {
+    if (consent !== 'granted' || healthEraseCount !== eraseCountRef.current) dropPendingAnswers()
+    eraseCountRef.current = healthEraseCount
     setHealthConsent(consent)
     setPauseReason(reason)
     setConsentMarket(market)
@@ -274,7 +302,7 @@ export const useOnboardingState = (
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers: stored }
     setSnapshot(snapshotRef.current)
-  }, [])
+  }, [dropPendingAnswers])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, hasMissedChange, load: loadExternal, apply: applyExternal })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
@@ -287,6 +315,9 @@ export const useOnboardingState = (
       consentMarket,
       needsAppUpdate,
       pauseReason,
+      healthLink,
+      healthAccessVersion,
+      connectHealth,
       currentStep: snapshot.currentStep,
       completed: snapshot.completed,
       completedAt,
@@ -299,6 +330,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, connectHealth, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

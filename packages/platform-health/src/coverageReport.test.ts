@@ -74,6 +74,64 @@ describe('readHealthCoverageReport', () => {
     expect(report.permission.state).toBe('deniedOrUnknown')
   })
 
+  describe('Android with only one type allowed (RF-155)', () => {
+    const refused = async () => {
+      throw new Error('SecurityException')
+    }
+
+    it('only steps: steps are read, sleep is no data', async () => {
+      const adapter = createFakeAdapter('android', { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: ['steps'] }, () => 6000)
+      vi.mocked(adapter.readSleepSegments).mockImplementation(refused)
+
+      const report = await readHealthCoverageReport(adapter, { timeZone: 'Asia/Baku', now })
+
+      expect(report.stepsCoverage.daysWithSteps).toBe(30)
+      expect(report.nights.every((night) => night.sessionCount === 0)).toBe(true)
+      expect(adapter.readSleepSegments).not.toHaveBeenCalled()
+      expect(adapter.readDataSources).toHaveBeenCalledWith(report.range, ['steps'])
+    })
+
+    it('only sleep: sleep is read, steps are no data and never 0', async () => {
+      const adapter = createFakeAdapter('android', { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: ['sleep'] })
+      vi.mocked(adapter.readDailySteps).mockImplementation(refused)
+
+      const report = await readHealthCoverageReport(adapter, { timeZone: 'Asia/Baku', now })
+
+      expect(report.sleepCoverage.nightsWithSleep).toBe(1)
+      expect(report.days).toHaveLength(30)
+      expect(report.days.every((day) => day.steps === null)).toBe(true)
+      expect(adapter.readDataSources).toHaveBeenCalledWith(report.range, ['sleep'])
+    })
+
+    it('nothing allowed any more: nothing is read', async () => {
+      const adapter = createFakeAdapter('android', { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [] })
+
+      const report = await readHealthCoverageReport(adapter, { timeZone: 'Asia/Baku', now })
+
+      expect(report.sleepCoverage.nightsWithSleep).toBe(0)
+      expect(adapter.readDailySteps).not.toHaveBeenCalled()
+      expect(adapter.readSleepSegments).not.toHaveBeenCalled()
+      expect(adapter.readDataSources).not.toHaveBeenCalled()
+    })
+
+    it('a real error in the allowed type still fails', async () => {
+      const adapter = createFakeAdapter('android', { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: ['steps'] })
+      vi.mocked(adapter.readDailySteps).mockRejectedValue(new Error('read failed'))
+
+      await expect(readHealthCoverageReport(adapter, { timeZone: 'Asia/Baku', now })).rejects.toThrow('read failed')
+    })
+  })
+
+  it('iPhone: everything is asked for, because it never says what is allowed', async () => {
+    const adapter = createFakeAdapter('ios', { state: 'deniedOrUnknown', canRequest: false, grantedDataTypes: [] })
+
+    await readHealthCoverageReport(adapter, { timeZone: 'Asia/Baku', now })
+
+    expect(adapter.readDailySteps).toHaveBeenCalledTimes(1)
+    expect(adapter.readSleepSegments).toHaveBeenCalledTimes(1)
+    expect(adapter.readDataSources).toHaveBeenCalledTimes(1)
+  })
+
   it('passes read errors to the caller', async () => {
     const adapter = createFakeAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
     vi.mocked(adapter.readDailySteps).mockRejectedValue(new Error('read failed'))
