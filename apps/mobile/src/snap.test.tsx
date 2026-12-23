@@ -1,5 +1,4 @@
 import { az, en, ja } from '@tothe100/core-i18n'
-import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createAiConsentGate } from './aiConsent'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
@@ -9,7 +8,7 @@ import { CheckInSheet, MealLogProvider, SnapScreen } from './components'
 import { aiLogLimits } from './consts'
 import { createFakeAiExtractClient, type FakeAiExtractClient, type FakeScenario } from './fakeAiExtractClient'
 import type { SnapServices } from './hooks'
-import type { MealLogStore } from './mealLogStore'
+import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
 import { createMemoryRepository } from './onboardingTestHarness'
 import type { CaptureResult, SnapCapture } from './snapCapture'
@@ -28,46 +27,6 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
 }))
-
-type MemoryMealLogStore = MealLogStore & {
-  records: FoodDayRecord[]
-  // Stores a food day as a pull from another phone would, and tells the listeners.
-  pullFromOtherPhone: (record: FoodDayRecord) => void
-}
-
-const createMemoryMealLogStore = (): MemoryMealLogStore => {
-  const listeners = new Set<() => void>()
-  const store: MemoryMealLogStore = {
-    records: [],
-    pullFromOtherPhone: (record) => {
-      store.records = [...store.records.filter((current) => current.day !== record.day), record]
-      listeners.forEach((listener) => listener())
-    },
-    onExternalChange: (listener) => {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
-    loadDays: async (fromDay, toDay) => store.records.filter((record) => record.day >= fromDay && record.day <= toDay),
-    addLog: async (day, log) => {
-      const current = store.records.find((record) => record.day === day)
-      const next: FoodDayRecord = {
-        id: current?.id ?? `f-${day}`,
-        day,
-        goodGroups: [...new Set([...(current?.goodGroups ?? []), ...log.goodGroups])],
-        limitGroups: [...new Set([...(current?.limitGroups ?? []), ...log.limitGroups])],
-        source: log.source,
-        alcoholGrams: (current?.alcoholGrams ?? 0) + log.alcoholGrams,
-        logCount: (current?.logCount ?? 0) + 1,
-        updatedAt: 't',
-      }
-      store.records = [...store.records.filter((record) => record.day !== day), next]
-      return next
-    },
-  }
-  return store
-}
 
 const photo: CaptureResult = { status: 'ok', photo: { uri: 'file:///meal.jpg', base64: 'aGVsbG8=', mimeType: 'image/jpeg' } }
 
