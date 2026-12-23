@@ -314,8 +314,10 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   }
 
   const focusOffer = useFocusOffer(week.focusWeekStart)
-  // One-offs done in the last focus weeks are read first, so none flashes up or is ticked and dropped (8.1).
-  const focusIdeasLoaded = useRecentFocusDaysLoaded()
+  // One-offs done in the last focus weeks (8.1) and the logged alcohol (RF-147) are read first, so no idea flashes up or
+  // is ticked and dropped.
+  const recentLoaded = useRecentFocusDaysLoaded()
+  const focusIdeasLoaded = recentLoaded && !focusOffer.isLoadingAlcoholLogs
   const themeColors = useThemeColors()
   const pickerInput: FocusPickerInput | null = result
     ? {

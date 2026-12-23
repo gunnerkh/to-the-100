@@ -73,12 +73,13 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
+  // Alcohol also waits for the logged alcohol: its next step and safety note depend on it (RF-147).
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
       : checkIn.status === 'error'
         ? { status: 'error' }
-        : pillar
+        : pillar && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
