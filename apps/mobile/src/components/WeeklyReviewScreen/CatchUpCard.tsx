@@ -50,7 +50,7 @@ export const CatchUpCard = ({ isLarge, onSaving }: CatchUpCardProps) => {
     week: skipped,
     record,
     weeks: weekly.data.weeks,
-    answer: (patch: Partial<WeeklyAnswers>) => onSaving(weekly.answerWeek(skipped.weekStart, patch)),
+    answer: (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => onSaving(weekly.answerWeek(skipped.weekStart, patch, typedAtEraseCount)),
     showSameAsLastWeek: false,
     testIDPrefix: 'checkIn.catchUp',
   }
