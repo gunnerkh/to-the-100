@@ -756,7 +756,7 @@ describe('"Delete my health information" (RF-126)', () => {
     ;(await app.services.openAppSync()).request('foreground')
     await settle(200)
     expect(listener).toHaveBeenCalled()
-    expect(await store.loadHealthAgreement()).toEqual({ healthConsent, consentMarket })
+    expect(await store.loadHealthAgreement()).toEqual({ healthConsent, consentMarket, needsAppUpdate: healthConsent === 'updateApp' })
   })
 
   // RF-131: the owner's pass, with a downloaded day on its way back to the phone until `release`.

@@ -165,7 +165,7 @@ const setUpPhone = async (): Promise<Phone> => {
       })
       const view = await render(
         <Providers>
-          <HealthConsentScreen gate={gate} onDone={onDone} />
+          <HealthConsentScreen gate={gate} onDone={onDone} onAgreed={onDone} />
         </Providers>,
       )
       unmount = view.unmount

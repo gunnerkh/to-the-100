@@ -1,6 +1,6 @@
 import { createOnboardingRepository, readHealthConsentFacts, type HealthConsentFacts, type OnboardingRepository, type RepositoryHooks, type SqlDatabase } from '@tothe100/platform-storage'
-import { healthConsentStatusFor, type HealthConsentFloors, type HealthConsentStatus } from '@tothe100/platform-sync'
-import { consentMarketFor, consentMarkets, healthConsentText, type ConsentMarket, type HealthConsentText } from './consts'
+import { healthConsentStatusFor, healthTextCounts, type HealthConsentFloors, type HealthConsentStatus } from '@tothe100/platform-sync'
+import { consentMarketFor, consentMarkets, healthConsentText, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
 import type { HealthConsentState } from './onboardingAnswers'
 
 // The one answer to "is the health-data consent on" (architecture 13.4, phone item 4; RF-127). Everything that asks it
@@ -33,6 +33,35 @@ export const consentMarketToShow = (facts: HealthConsentFacts, region: string | 
   const wasNeverChosen = facts.market === null || (facts.market === 'ww' && hasOldDefaultDecision(facts))
   return wasNeverChosen || facts.market === null ? consentMarketFor(region) : facts.market
 }
+
+/** Whether the server accepts a "yes" to this build's text for the market. Such a "yes" is never stored when it doesn't. */
+export const acceptsHealthText = (facts: HealthConsentFacts, market: ConsentMarket, text?: HealthConsentText): boolean =>
+  healthTextCounts(market, healthTextMajors(text), facts.fetchedFloors)
+
+// "1.2-uk" -> [1, 2]. An old dated version is older than any text of this form.
+const versionNumbersOf = (version: string): readonly [number, number] => {
+  const [, major, minor] = /^(\d+)\.(\d+)-/.exec(version) ?? []
+  return [Number(major ?? 0), Number(minor ?? 0)]
+}
+
+/**
+ * Health is on for this market from a newer text than this build has (a "yes" in a newer app, on another phone or before
+ * a downgrade). A "yes" here then stores nothing and counts as done: this build's older text would replace the newer one,
+ * and the person would be asked again once the server requires the newer one. A "no" is always stored.
+ */
+export const hasNewerHealthGrant = (facts: HealthConsentFacts, market: ConsentMarket, text?: HealthConsentText): boolean => {
+  if (!facts.latest || facts.market !== market || healthConsentStatusOf(facts, text).status !== 'granted') return false
+  const [storedMajor, storedMinor] = versionNumbersOf(facts.latest.version)
+  const [major, minor] = versionNumbersOf(healthConsentVersionFor(market, text))
+  return storedMajor > major || (storedMajor === major && storedMinor > minor)
+}
+
+/**
+ * Asking now would not help: this build's text is too old, so the screens say "Update the app" instead (family.md 12.3).
+ * Also for someone who never answered or said "no". Not while health is on: a "yes" given in a newer app still counts here.
+ */
+export const needsAppUpdate = (facts: HealthConsentFacts, region: string | null, text?: HealthConsentText): boolean =>
+  healthConsentStatusOf(facts, text).status !== 'granted' && !acceptsHealthText(facts, consentMarketToShow(facts, region), text)
 
 /** The app's onboarding repository. Use this, not `createOnboardingRepository`, whose own rule knows no versions. */
 export const openOnboardingRepository = (db: SqlDatabase, hooks: RepositoryHooks = {}, text?: HealthConsentText): OnboardingRepository =>
