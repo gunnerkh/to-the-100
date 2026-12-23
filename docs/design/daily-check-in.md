@@ -293,7 +293,7 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 2. "Reading your meal…" for up to 5 seconds, then "Still reading…"; time-out at 15 seconds.
 3. **Confirm screen:** see [snap-confirm 3-5](snap-confirm.md#3-confirm-screen-layout).
 4. Buttons: "Looks right" (primary) · "Retake photo".
-5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading."
+5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading." (left out when the phone's copy couldn't be deleted, RF-158).
 
 ### Voice
 1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate, drank or did" and the examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes". The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).

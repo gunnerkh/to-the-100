@@ -1872,7 +1872,7 @@ export const az: TranslationResource = {
         doneServerPending:
           'Sağlamlıq məlumatlarınız bu telefondan silindi. Bu telefon növbəti dəfə internetə qoşulanda serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Bu telefon internetə qoşulana qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
         // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
-        donePhotoLeft: 'Süni intellektlə oxuma üçün istifadə etdiyiniz bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiqi növbəti dəfə açanda şəkli silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, şəkil də silinəcək.',
+        donePhotoLeft: 'Süni intellektlə oxuma üçün istifadə edilmiş bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiqi növbəti dəfə açanda şəkli silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, şəkil də silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',

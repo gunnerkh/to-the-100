@@ -1885,7 +1885,7 @@ export const en = {
         doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too.",
         // RF-158: a meal photo file that couldn't be deleted; also on onboarding screen 1 after a wipe. Dr. Fatima, 23 Dec
         // 2026 (signed for team builds, LEGAL until counsel, L6).
-        donePhotoLeft: "A photo you used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it.",
+        donePhotoLeft: "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it.",
         // Only while health information is off.
         doneOffLine: 'Your score stays off. You can turn it back on in Me.',
         done: 'Done',
