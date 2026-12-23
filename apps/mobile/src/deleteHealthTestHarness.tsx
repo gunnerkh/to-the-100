@@ -81,6 +81,7 @@ type SqlConnection = Parameters<typeof createExpoSqlDatabase>[0]
 const openPhoneDatabase = async (): Promise<SqlDatabase> => {
   const sqlJs = await initSqlJs()
   const database = new sqlJs.Database()
+  let isClosed = false
   const { setImmediate: nextTurn } = jest.requireActual<typeof Timers>('timers')
   const later = () => new Promise<void>((resolve) => nextTurn(resolve))
   const select = (sql: string, params: readonly unknown[] = []) => {
@@ -108,7 +109,12 @@ const openPhoneDatabase = async (): Promise<SqlDatabase> => {
       await later()
       return select(sql, params)[0] ?? null
     },
-    closeAsync: async () => database.close(),
+    // As on a phone: a second close throws (RF-139).
+    closeAsync: async () => {
+      if (isClosed) throw new Error("Calling the 'closeAsync' function has failed")
+      database.close()
+      isClosed = true
+    },
   } as unknown as SqlConnection
   const db = createExpoSqlDatabase(connection)
   await runMigrations(db, migrations)
