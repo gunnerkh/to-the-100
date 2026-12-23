@@ -1,6 +1,6 @@
 import { expoSecureKeyStore } from '@tothe100/platform-storage'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useMemo } from 'react'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 import { createFakeDeleteAccountOnServer, currentAccountDeleteFake, fakeContextFor } from '../accountDeleteFake'
 import { DeleteAccountScreen } from '../components'
@@ -65,10 +65,15 @@ const DeleteAccountRoute = () => {
     requestExportRowFocus()
     router.back()
   }
-  const onKept = () => {
-    requestKeptToast()
-    router.back()
-  }
+  const [isKept, setIsKept] = useState(false)
+  // Need help may be on top: this screen closes when it is in front again.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isKept) return
+      requestKeptToast()
+      router.back()
+    }, [isKept, router]),
+  )
   return (
     <DeleteAccountScreen
       deleteAccountOnServer={services.deleteAccountOnServer}
@@ -81,7 +86,7 @@ const DeleteAccountRoute = () => {
       keepAccount={services.keepAccount}
       isDeletionSettled={services.isDeletionSettled}
       signIn={services.signIn}
-      onKept={onKept}
+      onKept={() => setIsKept(true)}
       onDeletedElsewhere={onDeletedElsewhere}
       onUnknownShown={recordUnknownShown}
       openedFromReminder={from === 'reminder'}

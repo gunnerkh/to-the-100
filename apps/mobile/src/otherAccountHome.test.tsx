@@ -1429,18 +1429,18 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     expect(appScreenLinks.isBlocked()).toBe(false)
   })
 
-  // "Keep my account" on a pending delete whose account is already gone: the real wipe, held until `go`.
-  const keepDeletedAccount = async () => {
+  // "Keep my account" on a pending delete, opened from Me and held until `go`. An account already gone gets the real wipe.
+  const tapKeepMyAccount = async (answer: 'deleted' | 'cancelled') => {
     realWipeScreens.isOn = true
-    await startAsOwner()
+    await startAsOwner('/me')
     const sync = await openAppSync()
     jest.spyOn(sync, 'hasPendingAccountDeletion').mockResolvedValue(true)
     jest.spyOn(sync, 'pendingAccountDeletion').mockResolvedValue('settled')
     let go = () => undefined as void
     jest.spyOn(sync, 'keepAccount').mockImplementation(async () => {
       await new Promise<void>((resolve) => (go = resolve))
-      await sync.wipe('deleteAccount')
-      return 'deleted'
+      if (answer === 'deleted') await sync.wipe('deleteAccount')
+      return answer
     })
     await openLink('tothe100:///delete-account')
     await settle()
@@ -1452,8 +1452,39 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     }
   }
 
+  const expectKeptOnMe = async () => {
+    expect(screen).toHavePathname('/me')
+    expect(readScreens()).toEqual(['(tabs)'])
+    expect(screen.getAllByTestId('me.deleteAccount.keptToast')).toHaveLength(1)
+    // Once: it does not come back on the next visit to Me.
+    await pass(60_000)
+    expect(screen.queryByTestId('me.deleteAccount.keptToast')).toBeNull()
+    await press('tabs.bar.home')
+    await press('tabs.bar.me')
+    await settle()
+    expect(screen.queryByTestId('me.deleteAccount.keptToast')).toBeNull()
+  }
+
+  it('"Keep my account" is kept: the delete screen closes and Me says so once (RF-148)', async () => {
+    const letItAnswer = await tapKeepMyAccount('cancelled')
+    await letItAnswer()
+    await expectKeptOnMe()
+  })
+
+  it('"Keep my account" is kept while Need help is open: Need help stays, and Back closes both (RF-148)', async () => {
+    const letItAnswer = await tapKeepMyAccount('cancelled')
+    await openLink('tothe100:///need-help')
+    await settle()
+    await letItAnswer()
+    expect(screen).toHavePathname('/need-help')
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    await press('needHelp.back')
+    await settle()
+    await expectKeptOnMe()
+  })
+
   it('"Keep my account" when it is already deleted: only Need help opens meanwhile, and Welcome says it is deleted (RF-148)', async () => {
-    const letItAnswer = await keepDeletedAccount()
+    const letItAnswer = await tapKeepMyAccount('deleted')
     await expectOnlyNeedHelpOpens()
     await letItAnswer()
     await expectFreshStart()
@@ -1462,7 +1493,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
   })
 
   it('"Keep my account" when it is already deleted and the wipe fails: no other screen is on top, and nothing says it was kept', async () => {
-    const letItAnswer = await keepDeletedAccount()
+    const letItAnswer = await tapKeepMyAccount('deleted')
     mockFileDelete.mode = 'fails'
     await expectOnlyNeedHelpOpens()
     await letItAnswer()
