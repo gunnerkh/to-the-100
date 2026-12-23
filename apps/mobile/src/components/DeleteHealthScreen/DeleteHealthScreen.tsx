@@ -133,6 +133,12 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, confirmI
         {t('me.privacy.deleteHealth.title')}
       </AppText>
       <AppText testID="me.deleteHealth.intro">{t(isSignedIn ? 'me.privacy.deleteHealth.introSignedIn' : 'me.privacy.deleteHealth.intro')}</AppText>
+      {/* Someone giving an old phone away must notice it (RF-162). Grouped, so both sentences are read as one. */}
+      {isSignedIn ? (
+        <View accessible style={[styles.note, { backgroundColor: themeColors.surface, borderStartColor: themeColors.accent }]} testID="me.deleteHealth.otherPhones">
+          <AppText>{t('me.privacy.deleteHealth.otherPhonesSignedIn')}</AppText>
+        </View>
+      ) : null}
       <AppText variant="question">{t('me.privacy.deleteHealth.deletedTitle')}</AppText>
       <BulletList items={deleteHealthDeletedItems.map((item) => t(`me.privacy.deleteHealth.deleted.${item}`, { healthApp }))} testID="me.deleteHealth.deletedList" />
       <AppText variant="question">{t('me.privacy.deleteHealth.keptTitle')}</AppText>
@@ -155,6 +161,12 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, confirmI
 }
 
 const styles = StyleSheet.create({
+  // With the screen's own gap, 16 pt above and below.
+  note: {
+    marginVertical: spacing.card - spacing.item,
+    padding: spacing.card,
+    borderStartWidth: 4,
+  },
   state: {
     gap: spacing.item,
   },

@@ -1852,6 +1852,12 @@ export const ja: TranslationResource = {
         // reader. 「お使いのほかのスマートフォン」 stays only while the health erase reaches other phones (F15 checklist 9).
         introSignedIn:
           'この操作で、健康情報がこのスマートフォン、お使いのほかのスマートフォン、当社のサーバーから削除されます。アカウントは残るので、アプリは引き続きお使いいただけます。',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // On the other phones you use, your health information is deleted when you next open the app while signed in
+        // and connected to the internet. If you are giving a phone to someone, first delete the app from the phone
+        // you are giving away.
+        otherPhonesSignedIn:
+          'お使いのほかのスマートフォンでは、ログインした状態で、インターネットにつながっているときに、次にアプリを開くと、健康情報が削除されます。スマートフォンを人に譲る場合は、先に、譲るほうのスマートフォンからアプリを削除してください。',
         deletedTitle: '削除されるもの',
         deleted: {
           answers: '今日のチェック、週のふりかえり、その他の質問への回答',
@@ -1882,20 +1888,23 @@ export const ja: TranslationResource = {
         cancel: 'キャンセル',
         confirmTitle: '健康情報を今すぐ削除しますか？',
         confirmBody: 'このスマートフォンからすぐに削除されます。この操作は取り消せません。',
-        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's wording in compliance 3.3 item 8. Needs her JA check, then a
-        // native and legal reader. 「バックアップからも」 as in `deleteAccount.confirmBodySignedIn`.
-        confirmBodySignedIn: 'すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // It is deleted from this phone and our servers straight away. It is also deleted from backups within 30
+        // days. This action can't be undone.
+        confirmBodySignedIn:
+          'このスマートフォンと当社のサーバーから、すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
         confirm: '削除する',
         keep: '残しておく',
         working: '健康情報を削除しています…',
         doneTitle: '健康情報を削除しました',
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
-        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's signed EN (#233). Needs her JA check, then a native and legal
-        // reader.
-        // Last sentence: RF-129 (Seima, 22 Dec 2026; batch 16 row 6), NEEDS NATIVE REVIEW, LEGAL until counsel. "Before
-        // then" is written out ("before this phone goes online"): 「それまでに」 would point to the 30 days.
+        // Signed in added 23 Dec 2026 (RF-162; Dr. Fatima approved the English and checked the JA). NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. Back-translation: Your health information has been deleted from this phone.
+        // When the app is next open on this phone while signed in, and it is connected to the internet, it is deleted
+        // from our servers. Within 30 days after that, it is also deleted from backups. Health information you add on
+        // another phone before it is deleted from our servers is deleted too.
         doneServerPending:
-          '健康情報をこのスマートフォンから削除しました。次にこのスマートフォンがインターネットにつながったときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。このスマートフォンがインターネットにつながる前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+          '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
         // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
         donePhotoLeft: 'AIによる読み取りに使った写真を、まだこのスマートフォンから削除できていません。次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、写真は削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',

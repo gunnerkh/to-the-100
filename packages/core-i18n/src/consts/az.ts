@@ -1847,6 +1847,12 @@ export const az: TranslationResource = {
         // reader. "digər telefonlarınızdan" stays only while the health erase reaches other phones (F15 checklist 9).
         introSignedIn:
           'Bu, sağlamlıq məlumatlarınızı bu telefondan, digər telefonlarınızdan və serverlərimizdən silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // On your other phones, your health information will be deleted the next time you open the app on that phone.
+        // For this, you must be signed in to your account on that phone and the phone must be connected to the
+        // internet. If you are giving one of your phones to someone else, first delete the app from that phone.
+        otherPhonesSignedIn:
+          'Digər telefonlarınızda sağlamlıq məlumatlarınız tətbiqi həmin telefonda növbəti dəfə açanda silinəcək. Bunun üçün həmin telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Telefonlarınızdan birini başqasına verirsinizsə, əvvəlcə tətbiqi həmin telefondan silin.',
         deletedTitle: 'Nələr silinir',
         deleted: {
           answers: 'Gündəlik qeydlərdə, həftəlik icmallarda və digər suallarda verdiyiniz cavablar',
@@ -1878,20 +1884,24 @@ export const az: TranslationResource = {
         cancel: 'Ləğv edin',
         confirmTitle: 'Sağlamlıq məlumatlarınız indi silinsin?',
         confirmBody: 'Məlumatlar bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
-        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's wording in compliance 3.3 item 8. Needs her AZ check, then a
-        // native and legal reader. "Ehtiyat nüsxələr" as in `deleteAccount.doneBodySignedIn`.
-        confirmBodySignedIn: 'Məlumatlar dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // The information will be deleted from this phone and from our servers straight away. Backup copies will be
+        // deleted within 30 days. This can't be undone.
+        confirmBodySignedIn:
+          'Məlumatlar bu telefondan və serverlərimizdən dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
         confirm: 'Silin',
         keep: 'Silməyin',
         working: 'Sağlamlıq məlumatlarınız silinir…',
         doneTitle: 'Sağlamlıq məlumatlarınız silindi',
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
-        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's signed EN (#233). Needs her AZ check, then a native and legal
-        // reader.
-        // Last sentence: RF-129 (Seima, 22 Dec 2026; batch 16 row 6), NEEDS NATIVE REVIEW, LEGAL until counsel. "Before
-        // then" is written out ("until this phone goes online"): "o vaxta qədər" would point to the 30 days.
+        // Signed in added 23 Dec 2026 (RF-162; Dr. Fatima approved the English and checked the AZ). NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. Back-translation: Your health information was deleted from this phone. The
+        // next time the app is open on this phone, the information will be deleted from our servers. For this, you
+        // must be signed in to your account on this phone and the phone must be connected to the internet. Within 30
+        // days after it is deleted from our servers, the information will be deleted from backup copies too. Health
+        // information you add on another phone until it is deleted from our servers will be deleted too.
         doneServerPending:
-          'Sağlamlıq məlumatlarınız bu telefondan silindi. Bu telefon növbəti dəfə internetə qoşulanda serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Bu telefon internetə qoşulana qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
+          'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq olanda məlumatlar serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
         // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
         donePhotoLeft: 'Süni intellektlə oxuma üçün istifadə edilmiş bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiqi növbəti dəfə açanda şəkli silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, şəkil də silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',

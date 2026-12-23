@@ -1862,8 +1862,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Delete on phone 1 online | `introSignedIn` and `confirmBodySignedIn` texts; phone 2 follows after its next sync | |
-| 2 | Delete offline | "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too." (`doneServerPending`) | |
+| 1 | Delete on phone 1 online | Step 1: `introSignedIn`, then directly under it the note "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first." (`otherPhonesSignedIn`). Step 2: "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone." (`confirmBodySignedIn`). Phone 2 keeps its copy until the app is opened there, signed in and online. Then it goes. Repeat with health off on phone 2 (needs RF-161). | |
+| 2 | Delete offline | "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too." (`doneServerPending`) | |
 
 #### MT-BE-07 · Delete my account, signed in · **P0**
 

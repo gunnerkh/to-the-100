@@ -1852,6 +1852,9 @@ export const en = {
         // Fatima's wording on #233, 6 Dec 2026. Like the account-delete `…SignedIn` keys, not for anyone outside the
         // team before G3.
         introSignedIn: "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.",
+        // RF-162: when the other phones follow. Only when signed in, and only together with `confirmBodySignedIn` (Dr.
+        // Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
+        otherPhonesSignedIn: "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first.",
         deletedTitle: "What's deleted",
         deleted: {
           answers: 'Your answers from check-ins, weekly reviews and other questions',
@@ -1883,16 +1886,16 @@ export const en = {
         cancel: 'Cancel',
         confirmTitle: 'Delete your health information now?',
         confirmBody: "It's deleted from this phone straight away. This can't be undone.",
-        // RF-08: compliance 3.3 item 8.
-        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
+        // RF-08: compliance 3.3 item 8. RF-162: names this phone and our servers only (Dr. Fatima, 23 Dec 2026; LEGAL).
+        confirmBodySignedIn: "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: 'Delete',
         keep: 'Keep it',
         working: 'Deleting your health information…',
         doneTitle: 'Your health information is deleted',
         doneBody: 'Your account and settings are still here. You can start adding again whenever you like.',
-        // RF-08: signed in and offline, the server part is still to come (E2). Dr. Fatima's wording on #233, 6 Dec 2026.
-        // Last sentence: RF-129, Dr. Fatima, 22 Dec 2026 (signed for team builds, LEGAL until counsel).
-        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too.",
+        // RF-08: signed in and offline, the server part is still to come (E2). RF-162: it needs the app open and signed
+        // in, not only a connection (Dr. Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
+        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
         // RF-158: a meal photo file that couldn't be deleted; also on onboarding screen 1 after a wipe. Dr. Fatima, 23 Dec
         // 2026 (signed for team builds, LEGAL until counsel, L6).
         donePhotoLeft: "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it.",
