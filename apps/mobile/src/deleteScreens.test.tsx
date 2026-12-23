@@ -1,12 +1,12 @@
-import { act, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, BackHandler, Linking } from 'react-native'
-import { createI18n } from '@tothe100/core-i18n'
+import { act, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react-native'
+import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native'
+import { createI18n, type SupportedLanguage } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { DeleteAccountScreen, DeleteHealthScreen, DeleteHealthScreenLoader, PrivacySection } from './components'
-import { colors } from './consts'
+import { colors, spacing, typography } from './consts'
 import type { DeleteHealthServer } from './deleteHealthFlow'
 import {
   phoneOnlyContext as phoneOnly,
@@ -212,19 +212,19 @@ describe('Delete my health information', () => {
     )
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     expect(screen.getByTestId('me.deleteHealthConfirm.body')).toHaveTextContent(
-      "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
+      "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone.",
     )
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(await screen.findByTestId('me.deleteHealth.done.title')).toBeTruthy()
     expect(screen.queryByTestId('me.deleteHealth.done.serverPending')).toBeNull()
   })
 
-  it('signed in and offline: done says the server and backup copies go after the phone is next online, doneBody under it', async () => {
+  it('signed in and offline: done says the server and backup copies go once the app is next open online, doneBody under it', async () => {
     await renderScreen({ isSignedIn: true, server: 'pending' })
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(await screen.findByTestId('me.deleteHealth.done.serverPending')).toHaveTextContent(
-      'Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too.',
+      "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
     )
     expect(screen.getByTestId('me.deleteHealth.done.title')).toHaveTextContent('Your health information is deleted')
     // doneBody stays, under the offline line.
@@ -270,6 +270,119 @@ describe('Delete my health information', () => {
     await fireEvent.press(await screen.findByTestId('me.deleteHealth.failed.notNow'))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(deleteHealthData).toHaveBeenCalledTimes(1)
+  })
+})
+
+// RF-162: when the other phones lose their copy, and what goes straight away. Dr. Fatima's English, Seima's AZ and JA.
+describe('Delete my health information, signed in: the texts about other phones and our servers', () => {
+  const texts = {
+    en: {
+      note: "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first.",
+      dialog: "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone.",
+      done: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
+    },
+    az: {
+      note: 'Digər telefonlarınızda sağlamlıq məlumatlarınız tətbiqi həmin telefonda növbəti dəfə açanda silinəcək. Bunun üçün həmin telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Telefonlarınızdan birini başqasına verirsinizsə, əvvəlcə tətbiqi həmin telefondan silin.',
+      dialog: 'Məlumatlar bu telefondan və serverlərimizdən dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      done: 'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq, telefon isə internetə qoşulu olanda məlumatlar serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
+    },
+    ja: {
+      note: 'お使いのほかのスマートフォンでは、ログインした状態で、インターネットにつながっているときに、次にアプリを開くと、健康情報が削除されます。スマートフォンを人に譲る場合は、先に、譲るほうのスマートフォンからアプリを削除してください。',
+      dialog: 'このスマートフォンと当社のサーバーから、すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
+      done: '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンでアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+    },
+  } as const satisfies Record<SupportedLanguage, unknown>
+  const languages = ['en', 'az', 'ja'] as const
+
+  const renderIn = (language: SupportedLanguage, { isSignedIn = true, isHealthOn = true } = {}) =>
+    renderView(
+      <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+        <I18nextProvider i18n={createI18n({ language })}>
+          <DeleteHealthScreen
+            onOpenExport={openExportNotUsed}
+            confirmIdentity={identityConfirmed}
+            deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'pending')}
+            isHealthOn={isHealthOn}
+            isSignedIn={isSignedIn}
+            onClose={jest.fn()}
+          />
+        </I18nextProvider>
+      </SafeAreaProvider>,
+    )
+
+  it.each(languages)('%s: the note, the dialog and the offline line, word for word', async (language) => {
+    await renderIn(language)
+    expect(screen.getByTestId('me.deleteHealth.otherPhones')).toHaveTextContent(texts[language].note)
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    expect(screen.getByTestId('me.deleteHealthConfirm.body')).toHaveTextContent(texts[language].dialog)
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.done.serverPending')).toHaveTextContent(texts[language].done)
+  })
+
+  it.each([true, false])('the note shows only when signed in (health on: %s)', async (isHealthOn) => {
+    const { unmount } = await renderIn('en', { isHealthOn })
+    expect(screen.getByTestId('me.deleteHealth.otherPhones')).toBeTruthy()
+    await unmount()
+    await renderIn('en', { isHealthOn, isSignedIn: false })
+    expect(screen.getByTestId('me.deleteHealth.intro')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteHealth.otherPhones')).toBeNull()
+    expect(screen.queryByText(texts.en.note)).toBeNull()
+  })
+
+  it('the note comes after the title and the intro, before "What\'s deleted"', async () => {
+    await renderIn('en')
+    const order = screen
+      .getAllByText(/^(Delete your health information\?|This deletes your health information.*|On your other phones.*|What's deleted|What stays)$/)
+      .map((line) => String(line.props.children))
+    expect(order).toEqual([
+      'Delete your health information?',
+      expect.stringContaining('This deletes your health information'),
+      texts.en.note,
+      "What's deleted",
+      'What stays',
+    ])
+  })
+
+  it('the note is one plain element to a screen reader, not announced and not a button', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear()
+    await renderIn('en')
+    const note = screen.getByTestId('me.deleteHealth.otherPhones')
+    expect(note.props.accessible).toBe(true)
+    for (const added of ['accessibilityRole', 'role', 'accessibilityHint', 'accessibilityLabel', 'accessibilityLiveRegion', 'onClick']) {
+      expect(note.props[added]).toBeUndefined()
+    }
+    expect(announce).not.toHaveBeenCalled()
+    announce.mockRestore()
+  })
+
+  it('the note looks like a note: a grey block with a bar, body text, no fixed height', async () => {
+    await renderIn('en')
+    const style = StyleSheet.flatten(screen.getByTestId('me.deleteHealth.otherPhones').props.style)
+    expect(style).toEqual({
+      marginVertical: 8,
+      padding: spacing.card,
+      borderStartWidth: 4,
+      borderStartColor: colors.light.accent,
+      backgroundColor: colors.light.surface,
+    })
+    const text = StyleSheet.flatten(screen.getByText(texts.en.note).props.style)
+    expect(text).toMatchObject({ fontSize: typography.body, color: colors.light.text })
+    expect(text.fontWeight).toBeUndefined()
+  })
+
+  // Jest has no layout, so this checks what lets the longest dialog scroll at 200%: text that may grow to 200%, no line
+  // limit, and both buttons inside the part that scrolls. The look at 200% is checked by eye.
+  it('az at 200%: step 2 scrolls to its buttons', async () => {
+    await renderIn('az')
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    const scroll = within(screen.getByTestId('me.deleteHealthConfirm.scroll'))
+    const body = scroll.getByTestId('me.deleteHealthConfirm.body')
+    expect(body).toHaveTextContent(texts.az.dialog)
+    expect(body.props.maxFontSizeMultiplier).toBeGreaterThanOrEqual(2)
+    expect(body.props.numberOfLines).toBeUndefined()
+    expect(scroll.getByTestId('me.deleteHealthConfirm.confirm')).toBeTruthy()
+    expect(scroll.getByTestId('me.deleteHealthConfirm.keep')).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('me.deleteHealthConfirm').props.style)).toMatchObject({ flexShrink: 1 })
   })
 })
 

@@ -399,7 +399,9 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Part | Key | English | Shown |
 |---|---|---|---|
 | Title | `me.privacy.deleteHealth.title` (new) | Delete your health information? | Always |
-| Intro | `me.privacy.deleteHealth.intro` (new) | This deletes your health information from this phone. Your account stays, so you can keep using the app. | Always |
+| Intro | `me.privacy.deleteHealth.intro` | This deletes your health information from this phone. Your account stays, so you can keep using the app. | Phone only (not signed in) |
+| Intro | `me.privacy.deleteHealth.introSignedIn` | This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app. | Signed in, in place of `intro` |
+| Note | `me.privacy.deleteHealth.otherPhonesSignedIn` (**new**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first. | Signed in only. Directly after `introSignedIn`, before "What's deleted" |
 | Heading | `me.privacy.deleteHealth.deletedTitle` (new) | What's deleted | Always |
 | Item | `me.privacy.deleteHealth.deleted.answers` (new) | Your answers from check-ins, weekly reviews and other questions | Always |
 | Item | `me.privacy.deleteHealth.deleted.logs` (new) | Meals, activities and extras you logged | Always |
@@ -422,16 +424,25 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Primary | `me.privacy.deleteHealth.continue` (new) | Continue | Always |
 | Secondary | `me.privacy.deleteHealth.cancel` (new) | Cancel | Always. Goes back to Privacy and data; nothing changes |
 
+**The note about other phones (Halimat, 23 Dec 2026, RF-162).** Someone giving an old phone away must notice it, so it is a note, not one more paragraph.
+- **Place:** directly after `introSignedIn`, which names the other phones; the note says when they follow. Not at the end with the other lines: few people read that far.
+- **Look:** the full width of the text, `surface` background, a 4 pt bar in the `accent` colour on the left, 16 pt padding (`spacing.card`), 16 pt of space above and below. Text: normal body, 17 pt, `text` colour, not bold. No border and no rounded card, so it doesn't look like a row to tap. No icon, no heading, no red, no word like "Warning".
+- It can't be tapped or closed, and it always shows when signed in: the app doesn't know whether the person has another phone.
+- **At normal text on 360 x 800** the title, intro and whole note must be visible without scrolling, in EN, AZ and JA.
+- **At 200%** the note is below the first view and is reached by scrolling. It wraps, is never cut, and has no fixed height. The footer stays sticky, as for the rest of this screen.
+
 **Step 2: confirm dialog** (the same `ConfirmDialog` as "Turn off use of your health information?"). Focus moves to the title.
 
 | Key | English |
 |---|---|
 | `me.privacy.deleteHealth.confirmTitle` (new) | Delete your health information now? |
-| `me.privacy.deleteHealth.confirmBody` (new) | It's deleted from this phone straight away. This can't be undone. |
+| `me.privacy.deleteHealth.confirmBody` (phone only) | It's deleted from this phone straight away. This can't be undone. |
+| `me.privacy.deleteHealth.confirmBodySignedIn` (signed in; **changed**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone. |
 | `me.privacy.deleteHealth.confirm` (new, primary) | Delete |
 | `me.privacy.deleteHealth.keep` (new, secondary) | Keep it |
 
 - "Keep it" and closing the dialog return to step 1 with nothing changed. Back from step 1 returns to Privacy and data.
+- At 200% on 360 x 800 the signed-in dialog can be taller than the screen, so it needs the scrolling `ConfirmDialog` from RF-130, buttons last.
 
 **Working, done and failed** (on the step 1 screen; the content is replaced, the screen stays):
 
@@ -439,6 +450,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 |---|---|---|---|
 | Working | `me.privacy.deleteHealth.working` (new) | Deleting your health information… | None; Back disabled. Usually under a second; show the line only after 300 ms so it doesn't flash |
 | Done: title | `me.privacy.deleteHealth.doneTitle` (new) | Your health information is deleted | — |
+| Done: server line | `me.privacy.deleteHealth.doneServerPending` (**changed**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too. | Only when signed in and the server hasn't deleted its copy yet. Normal text, above `doneBody` |
 | Done: body | `me.privacy.deleteHealth.doneBody` (new) | Your account and settings are still here. You can start adding again whenever you like. | — |
 | Done: extra line | `me.privacy.deleteHealth.doneOffLine` (new) | Your score stays off. You can turn it back on in Me. | Only while health information is **off** |
 | Done: button | `me.privacy.deleteHealth.done` (new) | Done | Primary. Back to Privacy and data |
@@ -465,12 +477,13 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 - **Buddies:** sharing choices stay, so buddies see none of the deleted data, and new values are shared as before; they're never told anything was deleted. The screen says the choices stay (`kept.settingsAndSharing`, with F10).
 - ~~**The profile question (Dr. Fatima to rule):** height, sex and wheelchair use are in `profile`, are used for scoring, and could count as health information. I keep them, because they're shown and editable in Me → Profile and the screen says so (`kept.profile`). If she rules they must go, move them to the deleted list and the copy changes.~~ **Ruled (Dr. Fatima, 1 Dec 2026):** birth year, sex, height and typical day stay (ordinary personal data; height alone reveals no health status, and the waist and weight that would make it one are deleted). **Wheelchair use is deleted**: it reveals a disability, which is health data (GDPR Art. 4(15), 9; APPI special-care-required information, verify). The main focus and the "stay healthy for" answers are deleted too ("Quit smoking", "Drink less" and free text can reveal health facts). Copy: `deleted.wheelchair`, `deleted.focusAndWhy`, `kept.profile` above.
 - **Before any hosted backend:** server copies are deleted at once, hard delete, on this action, whatever counsel says on Q28 (Dr. Fatima, compliance 3.3 ruling of 1 Dec 2026; Hirao's F15 plan 5.3). Then `intro` and `confirmBody` change from "from this phone" to the wording in that ruling. "From this phone" is deliberate until then.
-- **"Other phones" in the signed-in health delete (Dr. Fatima, 6 Dec 2026; RF-08, #233):** the signed-in wording may name the person's other phones only once **H-S3** passes (the health epoch makes other phones erase too; [F15 checklist 9.2 rule 3](../compliance/f15-consent-checklist.md)). It does not wait for A13, which is the account-delete rule in section 3 below.
+- **"Other phones" in the signed-in health delete (Dr. Fatima, 6 Dec 2026; RF-08, #233):** the signed-in wording (`introSignedIn` and `otherPhonesSignedIn`) may name the person's other phones only once **H-S3** passes (the health epoch makes other phones erase too; [F15 checklist 9.2 rule 3](../compliance/f15-consent-checklist.md)). It does not wait for A13, which is the account-delete rule in section 3 below.
 
 **Accessibility and languages:**
 - All text 17 pt body, headings 20 pt; 200% text scrolls the body, the footer grows; no text truncates.
 - AZ runs about 40% longer than English; the lists wrap, which is fine. JA: each list item is a noun phrase with no full stop, like the English.
-- Screen reader order: title, intro, "What's deleted" heading, 8 items, "What stays" heading, 5 items, conditional lines, "This can't be undone.", Continue, Cancel.
+- Screen reader order, step 1: Back, title, intro, **the note about other phones (signed in only)**, "What's deleted" heading, 8 items, "What stays" heading, 5 items, conditional lines, "This can't be undone.", Continue, Cancel.
+- The note is read as one element, both sentences together, as plain text: no role, no hint, no added word such as "Note". The bar is not read. It isn't announced when the screen opens; it comes third in the normal order, after the title and intro.
 
 **Test IDs** ([e2e 3](../qa/e2e.md#3-test-id-convention), 2 to 5 segments; dialog roots follow `me.healthOff`; no ID equals a translation key):
 
@@ -478,14 +491,16 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 |---|---|
 | Row in Privacy and data | `me.privacy.deleteHealth` |
 | Step 1 screen root | `me.deleteHealth` |
-| Step 1 parts | `me.deleteHealth.back`, `.title`, `.intro`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine`, `.undoLine`, `.continue`, `.cancel` |
+| Step 1 parts | `me.deleteHealth.back`, `.title`, `.intro`, `.otherPhones`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine`, `.undoLine`, `.continue`, `.cancel` |
 | Step 2 dialog root | `me.deleteHealthConfirm` |
 | Step 2 parts | `me.deleteHealthConfirm.title`, `.body`, `.confirm`, `.keep` |
 | States (one container each) | `me.deleteHealth.state.working`, `me.deleteHealth.state.done`, `me.deleteHealth.state.failed` |
-| Done parts | `me.deleteHealth.done.title`, `me.deleteHealth.done.body`, `me.deleteHealth.done.offLine`, `me.deleteHealth.done.close` |
+| Done parts | `me.deleteHealth.done.title`, `me.deleteHealth.done.serverPending`, `me.deleteHealth.done.body`, `me.deleteHealth.done.offLine`, `me.deleteHealth.done.close` |
 | Failed parts | `me.deleteHealth.failed.title`, `me.deleteHealth.failed.body`, `me.deleteHealth.failed.retry`, `me.deleteHealth.failed.notNow` |
 
 **For Malik (device run, F15):** after Delete, with health on and with health off: every table in the deleted list is empty for the user; the kept list is unchanged (count the `consents` rows before and after); Apple Health / Health Connect still hold their data; Home shows the right state (H1 or H3 and "—"); force-quitting during "Deleting…" leaves all data in place; a forced failure shows the failed state and "Try again" works; AZ and JA at 200% on a 360 x 800 screen, no truncation.
+
+**The note about other phones (for Malik):** signed in, it shows directly after the intro, with health on and off; not signed in, it never shows. In EN, AZ and JA on 360 x 800: at normal text it is fully visible without scrolling; at 200% it wraps and nothing is cut, in step 1, the dialog and the done screen. VoiceOver and TalkBack read it once, between the intro and "What's deleted".
 
 #### 3. "Delete my account" (F15)
 
