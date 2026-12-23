@@ -1694,6 +1694,25 @@ describe('Try again after a wipe that failed', () => {
     await expectEmptyPhone('keepSession')
   })
 
+  it.each(['signOut', 'keepSession', 'deleteAccount'] as const)('%s that worked, but whose restart failed once: asked again, the app starts again and nothing more is deleted (RF-139)', async (mode) => {
+    await openAsOwner()
+    const sync = await app.services.openAppSync()
+    await sync.wipe(mode)
+    const stopFailing = app.services.onAppRestartRequested(() => {
+      throw new Error('The restart failed')
+    })
+    await expect(app.services.restartAfterWipe()).rejects.toThrow('The restart failed')
+    expect(links().isBlocked()).toBe(true)
+    stopFailing()
+    const restarted = watchRestarts()
+    mockSteps.length = 0
+    await sync.wipe(mode)
+    await app.services.restartAfterWipe()
+    expect(restarted).toHaveBeenCalledTimes(1)
+    expect(mockSteps).toEqual([])
+    await expectEmptyPhone(mode)
+  })
+
   it('a restart asked for by a screen and by the root layout is made once, with the notice of the wipe itself (RF-145)', async () => {
     await openAsOwner()
     const restarted = jest.fn()
