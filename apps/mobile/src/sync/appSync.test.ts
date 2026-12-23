@@ -95,6 +95,7 @@ const fakeRpc = ({ reject = false, pulls = [] as unknown[] } = {}) => {
   const pullCursors: { table: unknown; cursor: unknown }[] = []
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (fn === 'health_consent_floors') return { data: [], error: null }
+    if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       pushes.push(push)
@@ -288,6 +289,7 @@ describe('createAppSync', () => {
       const control = { refuses: false, isYoung: false, youngTables: [] as string[], consentsAreCutOff: false, rows: {} as Record<string, unknown[]>, calls: [] as string[] }
       const rpc: RpcCaller = async (fn, args) => {
         if (fn === 'health_consent_floors') return { data: [], error: null }
+        if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
         const table = String(args.p_table)
         control.calls.push(`${fn}:${table}`)
         const isOpen = table === 'consents' || table === 'user_settings'
@@ -643,6 +645,8 @@ describe('createAppSync', () => {
     const heldBack = jest.fn(async (fn: string, args: Record<string, unknown>) =>
       fn === 'sync_push'
         ? { data: { accepted: [] }, error: null }
+        : fn === 'health_erase_status'
+          ? { data: [{ epoch: 0, erased_at: null }], error: null }
         : { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false, held_back: args.p_table === 'score_snapshots' }, error: null },
     ) as unknown as RpcCaller
     const auth = fakeAuth('user-1')
@@ -682,6 +686,8 @@ describe('createAppSync', () => {
     const heldBack = jest.fn(async (fn: string, args: Record<string, unknown>) =>
       fn === 'sync_push'
         ? { data: { accepted: [] }, error: null }
+        : fn === 'health_erase_status'
+          ? { data: [{ epoch: 0, erased_at: null }], error: null }
         : { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false, held_back: args.p_table === 'score_snapshots' }, error: null },
     ) as unknown as RpcCaller
     const auth = fakeAuth('user-1')
@@ -1208,6 +1214,7 @@ describe('account binding (architecture 5.3.3)', () => {
     const calls: string[] = []
     const rpc: RpcCaller = jest.fn(async (fn, args) => {
       if (fn === 'health_consent_floors') return { data: [], error: null }
+      if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
       calls.push(`${fn}:${String(args.p_table)}`)
       // Another account signs in while the first pull is on the wire.
       if (fn === 'sync_pull') auth.setUser('user-2')
@@ -1386,7 +1393,8 @@ describe('boundInvoke', () => {
 describe('a health delete that has not reached the server at sign-out', () => {
   // Offline until `goOnline`. Online, the erase answers epoch 2 and every pull is empty; every call is recorded.
   // With `skips` it answers an erase as the real one does when a later erase ran while it waited (RF-132): the known epoch.
-  const eraseServer = ({ skips = false } = {}) => {
+  // Without `isErased` the account never had an erase.
+  const eraseServer = ({ skips = false, isErased = true } = {}) => {
     let isOnline = false
     const eraseArgs: Record<string, unknown>[] = []
     const calls: string[] = []
@@ -1402,7 +1410,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
       if (skips && args.p_table !== 'consents' && args.p_table !== 'user_settings' && args.p_health_epoch === 0) {
         return { data: null, error: { code: 'PT409', message: 'health_erased', details: '2' }, status: 409 }
       }
-      if (fn === 'health_erase_status') return { data: [{ epoch: 2, erased_at: '2026-11-30T10:00:00.000Z' }], error: null }
+      if (fn === 'health_erase_status') return { data: [isErased ? { epoch: 2, erased_at: '2026-11-30T10:00:00.000Z' } : { epoch: 0, erased_at: null }], error: null }
       if (fn === 'sync_push') {
         const push = args as unknown as PushArgs
         return { data: { accepted: push.p_records.map(({ record }) => ({ ...record, updated_at: '2026-11-30T10:00:01.000000+00:00' })) }, error: null }
@@ -1463,7 +1471,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
     server.goOnline()
     server.calls.length = 0
     await again.syncNow()
-    expect(server.calls.slice(0, 3)).toEqual(['erase_my_health_data', 'health_erase_status', 'sync_pull:user_settings'])
+    expect(server.calls.slice(0, 4)).toEqual(['erase_my_health_data', 'health_erase_status', 'health_erase_status', 'sync_pull:user_settings'])
     expect(await createHealthEraseStore(db, () => 'unused').getState()).toMatchObject({ healthEpoch: 2, serverErasePending: false })
     // One request, whatever the sign-out did to the database (RF-129).
     expect(typeof server.requestIds[0]).toBe('string')
@@ -1590,7 +1598,7 @@ describe('a health delete that has not reached the server at sign-out', () => {
   it('another account signing in on this phone leaves it for its own account', async () => {
     const marker = memoryMarker()
     marker.items.set(carriedHealthEraseKey, JSON.stringify([{ owner: 'user-1', at: now().toISOString(), requestId: 'carried-user-1', ...tap }]))
-    const server = eraseServer()
+    const server = eraseServer({ isErased: false })
     server.goOnline()
     const other = await open({ backend: { auth: fakeAuth('user-2'), rpc: server.rpc }, localData: wipeSteps(marker) })
 
@@ -1691,8 +1699,9 @@ describe('the account gate reads whose data this is (RF-126)', () => {
   it('paused: syncNow answers at once, although a pass is still running; pause waits for that pass', async () => {
     let answer: () => void = () => undefined
     const held = new Promise<void>((resolve) => (answer = resolve))
-    const rpc: RpcCaller = jest.fn(async () => {
+    const rpc: RpcCaller = jest.fn(async (fn) => {
       await held
+      if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
       return { data: { records: [], next_cursor: null, has_more: false }, error: null }
     })
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })

@@ -1,6 +1,7 @@
 import type { CheckInAnswers, CheckInRecord, CheckInRepository } from '@tothe100/platform-storage'
 import type { ScoreSnapshotStore } from './scoreSnapshots'
 import type { ProductEventName } from './sync'
+import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // Everything the check-in writes. Saves go to the encrypted database, which also queues them for sync; they
 // leave the phone only through sync, after sign-in and with health-data consent.
@@ -10,8 +11,9 @@ export type CheckInStore = {
   healthEraseCount?: number
   // Saved days among `dateKeys` (oldest first). Days with nothing saved are left out.
   loadDays: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
-  // One tap: writes only these answers for `day`. Rejects when the write fails.
-  saveAnswers: (day: string, answers: Partial<CheckInAnswers>) => Promise<void>
+  // One tap: writes only these answers for `day`. Rejects when the write fails. `guard`: for answers not given now;
+  // rejects with `healthErased` after an erase since that count (RF-134).
+  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: HealthEraseGuard) => Promise<void>
   setDoneAt: (day: string, doneAt: string | null) => Promise<void>
   // Sync wrote check-ins from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
@@ -54,7 +56,7 @@ export const createCheckInStore = (
       const last = dateKeys.at(-1)
       return first && last ? repository.listDays(first, last) : []
     },
-    saveAnswers: (day, answers) => andNotify(repository.saveAnswers(day, answers, options())),
+    saveAnswers: (day, answers, guard) => andNotify(repository.saveAnswers(day, answers, { ...options(), ...guard })),
     setDoneAt: async (day, doneAt) => {
       await andNotify(repository.setDoneAt(day, doneAt, options()))
       if (doneAt !== null) onEvent?.('checkin_completed')
