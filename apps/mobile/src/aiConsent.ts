@@ -36,6 +36,10 @@ export type AiConsentStatus = 'granted' | 'needed' | 'changed'
 // `isCountryChanged`: it is asked again because the country changed, and the screen says so.
 export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean; isCountryChanged: boolean }
 
+// Which answer to the health agreement could not be saved. Each has its own line: after a failed "no" an old "yes" is still
+// stored, so nothing may sound as if it was turned off (Dr. Fatima, 23 Dec 2026).
+export type FailedHealthAnswer = 'yes' | 'no' | null
+
 // The health row in Me (RF-130). `hasAiGrant`: an AI reading "yes" is stored, also while health is paused and it doesn't
 // work; turning health off turns it off too. `country`: null when none was chosen.
 export type HealthSetting = { state: HealthConsentState | null; hasAiGrant: boolean; country: ConsentMarket | null }

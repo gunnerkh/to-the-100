@@ -186,6 +186,19 @@ describe('the consent screen from Me', () => {
     expect(await screen.findByTestId('snap.aiConsent.saveError')).toBeTruthy()
     expect(onDone).not.toHaveBeenCalled()
   })
+
+  it('RF-130: a "no" that could not be stored stays too; the next try closes', async () => {
+    const gate = createMemoryAiConsentGate('needed')
+    gate.failNextDecide()
+    const onDone = jest.fn()
+    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.decline'))
+    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Try again\./)
+    expect(onDone).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(gate.decisions).toEqual([{ granted: false, language: 'en' }])
+  })
 })
 
 // Dr. Fatima's consent ruling (30 Nov 2026), section 3: turning the health-data consent off turns AI reading off too,

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
+import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, spacing } from '../../consts'
 import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
@@ -50,7 +51,7 @@ export const ConsentStep = () => {
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const [showTickError, setShowTickError] = useState(false)
   const [showNoConsent, setShowNoConsent] = useState(false)
-  const [showSaveError, setShowSaveError] = useState(false)
+  const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
   const isIos = services.healthAdapter.platform === 'ios'
 
   // A "yes" that stops counting while the screen is open, or a text for another market, empties the box (RF-127).
@@ -68,13 +69,13 @@ export const ConsentStep = () => {
   // Stores the decision (nothing new for the same answer to the same text) and answers where the consent stands then.
   // 'failed' when the write failed.
   const storeDecision = async (granted: boolean): Promise<HealthConsentState | null | 'failed'> => {
+    setShowTickError(false)
+    setFailedAnswer(null)
     try {
-      const consent = await recordHealthConsent(granted, i18n.language)
-      setShowSaveError(false)
-      return consent
+      return await recordHealthConsent(granted, i18n.language)
     } catch {
       // Not logged: the error can carry stored details. The user stays here and can try again.
-      setShowSaveError(true)
+      setFailedAnswer(granted ? 'yes' : 'no')
       return 'failed'
     }
   }
@@ -84,6 +85,7 @@ export const ConsentStep = () => {
     // The button is never disabled; tapping it unticked explains why (wireframes recommendation 9).
     if (!isTicked) {
       setShowTickError(true)
+      setFailedAnswer(null)
       return
     }
     const consent = await storeDecision(true)
@@ -201,8 +203,8 @@ export const ConsentStep = () => {
         {showTickError ? (
           <StatusMessage text={t('onboarding.consent.tickBoxError')} testID="onboarding.consent.tickBoxError" />
         ) : null}
-        {showSaveError ? (
-          <StatusMessage text={t('onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
+        {failedAnswer ? (
+          <StatusMessage text={t(failedAnswer === 'no' ? 'common.saveError' : 'onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
         ) : null}
         <HealthConsentDetails testID="onboarding.consent.readMore" />
       </View>

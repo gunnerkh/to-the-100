@@ -803,6 +803,88 @@ describe('health-data consent first (decision 44)', () => {
     expect(consent.decisions).toEqual([])
   })
 
+  it.each(['choose', 'voice'] as const)('RF-130: a "no" that could not be stored keeps the screen (from %s); the next try goes back', async (startWith) => {
+    const consent = noHealth()
+    consent.failNextDecide()
+    const { handlers, capture } = await renderSnap({ startWith, consent })
+    if (startWith === 'choose') await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.decline'))
+    expect(await screen.findByTestId('snap.healthConsent.saveError')).toHaveTextContent(/That wasn't saved\. Try again\.$/)
+    expect(handlers.onClose).not.toHaveBeenCalled()
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    expect(consent.healthDecisions).toEqual([])
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
+    await waitFor(() => expect(consent.healthDecisions).toEqual([false]))
+    if (startWith === 'voice') await waitFor(() => expect(handlers.onClose).toHaveBeenCalledTimes(1))
+    else expect(await screen.findByTestId('snap.screen.takePhoto')).toBeTruthy()
+  })
+
+  it('RF-130: after a failed "no" the agreement is read again', async () => {
+    const consent = noHealth()
+    consent.failNextDecide()
+    await renderSnap({ consent })
+    await takePhoto()
+    await screen.findByTestId('snap.healthConsent')
+    consent.isCountryChanged = true
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
+    expect(await screen.findByTestId('snap.healthConsent.countryChanged')).toBeTruthy()
+  })
+
+  // The answer is held, ✕ is tapped, and only then it is stored or fails.
+  const holdAnswers = (consent: ReturnType<typeof noHealth>) => {
+    let settle: { store: () => void; fail: () => void } = { store: () => undefined, fail: () => undefined }
+    const held = new Promise<void>((resolve, reject) => (settle = { store: resolve, fail: () => reject(new Error('disk full')) }))
+    consent.answerHealth = () => held
+    consent.decide = () => held
+    return (how: 'store' | 'fail') => act(async () => settle[how]())
+  }
+  const lateAnswers = [
+    ['the health "no"', false, 'snap.healthConsent.decline', 'snap.healthConsent.close'],
+    ['the health "yes"', false, 'snap.healthConsent.agree', 'snap.healthConsent.close'],
+    ['the AI "no"', true, 'snap.aiConsent.decline', 'snap.aiConsent.close'],
+    ['the AI "yes"', true, 'snap.aiConsent.agree', 'snap.aiConsent.close'],
+  ] as const
+  const results = ['store', 'fail'] as const
+  const late = lateAnswers.flatMap(([name, hasHealth, answer, close]) => results.map((how) => ({ name, hasHealth, answer, close, how })))
+
+  it.each(late)('RF-130: ✕ while $name saves, then $how: it stays on Snap or say', async ({ hasHealth, answer, close, how }) => {
+    const consent = createMemoryAiConsentGate('needed', { hasHealth })
+    const finish = holdAnswers(consent)
+    const { handlers, capture } = await renderSnap({ consent })
+    await takePhoto()
+    if (!hasHealth) await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(await screen.findByTestId(answer))
+    await fireEvent.press(screen.getByTestId(close))
+    await finish(how)
+    expect(screen.getByTestId('snap.screen.takePhoto')).toBeTruthy()
+    expect(handlers.onChooseFoods).not.toHaveBeenCalled()
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+  })
+
+  it.each(late)('RF-130: from the Drinks card, ✕ while $name saves, then $how: goes back once', async ({ hasHealth, answer, close, how }) => {
+    const consent = createMemoryAiConsentGate('needed', { hasHealth })
+    const finish = holdAnswers(consent)
+    const { handlers } = await renderSnap({ startWith: 'voice', consent })
+    if (!hasHealth) await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(await screen.findByTestId(answer))
+    await fireEvent.press(screen.getByTestId(close))
+    await finish(how)
+    expect(handlers.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('RF-130: a late "no" does not stop what was started after ✕', async () => {
+    const consent = noHealth()
+    const finish = holdAnswers(consent)
+    await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.decline'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.close'))
+    await takePhoto()
+    expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
+    await finish('store')
+    expect(screen.getByTestId('snap.healthConsent')).toBeTruthy()
+  })
+
   it('from the gallery (camera off): the same order', async () => {
     const consent = createMemoryAiConsentGate('granted')
     const { capture } = await renderSnap({ consent, capture: createCapture({ status: 'denied' }) })

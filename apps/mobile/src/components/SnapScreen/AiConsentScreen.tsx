@@ -1,7 +1,7 @@
 import { StorageError } from '@tothe100/platform-storage'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AiConsentGate } from '../../aiConsent'
+import type { AiConsentGate, FailedHealthAnswer } from '../../aiConsent'
 import { aiConsentUsesCheckbox } from '../../consts'
 import { useHealthText, useLeaveOnce } from '../../hooks'
 import { AiConsentView } from './AiConsentView'
@@ -26,6 +26,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   const [isChanged, setIsChanged] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [hasSaveError, setHasSaveError] = useState(false)
+  const [failedHealthAnswer, setFailedHealthAnswer] = useState<FailedHealthAnswer>(null)
   const leave = useLeaveOnce()
   const close = () => leave(onDone)
 
@@ -59,32 +60,43 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
       // The health-data consent was turned off meanwhile: ask for it first.
       if (error instanceof StorageError && error.code === 'healthConsentRequired') {
         setStep('health')
+        setFailedHealthAnswer(null)
         reload()
       }
-      // A "no" that could not be stored changes nothing: AI reading stays off either way.
-      else if (granted) setHasSaveError(true)
-      else close()
+      // Also after a "no": another phone may still use an old "yes" (Dr. Fatima, 23 Dec 2026).
+      else setHasSaveError(true)
     })
   }
 
   if (step === 'checking' || text === null) return null
   const { market, needsAppUpdate, isCountryChanged } = text
 
-  const agreeToHealth = () => {
+  // A "no" that could not be stored keeps the screen open too: an old "yes" may only be paused (RF-130).
+  const answerHealth = async (granted: boolean) => {
     setIsSaving(true)
-    setHasSaveError(false)
-    gate.answerHealth({ granted: true, market, language: i18n.language }).then(
-      () => {
-        setIsSaving(false)
-        setStep('ai')
-      },
-      () => {
-        setIsSaving(false)
-        setHasSaveError(true)
-        // Another market may have been saved meanwhile: its text is shown then, with an empty box.
-        reload()
-      },
-    )
+    setFailedHealthAnswer(null)
+    try {
+      await gate.answerHealth({ granted, market, language: i18n.language })
+    } catch {
+      setIsSaving(false)
+      setFailedHealthAnswer(granted ? 'yes' : 'no')
+      // Another market may have been saved meanwhile: its text is shown then, with an empty box.
+      reload()
+      return
+    }
+    if (!granted) {
+      close()
+      return
+    }
+    // An AI "yes" kept while health was paused counts again now, so there is nothing left to ask.
+    const status = await gate.status().catch(() => 'needed' as const)
+    if (status === 'granted') {
+      close()
+      return
+    }
+    setIsChanged(status === 'changed')
+    setIsSaving(false)
+    setStep('ai')
   }
 
   if (step === 'health') {
@@ -95,12 +107,9 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
         needsAppUpdate={needsAppUpdate}
         isCountryChanged={isCountryChanged}
         isSaving={isSaving}
-        hasSaveError={hasSaveError}
-        onAgree={agreeToHealth}
-        onDecline={() => {
-          setIsSaving(true)
-          gate.answerHealth({ granted: false, market, language: i18n.language }).then(close, close)
-        }}
+        failedAnswer={failedHealthAnswer}
+        onAgree={() => void answerHealth(true)}
+        onDecline={() => void answerHealth(false)}
         onClose={close}
       />
     )
