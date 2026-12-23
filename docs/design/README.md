@@ -92,6 +92,11 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Body text 17-18 pt; secondary text at least 15 pt; nothing below 13 pt.
 - Tap targets at least 48 x 48 pt, with 8 pt between targets.
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
+- **What the person is working on stays in view (24 Dec 2026, Halimat; every screen, every text size).** Reaching it by scrolling is not enough in these three cases:
+  - **Typing (RF-176):** when a text or number field gets focus, and again when the keyboard has opened, the screen scrolls just far enough to show the whole field above the keyboard and any fixed footer, with its label if there is room. A field taller than that space shows its end. If the field grows while the person types at its end, the screen follows. (Accepted limit: it doesn't follow when someone corrects the middle of a very long text.) If the field is already in view, nothing moves. After that the person can scroll freely.
+  - **Tick boxes (RF-174):** the square stands beside the **last** line of its text, not the first, so it is close to the message and the buttons. The whole box stays tappable and starts empty.
+  - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
+  - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
