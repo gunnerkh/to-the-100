@@ -1,0 +1,29 @@
+diff --git a/apps/mobile/src/exportServices.ts b/apps/mobile/src/exportServices.ts
+index c8608977..45eea739 100644
+--- a/apps/mobile/src/exportServices.ts
++++ b/apps/mobile/src/exportServices.ts
+@@ -5,6 +5,7 @@ import { Directory, File, Paths } from 'expo-file-system'
+ import type { AccountGate } from './accountGate'
+ import { readAppLockSetting } from './appLock'
+ import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
++import { log as logForced, onForcedShare } from './forcedStates'
+ import { closeExportShareSheet, shareExportFile } from './exportShareSheet'
+ import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
+ import type { ExportSources } from './sync'
+@@ -87,8 +88,14 @@ export const createAppExportMyData = (
+     confirmIdentity,
+     buildDocument: createBuildExportDocument(openSources),
+     writeFile: writeExportFile,
+-    share: shareExportFile,
+-    closeShare: closeExportShareSheet,
++    share: (uri) => {
++      onForcedShare()
++      return shareExportFile(uri)
++    },
++    closeShare: () => {
++      logForced('close sheet asked')
++      closeExportShareSheet()
++    },
+     folderClears: () => folderClears,
+     removeFile: removeExportFile,
+     now: () => new Date(),
