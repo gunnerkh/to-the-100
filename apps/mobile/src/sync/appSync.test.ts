@@ -1149,7 +1149,7 @@ describe('screens reload after a pull', () => {
 
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
-    // One pull per table and pass, in appPullTables order: the market, consents, the profile, check-ins, food days, then
+    // One pull per table and pass, in appPullTables order: the market, consents, the profile, food days, check-ins, then
     // the rest (13 tables a pass).
     const server = fakeRpc({
       pulls: [noSettingsPage, empty, noProfilePage, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, empty, noSettingsPage, empty, noProfilePage, page(laterRow, 'f2'), empty],

@@ -95,9 +95,9 @@ export const needsAlcoholCautionFor = (drinkDayFor: DrinkDayFor, today: string):
 
 /**
  * Whether "An alcohol-free day" may be offered (Dr. Fatima, RF-146 and RF-147): the person said they drink, none of the
- * 7 days of the window is unknown or has logs from another phone (RF-157), fewer than 6 of them have drinks, and the safety note's condition isn't met. The
- * window ends yesterday only while nothing at all is known about today. Stopping suddenly can be dangerous for someone who drinks
- * every day, so an unknown day means no.
+ * 7 days of the window is unknown or has logs from another phone (RF-157), fewer than 6 of them have drinks, and the
+ * safety note's condition isn't met. The window ends yesterday only while nothing at all is known about today. Stopping
+ * suddenly can be dangerous for someone who drinks every day, so an unknown day means no.
  */
 export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, drinkDayFor: DrinkDayFor, today: string): boolean => {
   const days = drinkDaysUpTo(drinkDayFor, drinkDayFor(today) === 'unknown' ? addDays(today, -1) : today)
