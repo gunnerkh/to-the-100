@@ -204,12 +204,14 @@ export type FoodDayRecord = {
   alcoholGrams: number
   // How many logs were confirmed that day.
   logCount: number
+  // Another phone logged food or drink that day too, or may have (RF-157). Its grams of alcohol are not known here.
+  loggedOnOtherPhone: boolean
   updatedAt: string
 }
 
 // One log the user confirmed with "Looks right".
-// A food day in the sync wire format: the backend `food_days` columns only. `alcoholGrams` and `logCount` stay on
-// the phone (the Drinks card's "From your logs" line; apps/backend README, "Food days over sync").
+// A food day in the sync wire format: the backend `food_days` columns only. `alcoholGrams`, `logCount` and
+// `loggedOnOtherPhone` stay on the phone (the Drinks card's "From your logs" line; apps/backend README, "Food days over sync").
 export type FoodDaySyncRecord = {
   id: string
   updatedAt: string

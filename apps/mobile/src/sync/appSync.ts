@@ -100,13 +100,14 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * Tables with a local copy, pulled in every build, in the order a pass pulls them. `weekly_review_state` is local only.
  * `user_settings` (the consent market) and then `consents` come first (platform-sync's `firstTables`, architecture
  * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
+ * `food_days` comes before `checkins`, so a pull that stops never leaves a drinks answer without the day's meals (RF-157).
  */
 export const appPullTables: readonly SyncTable[] = [
   'user_settings',
   'consents',
   'profile',
-  'checkins',
   'food_days',
+  'checkins',
   'health_numbers',
   'health_number_settings',
   'weekly_answers',
