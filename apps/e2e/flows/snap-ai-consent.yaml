@@ -238,6 +238,10 @@ env:
     visible:
       id: me.privacy.healthData.on
     timeout: 5000
+# The Connect row above it can push it off a small screen.
+- scrollUntilVisible:
+    element:
+      id: me.privacy.aiReading.off
 - assertVisible:
     id: me.privacy.aiReading.off
 

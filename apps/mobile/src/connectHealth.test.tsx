@@ -11,9 +11,11 @@ import AreaRoute from './app/area/[pillar]/index'
 import CountryRoute from './app/country'
 import HealthConsentRoute from './app/health-consent'
 import ScoreInfoRoute from './app/how-score-works'
+import WhyScoreMovedRoute from './app/why-score-moved'
 import { initialAppLockSnapshot } from './appLock'
 import { setUpCheckIn } from './checkInTestHarness'
 import { formattersFor } from './components/AreaDetailScreen/areaFormat'
+import { NextStepCard } from './components/AreaDetailScreen/NextStepCard'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createHealthPhone, type HealthPhone } from './healthPhoneTestHarness'
@@ -120,6 +122,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       'health-consent': HealthConsentRoute,
       country: CountryRoute,
       'how-score-works': ScoreInfoRoute,
+      'why-score-moved': WhyScoreMovedRoute,
     },
     { initialUrl: at },
   )
@@ -521,6 +524,36 @@ describe('the links on Home and Activity', () => {
     expect(onOpen.mock.calls).toEqual(saved === null ? [] : [[{ to: 'connectedData' }]])
   })
 
+  // All points while a part is missing: steps read earlier still count after access was removed.
+  it.each<[string, Options, string | null]>([
+    ['not connected', {}, 'Connect to Health Connect'],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, 'Add now'],
+    ['unsupported', { phone: { sdk: 'unsupported' } }, null],
+  ])('the next step card with all points and a part missing, %s', async (_name, { saved = null, phone: initial }, label) => {
+    const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
+    const onOpen = jest.fn()
+    const onConnectHealth = jest.fn()
+    await render(
+      <app.Providers>
+        <NextStepCard
+          step={{ kind: 'allPoints', points: 8, addPart: 'checkSettings' }}
+          pillar="activity"
+          area="Activity"
+          locale="en-GB"
+          onOpen={onOpen}
+          onConnectHealth={onConnectHealth}
+          onMakeFocus={jest.fn()}
+        />
+      </app.Providers>,
+    )
+    await screen.findByTestId('area.detail.nextStep.allPoints')
+    await waitFor(() => expect(screen.queryAllByRole('button').map((link) => link.props.testID)).toEqual(label === null ? [] : [label === 'Add now' ? 'area.detail.nextStep.addNow' : 'area.detail.nextStep.connectHealth']))
+    if (label === null) return
+    await fireEvent.press(screen.getByText(label))
+    expect(onConnectHealth).toHaveBeenCalledTimes(saved === null ? 1 : 0)
+    expect(onOpen.mock.calls).toEqual(saved === null ? [] : [[{ to: 'connectedData' }]])
+  })
+
   it('Activity: connected from there, focus goes to the title', async () => {
     await openApp({ at: '/area/activity', consent: true, phone: { allowed: both } })
     await press('area.detail.nextStep.connectHealth')
@@ -542,13 +575,22 @@ describe('the links on Home and Activity', () => {
     }
   })
 
-  it('from "How your score works": the step follows, and no other screen moves focus for it later', async () => {
+  it('from "Why your score moved": the step follows, and focus goes to the title', async () => {
+    await openApp({ at: '/why-score-moved' })
+    await press('progress.why.turnOn')
+    await agree()
+    focus.mockClear()
+    await press('me.connectHealth.notNow')
+    expect(await lastFocus()).toBe('progress.why.title')
+  })
+
+  it('from "How your score works": the step follows, focus goes to the title, and no other screen moves focus for it later', async () => {
     await openApp({ at: '/me' })
     await press('tabs.me.howScoreWorks')
     await press('scoreInfo.turnOn')
     await agree()
     await press('me.connectHealth.notNow')
-    await settle()
+    expect(await lastFocus()).toBe('scoreInfo.screen.title')
     focus.mockClear()
     await press('scoreInfo.back')
     await settle()
