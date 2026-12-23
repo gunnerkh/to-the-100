@@ -1,13 +1,13 @@
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { toggleItem, type AnswersPatch, type ExtraType } from '../../checkInAnswers'
+import { toggleExtra, type AnswersChange, type ExtraType } from '../../checkInAnswers'
 import { extraOptions, spacing } from '../../consts'
 import { MultiChoice } from '../OnboardingParts'
 
 export type ExtrasRowProps = {
   answers: CheckInAnswers
-  onAnswer: (patch: AnswersPatch) => void
+  onAnswer: (change: AnswersChange) => void
 }
 
 // Optional row after the last card, on Sundays and on days the user has Extras turned on. Badges only, no points,
@@ -24,7 +24,7 @@ export const ExtrasRow = ({ answers, onAnswer }: ExtrasRowProps) => {
           testID: `checkIn.extras.option.${option.id}`,
         }))}
         selected={(answers.extras ?? []) as ExtraType[]}
-        onToggle={(extra) => onAnswer({ extras: toggleItem(answers.extras, extra) })}
+        onToggle={(extra) => onAnswer(toggleExtra(extra))}
       />
     </View>
   )

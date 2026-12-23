@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { stoppedAgoOptions, tobaccoPerDayStepper, tobaccoProductOptions } from '../../consts'
 import { useOnboarding, useOnboardingNavigation } from '../../hooks'
 import type { TobaccoAnswers, TobaccoStatus } from '../../onboardingAnswers'
-import { setTobaccoStatus, toggleItem, tobaccoFollowUps } from '../../onboardingFlow'
+import { setTobaccoStatus, toggleChange, tobaccoFollowUps } from '../../onboardingFlow'
 import { AppText, Disclosure, MultiChoice, OnboardingScreen, PrimaryButton, SingleChoice, Stepper } from '../OnboardingParts'
 
 const statusOptions: readonly { value: TobaccoStatus; labelKey: 'onboarding.tobacco.never' | 'onboarding.tobacco.usedTo' | 'common.yes' }[] = [
@@ -65,7 +65,10 @@ export const TobaccoStep = () => {
             testID: `onboarding.tobacco.type.${option.id}`,
           }))}
           selected={tobacco.products}
-          onToggle={(product) => set((current) => ({ ...current, products: toggleItem(current.products, product) }))}
+          onToggle={(product) => {
+            const toggle = toggleChange(product)
+            set((current) => ({ ...current, products: toggle(current.products) }))
+          }}
         />
       ) : null}
       {followUps.perDay ? (

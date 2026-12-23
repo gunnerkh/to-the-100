@@ -9,8 +9,8 @@ export type FocusDaysStore = {
   /** The live rows of one focus week, oldest day first. */
   listFocusDays: (weekStart: string) => Promise<FocusDay[]>
   /**
-   * Stores the rows from `markFocusDay` or `automaticFocusDays`, all or none. Rejects when the write fails. `guard`: for
-   * automatic days, the erase count read before Health was; after an erase since then nothing is stored (RF-131).
+   * Stores the rows from `markFocusDay` or `automaticFocusDays`, all or none. Rejects when the write fails. `guard`: the
+   * erase count read before the focus and Health were; after an erase since then nothing is stored (RF-131, RF-165).
    */
   insertFocusDays: (rows: readonly NewFocusDay[], guard?: HealthEraseGuard) => Promise<FocusDay[]>
   /** Undo: tombstones the rows from `focusDaysToUndo`. Rejects when the write fails. */

@@ -1,6 +1,6 @@
 // Test helper only: nothing in the app imports this file.
 import { StorageError } from '@tothe100/platform-storage'
-import type { AiConsentGate, AiConsentStatus, HealthSetting } from './aiConsent'
+import type { AiConsentGate, AiConsentStatus, HealthSetting, HealthText } from './aiConsent'
 import type { ConsentMarket } from './consts'
 
 export type MemoryAiConsentGate = AiConsentGate & {
@@ -14,7 +14,8 @@ export type MemoryAiConsentGate = AiConsentGate & {
   hasHealth: boolean
   // Set: the health row's state while health doesn't count ('askAgain', 'updateApp'). An answer clears it.
   paused: HealthSetting['state']
-  needsAppUpdate: boolean
+  needsAppUpdate: HealthText['needsAppUpdate']
+  reason: HealthText['reason']
   // The next decide(), answerHealth() or withdrawHealth() rejects once (a storage error).
   failNextDecide: () => void
 }
@@ -38,10 +39,11 @@ export const createMemoryAiConsentGate = (
     throw new Error('storage failed')
   }
   const gate: MemoryAiConsentGate = {
-    healthText: async () => ({ market, needsAppUpdate: gate.needsAppUpdate }),
-    healthSetting: async () => ({ state: gate.hasHealth ? 'granted' : gate.paused, hasAiGrant: gate.current !== 'needed' }),
+    healthText: async () => ({ market, needsAppUpdate: gate.needsAppUpdate, reason: gate.reason }),
+    healthSetting: async () => ({ state: gate.hasHealth ? 'granted' : gate.paused, hasAiGrant: gate.current !== 'needed', country: market }),
     paused: null,
     needsAppUpdate: false,
+    reason: null,
     decisions: [],
     healthDecisions: [],
     healthAnswers: [],
@@ -78,6 +80,10 @@ export const createMemoryAiConsentGate = (
       if (aiWithdrawn) gate.decisions.push({ granted: false, language: 'cascade' })
       gate.current = 'needed'
       return { aiWithdrawn }
+    },
+    // The country's own rules are tested with the real gate (country.test.tsx).
+    changeCountry: async () => {
+      throw new Error('not in this fake')
     },
   }
   return gate

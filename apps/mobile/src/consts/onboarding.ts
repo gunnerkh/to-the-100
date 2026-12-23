@@ -190,6 +190,16 @@ export const consentCheckboxKeys: Record<ConsentMarket, TranslationKey> = {
   az: 'onboarding.consent.checkbox.az',
 }
 
+// Me → Your country (RF-130), in this order. Not a list of countries: these are all the agreements there are.
+export const countryOptions = [
+  { market: 'eu', labelKey: 'me.privacy.country.eu', testID: 'me.country.option.eu' },
+  { market: 'uk', labelKey: 'me.privacy.country.uk', testID: 'me.country.option.uk' },
+  { market: 'us', labelKey: 'me.privacy.country.us', testID: 'me.country.option.us' },
+  { market: 'jp', labelKey: 'me.privacy.country.jp', testID: 'me.country.option.jp' },
+  { market: 'az', labelKey: 'me.privacy.country.az', testID: 'me.country.option.az' },
+  { market: 'ww', labelKey: 'me.privacy.country.ww', testID: 'me.country.option.ww' },
+] as const satisfies readonly { market: ConsentMarket; labelKey: TranslationKey; testID: string }[]
+
 // RF-09, T-RS8 (onboarding 9b): the storage line under the sign-in buttons, by market and not by app language. Azerbaijan
 // names no place until counsel answers (Dr. Fatima's ruling 2.2, founder decision 30).
 export const storageNoteKeys: Record<ConsentMarket, TranslationKey> = {

@@ -15,6 +15,7 @@
 
 ## Screen 1: Welcome and your why
 - **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English".
+- **Notice above the title:** after a sign-out, an account deletion finished at app start, or an account mismatch delete. Plain text, read as one element. Texts: [other screens](other-screens.md). If a meal photo couldn't be deleted, its line comes last, or stands alone (RF-158).
 - **Top:** app name and a calm illustration.
 - **Title:** "Habits for a longer, healthier life"
 - **Body:** "One score out of 100 for the habits research links to living well for longer, and one small step each week."
@@ -34,8 +35,9 @@
   - "Never for ads. Never sold."
   - "You can delete everything at any time."
 - **Consent block** (separate from terms): checkbox "I agree that To-the-100 may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
-- **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now" in the app today; **signed 13 Dec (Dr. Fatima): "Continue without agreeing"** (`onboarding.consent.notNow`, **new**, this screen only; RF-102, below).
+- **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now" in the app today; **signed 13 Dec (Dr. Fatima): "Continue without agreeing"** (`onboarding.consent.notNow`, **new**; RF-102, below; since 23 Dec also on the health agreement screen).
 - **What counts as consent (team decision T4):** only the box ticked **and** the primary button tapped (the "agree" action). A ticked box followed by the secondary button is **not** consent: it is saved as "declined" and nothing from Health is read. The primary button is never disabled; tapping it unticked shows "Tick the box to connect Health." (wireframes recommendation 9).
+- **Asked again (RF-156):** when a stored "yes" no longer counts, the reason stands above the three points: "You changed your country…" or "This agreement has changed…" (`healthConsent.countryChanged`, `healthConsent.changed`), the same lines as on the health agreement screen. Never after a "no" or with no answer.
 - **Updated agreement (F10, PR 8b):** someone who is signed in and is asked again here also sees what changed and a box about sharing with buddies. The tick box and both buttons then scroll with the text, with the tick box directly above the primary button. Texts, order and rules: [Family 12.3](family.md#123-the-updated-health-agreement); test IDs: [Family 16](family.md#16-test-ids).
 - Then the system permission screen, requesting only: steps, workouts, exercise minutes, sleep, weight, height, date of birth, sex, wheelchair use, blood pressure, mindful minutes, VO2 max, State of Mind, alcohol (iOS).
 - **States:**
@@ -145,7 +147,7 @@ Drop-off per screen; time to first score; share completing screen 3 consent; sha
 >
 > | Key | In the app today | Signed English (13 Dec) | Where it shows |
 > |---|---|---|---|
-> | `onboarding.consent.notNow` (**new**) | none (the button uses `common.notNow` "Not now") | Continue without agreeing | Screen 3 secondary button, main state only. `common.notNow` stays everywhere else, including "Not now" on screen 8 without consent |
+> | `onboarding.consent.notNow` (**new**) | none (the button uses `common.notNow` "Not now") | Continue without agreeing | Screen 3 secondary button, main state only, and since 23 Dec the health agreement screen (`HealthConsentView`; Dr. Fatima agreed, all three languages). `common.notNow` stays everywhere else, including "Not now" on screen 8 without consent |
 > | `onboarding.consent.noConsent` (changed) | You can turn this on later in Me. | No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me. | Screen 3 no-consent state, after the secondary button is tapped |
 >
 > - **Order:** English signed (Dr. Fatima, 13 Dec). Seima writes AZ and JA, Dr. Fatima checks them, then, after the string freeze, Sulaman uses the new key for the secondary button in `ConsentStep.tsx` (the `SecondaryButton` in the main state; the `noConsent` message key already exists). How a decline is stored doesn't change. The test ID stays `onboarding.consent.notNow`. It is the same text as the new key; the e2e ID reader already handles this (it counts a literal only on a line that sets a test ID, as for `snap.edit.back`).

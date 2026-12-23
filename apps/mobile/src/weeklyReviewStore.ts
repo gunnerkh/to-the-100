@@ -27,17 +27,19 @@ export type WeeklyReviewSnapshot = {
   typicalDay: TypicalDay | null
 }
 
-// RF-101: a write the first load makes from the onboarding answers is skipped, inside its own transaction, when a
-// health erase committed after `unlessHealthErasedSince` (the store's `healthEraseCount`) was read.
+// The health erase count of the answers a write is made on. After an erase since then the write is refused inside its own
+// transaction: it rejects with `healthErased` and stores nothing (RF-101, RF-165).
 export type HealthEraseGuard = { unlessHealthErasedSince?: number }
 
 export type WeeklyReviewStore = {
   // This phone's health erase count, read while the store was being opened, before anything was loaded (RF-101).
   healthEraseCount?: number
+  // The count now: what a save after a refused one is based on (RF-165, useStoredAnswers).
+  readHealthEraseCount?: () => Promise<number>
   load: (today: string) => Promise<WeeklyReviewSnapshot>
   saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: HealthEraseGuard) => Promise<void>
-  markCompleted: (weekStart: string) => Promise<void>
-  savePeriodic: (answer: PeriodicAnswer) => Promise<void>
+  markCompleted: (weekStart: string, guard?: HealthEraseGuard) => Promise<void>
+  savePeriodic: (answer: PeriodicAnswer, guard?: HealthEraseGuard) => Promise<void>
   saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
   saveState: (state: ReviewLocalState, guard?: HealthEraseGuard) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
@@ -66,6 +68,7 @@ export type WeeklyReviewStoreDependencies = {
   onHealthErased?: WeeklyReviewStore['onHealthErased']
   // `readHealthEraseCount` on the store's database, read before the store is returned (RF-101).
   healthEraseCount?: number
+  readHealthEraseCount?: WeeklyReviewStore['readHealthEraseCount']
 }
 
 const stateKey = 'review'
@@ -79,7 +82,7 @@ const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOp
 
 export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, focus, state }: WeeklyReviewRepositories,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount }: WeeklyReviewStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, readHealthEraseCount }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
   const options = (guard: HealthEraseGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
   const andNotify = async (write: Promise<void>) => {
@@ -88,6 +91,7 @@ export const createWeeklyReviewStore = (
   }
   return {
     healthEraseCount,
+    readHealthEraseCount,
     load: async (today) => {
       const [weeks, periodic, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
@@ -99,11 +103,11 @@ export const createWeeklyReviewStore = (
       return { weeks, periodic, focus: focusRows, state: parseLocalState(stored), typicalDay: isTypicalDay(typicalDay) ? typicalDay : null }
     },
     saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
-    markCompleted: async (weekStart) => {
-      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options()))
+    markCompleted: async (weekStart, guard) => {
+      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options(guard)))
       onEvent?.('weekly_review_completed')
     },
-    savePeriodic: (answer) => andNotify(periodicAnswers.saveAnswer(answer, options())),
+    savePeriodic: (answer, guard) => andNotify(periodicAnswers.saveAnswer(answer, options(guard))),
     saveFocus: (input, guard) => andNotify(focus.saveFocus(input, options(guard))),
     saveState: (next, guard) => state.set(stateKey, JSON.stringify(next), now().toISOString(), guard),
     setTypicalDay: (typicalDay) => state.setTypicalDay(typicalDay, now().toISOString()),

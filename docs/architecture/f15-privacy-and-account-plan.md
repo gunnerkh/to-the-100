@@ -194,10 +194,25 @@ Gunduz, one migration (about 2 days with pgTAP):
 
 - **A phone new to the account takes an earlier erase over (RF-134, Dr. Fatima and Hirao, 22 Dec).** Its database starts at epoch 0, so following the erase would delete what the person entered before signing in.
   - **The mark:** `bindAccount` sets `healthTakeOverPending` in the transaction that gives the database its owner. A database that already had an owner never gets it, so a phone that missed the delete follows it as above. A delete on another phone after this phone's sign-in, but before its first answer from `health_erase_status`, is also taken over: the entries here stay.
-  - **When:** after any erase of this phone that still waits, and before the first sync (full or consents-only) or Health read, the phone reads `health_erase_status`. If that fails, nothing syncs, Health is not read and the entries stay. It is asked again on the next try.
+  - **When:** after any erase of this phone that still waits, and before the first sync (full or consents-only) or Health read, the phone reads `health_erase_status`. If that fails, nothing syncs, Health is not read and the entries stay; only with health information off, a waiting answer or country is still sent (RF-161). It is asked again on the next try.
   - **One transaction (`takeOverHealthErase`):** stores the epoch and the import floor, clears the mark, and removes with their queue entries: automatic focus days up to the erase day, and daily scores up to 29 days after it (a score reads up to 30 days of Health and the row doesn't say whether it did). Days are the phone's local days. Everything the person entered or marked stays, whatever its date. It raises the phone's erase count, so a score being worked out is not stored. With no erase on the account only the mark goes.
   - **After it** Home reads Health again under the floor and rebuilds the last 7 days. Older removed scores stay missing: no row, so "no data", never zero.
+- **A phone with health information off follows too (RF-161, Dr. Fatima and Hirao, 23 Dec).** The server reports an erase only on the health tables, and such a phone (off, paused, or an app too old for the text) syncs only `user_settings` and `consents`.
+  - **The question:** before each consents-only pass, after this phone's own waiting erase and the takeover above, the phone reads `health_erase_status` and follows a higher epoch (`createHealthEraseAwareSync` with `sendOnly`). No health information is sent or fetched, Health isn't read, no answer changes and health isn't turned on. A full pass makes no extra call.
+  - **No answer to it:** waiting answers are sent, nothing is fetched or removed, and the pass is tried again with back-off. So a newer "yes" can't turn health on while the old copy is still there.
+  - **Turned off, then deleted, on the other phone:** the "no" stops this phone's full pass before a health table, so it asks for one more pass, now consents-only, which finds the erase.
+  - **When:** at the phone's next pass. There is no background sync, so the copy goes when the app is next open there, signed in and online.
 - **Screen 8's mood and drinks (RF-134).** Writing them as day 1's check-in and clearing the onboarding copy take the erase count read with the onboarding answers. After an erase neither is stored. After a takeover, which keeps the copy, the check-in loads again once the answers are read again, so they are not lost.
+- **Answers during setup (RF-160, 23 Dec).** The onboarding answers are saved as one object from memory, so every save, and the profile at "finish", takes the erase count of the answers in memory. After an erase the save is refused (`healthErased`). The phone reads the stored answers, makes only the new change on them and saves once more; "finish" runs once more the same way. A second refusal is a normal save error, and setup is never marked finished by a refused save. A change made by the app, not the person, is dropped. So a change to these answers takes everything but the new answer from its argument, and a list tap uses `toggleChange`.
+- **Answers after setup (RF-165, 23 Dec).** The check-in and the weekly review follow the same rule through one hook, `useStoredAnswers`. Dr. Fatima's rule: "After a delete, save only what the person has just tapped or typed, never the old list or draft from memory. Exception: an answer that is shown only under another answer is not saved when that other answer is gone, unless the tap itself gives that answer."
+  - **Refused:** `checkins`, `weekly_answers`, `periodic_answers`, `focus` and `weekly_review_state` throw `healthErased` when the erase count of the answers in memory is too old. The phone then reads the count and the stored answers, in that order, and makes only the new change on them.
+  - **Dropped, not repeated:** "Done" in the check-in, "Save my week" with its focus, "Done today" and "I did it yesterday" on the weekly focus (`useFocusDays`), and what the app saves itself. No product event is sent.
+  - **"Save my week"** also takes the erase count the review opened with, because its focus comes from the answers of that time. So it saves nothing until the review has opened again, also when a newer answer has been saved since.
+  - **Shown only under another answer:** a mood tag needs its mood (`toggleMoodTag`), "In person or by phone" needs its social days (`weekChangeFor`). A limit food gives its own "Yes".
+  - **A changed bedtime or wake-up time** takes the app's standard time for the other one.
+  - **WHO-5 and purpose:** the draft and the full answer come from the same stored draft (`withItemAnswer`). After a delete the old draft is gone, so nothing is completed; after a takeover it is still there and completes as usual.
+  - **A confirmed meal** is kept. The drinks answer counts the grams of the stored day, not of the day in memory. Known limit: if a new phone's first sign-in lands at that moment, the meal stays but its check-in answers are missing.
+  - **A new save on these screens** goes through `commit` of `useStoredAnswers`, and builds a list from the argument of `apply`, never from the screen.
 
 Why an epoch, not only tombstones: a second phone that was offline can hold new, unpushed health rows from before the deletion (new ids). Tombstones don't stop those; the epoch does. Deletion is a privacy action and has to stick (5.3.1, decision 3).
 
@@ -214,7 +229,12 @@ Why an epoch, not only tombstones: a second phone that was offline can hold new,
    3. Apple: exchange the code at `appleid.apple.com/auth/token` and call `/auth/revoke` (the signing key is a Supabase secret);
    4. `auth.admin.deleteUser(uid)`.
    Each step is idempotent and skipped when already done. The function answers 200 once step 1 is done, because the user's data is gone at that point. A scheduled job retries unfinished rows every hour, and a row is removed 30 days after `auth_deleted_at`. The row holds only the id and times.
-4. The phone runs the existing wipe (`AppSync.wipe`, 5.3.3: marker, stop the scheduler, close and delete the database and key, the session, notifications), also removes the app lock setting and the export folder, and starts again at onboarding screen 1.
+4. The phone runs the existing wipe (`AppSync.wipe`, 5.3.3: marker, stop the scheduler, close and delete the database and key, the session, notifications), also removes the app lock setting, the export folder and the meal photo files, and starts again at onboarding screen 1.
+
+**Meal photo files (RF-158, Dr. Fatima, 23 Dec).** Every wipe and "Delete my health information" delete the photo files in the app's cache ([architecture 7.1](architecture.md#71-food-photos)). A file that can't be deleted doesn't stop them: the wipe finishes and clears its marker, because a marker that stayed could delete new information at a later start. The app never says that everything is gone while a photo may still be there:
+- **Account deletion, sign-out, mismatch delete:** the screen checks after the wipe (`wipeWithPhotos`) and shows its `wipeFailed` text. "Try again" then only tries the photo.
+- **A wipe finished at the app start or by the check at the front:** onboarding screen 1 shows `me.privacy.deleteHealth.donePhotoLeft`, with the notice that is shown there. It replaces "The earlier account's information is deleted from this phone.", which would not be true.
+- **"Delete my health information":** the same line, right after the title.
 
 If the server call fails, nothing on the phone is deleted, and the user can try again. If the wipe is interrupted, the wipe marker finishes it on the next start (already built).
 
@@ -231,7 +251,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E1 | Delete health information while the health consent is on | Data deleted; scoring continues from new data only; past Health days are never re-imported, new days come in (`healthImportSince`, decision 53) |
 | E2 | Delete health information offline, signed in | Phone erase now, `healthErasePending` set, no sync until the server erase succeeds |
 | E3 | App killed during the health erase | Transaction: all or nothing. Killed before `VACUUM`: `vacuumPending` runs it on the next start |
-| E4 | Second phone, offline, with unpushed health rows | Its next push or pull gets `health_erased`; it erases locally, its outbox entries for health tables go, and nothing comes back |
+| E4 | Second phone, offline, with unpushed health rows | Its next push or pull gets `health_erased`; it erases locally, its outbox entries for health tables go, and nothing comes back. With health information off or paused it asks `health_erase_status` before its small pass and does the same (RF-161) |
 | E5 | Health erase while the check-in, a meal confirm or the weekly review is open | The flow closes open sheets first (unsaved answers are dropped, which is what the user asked for); stores are reset after commit |
 | E6 | Unsynced consent rows at the time of an erase | Kept in the outbox and pushed: the withdrawal must reach the server |
 | E7 | Account deletion with an active store subscription | Step 1 shows the notice and the store link; deletion goes ahead; the RevenueCat subscriber is deleted |
@@ -242,7 +262,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E12 | App lock on, background sync or the health-off cascade | Runs as normal: the database key isn't bound to biometrics |
 | E13 | Export with the health consent off, or below the version floor | Allowed |
 | E14 | Export file left behind (app killed during sharing) | Export folder emptied on the next start |
-| E15 | Sign-out or account mismatch wipe | Also removes the app lock setting and the export folder (add both to the wipe list in 5.3.3) |
+| E15 | Sign-out or account mismatch wipe | Also removes the app lock setting and the export folder (add both to the wipe list in 5.3.3), and the meal photo files (RF-158) |
 | E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
 | E17 | Health off at the time of deletion, turned on a week later | Only the days after the deletion are read (decision 53) |
 | E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |

@@ -1,14 +1,16 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AreaAction, HealthNumberId, NextStep } from '../../areaDetail'
 import { dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { connectHealthLabelKeys } from '../../healthAccess'
+import { useOnboarding, useThemeColors } from '../../hooks'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
-import type { AreaLink, OpenAreaLink } from './types'
+import type { AreaLink, OpenAreaLink, OpenConnectStep } from './types'
 
 const actionLabelKeys: Record<AreaAction, TranslationKey> = {
   checkIn: 'home.startCheckIn',
@@ -45,6 +47,12 @@ export const linkForAction = (action: AreaAction, pillar: PillarId, number: Heal
   }
 }
 
+const titleKeyFor = (kind: NextStep['kind']): TranslationKey => {
+  if (kind === 'scoreOff') return 'pillar.detail.scoreOffTitle'
+  if (kind === 'scorePaused') return 'pillar.detail.scorePausedTitle'
+  return 'pillar.detail.nextStepTitle'
+}
+
 export type NextStepCardProps = {
   step: NextStep
   pillar: PillarId
@@ -52,22 +60,55 @@ export type NextStepCardProps = {
   // From localeFor: the day-start {time} follows the phone's region ("04:00" on a GB phone, "4:00 AM" on a US one; RF-108).
   locale: string
   onOpen: OpenAreaLink
+  onConnectHealth: OpenConnectStep
   onMakeFocus: (idea: FocusIdea) => void
 }
 
 // Slot D (section 5): the only card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }: NextStepCardProps) => {
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHealth, onMakeFocus }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const { healthLink, services } = useOnboarding()
+  const connectRef = useRef<ViewInstance>(null)
 
-  const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => (
-    <PrimaryButton
-      label={t(actionLabelKeys[action])}
-      accessibilityLabel={label}
-      onPress={() => onOpen(linkForAction(action, pillar, number))}
-      testID={actionTestIDs[action]}
-    />
-  )
+  const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => {
+    if (action === 'checkSettings' && healthLink === 'notConnected') {
+      return (
+        <PrimaryButton
+          ref={connectRef}
+          label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
+          onPress={() => onConnectHealth(connectRef)}
+          testID="area.detail.nextStep.connectHealth"
+        />
+      )
+    }
+    // Nothing to check on a phone that can't share health data, or before the phone's status is known.
+    if (action === 'checkSettings' && healthLink !== 'connected') return null
+    return (
+      <PrimaryButton
+        label={t(actionLabelKeys[action])}
+        accessibilityLabel={label}
+        onPress={() => onOpen(linkForAction(action, pillar, number))}
+        testID={actionTestIDs[action]}
+      />
+    )
+  }
+
+  // All points of what counts so far, and a part is still missing: a text link, not the primary button.
+  const addPartLink = (action: AreaAction) => {
+    if (action === 'checkSettings' && healthLink === 'notConnected') {
+      return (
+        <TextLink
+          ref={connectRef}
+          label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
+          onPress={() => onConnectHealth(connectRef)}
+          testID="area.detail.nextStep.connectHealth"
+        />
+      )
+    }
+    if (action === 'checkSettings' && healthLink !== 'connected') return null
+    return <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(linkForAction(action, pillar))} testID="area.detail.nextStep.addNow" />
+  }
 
   const body = (() => {
     switch (step.kind) {
@@ -76,6 +117,13 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }
           <>
             <AppText>{t('pillar.detail.scoreOffBody')}</AppText>
             <TextLink label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
+          </>
+        )
+      case 'scorePaused':
+        return (
+          <>
+            <AppText>{t('pillar.detail.scorePausedBody')}</AppText>
+            <TextLink label={t('pillar.detail.scorePausedSeeWhy')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.seeWhy" />
           </>
         )
       case 'add': {
@@ -118,9 +166,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }
         return (
           <View testID="area.detail.nextStep.allPoints" style={styles.lines}>
             <AppText>{t('pillar.detail.allPoints', { points: step.points })}</AppText>
-            {step.addPart ? (
-              <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(linkForAction(step.addPart ?? 'addNow', pillar))} testID="area.detail.nextStep.addNow" />
-            ) : null}
+            {step.addPart ? addPartLink(step.addPart) : null}
           </View>
         )
       case 'idea': {
@@ -151,7 +197,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }
 
   return (
     <View testID="area.detail.nextStep" style={[styles.card, { borderColor: themeColors.border }]}>
-      <AppText variant="question">{t(step.kind === 'scoreOff' ? 'pillar.detail.scoreOffTitle' : 'pillar.detail.nextStepTitle')}</AppText>
+      <AppText variant="question">{t(titleKeyFor(step.kind))}</AppText>
       {body}
     </View>
   )

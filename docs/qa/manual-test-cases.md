@@ -5,8 +5,8 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 125 cases: 55 P0, 63 P1, 7 P2. 117 run on the take-home APK (some steps on the in-room build, as marked); 8 (MT-BE) need a backend build. 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
-| Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key. If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
+| Case count | 143 cases: 64 P0, 72 P1, 7 P2. 129 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
 
@@ -65,7 +65,7 @@ Made-up answers only, never a tester's real health data (tester notice).
 | **B, vaper** | Birth year 1958, Male, 178 cm, 85 kg; tobacco: "Vape" only; otherwise as A |
 | **C, non-smoker** | Birth year 1975, "Prefer not to say", 160 cm, 62 kg; wheelchair Yes; **hide weight on**; tobacco "Never"; alcohol "No or rarely" |
 | **D, skipper** | Gives the health-data consent, then taps Skip on every screen that has it |
-| **E, no consent** | Taps "Not now" on the health-data consent |
+| **E, no consent** | Taps "Continue without agreeing" on the health-data consent |
 
 | Region | Setting |
 |---|---|
@@ -186,7 +186,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Go to the consent screen and tap "Not now" (`common.notNow`) | The consent screen stays, now with "You can turn this on later in Me." (`onboarding.consent.noConsent`) and a Continue button; the progress bar now counts 6 steps, not 9 | |
+| 1 | Go to the consent screen and tap "Continue without agreeing" (`onboarding.consent.notNow`) | The consent screen stays, now with "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me." (`onboarding.consent.noConsent`) and a Continue button; the progress bar now counts 6 steps, not 9 | |
 | 1a | Tap Continue | "Check your details" | |
 | 2 | Continue through the rest | No tobacco, alcohol, "4 quick questions" or first check-in screens | |
 | 3 | Reach screen 8 | "Turn on health information to see your score" (`onboarding.firstScore.noConsentTitle`), "Your score needs your OK to use your health information. You can give it now, or later in Me." (`noConsentBody`). No ring, no score, no number anywhere | |
@@ -214,7 +214,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 |---|---|---|---|
 | 1 | Tick the box, tap "Connect to Health Connect", deny everything | Back on the consent screen with "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) and a Continue button. See finding MF-03 ("in Me") | |
 | 1a | Tap Continue | "Check your details"; the consent is still recorded as given (the score is calculated) | |
-| 2 | Finish onboarding | Home works. The steps row shows "No step data" (`home.stepsNoData`) with "Check settings" (`home.checkSettings`), not 0 steps | |
+| 2 | Finish onboarding | Home works. The steps row shows "No step data" (`home.stepsNoData`) with "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`; "Check settings" in builds before RF-154), not 0 steps | |
 | 3 | Answer the sleep card in a check-in | Sleep is asked with "Fell asleep" and "Woke up" (`checkIn.sleep.fellAsleep`, `wokeUp`), not a confirm line | |
 
 #### MT-ONB-06 · Health Connect not installed (Android 9 to 13) · **P1**
@@ -290,7 +290,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Give the consent, then tap Skip on each screen that has it | Every question screen, the first check-in and "Your rhythm" have "Skip" (`common.skip`); the consent screen has "Not now"; screen 1, the first-score reveal and the Save screen have no Skip | |
+| 1 | Give the consent, then tap Skip on each screen that has it | Every question screen, the first check-in and "Your rhythm" have "Skip" (`common.skip`); the consent screen has "Continue without agreeing"; screen 1, the first-score reveal and the Save screen have no Skip | |
 | 2 | Reach screen 8 | "Building your score", the ring "X of 11" (`buildingRing`), and "Add N more areas to see your number. Areas you haven't added don't lower your score." (`buildingHint`). No number out of 100 | |
 | 3 | Finish | Home in the building state (MT-HOME-01) | |
 
@@ -459,7 +459,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 |---|---|---|---|
 | 1 | Look at the "Today" card (`home.todayTitle`) | "Check-in" (`home.checkInLabel`) with "N questions" (`home.questions`) and the button "Start check-in" (`home.startCheckIn`); "Snap or say a meal" (`home.snapOrSay`) | |
 | 2 | Look at the Sleep row (`home.sleepLabel`) | Last night's sleep as "7 h 20 min" (`home.sleepValue`) with "Confirm in check-in" (`home.sleepConfirm`), or nothing if Health Connect has no sleep | |
-| 3 | Look at the Steps row (`home.stepsLabel`) | "6,240 / 8,000" style (`home.stepsValue`), or "Not in yet" (`stepsNotInYet`) early in the day, or "No step data" (`stepsNoData`) with "Check settings" when steps are not shared. Never a blank or "0" for missing data | |
+| 3 | Look at the Steps row (`home.stepsLabel`) | "6,240 / 8,000" style (`home.stepsValue`), or "Not in yet" (`stepsNotInYet`) early in the day, or "No step data" (`stepsNoData`) when steps are not shared: with "Connect to Health Connect" if this phone isn't connected (from the build with RF-154), with "Check settings" if it is. Never a blank or "0" for missing data | |
 | 4 | Answer one card in a check-in, close it | The row says "N questions left" (`home.questionsLeft`) and the button "Finish check-in" (`home.finishCheckIn`) | |
 | 5 | Finish the check-in | The row says "Done" (`home.checkInDone`); TalkBack reads "Check-in, done. Change answers" (`checkInDoneA11yLabel`); "All done for today. See you tomorrow." (`home.doneMessage`) | |
 
@@ -482,7 +482,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the score card in the building state; "Check settings"; "See why" if shown | A plain page "This part isn't built yet" / "It comes in a later build." (`home.notBuilt.*`) with Back. Back returns to Home | |
+| 1 | Tap the score card in the building state; "Check settings" (on a connected phone without step data); "See why" if shown | A plain page "This part isn't built yet" / "It comes in a later build." (`home.notBuilt.*`) with Back. Back returns to Home | |
 | 2 | Tap the Progress and Family tabs | Each opens a placeholder page; no crash; Back to Home works | |
 
 #### MT-HOME-07 · The first screen without scrolling · **P1**
@@ -932,6 +932,22 @@ Coverage: Done today and Undo, yesterday before and after 12:00, days counted, t
 | 1 | Note the score; count today; go Home | The score number is the same | |
 | 2 | Undo; go Home | The same | |
 
+#### MT-FOC-05 · A logged drink on a day answered "None" · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-147, RF-146; [rulings of 23 Dec](../compliance/rulings-2026-12-23.md) "Logged alcohol counts too" | **From the build with #518.** In-room build with the fake AI (logging a drink needs "Your meal"). "Yes" to alcohol in setup, a drinks answer on each of the last 7 days: 1 or more on 5 of them, "None" on one earlier day and today. Nothing with alcohol logged | AZ, JA | No (unit: `loggedAlcohol.test.tsx`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Note the score. Open the Alcohol area | The next step is "An alcohol-free day", with no safety note | |
+| 2 | Snap or say a meal → take a photo of any object → on "Your meal" tap "Add an item" → "Drinks" → type "beer" and pick or add it. In "Change drink", check that the kind is beer. Save with "Looks right" | Saved to today | |
+| 3 | Open today's check-in | The Alcohol answer is still "None" | |
+| 4 | Open the Alcohol area | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`). The next step isn't "An alcohol-free day" (drinks on 6 of 7 days) | |
+| 5 | Open the Alcohol ideas in "Choose a focus" | "An alcohol-free day" isn't offered. The other Alcohol ideas are | |
+| 6 | Compare the Alcohol points and "Drinks in the last 7 days" with before the drink was logged | The same: the logged drink changes only the idea and the note | |
+| 7 | Start again with drinks on 3 days and "None" on the other 4, today included. Log one beer today | "An alcohol-free day" is still offered, with no note (drinks on 4 of 7 days) | |
+
 ---
 
 ## 8. Quit plan (MT-QP)
@@ -1232,7 +1248,7 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, and dark mode. Me has **no** Profile, hide-weight, Notifications, Connected data or Language rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), and connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154). Me has **no** Profile, hide-weight, Notifications, Connected data or Language rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1242,7 +1258,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last. No offer to turn on AI reading in a build without AI (MT-ME-04) | |
+| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last. No offer to turn on AI reading in a build without AI (MT-ME-04) | |
 | 2 | Look for account rows | No "Sign in" and no "Sign out" row (no backend). No developer links (no "health data check") | |
 
 #### MT-ME-02 · Turn off health information · **P0**
@@ -1347,6 +1363,186 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Visit Home, the check-in, an area, focus detail, Need help, Me, the delete screens, the lock screen | All readable; no white flash on opening; dialogs follow the theme; no red for scores | |
+
+#### MT-ME-10 · Your country: change it with health on, then agree · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 1-5 | From the build with RF-130 part 2. Region R-GB, Persona A with a score, health information on. Note the score and today's answers | AZ, JA, Offline | No (candidate) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Me, look under "Privacy and data" | "Your country" (`me.privacy.country.row`) with "United Kingdom" under it. It comes after "AI reading of photos and text" where that row exists, otherwise after the health row | |
+| 2 | Tap it | "Your country", "This decides which health agreement you see. At first it comes from your phone's region setting, never from your location. Need help has its own country setting." (`country.body`), then six rows in this order: "European Union, Norway, Iceland, Liechtenstein or Switzerland", "United Kingdom" (selected), "United States", "Japan", "Azerbaijan", "Another country". No search, no Save button | |
+| 3 | Tap "United Kingdom" | Nothing happens | |
+| 4 | Tap "Japan" | The dialog "Change your country?" (`confirmTitle`): "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused." (`confirmBody`), then "Change country" and "Cancel" | |
+| 5 | Tap "Cancel". Open the dialog again and press Android Back | Both times the list is back with "United Kingdom" selected. Me still says "On" | |
+| 6 | Tap "Japan", then "Change country" | "Your health data belongs to you" opens at once, box empty. Before the agreement text: "You changed your country, so we're asking you again. Until you agree, your score is paused." (`healthConsent.countryChanged`), then "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen." (`countryDeclineNote`) | |
+| 7 | At default text size, scroll the agreement | ✕ stays at the top. The tick box and both buttons are at the end of the scroll, and it is clear that there is more below | |
+| 8 | Tap "Agree and continue" without ticking | "Tick the box to continue." (`healthConsent.tickBoxError`) comes into view. Nothing is stored | |
+| 9 | Tick the box and tap "Agree and continue" | Back on Me, not on the list. Health "On", "Your country" says "Japan". Home shows the same score as before, and today's answers are still there | |
+
+#### MT-ME-11 · Your country: "Continue without agreeing", and ✕ · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 5, 6 and 10; RF-156 | From the build with RF-130 part 2. As MT-ME-10, with "United Kingdom" saved and health on. Step 7 needs the in-room build with the fake AI and AI reading on | AZ, JA | No (candidate) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Change to "Japan" and close the agreement with ✕ | Back on Me. The health row says "Paused" (`me.privacy.paused`), with "Your score is paused until you answer the health agreement." (`healthPaused`) and "Read the agreement". "Your country" says "Japan" | |
+| 2 | Go Home and open an area | Home: "Your score is paused · See why". Area: "Your score is paused". Not "off". Until the fix: Fail, known RF-156 | |
+| 3 | Swipe the app away and reopen it | Still paused. The agreement doesn't open by itself | |
+| 4 | Tap "Read the agreement", close it, then tap the health row | Both open the agreement with "You changed your country…" and an empty box | |
+| 5 | Press Android Back in the agreement | Back on Me, still "Paused" | |
+| 6 | Open the agreement, tick the box, then tap "Continue without agreeing" | Back on Me. Health "Off", without the paused line. Home: "Your score is off · Turn it on". The ticked box doesn't count as a yes | |
+| 7 | In-room build, health and AI reading both on: change the country, ✕, then "Read the agreement" and agree. Then change it again, tap "Continue without agreeing", and turn health information on again | While paused, the AI row says "Off". After ✕ and agreeing, AI reading is "On" again without a new question. After "Continue without agreeing" it stays "Off", also when health is on again | |
+| 8 | With health "Off" after step 6, turn it on and agree | The score is back, and the check-ins from before are still there | |
+
+#### MT-ME-12 · Your country: change it with health off, no pause · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 3; Halimat's device list, 23 Dec | From the build with RF-130 part 2. "United Kingdom" saved, health information off (MT-ME-02) | AZ, JA, Offline | No (candidate) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open "Your country" and tap "Azerbaijan" | No dialog and no agreement. The app goes straight back to Me | |
+| 2 | **Important:** look at the row as soon as Me is back | "Your country" already says "Azerbaijan". Health still says "Off", not "Paused" | |
+| 3 | Swipe the app away, reopen it and open Me | The same | |
+| 4 | Turn health information on | The agreement opens with an empty box, **without** "You changed your country…" (the last answer was a "no") | |
+| 5 | Tick and agree | Health "On", "Your country" still "Azerbaijan", and the score is back | |
+
+#### MT-ME-13 · Your country: changing back, the latest answer decides · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 3 and 10; Dr. Fatima's ruling, 22 Dec | From the build with RF-130 part 2. Before each step: "United Kingdom" saved, health on, answered for the United Kingdom, with a score | — | No (candidate) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | **Nothing answered in between:** change to "Japan", close with ✕, then change to "United Kingdom" | The second change shows no dialog and no agreement. Health is "On" again and the score is back | |
+| 2 | **Several countries, nothing answered:** change to "Japan", ✕; change to "Azerbaijan", ✕; change to "United Kingdom" | The change to "Azerbaijan" asks with the dialog and the agreement. The change back asks nothing, and the score is back | |
+| 3 | **A "yes" in between:** change to "Japan" and agree, then change to "United Kingdom" | The dialog, then the agreement with an empty box. The old "yes" for the United Kingdom doesn't return. After ✕: "Paused" | |
+| 4 | **A "no" in between:** change to "Japan", "Continue without agreeing", then change to "United Kingdom" | No dialog, back to Me. Health stays "Off" and Home stays off | |
+| 5 | After each step, open today's check-in and one earlier day | All answers are still there | |
+
+#### MT-ME-14 · Your country offline · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 1 and 5 | From the build with RF-130 part 2. "United Kingdom" saved, health on, a score. Airplane mode on before step 1. The signed-in case is MT-BE-09 | AZ, JA | No (candidate) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open "Your country" | It opens as usual, with no "Needs internet" (that comes with F10) | |
+| 2 | Change to "Japan" and close with ✕ | Saved, "Paused". No error | |
+| 3 | Swipe the app away and reopen it, still offline | "Your country" says "Japan", still paused | |
+| 4 | Open the agreement and agree | Health "On" and the score is back, still offline | |
+| 5 | Turn airplane mode off, open Me | The same country and the same answer | |
+
+#### MT-ME-15 · Your country, the Need help country and the phone's region are separate · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 10; need-help.md 11.1; MT-HELP-06 | From the build with RF-130 part 2. Region R-GB, "United Kingdom" saved, health on. In Need help, "Change country" to Azerbaijan | — | No (candidate) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Change "Your country" to "Japan" and agree | Saved | |
+| 2 | Open Need help | Still the Azerbaijan page with 112 | |
+| 3 | In Need help, change the country to United Kingdom | Me: "Your country" still "Japan", health still "On" | |
+| 4 | In Need help, choose "Use my phone's region". Then change "Your country" to "Azerbaijan" and close with ✕ | Need help still shows the United Kingdom page, with 999. It also opens while the score is paused | |
+| 5 | Go back to "Japan". Set the phone's region to Germany, force-stop and reopen the app | Need help follows the phone's region (the 112 fallback). "Your country" still says "Japan", and nothing is asked again | |
+
+#### MT-ME-16 · Your country and the health agreement at 200% · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 4, 5, 8 and 10; Dr. Fatima, 23 Dec (✕ always visible); Halimat's device list, 23 Dec | From the build with RF-130 part 2. 360 x 800 dp as in MT-HOME-07, text 200%. Run every step in **EN, AZ and JA**. "Update the app" at 200% is MT-BE-10 | EN, AZ and JA are all required | No (screenshots) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open "Your country" | Everything scrolls. The European Union row wraps to several lines. Nothing is cut, no red | |
+| 2 | With health on, tap another country | The dialog scrolls to both "Change country" and "Cancel". It is clear that there is more below. No label is cut | |
+| 3 | Tap "Change country", then scroll the agreement slowly from top to end and back | **✕ is visible the whole time** and doesn't cover the title. Both country lines can be read in full. Order: title, the two country lines, agreement text, "Read more", tick box, buttons | |
+| 4 | Open "Read more" and scroll again | ✕ is still visible. The text isn't cut | |
+| 5 | Look at the end of the scroll | The box is empty and directly above "Agree and continue". No button label is cut | |
+| 6 | Tap "Agree and continue" without ticking | The screen scrolls so that "Tick the box to continue." is visible, between the box and the button. The box may be partly above the screen: **take a screenshot for Halimat** | |
+| 7 | Tap ✕, then look at Me | "Paused", its line and "Read the agreement" wrap and aren't cut | |
+| 8 | Open the agreement from Me with health off. On the in-room build, also from Snap or say | As steps 3 to 6, without the country lines | |
+| 9 | Open the dialog for turning health information off, and on the in-room build the one for AI reading (the same component) | Both scroll to both buttons, and nothing is cut | |
+
+#### MT-ME-17 · Your country with TalkBack and VoiceOver · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 8; Halimat's device list, 23 Dec | From the build with RF-130 part 2. "United Kingdom" saved, health on. Run with TalkBack. Run again with VoiceOver when there is an iPhone build | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open "Your country" and swipe through it | Back, title, paragraph, then six rows as radio buttons. The saved one reads as selected | |
+| 2 | Double-tap another country | The dialog: title, body, "Change country", "Cancel". Nothing behind it is read | |
+| 3 | Activate "Change country" | Focus goes to the agreement's title. ✕ can be reached. Then the "You changed" line, the "Continue without agreeing" line, the agreement text, "Read more", tick box, buttons | |
+| 4 | Activate ✕ | Focus is on the "Your country" row, which reads the new country. "Paused" and its line are read with the health row | |
+| 5 | Open "Your country" and leave with Back | Focus is on the "Your country" row | |
+| 6 | Change the country and agree; another time, tap "Continue without agreeing" | Both times focus is on the "Your country" row | |
+| 7 | **Important:** with health off, choose another country (saved without a dialog). Listen to the first thing that is read on Me | Focus is on the "Your country" row and it reads the **new** country. If it reads the old one: Fail | |
+
+#### MT-ME-18 · Connect Health Connect or Apple Health after setup · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-154, RF-155; permissions 7.1 | From the build with RF-154. "Continue without agreeing" in setup. The phone has steps and sleep in Health Connect or Apple Health | iPhone, AZ and JA at 200% on 360 x 800 and iPhone SE, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Health information for your score", tick the box, "Agree and continue" | "Bring in your steps and sleep" (`me.connectHealth.title`) opens by itself. No phone prompt yet. At 200%, ✕ has its own line above the title, and no word in the title breaks in the middle | |
+| 2 | Tap "Not now" | Back on Me, health "On". Directly under it: "Connect to Health Connect" (iPhone "Connect Apple Health") with "Brings in your steps and sleep." The step doesn't open by itself again, also after a restart | |
+| 3 | Open Home, then Activity | Home: "No step data" with the same Connect text under it, not "Check settings". Activity: the same text on the next step card and under Steps. Each opens the step; ✕ goes back, with screen-reader focus on the link | |
+| 4 | Open the step and tap Connect. Leave the phone's prompt without answering, if the phone lets you, and look at the step | The phone's prompt opens. **If the app closes by itself here: Fail.** Write down the phone, the Android version and the Health Connect version (RF-155; the cause would be in the library). Behind the prompt: "Loading…"; only Connect is dimmed; "Not now" and ✕ work | |
+| 5 | Allow everything | "Steps and sleep will show on Home once Health Connect shares them. …" (`connected`), "Close" and, on Android only, "Open Health Connect" | |
+| 6 | Android: tap "Open Health Connect" and find To-the-100 (on Android 14 and later: "App permissions", then To-the-100 in the list; note the real taps). Go back | Health Connect opens on its own first page. Back shows the same page of the app | |
+| 6b | iPhone: open the Health app, tap your picture or initials at the top, then Apps, then To-the-100 (permissions.md 2.4; note the real taps) | To-the-100 is there, with steps and sleep | |
+| 7 | Tap "Close" and open Home | Steps show without a restart. The row and the links are gone | |
+| 8 | Android: in Health Connect → App permissions → To-the-100, turn off steps only, and return. Then turn off sleep too, and return. If Android closed the app, open it again | First: sleep stays, steps "No step data" and never 0, no row. Then: the row and the links are back, and nothing new is read | |
+| 9 | Allow both again in Health Connect. Turn health off and on again; then change the country and agree | No step, both times straight back to Me | |
+| 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. The row is in Me | |
+| 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On" and the Connect row shows in Me. If the step was already open, Back closes the step instead, with the same result | |
+
+#### MT-ME-19 · Connecting refused, and only steps or only sleep allowed · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-154, RF-155; permissions 7.1 | Android with Health Connect, from the build with RF-154. Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step. Steps **and** sleep for today are in Health Connect. Run once on Android 14 or later and once on Android 13 or older with the Health Connect app | AZ, JA, 200% | No |
+
+In every step where you tap Connect: if the app closes by itself, it is a Fail (write down the same as in MT-ME-18 step 4). "In Health Connect" means Health Connect → App permissions → To-the-100. If Android closes the app after a change there, open it again.
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Connect to Health Connect" → Connect, and refuse | "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) with "Close". The row stays | |
+| 2 | Open the step, tap Connect and refuse again | "Turn on access in Health Connect" (`permissions.hc.cancelledTwiceTitle`) with "Open Health Connect" and "Not now". If the phone shows no prompt this time, that is fine | |
+| 3 | **Only steps.** Tap "Open Health Connect", allow only steps, and return | The Connected page, without a new prompt. On Home steps arrive; sleep shows no data and never 0. The app doesn't ask for sleep or call it refused | |
+| 4 | **Only sleep.** In Health Connect turn steps off and sleep on, and return | Sleep arrives; steps show "No step data" and never 0. No row in Me | |
+| 5 | **Allowed after a refusal.** Uninstall and install the app again (this also removes its access in Health Connect; check that) and repeat the preconditions. Tap Connect, refuse once, "Close". In Health Connect allow both, and return | Steps and sleep are read without a tap in the app. The row is gone | |
+| 6 | **Never asked.** Uninstall and install the app again (this also removes its access in Health Connect; check that) and repeat the preconditions. In Health Connect allow only steps, and return to the app | Nothing is read and the row stays | |
+| 7 | Tap the row, then Connect | No prompt. The Connected page shows at once, and steps arrive | |
+
+Not possible by hand: health information turned off while the phone's prompt is open. The late "yes" must not be saved (unit tests: `healthAccess.test.tsx`, `connectHealth.test.tsx`).
+
+#### MT-ME-20 · Connecting after setup when Health Connect is missing · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-154, RF-155; permissions 7.1 | From the build with RF-154. Android 13 or older **without** the Health Connect app, with the Play Store. Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step | AZ, JA, 200% | No (needs a phone without the app) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Connect to Health Connect" → Connect | "Install Health Connect to add your steps automatically" (`onboarding.consent.installHealthConnect`) with "Open Play Store" and "Not now". The app doesn't close by itself | |
+| 2 | Tap "Open Play Store", don't install, and return | The same page. "Not now" goes back to Me, and the row stays | |
+| 3 | Open the page again, install Health Connect from the Play Store, and return | The step "Bring in your steps and sleep" again. Nothing is read | |
+| 4 | Tap "Not now". In Health Connect add data (or connect an app that has it) and allow steps and sleep for To-the-100, and return | Still nothing is read, and the row stays | |
+| 5 | Tap the row, then Connect | The Connected page without a prompt. Steps and sleep arrive | |
 
 ---
 
@@ -1721,8 +1917,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Delete on phone 1 online | `introSignedIn` and `confirmBodySignedIn` texts; phone 2 follows after its next sync | |
-| 2 | Delete offline | "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too." (`doneServerPending`) | |
+| 1 | Delete on phone 1 online | Step 1: `introSignedIn`, then directly under it the note "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first." (`otherPhonesSignedIn`). Step 2: "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone." (`confirmBodySignedIn`). Phone 2 keeps its copy until the app is opened there, signed in and online. Then it goes. Repeat with health off on phone 2 (needs RF-161). | |
+| 2 | Delete offline | "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too." (`doneServerPending`) | |
 
 #### MT-BE-07 · Delete my account, signed in · **P0**
 
@@ -1748,6 +1944,96 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 2 | Tap "Looks right" | "Saved to today." | |
 | 3 | The self-harm path on "Type it" | As the self-harm plan SH-M1 to SH-M8 (Malik only) | |
 
+#### MT-BE-09 · Your country on a second phone, and sent later · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 5 and 6; RF-130 tests; architecture 13.4 "Health off"; RF-152 | From the build with RF-130 part 2. Local stack with its seed (the test agreements count there). Phones 1 and 2 on one account, "United Kingdom" saved, health on, both synced | — | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | On phone 1, change to "Japan" and close with ✕. Open phone 2 with internet and wait for its sync | Phone 2: "Your country" says "Japan" and health "Paused". The agreement doesn't open by itself. When opened, it says "You changed your country…" | |
+| 2 | On phone 1, agree. Bring phone 2 to the front and wait for its sync | Phone 2 is "On" with a score and without a question. The design (part 6) says a paused phone may have to answer itself; architecture 13.4 says it fetches the answer. Write down what happens | |
+| 3 | Change to "Azerbaijan" on phone 1 and tap "Continue without agreeing". Sync both | Both phones "Off", "Azerbaijan" | |
+| 4 | With both phones "Off" and nothing waiting to be sent on phone 2, change to "Japan" on phone 1 (saved without a dialog). Open both | Phone 1 says "Japan", and `user_settings.consent_market` on the server is `jp`. Phone 2 can still say "Azerbaijan": known, RF-152 | |
+| 5 | Start again with both phones "On" and the same country. Put phone 1 in airplane mode, change its country and close with ✕. Then go online | While offline, only phone 1 changes. After the sync the server and phone 2 have the new country, and both are "Paused" | |
+| 6 | Check in on phone 1 while it is paused, then sync | The check-in stays on phone 1 and isn't on the server until the agreement is answered with a "yes". Then it goes up | |
+
+#### MT-BE-10 · "Update the app": this app is too old for the agreement · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-130; other-screens "Your country" 5 and 6; family.md 12.3; Halimat's device list, 23 Dec | From the build with RF-130 part 2. Local stack only. Signed in, "United Kingdom" saved, health on. The server's lowest accepted version for Japan is higher than this build's (`private.set_consent_floor`; the database reset puts it back). A team build has no store link | AZ, JA, 200%, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Reopen the app, wait for its sync, then change to "Japan" and confirm | "Update the app to keep using your score" (`healthConsent.updateApp.title`) with its text (`updateApp.body`). No tick box and no "Continue without agreeing". ✕, and no other button without a store link | |
+| 2 | Tap ✕ | Me: "Your country" says "Japan", health "Paused", with "Your score is paused. Update the app first, then answer the health agreement." (`me.privacy.healthPausedUpdate`). No link without a store link | |
+| 3 | Tap the health row and turn it off | The normal "Turn off" dialog, and it works: "Off" | |
+| 4 | Start again from the beginning. After step 2, change back to "United Kingdom" | No question. Health "On" and the score is back | |
+| 5 | **Important:** at 200% on 360 x 800, in **EN, AZ and JA**, open the "Update the app" screen and scroll to the end and back | **✕ is visible the whole time.** Title and text aren't cut | |
+| 6 | At 200% in the same three languages, look at the health row on Me | The line wraps, and there is no empty gap where the link would be | |
+| 7 | With TalkBack, and VoiceOver when there is an iPhone build: open the screen, then close it with ✕ | Focus goes to the screen's title, and ✕ can be reached. After a country change, closing it puts focus on the "Your country" row | |
+
+#### MT-BE-11 · A meal photo that can't be deleted from the phone · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158 (Dr. Fatima, 23 Dec); other-screens 2 and 3, sign-out, mismatch; onboarding.md screen 1; snap-confirm 3 | A build with Snap (MT-BE-08) in which deleting the photo file is **forced to fail**: open `tothe100://debug/photo-fake?photoDelete=fail` (needs a development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; off by default, and a store build can't turn it on). It stays on after a restart and after a wipe. For the mismatch delete in step 4, open it before the other account signs in: debug links are closed on that screen. Steps 2 to 4 also need a signed-in backend build. 360 x 800 screen | AZ, JA, 200%, TalkBack | No (unit tests: `deleteScreens.test.tsx`, `onboarding.test.tsx`, `photoFiles.test.tsx`, `photoFake.test.tsx`) |
+
+The **photo line** is "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it." (`deleteHealth.donePhotoLeft`).
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Take a photo of a meal and wait for "Your meal" | The thumbnail without "Photo deleted after reading." (`snap.photoDeleted`); it looks normal, with no odd gap | |
+| 2 | Delete my health information in airplane mode | "Your health information is deleted", then the photo line, then the server line (`doneServerPending`), then `doneBody`. At 200% everything can be read and "Done" can be reached. TalkBack reads the photo line right after the title | |
+| 3 | Sign out; when it says "Signing out didn't finish…" (`account.signOut.wipeFailed`), tap "Try again", then close the app and open it again | "Try again" ends in the same text, and TalkBack reads it again. After the restart, onboarding screen 1 has the photo line above the title, after "You're signed out." if that shows. TalkBack reads the notice as one element. At 200% "Continue" can be reached | |
+| 4 | Repeat step 3 with "Delete my account", and with the account mismatch delete | Their own "still on this phone" texts (`deleteAccount.wipeFailedBody`, `account.mismatch.wipeFailed`). After the restart: the photo line, after "Your account is deleted." if that shows; **never** "The earlier account's information is deleted from this phone." | |
+| 5 | Open `tothe100://debug/photo-fake?photoDelete=work`, then close the app and open it again | No photo line on onboarding screen 1 | |
+
+#### MT-BE-12 · A photo whose hidden data can't be removed isn't sent · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158 (Dr. Fatima, 23 Dec); architecture 7.1 | A build with Snap (MT-BE-08) in which removing the photo's hidden data (such as the place it was taken) is **forced to fail**: open `tothe100://debug/photo-fake?photoClean=fail` (needs a development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; off by default, and a store build can't turn it on). At the end open `tothe100://debug/photo-fake?photoClean=work` | AZ, JA | No (unit tests: `jpegMetadata.test.ts`, `photoFiles.test.tsx`, `photoFake.test.tsx`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Take a photo of a meal | "Couldn't read this photo. Try again in better light, or choose the foods instead." (`ai.read.couldNotRead`). The photo isn't sent: no request in the network log or on the server | |
+| 2 | Tap "Choose foods" (`snap.chooseFoods`) | The check-in opens at the Food card; foods can be chosen and saved by hand | |
+| 3 | Take a photo again. On the same message tap "Try again" (`common.tryAgain`) | The camera opens for a new photo. The first one isn't sent | |
+
+#### MT-BE-13 · Real phones: no photo file stays, and no place is sent · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158 (Dr. Fatima, 23 Dec: **must pass before the first build outside the team**); architecture 7.1 | A real Android phone and a real iPhone, each with a **debug build** (its files can't be read in a release build). For steps 6 and 7 the build uses a test server on a computer with `AI_VENDOR=fake`, over plain `http` on the same Wi-Fi. On the computer: `adb`, Xcode, `mitmproxy` and `exiftool`. Location is on for the phone's camera app. Photograph food or an object, never a person or a document | Android, iPhone; camera, photo picker | No (unit tests: `photoFiles.test.tsx`, `jpegMetadata.test.ts`) |
+
+**How to list the app's cache.** Android: `adb shell run-as com.tothe100.app find cache -type f`. iPhone: Xcode → Window → Devices and Simulators → the phone → To-the-100 → Download Container; in Finder, Show Package Contents → `AppData/Library/Caches`.
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Android only, to prove that the check works: `adb shell "run-as com.tothe100.app sh -c 'mkdir -p cache/ImagePicker cache/ImageManipulator; echo x > cache/ImagePicker/a.jpg; echo x > cache/ImageManipulator/b.jpg'"`. List the cache, then force-stop the app, open it and list again | The first list has both files, the second has neither | |
+| 2 | Take a photo with the camera. Leave "Your meal" open and list the cache | `ImagePicker` and `ImageManipulator` are empty or missing, and there is no new `.jpg`, `.jpeg`, `.png` or `.heic` file anywhere else in the cache | |
+| 3 | Do the same with a photo from the picker. The picker is offered when camera access is off for the app | As step 2. The original is still in the phone's gallery | |
+| 4 | Open the camera from the app, take the picture but don't confirm it, and force-stop the app. Open it again and list the cache | As step 2 | |
+| 5 | Android only: turn on Developer options → "Don't keep activities". Open the camera from the app, take the picture and confirm it. When the app is back, list the cache without restarting it. Then tap "Take a photo" again. At the end turn the option off | The app may be back on its first screen, without the photo; that is fine. The cache is as step 2. If "Take a photo" then does nothing until the app restarts: Fail, known RF-163 | |
+| 6 | In the phone's camera app take a photo and check that the gallery shows its place on a map. Set the phone's Wi-Fi proxy to `mitmproxy` on the computer. In the app choose that photo with the picker. In `mitmproxy` open the `ai-extract` request, copy `image.data` to `sent.txt`, run `base64 -d < sent.txt > sent.jpg` and `exiftool sent.jpg` | `sent.jpg` opens as the same meal. `exiftool` shows **no** line with GPS, Make, Model, Software or Date/Time Original. The lines about the file itself (name, size, file dates) don't count | |
+| 7 | Do step 6 with a photo taken inside the app, once with the phone upright and once sideways (Hirao: turning is done by the phone's own image code, so it needs a real Android phone) | The same, and both pictures are the right way up in `sent.jpg` and in "Your meal" | |
+| 8 | Turn the Wi-Fi proxy off and delete `sent.txt` and `sent.jpg` | Done | |
+
+#### MT-BE-14 · Real phones: no small picture in an image cache, no copy in the gallery · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158; Gunduz's list, 23 Dec | A real Android phone with a debug build; for step 3 at least two Android brands (such as Samsung and Pixel), because each has its own camera app. Step 3 also on an iPhone | Android brands, iPhone | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open "Snap or say a meal" and save the list: `adb shell run-as com.tothe100.app find cache files -type f > before.txt`. Take a photo, wait for "Your meal" with the small picture, and save the list again as `after.txt`. Compare them with `diff before.txt after.txt` | No new file in an image cache folder (a name such as `image_cache` or `image_manager_disk_cache`) | |
+| 2 | For any other new file you can't explain: `adb exec-out run-as com.tothe100.app cat <file> > check.bin`, then `file check.bin` | Not a picture (JPEG, PNG or WebP). Delete `check.bin` | |
+| 3 | Note the newest picture in the phone's gallery, all albums. Take a photo in the app, save the meal and look again after a minute | No new picture. If there is one, write down the phone and its camera app: the phone saved it, but our text says that no copy is kept, so it goes to Dr. Fatima | |
+
 ---
 
 ## 17. Findings from writing these cases
@@ -1770,6 +2056,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MF-12 | **WR6 story vs `en.ts`:** the story asks "How many people could you call in a crisis?"; `en.ts` has "How many people could you count on if you had a problem?" (`weeklyReview.quarterly.closePeople`). MT-WR-09 quotes `en.ts` | stories/weekly-review.md WR6 | Kataoka (story), Halimat. **Ruled:** `en.ts` is right ("How many people could you count on if you had a problem?", Dr. Fatima's F4 wording, RF-12); Kataoka updates WR6 and PRD F1. Still open: scoring spec 6.7 says this question is asked every 6 months, WR6 asks it quarterly; Hirao and Halimat to agree |
 | MF-13 | **"Choose foods instead" opens the check-in at the top, not at the Food card** (snap-confirm 2, lines 40 and 430; daily-check-in line 230). Seen on the #276 release APK: it opens on "Last night" | MT-SNAP-01 step 4, MT-CHK-10 steps 2-4 | Sulaman (Halimat). **Fixed in #277** (`checkInFoodFocus.test.tsx`). Morning limit open: G-15 |
 | MF-14 | **`HealthConsentView` borrows the AI consent's keys** `aiConsent.tickBoxError` and `aiConsent.agree`. Split them into `healthConsent.tickBoxError` and `healthConsent.agree` with the same English. P2 | `HealthConsentView.tsx:48`, `:59`; MT-ME-03 step 2 | Sulaman (Halimat). **Fixed in #277** |
+| MF-15 | **✕ scrolls away on "Update the app" from 150% text.** `HealthConsentUpdateView` doesn't set `keepsCloseVisible`, so ✕ scrolls with the title. Without a store link it is the only button on that screen. Found by Halimat, 23 Dec, by reading; not seen on a device | `HealthConsentUpdateView.tsx`; MT-BE-10 step 5 | Sulaman. **Fixed in RF-130 part 2**, 23 Dec (`snapFrameLargeText.test.tsx`, 150% and 200%). Still to check on a device: MT-BE-10 step 5 |
 
 ## 18. Traceability
 
@@ -1784,18 +2071,18 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-AREA | 1 | 5 | 0 | 6 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 7 | 1 | 9 |
-| MT-FOC | 1 | 3 | 0 | 4 |
+| MT-FOC | 1 | 4 | 0 | 5 |
 | MT-QP | 3 | 3 | 0 | 6 |
 | MT-HELP | 8 | 1 | 0 | 9 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 5 | 3 | 1 | 9 |
+| MT-ME | 11 | 8 | 1 | 20 |
 | MT-PRIV | 6 | 2 | 1 | 9 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
-| MT-BE | 5 | 3 | 0 | 8 |
-| **All** | **55** | **63** | **7** | **125** |
+| MT-BE | 8 | 6 | 0 | 14 |
+| **All** | **64** | **72** | **7** | **143** |
 
 ### 18.2 Stories and areas to cases
 
@@ -1806,8 +2093,8 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F1 Onboarding | MT-ONB-01 to 20 (19 Blocked, not built), MT-SAFE-01 to 04 |
 | PRD F2 Home | MT-HOME-01 to 07 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
-| PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI) |
-| PRD F5 Weekly review and focus | MT-WR-01 to 09, MT-FOC-01 to 04, MT-AREA-04 |
+| PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
+| PRD F5 Weekly review and focus | MT-WR-01 to 09, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
 | PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 06, MT-SCORE-01, 02 |
@@ -1817,7 +2104,9 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 09, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-PRIV-01 to 09, MT-BE-04 to 07 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09 to 14 |
+| "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
+| Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
@@ -1843,7 +2132,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR8 Stop and come back, or skip it | MT-WR-02, 07 |
 | WR9 First review | MT-WR-03 |
 | WR10 Easy at any age and text size | MT-WR-01 step 7 (under 1 minute) and its variants |
-| WR11 Count my focus days | MT-FOC-01 to 04 |
+| WR11 Count my focus days | MT-FOC-01 to 05 |
 | WR12 Focus ideas that fit the week | MT-WR-01 step 5 (shown; the rules are unit-tested) |
 | HN1 to HN8 Health numbers | **none**: F7 not built |
 | Decision 80 (take-home release APK) | MT-INS-01, MT-HELP-02 to 05, MT-SNAP-01, MT-ONB-18 |

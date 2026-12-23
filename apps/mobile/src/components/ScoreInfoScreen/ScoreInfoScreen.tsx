@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import type { TranslationKey } from '@tothe100/core-i18n'
-import { useRef, type ComponentRef, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
+import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { missingAreasForNumber } from '../../firstScore'
 import { areaChangesFor } from '../../scoreTrend'
 import {
@@ -29,6 +30,9 @@ export type ScoreInfoScreenProps = {
   // "See what changed" (Home, weekly review) opens the screen scrolled to What changed this week (14.4). When that
   // section isn't shown, the screen opens at the top.
   section?: 'whatChanged'
+  // The screen comes back into view after the Connect step: the link that led there is usually gone, so focus goes to the
+  // title (permissions 7.1 part 8).
+  connectStepReturn?: ConnectStepReturn
 }
 
 type Group = { id: string; testID: string; titleKey: TranslationKey; pillars: readonly PillarId[] }
@@ -62,7 +66,7 @@ const Section = ({ testID, title, children, onLayout, headingRef }: SectionProps
 
 // How your score works (pillar-detail 14): the method, the same for everyone. No primary button, nothing behind a
 // tap, no user levels or points. The public method link is hidden in v1 (K4).
-export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProps) => {
+export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = noConnectStepReturn }: ScoreInfoScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -71,6 +75,12 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
   const scrolledToSection = useRef(false)
   const userScrolled = useRef(false)
   const whatChangedHeading = useRef<ComponentRef<typeof Text> | null>(null)
+  const title = useRef<ComponentRef<typeof Text> | null>(null)
+  useEffect(() => {
+    if (connectStepReturn.count === 0) return undefined
+    const frame = focusOn(title)
+    return () => cancelAnimationFrame(frame)
+  }, [connectStepReturn])
 
   // What changed this week (14.4): today's areas against the last weekly score (the review day's row, as Home's trend
   // reads it). Hidden with score consent off (14.5) and when nothing changed. Added areas first, then areas no longer
@@ -99,7 +109,12 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
 
   const measuredLine = (() => {
     if (score.status === 'noConsent') {
-      return <TextLink label={t('home.score.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.turnOn" />
+      if (score.isPaused) {
+        return (
+          <TextLink role="link" label={t('home.score.paused')} accessibilityLabel={t('home.score.a11y.paused')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.seeWhy" />
+        )
+      }
+      return <TextLink role="link" label={t('home.score.off')} accessibilityLabel={t('home.score.a11y.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.turnOn" />
     }
     if (score.status !== 'ready') return null
     const { result } = score
@@ -121,7 +136,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
         contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}
       >
         <TopBar onBack={onBack} testID="scoreInfo.back" />
-        <AppText variant="title" testID="scoreInfo.screen.title">
+        <AppText ref={title} variant="title" testID="scoreInfo.screen.title">
           {t('scoreInfo.title')}
         </AppText>
         <View testID="scoreInfo.screen.measured">{measuredLine}</View>

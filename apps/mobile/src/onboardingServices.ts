@@ -61,6 +61,7 @@ import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpService
 import { appNotifier, requestReminderPermission } from './notificationServices'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
+import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
 import { appScreenLinks } from './screenLinks'
 import {
@@ -303,6 +304,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
+    clearPhotoFiles,
     // RF-53: in `sync_state` on this phone only (platform-storage appOpenMark.ts).
     lastAppOpenDay: {
       read: async () => readLastAppOpenDay(await openPersonalDatabase()),
@@ -363,6 +365,8 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   removeDeviceSettings: async () => {
     await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
     forgetNeedHelpCountry()
+    // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithPhotos`), or Welcome (RF-158).
+    clearPhotoFiles()
   },
 })
 
@@ -515,6 +519,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const healthEraseCount = await readHealthEraseCount(db)
   return createCheckInStore(sync.checkIns, {
     healthEraseCount,
+    readHealthEraseCount: () => readHealthEraseCount(db),
     now: () => new Date(),
     newId: randomUUID,
     deviceId: sync.deviceId,
@@ -546,12 +551,14 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
 // from another phone reloads them, so the Drinks card's "From your logs" line is current without a restart.
 export const openAppMealLogStore = async (): Promise<MealLogStore> => {
   const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
   return createMealLogStore(sync.foodDays, {
     now: () => new Date(),
     newId: randomUUID,
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
     onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
+    readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }
 
@@ -581,6 +588,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
       onHealthErased: sync.onHealthErased,
       healthEraseCount,
+      readHealthEraseCount: () => readHealthEraseCount(db),
     },
   )
 }

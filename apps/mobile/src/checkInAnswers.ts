@@ -1,6 +1,7 @@
 import { checkInDayFor, isMorningWindow, currentScoringConfig, type ClockTime, type ScoringConfig } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { clockTimeFormat } from './locale'
+import { toggleChange } from './onboardingFlow'
 
 // The daily check-in (docs/design/daily-check-in.md, 1.0 for build). Answers are saved on every tap, each
 // with the local day it is for, in the backend wire format. Chip IDs follow tools/ai-eval/src/taxonomy.ts.
@@ -26,6 +27,10 @@ export type SleepTimes = { fellAsleep: number; wokeUp: number }
 export type CheckInCardId = 'sleep' | 'mood' | 'drinks' | 'food' | 'smokeFree'
 
 export type AnswersPatch = Partial<CheckInAnswers>
+
+// What a tap changes, worked out from the day's answers. After a health erase it runs again on the answers read after it
+// (RF-165), so a tap on a list passes this on, never the finished list.
+export type AnswersChange = (answers: CheckInAnswers) => AnswersPatch
 
 export const emptyAnswers: CheckInAnswers = {
   mood: null,
@@ -74,26 +79,57 @@ export const clearPatch: Record<CheckInCardId, AnswersPatch> = {
 
 const nullIfEmpty = <Item>(items: readonly Item[]): Item[] | null => (items.length === 0 ? null : [...items])
 
-export const toggleItem = <Item>(items: readonly Item[] | null, item: Item): Item[] | null => {
-  const current = items ?? []
-  return nullIfEmpty(current.includes(item) ? current.filter((existing) => existing !== item) : [...current, item])
+// The four toggles below decide on their first run whether the tap chose or removed the chip (toggleChange).
+export const toggleMoodTag = (tag: MoodTag): AnswersChange => {
+  const toggle = toggleChange<string>(tag)
+  // Shown only under a mood: without one (deleted meanwhile) the tag is not saved, and no mood is filled in (RF-165).
+  return ({ mood, moodTags }) => (mood === null ? {} : { moodTags: nullIfEmpty(toggle(moodTags ?? [])) })
+}
+
+export const toggleExtra = (extra: ExtraType): AnswersChange => {
+  const toggle = toggleChange<string>(extra)
+  return ({ extras }) => ({ extras: nullIfEmpty(toggle(extras ?? [])) })
 }
 
 // "None of these" turns the other chips off and the other way round. Turning every chip off leaves question 1
 // unanswered again, not "None of these".
-export const toggleGoodGroup = (current: readonly string[] | null, chip: GoodGroup | 'none'): string[] | null => {
-  if (chip === 'none') return current !== null && current.length === 0 ? null : []
-  return toggleItem(current ?? [], chip)
+export const toggleGoodGroup = (chip: GoodGroup | 'none'): AnswersChange => {
+  if (chip === 'none') {
+    let isChosen: boolean | undefined
+    return ({ goodGroups }) => {
+      const isOn = goodGroups?.length === 0
+      isChosen ??= !isOn
+      return { goodGroups: isChosen ? [] : isOn ? null : goodGroups }
+    }
+  }
+  const toggle = toggleChange<string>(chip)
+  return ({ goodGroups }) => {
+    const next = toggle(goodGroups ?? [])
+    return { goodGroups: next.length === (goodGroups?.length ?? 0) ? goodGroups : nullIfEmpty(next) }
+  }
 }
 
 // "No" hides the chips and clears any that were on. "Yes" keeps chips already chosen.
-export const limitAnswerPatch = (answers: CheckInAnswers, isYes: boolean): AnswersPatch =>
-  isYes ? { limitAnswer: true, limitGroups: answers.limitGroups ?? [] } : { limitAnswer: false, limitGroups: null }
+export const answerLimit =
+  (isYes: boolean): AnswersChange =>
+  ({ limitGroups }) =>
+    isYes ? { limitAnswer: true, limitGroups: limitGroups ?? [] } : { limitAnswer: false, limitGroups: null }
 
-// After "Yes", [] is stored as "Yes, no chip yet" (wire format), which is still not an answer.
-export const toggleLimitGroup = (answers: CheckInAnswers, chip: LimitGroup): AnswersPatch => ({
-  limitGroups: toggleItem(answers.limitGroups, chip) ?? [],
-})
+// After "Yes", [] is stored as "Yes, no chip yet" (wire format), which is still not an answer. A chosen chip says "Yes" by
+// itself: after a health erase the "Yes" before it is gone, and the server takes no chip without it.
+export const toggleLimitGroup = (chip: LimitGroup): AnswersChange => {
+  const toggle = toggleChange<string>(chip)
+  return ({ limitAnswer, limitGroups }) => {
+    const next = toggle(limitGroups ?? [])
+    return next.length > 0 ? { limitAnswer: true, limitGroups: next } : { limitGroups: limitAnswer === true ? [] : limitGroups }
+  }
+}
+
+// Only the time that was changed: the other one is the day's own, or the usual one when the day has none.
+export const changeSleepTime =
+  (day: string, key: keyof SleepTimes, minutes: number, usual: SleepTimes): AnswersChange =>
+  (answers) =>
+    sleepWindowFor(day, { ...(sleepTimesOf(answers) ?? usual), [key]: minutes })
 
 // ---- Days ----------------------------------------------------------------------------------------------
 

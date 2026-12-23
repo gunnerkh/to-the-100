@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { consentMarketFor, consentMarkets, healthConsentText, healthConsentVersionFor, type HealthConsentText } from './consts'
-import { consentMarketToShow, healthConsentStateOf, openOnboardingRepository } from './healthConsent'
+import { consentMarketToShow, healthConsentStateOf, openOnboardingRepository, pauseReasonFor } from './healthConsent'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -46,6 +46,26 @@ describe('the market whose text is shown', () => {
     ['`ww` that was answered', facts('0.1-ww', 'ww'), 'GB', 'ww'],
   ])('%s', (_name, stored, region, expected) => {
     expect(consentMarketToShow(stored, region)).toBe(expected)
+  })
+})
+
+describe('RF-156: paused, and why', () => {
+  const tooOld = { fetchedFloors: { uk: 1 } }
+  it.each([
+    ['never answered', facts(null, null), null],
+    ['never answered, app too old', { ...facts(null, 'uk'), ...tooOld }, null],
+    ['a "no"', facts('0.1-uk', 'uk', false), null],
+    ['a "no", app too old', { ...facts('0.1-uk', 'uk', false), ...tooOld }, null],
+    ['a "yes" that counts', facts('0.1-uk', 'uk'), null],
+    ['the country changed', facts('0.1-eu', 'uk'), 'countryChanged'],
+    ['an old "yes" without a saved country', facts('2026-11-29-eu', null), 'textChanged'],
+    ['a "yes", app too old', { ...facts('0.1-uk', 'uk'), ...tooOld }, 'textChanged'],
+  ])('%s', (_name, stored, reason) => {
+    expect(pauseReasonFor(stored)).toBe(reason)
+  })
+
+  it('the text of the same country changed', () => {
+    expect(pauseReasonFor(facts('0.1-uk', 'uk'), textAt(1))).toBe('textChanged')
   })
 })
 

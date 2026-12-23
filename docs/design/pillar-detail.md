@@ -212,10 +212,15 @@ Area exceptions:
 - Text link (not a primary button; H1 allows no nag): "Turn it on" (`pillar.detail.scoreOffTurnOn`) → the **health-data consent screen** → back to area detail (**decision 55**, 1 Dec 2026). The score consent *is* the health-data consent; there is no separate score consent screen.
   - The screen is onboarding screen 3's consent shown on its own (same text, same keys, same consent version and test IDs as the Me → Privacy and data toggle, [other screens, consent ruling copy 2](other-screens.md#consent-ruling-copy-halimat-30-nov-2026)), pushed over area detail, with **Back** instead of the onboarding progress bar. No other onboarding screens follow.
   - **Agree** (the screen's primary button, "Connect Apple Health" / "Connect Health Connect", with the tick box where the market has it): stores the health-data consent (`granted = true`) at the current version, then runs the same connect step as onboarding (if the phone already asked for Health access, it continues without a new prompt). Then it closes, and area detail shows the area's normal state at once (the score recalculates; answers kept under decision 51 count again). Focus goes to the header. **Health access denied, Health Connect not installed or not supported:** the consent is still stored (it also covers answers the user types), the screen closes the same way, and Activity and Sleep show their usual "Check settings" gaps. No onboarding "Continue" screens in this route.
-  - **"Not now" or Back:** stores nothing new, returns to the same S1 card. No message, no second ask.
+  - **"Continue without agreeing"** (`onboarding.consent.notNow`): stores a "no", returns to the same S1 card. **✕ or Back:** stores nothing, returns to the card as it was. No message, no second ask.
   - **AI reading stays off** after agreeing (other screens, consent ruling copy 2: turning health back on never turns AI back on).
   - The same route serves every "Turn it on" link: Home's "Your score is off · Turn it on" (Home 3.3), How your score works row 1 (14.1), and this card. Each returns to the screen it came from.
   - Test IDs: the link `area.detail.nextStep.turnOn` (exists); the consent screen uses its existing onboarding screen 3 IDs.
+
+**Score paused (RF-156, 23 Dec 2026).** When a "yes" to the health agreement waits for a new answer or an app update, the page is as S1, with other words on the card (signed by Dr. Fatima):
+- Title "Your score is paused" (`pillar.detail.scorePausedTitle`), line "You'll see your level, points and next step for this area when your score is on again." (`pillar.detail.scorePausedBody`), link "See why" (`pillar.detail.scorePausedSeeWhy`, test ID `area.detail.nextStep.seeWhy`).
+- The link opens the same screen, which says why. "Continue without agreeing" changes the card to "Your score is off"; ✕ keeps "paused".
+- Never answered, or a "no": the "off" words above, also when the app is too old for the agreement.
 
 ## 6. What counts (slot E)
 
@@ -530,7 +535,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 
 | # | Section | Content (English) | Key |
 |---|---|---|---|
-| 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home; opens the health-data consent screen and returns here, decision 55, section 5.4) | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off` |
+| 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home; opens the health-data consent screen and returns here, decision 55, section 5.4) · Score paused: "Your score is paused · See why" (link, opens the same screen, which says why). Screen reader for these two: 14.5 | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off`, `home.score.paused` |
 | 2 | What it is | Heading "What the score is". "Your To-the-100 score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research." | `scoreInfo.whatItIsTitle`, `scoreInfo.intro` (**changed**: inventory 253 fixed English) |
 | 3 | What it isn't | Heading "What it isn't". "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health." | `scoreInfo.whatItIsntTitle`, `scoreInfo.whatItIsnt` (Dr. Fatima's wording, F2, 1 Dec 2026) |
 | 4 | How it adds up | Heading "How it adds up". Line "Points for each area, out of 100:". Then four group blocks in Home order, each a heading with its total, then its area rows (14.3) | `scoreInfo.addsUpTitle`, `scoreInfo.addsUpLine`, `scoreInfo.groupPoints` ("{group} · {points} points", inventory 254 fixed) |
@@ -599,6 +604,7 @@ Why this order: added and paused areas come from comparing today's score with **
 | Score with a number | As 14.1 |
 | Fewer than 6 areas | Section 1 uses the building line |
 | Score consent off | Section 1 is "Your score is off · Turn it on"; section 10 hidden; everything else unchanged (it's general information). Area rows still open area detail (S1 state) |
+| Score paused (RF-156) | Section 1 is "Your score is paused · See why" (`home.score.paused`, test ID `scoreInfo.seeWhy`), which opens the health agreement screen with the reason; the rest as "Score consent off". Screen reader, off and paused: Home's label, then "link": "To-the-100 score is off. Turn it on, link" (`home.score.a11y.off`), "To-the-100 score is paused. See why, link" (`home.score.a11y.paused`). The "·" is never read |
 | Offline | Unchanged (no web link on this screen in v1, K4) |
 | Loading | Never: all content ships with the app and the config |
 
@@ -693,6 +699,9 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.scoreOffTitle` | Your score is off | N | — |
 | `pillar.detail.scoreOffBody` | Turn it on to see your level, points and next step for this area. | N | — |
 | `pillar.detail.scoreOffTurnOn` | Turn it on | N | — |
+| `pillar.detail.scorePausedTitle` | Your score is paused | N (RF-156) | — |
+| `pillar.detail.scorePausedBody` | You'll see your level, points and next step for this area when your score is on again. | N (RF-156) | — |
+| `pillar.detail.scorePausedSeeWhy` | See why | N (RF-156) | — |
 | `pillar.detail.whatCounts` | What counts | E (261) | — |
 | `pillar.detail.addPart` | Add | N | — |
 | `pillar.detail.addPartA11y` | Add {part} | N | PZ |
@@ -753,7 +762,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | Area detail (shared) | `area.detail` | `area.back`; `area.detail.pillar.<pillarId>` (an empty marker view, not an accessibility element, like `home.notBuilt.target.*`, so flows can assert which area opened); `area.detail.title`, `area.detail.level` |
 | States | | `area.detail.state.loading`, `.state.error`, `.state.scoreOff`, `.state.quitPlan`, `.state.notAdded`, `.state.building`, `.state.partial`, `.state.full` (one, on the state's container); `area.detail.tryAgain` |
 | Need help (Mood) | | `area.detail.needHelp` |
-| Next step | `area.detail.nextStep` | `area.detail.nextStep.makeFocus`, `.nextStep.addNow`, `.nextStep.startCheckIn`, `.nextStep.checkSettings`, `.nextStep.addReading`, `.nextStep.seeFocus`, `.nextStep.turnOn`, `.nextStep.startQuit`, `.nextStep.openQuit`, `.nextStep.allPoints`, `.nextStep.isFocus` |
+| Next step | `area.detail.nextStep` | `area.detail.nextStep.makeFocus`, `.nextStep.addNow`, `.nextStep.startCheckIn`, `.nextStep.checkSettings`, `.nextStep.connectHealth`, `.nextStep.addReading`, `.nextStep.seeFocus`, `.nextStep.turnOn`, `.nextStep.startQuit`, `.nextStep.openQuit`, `.nextStep.allPoints`, `.nextStep.isFocus` |
 | What counts | `area.detail.whatCounts` | Part rows `area.detail.part.<componentId>` (for example `area.detail.part.steps`); add links `area.detail.addPart.<componentId>`; `area.detail.gapHelper` |
 | Your data | `area.detail.data` | Rows `area.detail.data.row0` … `.row6` (newest first) |
 | Points | `area.detail.points` | `area.detail.points.part.<componentId>`, `area.detail.weight`, `area.detail.source`, `area.detail.latest`, `area.detail.whyMatters`, `area.detail.howScoreWorks`, `area.detail.pointsHidden`, `area.detail.pointsFromQuit` (new, 1 Dec 2026: the Smoke-free S2 points line, either text, section 11) |
@@ -826,7 +835,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 22c. **No "smoke-free days" for a vaper.** For a vape-only user in every quit-mode state above, area detail contains no text matching "smoke-free day" (EN), and the AZ and JA equivalents of G54 (Seima gives the exact patterns); "vape-free days" appears only in `pointsPausedVape`. "Smoke-free" as the area name and "Your Smoke-free points" are allowed.
 22d. **First anniversary (decision 61).** Smoker and vaper with quit date 2 Dec 2026: from 04:00 on 2 Dec 2027 area detail shows the "Quit, any time" row ("Quit 1 year ago", level pill, `risesEachYear`, 9 of 13), no "Open your quit plan", no quit-mode line; no toast or message on any screen. Again with slips on 3 of the 7 check-in days before 2 Dec 2027: smoker "Quit plan ›" with "Start a quit plan" and no points lines; vaper level pill with "A quit plan works for vaping too…" and 3 of 13; no message ([quit plan 13, test 20a](quit-plan.md#13-acceptance-criteria-and-test-cases-malik)).
 23. Non-drinker: "You told us you don't drink"; no data list; no alcohol-free count.
-24. Score consent off: Home shows no Today Sleep or Steps row (`home.today.sleepRow`, `home.today.stepsRow` not visible). Me → How your score works → `scoreInfo.area.sleep` opens Sleep with no level, "Your score is off" card with "Turn it on" link, no data, Points shows the weight line only; Turn it on → the health-data consent screen (onboarding screen 3's consent, with Back) → agree → back to Sleep in its normal state; AI reading still Off in Me. Again with "Not now": back to the same "Your score is off" card (decision 55).
+24. Score consent off: Home shows no Today Sleep or Steps row (`home.today.sleepRow`, `home.today.stepsRow` not visible). Me → How your score works → `scoreInfo.area.sleep` opens Sleep with no level, "Your score is off" card with "Turn it on" link, no data, Points shows the weight line only; Turn it on → the health-data consent screen (onboarding screen 3's consent, with Back) → agree → back to Sleep in its normal state; AI reading still Off in Me. Again with "Continue without agreeing": back to the same "Your score is off" card (decision 55).
 25. How your score works: four groups with 39 · 34 · 17 · 10, eleven area rows with "Up to … points · Research: …", Fitness shows "Functional test (2 points): coming soon"; Smoke-free shows "For people who smoke, this area counts 0 points until the day after their quit date… If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes." (K5 condition; unit test by `scoreInfo.screen.smokeFreeQuit`, Maestro by text inside `scoreInfo.area.smokeFree`; check in EN, AZ and JA, and at 200% the three sentences wrap with nothing cut); the middle research word is "Research: Moderate", never "Good" (F1); "What it isn't" reads "…doesn't diagnose anything or predict how long you'll live…" (F2); level lines; footer "A habits score, not a medical test."
 26. Fewer than 6 areas: How your score works line "5 of 11 areas measured. Add 1 more to see your score."
 27. Scoring config update within 7 days: Home "See what changed" opens How your score works scrolled to What changed this week with the release lines. Older than 7 days: section hidden, screen opens at the top.

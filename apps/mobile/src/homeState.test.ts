@@ -36,9 +36,15 @@ const view = (change: Partial<HomeInput> = {}) => homeViewFor(input(change))
 
 describe('score card (decision table)', () => {
   it('H1: consent off beats every row and hides review, focus and areas', () => {
-    const home = view({ score: { status: 'noConsent' }, onboardingDay: '2026-11-20', now: new Date(2026, 10, 29, 10, 0) })
+    const home = view({ score: { status: 'noConsent', isPaused: false }, onboardingDay: '2026-11-20', now: new Date(2026, 10, 29, 10, 0) })
     expect(home.scoreCard).toEqual({ kind: 'off' })
     expect(home).toMatchObject({ showReviewCard: false, showFocusCard: false, showAreas: false })
+  })
+
+  it('RF-156: a "yes" that waits: "paused" in the place of "off", with the same slots', () => {
+    const at = { onboardingDay: '2026-11-20', now: new Date(2026, 10, 29, 10, 0) }
+    const off = view({ score: { status: 'noConsent', isPaused: false }, ...at })
+    expect(view({ score: { status: 'noConsent', isPaused: true }, ...at })).toEqual({ ...off, scoreCard: { kind: 'paused' } })
   })
 
   it('H3: fewer than 6 areas shows the segmented ring and how many areas are missing, never a number', () => {
@@ -145,7 +151,7 @@ describe('score card (decision table)', () => {
     // In the baseline week: a baseline day comes next.
     expect(view({ ...loading, onboardingDay: addDays(today, -3) }).scoreCard).toMatchObject({ score: 91, status: { kind: 'pending', afterBaseline: false } })
     // Consent off still wins.
-    expect(view({ ...loading, score: { status: 'noConsent' } }).scoreCard).toEqual({ kind: 'off' })
+    expect(view({ ...loading, score: { status: 'noConsent', isPaused: false } }).scoreCard).toEqual({ kind: 'off' })
   })
 
   it('RF-119: the loading card reserves the rows of the waiting card after the baseline week, so every later card has the same or fewer', () => {
@@ -161,6 +167,7 @@ describe('score card (decision table)', () => {
     const count = (card: ScoreCardView) => Object.values(scoreCardRowsFor(card)).filter(Boolean).length
     const later: ScoreCardView[] = [
       { kind: 'off' },
+      { kind: 'paused' },
       { kind: 'building', measured: 4, total: 11, missing: 2 },
       waiting,
       number({ kind: 'pending', afterBaseline: true, scoringUpdated: true }),

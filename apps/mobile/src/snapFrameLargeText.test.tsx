@@ -6,6 +6,9 @@ import { AccessibilityInfo, ScrollView } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SignOutScreen } from './components'
 import { AiConsentView } from './components/SnapScreen/AiConsentView'
+import { HealthConsentUpdateView } from './components/SnapScreen/HealthConsentUpdateView'
+import { HealthConsentView } from './components/SnapScreen/HealthConsentView'
+import type { PauseReason } from './healthConsent'
 import type { SignOutSync } from './signOutFlow'
 
 // The test renderer has no native views, so here findNodeHandle answers whether there is a view to give focus to.
@@ -114,6 +117,93 @@ describe('a new step of the mismatch screen', () => {
     scrollTo.mockClear()
     await press(id('deleteData'))
     expect(scrollTo.mock.calls).toEqual(calls)
+  })
+})
+
+// Dr. Fatima and Halimat, 23 Dec 2026 (RF-130): what scrolls, ✕ never, and nothing but the error line between box and button.
+describe('the health agreement', () => {
+  const doNothing = jest.fn()
+  const show = async (fontScale: number, props: { reason?: PauseReason; failedAnswer?: 'yes' | 'no' } = {}) => {
+    mockFontScale = fontScale
+    const view = (more: typeof props) => (
+      <HealthConsentView market="uk" needsAppUpdate={false} reason={null} isSaving={false} failedAnswer={null} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
+    )
+    const { rerender } = await renderInApp(view({}))
+    return (more: typeof props) => rerender(view(more))
+  }
+  const partIds = ['title', 'readMore', 'checkbox', 'agree', 'decline'].map((name) => `snap.healthConsent.${name}`)
+  const scrolling = () => partIds.filter((testID) => inScroll(testID, 'snap.healthConsent'))
+  const positions = (testIDs: string[]) => {
+    const tree = JSON.stringify(screen.toJSON())
+    return testIDs.map((testID) => tree.indexOf(`"testID":"${testID}"`))
+  }
+  const { scrollTo, scrollToEnd } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock; scrollToEnd: jest.Mock }
+
+  it.each([
+    { fontScale: 1.5, isCountryChanged: false },
+    { fontScale: 2, isCountryChanged: false },
+    { fontScale: 1, isCountryChanged: true },
+    { fontScale: 2, isCountryChanged: true },
+  ])('at $fontScale text, country changed: $isCountryChanged: everything scrolls but ✕', async ({ fontScale, isCountryChanged }) => {
+    await show(fontScale, isCountryChanged ? { reason: 'countryChanged' } : {})
+    expect(scrolling()).toEqual(partIds)
+    expect(screen.getAllByTestId('snap.healthConsent.close')).toHaveLength(1)
+    expect(inScroll('snap.healthConsent.close', 'snap.healthConsent')).toBe(false)
+  })
+
+  it.each([1, 1.4])('at %s text, no change of country: the title, box and buttons are fixed', async (fontScale) => {
+    await show(fontScale)
+    expect(scrolling()).toEqual(['snap.healthConsent.readMore'])
+    expect(inScroll('snap.healthConsent.close', 'snap.healthConsent')).toBe(false)
+  })
+
+  it('RF-156: the text changed: the reason comes first, and at normal text the box and buttons stay fixed', async () => {
+    await show(1, { reason: 'textChanged' })
+    expect(scrolling()).toEqual(['snap.healthConsent.readMore'])
+    const found = positions(['title', 'changed', 'readMore'].map((name) => `snap.healthConsent.${name}`))
+    expect(found).toEqual([...found].sort((a, b) => a - b))
+    expect(found[0]).toBeGreaterThan(0)
+    expect(screen.queryByTestId('snap.healthConsent.countryDeclineNote')).toBeNull()
+  })
+
+  it('after a change of country: the reason and the note come before the agreement', async () => {
+    await show(1, { reason: 'countryChanged' })
+    const found = positions(['title', 'countryChanged', 'countryDeclineNote', 'readMore', 'checkbox', 'agree', 'decline'].map((name) => `snap.healthConsent.${name}`))
+    expect(found).toEqual([...found].sort((a, b) => a - b))
+    expect(found[0]).toBeGreaterThan(0)
+  })
+
+  it.each([1, 2])('at %s text "Tick the box" is between the box and "Agree", and scrolled into view when it scrolls', async (fontScale) => {
+    await show(fontScale)
+    const scroll = screen.getByTestId('snap.healthConsent.scroll')
+    scrollToEnd.mockClear()
+    await act(async () => fireEvent(scroll, 'contentSizeChange', 360, 900))
+    expect(scrollToEnd).not.toHaveBeenCalled()
+    await press('snap.healthConsent.agree')
+    const found = positions(['snap.healthConsent.checkbox', 'snap.healthConsent.tickBoxError', 'snap.healthConsent.agree'])
+    expect(found).toEqual([...found].sort((a, b) => a - b))
+    expect(found[0]).toBeGreaterThan(0)
+    await act(async () => fireEvent(scroll, 'contentSizeChange', 360, 1000))
+    expect(scrollToEnd).toHaveBeenCalledTimes(fontScale === 2 ? 1 : 0)
+    expect(scrollTo).toBeDefined()
+  })
+
+  it.each([1.5, 2])('at %s text "Update the app" scrolls, but ✕, the only button without a store page, never does', async (fontScale) => {
+    mockFontScale = fontScale
+    await renderInApp(<HealthConsentUpdateView onClose={doNothing} />)
+    expect(inScroll('snap.healthConsent.updateApp.title', 'snap.healthConsent.updateApp')).toBe(true)
+    expect(inScroll('snap.healthConsent.updateApp.close', 'snap.healthConsent.updateApp')).toBe(false)
+    expect(screen.getAllByTestId('snap.healthConsent.updateApp.close')).toHaveLength(1)
+  })
+
+  it.each(['yes', 'no'] as const)('a "%s" that could not be saved: the line is not between the box and "Agree", and is scrolled into view', async (failedAnswer) => {
+    const update = await show(2)
+    scrollToEnd.mockClear()
+    await update({ failedAnswer })
+    await act(async () => fireEvent(screen.getByTestId('snap.healthConsent.scroll'), 'contentSizeChange', 360, 1000))
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+    const found = positions(['snap.healthConsent.checkbox', 'snap.healthConsent.agree', 'snap.healthConsent.saveError'])
+    expect(found).toEqual([...found].sort((a, b) => a - b))
   })
 })
 

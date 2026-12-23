@@ -33,7 +33,15 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   if (card.kind === 'number') return statusText(t, card.status)
   if (card.kind === 'building') return t('home.score.building', { missing: card.missing })
   if (card.kind === 'off') return t('home.score.off')
+  if (card.kind === 'paused') return t('home.score.paused')
   return null
+}
+
+// The end of the line that looks like a link: the area page's link words, which these two lines end with.
+export const statusLinkPartFor = (t: TFunction, card: ScoreCardView): string | undefined => {
+  if (card.kind === 'off') return t('pillar.detail.scoreOffTurnOn')
+  if (card.kind === 'paused') return t('pillar.detail.scorePausedSeeWhy')
+  return undefined
 }
 
 // Which line comes after the baseline week while the last weekly score is read: "Scoring updated" when the row 6 check
@@ -84,6 +92,7 @@ export const scoreCardRowsFor = (card: ScoreCardView): ScoreCardRows => {
     areasLine: card.kind === 'number' || card.kind === 'loading',
     linkRow:
       card.kind === 'off' ||
+      card.kind === 'paused' ||
       card.kind === 'building' ||
       keepsSeeWhyRoom(card) ||
       keepsSeeWhatChangedRoom(card) ||
@@ -116,6 +125,8 @@ export const scoreCardA11yLabel = (t: TFunction, card: ScoreCardView): string =>
       return t('home.score.loadingA11yLabel')
     case 'off':
       return t('home.score.a11y.off')
+    case 'paused':
+      return t('home.score.a11y.paused')
     case 'building':
       return t('home.score.a11y.building', { count: card.measured, total: card.total, missing: card.missing })
     case 'number':

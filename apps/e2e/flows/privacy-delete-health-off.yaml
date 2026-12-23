@@ -103,6 +103,7 @@ env:
     id: snap.healthConsent.checkbox
 - tapOn:
     id: snap.healthConsent.agree
+- runFlow: subflows/connect-health-not-now.yaml
 
 # Back on: the score builds from nothing; the old number does not come back.
 - extendedWaitUntil:

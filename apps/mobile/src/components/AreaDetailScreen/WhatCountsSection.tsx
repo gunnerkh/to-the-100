@@ -1,21 +1,24 @@
 import type { ComponentResult, PillarId, ScoringInput } from '@tothe100/core-scoring'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import {
   partGapFor,
   partHelpKey,
   partNameKey,
   partStatusFor,
+  type AreaAction,
   type AreaState,
   type Formatters,
   type HealthNumberId,
   type Message,
 } from '../../areaDetail'
 import { maxFontSizeMultiplier, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { connectHealthLabelKeys } from '../../healthAccess'
+import { useOnboarding, useThemeColors } from '../../hooks'
 import { AppText, TextLink } from '../OnboardingParts'
 import { linkForAction } from './NextStepCard'
-import type { OpenAreaLink } from './types'
+import type { OpenAreaLink, OpenConnectStep } from './types'
 
 export type WhatCountsSectionProps = {
   pillar: PillarId
@@ -29,6 +32,7 @@ export type WhatCountsSectionProps = {
   // Local date of today's check-in day, for the Health numbers "Measured" line.
   measuredDate: (daysAgo: number) => string
   onOpen: OpenAreaLink
+  onConnectHealth: OpenConnectStep
 }
 
 // Part name: body size, bold (6.1).
@@ -52,8 +56,39 @@ const PartRow = ({ testID, name, help, line }: RowProps) => (
   </View>
 )
 
+type GapLinkProps = {
+  action: AreaAction
+  pillar: PillarId
+  part: string
+  onOpen: OpenAreaLink
+  onConnectHealth: OpenConnectStep
+  testID: string
+}
+
+const GapLink = ({ action, pillar, part, onOpen, onConnectHealth, testID }: GapLinkProps) => {
+  const { t } = useTranslation()
+  const { healthLink, services } = useOnboarding()
+  const linkRef = useRef<ViewInstance>(null)
+  const isDevice = action === 'checkSettings'
+  // Nothing to check on a phone that can't share health data, or before the phone's status is known.
+  if (isDevice && healthLink !== 'connected' && healthLink !== 'notConnected') return null
+  const isConnect = isDevice && healthLink === 'notConnected'
+  const label = isConnect ? t(connectHealthLabelKeys[services.healthAdapter.platform]) : t(isDevice ? 'home.checkSettings' : 'pillar.detail.addPart')
+  return (
+    <View style={styles.addLink}>
+      <TextLink
+        ref={linkRef}
+        label={label}
+        accessibilityLabel={isDevice ? undefined : t('pillar.detail.addPartA11y', { part })}
+        onPress={() => (isConnect ? onConnectHealth(linkRef) : onOpen(linkForAction(action, pillar)))}
+        testID={testID}
+      />
+    </View>
+  )
+}
+
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, heightCm, smokeAtHome, measuredDate, onOpen }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, heightCm, smokeAtHome, measuredDate, onOpen, onConnectHealth }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -77,14 +112,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       <View key={part.id} style={styles.gapRow}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={text(gap.line)} />
         {gap.action ? (
-          <View style={styles.addLink}>
-            <TextLink
-              label={t(gap.action === 'checkSettings' ? 'home.checkSettings' : 'pillar.detail.addPart')}
-              accessibilityLabel={gap.action === 'checkSettings' ? undefined : t('pillar.detail.addPartA11y', { part: name })}
-              onPress={() => onOpen(linkForAction(gap.action ?? 'addNow', pillar))}
-              testID={`area.detail.addPart.${part.id}`}
-            />
-          </View>
+          <GapLink action={gap.action} pillar={pillar} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
         ) : null}
       </View>
     )

@@ -64,14 +64,14 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") â†
 
 **Look for:**
 - "Step 1 of 9" and "Step 2 of 9" are written out on the first two screens only. The bar shows progress on the rest.
-- Every question screen has Skip. The consent screen has "Not now" instead.
+- Every question screen has Skip. The consent screen has "Continue without agreeing" instead.
 - "Why we ask" opens a short, calm reason on the tobacco and alcohol screens.
 - "Check your details": birth year, height and weight use steppers, not sliders or a keyboard you must fight.
 - "Your rhythm": the check-in time, the review day, app lock and the reminder question are clear.
 - "Save your score": tap "Continue with Google" (Android) or "Continue with Apple" (iPhone). In this build sign-in isn't ready, so the app should finish on the phone and open Home. Write a note if it gets stuck or shows anything frightening.
 - Write roughly how many minutes onboarding took.
 
-**Variation (one tester only):** on the consent screen tap "Not now". You should see 6 steps, not 9, and at the end "Turn on health information to see your score", with no score, no ring and no number.
+**Variation (one tester only):** on the consent screen tap "Continue without agreeing". You should see 6 steps, not 9, and at the end "Turn on health information to see your score", with no score, no ring and no number.
 
 ### Step 2. The building state
 

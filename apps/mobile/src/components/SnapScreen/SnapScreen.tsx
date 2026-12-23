@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useAutoHelpSheet, useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
+import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveOnce, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
 import { AutoHelpSheet, type NeedHelpServices, type ReturnFocusTarget } from '../NeedHelpScreen'
@@ -86,7 +86,9 @@ type SnapFlowViewProps = SnapScreenProps & {
   setReturnFocus: (node: ReturnFocusTarget) => void
 }
 
-const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved, checkText, setReturnFocus }: SnapFlowViewProps) => {
+const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, checkText, setReturnFocus }: SnapFlowViewProps) => {
+  const leave = useLeaveOnce()
+  const onClose = () => leave(closeSnap)
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
@@ -152,7 +154,11 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
           isSaving={phase.isSaving}
           hasSaveError={phase.hasSaveError}
           onAgree={flow.agreeToAi}
-          onDecline={() => void flow.declineAi().then(startWith === 'voice' ? onClose : onChooseFoods)}
+          onDecline={() =>
+            void flow.declineAi().then((isOpen) => {
+              if (isOpen) (startWith === 'voice' ? onClose : onChooseFoods)()
+            })
+          }
           // ✕ stores nothing and goes back to where the user was: the Snap or say screen, or the Drinks card.
           onClose={startWith === 'voice' ? onClose : flow.backToChoose}
         />
@@ -163,12 +169,17 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
           key={phase.market}
           market={phase.market}
           needsAppUpdate={phase.needsAppUpdate}
+          reason={phase.reason}
           isSaving={phase.isSaving}
-          hasSaveError={phase.hasSaveError}
+          failedAnswer={phase.failedAnswer}
           onAgree={flow.agreeToHealth}
           // Declined: no AI screen; back to where the user was (consent ruling 3): the Snap or say screen, or the
           // Drinks card. ✕ does the same without storing anything.
-          onDecline={() => void flow.declineHealth().then(startWith === 'voice' ? onClose : flow.backToChoose)}
+          onDecline={() =>
+            void flow.declineHealth().then((isStored) => {
+              if (isStored) (startWith === 'voice' ? onClose : flow.backToChoose)()
+            })
+          }
           onClose={startWith === 'voice' ? onClose : flow.backToChoose}
         />
       )

@@ -16,14 +16,17 @@ import {
 } from '@tothe100/platform-storage'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import * as nativeIntent from './app/+native-intent'
+import * as accessibilityFocus from './accessibilityFocus'
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
 import { closeScreensMs } from './consts'
+import { cacheUri, phoneFiles } from './fileSystemTestHarness'
 import NeedHelpRoute from './app/need-help'
 import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
@@ -33,7 +36,7 @@ import SignOutRoute from './app/sign-out'
 import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
 import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
-import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
@@ -118,8 +121,13 @@ jest.mock('expo-sqlite', () => {
       const sqlJs = await jest.requireActual('sql.js')()
       const database: MockSqlFile = files.get(name) ?? new sqlJs.Database()
       files.set(name, database)
-      const select = async (sql: string, params: readonly unknown[] = []) => {
+      let isClosed = false
+      const answerLater = async () => {
         await later()
+        if (isClosed) throw new Error('Access to closed resource')
+      }
+      const select = async (sql: string, params: readonly unknown[] = []) => {
+        await answerLater()
         if (sql.includes('sync_state') && params.includes('syncedUserId')) {
           if (mockOwnerRead.mode === 'fails') throw new Error('The database can not be read')
           if (mockOwnerRead.mode === 'waits') await new Promise<void>((resolve) => mockOwnerRead.waiting.push(resolve))
@@ -133,16 +141,20 @@ jest.mock('expo-sqlite', () => {
       }
       return {
         execAsync: async (sql: string) => {
-          await later()
+          await answerLater()
           database.exec(sql)
         },
         runAsync: async (sql: string, params: readonly unknown[] = []) => {
-          await later()
+          await answerLater()
           database.run(sql, params as never)
         },
         getAllAsync: select,
         getFirstAsync: async (sql: string, params?: readonly unknown[]) => (await select(sql, params))[0] ?? null,
-        closeAsync: async () => undefined,
+        // As on a phone: a closed connection refuses every call, a second close included (RF-139).
+        closeAsync: async () => {
+          if (isClosed) throw new Error("Calling the 'closeAsync' function has failed")
+          isClosed = true
+        },
       }
     },
     deleteDatabaseAsync: async (name: string) => {
@@ -231,13 +243,14 @@ const session = (id: string): MockSession => ({ access_token: `token-${id}`, use
 let appStateListeners: ((state: AppStateStatus) => void)[] = []
 
 // A phone whose information belongs to user-a, with onboarding finished or waiting on its last step.
+const seededAnswers = { value: '{}' }
 const seedPhoneOfUserA = async ({ completed = true, currentStep = 'save' }: { completed?: boolean; currentStep?: 'save' | 'welcome' } = {}) => {
   const { db } = await openEncryptedDatabase()
   await bindAccount(db, 'user-a', 'email')
   const onboarding = createOnboardingRepository(db)
   const at = new Date().toISOString()
   await storeHealthDecision(db, { recordedAt: at })
-  await onboarding.saveState({ currentStep, answers: '{}', completedAt: completed ? at : null, updatedAt: at })
+  await onboarding.saveState({ currentStep, answers: seededAnswers.value, completedAt: completed ? at : null, updatedAt: at })
 }
 
 // Stand-ins for the other personal screens: `personal` on screen means that one of them was drawn.
@@ -263,6 +276,7 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  country: CountryRoute,
   snap: SnapOrStandIn,
   'sign-out': SignOutOrStandIn,
   'delete-account': DeleteAccountOrStandIn,
@@ -389,6 +403,7 @@ beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
   mockLastTap.response = null
+  seededAnswers.value = '{}'
   realSnap.isOn = false
   realWipeScreens.isOn = false
   mockFileDelete.mode = 'works'
@@ -419,6 +434,24 @@ beforeEach(async () => {
 })
 
 afterEach(() => jest.restoreAllMocks())
+
+describe('left-over meal photo files (RF-158)', () => {
+  const leftOver = `${cacheUri}ImagePicker/left-over.jpg`
+
+  it('go at the app start', async () => {
+    phoneFiles.contents.set(leftOver, 'x')
+    await startAsOwner()
+    expect(phoneFiles.contents.has(leftOver)).toBe(false)
+  })
+
+  it('go when Android closed the screen under the open camera and opens it again in the same run', async () => {
+    await startAsOwner()
+    await screen.unmount()
+    phoneFiles.contents.set(leftOver, 'x')
+    await startApp()
+    expect(phoneFiles.contents.has(leftOver)).toBe(false)
+  })
+})
 
 describe("another account on this phone's database is never left on Home (RF-125)", () => {
   it('cold start with the other account signed in', async () => {
@@ -1297,12 +1330,40 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await expectFreshStartWithLinks()
   })
 
+  // Dr. Fatima, 23 Dec (RF-155): the next person must tap Connect.
+  it.each(everyWipe)('%s ends the connection to Apple Health or Health Connect', async (_name, wipe) => {
+    seededAnswers.value = serializeAnswers({ ...emptyAnswers, healthConnection: 'connected' })
+    realWipeScreens.isOn = true
+    await wipe.start()
+    await settle()
+    await wipe.finish()
+    await expectFreshStart()
+
+    const { db } = await openEncryptedDatabase()
+    const state = await createOnboardingRepository(db).loadState()
+    expect(parseAnswers(state?.answers).healthConnection).toBeNull()
+  })
+
   it.each(everyWipe)('after %s failed: only Need help opens, until Try again works', async (_name, wipe) => {
     await startWipe(wipe, 'fails')
     await expectOnlyNeedHelpOpens()
     await wipe.retry()
     await settle()
     await expectOnlyNeedHelpOpens()
+    mockFileDelete.mode = 'works'
+    await wipe.retry()
+    await settle()
+    await wipe.finish()
+    await expectFreshStartWithLinks()
+  })
+
+  it.each(everyWipe.filter(([, { retry }]) => retry !== comeToFront))('after %s failed, leaving the app and coming back keeps Try again on screen, and it works (RF-139)', async (_name, wipe) => {
+    await startWipe(wipe, 'fails')
+    const screens = readScreens()
+    await comeToFront()
+    await settle()
+    expect(readScreens()).toEqual(screens)
+    expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
     mockFileDelete.mode = 'works'
     await wipe.retry()
     await settle()
@@ -1898,4 +1959,35 @@ it('RF-130: Me is open when the server starts to require a newer agreement: the 
 
   expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
   expect(screen).toHavePathname('/me')
+})
+
+it('RF-130: the country is changed in Me: ✕ on its agreement goes back to Me, paused, with nothing else changed', async () => {
+  await startAsOwner('/me')
+  await pass(3_000)
+  await settle()
+  const stored = new Map(mockSecureItems)
+  mockPushes.length = 0
+  expect(screen.getByTestId('me.privacy.country').props.accessibilityValue).toEqual({ text: 'United Kingdom' })
+  await press('me.privacy.country')
+  await settle()
+  expect(screen).toHavePathname('/country')
+  await press('me.country.option.jp')
+  await settle()
+  await press('me.countryDialog.confirm')
+  await settle()
+  expect(screen.getByTestId('snap.healthConsent.countryChanged')).toBeOnTheScreen()
+  const focusOn = jest.spyOn(accessibilityFocus, 'focusOn')
+  await press('snap.healthConsent.close')
+  await settle()
+
+  expect(screen).toHavePathname('/me')
+  // A screen reader goes back to the "Your country" row.
+  expect(focusOn).toHaveBeenCalledTimes(1)
+  expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
+  expect(screen.getByTestId('me.privacy.country').props.accessibilityValue).toEqual({ text: 'Japan' })
+  await pass(3_000)
+  await settle()
+  expect(mockPushes.map(({ table, records }) => [table, records[0]?.record.consent_market])).toEqual([['user_settings', 'jp']])
+  // The Need help country, the reminders and the other phone settings live here.
+  expect(mockSecureItems).toEqual(stored)
 })

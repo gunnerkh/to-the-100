@@ -85,11 +85,11 @@ const voice: AiExtractRequest = { kind: 'voice', transcript: 'Lentil soup and a 
 // Written with the service role, which skips the database's health-first check: the tests below set up states the
 // app cannot make, to check that ai-extract itself asks for both consents (decision 44).
 // Health rows: a 1.0 text with its language (C4), which counts whatever the local floors are (architecture 13.4).
-const recordServerConsent = async (userId: string, purpose: 'ai_logging' | 'health_processing', granted: boolean) => {
+const recordServerConsent = async (userId: string, purpose: 'ai_logging' | 'health_processing', granted: boolean, decidedAt = new Date().toISOString()) => {
   const version = purpose === 'ai_logging' ? { consent_version: '1.0-en' } : { consent_version: '1.0-ww', language: 'en' }
   const { error } = await admin()
     .from('consents')
-    .insert({ user_id: userId, purpose, ...version, granted, decided_at: new Date().toISOString() })
+    .insert({ user_id: userId, purpose, ...version, granted, decided_at: decidedAt })
   if (error) throw new Error(`Could not record the server consent (${error.code})`)
 }
 
@@ -153,8 +153,11 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
     await recordServerConsent(userId, 'health_processing', false)
     const { ai } = await signedInPhone(email, async () => true)
     expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
-    // Health back on alone is enough here only because this test never recorded the AI "no"; the phone always does.
+    // RF-164: health back on alone isn't enough, although no AI "no" has arrived. A new AI "yes" is.
     await recordServerConsent(userId, 'health_processing', true)
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+    await recordServerConsent(userId, 'ai_logging', true)
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'not_found' })
   })
 
   it('signed out: nothing is sent', async () => {
@@ -170,6 +173,87 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
       status: 'could_not_read',
       reason: 'unavailable',
     })
+  })
+})
+
+// RF-164: the server's own times and web address, which the Deno tests can't check. Every decision has a fixed time, to
+// the microsecond, and the order they are recorded in is the order they reach the server.
+describeIfStack('a health "no" since the AI "yes" (RF-164)', () => {
+  const health = 'health_processing' as const
+  const at = (time: string) => `2026-12-01T${time}+00:00`
+  const yesAt = at('10:00:00.123456')
+  const accepted = { status: 'not_found' }
+  const refused = { status: 'unavailable', reason: 'consent_required' }
+  const userIds: string[] = []
+
+  const newPerson = async () => {
+    const email = `ai-health-no-${randomUUID()}@example.test`
+    const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
+    if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code})`)
+    const userId = data.user.id
+    userIds.push(userId)
+    await setServerMarket(userId)
+    await recordServerConsent(userId, health, true, at('09:00:00'))
+    await recordServerConsent(userId, 'ai_logging', true, yesAt)
+    const { ai } = await signedInPhone(email, async () => true)
+    return {
+      userId,
+      record: (purpose: 'ai_logging' | 'health_processing', granted: boolean, time: string) => recordServerConsent(userId, purpose, granted, time),
+      read: () => ai.extract(voice, new AbortController().signal),
+    }
+  }
+
+  afterAll(async () => {
+    for (const userId of userIds) await admin().auth.admin.deleteUser(userId)
+  })
+
+  it('AI "yes", health "no", health "yes": refused, until a new AI "yes"', async () => {
+    const { record, read } = await newPerson()
+    expect(await read()).toEqual(accepted)
+    await record(health, false, at('11:00:00'))
+    await record(health, true, at('12:00:00'))
+    expect(await read()).toEqual(refused)
+    await record('ai_logging', true, at('13:00:00'))
+    expect(await read()).toEqual(accepted)
+  })
+
+  it('a "no" at the same moment, or a microsecond later: refused; a microsecond earlier: accepted', async () => {
+    for (const [time, expected] of [
+      [yesAt, refused],
+      [at('10:00:00.123457'), refused],
+      [at('10:00:00.123455'), accepted],
+    ] as const) {
+      const { record, read } = await newPerson()
+      await record(health, false, time)
+      await record(health, true, at('12:00:00'))
+      expect(await read()).toEqual(expected)
+    }
+  })
+
+  it('a "no" from before the AI "yes" that reaches the server late: accepted', async () => {
+    const { record, read } = await newPerson()
+    await record(health, false, at('08:00:00'))
+    expect(await read()).toEqual(accepted)
+  })
+
+  it('health only paused by a country change and given again, with no "no" between: accepted', async () => {
+    const { userId, record, read } = await newPerson()
+    const setMarket = async (market: string) => {
+      const { error } = await admin().from('user_settings').update({ consent_market: market }).eq('user_id', userId)
+      if (error) throw new Error(`Could not change the market (${error.code})`)
+    }
+    await setMarket('eu')
+    expect(await read()).toEqual(refused)
+    await setMarket('ww')
+    await record(health, true, at('12:00:00'))
+    expect(await read()).toEqual(accepted)
+  })
+
+  it("another person's \"no\" changes nothing", async () => {
+    const { read } = await newPerson()
+    const other = await newPerson()
+    await other.record(health, false, at('11:00:00'))
+    expect(await read()).toEqual(accepted)
   })
 })
 

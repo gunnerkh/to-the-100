@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
-import { signInPath, toggleItem } from '../../onboardingFlow'
+import { signInPath, toggleChange } from '../../onboardingFlow'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -32,10 +32,17 @@ export const WelcomeStep = () => {
     goNext()
   }
   const [notice, setNotice] = useState<WelcomeNoticeShown | null>(null)
+  const [isPhotoLeft, setIsPhotoLeft] = useState(false)
   const noticeRef = useRef<ViewInstance | null>(null)
   const otherFieldRef = useRef<ComponentRef<typeof TextInput> | null>(null)
-  const noticeText = notice ? t(welcomeNotices[notice].key) : null
-  useAnnounceOnShow(noticeRef, noticeText, notice)
+  // A meal photo that couldn't be deleted (RF-158), also after a wipe that the app start finished. Never next to "The
+  // earlier account's information is deleted from this phone."
+  const shownNotice = isPhotoLeft && notice === 'mismatchDone' ? null : notice
+  const noticeLines = [
+    ...(shownNotice ? [t(welcomeNotices[shownNotice].key)] : []),
+    ...(isPhotoLeft ? [t('me.privacy.deleteHealth.donePhotoLeft')] : []),
+  ]
+  useAnnounceOnShow(noticeRef, noticeLines.length > 0 ? noticeLines.join(' ') : null, notice)
 
   // Once: after the start-up wipe finished an account deletion (other-screens 3; Dr. Fatima 9.5 item 6), or after a
   // sign-out or the account mismatch delete (other-screens, "Sign out and the account mismatch screen").
@@ -46,10 +53,12 @@ export const WelcomeStep = () => {
       return (await services.takeWelcomeNotice?.()) ?? null
     }
     void takeNotice()
+      .catch(() => null)
       .then((shown) => {
-        if (isActive && shown) setNotice(shown)
+        if (!isActive) return
+        if (shown) setNotice(shown)
+        setIsPhotoLeft(services.clearPhotoFiles?.() === false)
       })
-      .catch(() => undefined)
     return () => {
       isActive = false
     }
@@ -67,9 +76,17 @@ export const WelcomeStep = () => {
         </>
       }
     >
-      {notice && noticeText ? (
-        <View ref={noticeRef} accessible accessibilityLiveRegion="polite" testID={welcomeNotices[notice].testID}>
-          <AppText>{noticeText}</AppText>
+      {noticeLines.length > 0 ? (
+        <View
+          ref={noticeRef}
+          accessible
+          accessibilityLiveRegion="polite"
+          style={styles.notice}
+          testID={shownNotice ? welcomeNotices[shownNotice].testID : 'onboarding.welcome.photoLeftNotice'}
+        >
+          {noticeLines.map((line) => (
+            <AppText key={line}>{line}</AppText>
+          ))}
         </View>
       ) : null}
       <AppText variant="secondary">{t('app.name')}</AppText>
@@ -83,7 +100,10 @@ export const WelcomeStep = () => {
           testID: `onboarding.welcome.why.${option.id}`,
         }))}
         selected={answers.reasons}
-        onToggle={(reason) => update((current) => ({ ...current, reasons: toggleItem(current.reasons, reason) }))}
+        onToggle={(reason) => {
+          const toggle = toggleChange(reason)
+          update((current) => ({ ...current, reasons: toggle(current.reasons) }))
+        }}
       />
       {answers.reasons.includes('other') ? (
         <View style={styles.field}>
@@ -93,7 +113,8 @@ export const WelcomeStep = () => {
             accessibilityLabel={t('onboarding.why.otherInputLabel')}
             testID="onboarding.welcome.why.otherText"
             value={answers.reasonOther}
-            onChangeText={(text) => update((current) => ({ ...current, reasonOther: text }))}
+            // The text holds what was typed before too: it goes with its reason when a delete removed that (RF-160).
+            onChangeText={(text) => update((current) => (current.reasons.includes('other') ? { ...current, reasonOther: text } : current))}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             multiline
             style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
@@ -111,6 +132,9 @@ export const WelcomeStep = () => {
 }
 
 const styles = StyleSheet.create({
+  notice: {
+    gap: spacing.item,
+  },
   field: {
     gap: spacing.item,
   },

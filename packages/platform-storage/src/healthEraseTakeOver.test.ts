@@ -156,7 +156,7 @@ describe("screen 8's answers after an erase", () => {
     expect([await daysIn('checkins'), await queuedDays('checkins')]).toEqual([[], []])
   })
 
-  it('a guarded save of the onboarding answers writes nothing after an erase; without one it saves', async () => {
+  it('a guarded save of the onboarding answers says that it was refused and writes nothing; without an erase it saves', async () => {
     const onboarding = createOnboardingRepository(db)
     const state = (answers: string) => ({ currentStep: 'done', answers, completedAt: at, updatedAt: at })
     const before = await readHealthEraseCount(db)
@@ -164,7 +164,21 @@ describe("screen 8's answers after an erase", () => {
     await store().erase({ at, serverErasePending: false })
     const erased = await onboarding.loadState()
     expect(erased?.answers).toContain('"a":1')
-    await onboarding.saveState(state('{"a":2}'), { unlessHealthErasedSince: before })
+    const refused = await onboarding.saveState(state('{"a":2}'), { unlessHealthErasedSince: before }).catch((error: unknown) => error)
+    expect(isHealthErasedError(refused)).toBe(true)
     expect(await onboarding.loadState()).toEqual(erased)
+  })
+
+  it('RF-160: a guarded save of the onboarding profile does the same, so a deleted wheelchair answer stays gone', async () => {
+    const onboarding = createOnboardingRepository(db)
+    const profile = { id: 'local-profile', birthYear: 1965, sex: 'male' as const, heightCm: 175, wheelchair: true, region: 'GB', language: 'en', hideWeight: false }
+    const wheelchair = async () => (await db.getFirst<{ wheelchair: number | null }>('SELECT wheelchair FROM profile'))?.wheelchair
+    const before = await readHealthEraseCount(db)
+    await onboarding.saveProfile(profile, at, { unlessHealthErasedSince: before })
+    expect(await wheelchair()).toBe(1)
+    await store().erase({ at, serverErasePending: false })
+    const refused = await onboarding.saveProfile(profile, at, { unlessHealthErasedSince: before }).catch((error: unknown) => error)
+    expect(isHealthErasedError(refused)).toBe(true)
+    expect(await wheelchair()).toBeNull()
   })
 })

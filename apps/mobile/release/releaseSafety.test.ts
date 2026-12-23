@@ -6,6 +6,7 @@ import { supportedLanguages } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
+import { noPhotoFake, photoFakeFor } from '../src/photoFake'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
 import { notBuiltTargets } from '../src/notBuiltTarget'
@@ -566,5 +567,28 @@ describe('unchecked health wording (#331)', () => {
     const refusal = healthWordingReleaseProblem('preview', { az: ['focusDetail.alcoholCaution', 'healthNumbers.safety.urgent'], ja: ['healthNumbers.step'] })
     expect(refusal).toMatch(/az: focusDetail\.alcoholCaution, healthNumbers\.safety\.urgent; ja: healthNumbers\.step\./)
     expect(refusal).toMatch(/A preview build needs the health-wording check first\./)
+  })
+})
+
+// tothe100://debug/photo-fake (src/photoFake.ts, RF-158) makes deleting or cleaning a meal photo fail.
+describe('photo fake', () => {
+  it('a release build never reads the fake: nothing is made to fail', () => {
+    const readStored = jest.fn(() => ({ isDeleteFailing: true, isCleanFailing: true }))
+    for (const flags of [
+      { isDev: false, seedFlag: '1' },
+      { isDev: false, seedFlag: undefined },
+      { isDev: true, seedFlag: undefined },
+    ]) {
+      expect(photoFakeFor(flags, readStored)).toEqual(noPhotoFake)
+    }
+    expect(readStored).not.toHaveBeenCalled()
+  })
+
+  it('the stored fake is read only through the seed gate; only its debug route writes it', () => {
+    const readers = shippedSources.filter((path) => /\breadStoredPhotoFake\b/.test(read(path))).map(shortPath)
+    expect(readers).toEqual([join('src', 'photoFakeStore.ts')])
+    expect(read(join(srcRoot, 'photoFakeStore.ts'))).toContain('photoFakeFor(appSeedFlags(), readStoredPhotoFake)')
+    const writers = shippedSources.filter((path) => /\bstorePhotoFake\b/.test(read(path))).map(shortPath)
+    expect(writers.sort()).toEqual([join('src', 'app', 'debug', 'photo-fake.tsx'), join('src', 'photoFakeStore.ts')])
   })
 })
