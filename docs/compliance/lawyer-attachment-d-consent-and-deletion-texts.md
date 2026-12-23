@@ -86,7 +86,7 @@ The texts below are for a person who is signed in.
 
 **If the phone is offline (question L12):** "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too."
 
-**If a meal photo couldn't be deleted from the phone (question L6; being built for the beta):** this line shows under "Your health information is deleted": "A photo you used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it."
+**If a meal photo couldn't be deleted from the phone (question L6; being built for the beta):** this line shows under "Your health information is deleted": "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it."
 
 **Not in the text:** our count of AI logs (part 2) isn't deleted with health information. It is deleted after 35 days or with the account.
 

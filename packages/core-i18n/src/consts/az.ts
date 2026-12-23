@@ -1920,6 +1920,8 @@ export const az: TranslationResource = {
         // information you add on another phone until it is deleted from our servers will be deleted too.
         doneServerPending:
           'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq olanda məlumatlar serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
+        // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
+        donePhotoLeft: 'Süni intellektlə oxuma üçün istifadə edilmiş bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiqi növbəti dəfə açanda şəkli silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, şəkil də silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',

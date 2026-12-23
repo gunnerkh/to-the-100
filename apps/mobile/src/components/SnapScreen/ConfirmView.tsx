@@ -162,7 +162,7 @@ export const ConfirmView = ({
         style={[styles.thumbnail, isLarge && styles.thumbnailSmall]}
         testID="snap.confirm.thumbnail"
       />
-      <AppText variant="secondary">{t('snap.photoDeleted')}</AppText>
+      {photo.isFileLeft ? null : <AppText variant="secondary">{t('snap.photoDeleted')}</AppText>}
     </View>
   ) : null
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openMemoryConnection, type MemoryConnection } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { databaseKeyStorageKey } from './databaseKey'
+import { createExpoSqlDatabase, type SqlConnection } from './expoSqlDatabase'
 import { deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
 import { StorageError } from './StorageError'
 import type { SecureKeyStore } from './types'
@@ -86,5 +87,63 @@ describe('deleteEncryptedDatabase', () => {
 
     await expect(deleteEncryptedDatabase({ keyStore: memoryKeyStore() })).resolves.toBeUndefined()
     expect(native.deleteDatabaseAsync).toHaveBeenCalledWith('tothe100.db')
+  })
+
+  // RF-139. As on a phone: a second close throws, and a file with an open connection can't be deleted.
+  const phoneFile = () => {
+    const failing = new Set<string>()
+    let openCount = 0
+    let exists = true
+    const mayFail = (step: string) => {
+      if (failing.delete(step)) throw new Error(`Failed: ${step}`)
+    }
+    const connect = (step: string) => {
+      openCount += 1
+      let isClosed = false
+      return {
+        closeAsync: async () => {
+          if (isClosed) throw new Error("Calling the 'closeAsync' function has failed")
+          mayFail(step)
+          isClosed = true
+          openCount -= 1
+        },
+      }
+    }
+    native.openDatabaseAsync.mockImplementation(async () => {
+      mayFail('open')
+      return connect('close handle')
+    })
+    native.deleteDatabaseAsync.mockImplementation(async () => {
+      if (openCount > 0) throw new Error('Unable to delete database that is currently open')
+      mayFail('delete')
+      exists = false
+    })
+    const db = createExpoSqlDatabase(connect('close') as unknown as SqlConnection)
+    const items = new Map([[databaseKeyStorageKey, 'key']])
+    const keyStore = {
+      ...memoryKeyStore(items),
+      removeItem: async (key: string) => {
+        mayFail('key')
+        items.delete(key)
+      },
+    }
+    return { db, keyStore, failing, exists: () => exists, hasKey: () => items.has(databaseKeyStorageKey) }
+  }
+
+  it.each(['close', 'open', 'close handle', 'delete', 'key'])('works on the second try after "%s" failed once', async (step) => {
+    const { db, keyStore, failing, exists, hasKey } = phoneFile()
+    failing.add(step)
+    await expect(deleteEncryptedDatabase({ db, keyStore })).rejects.toThrow(`Failed: ${step}`)
+    expect({ exists: exists(), hasKey: hasKey() }).toEqual({ exists: step !== 'key', hasKey: true })
+    await deleteEncryptedDatabase({ db, keyStore })
+    expect({ exists: exists(), hasKey: hasKey() }).toEqual({ exists: false, hasKey: false })
+  })
+
+  it('the next try closes a connection that failed to close, also when it is not given again (the app start)', async () => {
+    const { db, keyStore, failing, exists } = phoneFile()
+    failing.add('close')
+    await expect(deleteEncryptedDatabase({ db, keyStore })).rejects.toThrow('Failed: close')
+    await deleteEncryptedDatabase({ keyStore })
+    expect(exists()).toBe(false)
   })
 })
