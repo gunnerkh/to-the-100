@@ -4,6 +4,7 @@ import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, focusLibrary, focusStepsAtLeast, oneOffFocusIdeaIds } from './consts'
 import {
   canOfferAlcoholFreeDayFor,
+  drinkDayOf,
   focusClockFor,
   focusSlotFor,
   focusTodayFor,
@@ -123,12 +124,12 @@ describe('offer inputs', () => {
     // Drinks on the `count` most recent check-in days, none before.
     const drinkingDays = (count: number) => (day: string) => {
       const recent = Array.from({ length: count }, (_, index) => addDays('2026-12-04', -index))
-      return { drinks: recent.includes(day) ? 2 : 0 }
+      return recent.includes(day) ? ('drinks' as const) : ('noDrinks' as const)
     }
     expect(needsAlcoholCautionFor(drinkingDays(5), '2026-12-04')).toBe(false)
     expect(needsAlcoholCautionFor(drinkingDays(6), '2026-12-04')).toBe(true)
     expect(needsAlcoholCautionFor(drinkingDays(7), '2026-12-04')).toBe(true)
-    expect(needsAlcoholCautionFor(() => null, '2026-12-04')).toBe(false)
+    expect(needsAlcoholCautionFor(() => 'unknown', '2026-12-04')).toBe(false)
   })
 
   // One entry for each check-in day, the oldest first and today last. null: no drinks answer.
@@ -148,12 +149,25 @@ describe('offer inputs', () => {
     ['a gap before the window', [null, 0, 0, 0, 0, 0, 0, 0], { offered: true, note: false }],
   ])('RF-146, %s: the offer and the area note are two answers', (_name, drinksAnswers, { offered, note }) => {
     const today = '2026-12-04'
-    const byDay = new Map(drinksAnswers.map((drinks, index) => [addDays(today, index - drinksAnswers.length + 1), { drinks }]))
-    const answersFor = (day: string) => byDay.get(day) ?? null
-    expect(canOfferAlcoholFreeDayFor(true, answersFor, today)).toBe(offered)
-    expect(needsAlcoholCautionFor(answersFor, today)).toBe(note)
+    const byDay = new Map(drinksAnswers.map((drinks, index) => [addDays(today, index - drinksAnswers.length + 1), drinks]))
+    const dayFor = (day: string) => drinkDayOf(byDay.get(day) ?? null, false)
+    expect(canOfferAlcoholFreeDayFor(true, dayFor, today)).toBe(offered)
+    expect(needsAlcoholCautionFor(dayFor, today)).toBe(note)
     // No "Yes" in setup: never.
-    expect(canOfferAlcoholFreeDayFor(false, answersFor, today)).toBe(false)
+    expect(canOfferAlcoholFreeDayFor(false, dayFor, today)).toBe(false)
+  })
+
+  it.each([
+    [2, false, 'drinks'],
+    [2, null, 'drinks'],
+    [0, true, 'drinks'],
+    [null, true, 'drinks'],
+    [0, false, 'noDrinks'],
+    [null, false, 'unknown'],
+    [0, null, 'unknown'],
+    [null, null, 'unknown'],
+  ] as const)('RF-147: a drinks answer of %s with logged alcohol %s is "%s"', (answer, hasLoggedAlcohol, day) => {
+    expect(drinkDayOf(answer, hasLoggedAlcohol)).toBe(day)
   })
 
   it('step totals per date go to the same check-in day (Q-H4)', () => {

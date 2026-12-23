@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { consentCheckboxKeys, type ConsentMarket } from '../../consts'
 import { ConsentCheckbox, HealthConsentDetails, HealthConsentPoints, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { HealthConsentUpdateView } from './HealthConsentUpdateView'
 import { SnapFrame } from './SnapFrame'
 
 export type HealthConsentViewProps = {
   // The checkbox label and the stored version follow the market, as in onboarding.
   market: ConsentMarket
+  // This app is too old for the text: "Update the app" is shown in its place, with ✕ only (RF-130).
+  needsAppUpdate: boolean
   // While the decision is being stored; taps are ignored meanwhile.
   isSaving: boolean
   hasSaveError: boolean
@@ -22,7 +25,7 @@ export type HealthConsentViewProps = {
 // stores the consent only; connecting Apple Health or Health Connect stays in onboarding. The box and the button sit
 // in the sticky footer, so the box is always seen with the button (consent ruling 2). The button is never disabled:
 // tapping it unticked shows "Tick the box to continue."
-export const HealthConsentView = ({ market, isSaving, hasSaveError, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
+export const HealthConsentView = ({ market, needsAppUpdate, isSaving, hasSaveError, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
   const { t } = useTranslation()
   // Never pre-ticked.
   const [isTicked, setIsTicked] = useState(false)
@@ -36,6 +39,8 @@ export const HealthConsentView = ({ market, isSaving, hasSaveError, onAgree, onD
     }
     onAgree()
   }
+
+  if (needsAppUpdate) return <HealthConsentUpdateView onClose={onClose} />
 
   return (
     <SnapFrame

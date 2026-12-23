@@ -1,7 +1,7 @@
 import type { AppLocale, ImageKind } from '@tothe100/core-ai-extraction'
 import { StorageError } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AiConsentGate } from '../aiConsent'
+import type { AiConsentGate, HealthText } from '../aiConsent'
 import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan, AiUnavailableReason } from '../aiExtractClient'
 import { snapReading, type ConsentMarket } from '../consts'
 import type { CapturedPhoto, SnapCapture } from '../snapCapture'
@@ -42,7 +42,7 @@ export type SnapPhase =
   | { name: 'consent'; next: SnapStart; voiceText: string; market: ConsentMarket; isChanged: boolean; isSaving: boolean; hasSaveError: boolean }
   // Decision 44: without the health-data consent, the health-data consent screen comes first, then the AI one.
   // Declining it shows no AI screen and stores no AI row; the user goes back to where they were (consent ruling 3).
-  | { name: 'healthConsent'; next: SnapStart; voiceText: string; market: ConsentMarket; isSaving: boolean; hasSaveError: boolean }
+  | { name: 'healthConsent'; next: SnapStart; voiceText: string; market: ConsentMarket; needsAppUpdate: boolean; isSaving: boolean; hasSaveError: boolean }
   | { name: 'checking'; source: SnapSource }
   | { name: 'limit'; limitKind: AiLimitKind }
   // AI reading can't be used (no AI-logging consent, signed out, no backend): capture stays closed, "Choose foods"
@@ -107,11 +107,11 @@ const consentPhase = (next: SnapStart, voiceText: string, market: ConsentMarket,
   hasSaveError: false,
 })
 
-const healthConsentPhase = (next: SnapStart, voiceText: string, market: ConsentMarket): SnapPhase => ({
+const healthConsentPhase = (next: SnapStart, voiceText: string, text: HealthText): SnapPhase => ({
   name: 'healthConsent',
   next,
   voiceText,
-  market,
+  ...text,
   isSaving: false,
   hasSaveError: false,
 })
@@ -163,9 +163,9 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   // as consent: the health-data screen is shown and agreeing writes the row again.
   const askConsent = useCallback(
     async (next: SnapStart, voiceText: string, isChanged: boolean) => {
-      const [hasHealth, market] = await Promise.all([services.consent.hasHealthConsent().catch(() => false), services.consent.market()])
+      const [hasHealth, text] = await Promise.all([services.consent.hasHealthConsent().catch(() => false), services.consent.healthText()])
       if (!isMounted.current) return
-      setPhase(hasHealth ? consentPhase(next, voiceText, market, isChanged) : healthConsentPhase(next, voiceText, market))
+      setPhase(hasHealth ? consentPhase(next, voiceText, text.market, isChanged) : healthConsentPhase(next, voiceText, text))
     },
     [services],
   )
@@ -352,7 +352,8 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         await services.consent.decide(true, locale)
       } catch (error) {
         // The health-data consent was withdrawn meanwhile (another phone, Me): ask for it first, nothing stored.
-        setIfMounted(isHealthConsentMissing(error) ? healthConsentPhase(asked.next, asked.voiceText, asked.market) : { ...asked, isSaving: false, hasSaveError: true })
+        if (isHealthConsentMissing(error)) setIfMounted(healthConsentPhase(asked.next, asked.voiceText, await services.consent.healthText()))
+        else setIfMounted({ ...asked, isSaving: false, hasSaveError: true })
         return
       }
       if (isMounted.current) await proceed(asked.next, asked.voiceText)
@@ -375,7 +376,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         await services.consent.answerHealth({ granted: true, market: asked.market, language: locale })
       } catch {
         // Another market may have been saved meanwhile: its text is shown then, with an empty box.
-        setIfMounted({ ...asked, market: await services.consent.market(), isSaving: false, hasSaveError: true })
+        setIfMounted({ ...asked, ...(await services.consent.healthText()), isSaving: false, hasSaveError: true })
         return
       }
       // Turning health on never restores AI reading (consent ruling 3), so this is the AI screen in practice.

@@ -9,7 +9,8 @@ import {
   healthConsentVersionFor,
   type ConsentMarket,
 } from './consts'
-import { consentMarketToShow, hasOldDefaultDecision } from './healthConsent'
+import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, hasOldDefaultDecision, healthConsentStateOf, needsAppUpdate } from './healthConsent'
+import type { HealthConsentState } from './onboardingAnswers'
 
 // The AI reading consent gate (snap-confirm 15; compliance 3.3). Check 1 before anything is captured or sent: the
 // latest local `aiLogging` decision must be a grant at the current text's major version. Every decision is a new
@@ -21,11 +22,20 @@ import { consentMarketToShow, hasOldDefaultDecision } from './healthConsent'
 // needed: never asked, declined ("Choose foods instead", "Not now") or withdrawn in Me.
 export type AiConsentStatus = 'granted' | 'needed' | 'changed'
 
+// The health-data text to show: its market, or "Update the app" instead when this build's text is too old (RF-130).
+export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean }
+
+// The health row in Me (RF-130). `hasAiGrant`: an AI reading "yes" is stored, also while health is paused and it doesn't
+// work; turning health off turns it off too.
+export type HealthSetting = { state: HealthConsentState | null; hasAiGrant: boolean }
+
 export type AiConsentGate = {
   // The consent market: the saved one, or the phone's region before one is saved (RF-127). It decides the health-data
   // text and whether the AI screen uses the checkbox variant (consent ruling 2: on for Azerbaijan). Never rejects: when
   // it can't be read the region's is shown, and `answerHealth` reads it again before it stores anything.
-  market: () => Promise<ConsentMarket>
+  healthText: () => Promise<HealthText>
+  // For the row in Me. Rejects when it can't be read.
+  healthSetting: () => Promise<HealthSetting>
   // Decision 44: 'needed' whenever the health-data consent is off, or was off when the AI grant was made.
   status: () => Promise<AiConsentStatus>
   // Decision 44: Snap or say asks for the health-data consent first when this is false, then the AI consent.
@@ -40,7 +50,8 @@ export type AiConsentGate = {
   // Decision 44, the health-data screen from Snap or say and Me: stores the answer with the market and the language of
   // the text shown, and asks sync to push it. A "yes" never turns AI reading back on (consent ruling 3); a "no" turns it
   // off in the same transaction. Throws when nothing could be stored, and when another market was saved meanwhile (read
-  // `market` again: its text was not the one shown).
+  // `healthText` again: its text was not the one shown), and for a "yes" to a text the server no longer accepts. A "yes"
+  // while health is on from a newer text stores nothing and succeeds (`hasNewerHealthGrant`).
   answerHealth: (answer: { granted: boolean; market: ConsentMarket; language: string }) => Promise<void>
   // Me → turn off. No text is shown, so no market is saved. Stores health "no" and, when AI reading was on, AI "no" in
   // one transaction (consent ruling 3). Throws when nothing could be stored.
@@ -58,7 +69,7 @@ export type AiConsentGateDependencies = {
   openConsents: () => Promise<
     Pick<
       OnboardingRepository,
-      'recordConsent' | 'aiLoggingConsent' | 'hasHealthConsent' | 'healthConsentFacts' | 'recordHealthDecision' | 'withdrawHealthConsent'
+      'recordConsent' | 'latestConsent' | 'aiLoggingConsent' | 'hasHealthConsent' | 'healthConsentFacts' | 'recordHealthDecision' | 'withdrawHealthConsent'
     >
   >
   // Null when sync cannot open (the decision still counts on the phone; it is pushed by a later sync).
@@ -109,9 +120,18 @@ export const createAiConsentGate = ({
   region = null,
   onHealthConsentChanged = () => undefined,
 }: AiConsentGateDependencies): AiConsentGate => {
-  const readMarket = async () => consentMarketToShow(await (await openConsents()).healthConsentFacts(), region)
+  const readHealthText = async (): Promise<HealthText> => {
+    const facts = await (await openConsents()).healthConsentFacts()
+    return { market: consentMarketToShow(facts, region), needsAppUpdate: needsAppUpdate(facts, region) }
+  }
   return {
-    market: () => readMarket().catch(() => consentMarketFor(region)),
+    healthText: () => readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false })),
+
+    healthSetting: async () => {
+      const consents = await openConsents()
+      const [facts, ai] = await Promise.all([consents.healthConsentFacts(), consents.latestConsent(aiLoggingConsentPurpose)])
+      return { state: healthConsentStateOf(facts), hasAiGrant: ai?.granted === true }
+    },
 
     status: async () => aiConsentStatusFor(await (await openConsents()).aiLoggingConsent(), currentMajor),
 
@@ -143,8 +163,12 @@ export const createAiConsentGate = ({
 
     answerHealth: async ({ granted, market: shown, language }) => {
       const consents = await openConsents()
-      if ((await readMarket()) !== shown) throw new Error('The consent market changed while its text was open')
+      // Before the facts, so no wait separates the check from the write.
       const sync = await openSyncSafely(openSync)
+      const facts = await consents.healthConsentFacts()
+      if (consentMarketToShow(facts, region) !== shown) throw new Error('The consent market changed while its text was open')
+      if (granted && hasNewerHealthGrant(facts, shown)) return
+      if (granted && !acceptsHealthText(facts, shown)) throw new Error('This health-data text is too old')
       await consents.recordHealthDecision({
         granted,
         market: shown,

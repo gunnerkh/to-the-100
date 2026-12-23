@@ -3,8 +3,9 @@ import type { PillarId } from '@tothe100/core-scoring'
 import { createFocusRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
-import { AreaDetailScreen, ScoreInfoScreen, WhyMattersScreen } from './components'
+import { AreaDetailScreen, MealLogProvider, ScoreInfoScreen, WhyMattersScreen } from './components'
 import { useCheckIn } from './hooks'
+import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
@@ -28,9 +29,12 @@ const renderArea = async (pillar: PillarId, setup: CheckInSetup = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding: neverSmoker, ...setup })
   const onOpen = jest.fn()
   const onBack = jest.fn()
+  const mealLogs = createMemoryMealLogStore()
   await render(
     <Providers>
-      <AreaDetailScreen pillar={pillar} onOpen={onOpen} onBack={onBack} />
+      <MealLogProvider openStore={async () => mealLogs}>
+        <AreaDetailScreen pillar={pillar} onOpen={onOpen} onBack={onBack} />
+      </MealLogProvider>
     </Providers>,
   )
   await screen.findByTestId(`area.detail.pillar.${pillar}`)

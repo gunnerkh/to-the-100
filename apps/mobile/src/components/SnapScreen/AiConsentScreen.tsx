@@ -2,7 +2,8 @@ import { StorageError } from '@tothe100/platform-storage'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AiConsentGate } from '../../aiConsent'
-import { aiConsentUsesCheckbox, type ConsentMarket } from '../../consts'
+import { aiConsentUsesCheckbox } from '../../consts'
+import { useHealthText } from '../../hooks'
 import { AiConsentView } from './AiConsentView'
 import { HealthConsentView } from './HealthConsentView'
 
@@ -21,7 +22,7 @@ type Step = 'checking' | 'health' | 'ai'
 export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   const { i18n } = useTranslation()
   const [step, setStep] = useState<Step>('checking')
-  const [market, setMarket] = useState<ConsentMarket | null>(null)
+  const { text, reload } = useHealthText(gate)
   const [isChanged, setIsChanged] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [hasSaveError, setHasSaveError] = useState(false)
@@ -37,9 +38,6 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
         if (isCurrent) setStep('health')
       },
     )
-    void gate.market().then((read) => {
-      if (isCurrent) setMarket(read)
-    })
     gate.status().then(
       (status) => {
         if (isCurrent) setIsChanged(status === 'changed')
@@ -57,14 +55,18 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
     gate.decide(granted, i18n.language).then(onDone, (error: unknown) => {
       setIsSaving(false)
       // The health-data consent was turned off meanwhile: ask for it first.
-      if (error instanceof StorageError && error.code === 'healthConsentRequired') setStep('health')
+      if (error instanceof StorageError && error.code === 'healthConsentRequired') {
+        setStep('health')
+        reload()
+      }
       // A "no" that could not be stored changes nothing: AI reading stays off either way.
       else if (granted) setHasSaveError(true)
       else onDone()
     })
   }
 
-  if (step === 'checking' || market === null) return null
+  if (step === 'checking' || text === null) return null
+  const { market, needsAppUpdate } = text
 
   const agreeToHealth = () => {
     setIsSaving(true)
@@ -78,7 +80,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
         setIsSaving(false)
         setHasSaveError(true)
         // Another market may have been saved meanwhile: its text is shown then, with an empty box.
-        void gate.market().then(setMarket)
+        reload()
       },
     )
   }
@@ -88,6 +90,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
       <HealthConsentView
         key={market}
         market={market}
+        needsAppUpdate={needsAppUpdate}
         isSaving={isSaving}
         hasSaveError={hasSaveError}
         onAgree={agreeToHealth}
