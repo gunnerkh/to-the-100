@@ -15,7 +15,7 @@ We plan to change our texts as follows. Please review these versions instead.
 
 **Step 1, new paragraph after "This deletes your health information from this phone, your other phones and our servers…"**
 
-- New: "On your other phones, it's deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first."
+- New: "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first."
 
 **Step 2**
 
@@ -24,7 +24,8 @@ We plan to change our texts as follows. Please review these versions instead.
 
 **If the phone is offline (L12)**
 
-- New: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before then will be deleted too."
+- New: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too."
+- One more fact: if another phone hasn't learned about the deletion yet, for example because it is offline, health information added there in the meantime is deleted too, even after our servers have deleted theirs. Must the text say this?
 
 ## 2. In the draft privacy text (attachment B), "Delete your health information"
 
