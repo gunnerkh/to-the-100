@@ -788,6 +788,8 @@ environment with real users.
   end (test teardown, not the functions). The first deploy must confirm that the bundler picks up
   `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
   `supabase/functions`); if not, copy it in a build step.
+  The CLI (3.4.0) includes files only inside the nearest folder with `.git`. Run and deploy from a full
+  git checkout; in a copy without `.git`, `packages/` is skipped with only a warning.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
   plan is in `private.entitlements`), quit-mode event history, and the rest of F10: names, invites, the
   5-buddy limit, switches, blocks and cheers (`docs/architecture/f10-family-plan.md`, PRs 2a to 4).
