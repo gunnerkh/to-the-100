@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 144 cases: 64 P0, 73 P1, 7 P2. 130 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 148 cases: 67 P0, 74 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -871,6 +871,26 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 2 | A week where the monthly and quarterly blocks are both due | Only the monthly block; the quarterly block comes the next week | |
 | 3 | Answer '0' people and the lowest choice on both Purpose statements | Saved like any answer. No 'low', no warning, no Need help sheet, no alert, no follow-up question. Only the score uses it | |
 
+#### MT-WR-10 · A typed number isn't lost, and a wrong one isn't saved · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-168; weekly-review.md 5.7, "Leaving while typing" | From the build with RF-168. A review day with last week's answers for "Same as last week"; for step 5, a skipped review (as MT-WR-07); for step 7, weight due (as MT-WR-08) and, in another review, waist due (weight and waist never come in the same review) | iPhone and Android, AZ at 200% on 360 x 800 and iPhone SE | No (candidate) |
+
+Always tap the button **straight away**, without closing the keyboard first.
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there | |
+| 2 | Repeat step 1 with Back, with Close and on Android with Back. On Android, the first Back can close only the keyboard; then press it again | 5 is there each time the question is opened again | |
+| 3 | Save 3. Then type 40 and leave with "Continue", Back and Close | 3 is still there. Without an earlier answer: "—". 40 doesn't become 7 | |
+| 4 | Type 40 and tap an empty place on the same page | 7 shows, without an error message | |
+| 5 | In the check-in, the question from the weekly review: type 5 and tap "Done". Open the check-in again. Repeat with Close and with 40 | 5 is there. 40 isn't saved. "Done" closes the check-in only if a check-in question is answered too | |
+| 6 | Type 5, then tap Skip. Again with "Clear" (it shows only when an answer is saved), and with "Same as last week" | Skip: nothing new, an earlier answer stays. "Clear": "—". "Same as last week": last week's number. Nothing changes a moment later | |
+| 7 | Weight and waist: type an allowed number, then tap "Continue", Back and Close. Again with Skip | Saved after the first three. Not saved after Skip. The field always opens empty, so check in the Body area or the export file | |
+| 8 | Two open numbers on one page (sitting and TV): type both and leave | Both are saved | |
+| 9 | At 200%: type sitting hours and tap "Continue" | The hours are saved, and the TV question still comes | |
+
 ---
 
 ## 7. Focus days (MT-FOC)
@@ -1558,6 +1578,30 @@ Not possible by hand: health information turned off while the phone's prompt is 
 | 4 | Tap "Not now". In Health Connect add data (or connect an app that has it) and allow steps and sleep for To-the-100, and return | Still nothing is read, and the row stays | |
 | 5 | Tap the row, then Connect | The Connected page without a prompt. Steps and sleep arrive | |
 
+#### MT-ME-21 · The AI reading agreement can be read at every text size · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-169; snap-confirm.md 15.2 and 15.7; consent ruling, Dr. Fatima, 23 Dec | From the build with RF-169. In-room build with the fake AI, health on, AI reading off. Once with "Azerbaijan" as the country (tick box) and once with "United Kingdom" (agreement line) | EN, AZ and JA, each at 100%, 130% and 200%, on 360 x 800 and iPhone SE; TalkBack, VoiceOver | No |
+
+On iPhone there is no exact 130%; use the next larger step (135%).
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "AI reading of photos and text" | "Photo and voice logging uses AI" (`aiConsent.title`). The screen opens at its top. Only ✕ is fixed, and it covers nothing | |
+| 2 | Scroll slowly to the end | Everything scrolls together, in this order: title, explanation, "Read more", agreement line or tick box, "Agree and continue", "no". No text is cut or covered | |
+| 3 | Look at the two buttons | "No" is directly under "Agree and continue", at the same size. Both are fully visible and can be tapped | |
+| 4 | Tap "Read more" at the end of the page, then go back | "How AI reading works" (`aiConsent.more.title`) opens at its top, and all of it can be read. Going back opens the agreement at its top, and a tick is kept | |
+| 5 | Azerbaijan: look at the box, then tap "Agree and continue" without a tick | The box starts empty. "Tick the box to continue." (`tickBoxError`) scrolls into view, between the box and the button. AI reading stays off | |
+| 6 | Azerbaijan: tap "no" without a tick | It works. AI reading is off | |
+| 7 | Tap ✕ | Back to Me. Nothing is stored: the row looks as before, also after a restart | |
+| 8 | Agree, but the first save fails (forced, Malik only) | "Your choice wasn't saved. Try again." (`saveError`) scrolls into view directly above the button. AI reading stays off. The second tap works | |
+| 9 | Agree | The row says "On" | |
+| 10 | Turn it off, then open the agreement from "Take a photo" or "Say it" | The same layout and order | |
+| 11 | With a screen reader, go through the page from top to bottom | The reading order is the order on screen. The error lines are announced | |
+
+The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside the team can agree, the company's real name must be there (Dr. Fatima).**
+
 ---
 
 ## 13. Export and deletion (MT-PRIV)
@@ -1654,7 +1698,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | 1 | Me → "Delete my account" | "Delete your account?" with "This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen." (`deleteAccount.intro`), the plan notice "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete." (`storeNoticeAnyStore`), "What's deleted", "What stays" with "Everything in Health Connect. We only delete our copy." and "Your paid plan, if you have one, until you cancel it in the store", and "This can't be undone." | |
 | 2 | Tap Continue | "Delete your account now?" with "Everything is deleted from this phone straight away. This can't be undone." and "Delete account" / "Keep account" | |
 | 3 | Tap "Keep account" | Nothing changes | |
-| 4 | Continue → "Delete account" | "Deleting your account…", then "Your account is deleted" with "Everything To-the-100 saved on this phone has been deleted." (`doneBody`, not the "our servers" body), no tab bar | |
+| 4 | Continue → "Delete account" | "Deleting your account…", then "Your account is deleted" with "Everything To-the-100 saved on this phone has been deleted." (`doneBody`, not the "our servers" body), no tab bar. If deleting on this phone fails: MT-PRIV-10 | |
 | 5 | Tap Done (or Android back) | Onboarding screen 1. Never back into the old app | |
 | 6 | Swipe away and reopen | Still screen 1. No lock screen, no reminders scheduled, the Need help country back to the phone's region | |
 
@@ -1678,6 +1722,42 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | On step 1 of either delete, tap "export your data" | Me, scrolled to "Export my data", which has focus; nothing deleted | |
+
+#### MT-PRIV-10 · Deleting on this phone fails: one screen, Try again and Need help · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-145; other-screens "When deleting from this phone fails"; Dr. Fatima's conditions, 23 Dec | From the build with RF-145. In-room build with a forced failure (Malik only). Six areas, a reminder planned, app lock off. **Deletes all app data.** | AZ and JA at 200% on 360 x 800 and iPhone SE, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Delete my account" → Continue → "Delete account"; the deletion on the phone fails | At once one screen over everything (`me.wipeFailed`): "Your account is deleted" (`deleteAccount.wipeFailedTitle`) and "Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information." (`wipeFailedBody`). "Try again" and "Need help?". No ✕, no tab bar | |
+| 2 | Open links to Home, an area and the check-in, and tap a reminder that has already arrived | Nothing opens and nothing personal shows, also in the app switcher | |
+| 3 | Tap "Need help?", then close it | Need help opens and closes back to the same screen | |
+| 4 | Tap "Try again"; it fails again | The same screen stays. "Loading…" can show meanwhile. With a screen reader, the title and text are read again | |
+| 5 | Tap "Try again"; it works | The welcome screen with "Your account is deleted." (`deletedNotice`), once, without closing the app. One restart only | |
+| 6 | Close the app and open it again | The welcome screen without the line. No old data and no old reminder | |
+| 7 | Set up again. Open the check-in, then Need help over it. A deletion that the app found by itself fails. Try to swipe Need help away; on Android use Back | Need help isn't replaced, and nothing personal shows behind it. A swipe doesn't close it. After it is closed, the failed screen comes at once, with no check-in in between | |
+| 8 | Repeat step 1 with "Sign out" and with "Delete the information on this phone" → "Delete and continue" on the other-account screen | "To-the-100 can't open right now" as the title, with the text for that case (`account.signOut.wipeFailed`, `account.mismatch.wipeFailed`). Never "Your account is deleted", and never the line "Keep the app installed…" | |
+| 9 | Only Android: Back on the failed screen | The app goes to the background. Never a screen underneath | |
+
+Step 8 needs a signed-in account or a forced state.
+
+#### MT-PRIV-11 · A failed delete when the app starts again, also with app lock · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-145 part 2; other-screens "At start-up"; Dr. Fatima, 23 Dec | From the build with RF-145. In-room build with a forced failure that is kept over a restart (Malik only). Stop at the failed screen of MT-PRIV-10 step 1. **Deletes all app data.** | iPhone and Android, AZ and JA at 200%, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Close the app completely and open it; the deletion fails again. Record the screen | The same failed screen, before anything of the app is drawn. Home or an old answer doesn't show, not even for a moment | |
+| 2 | Tap "Need help?" and close it | It opens with the right lines and closes back to the failed screen | |
+| 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. No black or empty screen | |
+| 4 | Set up again with app lock on. Make the deletion fail, close the app completely and open it | The lock screen first, with nothing of the failed screen visible or read aloud. After the unlock, the failed screen; a screen reader starts at the title | |
+| 5 | Send the app to the background for as long as app lock allows, then return | Locked again. After the unlock, the failed screen | |
+| 6 | Start with a "delete unfinished" marker that can't be read | "To-the-100 can't open right now" (`account.unreadable.title`) with "Try again" and "Need help?". **Never** "Your account is deleted" | |
+| 7 | Make the marker readable, with nothing unfinished, and tap "Try again" | The app opens as usual, with all its data | |
 
 ---
 
@@ -2084,19 +2164,19 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 1 | 5 | 0 | 6 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
-| MT-WR | 1 | 7 | 1 | 9 |
+| MT-WR | 1 | 8 | 1 | 10 |
 | MT-FOC | 1 | 4 | 0 | 5 |
 | MT-QP | 3 | 3 | 0 | 6 |
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 11 | 8 | 1 | 20 |
-| MT-PRIV | 6 | 2 | 1 | 9 |
+| MT-ME | 12 | 8 | 1 | 21 |
+| MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **64** | **73** | **7** | **144** |
+| **All** | **67** | **74** | **7** | **148** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2108,7 +2188,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F2 Home | MT-HOME-01 to 07 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
-| PRD F5 Weekly review and focus | MT-WR-01 to 09, MT-FOC-01 to 05, MT-AREA-04 |
+| PRD F5 Weekly review and focus | MT-WR-01 to 10, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
 | PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 06, MT-SCORE-01, 02 |
@@ -2118,15 +2198,14 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 09, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09 to 14 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 14 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
-| MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **64** | **73** | **7** | **144** |
+| AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
-| PD3 Delete my account | MT-PRIV-07, 08; MT-BE-07 |
+| PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |
 | PD4 Export my data | MT-PRIV-01, 02, 09 |
 | PD5 App lock | MT-ME-05 to 07, MT-PRIV-02, 08, MT-NOT-07, MT-HELP-01 step 3, MT-INS-04 |
 | PD6 Quit day 1 | MT-QP-02 |
@@ -2140,7 +2219,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR1 Know when my review is ready | MT-WR-01, MT-NOT-05 |
 | WR2 See my week | MT-WR-01 |
 | WR3 One personal insight (Plus) | **none**: needs the paywall; only the teaser line in MT-WR-01 step 2 |
-| WR4 Answer this week's questions | MT-WR-01, 04, 05 |
+| WR4 Answer this week's questions | MT-WR-01, 04, 05, 10 |
 | WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build with the `monthlyReviewDue` seeds, built in #277); **WHO-5: none**, off until the licence |
 | WR6 Quarterly questions | MT-WR-09 (P1, due before the 15 Feb store submission) |
 | WR7 Choose next week's focus | MT-WR-01, 06, MT-AREA-04 |
