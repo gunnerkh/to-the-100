@@ -352,7 +352,6 @@ export const useOnboardingState = (
     setConsentMarket(market)
     setNeedsAppUpdate(needsUpdate)
     setAnswersHealthEraseCount(healthEraseCount)
-    eraseCountRef.current = healthEraseCount
     const current = snapshotRef.current
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers: stored }

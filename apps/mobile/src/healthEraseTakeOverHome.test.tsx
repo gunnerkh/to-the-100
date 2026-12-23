@@ -35,7 +35,7 @@ const answers: OnboardingAnswers = {
 
 // More steps up to the erase day than after it: a score whose last 7 days still reach the old days is higher in Activity.
 const stepsAdapter = () => {
-  const adapter = createFakeHealthAdapter()
+  const adapter = createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
   adapter.readDailySteps = async (range) => range.dateKeys.map((date) => ({ date, steps: date <= '2026-12-02' ? 12_000 : 5_000 }))
   return adapter
 }
