@@ -401,7 +401,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Title | `me.privacy.deleteHealth.title` (new) | Delete your health information? | Always |
 | Intro | `me.privacy.deleteHealth.intro` | This deletes your health information from this phone. Your account stays, so you can keep using the app. | Phone only (not signed in) |
 | Intro | `me.privacy.deleteHealth.introSignedIn` | This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app. | Signed in, in place of `intro` |
-| Note | `me.privacy.deleteHealth.otherPhonesSignedIn` (**new**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first. | Signed in only. Directly after `introSignedIn`, before "What's deleted" |
+| Note | `me.privacy.deleteHealth.otherPhonesSignedIn` (**new**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first. | When this phone's data belongs to an account, also if the person is signed out. Directly after `introSignedIn`, before "What's deleted" |
 | Heading | `me.privacy.deleteHealth.deletedTitle` (new) | What's deleted | Always |
 | Item | `me.privacy.deleteHealth.deleted.answers` (new) | Your answers from check-ins, weekly reviews and other questions | Always |
 | Item | `me.privacy.deleteHealth.deleted.logs` (new) | Meals, activities and extras you logged | Always |
