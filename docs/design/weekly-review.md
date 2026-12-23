@@ -588,6 +588,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 - **Focus step:** ideas wrap to 2-3 lines; "Keep this week's focus" stays two lines (label, then action). "Choose another area" is a full-width text button.
 - **Choose an area:** the level word moves under the area name, end-aligned, as on Home.
 - Footer: one button, label wraps to 2 lines, never shrinks.
+- **Keyboard open (RF-167):** the screen ends above the keyboard and the buttons stay fixed there, at every text size. The content scrolls, and the whole text field can always be brought into view.
 
 ## 16. Azerbaijani and Japanese length risks
 
