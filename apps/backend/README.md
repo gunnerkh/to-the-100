@@ -608,7 +608,9 @@ rulings of 30 Nov and 1 Dec 2026): `health_consent_ok()` must be true (floor per
 setting; called with the user's token), and the caller's latest `ai_logging`
 decision (read as the user, so row-level security applies) must be a grant **and** its `consent_version`
 (`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
-`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). Otherwise 403
+`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1), with no health-data "no" at or after it: a
+later health "yes" doesn't bring AI reading back (RF-164, Dr. Fatima, 23 Dec 2026). If any of these
+questions fails, nothing is read (500). Otherwise 403
 `{"status": "consent_required", "purpose": "health_processing" | "ai_logging"}`, health first. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
 (`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
@@ -786,6 +788,8 @@ environment with real users.
   end (test teardown, not the functions). The first deploy must confirm that the bundler picks up
   `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
   `supabase/functions`); if not, copy it in a build step.
+  The CLI (3.4.0) includes files only inside the nearest folder with `.git`. Run and deploy from a full
+  git checkout; in a copy without `.git`, `packages/` is skipped with only a warning.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
   plan is in `private.entitlements`), quit-mode event history, and the rest of F10: names, invites, the
   5-buddy limit, switches, blocks and cheers (`docs/architecture/f10-family-plan.md`, PRs 2a to 4).

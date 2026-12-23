@@ -46,31 +46,36 @@ const env = { url: 'http://db.test', publishableKey: 'anon', secretKey: 'service
 
 const withToken = () => new Request('http://fn.test/ai-extract', { method: 'POST', headers: { authorization: 'Bearer user-token' } })
 
-type Answers = { ai_logging: unknown; health_ok: unknown }
+type Answers = { ai_logging: unknown; health_ok: unknown; health_no?: unknown }
 
-// Answers the AI consent query with its rows and the health_consent_ok call with its boolean, and records what
-// was asked.
+const decided_at = '2026-12-23T08:00:00.123456+00:00'
+
+// Answers the AI consent query with its rows, the question for a later health "no" with its rows (default none) and the
+// health_consent_ok call with its boolean, and records what was asked.
 const reply = (answers: Answers, urls: string[] = [], auth: string[] = []) => (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input)
   urls.push(`${init?.method ?? 'GET'} ${url}`)
   auth.push(new Headers(init?.headers).get('authorization') ?? '')
-  const body = url.endsWith('/rpc/health_consent_ok') ? answers.health_ok : answers.ai_logging
+  const rows = url.includes('purpose=eq.health_processing') ? (answers.health_no ?? []) : answers.ai_logging
+  const body = url.endsWith('/rpc/health_consent_ok') ? answers.health_ok : rows
   return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
 }
 
-Deno.test('asks health_consent_ok, then reads the latest ai_logging decision, both as the user', async () => {
+Deno.test('asks health_consent_ok, the latest ai_logging decision, then for a health "no" since, all as the user', async () => {
   const urls: string[] = []
   const auth: string[] = []
-  const ai = [{ granted: true, consent_version: '1.0-az' }]
+  const ai = [{ granted: true, consent_version: '1.0-az', decided_at }]
   assertEquals(await missingAiConsentWithSupabase(env, 1, reply({ ai_logging: ai, health_ok: true }, urls, auth))(withToken()), null)
   assertEquals(await missingAiConsentWithSupabase(env, 2, reply({ ai_logging: ai, health_ok: true }))(withToken()), 'ai_logging')
   assertEquals(await missingAiConsentWithSupabase(env, 1, reply({ ai_logging: [], health_ok: true }))(withToken()), 'ai_logging')
   assertEquals(urls, [
     'POST http://db.test/rest/v1/rpc/health_consent_ok',
-    'GET http://db.test/rest/v1/consents?select=granted,consent_version&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1',
+    'GET http://db.test/rest/v1/consents?select=granted,consent_version,decided_at&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1',
+    // The time as the database gave it, microseconds included, with its "+" encoded.
+    'GET http://db.test/rest/v1/consents?select=id&purpose=eq.health_processing&granted=is.false&item=is.null&deleted=is.false&decided_at=gte.2026-12-23T08%3A00%3A00.123456%2B00%3A00&limit=1',
   ])
   // The user's own token, so row-level security and health_consent_ok answer for the caller only.
-  assertEquals(auth, ['Bearer user-token', 'Bearer user-token'])
+  assertEquals(auth, ['Bearer user-token', 'Bearer user-token', 'Bearer user-token'])
 })
 
 Deno.test('decision 44 and C2: no health grant that counts means no AI read, whatever the AI decision', async () => {
@@ -99,6 +104,31 @@ Deno.test('the pure rule: health first, then the AI grant at the required major'
 Deno.test('a failed consent read is an error, not a yes', async () => {
   const failing = () => Promise.resolve(new Response('{}', { status: 500 }))
   await assertRejects(() => missingAiConsentWithSupabase(env, 1, failing)(withToken()))
+})
+
+Deno.test('RF-164: a health "no" since the AI "yes" means the AI consent is missing, although health is on again', async () => {
+  const ai_logging = [{ granted: true, consent_version: '1.0-en', decided_at }]
+  assertEquals(await missingAiConsentWithSupabase(env, 1, reply({ ai_logging, health_ok: true, health_no: [{ id: 'no' }] }))(withToken()), 'ai_logging')
+  // Health off comes first, as before.
+  assertEquals(await missingAiConsentWithSupabase(env, 1, reply({ ai_logging, health_ok: false, health_no: [{ id: 'no' }] }))(withToken()), 'health_processing')
+})
+
+Deno.test('RF-164: the question is asked only for an AI "yes" that counts', async () => {
+  for (const ai of [null, { granted: false, consent_version: '1.0-en', decided_at }, { granted: true, consent_version: '0.1-en', decided_at }]) {
+    const urls: string[] = []
+    assertEquals(await missingAiConsentWithSupabase(env, 1, reply({ ai_logging: ai ? [ai] : [], health_ok: true }, urls))(withToken()), 'ai_logging')
+    assertEquals(urls.length, 2)
+  }
+})
+
+Deno.test('RF-164: when the question fails, or has no time to ask with, it is an error, not a yes', async () => {
+  const ai_logging = [{ granted: true, consent_version: '1.0-en', decided_at }]
+  const answered = reply({ ai_logging, health_ok: true })
+  const failing = (input: string | URL | Request, init?: RequestInit) =>
+    String(input).includes('purpose=eq.health_processing') ? Promise.resolve(new Response('{}', { status: 500 })) : answered(input, init)
+  await assertRejects(() => missingAiConsentWithSupabase(env, 1, failing)(withToken()))
+  await assertRejects(() => missingAiConsentWithSupabase(env, 1, reply({ ai_logging, health_ok: true, health_no: { message: 'not a list' } }))(withToken()))
+  await assertRejects(() => missingAiConsentWithSupabase(env, 1, reply({ ai_logging: [{ granted: true, consent_version: '1.0-en' }], health_ok: true }))(withToken()))
 })
 
 Deno.test('no token: no consent and no request', async () => {
