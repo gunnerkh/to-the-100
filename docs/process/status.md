@@ -1,14 +1,19 @@
 # Project status and handoff
 
-Last updated: 23 December 2026: #502-#508 merged: RF-126 part 2, RF-129, RF-131, RF-132, RF-133 and RF-137 fixed; RF-130, RF-134, RF-135, RF-136, RF-138 to RF-143 added, open; RF-144 added and fixed (144 rows, 98 fixed, 14 open); new lists of what must be done before any build, and before anyone outside the team; team notes about deleting health information; founder items 24 and 25; F10 is now about 35.75 days and doesn't fit before the 15 Feb store submission ([February plan](#february-plan-18-jan-to-12-feb)); the 2 March launch date is at risk; follow-ups from the two simulator runs for #508. Earlier on 22 December (night): #497-#501 merged: F10 server PR 1 (#498), the Family build spec (#499), the RF-126 gate design (#500) and RF-126 part 1 of 2 (#501); RF-127 and RF-129 added, open; RF-128 added and fixed (129 rows, 91 fixed, 6 open); RF-126 part 2 and RF-129 block every build; F10 is now about 34.5 days; follow-ups updated. Earlier on 22 December (later): #493 merged; #494 (F10 stories), #495 (F10 design) and #496 (RF-125) merged; RF-126 (P1) added in #496, next to fix (126 rows, 90 fixed, 4 open); follow-ups updated. Earlier on 22 December: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 23 December 2026 (late): launch scope, estimates and a launch date proposal for the founder (#510); founder items 26-28 added, items a and 22 moved to before the beta; February plan and next order updated; RF-145 and two team notes added. Earlier on 23 December: #502-#508 merged: RF-126 part 2, RF-129, RF-131, RF-132, RF-133 and RF-137 fixed; RF-130, RF-134, RF-135, RF-136, RF-138 to RF-143 added, open; RF-144 added and fixed (144 rows, 98 fixed, 14 open); new lists of what must be done before any build, and before anyone outside the team; team notes about deleting health information; founder items 24 and 25; F10 is now about 35.75 days and doesn't fit before the 15 Feb store submission ([February plan](#february-plan-18-jan-to-12-feb)); the 2 March launch date is at risk; follow-ups from the two simulator runs for #508. Earlier on 22 December (night): #497-#501 merged: F10 server PR 1 (#498), the Family build spec (#499), the RF-126 gate design (#500) and RF-126 part 1 of 2 (#501); RF-127 and RF-129 added, open; RF-128 added and fixed (129 rows, 91 fixed, 6 open); RF-126 part 2 and RF-129 block every build; F10 is now about 34.5 days; follow-ups updated. Earlier on 22 December (later): #493 merged; #494 (F10 stories), #495 (F10 design) and #496 (RF-125) merged; RF-126 (P1) added in #496, next to fix (126 rows, 90 fixed, 4 open); follow-ups updated. Earlier on 22 December: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (23 Dec 2026)
 
 **Start here:** [what blocks a build](#before-any-build-leaves-the-team), [what blocks outside users](#before-anyone-outside-the-team), [team notes](#team-notes-deleting-health-information), [next order](#next-order-23-dec), [February plan](#february-plan-18-jan-to-12-feb).
 
-**Launch date at risk (23 Dec).** For every day after 18 Dec that the two advisors aren't signed, the 2 March launch moves by a day ([sprint planning, 10 Dec](../meetings/2026-12-10-sprint-planning.md), risk 1; decision 72). As far as our list shows, neither is signed (founder item 8), so it is 5 days late today. The date is still 2 March until the founder changes it. Kataoka drafts a revised date for the founder next round, after Hirao's estimates.
+**Launch date at risk (23 Dec).** For every day after 18 Dec that the two advisors aren't signed, the 2 March launch moves by a day ([sprint planning, 10 Dec](../meetings/2026-12-10-sprint-planning.md), risk 1; decision 72). As far as our list shows, neither is signed (founder item 8), so it is 5 days late today. The date is still 2 March until the founder changes it.
 
-**The 18 Jan beta is at risk too:** it can't start if the four self-harm phrase lists aren't signed by about 15 Jan. All four are drafts today (founder items 6, 7 and 8).
+**The 18 Jan beta isn't realistic either:** the advisors need about four weeks before it, and the four self-harm phrase lists are still drafts (founder items 6, 7 and 8).
+
+**New plan, waiting for the founder (#510):**
+- [Launch date proposal](launch-date-proposal-2026-12-23.md) (Kataoka): beta from 1 February, launch between mid-April and the end of May, Family later. Four decisions, by Fri 8 Jan. A firm date on Fri 15 Jan.
+- [What the launch needs](launch-scope-2026-12-23.md) (Kataoka, Dr. Fatima).
+- [Estimates](launch-estimates-2026-12-23.md) (Hirao): about 131.5 working days, 211 in the worst case, with Family later.
 
 **Merged 18 Dec (late) to 20 Dec: #414-#439** (all but #415), each after the local checks (GitHub Actions is paused). #411-#413 are under 18 Dec below. By finding:
 
@@ -197,8 +202,8 @@ Local and development builds are not stopped by these five checks. But **every E
 | Link | Decision | Why | Who, by when |
 |---|---|---|---|
 | **See Plus** (the AI limit sheet, and the Plus line in the weekly review) | **Hide both** until the paywall (F14) is built. The limit text also loses "or get up to {paidCount} AI logs a day with Plus". The free limit stays, and people can still choose the foods | We can't offer something nobody can buy. Decision 42: no paywall in the first beta. Decision 60: subscriptions wait for the developer accounts | Text signed and translated by about Tue 5 Jan: Halimat, Dr. Fatima, Seima. Hide: Sulaman, 0.5 day, Fri 8 Jan |
-| **Connected data** ("Check settings" on Home and in Activity) | **Hide the link now, build the screen before launch.** Until then the test guide says how to check step access | The screen is Version 1 (F6), but it needn't hold up the first builds | Hide: Sulaman, 0.5 day, Fri 8 Jan. Test guide: Malik. Build spec: Halimat, about 1 day, Fri 15 Jan. Build: Sulaman, about 3.5 days from Mon 18 Jan, ready Fri 22 Jan. Check: Malik, 1 day, by Tue 26 Jan. Urgent beta bugs come first and can move this |
-| **Areas to add** ("Add now", and Home's card while the score is building) | **Build it.** Until Connected data is built, Activity is left out of the card, the list and the count, because without "Check settings" it has no button. Its area page says in text how steps arrive | Someone with fewer than 6 areas has no score, and this is how they get one. The build spec is ready (RF-40); Halimat confirms the Activity change | Sulaman, about 5.5 days, two PRs (entry screens first), ready Wed 13 Jan. Malik, 1 day, before the 18 Jan beta. Possible, but tight. Dr. Fatima and Seima: the new texts first |
+| **Connected data** ("Check settings" on Home and in Activity) | **Hide the link now, build the screen before launch.** Until then the test guide says how to check step access | The screen is Version 1 (F6), but it needn't hold up the first builds | Hide: Sulaman, 0.5 day, Fri 8 Jan. Test guide: Malik. Build spec: Halimat, about 1 day, Fri 15 Jan. Build: Sulaman, about 3.5 days, right after Areas to add. Check: Malik, 1 day |
+| **Areas to add** ("Add now", and Home's card while the score is building) | **Build it.** Until Connected data is built, Activity is left out of the card, the list and the count, because without "Check settings" it has no button. Its area page says in text how steps arrive | Someone with fewer than 6 areas has no score, and this is how they get one. The build spec is ready (RF-40); Halimat confirms the Activity change | Sulaman, about 5.5 days, two PRs (entry screens first), after the safety and privacy work. Malik, 1 day. It fits before a 1 February beta. If the beta stays on 18 January, it comes in an update during the beta, and the invitation asks testers to answer every setup question. Dr. Fatima and Seima: the new texts first |
 
 ### Before anyone outside the team
 
@@ -207,10 +212,13 @@ Local and development builds are not stopped by these five checks. But **every E
 | **RF-134:** signing in on a new phone deletes the health entries made before sign-in | Gunduz, then Malik | 1.5 + 0.5 days |
 | **RF-135:** "Need help?" can take about 10 seconds to show when the app starts slowly. Halimat's design is done (#508). Also moves the link on "can't open right now" | Sulaman, then Malik | 1.25 + 0.5 days |
 | **RF-136:** a "no" to health information waits while a deletion keeps failing. Also before F10 is switched on for them | Gunduz | 0.5 day |
-| **RF-139:** after a failed delete on the phone, "Try again" can fail until the app is restarted | Sulaman | 0.5 day |
+| **RF-139:** after a failed delete on the phone, "Try again" can fail until the app is restarted | Gunduz | 0.5 day |
+| **RF-145 (P1):** if deleting the data on the phone fails when no delete screen is open, or after "Keep my account", nothing is shown. Show the failed screen, with "Try again" and Need help. Starts after RF-139, which makes "Try again" work. Doesn't block team builds. Its row comes with the RF-140 PR | Sulaman, then Malik | 0.75 + 0.25 days |
+| **RF-146:** the app can suggest "An alcohol-free day" to someone who drinks every day. Being built | Sulaman | 0.25 day |
+| **More work before the beta:** language choice, "hide weight" and "do you drink", "Email us" and the privacy policy, hiding things that don't work yet, the hosted server | Sulaman, Gunduz, Malik | In the [estimates, section 6](launch-estimates-2026-12-23.md#6-all-the-work-and-how-the-totals-add-up) |
 | **RF-141:** at 200% text the number pad hides the code field and the sign-in button. Check every onboarding step with typing too | Sulaman, then Malik | 0.5 + 0.25 days |
 | **RF-142:** "Still reading…" runs off the right edge when the AI reads slowly | Sulaman | 0.25 day |
-| **RF-143:** an old "deleted" flag can make a sign-out say "Your account is deleted." Malik also checks if the flag survives deleting and reinstalling the app | Sulaman; Malik (check) | 0.25 day |
+| **RF-143:** an old "deleted" flag can make a sign-out say "Your account is deleted." Malik also checks if the flag survives deleting and reinstalling the app | Gunduz; Malik (check) | 0.25 day |
 | **Deletion test on a real iPhone and on Android:** delete while offline, sign out, delete the app, install it again, sign in | Malik | Needs both phones |
 | **Two real accounts on one phone** (RF-126) | Malik | Needs a real phone |
 | **RF-88, check on phones:** VoiceOver and TalkBack on the self-harm help sheet. The code is fixed; the check is open | Malik | Needs an iPhone and an Android phone |
@@ -219,6 +227,8 @@ The other launch needs (advisors, lawyers, licences) are in the [founder list](#
 
 ### Team notes: deleting health information
 
+- **After you sign out or delete your account** (Dr. Fatima): "After you sign out or delete your account, close the app fully and open it again. If you still see your information, tell Malik."
+- **Alcohol, until RF-146 is merged** (Dr. Fatima): "If you drink every day, don't take up 'An alcohol-free day' in the app. Talk to a doctor before stopping or cutting down suddenly."
 - **If you used "Delete my health information" before the RF-131 fix (#507)** (Dr. Fatima): deleted records may be back on your phone, on your other phones or on the server.
   1. Update the app on all your phones first.
   2. On one phone that is online, use Delete my health information again.
@@ -230,25 +240,27 @@ The other launch needs (advisors, lawyers, licences) are in the [founder list](#
 
 ### Next order (23 Dec)
 
-- **Gunduz:** PR H (RF-127) first, because RF-130 and every build wait for it. Then RF-134, RF-136 and F10 PR 2a.
-- **Sulaman:** RF-140, RF-138, RF-139, then RF-135: about 3.5 days, against PR H's 3. **RF-130 still starts as soon as PR H is merged,** and RF-135 moves after it if it isn't done. Then the links that aren't built (above), "See Plus" and "Check settings" first. RF-141, RF-142 and RF-143 (1 day together) before the 18 Jan beta.
+- **Gunduz:** PR H (RF-127) first, because RF-130 and every build wait for it. Then RF-134, RF-136, RF-139, RF-143 and the beta work Gunduz takes over. F10 PR 2a waits until the beta work is done.
+- **Gunduz may now edit `apps/mobile`** for the list in the [scope page, section 6](launch-scope-2026-12-23.md#6-hiraos-other-three-questions) only (Kataoka, 23 Dec). Sulaman reviews, and they never work in the same file at the same time.
+- **Sulaman:** RF-140, RF-138, RF-146, then RF-135. **RF-130 still starts as soon as PR H is merged,** and RF-135 moves after it if it isn't done. Then "See Plus" and "Check settings", RF-141, RF-142, RF-145 and the other work before the beta. Then Areas to add and Connected data.
+- **Everyone:** write down the real time for PR H and RF-130. Kataoka needs it for the firm date on 15 Jan.
 - **PR H must also** send `user_settings` while health information is off (`consentsOnlyOutbox` in `appSync.ts`), and every place that works out the market must use the saved one.
 - **F10 Part 1:** about 35.75 days (Gunduz 18.5, Sulaman 14.75, Malik 2.5), without RF-130. PR 1 is done, so about 31.75 are left. That includes PR H's 3 days.
 
 ### February plan (18 Jan to 12 Feb)
 
-**It doesn't fit.** Sulaman has 20 working days between the start of the beta and the 15 Feb store submission. Family (F10, 14.75) and Connected data (3.5) take 18.25 of them. The work below has no days yet.
+**It doesn't fit.** Sulaman has 20 working days between the start of the beta and the 15 Feb store submission. Hirao has now estimated all the work, and it is much more than that.
 
-| Work without an estimate | What is missing | Next |
-|---|---|---|
-| **F14 Subscriptions (P0)** | All of it: the paywall and the store purchases. Purchases wait for both developer accounts (founder items 3 and 14, decision 60). The family plan also needs the Family invites (F10) | Hirao: days, next round, with the family plan counted separately |
-| **F6 Health data (P0)** | Reading workouts, weight and blood pressure. Only steps and sleep are read today | Hirao: days, next round |
-| **F12 Progress tab (P1)** | The tab is a title and the weekly review link. Score history and past reviews are missing | Hirao: days, next round |
-| **Beta bugs** | Unknown until the beta runs | Hirao: how many days to keep free |
+| Work for the launch | Sulaman's days, likely / worst, before any move to Gunduz |
+|---|---|
+| F14 Subscriptions, individual plan (P0) | 13.5 / 19 |
+| F6 Health data: workouts, weight, blood pressure (P0) | 10 / 15 |
+| Connected data | 3.5 / 5 |
+| F12 Progress tab, smallest version (P1) | 2 / 3 |
+| Other new launch work, tests and release | 18 / 29.5 |
+| Beta bugs, kept free | 6 / 12 |
 
-**Order from 18 Jan (Kataoka):** urgent beta bugs, Connected data, then F6 and F14, because P0 comes before P1. Family gives way, **if the founder agrees** ([item 25](#founder-list-20-dec-2026)). Until then nothing about Family's place in Version 1 changes, and Gunduz's server work goes on.
-
-**These dates can move.** They assume the 2 March launch, which moves a day for each day the advisors aren't signed after 18 Dec ([launch date at risk](#now-23-dec-2026)). If it moves, Kataoka checks again whether Family fits before launch.
+**Order (Kataoka):** the work before the beta, Areas to add, Connected data, then F6 and F14. Urgent beta bugs always come first. Family gives way, **if the founder agrees** (decision A in the [proposal](launch-date-proposal-2026-12-23.md)). Until then Family stays in Version 1.
 
 ### Register, environment and follow-ups
 
@@ -353,7 +365,10 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 14 | **Google Play developer account** | Closed test and store products (subscriptions) wait on it | Mon 4 Jan | |
 | 20 | **Ask Japanese counsel for a quote** (decision 79), using Dr. Fatima's brief | The Japan launch decision on 15 Feb needs the cost and advice | Fri 8 Jan | |
 | 21 | **Decide if Japan launches on 2 Mar** (decision 79) | Japan's store listing and strings depend on it | Mon 15 Feb | |
-| 22 | **Launch paperwork:** DPIA, record of processing, DPO, EU/UK representatives, breach plan (compliance 11, items 4 and 16) | Required before public launch; no date yet, Kataoka proposes one | Before Tue 2 Mar | |
+| 22 | **Launch paperwork:** DPIA, record of processing, DPO, EU/UK representatives, breach plan (compliance 11, items 4 and 16). Only appointing a DPO, if counsel says we need one, can wait for launch | The beta has real people's health data (Dr. Fatima, 23 Dec) | **Before the beta:** Fri 22 Jan | |
+| 26 | **Contracts with the hosting and AI companies:** no training on our data, and the AI company keeps nothing (compliance 11, item 5). Hirao helps | No real person's data may go to them without one | **Before the beta:** start by Fri 8 Jan, signed by Fri 22 Jan | |
+| 27 | **Name a backup person for the support mailbox** (decision 78) | Testers can ask us by email to delete or correct their data, and someone must always answer | **Before the beta:** Fri 15 Jan | |
+| 28 | **If the beta includes Japan: ask Japanese counsel to clear the privacy policy and consent texts.** Item 20 asks only for a quote | No testers in Japan until the texts are cleared | **Before the beta:** ask by Fri 8 Jan, with item 20 | |
 
 ### 2. 10-minute answers (only you can decide)
 
@@ -364,7 +379,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Before the 18 Jan beta | |
 | 23 | **Web address for Family invite links** (F10). Kataoka recommends the company's neutral domain, the same as the bundle ID (decision 43) | Invite links need an address; building can start without it | Not urgent | |
 | 24 | **Confirm the draft agreements (version 0.1) on the staging server.** Dr. Fatima approves, on conditions: team members only, invented data only, no health app connected on a phone with real data, no real AI vendor, everything deleted when version 1.0 arrives. Ends then, or on 31 March 2027. Kataoka recommends yes | Without it, nobody can test health sync or sharing on staging. Production keeps refusing 0.1 | Not urgent; before the first staging test (after item 13) | |
-| 25 | **Can Family come in an update after the 2 Mar launch?** You put it in Version 1 (decision 10) and chose the Family tab (decision 24). Kataoka recommends yes: launch without Family, hide its tab until it is ready (today it is an empty page), and sell only the individual plan at first, because people join the family plan through a Family invite. **What we gain:** time for beta bugs, subscriptions and health data, which the launch needs. **What we lose:** at launch nobody can invite family, and there is no $8 family plan. **If you say yes:** Sulaman hides the tab by Fri 15 Jan (about 0.25 day). **If you say no:** the launch date probably moves. We give you the update's date once Hirao has estimated the other work | There isn't time for everything before the 15 Feb store submission ([February plan](#february-plan-18-jan-to-12-feb)) | Fri 8 Jan, so the tab can be hidden before the 18 Jan beta | |
+| 25 | **Answer decisions A, B, C and D in the [launch date proposal](launch-date-proposal-2026-12-23.md).** Family is part of A, so one answer is enough. The background: **can Family come in an update after launch?** You put it in Version 1 (decision 10) and chose the Family tab (decision 24). Kataoka recommends yes: launch without Family, hide its tab until it is ready (today it is an empty page), and sell only the individual plan at first, because people join the family plan through a Family invite. **What we gain:** time for beta bugs, subscriptions and health data, which the launch needs. **What we lose:** at launch nobody can invite family, and there is no $8 family plan. **If you say yes:** Sulaman hides the tab by Fri 15 Jan (about 0.25 day). **If you say no:** the launch moves to between mid-May and mid-July | There isn't time for everything before the 15 Feb store submission ([February plan](#february-plan-18-jan-to-12-feb)) | Fri 8 Jan | |
 
 ### 3. External, waiting on someone else
 
@@ -383,7 +398,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 17b | **Staging fallback:** no password is recorded by 18 Dec. Does staging move to the first week of January (status check decision 5)? Kataoka recommends yes | Staging still blocks the RF-19 hosted run, the G3 restore, RF-107's staging sign-in email and the RF-98 key switch; a January date gives them a plan | Fri 18 Dec |
 | 18 | **2 Android test phones.** You said to test only on the iPhone simulator for now. Still wanted, and by when? | No take-home test (RF-85), SM1, TalkBack, Android half of RF-44, or Health Connect (#415) | Not set |
 | 19 | **Rename one key in your own `apps/mobile/.env.local`** (or `.env`): `EXPO_PUBLIC_SUPABASE_ANON_KEY` → `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, value `sb_publishable_...` from `supabase status` (RF-98). Done already? | Without it, a local build can't sign in or sync | Next time you build |
-| a | **Data controller details** for the privacy policy (company, address, contact) | The policy has placeholders; counsel needs them (compliance 11, item 1) | Before launch |
+| a | **Data controller details** for the privacy policy (company, address, contact) | The policy has placeholders; counsel needs them (compliance 11, item 1). Testers must know who is responsible for their data | **Before the beta:** Mon 4 Jan |
 | b | **First 50 meal photos** (with consent, no faces) | The AI accuracy test (bar 85%) can't run without them | Fri 8 Jan (decision 72) |
 | c | **6-8 test phones**, incl. phones in Azerbaijan and Japan | Real-phone checks per market; item 18 asks for only 2 | Not set |
 | d | **Hale name checks** (decision 45): AZ/JA native check, domain and handles, Malik's 5-second test | Hale stays a working name until they pass | Mon 7 Dec, **overdue** |

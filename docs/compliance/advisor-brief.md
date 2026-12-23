@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1. **Mental-health advisor approved (founder decision 38, 30 Nov 2026):** budget for one mental-health advisor (sections 3.2 and 4) plus a few paid hours for the Azerbaijani crisis-line calls ([need help 5.2](../design/need-help.md#52-verifying-the-two-azerbaijani-candidates)); rate agreed after 2-3 real quotes within section 6.3. **Physician advisor budget approved (founder decision 70, 6 Dec 2026)**; hire by 18 Dec; rate after 2-3 real quotes|
 | Owner | Dr. Fatima (clinical and compliance); approval: founder |
-| Last updated | 12 December 2026: item 8 rewritten to match F7 ruling 9, RF-13 and story HN8 ("Leave blood sugar out of my score", no diagnosis asked, only the flag stored; RF-92). Before: 28 November 2026 |
+| Last updated | 23 December 2026: 3.1 item 3, what the physician confirms for the alcohol note (RF-146). 12 December 2026: item 8 rewritten to match F7 ruling 9, RF-13 and story HN8 ("Leave blood sugar out of my score", no diagnosis asked, only the flag stored; RF-92). Before: 28 November 2026 |
 | Related | [compliance 10](compliance.md#10-advisors-and-governance), [scoring spec 13](../scoring/scoring-spec.md#13-open-items-for-advisor-sign-off), [intended-purpose memo](intended-purpose.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md), [decisions log](../product/decisions-log.md) |
 
 **This is not legal or medical advice.** It is a working brief. The contract wording (confidentiality, liability, IP, tax status) must be drafted or checked by a qualified lawyer. The budget figures are indicative and marked **(verify)**.
@@ -32,7 +32,7 @@ One person cannot fill both roles. If we can find only one in the first month, t
 1. **Scoring spec provisional values:** the 10 open items in [section 7](#7-one-sheet-the-10-provisional-scoring-values) below, plus every other number marked (provisional) in the [scoring spec](../scoring/scoring-spec.md).
 2. **Health wording:** all copy about health numbers, alcohol, smoking, weight, fitness and sleep, checked against the [wording table](compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) in EN, plus back-translations of AZ and JA from Seima.
 3. **Safety notes:**
-   - alcohol withdrawal note for heavy drinkers before sober challenges (compliance 6.4);
+   - alcohol withdrawal note for heavy drinkers before sober challenges (compliance 6.4), who is offered "An alcohol-free day", and when the note shows ([rulings of 23 Dec, 2](rulings-2026-12-23.md#2-rf-146-an-alcohol-free-day-and-the-safety-note): the list at the end);
    - "don't change medication without your doctor" line;
    - optional heart-rate-lowering-medication question (suppresses watch VO2 max scoring);
    - pregnancy note in Body and Activity (compliance 6.2);
