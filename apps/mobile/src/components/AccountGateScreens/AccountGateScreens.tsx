@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AppState, BackHandler, StyleSheet, View } from 'react-native'
 import type { AccountGate } from '../../accountGate'
-import type { AccountGateView } from '../../accountGateView'
-import { closeScreensMs } from '../../consts'
-import { useAccountGateView, useOptionalAppLock } from '../../hooks'
+import type { AccountGateLayer, AccountGateView } from '../../accountGateView'
+import { checkingLineDelayMs, closeScreensMs } from '../../consts'
+import { useAccountGateView, useDelayedFlag, useOptionalAppLock } from '../../hooks'
+import type { StartNeedHelp } from '../../startNeedHelp'
 import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
 import { WindowCover } from '../WindowCover'
 import { AccountCheckingCover } from './AccountCheckingCover'
@@ -12,6 +13,8 @@ import { AccountUnreadableView } from './AccountUnreadableView'
 export type AccountGateScreensProps = {
   gate: AccountGate
   needHelpServices: NeedHelpServices
+  /** Need help links that come before the first answer. */
+  startNeedHelp: StartNeedHelp
   /** Closes the screens open above the first one; answers whether there were any. */
   closeOpenScreens: () => boolean
   /** The phone was wiped and the app starts again: `onRestart` is called once the open screens are closed. */
@@ -29,12 +32,15 @@ export type AccountGateScreensProps = {
  * owner comes back to the same screen. The cover is app lock's (`WindowCover`), so it is also above full-screen modals
  * and dialogs; app lock's own comes first.
  */
-export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, isRestartWaiting, onRestart, onClosingChange, children }: AccountGateScreensProps) => {
+export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, closeOpenScreens, isRestartWaiting, onRestart, onClosingChange, children }: AccountGateScreensProps) => {
   const view = useAccountGateView(gate)
   const appLock = useOptionalAppLock()
   const isUnderAppLock = appLock ? appLock.snapshot.isLocked || appLock.snapshot.isCovered : false
-  // Need help? opens inside the unreadable screen. An answer that comes meanwhile waits until it is closed.
-  const [showsNeedHelp, setShowsNeedHelp] = useState(false)
+  // Need help? opens inside the cover. An answer that comes meanwhile waits until it is closed.
+  const [needHelpFrom, setNeedHelpFrom] = useState<AccountGateLayer | 'link' | null>(null)
+  const showsNeedHelp = needHelpFrom !== null
+  // Closed again over the screen it was opened from: focus returns to its link.
+  const [returnedTo, setReturnedTo] = useState<AccountGateLayer | null>(null)
   const [hasStarted, setHasStarted] = useState(false)
   const isStarted = hasStarted || (view.hasAnswer && !showsNeedHelp)
   if (isStarted !== hasStarted) setHasStarted(isStarted)
@@ -84,29 +90,50 @@ export const AccountGateScreens = ({ gate, needHelpServices, closeOpenScreens, i
     return () => subscription.remove()
   }, [gate, isStarted])
 
+  // Before the first answer there is no screen to open a link on.
+  useLayoutEffect(() => {
+    if (isStarted) return undefined
+    const open = () => {
+      if (startNeedHelp.take()) setNeedHelpFrom((from) => from ?? 'link')
+    }
+    const stop = startNeedHelp.onAsk(open)
+    open()
+    return stop
+  }, [isStarted, startNeedHelp])
+
+  const shownLayer: AccountGateLayer = isClosing && view.layer === 'none' ? 'checking' : view.layer
+  // Counted here, not in the cover: Need help over it does not start the second again.
+  const isSlow = useDelayedFlag(shownLayer === 'checking', checkingLineDelayMs)
+  if (returnedTo !== null && (returnedTo !== shownLayer || isUnderAppLock)) setReturnedTo(null)
+  const openNeedHelp = () => setNeedHelpFrom(shownLayer)
+  const closeNeedHelp = useCallback(() => {
+    setReturnedTo(needHelpFrom === 'link' ? null : needHelpFrom)
+    setNeedHelpFrom(null)
+  }, [needHelpFrom])
+
   const layer = (() => {
-    if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={() => setShowsNeedHelp(false)} showUnverified={__DEV__} isInsideCover />
-    if (view.layer === 'checking' || (isClosing && view.layer === 'none')) return <AccountCheckingCover />
-    if (view.layer === 'unreadable') {
-      return <AccountUnreadableView isRetrying={view.isRetrying} onTryAgain={() => void gate.retry()} onNeedHelp={() => setShowsNeedHelp(true)} />
+    if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={closeNeedHelp} showUnverified={__DEV__} isInsideCover />
+    if (shownLayer === 'checking') return <AccountCheckingCover isSlow={isSlow} isBackFromNeedHelp={returnedTo === 'checking'} onNeedHelp={openNeedHelp} />
+    if (shownLayer === 'unreadable') {
+      return <AccountUnreadableView isRetrying={view.isRetrying} onTryAgain={() => void gate.retry()} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'unreadable'} />
     }
     return null
   })()
 
   // Android Back: out of Need help, or out of the app; never to a screen underneath.
   const goBack = () => {
-    if (showsNeedHelp) setShowsNeedHelp(false)
+    if (showsNeedHelp) closeNeedHelp()
     else if (view.layer === 'unreadable') BackHandler.exitApp()
   }
   // Before the start there is no cover and no screen: Back leaves the app by itself.
   useEffect(() => {
     if (isStarted || !showsNeedHelp) return undefined
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setShowsNeedHelp(false)
+      closeNeedHelp()
       return true
     })
     return () => subscription.remove()
-  }, [isStarted, showsNeedHelp])
+  }, [isStarted, showsNeedHelp, closeNeedHelp])
 
   if (!isStarted) return <View style={styles.fill}>{layer}</View>
   const isCovered = layer !== null

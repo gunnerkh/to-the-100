@@ -48,6 +48,7 @@ import { appPendingDeleteReminder } from '../pendingDeleteReminder'
 import { clearPhotoFiles } from '../photoFiles'
 import { alwaysOpenRoutes, mismatchRoutes, personalRoutes } from '../routeGate'
 import { appScreenLinks } from '../screenLinks'
+import { appStartNeedHelp } from '../startNeedHelp'
 
 // The still-pending delete reminder (architecture 5.4.2 section 6): once per check-in day, and the foreground check.
 const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
@@ -125,7 +126,7 @@ const RootLayout = () => {
           setting again (gone after the wipe), so a wiped phone never asks to unlock an empty app. */}
       <AppLockProvider services={appLockServices} needHelpServices={needHelpServices} generation={servicesGeneration}>
         <ScreenHoldsContext.Provider value={screenHolds}>
-          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} onClosingChange={followClosing}>
+          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={appStartNeedHelp} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} onClosingChange={followClosing}>
             {({ isOtherAccount, mismatchCount }) => (
               // Another account: a new key too, so nothing of the owner's stays in memory for a tap to change (RF-126).
               <SyncProvider
