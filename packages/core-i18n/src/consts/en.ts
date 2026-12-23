@@ -1719,7 +1719,7 @@ export const en = {
       body: 'you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data.',
     },
     readMore: 'Read more',
-    // Consent ruling 2 and 4: names health information (UK ICO); sits in the sticky footer above the button.
+    // Consent ruling 2 and 4: names health information (UK ICO); directly above the button (RF-169).
     statement:
       'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
