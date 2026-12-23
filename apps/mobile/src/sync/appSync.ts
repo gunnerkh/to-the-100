@@ -1131,7 +1131,36 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
-  const wipe = async (mode: WipeMode = 'signOut') => {
+  // The mode of a wipe that failed in this run. The database may be closed by then, so what finishes it must not
+  // need an answer from it (RF-139).
+  let unfinishedWipe: WipeMode | null = null
+  let runningWipe: Promise<void> | null = null
+  // This sync's database is gone. A later call must not touch the new one.
+  let isWiped = false
+
+  // One at a time: a second one could delete the new database the app opens after the first.
+  const wipe = (mode: WipeMode = 'signOut'): Promise<void> => {
+    if (isWiped) return Promise.resolve()
+    runningWipe ??= runWipe(mode).finally(() => {
+      runningWipe = null
+    })
+    return runningWipe
+  }
+
+  const runWipe = async (asked: WipeMode) => {
+    // A failed deletion stays a deletion. The mismatch delete keeps its own mode: the new account stays signed in.
+    const mode = asked === 'signOut' && unfinishedWipe === 'deleteAccount' ? 'deleteAccount' : asked
+    unfinishedWipe = null
+    try {
+      await wipePhone(mode)
+      isWiped = true
+    } catch (error) {
+      unfinishedWipe = mode
+      throw error
+    }
+  }
+
+  const wipePhone = async (mode: WipeMode) => {
     if (!localData) throw new Error('No local data wipe configured')
     localData.onStart?.()
     await keepPendingErase(localData.marker, mode)
@@ -1221,22 +1250,37 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       return receipts ? pendingAccountDeletion(receipts) : 'none'
     },
     checkPendingAccountDeletion: async () => {
+      // The account is known to be gone: only the phone is left, also when offline.
+      if (unfinishedWipe === 'deleteAccount') {
+        return wipe('deleteAccount').then(
+          () => 'deleted' as const,
+          () => 'notDeleted' as const,
+        )
+      }
       const receipts = await receiptsFor()
       if (!receipts || !(await isOnline().catch(() => false))) return 'notDeleted'
       try {
         return await finishAccountDeletionOnStart({
           server: receipts.owner !== null ? accountServer : null,
           receipts,
-          wipe: () => appSync.wipe('deleteAccount'),
+          wipe: async () => {
+            // Another screen's wipe is running or done: that screen restarts the app, not this check.
+            if (runningWipe || isWiped) throw new Error('Another wipe has this phone')
+            await appSync.wipe('deleteAccount')
+          },
           now,
           timeoutMs: dependencies.deletionStatusTimeoutMs,
         })
       } catch {
-        // A failed wipe leaves its marker, which finishes it on the next start.
+        // Another screen has the wipe, or it failed: then its marker stays, and the next check or start finishes it.
         return 'notDeleted'
       }
     },
     keepAccount: async () => {
+      if (unfinishedWipe === 'deleteAccount') {
+        await wipe('deleteAccount')
+        return 'deleted'
+      }
       const receipts = await receiptsFor()
       if (!receipts) return 'noReceipt'
       return keepAccount({

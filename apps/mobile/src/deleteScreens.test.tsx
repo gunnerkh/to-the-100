@@ -1,6 +1,6 @@
 import { act, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native'
-import { createI18n, type SupportedLanguage } from '@tothe100/core-i18n'
+import { createI18n, en, type SupportedLanguage } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -65,12 +65,15 @@ describe('Me → Privacy and data: the delete rows', () => {
   })
 })
 
+const noPhotoLeft = () => true
+
 describe('Delete my health information', () => {
   const renderScreen = async ({
     isHealthOn = true,
     isSignedIn = false,
     outcomes = ['ok'] as ('ok' | 'fails')[],
     server = 'noAccount' as DeleteHealthServer,
+    clearPhotoFiles = noPhotoLeft,
   } = {}) => {
     const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
@@ -82,6 +85,7 @@ describe('Delete my health information', () => {
         onOpenExport={openExportNotUsed}
         confirmIdentity={identityConfirmed}
         deleteHealthData={deleteHealthData}
+        clearPhotoFiles={clearPhotoFiles}
         isHealthOn={isHealthOn}
         isSignedIn={isSignedIn}
         onClose={onClose}
@@ -241,7 +245,7 @@ describe('Delete my health information', () => {
           finish = () => resolve('noAccount')
         }),
     )
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} clearPhotoFiles={noPhotoLeft} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
@@ -261,6 +265,26 @@ describe('Delete my health information', () => {
     await fireEvent.press(screen.getByTestId('me.deleteHealth.failed.retry'))
     expect(await screen.findByTestId('me.deleteHealth.state.done')).toBeTruthy()
     expect(deleteHealthData).toHaveBeenCalledTimes(2)
+  })
+
+  // RF-158 (Dr. Fatima, 23 Dec 2026): the title stays true, and the photo is not kept quiet.
+  it.each(['noAccount', 'pending'] as const)('done, %s: a meal photo that could not be deleted is said right after the title', async (server) => {
+    await renderScreen({ clearPhotoFiles: () => false, server })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.done.photoLeft')).toHaveTextContent(en.me.privacy.deleteHealth.donePhotoLeft)
+    expect(screen.getByTestId('me.deleteHealth.done.title')).toBeTruthy()
+  })
+
+  it('done, every photo gone: no photo line; the photos go only after the delete worked', async () => {
+    const clearPhotoFiles = jest.fn(noPhotoLeft)
+    await renderScreen({ clearPhotoFiles, outcomes: ['fails', 'ok'] })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    await fireEvent.press(await screen.findByTestId('me.deleteHealth.failed.retry'))
+    expect(await screen.findByTestId('me.deleteHealth.state.done')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteHealth.done.photoLeft')).toBeNull()
+    expect(clearPhotoFiles).toHaveBeenCalledTimes(1)
   })
 
   it('"Not now" after a failure goes back without trying again', async () => {
@@ -399,6 +423,7 @@ describe('Delete my health information: before the server-copy read answers', ()
         onOpenExport={openExportNotUsed}
         confirmIdentity={identityConfirmed}
         deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')}
+        clearPhotoFiles={noPhotoLeft}
         isHealthOn
         onClose={jest.fn()}
       />,
@@ -695,7 +720,7 @@ describe('Delete my account', () => {
 // The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts), the export line included (W8).
 describe('F15 test IDs used by the Maestro flows', () => {
   it('step 1 and step 2 of both flows carry them', async () => {
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')} clearPhotoFiles={noPhotoLeft} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
     for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'exportLine', 'undoLine', 'continue', 'cancel']) {
       expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
     }
