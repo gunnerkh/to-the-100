@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
-import { DeviceEventEmitter, Platform } from 'react-native'
+import { DeviceEventEmitter, Platform, ScrollView } from 'react-native'
 import { defaultHealthNumberSettings } from '@tothe100/platform-storage'
-import { setUpCheckIn } from './checkInTestHarness'
-import { AccountSignInScreen, HealthNumberEntryScreen } from './components'
+import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
+import { AccountSignInScreen, CheckInSheet, HealthNumberEntryScreen } from './components'
 import { DeletionFrame } from './components/DeletionParts'
 import { AppText, OnboardingFrame } from './components/OnboardingParts'
 import { SnapFrame } from './components/SnapScreen/SnapFrame'
@@ -11,7 +11,7 @@ import { ReviewFrame } from './components/WeeklyReviewScreen/ReviewFrame'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
 
 // With the keyboard open, every screen with typing ends above it: the shared screen of onboarding and sign-in (RF-141),
-// the delete flows, Snap or say, the weekly review and adding a health number (RF-167). Jest has no real layout, so this
+// the delete flows, Snap or say, the weekly review, adding a health number and the daily check-in (RF-167). Jest has no real layout, so this
 // checks the space that is left, not what is seen; the simulator shows the rest.
 
 let mockFontScale = 1
@@ -78,6 +78,7 @@ const otherScreens: [name: string, testID: string, element: ReactElement][] = [
   ['Snap or say', 'snap.add', snapFrame],
   ['the weekly review', 'weeklyReview.weight', reviewFrame],
   ['adding a health number', 'healthNumbers.add', healthNumberScreen],
+  ['the daily check-in', 'checkIn.sheet', <CheckInSheet key="checkIn" onClose={noop} onNeedHelp={noop} />],
 ]
 
 describe.each(['ios', 'android'] as const)('the keyboard on %s', (os) => {
@@ -109,6 +110,8 @@ describe.each(['ios', 'android'] as const)('the keyboard on %s', (os) => {
     const { Providers } = setUpCheckIn()
     await render(<Providers>{element}</Providers>)
     await screen.findByTestId(testID)
+    // The check-in shows its loading state first.
+    await act(async () => undefined)
     await layOut(testID)
     await showKeyboard()
     expect(screen.getByTestId(testID)).toHaveStyle({ paddingBottom: keyboardHeight })
@@ -136,4 +139,43 @@ it('the delete flows: the first tap on a button works while the keyboard is open
   const { Providers } = setUpCheckIn()
   await render(<Providers>{deletionFrame}</Providers>)
   expect((await screen.findByTestId('me.deleteAccount.scroll')).props.keyboardShouldPersistTaps).toBe('handled')
+})
+
+describe('the daily check-in at large text (RF-167)', () => {
+  const openCheckIn = async (fontScale: number) => {
+    mockFontScale = fontScale
+    const day = checkInRecord('2026-11-30', { mood: 4, doneAt: '2026-11-30T09:00:00.000Z' })
+    const { Providers } = setUpCheckIn({ records: [day] })
+    await render(
+      <Providers>
+        <CheckInSheet onClose={noop} onNeedHelp={noop} focusFoodRequest={1} />
+      </Providers>,
+    )
+    await screen.findByTestId('checkIn.footer.done')
+    return within(screen.getByTestId('checkIn.sheet.scroll'))
+  }
+  const titles = ['Check-in', 'Monday 30 November', /^You can change/]
+
+  it.each([1.5, 2])('text size %s: only Close stays at the top, Done at the bottom, and the jump to Food counts the titles', async (fontScale) => {
+    const scrolled = await openCheckIn(fontScale)
+    for (const text of titles) expect(scrolled.getByText(text)).toBeOnTheScreen()
+    for (const fixed of ['checkIn.sheet.close', 'checkIn.footer.done', 'checkIn.footer.answeredCount']) {
+      expect(screen.getByTestId(fixed)).toBeOnTheScreen()
+      expect(scrolled.queryByTestId(fixed)).toBeNull()
+    }
+    // The card's place is measured in the same box as the titles above it.
+    expect(scrolled.getByText('Check-in').parent?.parent).toBe(scrolled.getByTestId('checkIn.food').parent)
+    const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }
+    scrollTo.mockClear()
+    await fireEvent(scrolled.getByTestId('checkIn.food'), 'layout', { nativeEvent: { layout: { x: 0, y: 1240, width: 320, height: 300 } } })
+    expect(scrollTo).toHaveBeenCalledWith({ y: 1240, animated: false })
+  })
+
+  it('below 150%: the titles stay at the top', async () => {
+    const scrolled = await openCheckIn(1.4)
+    for (const text of titles) {
+      expect(screen.getByText(text)).toBeOnTheScreen()
+      expect(scrolled.queryByText(text)).toBeNull()
+    }
+  })
 })

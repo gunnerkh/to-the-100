@@ -841,7 +841,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | On review day, don't open the review; move the clock to Monday 09:00 | Home: no review card and nothing saying it was missed; no second reminder | |
-| 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it | |
+| 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field can be seen, by itself or after a short scroll, with "Done" visible; only "Close" stays at the top (RF-167) | |
 | 3 | Answer it, Done; move to Tuesday | A different weekly question, one a day | |
 | 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
