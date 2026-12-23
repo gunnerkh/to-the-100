@@ -1,6 +1,6 @@
 # First internal build: TestFlight and Play internal testing
 
-Owner: Hirao. Written 30 Nov 2026. The first beta is **internal only**: the team and the founder, no paywall (founder decision 42). Build profiles are in `apps/mobile/eas.json`; the bundle ID logic is in `apps/mobile/release/appIdentity.ts`.
+Owner: Hirao. Written 30 Nov 2026. The first beta is **internal only**: the team and the founder, no paywall (founder decision 42). **Team builds use the `team` profile, not TestFlight or Google Play, until all agreement texts are 1.0** (RF-149, 23 Dec 2026): `preview` and `production` may reach people outside the team, so they refuse to build with a test agreement in them. Sections 2, 3 and the store commands in section 4 are for after that. Build profiles are in `apps/mobile/eas.json`; the bundle ID logic is in `apps/mobile/release/appIdentity.ts`.
 
 ## 1. What the founder provides
 
@@ -16,7 +16,7 @@ Owner: Hirao. Written 30 Nov 2026. The first beta is **internal only**: the team
 
 Nothing secret goes into the repo. Signing keys (Apple distribution certificate and profile, Android upload keystore) are created and kept by EAS (`eas credentials`). The two API keys above go into EAS through `eas credentials` or the first `eas submit`. Server keys (Supabase service role, AI vendor keys) never go into the app or EAS at all.
 
-**Backend for the first beta: none.** Until the Azerbaijani lawyer decides hosting (decision 30) there is no hosted Supabase, so leave `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` unset. The app then works on the phone only: sign-in says "not ready", nothing syncs and Snap or say reports that reading is unavailable. When a hosted project exists, add the two values as EAS environment variables (`eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value ... --visibility plaintext`, same for `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the project's `sb_publishable_...` key, never the legacy anon JWT; RF-98) with `--visibility sensitive`, and the same for `preview`).
+**Backend for the first beta: none.** Until the Azerbaijani lawyer decides hosting (decision 30) there is no hosted Supabase, so leave `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` unset. The app then works on the phone only: sign-in says "not ready", nothing syncs and Snap or say reports that reading is unavailable. When a hosted project exists, add the two values as EAS environment variables (`eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value ... --visibility plaintext`, same for `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the project's `sb_publishable_...` key, never the legacy anon JWT; RF-98) with `--visibility sensitive`, and the same for `preview`). Team builds read the `development` environment.
 
 ## 2. App Store Connect (founder)
 
@@ -48,7 +48,17 @@ eas init                      # links the EAS project; commit the projectId it w
 pnpm --filter @tothe100/mobile release:check
 ```
 
-Each beta build (from `apps/mobile`, on an up-to-date `main`):
+Each team build, until the agreement texts are 1.0 (from `apps/mobile`, on an up-to-date `main`):
+
+```sh
+eas device:create                                             # once for each iPhone, before the build
+eas build --platform ios --profile team
+eas build --platform android --profile team                   # an APK
+```
+
+Open the install link from the EAS build page on the phone. An iPhone registered later needs a new build. The app ID ends in `.dev`, as in a development build, so the two replace each other on a phone, and the later store app installs next to it as a separate app: nothing moves over. **Give these builds to the team only.** The "yes" a person gives in them is a test and doesn't count as consent.
+
+Each store build, once every agreement text is 1.0:
 
 ```sh
 eas build --platform ios --profile production
@@ -66,12 +76,12 @@ Then in Play Console, open the draft release and roll it out to internal testing
 
 Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral.
 
-The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, needs each iPhone registered with `eas device:create`). Use it for a quick Android check; for iPhones TestFlight is simpler.
+The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, needs each iPhone registered with `eas device:create`). It needs the 1.0 agreement texts too, because it may reach people outside the team.
 
 ## 5. Check on the first build (Malik leads, everyone helps)
 
-- [ ] Installs from TestFlight and from the Play opt-in link; the name under the icon is "To-the-100".
-- [ ] Version 0.1.0 with build number 1 or higher; the bundle ID in App Store Connect and Play matches `APP_BUNDLE_ID`.
+- [ ] Installs from the EAS link (team build), or from TestFlight and the Play opt-in link (store build); the name under the icon is "To-the-100".
+- [ ] Version 0.1.0 with build number 1 or higher; the bundle ID matches `APP_BUNDLE_ID` (with `.dev` in a team build).
 - [ ] Onboarding runs to Home; answers survive closing and reopening the app.
 - [ ] Me tab has **no** "Health data check (testing)" link.
 - [ ] Opening `tothe100://debug/health` and `tothe100://debug/seed-home?scenario=sixAreas` (from Notes or a message) only goes to Home.

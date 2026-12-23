@@ -640,7 +640,7 @@ describe('the check-in cards', () => {
     expect(screen.queryByTestId('checkIn.food.fromLogs')).toBeNull()
     // Grams and the log count stay on the phone that logged it, so a pulled day has none.
     await act(async () => {
-      mealStore.pullFromOtherPhone({ id: 'f-other', day: today, goodGroups: ['fruit'], limitGroups: [], source: 'photo', alcoholGrams: 0, logCount: 0, updatedAt: 't' })
+      mealStore.pullFromOtherPhone({ id: 'f-other', day: today, goodGroups: ['fruit'], limitGroups: [], source: 'photo', alcoholGrams: 0, logCount: 0, loggedOnOtherPhone: true, updatedAt: 't' })
     })
     expect(await screen.findByTestId('checkIn.food.fromLogs')).toHaveTextContent('From the meals you logged')
   })
@@ -1145,7 +1145,7 @@ describe('the automatic Need help sheet', () => {
     expect(day).toBe(today)
     // Exactly the fields any photo log saves: no flag, field or marker about the sheet.
     expect(log).toStrictEqual({ goodGroups: expect.any(Array), limitGroups: expect.any(Array), alcoholGrams: expect.any(Number), source: 'photo' })
-    expect(Object.keys(mealStore.records[0] ?? {}).sort()).toEqual(['alcoholGrams', 'day', 'goodGroups', 'id', 'limitGroups', 'logCount', 'source', 'updatedAt'])
+    expect(Object.keys(mealStore.records[0] ?? {}).sort()).toEqual(['alcoholGrams', 'day', 'goodGroups', 'id', 'limitGroups', 'logCount', 'loggedOnOtherPhone', 'source', 'updatedAt'])
     expect(todaysCheckIn(store)).toBeDefined()
   })
 

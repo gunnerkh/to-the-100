@@ -166,7 +166,10 @@ describe('offer inputs', () => {
     [null, false, 'unknown'],
     [0, null, 'unknown'],
     [null, null, 'unknown'],
-  ] as const)('RF-147: a drinks answer of %s with logged alcohol %s is "%s"', (answer, hasLoggedAlcohol, day) => {
+    [2, 'otherPhone', 'drinks'],
+    [0, 'otherPhone', 'otherPhone'],
+    [null, 'otherPhone', 'otherPhone'],
+  ] as const)('RF-147, RF-157: a drinks answer of %s with logged alcohol %s is "%s"', (answer, hasLoggedAlcohol, day) => {
     expect(drinkDayOf(answer, hasLoggedAlcohol)).toBe(day)
   })
 

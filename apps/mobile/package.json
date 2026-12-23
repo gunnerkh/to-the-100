@@ -12,6 +12,7 @@
     "prebuild": "expo prebuild --clean",
     "test": "jest",
     "release:check": "jest --ci release/",
+    "agreements:refresh": "jest --ci --testMatch '<rootDir>/release/refreshAgreementTexts.ts'",
     "eas-build-post-install": "pnpm run release:check",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",

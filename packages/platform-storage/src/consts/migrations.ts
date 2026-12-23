@@ -1,5 +1,6 @@
 import type { Migration } from '../types'
 import {
+  foodDayMarkStatements,
   healthNumbersSavedAtStatements,
   healthNumbersStatements,
   migration10Statements,
@@ -489,5 +490,15 @@ export const migrations: readonly Migration[] = [
     // forward); an older build refuses to open the newer
     // database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: ["ALTER TABLE consents ADD COLUMN language TEXT CHECK (language IN ('en', 'az', 'ja'))"],
+  },
+  {
+    version: 19,
+    name: 'food_days_other_phone',
+    // RF-157 (Dr. Fatima, 23 Dec 2026): a yes/no mark on a day on which another phone logged food or drink. The grams of
+    // alcohol never leave a phone, so the alcohol safety rule can't trust such a day. Health data like the rest of the
+    // row: the health erase deletes it, the export has it, and it never syncs. Rows stored before this are all marked.
+    // Nothing is queued. Rollback: none on the phone (migrations only move forward); an older build refuses to open the
+    // newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: foodDayMarkStatements(),
   },
 ]

@@ -1,0 +1,36 @@
+{
+  "version": "0.1-ww",
+  "language": "az",
+  "title": "Sağlamlıq məlumatlarınız sizə məxsusdur",
+  "askedAgain": {
+    "textChanged": "Bu razılıq mətni dəyişib, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər balınız müvəqqəti dayandırılıb.",
+    "countryChanged": "Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər balınız müvəqqəti dayandırılıb.",
+    "countryDeclineNote": "“Razılıq vermədən davam edin” düyməsinə toxunsanız, sağlamlıq məlumatlarınızdan istifadə söndürüləcək. Süni intellektlə oxuma açıqdırsa, o da söndürüləcək. Cavabı sonra vermək istəyirsinizsə, bu ekranı bağlayın."
+  },
+  "points": [
+    "Bu məlumatlardan yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə edirik.",
+    "Məlumatlarınızı heç vaxt reklam üçün istifadə etmirik və satmırıq.",
+    "İstənilən vaxt hər şeyi silə bilərsiniz."
+  ],
+  "readMore": {
+    "button": "Ətraflı",
+    "paragraphs": [
+      "Nədən istifadə edirik: bu tətbiqdə verdiyiniz cavablar və oxumağa icazə verdiyiniz sağlamlıq məlumatları.",
+      "Harada saxlanılır: bu telefonda, şifrələnmiş şəkildə. Hesabınıza daxil olana qədər heç nə telefondan çıxmır.",
+      "Nə qədər: siz silənə qədər.",
+      "Seçim sizindir: Profil bölməsində istənilən vaxt bunu söndürə, məlumatlarınızı ixrac edə və ya silə bilərsiniz."
+    ]
+  },
+  "checkbox": "Balımı hesablamaq üçün To-the-100 tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.",
+  "onboarding": {
+    "tickBox": "Sağlamlıq məlumatlarını qoşmaq üçün xanaya işarə qoyun.",
+    "agreeIos": "Apple Health ilə əlaqələndirin",
+    "agreeAndroid": "Health Connect ilə əlaqələndirin",
+    "decline": "Razılıq vermədən davam edin"
+  },
+  "later": {
+    "tickBox": "Davam etmək üçün xanaya işarə qoyun.",
+    "agree": "Razıyam, davam edin",
+    "decline": "Razılıq vermədən davam edin"
+  }
+}
