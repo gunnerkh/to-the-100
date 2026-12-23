@@ -282,9 +282,10 @@ describe('createAppSync', () => {
     const marketOnServer = (market: string) => ({
       id: '88888888-8888-4888-8888-888888888888', consent_market: market, updated_at: '2026-11-30T09:30:01.000000+00:00', deleted: false, device_id: 'phone-a',
     })
-    // Refuses the health tables while `refuses`; hands each table's rows out once, and says held_back while `isYoung`.
+    // Refuses the health tables while `refuses`; hands each table's rows out once, and says held_back while `isYoung` (for every
+    // table, or only for `youngTables`).
     const accountServer = () => {
-      const control = { refuses: false, isYoung: false, consentsAreCutOff: false, rows: {} as Record<string, unknown[]>, calls: [] as string[] }
+      const control = { refuses: false, isYoung: false, youngTables: [] as string[], consentsAreCutOff: false, rows: {} as Record<string, unknown[]>, calls: [] as string[] }
       const rpc: RpcCaller = async (fn, args) => {
         if (fn === 'health_consent_floors') return { data: [], error: null }
         const table = String(args.p_table)
@@ -297,9 +298,10 @@ describe('createAppSync', () => {
         }
         if (control.consentsAreCutOff && table === 'consents') return { data: null, error: { code: '22P02', message: 'cut off' }, status: 400 }
         const waiting = control.rows[table] ?? []
-        const records = control.isYoung ? [] : waiting
-        if (!control.isYoung) delete control.rows[table]
-        return { data: { records, next_cursor: records.length > 0 ? `c-${table}-${control.calls.length}` : (args.p_cursor ?? null), has_more: false, held_back: control.isYoung && waiting.length > 0 }, error: null }
+        const isHeldBack = control.isYoung || control.youngTables.includes(table)
+        const records = isHeldBack ? [] : waiting
+        if (!isHeldBack) delete control.rows[table]
+        return { data: { records, next_cursor: records.length > 0 ? `c-${table}-${control.calls.length}` : (args.p_cursor ?? null), has_more: false, held_back: isHeldBack && waiting.length > 0 }, error: null }
       }
       return { rpc, control }
     }
@@ -366,6 +368,20 @@ describe('createAppSync', () => {
       expect(await openOnboardingRepository(db).latestConsent('healthProcessing')).toMatchObject({ version: '0.1-eu', language: 'ja' })
       expect(control.calls).toEqual(['sync_pull:user_settings', 'sync_pull:consents'])
       expect(delays).toEqual([2_000])
+    })
+
+    it('B, seconds after the "yes": the new country arrives without it, so one more pass comes after the settle window', async () => {
+      const { sync, control, delays, isHealthOn } = await phoneB()
+      Object.assign(control, { rows: { user_settings: [marketOnServer('eu')], consents: [answeredOnA(true, '0.1-eu', '09:30')] }, youngTables: ['consents'] })
+      // Health goes off with the country, so the phone itself stops the pass at the first health table.
+      expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'pull', heldBack: ['consents'] })
+      expect(await isHealthOn()).toBe(false)
+      expect(control.calls).toEqual(['sync_pull:user_settings', 'sync_pull:consents'])
+      expect(delays).toContain(12_000)
+
+      control.youngTables = []
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+      expect(await isHealthOn()).toBe(true)
     })
 
     it('after a "no" on this phone, nothing is asked', async () => {

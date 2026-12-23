@@ -15,7 +15,7 @@ import { createAiConsentGate, type AiConsentGate } from './aiConsent'
 import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HealthConsentScreen, HomeScreen, MealLogProvider, OnboardingProvider, PrivacySection } from './components'
-import { aiLoggingConsentPurpose } from './consts'
+import { aiLoggingConsentPurpose, healthConsentVersionFor } from './consts'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { useCheckIn, useMealLogs, type OnboardingServices } from './hooks'
@@ -24,6 +24,7 @@ import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './o
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
 import type { SnapItem } from './snapItems'
+import { createAppSync } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
 // Bug A4: a health-data grant or withdrawal in Me reaches Home, the check-in and meal logs in the same session, on a
@@ -173,7 +174,7 @@ const renderSession = async () => {
   await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('read'))
   await screen.findByTestId('me.privacy.healthData.on')
   await waitFor(() => expect(confirmLog).not.toBeNull())
-  return { db, gate, healthAdapter, checkInRepository }
+  return { db, gate, healthAdapter, checkInRepository, changes }
 }
 
 const turnHealthOff = async () => {
@@ -200,6 +201,54 @@ const expectScoreOn = () => {
 const confirmTwoBeers = async () => {
   await act(async () => {
     await confirmLog?.([twoBeers])
+  })
+}
+
+// The app's sync on this phone's database, signed in, against a server that holds one thing: the "no" given on phone A.
+const openSyncWithNoFromPhoneA = (db: SqlDatabase) => {
+  const noFromPhoneA = {
+    id: '77777777-7777-4777-8777-777777777777',
+    purpose: 'health_processing',
+    item: null,
+    consent_version: healthConsentVersionFor('uk'),
+    language: 'en',
+    granted: false,
+    decided_at: '2026-11-30T09:00:00+00:00',
+    updated_at: '2026-11-30T09:00:01.000000+00:00',
+    deleted: false,
+    device_id: 'phone-a',
+  }
+  return createAppSync({
+    db,
+    backend: {
+      auth: {
+        sendEmailCode: async () => 'sent',
+        verifyEmailCode: async () => 'signedIn',
+        signInWithProvider: async () => 'unavailable',
+        hasProvider: () => false,
+        current: async () => ({ userId: 'user-1' }),
+        storedUserId: async () => 'user-1',
+        currentSession: async () => ({ userId: 'user-1', accessToken: 'token' }),
+        onChange: () => () => undefined,
+        signOut: async () => undefined,
+      },
+      rpc: async (fn, args) => {
+        if (fn === 'health_consent_floors') return { data: [], error: null }
+        const records = args.p_table === 'consents' ? [noFromPhoneA] : []
+        return { data: { records, next_cursor: null, has_more: false, held_back: false }, error: null }
+      },
+    },
+    hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
+    allowsProductEvents: async () => false,
+    appVersion: '1.0.0',
+    newId,
+    now: () => now,
+    localData: {
+      marker: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+      deleteDatabase: async () => undefined,
+      cancelNotifications: async () => undefined,
+      removeDeviceSettings: async () => undefined,
+    },
   })
 }
 
@@ -275,5 +324,37 @@ describe('health-data consent changes reach Home, the check-in and meal logs at 
     await confirmTwoBeers()
 
     await waitFor(async () => expect((await checkInRepository.loadDay(today))?.drinks).toBeGreaterThan(0))
+  })
+
+  // Dr. Fatima's RF-127 review: a "no" counts on every phone of the person, not only where it was given.
+  it('a "no" given on another phone stops the score and Health reading here; the saved data stays, unused', async () => {
+    const { db, healthAdapter, changes } = await renderSession()
+    expectScoreOn()
+    const sync = await openSyncWithNoFromPhoneA(db)
+    sync.onHealthConsentChanged(changes.notify)
+    const savedCheckIns = await db.getAll('SELECT * FROM checkins ORDER BY day')
+    const savedOnboarding = await openOnboardingRepository(db).loadState()
+    expect(savedCheckIns).toHaveLength(4)
+
+    await act(async () => {
+      await sync.syncNow()
+    })
+    sync.stop()
+
+    expect(await screen.findByTestId('home.score.state.off')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.number', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByTestId('home.areas')).toBeNull()
+    expect(screen.queryByTestId('home.focus')).toBeNull()
+    expect(screen.queryByTestId('home.review')).toBeNull()
+
+    await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('none'))
+    const permissionReads = (healthAdapter.getPermissionStatus as jest.Mock).mock.calls.length
+    await confirmTwoBeers()
+    expect(healthAdapter.getPermissionStatus).toHaveBeenCalledTimes(permissionReads)
+    expect(healthAdapter.readDailySteps).toHaveBeenCalledTimes(1)
+    expect(healthAdapter.readSleepSegments).toHaveBeenCalledTimes(1)
+
+    expect(await db.getAll('SELECT * FROM checkins ORDER BY day')).toEqual(savedCheckIns)
+    expect(await openOnboardingRepository(db).loadState()).toEqual(savedOnboarding)
   })
 })

@@ -884,7 +884,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   // Signed in as the database's owner (or adopting it), and either the health-data consent is on (everything syncs), or
-  // consent decisions or the market are waiting, or the latest answer is a "yes" that doesn't count here. Another account's session never syncs: no push, no pull, no cursor reset.
+  // consent decisions or the market are waiting, or the latest answer is a "yes" that doesn't count here. Another
+  // account's session never syncs: no push, no pull, no cursor reset.
   const canSync = async (): Promise<boolean> => {
     await expireFirstScoreMark()
     if (!client) return false
@@ -1043,6 +1044,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       // A failure here (offline, say) adds nothing: the refusal is reported, its change still waits, and the next pass
       // is refused and pulls again.
       if (await hasHealthConsent()) await syncConsents().catch(() => undefined)
+      // The new country came, but the answer to it is seconds old: this pass stopped with health off.
+      else if (result.heldBack.length > 0) scheduler.request('settleHeld')
     }
     return result
   }
