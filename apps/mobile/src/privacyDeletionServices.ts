@@ -51,6 +51,7 @@ export const createAppDeleteAccountOnServer =
   (openSync: () => Promise<DeletionSync>): DeleteAccountOnServer =>
   async () => {
     // TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth).
+    // Then also: closing that sheet after `signInNeeded` must not go back to step 1, because the receipt is kept (RF-150).
     const deps = await (await openSync()).accountDeletionDeps()
     try {
       const result = await deleteAccountOnServerResult(deps)

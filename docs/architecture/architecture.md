@@ -1055,7 +1055,7 @@ const accountDeletionDeps = async (): Promise<AccountDeletionDeps> => {
 
 #### 5. Removing the receipt: in the wipe, not after it
 
-`removeDeviceSettingsFrom` (`src/sync/localDataWipe.ts`) removes `deletionReceiptStorageKey` next to `appLockSettingKey`. `createAppWipePhone` needs no extra call.
+`removeDeviceSettingsFrom` (`src/sync/localDataWipe.ts`) removes `deletionReceiptStorageKey` next to `appLockSettingKey` and both Welcome notices of an earlier wipe (RF-143); the wipe's own notice is set after it. `createAppWipePhone` needs no extra call.
 
 This changes one detail of 5.4.1, which said the receipt is removed after the wipe marker is cleared. The reason for the change: `removeDeviceSettings` is part of `PendingWipeSteps`, so one line covers all four paths. Those are the in-flow wipe (`createAppWipePhone`), the start-check wipe (section 2), an interrupted wipe finished by the marker (`finishPendingWipe`), and a sign-out or account-mismatch wipe (a receipt for a database that no longer exists is useless). Removing it before the marker is cleared is safe. If the app stops in between, the marker finishes the wipe on the next start, and every step can run again. `finishAccountDeletionOnStart`'s own `remove` after its wipe then finds nothing, which is harmless. In `platform-sync`, `deleteAccountOnServer` already leaves the receipt to the app.
 
