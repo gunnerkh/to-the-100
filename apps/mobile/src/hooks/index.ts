@@ -55,6 +55,8 @@ export type { SnapFailure, SnapFlow, SnapFlowOptions, SnapPhase, SnapServices, S
 export { useThemeColors } from './useThemeColors'
 export { emptySnapshot, useOptionalWeeklyReview, useWeeklyReview, useWeeklyReviewState, WeeklyReviewContext } from './useWeeklyReview'
 export type { WeeklyReviewContextValue, WeeklyReviewStatus } from './useWeeklyReview'
+export { tickMessageOffset, useShowTickMessage } from './useShowTickMessage'
+export type { ShowTickMessageInput, Span } from './useShowTickMessage'
 export { useReviewToday } from './useReviewToday'
 export type { ReviewToday } from './useReviewToday'
 export { useAndroidBack } from './useAndroidBack'
