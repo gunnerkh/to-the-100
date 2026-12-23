@@ -326,6 +326,7 @@ describe('Delete my health information, signed in: the texts about other phones 
             onOpenExport={openExportNotUsed}
             confirmIdentity={identityConfirmed}
             deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'pending')}
+            clearPhotoFiles={noPhotoLeft}
             isHealthOn={isHealthOn}
             isSignedIn={isSignedIn}
             onClose={jest.fn()}
