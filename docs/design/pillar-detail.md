@@ -168,7 +168,7 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 
 | Area | Action line (key) | Button | Opens |
 |---|---|---|---|
-| Activity | "Steps come from your phone or watch. None have arrived yet." (`pillar.activity.add`) | "Check settings" (`home.checkSettings`) | Me → Connected data (G88) |
+| Activity | "Steps come from your phone or watch. None have arrived yet." (`pillar.activity.add`) | "Check settings" (`home.checkSettings`). While this phone isn't connected: the Connect text ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) | Me → Connected data (G88); the Connect text opens the connect step |
 | Food | "Answer the food question in today's check-in." (`pillar.food.add`) | "Start check-in" (`home.startCheckIn`) | Check-in at the Food card |
 | Alcohol | "Answer the drinks question in today's check-in." (`pillar.alcohol.add`) | "Start check-in" | Check-in at the Alcohol card |
 | Sleep | "Confirm last night's sleep in today's check-in." (`pillar.sleep.add`) | "Start check-in" | Check-in at the Sleep card |
