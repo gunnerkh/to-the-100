@@ -233,10 +233,15 @@ env:
     id: snap.healthConsent.checkbox
 - tapOn:
     id: snap.healthConsent.agree
+- runFlow: subflows/connect-health-not-now.yaml
 - extendedWaitUntil:
     visible:
       id: me.privacy.healthData.on
     timeout: 5000
+# The Connect row above it can push it off a small screen.
+- scrollUntilVisible:
+    element:
+      id: me.privacy.aiReading.off
 - assertVisible:
     id: me.privacy.aiReading.off
 

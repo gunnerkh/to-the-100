@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { openMemoryConnection } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createExpoSqlDatabase } from './expoSqlDatabase'
@@ -100,5 +100,24 @@ describe('createExpoSqlDatabase on a SQLCipher-like connection (bug A1)', () => 
 
     await expect(db.execute('SELECT * FROM missing_table')).rejects.toThrow()
     expect(await db.getFirst('SELECT 1 AS one')).toEqual({ one: 1 })
+  })
+})
+
+describe('close (RF-139)', () => {
+  it('closing a closed database is not an error, though the connection throws on a second close', async () => {
+    const { connection, db } = await openKeyed()
+    await db.close()
+    await expect(connection.closeAsync()).rejects.toThrow('closeAsync')
+    await expect(db.close()).resolves.toBeUndefined()
+  })
+
+  it('a close that failed is reported, and the next one closes the connection', async () => {
+    const { connection, db } = await openKeyed()
+    const closeAsync = vi.spyOn(connection, 'closeAsync').mockRejectedValueOnce(new Error('database is locked'))
+    await expect(db.close()).rejects.toThrow('database is locked')
+    expect(await db.getFirst('SELECT 1 AS one')).toEqual({ one: 1 })
+    await db.close()
+    await db.close()
+    expect(closeAsync).toHaveBeenCalledTimes(2)
   })
 })

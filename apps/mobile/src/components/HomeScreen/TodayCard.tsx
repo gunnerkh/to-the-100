@@ -1,11 +1,14 @@
 import type { TFunction } from 'i18next'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { focusOn } from '../../accessibilityFocus'
 import { answeredCount } from '../../checkInAnswers'
+import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { maxFontSizeMultiplier, minTapTarget, radius, sideBySideMinWidth, spacing, todayButtonMinWidth, typography } from '../../consts'
-import { useCheckIn, useThemeColors } from '../../hooks'
+import { connectHealthLabelKeys } from '../../healthAccess'
+import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
 import type { SleepRow, StepsRow } from '../../homeToday'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
@@ -19,6 +22,7 @@ export type TodayCardProps = {
   // For the step numbers ("6,240 / 8,000"; AZ "6 240 / 8 000").
   locale: string
   onOpen: OpenHomeLink
+  connectStepReturn?: ConnectStepReturn
 }
 
 type Tick = 'filled' | 'empty' | 'none'
@@ -35,15 +39,17 @@ type RowProps = {
   // element and hides what is inside it. The view is not an accessibility element; screen readers still stop
   // once, on the button, and hear its label.
   stateTestID?: string
+  ref?: Ref<ViewInstance>
 }
 
 // One Today row: tick circle · label · value, at least 48 pt tall. An empty circle means "not yet today".
 // At 150% and up the value wraps under the label, indented to it.
-const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, testID, stateTestID }: RowProps) => {
+const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, testID, stateTestID, ref }: RowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const row = (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? t('home.rowA11yLabel', { label, value })}
       onPress={onPress}
@@ -92,12 +98,20 @@ const stepsTick = (steps: StepsRow): Tick => {
 }
 
 // Home's Today card, slot D (build spec 4; daily check-in 4.2 and 5; H9, H10).
-export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardProps) => {
+export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepReturn = noConnectStepReturn }: TodayCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const checkIn = useCheckIn()
   const [cardWidth, setCardWidth] = useState<number | null>(null)
   const isLarge = layout === 'large'
+  const { healthLink, services } = useOnboarding()
+  const stepsRowRef = useRef<ViewInstance>(null)
+  const connectLinkRef = useRef<ViewInstance>(null)
+  useEffect(() => {
+    if (connectStepReturn.count === 0) return undefined
+    const frame = connectStepReturn.openedFrom === 'link' ? focusOn(connectLinkRef, stepsRowRef) : focusOn(stepsRowRef)
+    return () => cancelAnimationFrame(frame)
+  }, [connectStepReturn])
 
   if (checkIn.status === 'loading') {
     return (
@@ -176,6 +190,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardPro
       ) : null}
       {steps ? (
         <TodayRow
+          ref={stepsRowRef}
           label={t('home.stepsLabel')}
           value={stepsValue(t, steps, locale)}
           tick={stepsTick(steps)}
@@ -184,7 +199,19 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardPro
           testID="home.today.stepsRow"
         />
       ) : null}
-      {steps?.kind === 'noData' ? (
+      {/* No link on a phone that can't share health data, or before the phone's status is known. */}
+      {steps?.kind === 'noData' && healthLink === 'notConnected' ? (
+        <View style={styles.indented}>
+          <TextLink
+            ref={connectLinkRef}
+            role="link"
+            label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
+            onPress={open({ to: 'connectHealth' })}
+            testID="home.today.connectHealth"
+          />
+        </View>
+      ) : null}
+      {steps?.kind === 'noData' && healthLink === 'connected' ? (
         <View style={styles.indented}>
           <TextLink role="link" label={t('home.checkSettings')} onPress={open({ to: 'connectedData' })} testID="home.today.checkSettings" />
         </View>

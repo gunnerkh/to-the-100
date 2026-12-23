@@ -57,7 +57,7 @@ type OpenPhone = ReturnType<typeof createPhone>
 
 const openCountry = async (phone: OpenPhone, language = 'en') => {
   const onDone = jest.fn()
-  await render(<CountryScreen gate={phone.gate} onDone={onDone} />, language)
+  await render(<CountryScreen gate={phone.gate} onAgreed={onDone} onDone={onDone} />, language)
   await screen.findByTestId('me.country.option.eu')
   return onDone
 }
@@ -140,7 +140,7 @@ describe('the country screen', () => {
     phone.repository.healthConsentFacts = async () => {
       throw new Error('locked')
     }
-    await render(<CountryScreen gate={phone.gate} onDone={jest.fn()} />)
+    await render(<CountryScreen gate={phone.gate} onAgreed={jest.fn()} onDone={jest.fn()} />)
     expect(await screen.findByTestId('me.country.state.error')).toBeOnTheScreen()
     phone.repository.healthConsentFacts = read
     await press('me.country.tryAgain')

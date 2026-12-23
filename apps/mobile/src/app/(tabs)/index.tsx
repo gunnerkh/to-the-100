@@ -1,10 +1,13 @@
 import { useRouter } from 'expo-router'
 import { HomeScreen, type HomeLink } from '../../components'
+import { connectStepHref } from '../../connectStepReturn'
+import { useConnectStepReturn } from '../../hooks'
 import { notBuiltHref } from '../../notBuiltTarget'
 import { scoreReasonHref } from '../../scoreReasonHref'
 
 const HomeRoute = () => {
   const router = useRouter()
+  const connectStepReturn = useConnectStepReturn()
 
   // The check-in and Snap or say are built. Every other Home link opens the "not built yet" stub with the link's
   // name, so taps work in development builds and Maestro can follow them.
@@ -24,6 +27,10 @@ const HomeRoute = () => {
     // Decision 55: "Turn it on" on the score-off card opens the health-data consent.
     if (link.to === 'scoreConsent') {
       router.push('/health-consent')
+      return
+    }
+    if (link.to === 'connectHealth') {
+      router.push(connectStepHref)
       return
     }
     if (link.to === 'focusPicker') {
@@ -53,7 +60,7 @@ const HomeRoute = () => {
     router.push(notBuiltHref(link.to))
   }
 
-  return <HomeScreen onOpen={open} />
+  return <HomeScreen onOpen={open} connectStepReturn={connectStepReturn} />
 }
 
 export default HomeRoute
