@@ -27,7 +27,6 @@ const setup = async ({ isDue = true, check = 'notDeleted' as AccountDeletionStar
     isAccountOpen: true,
     isDue: jest.fn(async () => isDue),
     checkOnForeground: jest.fn(async () => check),
-    onDeletedElsewhere: jest.fn(),
     onOpen: jest.fn(),
   }
   const view = await render(<PendingDeleteReminder reminder={reminder} {...props} />)
@@ -73,14 +72,6 @@ it('waits over a check-in or Need help, and opens once back on a tab first scree
   await view.rerender(<PendingDeleteReminder reminder={reminder} {...props} />)
   await flush()
   expect(props.onOpen).toHaveBeenCalledTimes(1)
-})
-
-it('foreground: the account is gone, so notice, reset and Welcome', async () => {
-  const { props } = await setup({ check: 'deleted' })
-  await act(async () => appStateListener?.('active'))
-  await flush()
-  expect(props.checkOnForeground).toHaveBeenCalledTimes(1)
-  expect(props.onDeletedElsewhere).toHaveBeenCalledTimes(1)
 })
 
 it('foreground: stillPending opens the reminder; a second foreground within 10 minutes asks nothing', async () => {

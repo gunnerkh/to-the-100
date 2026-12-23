@@ -37,7 +37,6 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   // After "Keep my account": back to Privacy and data, which shows `keptToast`.
   onKept?: () => void
   // "Keep my account" found the account already deleted, and the phone was wiped: Welcome with `deletedNotice`.
-  onDeletedElsewhere?: () => void
   // Every showing of the unknown state: the still-pending reminder counts any showing that day (DR-F6).
   onUnknownShown?: () => void
   // The still-pending reminder opened this screen: an empty marker view for the end-to-end flows.
@@ -47,12 +46,11 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   deletionPageUrl?: string | null
 }
 
-type EndState = Extract<DeleteAccountPhase['kind'], 'offline' | 'failed' | 'wipeFailed'>
+type EndState = Extract<DeleteAccountPhase['kind'], 'offline' | 'failed'>
 
 const endTextKeys = {
   offline: { title: 'me.privacy.deleteAccount.offlineTitle', body: 'me.privacy.deleteAccount.offlineBody' },
   failed: { title: 'me.privacy.deleteAccount.failedTitle', body: 'me.privacy.deleteAccount.failedBody' },
-  wipeFailed: { title: 'me.privacy.deleteAccount.wipeFailedTitle', body: 'me.privacy.deleteAccount.wipeFailedBody' },
 } as const
 
 const storeNameKeys = { apple: 'me.privacy.deleteAccount.storeApple', google: 'me.privacy.deleteAccount.storeGoogle' } as const
@@ -74,7 +72,6 @@ export const DeleteAccountScreen = ({
   isDeletionSettled,
   signIn,
   onKept,
-  onDeletedElsewhere,
   onUnknownShown,
   openedFromReminder = false,
   supportEmail = '',
@@ -179,10 +176,9 @@ export const DeleteAccountScreen = ({
     send(async () => {
       setIsKeeping(true)
       const outcome = await flow.keepAccount()
-      // After "kept" and "deleted" this screen closes; until it is gone, "Try again" must not delete the kept account.
+      // After "kept" this screen closes, and after "deleted" the root layout goes on; until it is gone, "Try again" must not delete the kept account.
       if (outcome === 'unknown') setIsKeeping(false)
       if (outcome === 'kept') onKept?.()
-      if (outcome === 'deleted') onDeletedElsewhere?.()
     })
 
   const finishSignIn = async () => {
@@ -258,21 +254,17 @@ export const DeleteAccountScreen = ({
     )
   }
 
-  if (phase.kind === 'offline' || phase.kind === 'failed' || phase.kind === 'wipeFailed') {
+  if (phase.kind === 'offline' || phase.kind === 'failed') {
     const end: EndState = phase.kind
-    // After the account is deleted there is no way back to Me: only "Try again" finishes the phone wipe.
-    const canLeave = end !== 'wipeFailed'
     return (
       <DeletionFrame
-        onBack={canLeave ? onClose : null}
+        onBack={onClose}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
         footer={
           <>
             <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={confirm} testID={`me.deleteAccount.${end}.retry`} />
-            {canLeave ? (
-              <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID={`me.deleteAccount.${end}.notNow`} />
-            ) : null}
+            <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID={`me.deleteAccount.${end}.notNow`} />
           </>
         }
       >

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { SignOutScreen } from '../components'
 import { useIsSignedInNow } from '../hooks'
-import { appAccountGate, markWelcomeNotice, openAppSync, readEarlierSignInMethod, requestAppRestart, signOutKeepingData } from '../onboardingServices'
+import { appAccountGate, openAppSync, readEarlierSignInMethod, restartAfterWipe, signOutKeepingData } from '../onboardingServices'
 import { createAppOpenSignOutSync } from '../privacyDeletionServices'
 import { needHelpPath } from '../routeGate'
 
@@ -15,11 +15,6 @@ const openSignOutSync = createAppOpenSignOutSync(openAppSync)
 const AccountMismatchRoute = () => {
   const router = useRouter()
   const isSignedIn = useIsSignedInNow(appAccountGate())
-  const onWiped = useCallback(() => {
-    void markWelcomeNotice('mismatchDone')
-      .catch(() => undefined)
-      .then(requestAppRestart)
-  }, [])
   // Leaves the new account's session (the information stays, bound to the earlier account), then opens sign-in in
   // place of this screen, so the person can sign in with the earlier account (RF-29, 5.3.3).
   const signInEarlier = useCallback(() => {
@@ -32,7 +27,7 @@ const AccountMismatchRoute = () => {
     <SignOutScreen
       variant="accountMismatch"
       openSync={openSignOutSync}
-      onWiped={onWiped}
+      onWiped={restartAfterWipe}
       // Never called: this screen has no ✕, and Back goes one step back inside it.
       onClose={() => undefined}
       onSignInEarlier={signInEarlier}

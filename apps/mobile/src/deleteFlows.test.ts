@@ -139,14 +139,10 @@ describe('createDeleteAccountFlow', () => {
     expect(wipePhone).not.toHaveBeenCalled()
   })
 
-  it('a failed wipe after the server deleted: "Try again" only runs the wipe', async () => {
-    const { flow, phases, deleteAccountOnServer, wipePhone, isDone } = setup({ wipe: ['fails', 'ok'] })
+  it('a failed wipe after the server deleted stays `working`: the root layout shows it (RF-145)', async () => {
+    const { flow, phases } = setup({ wipe: ['fails'] })
     await flow.confirm()
-    expect(phases.at(-1)).toEqual({ kind: 'wipeFailed' })
-    await flow.confirm()
-    expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
-    expect(wipePhone).toHaveBeenCalledTimes(2)
-    expect(isDone()).toBe(true)
+    expect(phases).toEqual([{ kind: 'working' }])
   })
 })
 

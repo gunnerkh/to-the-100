@@ -11,8 +11,8 @@ export type SignInMethod = 'apple' | 'google' | 'email'
  * 5.3.3). `ask`: the confirm sheet, or the mismatch explanation. `confirmDelete`: the mismatch screen's own confirm.
  * `checking`: the last sync pass (at most 15 s). `erasePending`: a "Delete my health information" has not reached the
  * server yet (F15 E2), shown before the counts. `unsynced`: the warning with both counts. `working`: the wipe.
- * `failed`: the check threw, nothing was deleted. `wipeFailed`: the wipe stopped part way; its marker stays, so Try
- * again (or the next start) finishes it.
+ * `failed`: the check threw, nothing was deleted. A wipe that fails stays `working` here: the root layout shows the
+ * failed screen over this one, with Try again (RF-145).
  */
 export type SignOutPhase =
   | { kind: 'ask' }
@@ -22,7 +22,6 @@ export type SignOutPhase =
   | ({ kind: 'unsynced' } & UnsyncedLoss)
   | { kind: 'working' }
   | { kind: 'failed' }
-  | { kind: 'wipeFailed' }
 
 /**
  * The part of `AppSync` the flow uses. `signOut` runs the last pass, then answers platform-sync's
@@ -41,7 +40,7 @@ export type UnsyncedLoss = UnsyncedChanges & { heldOnPhone: boolean }
 
 export type SignOutFlowServices = {
   openSync: () => Promise<SignOutSync>
-  /** The wipe finished: drop the app's stores (`resetAppServices`) and start again at onboarding screen 1. */
+  /** The wipe finished the first time: start again at onboarding screen 1. */
   onWiped: () => void
   /** `keepSession` on the account mismatch screen: the account that just signed in stays signed in. */
   wipeMode?: WipeMode
@@ -52,7 +51,7 @@ export type SignOutFlow = {
   askToDelete: () => void
   /** "Sign out" on the confirm sheet, "Try again" on the warning or after `failed`: the last pass, then the counts. */
   check: () => Promise<void>
-  /** "Sign out anyway", "Delete anyway", Try again after `wipeFailed` (or nothing was left): the wipe, same mode. */
+  /** "Sign out anyway", "Delete anyway" (or nothing was left): the wipe. */
   wipe: () => Promise<void>
   /** "Sign out anyway" on `erasePending`: the unsynced warning next if changes would be lost, otherwise the wipe. */
   signOutWithErasePending: () => Promise<void>
@@ -63,12 +62,17 @@ export type SignOutFlow = {
 export const createSignOutFlow = (services: SignOutFlowServices, setPhase: (phase: SignOutPhase) => void): SignOutFlow => {
   const wipe = async () => {
     setPhase({ kind: 'working' })
+    let sync: SignOutSync
     try {
-      await (await services.openSync()).wipe(services.wipeMode ?? 'signOut')
+      sync = await services.openSync()
     } catch {
-      // The marker stays, so Try again or the next app start finishes the wipe. Errors are not logged: they can carry
-      // stored values.
-      setPhase({ kind: 'wipeFailed' })
+      setPhase({ kind: 'failed' })
+      return
+    }
+    try {
+      await sync.wipe(services.wipeMode ?? 'signOut')
+    } catch {
+      // The root layout shows it (RF-145). Errors are not logged: they can carry stored values.
       return
     }
     services.onWiped()

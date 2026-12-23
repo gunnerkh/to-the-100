@@ -272,8 +272,10 @@ export type AppSyncDependencies = {
    * database file and key, cancelling notifications. Without them `wipe` refuses. Sign-out comes from `backend.auth`.
    */
   localData?: Omit<PendingWipeSteps, 'signOut'> & {
-    /** Called before the first step of every wipe, whatever started it (RF-140). */
-    onStart?: () => void
+    /** Called before the first step of every wipe, whatever started it (RF-140), and at its end (RF-145). */
+    onStart?: (mode: WipeMode) => void
+    onFinish?: () => void
+    onFail?: () => void
   }
   /** How long the last pass before a sign-out may take. Default 15 seconds. */
   signOutSyncLimitMs?: number
@@ -1169,13 +1171,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       isWiped = true
     } catch (error) {
       unfinishedWipe = mode
+      localData?.onFail?.()
       throw error
     }
+    localData?.onFinish?.()
   }
 
   const wipePhone = async (mode: WipeMode) => {
     if (!localData) throw new Error('No local data wipe configured')
-    localData.onStart?.()
+    localData.onStart?.(mode)
     await keepPendingErase(localData.marker, mode)
     await runLocalDataWipe(
       {

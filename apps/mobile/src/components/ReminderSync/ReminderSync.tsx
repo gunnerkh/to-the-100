@@ -10,6 +10,8 @@ export type ReminderSyncProps = {
   notifier: LocalNotifier
   /** The phone's time zone now; read on every render, so a change reschedules at the same clock time (NT1). */
   timeZone?: () => string
+  /** While a wipe runs and after it failed: a reminder planned now would reach the next person (RF-145). */
+  isStopped?: () => boolean
 }
 
 const phoneTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -22,7 +24,7 @@ const phoneTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
  * stores to load, so a half-loaded state never cancels a reminder by mistake. Failures are quiet: reminders are a help,
  * not a requirement, and the next sync tries again.
  */
-export const ReminderSync = ({ notifier, timeZone = phoneTimeZone }: ReminderSyncProps) => {
+export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = () => false }: ReminderSyncProps) => {
   const { i18n } = useTranslation()
   const { status, completed, completedAt, answers, healthConsent, services } = useOnboarding()
   const checkIn = useCheckIn()
@@ -50,12 +52,15 @@ export const ReminderSync = ({ notifier, timeZone = phoneTimeZone }: ReminderSyn
   const key = reminderSyncKey(inputs, { language: i18n.language, timeZone: timeZone() })
   const inputsRef = useRef(inputs)
   inputsRef.current = inputs
+  const stoppedRef = useRef(isStopped)
+  stoppedRef.current = isStopped
 
   useEffect(() => {
     if (isLoading) return
     // One sync at a time, in order, with the inputs as they are when it runs.
     queue.current = queue.current
       .then(() => {
+        if (stoppedRef.current()) return undefined
         const current = { ...inputsRef.current, now: services.now() }
         return syncReminders(notifier, reminderSettingsFor(current), reminderStateFor(current))
       })

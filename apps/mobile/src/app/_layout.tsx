@@ -23,7 +23,7 @@ import { createAppLockServices } from '../appLockServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
-import { ScreenHoldsContext, useAccountGateState, useScreenHoldsFor } from '../hooks'
+import { ScreenHoldsContext, useAccountGateState, useScreenHoldsFor, useWipeState } from '../hooks'
 import { i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
@@ -31,7 +31,6 @@ import {
   appAccountGate,
   appLifecycle,
   createAppOnboardingServices,
-  markDeletedNotice,
   onAppRestartRequested,
   onAppServicesReset,
   openAppCheckInStore,
@@ -41,18 +40,21 @@ import {
   openAppQuitPlanStore,
   openAppSync,
   openAppWeeklyReviewStore,
-  requestAppRestart,
   resetAppServices,
+  restartAfterWipe,
 } from '../onboardingServices'
 import { appPendingDeleteReminder } from '../pendingDeleteReminder'
 import { clearPhotoFiles } from '../photoFiles'
+import { createAppRetryWipe } from '../privacyDeletionServices'
 import { alwaysOpenRoutes, mismatchRoutes, personalRoutes } from '../routeGate'
 import { appScreenLinks } from '../screenLinks'
 import { appStartNeedHelp } from '../startNeedHelp'
+import { appWipeState } from '../wipeState'
 
 // The still-pending delete reminder (architecture 5.4.2 section 6): once per check-in day, and the foreground check.
 const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
 const checkPendingDeletion = async () => (await openAppSync()).checkPendingAccountDeletion()
+const retryWipe = createAppRetryWipe(openAppSync)
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {
@@ -84,12 +86,11 @@ const RootLayout = () => {
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
-  // The foreground check found the account gone and wiped the phone: Welcome says once that it is deleted.
-  const showDeletedElsewhere = useCallback(() => {
-    void markDeletedNotice()
-      .catch(() => undefined)
-      .then(requestAppRestart)
-  }, [])
+  // A wipe that failed once, that no screen started, or whose screen has gone (RF-145).
+  const wipe = useWipeState()
+  useEffect(() => {
+    if (wipe.needsRestart) void restartAfterWipe()
+  }, [wipe.needsRestart])
   // Every wipe ends here: sign-out, a deleted account, the mismatch delete.
   const [isRestartWaiting, setIsRestartWaiting] = useState(false)
   useEffect(() => onAppRestartRequested(() => setIsRestartWaiting(true)), [])
@@ -126,7 +127,7 @@ const RootLayout = () => {
           setting again (gone after the wipe), so a wiped phone never asks to unlock an empty app. */}
       <AppLockProvider services={appLockServices} needHelpServices={needHelpServices} generation={servicesGeneration}>
         <ScreenHoldsContext.Provider value={screenHolds}>
-          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={appStartNeedHelp} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} onClosingChange={followClosing}>
+          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={appStartNeedHelp} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} wipe={wipe} onRetryWipe={() => void retryWipe()} onClosingChange={followClosing}>
             {({ isOtherAccount, mismatchCount }) => (
               // Another account: a new key too, so nothing of the owner's stays in memory for a tap to change (RF-126).
               <SyncProvider
@@ -140,7 +141,6 @@ const RootLayout = () => {
                   isAccountOpen={accountState === 'open'}
                   isDue={isDeleteReminderDue}
                   checkOnForeground={checkPendingDeletion}
-                  onDeletedElsewhere={showDeletedElsewhere}
                   onOpen={openDeleteReminder}
                 />
                 <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
@@ -152,7 +152,7 @@ const RootLayout = () => {
                         <MealLogProvider openStore={openAppMealLogStore}>
                           <StatusBar style="auto" />
                           {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
-                          <ReminderSync notifier={notifier} />
+                          <ReminderSync notifier={notifier} isStopped={appWipeState.isActive} />
                           {/* A tap on a reminder opens the check-in or the weekly review (NT1, NT2). */}
                           <ReminderTapRouter taps={appReminderTaps} accountState={accountState} isBlocked={appScreenLinks.isBlocked} onOpen={openReminder} />
                           <Stack screenOptions={{ headerShown: false }}>

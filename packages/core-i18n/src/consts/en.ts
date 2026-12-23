@@ -1978,8 +1978,10 @@ export const en = {
         unknownBody:
           "We didn't hear back from our servers, so your account may already be deleted. Check your internet connection, then tap Try again to finish.",
         wipeFailedTitle: 'Your account is deleted',
+        // RF-145 (Seima, 23 Dec 2026; batch 21 row 17). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. "Tries again", never "finishes".
         wipeFailedBody:
-          'Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it.',
+          'Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information.',
         doneTitle: 'Your account is deleted',
         doneBody: 'Everything To-the-100 saved on this phone has been deleted.',
         doneBodySignedIn: 'Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days.',
@@ -2033,8 +2035,10 @@ export const en = {
       working: 'Signing out and removing your information from this phone…',
       failed: "Signing out didn't finish. Nothing was deleted from this phone. You can try again.",
       retry: 'Try again',
+      // RF-145 (Seima, 23 Dec 2026; batch 21 row 18). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+      // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
-        "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it finishes the next time you open it.",
+        "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information.",
       doneNotice: "You're signed out.",
     },
     unsynced: {
@@ -2082,8 +2086,10 @@ export const en = {
       deleteUnsyncedConfirm: 'Delete anyway',
       working: 'Deleting the information on this phone…',
       failed: "The information on this phone wasn't deleted, and nothing was changed. You can try again.",
+      // RF-145 (Seima, 23 Dec 2026; batch 21 row 19). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+      // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
-        "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it.",
+        "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information.",
       doneNotice: "The earlier account's information is deleted from this phone.",
       // RF-126: these replace `title`, `body` and `deleteBody` when nobody is signed in. Dr. Fatima, 22 Dec 2026
       // (other-screens section 3, "RF-126 additions"). `deleteBodySignedOut` is LEGAL until counsel (W10).

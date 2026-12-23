@@ -74,17 +74,20 @@ describe('createSignOutFlow', () => {
     expect(onWiped).not.toHaveBeenCalled()
   })
 
-  it('a wipe that stops part way is `wipeFailed`, and Try again finishes the wipe in the same mode', async () => {
+  it('a wipe that stops part way stays `working`: the root layout shows it (RF-145)', async () => {
     const { flow, phases, sync, onWiped } = setup({ wipeFailures: 1, wipeMode: 'keepSession' })
     await flow.check()
-    expect(phases.at(-1)).toEqual({ kind: 'wipeFailed' })
+    expect(sync.wipe).toHaveBeenCalledWith('keepSession')
+    expect(phases.at(-1)).toEqual({ kind: 'working' })
     expect(onWiped).not.toHaveBeenCalled()
+  })
 
-    await flow.wipe()
-    expect(sync.signOut).toHaveBeenCalledTimes(1)
-    expect(sync.wipe).toHaveBeenCalledTimes(2)
-    expect(sync.wipe).toHaveBeenLastCalledWith('keepSession')
-    expect(onWiped).toHaveBeenCalledTimes(1)
+  it('a database that does not open before the wipe is `failed`: nothing was deleted', async () => {
+    const phases: SignOutPhase[] = []
+    const onWiped = jest.fn()
+    await createSignOutFlow({ openSync: async () => Promise.reject(new Error('locked')), onWiped }, (phase) => phases.push(phase)).wipe()
+    expect(phases).toEqual([{ kind: 'working' }, { kind: 'failed' }])
+    expect(onWiped).not.toHaveBeenCalled()
   })
 
   it('the mismatch screen asks before deleting, and Cancel goes back', () => {

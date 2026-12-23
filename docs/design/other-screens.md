@@ -518,7 +518,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | 5. Export line only once Export ships (W8) | `exportLine`, shown only when the Export my data screen is wired |
 | 6. Family payer line only once Family exists (A8) | `familyPayerLine` and `deleted.family`, hidden until Family ships |
 | 7. Unknown result (W9, A14) | New `unknown` state below |
-| 8. Should: wipe finishes on next open; "deleted" confirmation | `wipeFailedBody` (already); the done state; and `deletedNotice` on onboarding screen 1 when the wipe finished at start-up |
+| 8. Should: wipe is tried again on next open; "deleted" confirmation | `wipeFailedBody` (already); the done state; and `deletedNotice` on onboarding screen 1 when the wipe finished at start-up |
 | 9. W10, A12, Continue not destructive | Status line above; flow; step 1 footer rule |
 
 **Flow:** Me → Privacy and data → "Delete my account" (last row) → step 1 (pushed screen: what's deleted, what stays, the paid-plan notice) → step 2 (confirm dialog) → device authentication if app lock is on (A12) → Apple sign-in sheet for Sign in with Apple users → working → **done** (or offline, failed, **unknown**, wipe-failed) → Done → onboarding screen 1.
@@ -592,15 +592,15 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | Sign-in needed: title | `failedTitle` | Your account wasn't deleted | — | Same key, reused (true here: the server didn't run the delete) |
 | Sign-in needed: body | `signInAgainBody` | Sign in again to finish deleting your account. | Sign in · Not now | **New** (round 22, Dr. Fatima's wording, #142). Hosted only |
 | Sign-in needed: button | `signIn` | Sign in | Primary | **New** (a button verb; not `onboarding.signIn.title`, which is a screen title and may take a different form in AZ and JA) |
-| Wipe-failed: title | `wipeFailedTitle` | Your account is deleted | — | Same |
-| Wipe-failed: body | `wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it. | Try again only; no Back, no Not now. Also when only a meal photo couldn't be deleted (RF-158); "Try again" then tries only the photo | **Changed** |
+| Wipe-failed: title | `wipeFailedTitle` | Your account is deleted | — | Same. Since RF-145 on the one failed screen: "When deleting from this phone fails" in the account mismatch part below |
+| Wipe-failed: body | `wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information. | On the one failed screen (RF-145), with Try again and Need help?. Also when only a meal photo couldn't be deleted (RF-158); "Try again" then tries only the photo | **Changed** 23 Dec (RF-145) |
 | Done: title | `doneTitle` | Your account is deleted | — | **New state** |
 | Done: body | `doneBody` | Everything To-the-100 saved on this phone has been deleted. | — | **New** (phone only) |
 | Done: body | `doneBodySignedIn` | Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days. | — | **New** (signed in, G3) |
 | Done: plan line | `donePlanLine` | Your paid plan in {store} is still active. To stop paying, cancel it there. Plus the `manageSubscription` link under it, same rule as step 1 | Only if the phone knew of an active plan **and its purchase store** before deleting (same rule as `storeNotice`); otherwise no plan line | **New** |
 | Done: button | `done` | Done | Primary. Goes to onboarding screen 1 (`onDeleted`) | **New** |
 | Buttons | `retry` · `notNow` | Try again · Not now | As above | Same |
-| Onboarding screen 1 line | `deletedNotice` | Your account is deleted. | Once, above the welcome title, **only when the wipe was finished at start-up** by the wipe marker (the person closed the app on wipe-failed and never saw the done state). Not shown after the done state. If a meal photo is still there, `deleteHealth.donePhotoLeft` follows it in the same notice (RF-158) | **New** (Round 19, 9.2 item 8) |
+| Onboarding screen 1 line | `deletedNotice` | Your account is deleted. | Once, above the welcome title, **only when the person never saw the done state**: the wipe was finished at start-up by the wipe marker, by Try again on the failed screen (RF-145), or without a screen. Not shown after the done state. If a meal photo is still there, `deleteHealth.donePhotoLeft` follows it in the same notice (RF-158) | **New** (Round 19, 9.2 item 8) |
 
 - **Done state is new (Sulaman):** the build goes straight from working to the welcome screen, so the person never sees that it worked. Ages 40-70 need the confirmation, and a still-active store plan is the one thing that keeps costing them money. Add a `done` phase after `wipePhone` succeeds; call `onDeleted` from the Done button, not from the flow. The done screen reads nothing from the database (it's gone): capture `{store}` and "had an active store plan" before the server call. Back and the Android back button do the same as Done.
 - **Wipe-failed:** "wipe" is never shown (W3). No way back to Me, as built (the account is gone). "If you close the app… next time you open it" relies on the wipe marker still being set after a thrown wipe (architecture 5.3.3). **Sulaman: confirm that's true; if not, drop that sentence.**
@@ -683,7 +683,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | `deleteAccount.emailUs` | Email us | New (round 22; button) |
 | `deleteAccount.emailSubject` | Delete my To-the-100 account | New (round 22; mail subject, in the app language) |
 | `deleteAccount.openWebDelete` | Open the deletion page | New (round 22; only once the web page exists) |
-| `deleteAccount.wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it. | Changed |
+| `deleteAccount.wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information. | Changed |
 | `deleteAccount.doneTitle` | Your account is deleted | New |
 | `deleteAccount.doneBody` | Everything To-the-100 saved on this phone has been deleted. | New |
 | `deleteAccount.doneBodySignedIn` | Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days. | New |
@@ -743,12 +743,12 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Working | Line + spinner | `account.signOut.working` | Signing out and removing your information from this phone… | **Changed** |
 | Failed | Status line | `account.signOut.failed` | Signing out didn't finish. Nothing was deleted from this phone. You can try again. | **Changed**. **Dr. Fatima, 4 Dec (W9):** "nothing was changed" was not strictly true (the check's sync pass may already have saved some changes to the account); what is true is that nothing was deleted here |
 | Failed | Buttons | `account.signOut.retry` · `account.signOut.cancel` | Try again · Cancel | Cancel **added** (the build shows only Try again; ✕ alone is too small a way out) |
-| Wipe-failed | Status line | `account.signOut.wipeFailed` | Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it finishes the next time you open it. | **New** (W9: "nothing was changed" would be false). Also when only a meal photo couldn't be deleted (RF-158); "Try again" then tries only the photo |
-| Wipe-failed | Button | `account.signOut.retry` | Try again | Only button. No ✕, no Cancel, Android Back does nothing (as `deleteAccount` wipe-failed) |
+| Wipe-failed | Body of the one failed screen (RF-145), under `account.unreadable.title` | `account.signOut.wipeFailed` | Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information. | **New** (W9: "nothing was changed" would be false). Also when only a meal photo couldn't be deleted (RF-158); "Try again" then tries only the photo |
+| Wipe-failed | Button | `common.tryAgain` | Try again | See "When deleting from this phone fails" in the account mismatch part below |
 | Welcome screen | Notice | `account.signOut.doneNotice` | You're signed out. | **New**. Once, above the welcome title, after a sign-out (same place and style as `deleteAccount.deletedNotice`). If a meal photo is still there, `deleteHealth.donePhotoLeft` follows it (RF-158) |
 
 - Checking and working: show the line only after 300 ms, so a fast pass doesn't flash; busy state, ✕ hidden (as built). The line is the spinner's label and is announced once (polite).
-- Screen reader order (ask): title, body, settings line, buddies line (with F10, when shown), {healthApp} line, Sign out, Cancel. Focus on the title on every state change; failed and wipe-failed lines are announced.
+- Screen reader order (ask): title, body, settings line, buddies line (with F10, when shown), {healthApp} line, Sign out, Cancel. Focus on the title on every state change; the failed line is announced.
 - `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0, or held copies exist (`heldLine`, no count).
 - **Dr. Fatima's conditions for `heldLine` (#273):** (1) a test shows that signing out anyway really deletes held copies from the phone: `apps/mobile/src/sync/profileSync.test.ts`, "signing out anyway deletes the held copies from this phone (Dr. Fatima, condition 1)", with platform-storage `openEncryptedDatabase.test.ts`, "deleteEncryptedDatabase closes the open connection, deletes the file, then removes the key"; (2) the line shows only when held items exist, and only for the health-consent cause: `heldOnPhone` is set only when the consent is off (`appSync.ts` `countHeldOnboardingCopies`); with it on they count in `pending` (tests in `profileSync.test.ts` and `signOutScreen.test.tsx`). AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
 
@@ -782,7 +782,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Working | Line + spinner | `account.mismatch.working` | Deleting the information on this phone… | **New** (the build reuses the sign-out line, which says "Signing out") |
 | Failed | Status line | `account.mismatch.failed` | The information on this phone wasn't deleted, and nothing was changed. You can try again. | **New** (the build reuses "Signing out didn't finish") |
 | Failed | Buttons | `account.signOut.retry` · `account.signOut.cancel` | Try again · Cancel | Cancel returns to ask |
-| Wipe-failed | Status line | `account.mismatch.wipeFailed` | Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it. | **New**. Also when only a meal photo couldn't be deleted (RF-158); "Try again" then tries only the photo |
+| Wipe-failed | Body of the one failed screen (RF-145), under `account.unreadable.title` | `account.mismatch.wipeFailed` | Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information. | **New**. Also when only a meal photo couldn't be deleted (RF-158); "Try again" then tries only the photo |
 | Wipe-failed | Button | `account.signOut.retry` | Try again | Only button, no ✕, Back does nothing |
 | After the delete | Notice | `account.mismatch.doneNotice` | The earlier account's information is deleted from this phone. | **New**. **Dr. Fatima, 4 Dec:** "earlier", not "other" (every other line says "the earlier account"; "other" could suggest a third account). Once, above the welcome title (onboarding screen 1, signed in as the new account; finding 4), same style as `account.signOut.doneNotice`. Not shown while a meal photo couldn't be deleted: `deleteHealth.donePhotoLeft` shows in its place (RF-158) |
 
@@ -806,7 +806,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - After a tap on "Sign in with the earlier account", keep the text that is showing until the sign-in screen opens. The text must not switch while the new account is being signed out.
 
 **"Need help?" on this screen.** Text link `help.link`, at least 48 pt, directly under the title and before the body. Not in the footer: the unsynced state already has three buttons there.
-- It shows on ask, confirm delete, unsynced, failed and wipe-failed. It is hidden while checking and working.
+- It shows on ask, confirm delete, unsynced and failed. The failed screen after a delete that stopped has its own (RF-145). It is hidden while checking and working.
 - It opens `/need-help`. Closing that returns to the same step.
 
 **When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. **Exception:** if Need help? is open inside this view or inside the checking cover, it stays open, and the app opens when the person closes it. It never shows a name, an account or anything saved.
@@ -841,6 +841,16 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **A Need help link** that comes before the first answer opens Need help? here at once, without waiting for "Loading…". Other links wait. If app lock is on, it is there after the unlock.
 - Test ID: `me.accountChecking.needHelp`.
 
+**When deleting from this phone fails (RF-145).** One failed screen, over everything, as soon as the deletion fails: after "Delete my account", "Sign out", the mismatch delete, "Keep my account" when the account was already gone, and a deletion the app found by itself. An open delete or sign-out screen stays under it, busy, with nothing to tap. It is never replaced by "can't open right now" with its own body. (The same screen at start-up: second part of RF-145.)
+- **Layout, Try again, Android Back, Need help? and 200% text:** as on `unreadable`. No ✕, no "Not now", no icon, no red.
+- **Account deletion:** `deleteAccount.wipeFailedTitle` and `wipeFailedBody`. **Sign-out:** `account.unreadable.title` and `account.signOut.wipeFailed`. **Mismatch delete:** `account.unreadable.title` and `account.mismatch.wipeFailed`. Never `account.unreadable.body`: it asks people to keep the app so that nothing is lost.
+- **Screen reader:** title and body are read together (Dr. Fatima, 23 Dec). They get focus and are announced when the screen appears, and again after each failed retry. Then Try again, "Loading…" when shown, Need help?. After an app lock unlock, focus goes to the title.
+- **Need help? or the self-harm sheet already open:** it stays open, with nothing personal to see or read behind it. This screen comes at once when it closes, with no other screen in between.
+- **Until it has worked:** links and reminder taps open only Need help?; sync, Health reading and reminders stay stopped.
+- **When Try again works:** the app starts again on the welcome screen, with the usual line for what was finished. The "done" page of "Delete my account" shows only when the delete works the first time.
+- **Follow-up for whoever adds purchases:** that "done" page also holds the store plan line. Put it on the welcome screen for a delete that failed first and then worked.
+- Test ID: `me.wipeFailed`.
+
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
 - **After 300 ms:** a spinner and "Loading…" (`common.loading`) directly above the buttons; in the email form, directly under its button. No new text. Apple's and Google's own sheets open on top as usual.
@@ -870,7 +880,7 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 | Stuck line | `me.signOut.stuckLine`, `me.accountMismatch.stuckLine` (the mismatch one shows `account.mismatch.stuckLine`) |
 | Held line (RF-89, #273) | `me.signOut.heldLine` (sign-out only) |
 | Cancel on failed | `me.signOut.failedCancel`, `me.accountMismatch.failedCancel` |
-| Wipe-failed line and button | `me.signOut.wipeFailed`, `me.signOut.wipeFailedRetry`; `me.accountMismatch.wipeFailed`, `me.accountMismatch.wipeFailedRetry` |
+| Wipe-failed line and button | One screen for every failed wipe (RF-145): `me.wipeFailed`, with `.heading` (title and body), `.title`, `.body`, `.tryAgain`, `.loading`, `.needHelp` |
 | Mismatch unsynced primary (replaces `me.accountMismatch.retry`) | `me.accountMismatch.unsyncedSignIn` |
 | Notices | `onboarding.welcome.signedOutNotice`; `onboarding.welcome.mismatchDoneNotice` (the mismatch delete lands on welcome, finding 4) |
 | Need help? on the mismatch screen (RF-126) | `me.accountMismatch.needHelp` |

@@ -217,7 +217,7 @@ Why an epoch, not only tombstones: a second phone that was offline can hold new,
 4. The phone runs the existing wipe (`AppSync.wipe`, 5.3.3: marker, stop the scheduler, close and delete the database and key, the session, notifications), also removes the app lock setting, the export folder and the meal photo files, and starts again at onboarding screen 1.
 
 **Meal photo files (RF-158, Dr. Fatima, 23 Dec).** Every wipe and "Delete my health information" delete the photo files in the app's cache ([architecture 7.1](architecture.md#71-food-photos)). A file that can't be deleted doesn't stop them: the wipe finishes and clears its marker, because a marker that stayed could delete new information at a later start. The app never says that everything is gone while a photo may still be there:
-- **Account deletion, sign-out, mismatch delete:** the screen checks after the wipe (`wipeWithPhotos`) and shows its `wipeFailed` text. "Try again" then only tries the photo.
+- **Account deletion, sign-out, mismatch delete:** the screen checks after the wipe (`wipeWithPhotos`), and the root layout shows the one failed screen (RF-145). "Try again" then only tries the photo.
 - **A wipe finished at the app start or by the check at the front:** onboarding screen 1 shows `me.privacy.deleteHealth.donePhotoLeft`, with the notice that is shown there. It replaces "The earlier account's information is deleted from this phone.", which would not be true.
 - **"Delete my health information":** the same line, right after the title.
 

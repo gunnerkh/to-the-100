@@ -69,7 +69,7 @@ describe('finishPendingWipe', () => {
   })
 })
 
-// Dr. Fatima's condition for `wipeFailedTitle` ("Your account is deleted") and "it finishes the next time you open it"
+// Dr. Fatima's condition for `wipeFailedTitle` ("Your account is deleted") and "it tries again the next time you open it"
 // (F15 checklist 9.5 item 5): the wipe marker must still be set after a wipe that threw part way.
 describe('account deletion wipe (wipe-failed, then the next start)', () => {
   it.each(['deleteDatabase', 'cancelNotifications', 'removeDeviceSettings'] as const)(
@@ -107,7 +107,7 @@ describe('account deletion wipe (wipe-failed, then the next start)', () => {
   })
 })
 
-// Other-screens, "Sign out and the account mismatch screen": wipe-failed says "it finishes the next time you open it";
+// Other-screens, "Sign out and the account mismatch screen": wipe-failed says "it tries again the next time you open it";
 // the welcome screen then says once which wipe finished.
 describe('the sign-out and mismatch notice on welcome', () => {
   it.each([

@@ -65,6 +65,7 @@ import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
 import { appScreenLinks } from './screenLinks'
+import { appWipeState } from './wipeState'
 import {
   boundRpc,
   createAppSync,
@@ -275,7 +276,11 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     // information" never come back, and signed in, nothing is read until the server's erase time is known.
     // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
     healthAdapter: gateHealthAdapter(
-      createFlooredHealthAdapter(createHealthAdapter(), async () => (await openAppSync()).healthImportFloor()),
+      createFlooredHealthAdapter(createHealthAdapter(), async () => {
+        // No Health read while a wipe runs or after it failed, also when the database is still open (RF-145).
+        if (appWipeState.isActive()) return { canReadHealth: false, reason: 'offline' }
+        return (await openAppSync()).healthImportFloor()
+      }),
       (work) => appAccountGate().run(work),
     ),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -423,8 +428,17 @@ export const openAppSync = (): Promise<AppSync> => {
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
       newId: randomUUID,
       now: () => new Date(),
-      // Every wipe of the running app goes through this sync, so links and reminder taps are blocked here (RF-140).
-      localData: { ...wipeSteps(db), onStart: appScreenLinks.startWipe },
+      // Every wipe of the running app goes through this sync, so links and reminder taps are blocked here (RF-140), and
+      // the root layout hears here how it ended (RF-145).
+      localData: {
+        ...wipeSteps(db),
+        onStart: (mode) => {
+          appScreenLinks.startWipe()
+          appWipeState.start(mode)
+        },
+        onFinish: appWipeState.finish,
+        onFail: appWipeState.fail,
+      },
     })
     // A refused pass of an account that is known already is not news.
     sync.onAccountMismatch(() => {
@@ -454,7 +468,9 @@ const openPersonalSync = async (): Promise<AppSync> => {
 export const resetAppServices = (): void => {
   openingDatabase = null
   openingSync = null
+  isRestartAsked = false
   appScreenLinks.finishWipe()
+  appWipeState.reset()
   // After the mismatch delete the old answer would refuse the new, empty database: work waits for the new one instead.
   void (accountGate?.state() === 'otherAccount' ? accountGate.recheck() : accountGate?.refresh())
   resetListeners.forEach((listener) => listener())
@@ -464,12 +480,20 @@ const resetListeners = new Set<() => void>()
 
 const restartListeners = new Set<() => void>()
 
+// One restart per wipe: a screen and the root layout can both ask (RF-145).
+let isRestartAsked = false
+let isMarkingNotice = false
+
 /**
  * After a wipe: start again at the first screen. The root layout closes the open screens under the cover, then goes to
  * `/` and calls `resetAppServices`. Don't call that from a screen: with two full-screen screens open its remount leaves
  * a black one on iOS (RF-137).
  */
-export const requestAppRestart = (): void => restartListeners.forEach((listener) => listener())
+export const requestAppRestart = (): void => {
+  if (isRestartAsked) return
+  restartListeners.forEach((listener) => listener())
+  isRestartAsked = true
+}
 
 /** For the root layout. Returns an unsubscribe. */
 export const onAppRestartRequested = (listener: () => void): (() => void) => {
@@ -493,6 +517,21 @@ export const onAppServicesReset = (listener: () => void): (() => void) => {
  */
 export const markWelcomeNotice = async (notice: WelcomeNotice): Promise<void> => {
   await expoSecureKeyStore.setItem(welcomeNoticeKey, notice)
+}
+
+/** After a wipe: Welcome says once what was finished, by the wipe's own kind, and the app starts again. Asked twice, it does it once. */
+export const restartAfterWipe = async (): Promise<void> => {
+  const mode = appWipeState.mode()
+  // No mode: the app has reset by now, and a second restart would hit the new one.
+  if (mode === null || isRestartAsked || isMarkingNotice) return
+  isMarkingNotice = true
+  try {
+    await (mode === 'deleteAccount' ? markDeletedNotice() : markWelcomeNotice(mode === 'keepSession' ? 'mismatchDone' : 'signedOut'))
+  } catch {
+    // Only the notice is lost.
+  }
+  isMarkingNotice = false
+  requestAppRestart()
 }
 
 /** Mismatch screen's method hint: how the earlier account signed in, or null when unknown (other-screens 3). */

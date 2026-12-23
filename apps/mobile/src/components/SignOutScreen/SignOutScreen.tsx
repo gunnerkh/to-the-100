@@ -65,9 +65,9 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
     }
   }, [isMismatch, readSignInMethod])
 
-  // ✕ and Android Back do the same; null: no ✕ and Back does nothing (mismatch ask, busy, wipe-failed).
+  // ✕ and Android Back do the same; null: no ✕ and Back does nothing (mismatch ask, busy).
   const closeAction = ((): (() => void) | null => {
-    if (isBusy || phase.kind === 'wipeFailed') return null
+    if (isBusy) return null
     if (!isMismatch) return phase.kind === 'ask' ? onClose : phase.kind === 'unsynced' || phase.kind === 'erasePending' ? flow.back : onClose
     return phase.kind === 'ask' ? null : flow.back
   })()
@@ -87,9 +87,6 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
 
   const statusLine = ((): Line | null => {
     if (phase.kind === 'failed') return { text: t(isMismatch ? 'account.mismatch.failed' : 'account.signOut.failed'), testID: `${testID}.failed` }
-    if (phase.kind === 'wipeFailed') {
-      return { text: t(isMismatch ? 'account.mismatch.wipeFailed' : 'account.signOut.wipeFailed'), testID: `${testID}.wipeFailed` }
-    }
     return null
   })()
 
@@ -199,9 +196,6 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
             <SecondaryButton label={t('account.signOut.cancel')} onPress={isMismatch ? flow.back : onClose} testID={`${testID}.failedCancel`} />
           </>
         )
-      case 'wipeFailed':
-        // Try again finishes the wipe that started (same mode), never the check: the database is half deleted.
-        return <PrimaryButton label={t('account.signOut.retry')} onPress={() => void blockLinks(flow.wipe)} testID={`${testID}.wipeFailedRetry`} />
       default:
         return null
     }
