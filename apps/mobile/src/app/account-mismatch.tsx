@@ -3,7 +3,10 @@ import { useCallback } from 'react'
 import { SignOutScreen } from '../components'
 import { useIsSignedInNow } from '../hooks'
 import { appAccountGate, markWelcomeNotice, openAppSync, readEarlierSignInMethod, requestAppRestart, signOutKeepingData } from '../onboardingServices'
+import { createAppOpenSignOutSync } from '../privacyDeletionServices'
 import { needHelpPath } from '../routeGate'
+
+const openSignOutSync = createAppOpenSignOutSync(openAppSync)
 
 // "This phone has information from another account" (architecture 5.3.3), shown by the root layout while the account
 // gate says so, and gone when it no longer does (RF-126): nothing navigates to it or away. Nothing syncs meanwhile.
@@ -28,7 +31,7 @@ const AccountMismatchRoute = () => {
   return (
     <SignOutScreen
       variant="accountMismatch"
-      openSync={openAppSync}
+      openSync={openSignOutSync}
       onWiped={onWiped}
       // Never called: this screen has no ✕, and Back goes one step back inside it.
       onClose={() => undefined}
