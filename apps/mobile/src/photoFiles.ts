@@ -52,7 +52,7 @@ export const clearPhotoFiles = (uris: readonly string[] = []): boolean => {
 
 let hasClearedOnStart = false
 
-/** Once per run, at app start and before a photo can be taken: photos of an app closed half way, or of an older build. */
+/** Once per run, before the first photo is taken: photos of an app closed half way, or of an older build. */
 export const clearPhotoFilesOnStart = (): void => {
   if (hasClearedOnStart) return
   hasClearedOnStart = true

@@ -24,6 +24,7 @@ import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
 import DeleteAccountRoute from './app/delete-account'
 import { closeScreensMs } from './consts'
+import { cacheUri, phoneFiles } from './fileSystemTestHarness'
 import NeedHelpRoute from './app/need-help'
 import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
@@ -36,7 +37,6 @@ import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
-import { clearPhotoFilesOnStart } from './photoFiles'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
 import { appScreenLinks } from './screenLinks'
 
@@ -108,11 +108,6 @@ jest.mock('expo-network', () => ({
 }))
 
 jest.mock('expo-sqlite/kv-store', () => ({ SQLiteStorage: class {} }))
-
-jest.mock('./photoFiles', () => {
-  const actual = jest.requireActual('./photoFiles')
-  return { ...actual, clearPhotoFilesOnStart: jest.fn(actual.clearPhotoFilesOnStart) }
-})
 
 // One in-memory file per name. Each call answers on a later turn of the event loop, as the native module does.
 jest.mock('expo-sqlite', () => {
@@ -434,10 +429,22 @@ beforeEach(async () => {
 
 afterEach(() => jest.restoreAllMocks())
 
-it('the app start deletes left-over meal photo files (RF-158)', async () => {
-  jest.mocked(clearPhotoFilesOnStart).mockClear()
-  await startAsOwner()
-  expect(clearPhotoFilesOnStart).toHaveBeenCalledTimes(1)
+describe('left-over meal photo files (RF-158)', () => {
+  const leftOver = `${cacheUri}ImagePicker/left-over.jpg`
+
+  it('go at the app start', async () => {
+    phoneFiles.contents.set(leftOver, 'x')
+    await startAsOwner()
+    expect(phoneFiles.contents.has(leftOver)).toBe(false)
+  })
+
+  it('go when Android closed the screen under the open camera and opens it again in the same run', async () => {
+    await startAsOwner()
+    await screen.unmount()
+    phoneFiles.contents.set(leftOver, 'x')
+    await startApp()
+    expect(phoneFiles.contents.has(leftOver)).toBe(false)
+  })
 })
 
 describe("another account on this phone's database is never left on Home (RF-125)", () => {
