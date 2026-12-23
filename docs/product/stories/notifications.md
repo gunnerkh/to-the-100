@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **0.3, 12 Dec 2026 (Kataoka):** Open 3 closed by Dr. Fatima's "Show details" sign-off ([notifications design](../../design/notifications.md#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026), #288) and Halimat's NT7 spec (build note 6); NT4 and NT7 updated. Open 1 closed as already answered by Halimat's spec (RF-77). Build spec is now [design/notifications.md](../../design/notifications.md) NT7. 0.2, 6 Dec 2026 (Kataoka): decision 71 (the one proactive nudge a day moves to Coming soon; user-set reminders stay). 0.1, 4 Dec 2026: first version for round 25 (decision 64: F16 now, in parallel with F5 and F13) |
+| Status | **0.4, 23 Dec 2026 (Kataoka):** NT5 also removes reminders that are already showing (Dr. Fatima's rule, RF-153; not built yet). 0.3, 12 Dec 2026 (Kataoka): Open 3 closed by Dr. Fatima's "Show details" sign-off ([notifications design](../../design/notifications.md#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026), #288) and Halimat's NT7 spec (build note 6); NT4 and NT7 updated. Open 1 closed as already answered by Halimat's spec (RF-77). Build spec is now [design/notifications.md](../../design/notifications.md) NT7. 0.2, 6 Dec 2026 (Kataoka): decision 71 (the one proactive nudge a day moves to Coming soon; user-set reminders stay). 0.1, 4 Dec 2026: first version for round 25 (decision 64: F16 now, in parallel with F5 and F13) |
 | Based on | [PRD F16](../prd.md#f16-notifications-p0), [notifications design](../../design/notifications.md), [permissions 1 and 6](../../design/permissions.md#6-notifications), [onboarding screen 9](../../design/onboarding.md#screen-9-your-rhythm-and-save-your-score), [Me tab item 6](../../design/other-screens.md#me-tab), [architecture 5.3.3 and 10](../../architecture/architecture.md#10-notifications), [weekly review story WR1](weekly-review.md#wr1-know-when-my-review-is-ready) |
 | Build spec | These stories describe **behaviour only**. The build spec with states, strings and test IDs is [design/notifications.md](../../design/notifications.md) (Halimat; Me → Notifications in its NT7 section). Her spec wins on layout, wording and test IDs; Hirao's review wins on how it is built. Tell Kataoka if either changes a behaviour below |
 | Owners | Gunduz (`packages/platform-notifications`, round 25), Sulaman (wiring in `apps/mobile`, round 26), Halimat (Me → Notifications spec), Seima (AZ, JA), Dr. Fatima (neutral-text check), Malik (tests), Hirao (review) |
@@ -78,11 +78,12 @@ As a user who signs out, deletes my account or hands my phone on, I want no remi
 Acceptance criteria:
 - Explicit sign-out (Me): all scheduled notifications are cancelled as part of the wipe, in the order in architecture 5.3.3 (after the database and its key are deleted).
 - Delete my account (PD3): the phone wipe cancels them too (already in PD3).
-- An interrupted wipe finishes on the next start, and the cancel runs then if it had not (the wipe marker).
+- **Reminders already showing (Dr. Fatima, 23 Dec 2026, RF-153):** account deletion, sign-out and clearing the phone also remove the app's showing notifications, after cancelling the waiting ones; a failure never stops the deletion. "Delete my health information" doesn't change.
+- An interrupted wipe finishes on the next start, and the cancel runs then if it had not (the wipe marker). The same start removes the showing notifications.
 - Afterwards the app opens onboarding screen 1 and nothing fires until the new onboarding sets times again.
 - "Delete my health information" (PD1) does **not** cancel these reminders: they hold no health content and the account stays. (It still removes any health-content notification, H7.)
 - Account mismatch (a different account signs in on this phone): if the user picks "delete the data on this phone", the same cancel as sign-out. If they sign in with the earlier account, the reminders stay. A session lost without sign-out keeps them too (architecture 5.3.3).
-- Malik's test: schedule both reminders, sign out, then check the phone's pending list is empty.
+- Malik's test: schedule both reminders, sign out, then check the phone's pending list is empty. For RF-153: a showing reminder is gone after each of the three; the deletion finishes when the removal fails; a clearing that was cut off removes them at the next start.
 
 ## NT6. Asked for permission at the right moment, once
 
