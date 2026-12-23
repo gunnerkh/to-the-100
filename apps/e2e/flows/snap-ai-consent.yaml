@@ -88,6 +88,10 @@ env:
     id: snap.aiConsent.changed
 - assertNotVisible:
     id: snap.voice
+# The page scrolls at every text size (RF-169), so its buttons can be below the screen.
+- scrollUntilVisible:
+    element:
+      id: snap.aiConsent.decline
 - assertVisible:
     id: snap.aiConsent.agree
     text: 'Agree and continue'
@@ -95,9 +99,11 @@ env:
     id: snap.aiConsent.decline
     text: 'Choose foods instead'
 - takeScreenshot: snap-consent-01-screen-${LANGUAGE}
+# Above the buttons, so back up if it isn't on the screen.
 - scrollUntilVisible:
     element:
       id: snap.aiConsent.readMore
+    direction: UP
 - tapOn:
     id: snap.aiConsent.readMore
 - extendedWaitUntil:
@@ -109,9 +115,10 @@ env:
     text: 'How AI reading works'
 - tapOn:
     id: snap.aiConsent.more.back
+# It opens at its top again.
 - extendedWaitUntil:
     visible:
-      id: snap.aiConsent.agree
+      id: snap.aiConsent.title
     timeout: 3000
 
 # 3: ✕ stores nothing.
@@ -129,6 +136,9 @@ env:
     timeout: 5000
 
 # 2: "Choose foods instead" opens the check-in.
+- scrollUntilVisible:
+    element:
+      id: snap.aiConsent.decline
 - tapOn:
     id: snap.aiConsent.decline
 - extendedWaitUntil:
@@ -157,6 +167,9 @@ env:
     visible:
       id: snap.aiConsent
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: snap.aiConsent.decline
 - assertVisible:
     id: snap.aiConsent.decline
     text: 'Not now'
@@ -193,6 +206,9 @@ env:
     visible:
       id: snap.aiConsent
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: snap.aiConsent.decline
 - tapOn:
     id: snap.aiConsent.agree
 - extendedWaitUntil:

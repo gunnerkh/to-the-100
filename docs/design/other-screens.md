@@ -315,7 +315,7 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (
 
 > **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
 
-- Placement (ruling 2): in the **sticky footer, directly above "Agree and continue"**, so it is visible whenever the button can be tapped, at every text size. At 200% the footer grows (line, then button, then the secondary button); the paragraphs above scroll. The line is body text (17 pt), not secondary size.
+- Placement: directly above "Agree and continue" at every text size; it scrolls with the page (snap-confirm 15.7, RF-169). The line is body text (17 pt), not secondary size.
 - Test ID unchanged: `snap.aiConsent.statement`.
 
 **1a. Checkbox variant (markets that need it; on for Azerbaijan).** New keys, same pattern as onboarding T4. Ticking is the act here, so the label drops "By tapping …"; Dr. Fatima to confirm:
@@ -325,7 +325,7 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (
 | `aiConsent.statementCheckbox` (new) | **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
 | `aiConsent.tickBoxError` (new) | Tick the box to continue. |
 
-- One unticked box in the sticky footer, the label as its text, whole row 48 pt tall and tappable. The button is never disabled; tapping it unticked shows `aiConsent.tickBoxError` under the box (announced). Ticked, then the secondary action: stored as declined (ruling 2).
+- One unticked box in the same place, the label as its text, whole row 48 pt tall and tappable. The button is never disabled; tapping it unticked shows `aiConsent.tickBoxError` under the box (announced). Ticked, then the secondary action: stored as declined (ruling 2).
 - Suggested test IDs: `snap.aiConsent.checkbox`, `snap.aiConsent.tickBoxError`.
 
 **2. Turning off the health-data consent (new dialog).** Me → Privacy and data gets a row for the onboarding screen 3 consent, next to the AI reading row. No dialog for it exists yet in `en.ts`, so all keys are new. The AI line is Dr. Fatima's exact wording; the other lines are mine, for Dr. Fatima (HW) and Seima.
@@ -856,7 +856,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 **Large text:**
 - **Sign out:** at 200% the body scrolls and the footer grows. The footer must not cover the last line.
 - **Mismatch screen, every state (Halimat, 22 Dec 2026):** from 150% text size nothing is sticky. The title (with ✕ when shown), Need help?, the text and the buttons scroll together, in that order, and each new state starts at the top. Below 150% the title and the buttons stay fixed. Why: at 200% on a small phone a fixed title and footer leave only about 2 lines for the text that says what is deleted.
-- **Other screens that use `SnapFrame`** don't change; the AI consent sheet keeps its sticky footer.
+- **Other screens that use `SnapFrame`** don't change here. The AI consent sheet has its own rule ([snap-confirm 15.7](snap-confirm.md#157-layout-accessibility-and-tests), RF-169).
 
 AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
 

@@ -42,10 +42,11 @@ const Paragraph = ({ lead, body, testID }: { lead: string; body: string; testID:
 )
 
 // The AI reading consent (snap-confirm 15.2, Dr. Fatima): a full-height sheet before anything is captured or sent.
-// Nothing is pre-selected: the agreement line says what "Agree and continue" means, and it sits in the sticky footer
-// directly above the button, so it is visible whenever the button can be tapped, also at 200% text (15.7, consent
-// ruling 2). In a checkbox market the line is the box's label, in the same place; tapping the button unticked shows
-// "Tick the box to continue.", and the secondary button is a "no" whether the box is ticked or not.
+// Nothing is pre-selected: the agreement line says what "Agree and continue" means and is directly above it. At every
+// text size everything but ✕ scrolls together, so the whole explanation can be read on a small phone (15.7, consent
+// ruling 2, RF-169). In a checkbox market the line is the box's label, in the same place; tapping the button unticked
+// shows "Tick the box to continue.", and the secondary button is a "no" whether the box is ticked or not. Only that
+// line or the save error may come between the agreement line and the button.
 export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasSaveError, onAgree, onDecline, onClose }: AiConsentViewProps) => {
   const { t } = useTranslation()
   const [showsMore, setShowsMore] = useState(false)
@@ -62,9 +63,13 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
     onAgree()
   }
 
+  const footerMessage = showTickError ? 'tickBox' : hasSaveError ? 'saveError' : null
+
+  // The two pages have their own `key`, or one would open where the other was scrolled to.
   if (showsMore) {
     return (
       <SnapFrame
+        key="more"
         title={t('aiConsent.more.title')}
         onBack={() => setShowsMore(false)}
         backTestID="snap.aiConsent.more.back"
@@ -84,13 +89,16 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
 
   return (
     <SnapFrame
+      key="agreement"
       title={t('aiConsent.title')}
       onClose={onClose}
       testID="snap.aiConsent"
+      largeTextStep="aiConsent"
+      scrollsAtEverySize
+      keepsCloseVisible
+      footerMessage={footerMessage}
       footer={
         <>
-          {hasSaveError ? <StatusMessage text={t('aiConsent.saveError')} testID="snap.aiConsent.saveError" /> : null}
-          {showTickError ? <StatusMessage text={t('aiConsent.tickBoxError')} testID="snap.aiConsent.tickBoxError" /> : null}
           {usesCheckbox ? (
             <ConsentCheckbox
               label={t('aiConsent.statementCheckbox', aiConsentPlaceholders)}
@@ -104,6 +112,8 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
           ) : (
             <AppText testID="snap.aiConsent.statement">{t('aiConsent.statement', aiConsentPlaceholders)}</AppText>
           )}
+          {footerMessage === 'tickBox' ? <StatusMessage text={t('aiConsent.tickBoxError')} testID="snap.aiConsent.tickBoxError" /> : null}
+          {footerMessage === 'saveError' ? <StatusMessage text={t('aiConsent.saveError')} testID="snap.aiConsent.saveError" /> : null}
           <PrimaryButton label={t('aiConsent.agree')} onPress={whenIdle(agree)} testID="snap.aiConsent.agree" />
           <SecondaryButton label={t(declineLabelKey[decline])} onPress={whenIdle(onDecline)} testID="snap.aiConsent.decline" />
         </>
