@@ -90,7 +90,9 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
 - **A request older than another erase (RF-132).** The phone sends the epoch it knew and the age of the tap. When the
   server skips the request it answers the known epoch, and the phone follows the later erase; a request carried over a
   sign-out takes the current epoch instead, so the new setup is not erased.
-- `createHealthEraseAwareSync(client, deps)`: a pending server erase blocks every pass until it succeeds; a
+- `createHealthEraseAwareSync(client, deps, options)`: a pending server erase is tried first on every pass and blocks it
+  until it succeeds. A blocked pass runs only `sendOnly` (RF-136): a client that sends the waiting consent answers and the
+  country and pulls nothing; its guard needs `runsWhileErasePending`. A
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
   `healthEpoch` so every call sends `p_health_epoch`.
 - **An erase while a pass runs (RF-131).** `beforeRun` starts each run: the app reads the erase count and the epoch there

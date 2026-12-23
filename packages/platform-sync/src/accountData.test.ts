@@ -685,7 +685,7 @@ describe('a pass that asks for an erase on another phone first', () => {
   const open = (local: HealthEraseLocal, server: HealthEraseServer | null, sent: SyncRunResult = complete) => {
     const client = { sync: vi.fn(async () => complete) }
     const sendOnly = { sync: vi.fn(async () => sent) }
-    return { client, sendOnly, sync: createHealthEraseAwareSync(client, deps(local, server), { sendOnly }) }
+    return { client, sendOnly, sync: createHealthEraseAwareSync(client, deps(local, server), { sendOnly, hasHealthTables: false }) }
   }
 
   it('erases here before the pass, once', async () => {
@@ -718,7 +718,7 @@ describe('a pass that asks for an erase on another phone first', () => {
     expect(await sync.sync()).toBe(failed)
   })
 
-  it('an erase of this phone goes first; while the server has not taken it, nothing is asked or sent', async () => {
+  it('an erase of this phone goes first; while the server has not taken it, nothing is asked and only what waits is sent', async () => {
     const { local } = fakeLocal({ serverErasePending: true })
     const { server } = fakeServer({ offline: true })
     const status = vi.spyOn(server, 'status')
@@ -726,7 +726,35 @@ describe('a pass that asks for an erase on another phone first', () => {
     expect(await sync.sync()).toEqual({ status: 'blocked', reason: 'healthErasePending' })
     expect(status).not.toHaveBeenCalled()
     expect(client.sync).not.toHaveBeenCalled()
-    expect(sendOnly.sync).not.toHaveBeenCalled()
+    expect(sendOnly.sync).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([true, false])('RF-136: a waiting erase goes first, then only `sendOnly` runs, and the pass stays blocked (health tables: %s)', async (hasHealthTables) => {
+    const order: string[] = []
+    const { local } = fakeLocal({ serverErasePending: true })
+    const { server } = fakeServer({ offline: true })
+    vi.spyOn(server, 'erase').mockImplementation(async () => {
+      order.push('erase')
+      throw new AccountDataError('offline')
+    })
+    const stop = new Error('erased')
+    const sendOnly = {
+      sync: vi.fn(async () => {
+        order.push('send')
+        return complete
+      }),
+    }
+    const client = { sync: vi.fn(async () => complete) }
+    const sync = createHealthEraseAwareSync(client, deps(local, server), { sendOnly, hasHealthTables, isErasedDuringPass: (error) => error === stop })
+    const blocked = { status: 'blocked', reason: 'healthErasePending' }
+    expect(await sync.sync()).toEqual(blocked)
+    expect(order).toEqual(['erase', 'send'])
+    // Deleted once more during the sending.
+    sendOnly.sync.mockRejectedValueOnce(stop)
+    expect(await sync.sync()).toEqual(blocked)
+    sendOnly.sync.mockRejectedValueOnce(new Error('disk full'))
+    await expect(sync.sync()).rejects.toThrow('disk full')
+    expect(client.sync).not.toHaveBeenCalled()
   })
 
   it('a phone new to the account takes the erase over instead', async () => {
@@ -736,6 +764,16 @@ describe('a pass that asks for an erase on another phone first', () => {
     expect(await sync.sync()).toBe(complete)
     expect(takenOver).toEqual([{ healthEpoch: 3, erasedAt }])
     expect(erases).toEqual([])
+  })
+
+  it('a phone new to the account can\'t ask about an earlier erase: only what waits is sent, also with health tables (RF-136)', async () => {
+    const client = { sync: vi.fn(async () => complete) }
+    const sendOnly = { sync: vi.fn(async () => complete) }
+    const { local } = fakeLocal({ isNewToAccount: true })
+    const sync = createHealthEraseAwareSync(client, deps(local, fakeServer({ offline: true }).server), { sendOnly })
+    expect(await sync.sync()).toEqual({ status: 'blocked', reason: 'healthErasePending' })
+    expect(sendOnly.sync).toHaveBeenCalledTimes(1)
+    expect(client.sync).not.toHaveBeenCalled()
   })
 
   it('an erase tapped here during the question: that one is sent before anything else', async () => {
@@ -748,8 +786,9 @@ describe('a pass that asks for an erase on another phone first', () => {
         return server.status()
       },
     }
-    const { client, sync } = open(local, tapping)
+    const { client, sendOnly, sync } = open(local, tapping)
     expect(await sync.sync()).toEqual({ status: 'blocked', reason: 'healthErasePending' })
+    expect(sendOnly.sync).toHaveBeenCalledTimes(1)
     expect(client.sync).not.toHaveBeenCalled()
     expect(takenOver).toEqual([])
   })

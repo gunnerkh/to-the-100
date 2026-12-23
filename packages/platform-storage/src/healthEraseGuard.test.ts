@@ -56,6 +56,17 @@ describe('the guarded database of a sync pass (RF-131)', () => {
     expect(await guard.begin().catch(isHealthErasedError)).toBe(true)
   })
 
+  it('a pass that only sends may begin while an erase waits, and still writes nothing after one more erase (RF-136)', async () => {
+    const guard = createHealthEraseGuard(db, { runsWhileErasePending: true })
+    const store = createHealthEraseStore(db, () => 'request')
+    await store.erase({ at, serverErasePending: true })
+    await guard.begin()
+    await guard.db.run(insert)
+    expect(await cursor()).toEqual({ value: 'c1' })
+    await store.erase({ at, serverErasePending: true })
+    expect(await guard.db.run(insert).catch(isHealthErasedError)).toBe(true)
+  })
+
   it('one guard does not see the start of the other', async () => {
     const [first, second] = [createHealthEraseGuard(db), createHealthEraseGuard(db)]
     await first.begin()

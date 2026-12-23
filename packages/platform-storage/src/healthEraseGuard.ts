@@ -11,7 +11,8 @@ export type HealthEraseGuard = {
   db: SqlDatabase
   /**
    * At the start of every pass: reads the erase count and the health epoch in one transaction. Throws `healthErased`
-   * while an erase waits for the server: the server still has the deleted records, so a pull would bring them back.
+   * while an erase waits for the server: the server still has the deleted records, so a pull would bring them back. Not
+   * with `runsWhileErasePending`.
    */
   begin: () => Promise<void>
   /** The epoch `begin` read, for every request of the pass: after an erase the server refuses what is still sent. */
@@ -21,7 +22,8 @@ export type HealthEraseGuard = {
 /** Whether a pass, or a guarded write, stopped because the health data was erased since it read. It must be run again. */
 export const isHealthErasedError = (error: unknown): boolean => error instanceof StorageError && error.code === 'healthErased'
 
-export const createHealthEraseGuard = (db: SqlDatabase): HealthEraseGuard => {
+/** `runsWhileErasePending`: only for a pass that pulls nothing and sends no health data (RF-136). */
+export const createHealthEraseGuard = (db: SqlDatabase, { runsWhileErasePending = false } = {}): HealthEraseGuard => {
   let pass: { eraseCount: number; healthEpoch: number } | null = null
 
   const current = () => {
@@ -50,7 +52,7 @@ export const createHealthEraseGuard = (db: SqlDatabase): HealthEraseGuard => {
     begin: () =>
       db.transaction(async (transaction) => {
         const { healthEpoch, serverErasePending } = await readHealthEraseState(transaction)
-        if (serverErasePending) throw healthErasedError()
+        if (serverErasePending && !runsWhileErasePending) throw healthErasedError()
         pass = { eraseCount: await readHealthEraseCount(transaction), healthEpoch }
       }),
     healthEpoch: async () => current().healthEpoch,
