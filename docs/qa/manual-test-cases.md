@@ -2200,6 +2200,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
 | PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 14 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
+| Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
