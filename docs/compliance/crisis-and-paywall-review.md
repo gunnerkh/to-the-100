@@ -96,7 +96,7 @@ The clear changes are already made in need-help.md (draft 0.3) and paywall.md. T
 | P8 | No after-purchase line on how to cancel (California) | Success screen: "You can cancel any time in Me → Plan and family." | **Done** |
 | P9 | EU order button: our button vs the store sheet | Keep "Start free month" / "Subscribe"; EU fallback wording in 4.1 if counsel says our screen is the order step | Open (counsel) |
 | P10 | EU withdrawal and refunds | Depends on who the trader is (F8). If it is the store, its refund process applies. Either way, add a "Refunds" row in Me → Plan and family that opens the store's refund page (Apple "Report a problem"; Google Play refund help) | **To do** (Halimat), after counsel |
-| P11 | Prices and tax | Always the store's tax-inclusive string (Japan 総額表示) | **Done** (4.2) |
+| P11 | Prices and tax | Always the store's own price string. We expect it to include tax in Japan (総額表示), the EU and the UK; in the US the store may add sales tax **(verify)**. Never our own "excl. tax" price | **Done** (4.2); tax wording changed 23 Dec 2026, Dr. Fatima to check |
 | P12 | Family trial eligibility after an individual trial | One introductory offer per subscription group, so the free-month wording disappears | **Done** (section 2) |
 | P13 | Yearly pre-selected | Acceptable, because the full yearly price is shown and nothing extra is pre-ticked. Low risk under EU dark-pattern guidance **(verify)** | No change |
 | P14 | "Saves $21 a year" | Acceptable as a true calculation against our own monthly price. It is not a "price reduction" under the EU price-indication rules **(verify)** | No change |
