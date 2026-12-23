@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 143 cases: 64 P0, 72 P1, 7 P2. 129 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 144 cases: 64 P0, 73 P1, 7 P2. 130 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1150,6 +1150,20 @@ Coverage: every way in, every country's emergency number, unverified lines hidde
 | 3 | At 200% text, open Need help | The emergency Call button is on the first screen; numbers stay on one line; every button reachable by scrolling | |
 | 4 | At 200% text, open Me | "Need help?" is on Me's first screen without scrolling | |
 
+#### MT-HELP-10 · Need help while the app starts · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-135; other-screens 3, "Need help? on both screens" | From the build with RF-135. Onboarding finished, app closed completely. A note or message with the link `tothe100://need-help`, or `adb shell am start -d tothe100://need-help` | iPhone, AZ and JA at 200%, TalkBack, VoiceOver, app lock on | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open the link with the app closed | Need help opens, once, with the lines for the saved country, else for the phone's region | |
+| 2 | Close it | Home. Need help doesn't open a second time | |
+| 3 | The same with app lock on | The lock screen first. After the unlock, Need help | |
+| 4 | Only if the start is slow (the app name alone for longer than 1 second; it can't be forced in this build) | "Loading…" and "Need help?" come together, and the app name doesn't move. The link is at the bottom, whole, also at 200% | |
+| 5 | Only if step 4 happened: tap "Need help?" and wait 15 seconds | It stays open. Closing it shows Home, or "To-the-100 can't open right now" with the link in the same place | |
+
 ---
 
 ## 10. The self-harm sheet in the take-home build (MT-SAFE)
@@ -2073,7 +2087,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-WR | 1 | 7 | 1 | 9 |
 | MT-FOC | 1 | 4 | 0 | 5 |
 | MT-QP | 3 | 3 | 0 | 6 |
-| MT-HELP | 8 | 1 | 0 | 9 |
+| MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
 | MT-ME | 11 | 8 | 1 | 20 |
@@ -2082,7 +2096,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **64** | **72** | **7** | **143** |
+| **All** | **64** | **73** | **7** | **144** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2102,7 +2116,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
-| PRD F13 Need help and safety | MT-HELP-01 to 09, MT-SAFE-01 to 04, MT-CHK-08 |
+| PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
 | PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09 to 14 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
