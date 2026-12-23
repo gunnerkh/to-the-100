@@ -389,6 +389,15 @@ export const isQuietWeek = (facts: WeekFacts): boolean =>
 export const socialDaysPatch = (socialDays: number | null): Partial<WeeklyAnswers> =>
   socialDays === 0 || socialDays === null ? { socialDays, callShare: null } : { socialDays }
 
+// "In person or by phone" is shown only under social days: without them (deleted meanwhile) it is not saved, unless the
+// change brings them itself (RF-165). Null: nothing is left to save.
+export const weekChangeFor = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, change: Partial<WeeklyAnswers>): Partial<WeeklyAnswers> | null => {
+  const { callShare, ...rest } = change
+  const socialDays = change.socialDays ?? weeks.find((record) => record.weekStart === weekStart)?.socialDays ?? 0
+  if (callShare === undefined || callShare === null || socialDays > 0) return change
+  return Object.keys(rest).length > 0 ? rest : null
+}
+
 // "Same as last week · 6 hours": the previous review week's value for this question.
 export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, key: keyof WeeklyAnswers): number | null =>
   weeks.find((record) => record.weekStart === addDays(weekStart, -7))?.[key] ?? null

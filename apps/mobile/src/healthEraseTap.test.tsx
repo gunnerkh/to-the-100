@@ -1,5 +1,7 @@
 import { createWeeklyReviewStateRepository, readHealthEraseCount, type CheckInAnswers } from '@tothe100/platform-storage'
+import { router } from 'expo-router'
 import { act, screen } from 'expo-router/testing-library'
+import { AccessibilityInfo } from 'react-native'
 import { emptyAnswers as emptyCheckIn } from './checkInAnswers'
 import { eventually, newId, now, openPhone, press, settle, startApp, type AppOptions, type Phone } from './deleteHealthTestHarness'
 import { openOnboardingRepository } from './healthConsent'
@@ -166,12 +168,15 @@ describe('check-in lists', () => {
   const seedToday = seedDay(today, { mood: 2, moodTags: ['work', 'family'], extras: ['sauna', 'hobby'], sleepStart: at(-1), sleepEnd: at(6) })
   const extrasOn = { checkInSettings: { quitDate: null, extrasTurnedOn: true } }
 
-  it('a new mood tag: only that tag', async () => {
+  it('a new mood tag, shown only under the mood that is gone: nothing', async () => {
     const app = await openAt({ url: '/check-in', seed: seedToday })
     await app.eraseHere()
     await press('checkIn.mood.option.money')
+    await settle()
+    expect(hooks.checkIn?.saveError).toBe(false)
     await app.readAgain()
-    await expectDay(app, today, { moodTags: ['money'] })
+    await expectDay(app, today, null)
+    expect(app.server.rows('checkins')).toEqual([])
   })
 
   it('removing an old mood tag or extra leaves nothing', async () => {
@@ -235,7 +240,7 @@ describe('check-in lists', () => {
     await app.eraseHere()
     await press('checkIn.sleep.fellAsleep.increase')
     await app.readAgain()
-    // The usual wake-up time (07:00) is suggested again, as for a day without an answer.
+    // The app's standard wake-up time (07:00), as for a day without an answer.
     expect(await dayOf(app.phone, today)).toMatchObject({ sleepStart: new Date(2026, 11, 12, 1, 15).toISOString(), sleepEnd: new Date(2026, 11, 12, 7, 0).toISOString() })
   })
 
@@ -442,6 +447,77 @@ describe('the weekly review', () => {
     expect(hooks.weekly?.data).toMatchObject({ state: emptyLocalState, weeks: [], periodic: [{ answerType: 'groups', value: 2 }] })
   })
 
+  it('"In person or by phone", shown only under the social days that are gone: nothing', async () => {
+    const app = await openReview('social')
+    await app.eraseHere()
+    await press('weeklyReview.social.answer.byPhone')
+    await settle()
+    expect(hooks.weekly?.saveError).toBe(false)
+    await app.readAgain()
+    expect(await app.phone.sync.weeklyAnswers.listWeeks('2026-01-01', '2027-01-01')).toEqual([])
+    expect(app.server.rows('weekly_answers')).toEqual([])
+  })
+
+  const expectNoFocus = async (app: App) => {
+    expect(hooks.checkIn?.toast).toBeNull()
+    expect(hooks.weekly?.saveError).toBe(false)
+    expect(await app.phone.sync.focus.listFocus('2026-01-01', '2027-01-01')).toEqual([])
+    expect(app.server.rows('focus')).toEqual([])
+  }
+
+  it('a second tap on "Save my week" before the review opens again: nothing either', async () => {
+    const app = await openReview('focus')
+    await app.eraseHere()
+    await press('weeklyReview.focus.save')
+    await settle()
+    await press('weeklyReview.focus.save')
+    await settle()
+    await expectNoFocus(app)
+    await app.readAgain()
+    await expectNoFocus(app)
+    expect(app.server.rows('weekly_answers')).toEqual([])
+  })
+
+  it('once the review has opened again after a delete, "Save my week" works', async () => {
+    const app = await openReview('focus')
+    await app.eraseHere()
+    await press('weeklyReview.focus.save')
+    await app.readAgain()
+    expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+    for (let step = 0; step < 15 && !screen.queryByTestId('weeklyReview.focus.save'); step += 1) {
+      await press(screen.queryByTestId('weeklyReview.skip') ? 'weeklyReview.skip' : 'weeklyReview.continue')
+      await settle()
+    }
+    await press('weeklyReview.focus.save')
+    await settle()
+    await app.syncNow()
+    expect(app.server.rows('weekly_answers')).toMatchObject([{ social_days: null, completed_at: expect.any(String) }])
+  })
+
+  it('the first tap on it after another answer was saved since the delete: nothing either', async () => {
+    const app = await openReview('focus')
+    await app.eraseHere()
+    await act(async () => hooks.weekly?.answerWeek(weekStart, { strengthDays: 1 }))
+    await settle()
+    await press('weeklyReview.focus.save')
+    await settle()
+    await app.readAgain()
+    await expectNoFocus(app)
+    expect(app.server.rows('weekly_answers')).toMatchObject([{ strength_days: 1, completed_at: null }])
+  })
+
+  it('after a takeover (RF-134) the review opens again where it was, and "Save my week" works', async () => {
+    const app = await openReview('focus', true)
+    await app.eraseHere()
+    await press('weeklyReview.focus.save')
+    await app.readAgain()
+    expect(hooks.checkIn?.toast).toBeNull()
+    await press('weeklyReview.focus.save')
+    await settle()
+    await app.syncNow()
+    expect(app.server.rows('weekly_answers')).toMatchObject([{ social_days: 4, completed_at: expect.any(String) }])
+  })
+
   it('"Save my week" marks nothing', async () => {
     const app = await openReview('focus')
     await app.eraseHere()
@@ -464,5 +540,48 @@ describe('the weekly review', () => {
     expect(await periodic(app.phone)).toMatchObject([{ answerType: 'who5', value: 17, itemAnswers: [3, 3, 3, 3, 5] }])
     expect(app.server.rows('periodic_answers')).toMatchObject([{ answer_type: 'who5', value: 17 }])
     expect(await app.phone.sync.weeklyAnswers.loadWeek(weekStart)).toMatchObject({ socialDays: 4, strengthDays: 2 })
+  })
+})
+
+describe('the weekly focus', () => {
+  const seedFocus = async ({ sync }: Phone) => {
+    await sync.focus.saveFocus({ weekStart: '2026-12-10', pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] }, write)
+  }
+  const openFocus = async (isNewPhone = false) => {
+    const app = await openAt({ url: '/', seed: seedFocus, isNewPhone })
+    await act(async () => router.push('/focus'))
+    await eventually(() => screen.getByTestId('focus.detail.doneToday'))
+    return app
+  }
+
+  it.each([
+    ['"Done today"', 'focus.detail.doneToday'],
+    ['"I did it yesterday"', 'focus.detail.doneYesterday'],
+  ])('%s counts no day for a focus that is gone', async (_name, button) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    const app = await openFocus()
+    await app.eraseHere()
+    announce.mockClear()
+    await press(button)
+    await settle()
+    expect(screen.queryByTestId('focus.detail.state.countedToday')).toBeNull()
+    expect(screen.queryByTestId('focus.detail.state.countedYesterday')).toBeNull()
+    expect(screen.queryByTestId('focus.detail.state.saveError')).toBeNull()
+    await app.readAgain()
+    expect(announce).not.toHaveBeenCalled()
+    expect(await app.phone.db.getAll('SELECT * FROM focus_days')).toEqual([])
+    expect(app.server.rows('focus_days')).toEqual([])
+  })
+
+  it('a new phone that signs in after an earlier delete (RF-134): the tap is dropped, and the next one counts', async () => {
+    const app = await openFocus(true)
+    await app.eraseHere()
+    await press('focus.detail.doneToday')
+    await app.readAgain()
+    expect(await app.phone.db.getAll('SELECT * FROM focus_days')).toEqual([])
+    await press('focus.detail.doneToday')
+    await eventually(() => screen.getByTestId('focus.detail.state.countedToday'))
+    await app.syncNow()
+    expect(app.server.rows('focus_days')).toMatchObject([{ day: today, action: 'activity.walkAfterLunch' }])
   })
 })

@@ -140,6 +140,8 @@ type ReviewContentProps = WeeklyReviewScreenProps & { week: ReviewWeek; onboardi
 const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
   const { t, i18n } = useTranslation()
   const weekly = useWeeklyReview()
+  // A health erase makes the check-in load again, and the review then opens anew with a new count.
+  const [openedAtEraseCount] = useState(weekly.eraseCountNow)
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
   const { answers, services } = useOnboarding()
@@ -352,7 +354,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const saveWeek = async () => {
     const focus = focusHandle.current?.toSave() ?? null
     try {
-      if (await weekly.saveWeek(week.weekStart, focus)) onClose('weekSaved')
+      if (await weekly.saveWeek(week.weekStart, focus, openedAtEraseCount)) onClose('weekSaved')
     } catch {
       // The save error line is shown from weekly.saveError; the screen stays open.
     }

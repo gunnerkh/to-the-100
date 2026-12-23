@@ -48,30 +48,36 @@ describe('unanswered is never "no"', () => {
   })
 
   it('stores no empty lists for mood tags or Extras', () => {
-    expect(toggleMoodTag('work')(answers({ moodTags: ['work'] }))).toEqual({ moodTags: null })
-    expect(toggleMoodTag('work')(emptyAnswers)).toEqual({ moodTags: ['work'] })
+    expect(toggleMoodTag('work')(answers({ mood: 2, moodTags: ['work'] }))).toEqual({ moodTags: null })
+    expect(toggleMoodTag('work')(answers({ mood: 2 }))).toEqual({ moodTags: ['work'] })
     expect(toggleExtra('sauna')(answers({ extras: ['sauna'] }))).toEqual({ extras: null })
     expect(toggleExtra('sauna')(emptyAnswers)).toEqual({ extras: ['sauna'] })
   })
 
   describe('a tap made again on the answers read after a health erase (RF-165)', () => {
-    const old = answers({ moodTags: ['work'], extras: ['sauna'], goodGroups: ['fruit'], limitAnswer: true, limitGroups: ['verySalty'] })
+    const old = answers({ mood: 2, moodTags: ['work'], extras: ['sauna'], goodGroups: ['fruit'], limitAnswer: true, limitGroups: ['verySalty'] })
 
-    it('adds only the chosen chip; a limit food says "Yes" by itself', () => {
+    it('adds only the chosen chip; a limit food says "Yes" by itself, a mood tag needs a mood', () => {
       const changes = [toggleMoodTag('money'), toggleExtra('hobby'), toggleGoodGroup('vegetables'), toggleLimitGroup('sugaryDrinks')]
       changes.forEach((change) => change(old))
       expect(changes.map((change) => change(emptyAnswers))).toEqual([
-        { moodTags: ['money'] },
+        {},
         { extras: ['hobby'] },
         { goodGroups: ['vegetables'] },
         { limitAnswer: true, limitGroups: ['sugaryDrinks'] },
       ])
     })
 
+    it('a mood tag is made again on a new mood, without the old tags', () => {
+      const change = toggleMoodTag('money')
+      change(old)
+      expect(change(answers({ mood: 5 }))).toEqual({ moodTags: ['money'] })
+    })
+
     it('does not add a removed chip back, and changes nothing else', () => {
       const changes = [toggleMoodTag('work'), toggleExtra('sauna'), toggleGoodGroup('fruit'), toggleLimitGroup('verySalty')]
       changes.forEach((change) => change(old))
-      expect(changes.map((change) => change(emptyAnswers))).toEqual([{ moodTags: null }, { extras: null }, { goodGroups: null }, { limitGroups: null }])
+      expect(changes.map((change) => change(emptyAnswers))).toEqual([{}, { extras: null }, { goodGroups: null }, { limitGroups: null }])
       const removeFruit = toggleGoodGroup('fruit')
       removeFruit(old)
       expect(removeFruit(answers({ goodGroups: [] }))).toEqual({ goodGroups: [] })

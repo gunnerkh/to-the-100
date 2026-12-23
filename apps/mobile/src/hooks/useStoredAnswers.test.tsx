@@ -71,6 +71,19 @@ describe('without a delete', () => {
     expect(result.current).toMatchObject({ answers: ['old', 'b'], saveError: false })
     expect(phone.stored).toEqual(['old', 'b'])
   })
+
+  it('a change waiting behind a failed one is saved without it, as the screen shows', async () => {
+    const { phone, result } = await open(['old'])
+    phone.failNext = true
+    await act(async () => {
+      void result.current.commit(add('a')).catch(() => undefined)
+      void result.current.commit(add('b'))
+      void result.current.commit(remove('old'))
+    })
+    expect(phone.saves).toEqual([['old', 'b'], ['b']])
+    expect(result.current).toMatchObject({ answers: ['b'], saveError: false })
+    expect(phone.stored).toEqual(['b'])
+  })
 })
 
 describe('after a delete the screen has not heard of', () => {
@@ -135,6 +148,16 @@ describe('after a delete the screen has not heard of', () => {
     phone.erase()
     await act(async () => expect(await result.current.commit(add('meal', { since: 1 }))).toBe(false))
     expect(phone.stored).toEqual([])
+  })
+
+  it('and at once when the answers on screen are from after that erase', async () => {
+    const { phone, result } = await open(['old'])
+    phone.erase()
+    await act(async () => void (await result.current.commit(add('a'))))
+    expect(result.current.eraseCountNow()).toBe(1)
+    await act(async () => expect(await result.current.commit(add('week', { since: 0 }))).toBe(false))
+    expect(result.current).toMatchObject({ answers: ['a'], saveError: false })
+    expect(phone.stored).toEqual(['a'])
   })
 
   it('refused twice: a save error, and nothing old is stored or shown', async () => {

@@ -82,7 +82,8 @@ const nullIfEmpty = <Item>(items: readonly Item[]): Item[] | null => (items.leng
 // The four toggles below decide on their first run whether the tap chose or removed the chip (toggleChange).
 export const toggleMoodTag = (tag: MoodTag): AnswersChange => {
   const toggle = toggleChange<string>(tag)
-  return ({ moodTags }) => ({ moodTags: nullIfEmpty(toggle(moodTags ?? [])) })
+  // Shown only under a mood: without one (deleted meanwhile) the tag is not saved, and no mood is filled in (RF-165).
+  return ({ mood, moodTags }) => (mood === null ? {} : { moodTags: nullIfEmpty(toggle(moodTags ?? [])) })
 }
 
 export const toggleExtra = (extra: ExtraType): AnswersChange => {

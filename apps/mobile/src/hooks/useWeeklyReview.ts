@@ -6,7 +6,7 @@ import { focusIdeaById, type TypicalDay } from '../consts'
 import { focusSlotFor } from '../focusDays'
 import { onboardingCheckInDay } from '../onboardingCheckIn'
 import { canCalculateScore } from '../onboardingFlow'
-import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, withItemAnswer, type ItemAnswer, type ReviewLocalState } from '../weeklyReview'
+import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, weekChangeFor, withItemAnswer, type ItemAnswer, type ReviewLocalState } from '../weeklyReview'
 import type { HealthEraseGuard, WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
@@ -26,9 +26,12 @@ export type WeeklyReviewContextValue = {
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
   saveFocus: (focus: FocusInput) => Promise<void>
+  // The health erase count of the answers in `data`. The review keeps the one it opened with, for `saveWeek`.
+  eraseCountNow: () => number | undefined
   // "Save my week": next week's focus, then the review marked done. Resolves false, with nothing saved, when a health
-  // erase came after the answers on screen were read (RF-165).
-  saveWeek: (weekStart: string, focus: FocusInput | null) => Promise<boolean>
+  // erase came after the review opened with `openedAtEraseCount`: its focus comes from the old answers, also when the
+  // answers in `data` are new by now (RF-165).
+  saveWeek: (weekStart: string, focus: FocusInput | null, openedAtEraseCount: number | undefined) => Promise<boolean>
   // After a health erase `update` runs again on the state read after it. `isAppMade`: not something the person did just
   // now, so it is dropped instead (RF-165).
   updateState: (update: (state: ReviewLocalState) => ReviewLocalState, options?: { isAppMade?: boolean }) => void
@@ -92,6 +95,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     commit,
     readStored,
     setStored,
+    eraseCountNow,
   } = useStoredAnswers<WeeklyReviewStore, WeeklyReviewSnapshot>({ initial: emptySnapshot, read: loadToday })
   const [attempt, setAttempt] = useState(0)
   const isReadyToLoad = onboardingStatus === 'ready' && completed
@@ -188,8 +192,14 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     (weekStart: string, change: Partial<WeeklyAnswers>) => {
       const now = nowIso()
       void commit({
-        apply: (current) => ({ ...current, weeks: mergeWeek(current.weeks, weekStart, change, now) }),
-        save: (store, _before, guard) => store.saveWeeklyAnswers(weekStart, change, guard),
+        apply: (current) => {
+          const saved = weekChangeFor(current.weeks, weekStart, change)
+          return saved ? { ...current, weeks: mergeWeek(current.weeks, weekStart, saved, now) } : current
+        },
+        save: async (store, before, guard) => {
+          const saved = weekChangeFor(before.weeks, weekStart, change)
+          if (saved) await store.saveWeeklyAnswers(weekStart, saved, guard)
+        },
       }).catch(() => undefined)
     },
     [commit, nowIso],
@@ -239,7 +249,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   )
 
   const saveWeek = useCallback(
-    (weekStart: string, focus: FocusInput | null) => {
+    (weekStart: string, focus: FocusInput | null, openedAtEraseCount: number | undefined) => {
       const now = nowIso()
       return commit({
         apply: (current) => {
@@ -254,7 +264,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           if (focus) await store.saveFocus(focus, guard)
           await store.markCompleted(weekStart, guard)
         },
-        dropAfterErase: true,
+        dropAfterErase: openedAtEraseCount === undefined ? true : { since: openedAtEraseCount },
       })
     },
     [commit, nowIso],
@@ -290,7 +300,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, data, saveError, answerWeek, savePeriodic, answerItem, saveFocus, saveWeek, updateState, setTypicalDay, retry }),
-    [status, data, saveError, answerWeek, savePeriodic, answerItem, saveFocus, saveWeek, updateState, setTypicalDay, retry],
+    () => ({ status, data, saveError, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
+    [status, data, saveError, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
   )
 }

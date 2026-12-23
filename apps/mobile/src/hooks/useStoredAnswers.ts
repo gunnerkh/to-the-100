@@ -26,7 +26,14 @@ type StoredAnswersOptions<Store, Answers> = {
   read: (store: Store, current: Answers) => Promise<Answers>
 }
 
-type Unsaved<Store, Answers> = { change: AnswersChange<Store, Answers>; dropSince: number | null | undefined }
+type Unsaved<Store, Answers> = {
+  change: AnswersChange<Store, Answers>
+  dropSince: number | null | undefined
+  // The answers it is made on, and their erase count: those on screen at the tap, or the stored ones once read again.
+  before: Answers
+  savedFrom: number | undefined
+  isMadeAgain: boolean
+}
 
 /**
  * Answers held in memory and saved one change at a time, in order (RF-165). Each save carries the health erase count of
@@ -65,13 +72,17 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [read],
   )
 
-  // Reads the stored answers and makes the changes still waiting on them. Returns what is stored.
+  // Reads the stored answers and makes the changes still waiting again on them, so they are also saved from them.
   const readAgain = useCallback(
-    async (store: Store): Promise<Answers> => {
+    async (store: Store): Promise<void> => {
       const stored = await readStored(store)
-      const waiting = unsaved.current.filter(({ dropSince }) => dropSince === null || dropSince === stored.eraseCount)
-      setStored({ ...stored, answers: waiting.reduce((current, { change }) => change.apply(current), stored.answers) })
-      return stored.answers
+      let current = stored.answers
+      for (const entry of unsaved.current) {
+        if (entry.dropSince !== null && entry.dropSince !== stored.eraseCount) continue
+        Object.assign(entry, { before: current, savedFrom: stored.eraseCount, isMadeAgain: true })
+        current = entry.change.apply(current)
+      }
+      setStored({ ...stored, answers: current })
     },
     [readStored, setStored],
   )
@@ -85,20 +96,27 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
       const savedFrom = eraseCount.current
       const { dropAfterErase = false } = change
       const dropSince = typeof dropAfterErase === 'object' ? dropAfterErase.since : dropAfterErase ? savedFrom : null
-      const entry: Unsaved<Store, Answers> = { change, dropSince }
+      // The answers on screen are already from after the erase this change must not outlive.
+      if (typeof dropSince === 'number' && savedFrom !== undefined && savedFrom > dropSince) return Promise.resolve(false)
+      const entry: Unsaved<Store, Answers> = { change, dropSince, before, savedFrom, isMadeAgain: false }
       unsaved.current = [...unsaved.current, entry]
       show(change.apply(before))
 
+      const save = async () => {
+        // Made again, it may have nothing left to do: removing something that is gone.
+        if (entry.isMadeAgain && change.apply(entry.before) === entry.before) return
+        await change.save(store, entry.before, { unlessHealthErasedSince: entry.savedFrom })
+      }
       const write = async (): Promise<boolean> => {
         try {
-          await change.save(store, before, { unlessHealthErasedSince: savedFrom })
+          await save()
           return true
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
         }
-        const stored = await readAgain(store)
+        await readAgain(store)
         if (dropSince !== null && dropSince !== eraseCount.current) return false
-        if (change.apply(stored) !== stored) await change.save(store, stored, { unlessHealthErasedSince: eraseCount.current })
+        await save()
         return true
       }
       const isDone = () => {
@@ -122,5 +140,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [readAgain, show],
   )
 
-  return { answers, answersRef, storeRef, localWrites, saveError, commit, readStored, setStored }
+  const eraseCountNow = useCallback(() => eraseCount.current, [])
+
+  return { answers, answersRef, storeRef, localWrites, saveError, commit, readStored, setStored, eraseCountNow }
 }

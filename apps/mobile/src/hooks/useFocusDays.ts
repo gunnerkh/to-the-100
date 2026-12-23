@@ -31,8 +31,9 @@ export type FocusDaysContextValue = {
   // "Loading…", so a held-back one-off never flashes up or gets ticked and then dropped (Hirao, RF-112 note 9).
   recentLoaded: boolean
   view: FocusDayView | null
-  // Both reject when the write fails; the screen keeps the button and says so (S13).
-  mark: (day: string) => Promise<void>
+  // Both reject when the write fails; the screen keeps the button and says so (S13). `mark` resolves false, with nothing
+  // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165).
+  mark: (day: string) => Promise<boolean>
   undo: (day: string) => Promise<void>
   // Works the state out again with the time now (the screen appearing, the app returning to the foreground).
   refresh: () => void
@@ -175,11 +176,13 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         const store = storeRef.current
         if (!store || !week) throw new Error('Focus days are not loaded')
         const row = markFocusDay(week, daysRef.current, day, clock)
-        if (!row) return
-        const stored = await store.insertFocusDays([row])
+        // Already counted, by a quick second tap for example.
+        if (!row) return true
+        const stored = await store.insertFocusDays([row], { unlessHealthErasedSince: healthEraseCount })
         storeDays([...daysRef.current, ...stored])
+        return stored.length > 0
       }),
-    [enqueue, storeDays, week, clock],
+    [enqueue, storeDays, week, clock, healthEraseCount],
   )
 
   const undo = useCallback(
