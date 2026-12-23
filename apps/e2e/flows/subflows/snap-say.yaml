@@ -13,7 +13,7 @@ appId: com.tothe100.app
     id: snap.voice.field
 - eraseText: 200
 - inputText: ${TRANSCRIPT}
-# The footer is not lifted above the keyboard (no KeyboardAvoidingView in SnapFrame), so Continue can sit under it.
+# Close the keyboard first, so Continue doesn't move while it is tapped.
 - hideKeyboard
 - tapOn:
     id: snap.voice.continue
