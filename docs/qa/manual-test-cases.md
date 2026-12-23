@@ -1508,6 +1508,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 8 | Android: in Health Connect → App permissions → To-the-100, turn off steps only, and return. Then turn off sleep too, and return. If Android closed the app, open it again | First: sleep stays, steps "No step data" and never 0, no row. Then: the row and the links are back, and nothing new is read | |
 | 9 | Allow both again in Health Connect. Turn health off and on again; then change the country and agree | No step, both times straight back to Me | |
 | 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. The row is in Me | |
+| 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On" and the Connect row shows in Me. If the step was already open, Back closes the step instead, with the same result | |
 
 #### MT-ME-19 · Connecting refused, and only steps or only sleep allowed · **P1**
 

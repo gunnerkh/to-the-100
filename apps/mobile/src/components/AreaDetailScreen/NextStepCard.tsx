@@ -94,6 +94,22 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHeal
     )
   }
 
+  // All points of what counts so far, and a part is still missing: a text link, not the primary button.
+  const addPartLink = (action: AreaAction) => {
+    if (action === 'checkSettings' && healthLink === 'notConnected') {
+      return (
+        <TextLink
+          ref={connectRef}
+          label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
+          onPress={() => onConnectHealth(connectRef)}
+          testID="area.detail.nextStep.connectHealth"
+        />
+      )
+    }
+    if (action === 'checkSettings' && healthLink !== 'connected') return null
+    return <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(linkForAction(action, pillar))} testID="area.detail.nextStep.addNow" />
+  }
+
   const body = (() => {
     switch (step.kind) {
       case 'scoreOff':
@@ -150,9 +166,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHeal
         return (
           <View testID="area.detail.nextStep.allPoints" style={styles.lines}>
             <AppText>{t('pillar.detail.allPoints', { points: step.points })}</AppText>
-            {step.addPart ? (
-              <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(linkForAction(step.addPart ?? 'addNow', pillar))} testID="area.detail.nextStep.addNow" />
-            ) : null}
+            {step.addPart ? addPartLink(step.addPart) : null}
           </View>
         )
       case 'idea': {

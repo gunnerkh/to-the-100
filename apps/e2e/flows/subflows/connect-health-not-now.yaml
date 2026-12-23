@@ -17,5 +17,9 @@ appId: com.tothe100.app
       visible:
         id: me.connectHealth
     commands:
+      # At 200% text the buttons scroll with the page.
+      - scrollUntilVisible:
+          element:
+            id: me.connectHealth.notNow
       - tapOn:
           id: me.connectHealth.notNow

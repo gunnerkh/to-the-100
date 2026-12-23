@@ -8,8 +8,8 @@ import { useConnectStepReturn } from '../hooks'
 // row 7). Deep link tothe100://why-score-moved.
 const WhyScoreMovedRoute = () => {
   const router = useRouter()
-  // The health agreement opened from here can show the Connect step: read here, so no other screen moves focus for it.
-  useConnectStepReturn()
+  // The health agreement opened from here can show the Connect step.
+  const connectStepReturn = useConnectStepReturn()
   // Counts the times the screen comes back into view, so focus returns to the area line that was opened (section 6).
   const [returnFocusKey, setReturnFocusKey] = useState(-1)
   useFocusEffect(
@@ -19,6 +19,7 @@ const WhyScoreMovedRoute = () => {
   )
   return (
     <WhyScoreMovedScreen
+      connectStepReturn={connectStepReturn}
       returnFocusKey={Math.max(0, returnFocusKey)}
       onOpen={(link) => router.push(hrefForAreaLink(link))}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
