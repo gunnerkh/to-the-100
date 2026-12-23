@@ -1295,7 +1295,7 @@ export const en = {
       noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
       tickBoxError: 'Tick the box to connect Health.',
       // new, RF-102: screen 3 secondary button, main state only (signed by Dr. Fatima 13 Dec 2026, inventory row 83a).
-      // `common.notNow` stays everywhere else.
+      // Also the health agreement screen's "no" (RF-130; Dr. Fatima, 23 Dec 2026). `common.notNow` stays everywhere else.
       notNow: 'Continue without agreeing',
       // new: the consent decision could not be stored, so nothing was connected
       saveError: "We couldn't save your choice, so nothing was connected. Try again.",
@@ -1672,6 +1672,11 @@ export const en = {
       body: "The health agreement has changed, and this version of the app can't show the new one. Until you update, your score is paused. What you've already saved is kept.",
       open: 'Open {store}',
     },
+    // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
+    countryChanged:
+      "You changed your country, so we're asking you again. Until you agree, your score is paused.",
+    countryDeclineNote:
+      "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen.",
   },
   // AI reading consent (docs/design/snap-confirm.md section 15, Dr. Fatima, 30 Nov 2026): English final pending
   // counsel (LEGAL on every line). Each paragraph's bold lead words are their own `lead` key. The {AI_…} and
@@ -1770,8 +1775,8 @@ export const en = {
       // F10: under the "What I share" row (`family.share.title`; family.md 12.4).
       shareHelper: 'Choose what each buddy sees.',
       // RF-130, "Your country" (Halimat, other-screens; signed by Dr. Fatima, 22 Dec 2026). Ships before F10. The dialog
-      // (`confirmTitle`, `confirmBody`, `confirmBodyWithBuddies`, `confirmBodyFamily`) and `healthConsent.countryChanged`
-      // and `countryDeclineNote` wait for counsel. `ww` has the same words as `help.country.other`.
+      // (`confirmTitle`, `confirmBody`) and `healthConsent.countryChanged` and `countryDeclineNote` wait for counsel;
+      // `confirmBodyWithBuddies` and `confirmBodyFamily` come with F10. `ww` has the same words as `help.country.other`.
       country: {
         row: 'Your country',
         body: "This decides which health agreement you see. At first it comes from your phone's region setting, never from your location. Need help has its own country setting.",
@@ -1784,10 +1789,15 @@ export const en = {
         change: 'Change country',
         readAgreement: 'Read the agreement',
         cancel: 'Cancel',
+        confirmTitle: 'Change your country?',
+        confirmBody:
+          "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused.",
       },
       // RF-130: the health row while an agreement is unanswered, in place of On or Off, and the line under it.
       paused: 'Paused',
       healthPaused: 'Your score is paused until you answer the health agreement.',
+      // This app is too old for the agreement (RF-130; signed by Dr. Fatima, 23 Dec 2026).
+      healthPausedUpdate: 'Your score is paused. Update the app first, then answer the health agreement.',
       // F15 app lock row. The spec's `me.privacy.appLock` (row) is `me.privacy.appLock.row` here: one key can't be
       // both a string and the parent of `.helper`. "1 minute" follows `appLockGraceSeconds` (decision 52).
       appLock: {

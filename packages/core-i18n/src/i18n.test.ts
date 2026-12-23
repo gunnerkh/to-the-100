@@ -113,6 +113,11 @@ describe('translation resources', () => {
     expect(valueAt(strings, 'aiConsent.statement') as string).toContain(quoted)
   })
 
+  it.each(['en', 'az', 'ja'] as const)('RF-130: %s: the note after a country change names the "no" button word for word', (language) => {
+    const { t } = createI18n({ language })
+    expect(t('healthConsent.countryDeclineNote')).toMatch(new RegExp(`[“「]${t('onboarding.consent.notNow')}[”」]`))
+  })
+
   // EN and JA: the checkbox label is the statement without its "By tapping …" opening, so the two can't drift apart.
   // (AZ ends the two differently, "razılıq verirəm" vs "razıyam", so it is checked by the native legal reader.)
   it.each(['en', 'ja'] as const)('%s: aiConsent.statementCheckbox is the statement without the button opening', (language) => {

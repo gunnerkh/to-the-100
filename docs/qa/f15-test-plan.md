@@ -100,7 +100,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DH17 | Continue → Delete | Done with "Your score stays off. You can turn it back on in Me." | T1 | M |
 | DH18 | Home → "Turn it on" | The health-data consent screen (`snap.healthConsent`, the modal Me uses, with ✕), never a toggle or stub. On main since #112 (decision 55): testable by hand now, with health off and no delete | T1, T2 | M, H (now) |
 | DH19 | Agree | Home building from nothing (not the old number); AI reading still Off in Me | T3, T5, T6 | M (Home), H (AI row) |
-| TO1 | Health off, Home "Turn it on" → Back, and → "Not now" | Health still off; nothing stored on Back; "Not now" stores `granted = false`; no Health permission prompt | T2 | H, R |
+| TO1 | Health off, Home "Turn it on" → Back, and → "Continue without agreeing" | Health still off; nothing stored on Back; "Continue without agreeing" stores `granted = false`; no Health permission prompt | T2 | H, R |
 | TO2 | Every "Turn it on" entry: Home card, area detail S1, How your score works row 1, Me row | All open the same consent screen and return to where they came from | T1 | M (`area-health-off`, `privacy-delete-health-off`), H |
 | TO3 | Health off, data kept (no delete), Turn it on → agree | The same number as before (decision 51) | T6 | M `area-health-off`, Jest (`healthOffPromise.test.tsx`) |
 | TO4 | Version floor moved (consent version scheme), Turn it on | The current consent text, not the one the user saw before | T7 | R |

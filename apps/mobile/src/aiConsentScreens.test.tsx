@@ -1,4 +1,4 @@
-import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -24,7 +24,7 @@ const render = (element: ReactElement) => renderView(element, { wrapper: Provide
 describe('Me → Privacy and data: AI reading', () => {
   const renderSection = async (gate = createMemoryAiConsentGate('granted'), reloadKey = 0) => {
     const onTurnOn = jest.fn()
-    const view = await render(<PrivacySection gate={gate} onTurnOnAiReading={onTurnOn} onTurnOnHealthData={jest.fn()} reloadKey={reloadKey} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
+    const view = await render(<PrivacySection gate={gate} onTurnOnAiReading={onTurnOn} onTurnOnHealthData={jest.fn()} reloadKey={reloadKey} exportMyData={jest.fn()} onOpenCountry={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
     await screen.findByTestId('me.privacy.aiReading')
     return { gate, onTurnOn, view }
   }
@@ -47,6 +47,7 @@ describe('Me → Privacy and data: AI reading', () => {
         onTurnOnHealthData={jest.fn()}
         reloadKey={0}
         exportMyData={jest.fn()}
+        onOpenCountry={jest.fn()}
         onDeleteHealth={jest.fn()}
         onDeleteAccount={jest.fn()}
         isAiAvailable={false}
@@ -107,7 +108,7 @@ describe('Me → Privacy and data: AI reading', () => {
     const gate = createMemoryAiConsentGate('needed')
     const { view } = await renderSection(gate, 0)
     gate.current = 'granted'
-    await view.rerender(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={1} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
+    await view.rerender(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={1} exportMyData={jest.fn()} onOpenCountry={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
     expect(await screen.findByTestId('me.privacy.aiReading.on')).toBeTruthy()
   })
 
@@ -119,7 +120,7 @@ describe('Me → Privacy and data: AI reading', () => {
       if (fails) throw new Error('locked')
       return status()
     }
-    await render(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
+    await render(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} exportMyData={jest.fn()} onOpenCountry={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
     expect(await screen.findByTestId('me.privacy.state.error')).toHaveTextContent(/This setting couldn't be loaded\./)
     fails = false
     await fireEvent.press(screen.getByTestId('me.privacy.tryAgain'))
@@ -141,13 +142,34 @@ describe('the consent screen from Me', () => {
   it('"Not now" stores a "no"; ✕ stores nothing', async () => {
     const gate = createMemoryAiConsentGate('needed')
     const onDone = jest.fn()
-    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    const view = await render(<AiConsentScreen gate={gate} onDone={onDone} />)
     await fireEvent.press(await screen.findByTestId('snap.aiConsent.close'))
     expect(gate.decisions).toEqual([])
     expect(onDone).toHaveBeenCalledTimes(1)
-    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    // Opened again.
+    await view.unmount()
+    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.decline'))
     expect(gate.decisions).toEqual([{ granted: false, language: 'en' }])
     expect(onDone).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['"Agree"', true, 'snap.aiConsent.agree', 'snap.aiConsent.close'],
+    ['"Not now"', true, 'snap.aiConsent.decline', 'snap.aiConsent.close'],
+    ['the health "no"', false, 'snap.healthConsent.decline', 'snap.healthConsent.close'],
+  ])('RF-130: ✕ while %s is being saved goes back once', async (_name, hasHealth, answer, close) => {
+    const gate = createMemoryAiConsentGate('needed', { hasHealth })
+    let finish: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (finish = resolve))
+    gate.decide = () => held
+    gate.answerHealth = () => held
+    const onDone = jest.fn()
+    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(await screen.findByTestId(answer))
+    await fireEvent.press(screen.getByTestId(close))
+    await act(async () => finish())
+    expect(onDone).toHaveBeenCalledTimes(1)
   })
 
   it('after a major version change, shows the changed line', async () => {
@@ -164,6 +186,19 @@ describe('the consent screen from Me', () => {
     expect(await screen.findByTestId('snap.aiConsent.saveError')).toBeTruthy()
     expect(onDone).not.toHaveBeenCalled()
   })
+
+  it('RF-130: a "no" that could not be stored stays too; the next try closes', async () => {
+    const gate = createMemoryAiConsentGate('needed')
+    gate.failNextDecide()
+    const onDone = jest.fn()
+    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.decline'))
+    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Try again\./)
+    expect(onDone).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(gate.decisions).toEqual([{ granted: false, language: 'en' }])
+  })
 })
 
 // Dr. Fatima's consent ruling (30 Nov 2026), section 3: turning the health-data consent off turns AI reading off too,
@@ -172,7 +207,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
   const renderSection = async (gate = createMemoryAiConsentGate('granted')) => {
     const onTurnOnHealthData = jest.fn()
     const view = await render(
-      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={onTurnOnHealthData} reloadKey={0} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />,
+      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={onTurnOnHealthData} reloadKey={0} exportMyData={jest.fn()} onOpenCountry={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />,
     )
     await screen.findByTestId('me.privacy.healthData')
     return { gate, onTurnOnHealthData, view }
@@ -254,7 +289,7 @@ describe('the health-data consent screen from Me', () => {
     expect(gate.decisions.filter((decision) => decision.granted)).toEqual([])
   })
 
-  it('unticked: "Tick the box to continue."; "Not now" stores a "no"; ✕ stores nothing', async () => {
+  it('unticked: "Tick the box to continue."; "Continue without agreeing" stores a "no"; ✕ stores nothing', async () => {
     const gate = createMemoryAiConsentGate('needed', { hasHealth: false })
     const onDone = jest.fn()
     const view = await render(<HealthConsentScreen gate={gate} onAgreed={onDone} onDone={onDone} />)

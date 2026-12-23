@@ -14,7 +14,7 @@ import { openOnboardingRepository } from './healthConsent'
 import { createAiConsentGate, type AiConsentGate } from './aiConsent'
 import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
-import { CheckInProvider, HealthConsentScreen, HomeScreen, MealLogProvider, OnboardingProvider, PrivacySection } from './components'
+import { CheckInProvider, CountryScreen, HealthConsentScreen, HomeScreen, MealLogProvider, OnboardingProvider, PrivacySection } from './components'
 import { aiLoggingConsentPurpose, healthConsentVersionFor } from './consts'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { createHealthConsentChanges } from './healthConsentChanges'
@@ -110,16 +110,19 @@ const Probe = () => {
 // Home and Me → Privacy and data in one session; "turn on" opens the health-data consent screen from Me.
 const Session = ({ gate }: { gate: AiConsentGate }) => {
   const [isConsentOpen, setIsConsentOpen] = useState(false)
+  const [isCountryOpen, setIsCountryOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const closeConsent = () => {
     setIsConsentOpen(false)
+    setIsCountryOpen(false)
     setReloadKey((value) => value + 1)
   }
   return (
     <>
       <HomeScreen onOpen={jest.fn()} />
-      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={() => setIsConsentOpen(true)} reloadKey={reloadKey} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />
+      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={() => setIsConsentOpen(true)} reloadKey={reloadKey} exportMyData={jest.fn()} onOpenCountry={() => setIsCountryOpen(true)} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />
       {isConsentOpen ? <HealthConsentScreen gate={gate} onAgreed={closeConsent} onDone={closeConsent} /> : null}
+      {isCountryOpen ? <CountryScreen gate={gate} onDone={closeConsent} /> : null}
       <Probe />
     </>
   )
@@ -312,6 +315,27 @@ describe('health-data consent changes reach Home, the check-in and meal logs at 
     expect(healthAdapter.readDailySteps).toHaveBeenCalledTimes(2)
     expect(await gate.status()).toBe('needed')
     expect(screen.getByTestId('me.privacy.aiReading.off')).toBeTruthy()
+  })
+
+  it('RF-130: a change of country in Me stops the score at once; changing back brings it back at once, with AI reading', async () => {
+    const { gate } = await renderSession()
+    const change = async (option: string) => {
+      await fireEvent.press(screen.getByTestId('me.privacy.country'))
+      await fireEvent.press(await screen.findByTestId(option))
+    }
+
+    await change('me.country.option.jp')
+    await fireEvent.press(await screen.findByTestId('me.countryDialog.confirm'))
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.close'))
+    expect(await screen.findByTestId('home.score.state.off')).toBeTruthy()
+    expect(await screen.findByTestId('me.privacy.healthData.paused')).toBeTruthy()
+    expect(await gate.status()).toBe('needed')
+
+    await change('me.country.option.uk')
+    await waitFor(() => expect(screen.queryByTestId('home.score.state.off')).toBeNull())
+    await screen.findByTestId('me.privacy.healthData.on')
+    expectScoreOn()
+    expect(await gate.status()).toBe('granted')
   })
 
   it('a log confirmed after turning back on writes the drinks answer again', async () => {

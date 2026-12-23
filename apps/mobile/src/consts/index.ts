@@ -23,6 +23,7 @@ export {
   consentMarketFor,
   storageNoteKeys,
   consentMarkets,
+  countryOptions,
   healthConsentText,
   healthConsentVersionFor,
   drinksStepperMax,
