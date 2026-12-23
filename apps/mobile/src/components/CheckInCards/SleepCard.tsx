@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
-import { clearPatch, isCardAnswered, sleepTimesOf, sleepWindowFor, type SleepTimes } from '../../checkInAnswers'
+import { changeSleepTime, clearPatch, isCardAnswered, sleepTimesOf, sleepWindowFor, type SleepTimes } from '../../checkInAnswers'
 import { defaultSleepTimes, largestTextFontScale, lastMinuteOfDay, restedFaceOptions, sleepTimeStepMinutes, spacing } from '../../consts'
 import { clockTimeFormat } from '../../locale'
 import { AppText, SingleChoice, Stepper } from '../OnboardingParts'
@@ -44,7 +44,7 @@ export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout
       label={t(labelKey)}
       testID={`checkIn.sleep.${key}`}
       value={times[key]}
-      onChange={(minutes) => onAnswer(sleepWindowFor(day, { ...times, [key]: minutes }))}
+      onChange={(minutes) => onAnswer(changeSleepTime(day, key, minutes, defaultSleepTimes))}
       min={0}
       max={lastMinuteOfDay}
       step={sleepTimeStepMinutes}

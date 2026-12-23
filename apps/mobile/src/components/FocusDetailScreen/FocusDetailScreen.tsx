@@ -90,11 +90,12 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
 
   if (!hasConsent) return null
 
-  const write = async (action: () => Promise<void>, next: Announcement) => {
+  const write = async (action: () => Promise<boolean | void>, next: Announcement) => {
     // Set before the write, so the announcement is there whenever the new state renders.
     announcement.current = next
     try {
-      await action()
+      // False: the focus was deleted meanwhile. Nothing to read out, now or with a later change (RF-165).
+      if ((await action()) === false) announcement.current = null
       setSaveErrors(0)
     } catch {
       announcement.current = null

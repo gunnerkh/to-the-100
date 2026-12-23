@@ -59,9 +59,9 @@ export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) =
             </Pressable>
             {isOpen ? (
               <View style={styles.open} testID="weeklyReview.otherDays.open">
-                <FoodCard pastDay answers={answers} day={day} locale={locale} onAnswer={(patch) => checkIn.answer(day, patch)} onFinished={() => undefined} />
+                <FoodCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => checkIn.answer(day, change)} onFinished={() => undefined} />
                 {isDrinker ? (
-                  <DrinksCard pastDay answers={answers} day={day} locale={locale} onAnswer={(patch) => checkIn.answer(day, patch)} onFinished={() => undefined} />
+                  <DrinksCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => checkIn.answer(day, change)} onFinished={() => undefined} />
                 ) : null}
               </View>
             ) : null}

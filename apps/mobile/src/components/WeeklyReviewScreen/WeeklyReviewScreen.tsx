@@ -140,6 +140,8 @@ type ReviewContentProps = WeeklyReviewScreenProps & { week: ReviewWeek; onboardi
 const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
   const { t, i18n } = useTranslation()
   const weekly = useWeeklyReview()
+  // A health erase makes the check-in load again, and the review then opens anew with a new count.
+  const [openedAtEraseCount] = useState(weekly.eraseCountNow)
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
   const { answers, services } = useOnboarding()
@@ -193,9 +195,9 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const { updateState } = weekly
 
   // Saved once when the review opens: the plan (so "Change answers" shows the same screens), the resume point
-  // and "started" for Home's "Finish your weekly review" (K1).
+  // and "started" for Home's "Finish your weekly review" (K1). After a health erase the review opens again and plans anew.
   useEffect(() => {
-    updateState(() => session.nextState)
+    updateState((state) => ({ ...state, ...session.openedState }), { isAppMade: true })
   }, [session, updateState])
 
   useEffect(() => () => {
@@ -272,20 +274,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   // WHO-5 and purpose: a draft on the phone until every statement is answered; stored only when complete (6.1, 7).
   const answerItem = (kind: 'who5' | 'purpose', itemIndex: number, value: number) => {
-    const count = kind === 'who5' ? 5 : 2
-    const draftKey = kind === 'who5' ? 'who5Draft' : 'purposeDraft'
-    const current = weekly.data.state[draftKey]
-    const items = current?.weekStart === week.weekStart ? [...current.answers] : Array.from({ length: count }, () => null)
-    items[itemIndex] = value
-    updateState((state) => ({ ...state, [draftKey]: { weekStart: week.weekStart, answers: items } }))
-    if (items.every((item): item is number => item !== null)) {
-      const total = items.reduce((sum, item) => sum + item, 0)
-      const stored: PeriodicAnswer =
-        kind === 'who5'
-          ? { answerType: 'who5', answeredOn: today, value: total, itemAnswers: items }
-          : { answerType: 'purpose', answeredOn: today, value: Math.round((total / count) * 10) / 10, itemAnswers: items }
-      weekly.savePeriodic(stored)
-    }
+    weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today })
     answered()
   }
 
@@ -345,7 +334,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         })
       : null
   useEffect(() => {
-    if (quitOffer && weekly.data.state.quitOfferShownOn !== today) updateState((state) => ({ ...state, quitOfferShownOn: today }))
+    if (quitOffer && weekly.data.state.quitOfferShownOn !== today) updateState((state) => ({ ...state, quitOfferShownOn: today }), { isAppMade: true })
   }, [quitOffer, today, updateState, weekly.data.state.quitOfferShownOn])
 
   const step = stepLineFor(screens, index)
@@ -365,9 +354,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const saveWeek = async () => {
     const focus = focusHandle.current?.toSave() ?? null
     try {
-      if (focus) await weekly.saveFocus(focus)
-      await weekly.markCompleted(week.weekStart)
-      onClose('weekSaved')
+      if (await weekly.saveWeek(week.weekStart, focus, openedAtEraseCount)) onClose('weekSaved')
     } catch {
       // The save error line is shown from weekly.saveError; the screen stays open.
     }

@@ -772,17 +772,19 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       })
     : null
 
-  const consentsOnly = rpc
-    ? createSyncClient({
-        transport: createSupabaseTransport(rpc, { healthEpoch: consentsPass.guard.healthEpoch }),
-        outbox: consentsOnlyOutbox(consentsPass.outbox),
-        store: consentsPass.store,
-        // Another phone's answer or country: without it the two could disagree for good (Hirao, RF-127).
-        pullTables: ['user_settings', 'consents'],
-        retry: { isRetryable: isRetryableSyncError },
-        beforeRun: consentsPass.guard.begin,
-      })
-    : null
+  const createConsentsClient = (caller: RpcCaller, tables: readonly SyncTable[]) =>
+    createSyncClient({
+      transport: createSupabaseTransport(caller, { healthEpoch: consentsPass.guard.healthEpoch }),
+      outbox: consentsOnlyOutbox(consentsPass.outbox),
+      store: consentsPass.store,
+      pullTables: tables,
+      retry: { isRetryable: isRetryableSyncError },
+      beforeRun: consentsPass.guard.begin,
+    })
+  // Another phone's answer or country: without it the two could disagree for good (Hirao, RF-127).
+  const consentsOnly = rpc ? createConsentsClient(rpc, ['user_settings', 'consents']) : null
+  // While the server doesn't say whether another phone deleted the health data (RF-161).
+  const consentsSendOnly = rpc ? createConsentsClient(rpc, []) : undefined
 
   // A health erase this account signed out with before it reached the server (`carriedHealthErase.ts`) goes back on
   // this database as pending, with the same request id, once per account and app start, before any pass can pull: the
@@ -895,15 +897,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   // A pending server erase runs before every pass and blocks it until it succeeds; `health_erased` follows the erase.
-  const eraseAware = async (syncClient: SyncClient): Promise<SyncRunResult> => {
-    const result = await createHealthEraseAwareSync(syncClient, await healthEraseDeps(), { isErasedDuringPass: isHealthErasedError }).sync()
+  const eraseAware = async (syncClient: SyncClient, sendOnly?: SyncClient): Promise<SyncRunResult> => {
+    const result = await createHealthEraseAwareSync(syncClient, await healthEraseDeps(), { isErasedDuringPass: isHealthErasedError, sendOnly }).sync()
     if (result.status === 'blocked') throw new HealthErasePendingError()
     return result
   }
 
-  // Signed in as the database's owner (or adopting it), and either the health-data consent is on (everything syncs), or
-  // consent decisions or the market are waiting, or the latest answer is a "yes" that doesn't count here. Another
-  // account's session never syncs: no push, no pull, no cursor reset.
+  // Signed in as the database's owner (or adopting it), and the person answered the health-data consent once, or consent
+  // decisions or the market are waiting. With the consent on everything syncs. Another account's session never syncs: no
+  // push, no pull, no cursor reset.
   const canSync = async (): Promise<boolean> => {
     await expireFirstScoreMark()
     if (!client) return false
@@ -920,8 +922,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     await sendFirstScoreMark()
     if (isErasePending) return true
     if ((await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0) return true
-    // A "yes" that doesn't count here: another phone may have answered since.
-    return (await readHealthConsentFacts(db)).latest?.granted === true
+    // Off, paused or an old app: another phone may have answered (RF-152) or deleted the health data (RF-161) since.
+    return (await readHealthConsentFacts(db)).latest !== null
   }
 
   // RF-100: the mark kept before sign-in becomes `first_score_seen` on the first pass with an account, only with the
@@ -1042,10 +1044,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     await settleOnboardingCopies(heldBack)
   }
 
-  // Only the market and consent decisions, both ways.
+  // Only the market and consent decisions, both ways, after asking for a delete on another phone (RF-161).
   const syncConsents = async (): Promise<SyncRunResult> => {
     if (!consentsOnly) throw new Error('No backend configured')
-    const result = await eraseAware(consentsOnly)
+    const result = await eraseAware(consentsOnly, consentsSendOnly)
     // An answer another phone gave seconds ago is left out of this pull (RF-111): one more pass after the settle window.
     if (result.heldBack.length > 0) scheduler.request('settleHeld')
     return result
@@ -1059,11 +1061,14 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (result.status === 'failed' && result.error instanceof SyncTransportError && result.error.kind === 'consentRequired') {
       floorsReadFor = null
       await refreshConsentFloors()
-      // A failure here (offline, say) adds nothing: the refusal is reported, its change still waits, and the next pass
-      // is refused and pulls again.
-      if (await hasHealthConsent()) await syncConsents().catch(() => undefined)
-      // The new country came, but the answer to it is seconds old: this pass stopped with health off.
-      else if (result.heldBack.length > 0) scheduler.request('settleHeld')
+      if (await hasHealthConsent()) {
+        const consents = await syncConsents()
+        // Reported in place of the refusal, which is never tried again by itself (RF-161).
+        if (consents.status === 'failed') return { ...result, phase: consents.phase, table: consents.table, error: consents.error }
+      }
+      // A "no" or a new country came and stopped this pass before a health table could tell of a delete on that phone. One
+      // more pass, now without health tables, asks (RF-161), and pulls an answer that was seconds old.
+      else scheduler.request('recordSaved')
     }
     return result
   }
