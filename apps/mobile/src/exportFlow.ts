@@ -157,15 +157,11 @@ export type ExportMyDataDeps = {
   writeFile: (name: string, contents: string) => Promise<string>
   /** Opens the share sheet; resolves when it closes, whatever the person chose. */
   share: (uri: string) => Promise<void>
-  /** Closes the open sheet, where the phone allows it (RF-138); `share` then resolves. Never throws. */
-  closeShare: () => void
-  /** How often the export folder was cleared. A change means a wipe ran: the export makes no file and shares nothing. */
-  folderClears: () => number
   removeFile: (uri: string) => Promise<void>
   now: () => Date
   /**
-   * RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. When another
-   * account comes meanwhile the file goes first, so a sheet that stays open has nothing to give, and then the sheet.
+   * RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. The app can't close
+   * the phone's share sheet, so when another account comes meanwhile the file goes: the open sheet has nothing to give.
    */
   gate: Pick<AccountGate, 'run' | 'state' | 'onChange'>
 }
@@ -178,7 +174,6 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
   return async (onPhase) => {
     if (isRunning) return 'failed'
     isRunning = true
-    const clearsAtStart = deps.folderClears()
     try {
       // Before anything is read, so a cancelled prompt prepares nothing (app lock test plan AL23).
       if (!(await deps.confirmIdentity().catch(() => false))) {
@@ -187,11 +182,11 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
       }
       onPhase({ kind: 'preparing' })
       let uri: string
-      let isCutOff = () => deps.folderClears() !== clearsAtStart
+      let isCutOff = () => false
       try {
         const now = deps.now()
         uri = await deps.gate.run(async (cutOff) => {
-          isCutOff = () => cutOff.aborted || deps.folderClears() !== clearsAtStart
+          isCutOff = () => cutOff.aborted
           const contents = JSON.stringify(await deps.buildDocument(), null, 2)
           if (isCutOff()) throw new WorkCutOffError()
           return deps.writeFile(exportFileName(now), contents)
@@ -208,14 +203,10 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
         return 'failed'
       }
       onPhase({ kind: 'sharing' })
-      const stopForOtherAccount = () => {
-        if (deps.gate.state() !== 'otherAccount') return
-        void deps
-          .removeFile(uri)
-          .catch(() => undefined)
-          .then(deps.closeShare)
+      const removeForOtherAccount = () => {
+        if (deps.gate.state() === 'otherAccount') void deps.removeFile(uri).catch(() => undefined)
       }
-      const stopWatching = deps.gate.onChange(stopForOtherAccount)
+      const stopWatching = deps.gate.onChange(removeForOtherAccount)
       try {
         await deps.share(uri)
       } catch {

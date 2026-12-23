@@ -49,7 +49,6 @@ import {
   createRefreshSession,
 } from './deletionReceipts'
 import { clearExportFolder } from './exportServices'
-import { closeExportShareSheet } from './exportShareSheet'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
@@ -371,8 +370,6 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   cancelNotifications: cancelScheduledNotifications,
   removeDeviceSettings: async () => {
     await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
-    // The file is gone; an export sheet still open goes too (RF-138). The wipe doesn't wait for it.
-    closeExportShareSheet()
     forgetNeedHelpCountry()
     // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithPhotos`), or Welcome (RF-158).
     clearPhotoFiles()

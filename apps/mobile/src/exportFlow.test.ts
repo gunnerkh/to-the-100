@@ -47,8 +47,6 @@ const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
       expect(files.has(uri)).toBe(true)
       shared.push(uri)
     },
-    closeShare: () => undefined,
-    folderClears: () => 0,
     removeFile: async (uri) => void files.delete(uri),
     now: () => now,
     gate: openGate,
@@ -214,57 +212,6 @@ describe('createExportMyData', () => {
     expect(await run(deps)).toBe('shared')
     expect(deps.files.size).toBe(0)
     expect(listeners.size).toBe(0)
-  })
-
-  it.each([
-    ['otherAccount', false],
-    ['otherAccount', true],
-    ['rechecking', false],
-    ['unreadable', false],
-  ] as const)('the account changes to %s while the share sheet is open (the file can’t be deleted: %s): what the sheet does (RF-138)', async (nextState, isStuck) => {
-    let state: ReturnType<ExportMyDataDeps['gate']['state']> = 'open'
-    let tellGate: () => void = () => undefined
-    let closeSheet: () => void = () => undefined
-    const steps: string[] = []
-    const deps = fakeDeps({
-      gate: {
-        ...openGate,
-        state: () => state,
-        onChange: (listener) => {
-          tellGate = listener
-          return () => undefined
-        },
-      },
-      share: () => new Promise<void>((resolve) => (closeSheet = resolve)),
-      closeShare: () => {
-        steps.push('close the sheet')
-        closeSheet()
-      },
-      removeFile: async () => {
-        steps.push('delete the file')
-        if (isStuck) throw new Error('disk')
-      },
-    })
-    const exportMyData = createExportMyData(deps)
-    const first = exportMyData(() => undefined)
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    state = nextState
-    tellGate()
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    if (nextState !== 'otherAccount') {
-      expect(steps).toEqual([])
-      closeSheet()
-      await first
-      return
-    }
-    expect(steps.slice(0, 2)).toEqual(['delete the file', 'close the sheet'])
-    expect(await first).toBe('shared')
-    // The waiting export has ended, so the next one isn't blocked.
-    state = 'open'
-    const second = exportMyData(() => undefined)
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    closeSheet()
-    expect(await second).toBe('shared')
   })
 
   it('RF-126: the file is ready but the data is closed by then: deleted, not shared', async () => {
