@@ -44,8 +44,8 @@ export type CheckInRepository = {
   // With `unlessHealthErasedSince` (WriteOptions): throws `healthErased`, nothing written, after an erase since that count.
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
-  // nothing queues nothing.
-  setDoneAt: (day: string, doneAt: string | null, options: SaveCheckInOptions) => Promise<void>
+  // nothing queues nothing. `unlessHealthErasedSince`: as in `saveAnswers` (RF-165).
+  setDoneAt: (day: string, doneAt: string | null, options: SaveCheckInOptions & { unlessHealthErasedSince?: number }) => Promise<void>
   // Deletes the day's record (a tombstone, so other devices learn about it) and queues the delete.
   deleteDay: (day: string, options: Omit<SaveCheckInOptions, 'newId'>) => Promise<void>
 
@@ -297,6 +297,7 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
 
     setDoneAt: (day, doneAt, options) =>
       db.transaction(async (transaction) => {
+        if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
         const { id, created } = await ensureRecord(transaction, day, options)
         const before = await rowById(transaction, id)
         if (!created && before?.done_at === doneAt) return

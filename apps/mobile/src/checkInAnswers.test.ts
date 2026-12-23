@@ -1,5 +1,5 @@
 import { checkInDayFor, isMorningWindow } from '@tothe100/core-scoring'
-import { addDays, answeredCount, clearPatch, emptyAnswers, isCardAnswered, isCheckInDone, isLimitAnswered, limitAnswerPatch, planCheckIn, sleepTimesOf, sleepWindowFor, toggleGoodGroup, toggleItem, toggleLimitGroup, type CheckInPlanInput } from './checkInAnswers'
+import { addDays, answeredCount, answerLimit, changeSleepTime, clearPatch, emptyAnswers, isCardAnswered, isCheckInDone, isLimitAnswered, planCheckIn, sleepTimesOf, sleepWindowFor, toggleExtra, toggleGoodGroup, toggleLimitGroup, toggleMoodTag, type CheckInPlanInput } from './checkInAnswers'
 
 const answers = (change = {}) => ({ ...emptyAnswers, ...change })
 
@@ -29,26 +29,70 @@ describe('unanswered is never "no"', () => {
   })
 
   it('makes un-ticking the last chip "not answered", not "None of these"', () => {
-    expect(toggleGoodGroup(['fruit'], 'fruit')).toBeNull()
-    expect(toggleGoodGroup(null, 'fruit')).toEqual(['fruit'])
+    expect(toggleGoodGroup('fruit')(answers({ goodGroups: ['fruit'] }))).toEqual({ goodGroups: null })
+    expect(toggleGoodGroup('fruit')(emptyAnswers)).toEqual({ goodGroups: ['fruit'] })
   })
 
   it('makes "None of these" exclusive', () => {
-    expect(toggleGoodGroup(['fruit', 'vegetables'], 'none')).toEqual([])
-    expect(toggleGoodGroup([], 'fruit')).toEqual(['fruit'])
-    expect(toggleGoodGroup([], 'none')).toBeNull()
+    expect(toggleGoodGroup('none')(answers({ goodGroups: ['fruit', 'vegetables'] }))).toEqual({ goodGroups: [] })
+    expect(toggleGoodGroup('fruit')(answers({ goodGroups: [] }))).toEqual({ goodGroups: ['fruit'] })
+    expect(toggleGoodGroup('none')(answers({ goodGroups: [] }))).toEqual({ goodGroups: null })
   })
 
   it('clears the chips on "No" and keeps them on "Yes"', () => {
     const withChips = answers({ limitAnswer: true, limitGroups: ['verySalty'] })
-    expect(limitAnswerPatch(withChips, false)).toEqual({ limitAnswer: false, limitGroups: null })
-    expect(limitAnswerPatch(answers({ limitAnswer: false }), true)).toEqual({ limitAnswer: true, limitGroups: [] })
-    expect(toggleLimitGroup(withChips, 'verySalty')).toEqual({ limitGroups: [] })
+    expect(answerLimit(false)(withChips)).toEqual({ limitAnswer: false, limitGroups: null })
+    expect(answerLimit(true)(withChips)).toEqual({ limitAnswer: true, limitGroups: ['verySalty'] })
+    expect(answerLimit(true)(answers({ limitAnswer: false }))).toEqual({ limitAnswer: true, limitGroups: [] })
+    expect(toggleLimitGroup('verySalty')(withChips)).toEqual({ limitGroups: [] })
   })
 
   it('stores no empty lists for mood tags or Extras', () => {
-    expect(toggleItem(['work'], 'work')).toBeNull()
-    expect(toggleItem(null, 'work')).toEqual(['work'])
+    expect(toggleMoodTag('work')(answers({ mood: 2, moodTags: ['work'] }))).toEqual({ moodTags: null })
+    expect(toggleMoodTag('work')(answers({ mood: 2 }))).toEqual({ moodTags: ['work'] })
+    expect(toggleExtra('sauna')(answers({ extras: ['sauna'] }))).toEqual({ extras: null })
+    expect(toggleExtra('sauna')(emptyAnswers)).toEqual({ extras: ['sauna'] })
+  })
+
+  describe('a tap made again on the answers read after a health erase (RF-165)', () => {
+    const old = answers({ mood: 2, moodTags: ['work'], extras: ['sauna'], goodGroups: ['fruit'], limitAnswer: true, limitGroups: ['verySalty'] })
+
+    it('adds only the chosen chip; a limit food says "Yes" by itself, a mood tag needs a mood', () => {
+      const changes = [toggleMoodTag('money'), toggleExtra('hobby'), toggleGoodGroup('vegetables'), toggleLimitGroup('sugaryDrinks')]
+      changes.forEach((change) => change(old))
+      expect(changes.map((change) => change(emptyAnswers))).toEqual([
+        {},
+        { extras: ['hobby'] },
+        { goodGroups: ['vegetables'] },
+        { limitAnswer: true, limitGroups: ['sugaryDrinks'] },
+      ])
+    })
+
+    it('a mood tag is made again on a new mood, without the old tags', () => {
+      const change = toggleMoodTag('money')
+      change(old)
+      expect(change(answers({ mood: 5 }))).toEqual({ moodTags: ['money'] })
+    })
+
+    it('does not add a removed chip back, and changes nothing else', () => {
+      const changes = [toggleMoodTag('work'), toggleExtra('sauna'), toggleGoodGroup('fruit'), toggleLimitGroup('verySalty')]
+      changes.forEach((change) => change(old))
+      expect(changes.map((change) => change(emptyAnswers))).toEqual([{}, { extras: null }, { goodGroups: null }, { limitGroups: null }])
+      const removeFruit = toggleGoodGroup('fruit')
+      removeFruit(old)
+      expect(removeFruit(answers({ goodGroups: [] }))).toEqual({ goodGroups: [] })
+      const removeNone = toggleGoodGroup('none')
+      removeNone(answers({ goodGroups: [] }))
+      expect(removeNone(emptyAnswers)).toEqual({ goodGroups: null })
+      expect(removeNone(answers({ goodGroups: ['fruit'] }))).toEqual({ goodGroups: ['fruit'] })
+    })
+
+    it('a changed sleep time keeps the day\'s own other time, or takes the usual one', () => {
+      const usual = { fellAsleep: 23 * 60, wokeUp: 7 * 60 }
+      const change = changeSleepTime('2026-11-28', 'fellAsleep', 22 * 60, usual)
+      expect(change(answers(sleepWindowFor('2026-11-28', { fellAsleep: 60, wokeUp: 5 * 60 })))).toEqual(sleepWindowFor('2026-11-28', { fellAsleep: 22 * 60, wokeUp: 5 * 60 }))
+      expect(change(emptyAnswers)).toEqual(sleepWindowFor('2026-11-28', { fellAsleep: 22 * 60, wokeUp: 7 * 60 }))
+    })
   })
 
   it('clears every question of a card back to null', () => {

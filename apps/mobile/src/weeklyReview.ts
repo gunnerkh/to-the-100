@@ -1,6 +1,6 @@
 import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
-import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
@@ -121,6 +121,27 @@ export const parseLocalState = (json: string | null): ReviewLocalState => {
   } catch {
     return emptyLocalState
   }
+}
+
+export type ItemAnswer = { kind: 'who5' | 'purpose'; weekStart: string; index: number; value: number; today: string }
+
+const itemQuestions = { who5: { draft: 'who5Draft', count: 5 }, purpose: { draft: 'purposeDraft', count: 2 } } as const
+
+// WHO-5 and purpose (6.1, 7): a draft on the phone until every statement is answered, and then also the full answer. Both
+// come from the same `state`, so an old draft that was deleted is never completed (RF-165).
+export const withItemAnswer = (
+  state: ReviewLocalState,
+  { kind, weekStart, index, value, today }: ItemAnswer,
+): { state: ReviewLocalState; completed: PeriodicAnswer | null } => {
+  const { draft, count } = itemQuestions[kind]
+  const current = state[draft]
+  const items = current?.weekStart === weekStart ? [...current.answers] : Array.from({ length: count }, () => null)
+  items[index] = value
+  const next: ReviewLocalState = { ...state, [draft]: { weekStart, answers: items } }
+  if (!items.every((item): item is number => item !== null)) return { state: next, completed: null }
+  const total = items.reduce((sum, item) => sum + item, 0)
+  const full = kind === 'who5' ? total : Math.round((total / count) * 10) / 10
+  return { state: next, completed: { answerType: kind, answeredOn: today, value: full, itemAnswers: items } }
 }
 
 // ---- Screens and the plan ---------------------------------------------------------------------------------
@@ -367,6 +388,15 @@ export const isQuietWeek = (facts: WeekFacts): boolean =>
 // Section 5.2 / Build notes: call_share is null when social days is 0 (and set back to null when changed to 0).
 export const socialDaysPatch = (socialDays: number | null): Partial<WeeklyAnswers> =>
   socialDays === 0 || socialDays === null ? { socialDays, callShare: null } : { socialDays }
+
+// "In person or by phone" is shown only under social days: without them (deleted meanwhile) it is not saved, unless the
+// change brings them itself (RF-165). Null: nothing is left to save.
+export const weekChangeFor = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, change: Partial<WeeklyAnswers>): Partial<WeeklyAnswers> | null => {
+  const { callShare, ...rest } = change
+  const socialDays = change.socialDays ?? weeks.find((record) => record.weekStart === weekStart)?.socialDays ?? 0
+  if (callShare === undefined || callShare === null || socialDays > 0) return change
+  return Object.keys(rest).length > 0 ? rest : null
+}
 
 // "Same as last week · 6 hours": the previous review week's value for this question.
 export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, key: keyof WeeklyAnswers): number | null =>

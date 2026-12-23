@@ -1,8 +1,9 @@
+import type { HealthPermissionStatus } from '@tothe100/platform-health'
 import { StorageError } from '@tothe100/platform-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
 import type { LoadedOnboarding, OnboardingStore } from '../onboardingStore'
-import { createFakeServices } from '../onboardingTestHarness'
+import { createFakeHealthAdapter, createFakeServices } from '../onboardingTestHarness'
 import { useOnboardingState } from './useOnboarding'
 
 const healthErased = () => new StorageError('healthErased', 'erased')
@@ -49,10 +50,9 @@ const createErasableStore = (answers: OnboardingAnswers) => {
   }
 }
 
-const openHook = async (answers: OnboardingAnswers) => {
+const openHook = async (answers: OnboardingAnswers, services = createFakeServices()) => {
   const phone = createErasableStore(answers)
   const openStore = async () => phone.store
-  const services = createFakeServices()
   const { result } = await renderHook(() => useOnboardingState(openStore, services))
   await waitFor(() => expect(result.current.status).toBe('ready'))
   return { ...phone, result }
@@ -155,5 +155,35 @@ describe('an answer given while "finish" runs (Hirao, RF-160 review)', () => {
     const expected = { completed: true, answers: { ...old, alcohol: 'noOrRarely' } }
     expect(stored).toMatchObject(expected)
     expect(result.current).toMatchObject(expected)
+  })
+})
+
+describe('Health Connect answers after a delete, when a tap was refused first (RF-155 and RF-160)', () => {
+  it('the answer to a question from before the delete is ignored; a new question counts', async () => {
+    const answerPhone: ((status: HealthPermissionStatus) => void)[] = []
+    const healthAdapter = {
+      ...createFakeHealthAdapter('android', { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [] }),
+      requestPermissions: () => new Promise<HealthPermissionStatus>((resolve) => answerPhone.push(resolve)),
+    }
+    const allowed: HealthPermissionStatus = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] }
+    const { erase, reload, stored, result } = await openHook(old, createFakeServices({ healthAdapter }))
+    let first: Promise<string> = Promise.resolve('')
+    await act(async () => void (first = result.current.connectHealth()))
+    erase()
+    // The refused save reads the new count, so the reload after it no longer sees a delete.
+    await act(async () => result.current.update((current) => ({ ...current, alcohol: 'noOrRarely' })))
+    await act(async () => reload())
+    expect(result.current.answersHealthEraseCount).toBe(1)
+
+    await act(async () => answerPhone[0]?.(allowed))
+    expect(await first).toBe('ignored')
+    expect(stored.answers).toEqual({ ...emptyAnswers, alcohol: 'noOrRarely' })
+    expect(result.current.answers.healthConnection).toBeNull()
+
+    let second: Promise<string> = Promise.resolve('')
+    await act(async () => void (second = result.current.connectHealth()))
+    await act(async () => answerPhone[1]?.(allowed))
+    expect(await second).toBe('connected')
+    expect(stored.answers.healthConnection).toBe('connected')
   })
 })

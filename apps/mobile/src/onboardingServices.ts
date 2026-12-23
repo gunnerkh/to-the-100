@@ -519,6 +519,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const healthEraseCount = await readHealthEraseCount(db)
   return createCheckInStore(sync.checkIns, {
     healthEraseCount,
+    readHealthEraseCount: () => readHealthEraseCount(db),
     now: () => new Date(),
     newId: randomUUID,
     deviceId: sync.deviceId,
@@ -550,12 +551,14 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
 // from another phone reloads them, so the Drinks card's "From your logs" line is current without a restart.
 export const openAppMealLogStore = async (): Promise<MealLogStore> => {
   const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
   return createMealLogStore(sync.foodDays, {
     now: () => new Date(),
     newId: randomUUID,
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
     onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
+    readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }
 
@@ -585,6 +588,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
       onHealthErased: sync.onHealthErased,
       healthEraseCount,
+      readHealthEraseCount: () => readHealthEraseCount(db),
     },
   )
 }

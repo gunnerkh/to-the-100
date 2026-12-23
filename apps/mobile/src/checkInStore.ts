@@ -9,12 +9,14 @@ export type CheckInStore = {
   // This phone's health erase count, read while the store was being opened, before anything was loaded. What is worked out
   // from this load (score rows, automatic focus days) is not stored after an erase since then (RF-131).
   healthEraseCount?: number
+  // The count now: what a save after a refused one is based on (RF-165, useStoredAnswers).
+  readHealthEraseCount?: () => Promise<number>
   // Saved days among `dateKeys` (oldest first). Days with nothing saved are left out.
   loadDays: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
-  // One tap: writes only these answers for `day`. Rejects when the write fails. `guard`: for answers not given now;
-  // rejects with `healthErased` after an erase since that count (RF-134).
+  // One tap: writes only these answers for `day`. Rejects when the write fails. `guard`: the erase count of the
+  // answers it was made on; rejects with `healthErased` after an erase since that count (RF-134, RF-165).
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: HealthEraseGuard) => Promise<void>
-  setDoneAt: (day: string, doneAt: string | null) => Promise<void>
+  setDoneAt: (day: string, doneAt: string | null, guard?: HealthEraseGuard) => Promise<void>
   // Sync wrote check-ins from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
   // "Delete my health information" ran, here or followed from another phone (MF-21): the check-in loads again from
@@ -37,12 +39,13 @@ export type CheckInStoreDependencies = {
   onExternalChange?: CheckInStore['onExternalChange']
   onHealthErased?: CheckInStore['onHealthErased']
   healthEraseCount?: number
+  readHealthEraseCount?: CheckInStore['readHealthEraseCount']
   scoreSnapshots?: ScoreSnapshotStore
 }
 
 export const createCheckInStore = (
   repository: CheckInRepository,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, scoreSnapshots }: CheckInStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, readHealthEraseCount, scoreSnapshots }: CheckInStoreDependencies,
 ): CheckInStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -51,14 +54,15 @@ export const createCheckInStore = (
   }
   return {
     healthEraseCount,
+    readHealthEraseCount,
     loadDays: async (dateKeys) => {
       const first = dateKeys[0]
       const last = dateKeys.at(-1)
       return first && last ? repository.listDays(first, last) : []
     },
     saveAnswers: (day, answers, guard) => andNotify(repository.saveAnswers(day, answers, { ...options(), ...guard })),
-    setDoneAt: async (day, doneAt) => {
-      await andNotify(repository.setDoneAt(day, doneAt, options()))
+    setDoneAt: async (day, doneAt, guard) => {
+      await andNotify(repository.setDoneAt(day, doneAt, { ...options(), ...guard }))
       if (doneAt !== null) onEvent?.('checkin_completed')
     },
     onExternalChange,
