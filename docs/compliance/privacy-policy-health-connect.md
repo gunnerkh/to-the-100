@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.3, 1 Dec 2026 (0.2 and 0.1: 1 Dec and 29 Nov 2026). **Not legal advice.** For the founder and counsel (EU/UK, Japan, Azerbaijan, US) to review before it is published. Placeholders in `{braces}` stay until the founder decides them |
+| Copy for lawyers | [Attachment B](lawyer-attachment-b-health-connect-privacy-text.md), 23 December 2026. Send that one, not this page |
 | Changes in 0.3 | "On your phone" corrected: the app keeps no raw Health samples, only one value per day and the sleep times the user confirms (Hirao, F15 plan 4). Server erase and `delete-account` built (#113): `{DELETE_HEALTH_SERVER_SCOPE}` and the account line updated, still **pending a real-server test**; the account line now discloses the 30-day deletion record. [F15 checklist 9.4](f15-consent-checklist.md#94-privacy-policy-and-compliance-34) |
 | Changes in 0.2 | Founder decisions 51, 53 and 55 (1 Dec 2026): turning health information off keeps what is saved, unused; "Delete my health information" (F15) is the separate way to delete it; deleted days are never copied back; turning health back on always shows the agreement again. "Where it's kept" and "How to stop and delete" rewritten; `{DELETE_IMPORTED_PATH}` resolved; new placeholders `{SERVER_COPIES_ON_HEALTH_OFF}` and `{DELETE_HEALTH_SERVER_SCOPE}`. Build rules: [F15 consent checklist](f15-consent-checklist.md) |
 | Author | Dr. Fatima (clinical and compliance). Translations: Seima, then native review (glossary step 4) |

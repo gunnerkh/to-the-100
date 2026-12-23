@@ -1,0 +1,129 @@
+# Attachment D: consent texts, deletion texts and deletion by email
+
+| | |
+|---|---|
+| Status | Draft, 23 December 2026. For counsel in all markets |
+| Goes with | The question lists for Azerbaijan, Japan, and the EU, UK and US |
+| What it is | The English texts as they are in the app today, except part 2, which is our draft for version 1.0, and the texts marked "being built for the beta" in parts 1 and 3. The Azerbaijani and Japanese versions can be sent on request |
+
+**This is not legal advice.** Words in `{braces}` are filled in by the app or not decided yet. `{healthApp}` is Apple Health or Health Connect.
+
+## 1. The health agreement (setup)
+
+- **Title:** "Your health data belongs to you"
+- **Three points:** "We use it only to build your score and suggestions." "We never use it for ads, and we never sell it." "You can delete everything at any time."
+- **"Read more":**
+  - "What we use: the answers you give in this app, and the health data you allow us to read."
+  - "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in."
+  - "How long: until you delete it."
+  - "Your choice: you can turn this off, export your data or delete it at any time in Me."
+- **Checkbox, not ticked in advance:** "I agree that To-the-100 may process my health information to calculate my score."
+- **Buttons:** "Connect Apple Health" or "Connect to Health Connect", and "Continue without agreeing".
+
+Question L13 proposes new "What we use" and "Where it is kept" lines.
+
+**When a person changes their country** (question L14; being built for the beta)
+- "Change your country?" "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused." Buttons: "Change country" and "Cancel".
+- On the agreement: "You changed your country, so we're asking you again. Until you agree, your score is paused." "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen."
+
+**When the agreement has changed** (question L14; being built for the beta)
+- "This agreement has changed, so we're asking you again. Until you agree, your score is paused." A sentence starting "What's new:" follows. It is written for each new version.
+
+**When a person turns health information off** (EU, UK and US question 28, Japan 23, Azerbaijan 17)
+- "Turn off use of your health information?" "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." If AI reading is on: "AI reading of photos and text will turn off too." Buttons: "Turn off" and "Keep on".
+- This text doesn't say that copies stay on our server. Your answer to the question decides that line.
+
+## 2. The AI reading agreement (first use of photo or voice logging)
+
+- **Title:** "Photo and voice logging uses AI"
+- "To read your meal photos, and the text of what you say or type, we send them to an AI service."
+- **Who reads it:** "Google Cloud, which works for us. It reads them in the European Union."
+- **What it reads:** "only what you send, to pick out foods and drinks. It never judges your mood and never receives a recording of your voice."
+- **What's kept:** "the photo or text is deleted straight after reading. Neither we nor Google Cloud keep it, and it is never used to train AI. We save only what you check and confirm." (About the photo on the phone: this will be true in the version people get in the beta; a fix is being built.)
+- **Your choice:** "you can always choose foods yourself instead. You can turn this off at any time in Me → Privacy and data."
+- **Agreement line, directly above the button:** "By tapping "Agree and continue", I agree that To-the-100 sends my meal photos and text I say or type for reading, which can show health information, to Google Cloud to be read, as described above."
+- **In Azerbaijan, a checkbox instead of that line:** "I agree that To-the-100 sends my meal photos and text I say or type for reading, which can show health information, to Google Cloud to be read, as described above."
+- **"Read more":**
+  - **Why we use AI:** "so you can log a meal or a drink in a few seconds. AI reading is optional; every log can also be made by tapping or typing."
+  - **What is sent:** "the photo, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data."
+  - **Who and where:** "Google Cloud, {company name and address from the contract}. It processes your request in the European Union under a contract (a data processing agreement) that allows no other use. {transfer line if needed}"
+  - **How long:** "the photo or text is deleted from our servers and by Google Cloud straight after reading, usually within a minute. Only the items you confirm are saved to your account. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions." (About the copy on the phone: this will be true in the version people get in the beta; a fix is being built.)
+  - **Your rights:** "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account."
+  - **Legal basis:** "your explicit consent. {market legal line}"
+
+Lab report photos and activities come later. We will then change this text and ask everyone again.
+
+The AI service we plan to use is Google Cloud (Vertex AI) in an EU region. The AI model running there may be made by Google or by another company; this is being confirmed. The account and the contract aren't in place yet. The sentence about not keeping data and not training AI is used only if the contract guarantees it.
+
+## 3. "Delete my health information" (question L6)
+
+The texts below are for a person who is signed in.
+
+**Step 1: "Delete your health information?"**
+
+- "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app."
+- **What's deleted:**
+  - "Your answers from check-ins, weekly reviews and other questions"
+  - "Meals, activities and extras you logged"
+  - "Health numbers, lab reports, waist and weight you added"
+  - "Steps, sleep and other data copied from {healthApp}"
+  - "Your tobacco answers and your quit plan"
+  - "Your answer about using a wheelchair"
+  - "Your main focus and what you want to stay healthy for"
+  - "Your score history and focus history"
+- **What stays:**
+  - "Your account, and your paid plan if you have one. Deleting doesn't cancel it."
+  - "Your birth year, sex, height and typical day"
+  - "Your settings, reminders and buddies"
+  - "A record of what you agreed to and turned off. We keep it to show we followed your choices."
+  - "Everything in {healthApp}. We only delete our copy."
+- **Only while health information is on:** "Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first."
+- "To keep a copy, export your data first." "This can't be undone." Buttons: "Continue" and "Cancel".
+
+**Step 2: "Delete your health information now?"**
+
+- "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone." Buttons: "Delete" and "Keep it".
+
+**If the phone is offline (question L12):** "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too."
+
+**If a meal photo couldn't be deleted from the phone (question L6; being built for the beta):** this line shows under "Your health information is deleted": "A photo you used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it."
+
+**Not in the text:** our count of AI logs (part 2) isn't deleted with health information. It is deleted after 35 days or with the account.
+
+## 4. "Delete my account" (question L6)
+
+The texts below are for a person who is signed in.
+
+**Step 1: "Delete your account?"**
+
+- "This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen."
+- "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete."
+- **What's deleted:** "Your account and sign-in", "Your health information, score history, check-ins and logs", "Your profile and settings, including reminders and app lock", "Your buddy connections".
+- **What stays:** "Everything in {healthApp}. We only delete our copy." "Your paid plan, if you have one, until you cancel it in the store".
+- "To keep a copy, export your data first." "This can't be undone." Buttons: "Continue" and "Cancel".
+
+**Step 2: "Delete your account now?"**
+
+- "Your information is deleted from this phone and our servers straight away, and from backup copies within 30 days. This can't be undone." Buttons: "Delete account" and "Keep account".
+
+**After it:** Title: "Your account is deleted" Text: "Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days."
+
+**If the phone is offline:** "No internet connection" "To delete your account, connect to the internet and try again. Nothing was changed."
+
+**If the app can't finish it (question L11):** "This can't be finished from the app, and nothing was changed. Email us at {support email} and we'll delete your account for you."
+
+## 5. Deleting an account by email: our draft process (question L11)
+
+1. **Mailbox.** One support address. Only the owner and a backup person can read it, with two-step sign-in. It is checked at least every 2 working days. We confirm that we received the request within 2 working days, in the language of the request.
+2. **Identity check.** We never act on the sender's address alone, and we never ask for ID documents, health information or payment details. We send a link or code, valid for 7 days, to the address stored on the account. The request is confirmed when the person uses it. Signing in on our deletion web page, once it exists, also counts. Our reply never says whether an account exists.
+3. **Deletion.** We then run the same deletion as in the app: our live data at once, backup copies within 30 days.
+4. **Time limit.** We aim for 7 days after the confirmation. The latest is one month from the day the email arrived. If the person doesn't confirm, we send one reminder after 3 days.
+5. **Reply to the person** (question L11(d)): "Your To-the-100 account is deleted. Your information has been deleted from our servers, and backup copies are deleted within 30 days. If you have a paid plan, it isn't cancelled: to stop paying, cancel it in the App Store or Google Play. To remove the copy on your phone, delete the app."
+6. **Records.** One log line per request: request number, dates received, confirmed and deleted, and who handled it. After the deletion, the log has no health information, email address or account ID. We delete the emails 90 days after the reply in step 5.
+7. **Other requests by email** (a copy of the data, a correction, an objection, a complaint) use the same identity check and time limit.
+
+---
+
+## Not for sending (delete this part first)
+
+Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; the texts for asking again in part 1 and all of part 2 are Dr. Fatima's drafts, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Remove the two notes about the photo in part 2 when RF-158 is merged, and "being built for the beta" at the photo line in part 3; that line is Dr. Fatima's signed English of 23 December 2026. Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too.

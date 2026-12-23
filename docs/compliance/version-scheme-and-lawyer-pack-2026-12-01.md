@@ -84,7 +84,7 @@ Added on 1 Dec 2026 (unless a question was already in a list):
 
 > Subject: To-the-100: questions for a written opinion and a fee quote
 >
-> We are building a consumer wellness app (a healthy-habits score, not a medical test). Attached are our questions for your market, a one-page intended-purpose memo and our draft privacy text for Health Connect. Please send back a fixed or capped fee quote and a timeline. The priority questions are marked below. We can send screenshots and the exact consent texts on request.
+> We are building a consumer wellness app (a healthy-habits score, not a medical test). Attached are our questions for your market and the documents they refer to. Please send back a fixed or capped fee quote and a timeline. We plan a test with real users from 1 February 2027. The part "What we need back" says which questions we need answered before it, and by when. We can send screenshots on request.
 
 | Send to | List | Attach | Priority questions | Timing |
 |---|---|---|---|---|
@@ -92,7 +92,9 @@ Added on 1 Dec 2026 (unless a question was already in a list):
 | **Japan**: one firm | [lawyer-questions-japan.md](lawyer-questions-japan.md) | Memo, [Health Connect text](privacy-policy-health-connect.md), [paywall spec](../design/paywall.md) | Q7 (PMD Act), Q5 (EU hosting), Q13-16 and Q18 (paywall), Q23-24 (withdrawal) | Send this week |
 | **EU and UK**: one firm; **US (California and Washington)**: same firm or a separate, smaller engagement | [lawyer-questions-eu-uk-us.md](lawyer-questions-eu-uk-us.md) | Memo, Health Connect text, paywall spec, [consent ruling](consent-ruling-2026-11-30.md) | Q1, 5, 10, 15, 20 (trader, order button, withdrawal function); Q16 (DMCC, Jan 2027); Q27-31 (consent form, MHMDA, erasure) | Send this week |
 
-Don't send internal notes such as hosting cost plans or team names. The lists can be sent as they are.
+**Changed 23 Dec 2026 (Kataoka):** each list now has its own "Attachments" row and "Dates" part. Use those instead of the "Attach", "Priority questions" and "Timing" columns above. Don't send the consent ruling: attachment D has the texts. The attachments are the files `lawyer-attachment-a` to `-d`, not our own pages. Attachment C isn't for Azerbaijan.
+
+Don't send internal notes such as hosting cost plans or team names. Delete the last part of each file, "Not for sending", before you send it.
 
 ## 4. The health-off dialog (`me.privacy.healthOff.body`)
 
