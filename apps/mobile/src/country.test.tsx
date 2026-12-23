@@ -1,0 +1,433 @@
+import { act, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react-native'
+import { createI18n } from '@tothe100/core-i18n'
+import type { ReactElement, ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { AccessibilityInfo, Linking } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { createAiConsentGate } from './aiConsent'
+import { AiConsentScreen, CountryScreen, HealthConsentScreen, PrivacySection } from './components'
+import { aiLoggingConsentPurpose, appStoreUrls, healthConsentPurpose, healthConsentText, type ConsentMarket } from './consts'
+import { createMemoryRepository, type MemoryRepository } from './onboardingTestHarness'
+
+// The test renderer has no native views, so here findNodeHandle answers the testID: a test then sees what got focus.
+jest.mock('react-native', () =>
+  Object.setPrototypeOf(
+    { findNodeHandle: (instance: { props?: { testID?: string } } | null) => instance?.props?.testID ?? 'view without a testID' },
+    jest.requireActual('react-native'),
+  ),
+)
+
+// RF-130, part 2: Me → "Your country" (other-screens, "Your country"; the rules are Dr. Fatima's, 22 and 23 Dec 2026). The
+// real gate runs here, on a repository in memory.
+
+const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
+const render = (element: ReactElement, language = 'en') =>
+  renderView(element, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <I18nextProvider i18n={createI18n({ language })}>{children}</I18nextProvider>
+      </SafeAreaProvider>
+    ),
+  })
+
+type Answer = { version: string; granted?: boolean }
+type Phone = { market?: ConsentMarket | null; answers?: readonly Answer[]; floors?: MemoryRepository['floors']; hasAi?: boolean; region?: string }
+
+const createPhone = ({ market = 'uk', answers = [{ version: '0.1-uk' }], floors = {}, hasAi = false, region = 'GB' }: Phone = {}) => {
+  const repository = createMemoryRepository()
+  repository.market = market
+  repository.floors = floors
+  answers.forEach(({ version, granted = true }, index) =>
+    repository.consents.push({ id: `earlier-${index}`, purpose: healthConsentPurpose, version, granted, recordedAt: `t${index}` }),
+  )
+  if (hasAi) repository.consents.push({ id: 'ai', purpose: aiLoggingConsentPurpose, version: '0.2-en', granted: true, recordedAt: 't9' })
+  const onHealthConsentChanged = jest.fn()
+  const gate = createAiConsentGate({
+    openConsents: async () => repository,
+    openSync: async () => null,
+    newId: () => 'new',
+    now: () => new Date('2026-12-23T10:00:00.000Z'),
+    region,
+    onHealthConsentChanged,
+  })
+  return { repository, gate, onHealthConsentChanged }
+}
+
+type OpenPhone = ReturnType<typeof createPhone>
+
+const openCountry = async (phone: OpenPhone, language = 'en') => {
+  const onDone = jest.fn()
+  await render(<CountryScreen gate={phone.gate} onDone={onDone} />, language)
+  await screen.findByTestId('me.country.option.eu')
+  return onDone
+}
+const press = async (testID: string) => fireEvent.press(await screen.findByTestId(testID))
+const watchFocus = () => {
+  const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+  focus.mockClear()
+  return focus
+}
+const pick = (market: ConsentMarket) => press(`me.country.option.${market}`)
+const answersOf = ({ repository }: OpenPhone) => repository.consents.map(({ purpose, version, granted }) => ({ purpose, version, granted }))
+
+// Picks the country, says yes to the dialog and waits for the agreement.
+const change = async (market: ConsentMarket) => {
+  await pick(market)
+  await press('me.countryDialog.confirm')
+  await screen.findByTestId('snap.healthConsent')
+}
+
+afterEach(() => jest.restoreAllMocks())
+
+describe('the country screen', () => {
+  it('shows the six agreement areas, the saved one selected; a tap on it changes nothing', async () => {
+    const phone = createPhone({ market: 'jp', answers: [{ version: '0.1-jp' }] })
+    const onDone = await openCountry(phone)
+    expect(screen.getByTestId('me.country.title')).toHaveTextContent('Your country')
+    expect(screen.getByTestId('me.country.body')).toHaveTextContent(/never from your location/)
+    expect(screen.getAllByRole('radio').map((row) => [row.props.testID.split('.').at(-1), row.props.accessibilityState.selected])).toEqual([
+      ['eu', false], ['uk', false], ['us', false], ['jp', true], ['az', false], ['ww', false],
+    ])
+    expect(screen.getByTestId('me.country.option.eu')).toHaveTextContent(/European Union, Norway, Iceland, Liechtenstein or Switzerland/)
+    await pick('jp')
+    await act(async () => undefined)
+    expect(screen.queryByTestId('me.countryDialog')).toBeNull()
+    expect(onDone).not.toHaveBeenCalled()
+    await press('me.country.back')
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('health on: asks first; "Cancel" changes nothing', async () => {
+    const phone = createPhone()
+    const onDone = await openCountry(phone)
+    await pick('eu')
+    expect(await screen.findByTestId('me.countryDialog.title')).toHaveTextContent('Change your country?')
+    expect(screen.getByTestId('me.countryDialog.body')).toHaveTextContent(
+      "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused.",
+    )
+    expect(phone.repository.market).toBe('uk')
+    await press('me.countryDialog.cancel')
+    expect(screen.queryByTestId('me.countryDialog')).toBeNull()
+    expect(phone.repository.market).toBe('uk')
+    expect(phone.onHealthConsentChanged).not.toHaveBeenCalled()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a "no"', { answers: [{ version: '0.1-uk', granted: false }] }],
+    ['no answer', { answers: [] }],
+  ])('after %s: saved at once, no dialog, no agreement', async (_name, state) => {
+    const phone = createPhone(state)
+    const before = answersOf(phone)
+    const onDone = await openCountry(phone)
+    await pick('eu')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(phone.repository.market).toBe('eu')
+    expect(answersOf(phone)).toEqual(before)
+    expect(screen.queryByTestId('snap.healthConsent')).toBeNull()
+    // Turning it on later shows the new country's agreement, with no line about the change.
+    expect(await phone.gate.healthText()).toEqual({ market: 'eu', needsAppUpdate: false, isCountryChanged: false })
+  })
+
+  it('no country saved yet: none is selected', async () => {
+    await openCountry(createPhone({ market: null, answers: [] }))
+    expect(screen.getAllByRole('radio').filter((row) => row.props.accessibilityState.selected)).toEqual([])
+  })
+
+  it('cannot be read: a message and "Try again"', async () => {
+    const phone = createPhone()
+    const read = phone.repository.healthConsentFacts
+    phone.repository.healthConsentFacts = async () => {
+      throw new Error('locked')
+    }
+    await render(<CountryScreen gate={phone.gate} onDone={jest.fn()} />)
+    expect(await screen.findByTestId('me.country.state.error')).toBeOnTheScreen()
+    phone.repository.healthConsentFacts = read
+    await press('me.country.tryAgain')
+    expect(await screen.findByTestId('me.country.option.uk')).toBeOnTheScreen()
+  })
+
+  it('cannot be saved: the dialog stays with a line, nothing has changed, and the next try works', async () => {
+    const phone = createPhone()
+    const save = phone.repository.saveConsentMarket
+    phone.repository.saveConsentMarket = async () => {
+      throw new Error('disk full')
+    }
+    const onDone = await openCountry(phone)
+    await pick('eu')
+    await press('me.countryDialog.confirm')
+    expect(await screen.findByTestId('me.countryDialog.saveError')).toHaveTextContent(/That wasn't saved/)
+    expect(phone.repository.market).toBe('uk')
+    expect(phone.onHealthConsentChanged).not.toHaveBeenCalled()
+    phone.repository.saveConsentMarket = save
+    await press('me.countryDialog.confirm')
+    expect(await screen.findByTestId('snap.healthConsent')).toBeOnTheScreen()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('cannot be saved without a dialog: the line is under the row', async () => {
+    const phone = createPhone({ answers: [] })
+    phone.repository.saveConsentMarket = async () => {
+      throw new Error('disk full')
+    }
+    const onDone = await openCountry(phone)
+    await pick('eu')
+    expect(await screen.findByTestId('me.country.saveError')).toBeOnTheScreen()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('Back while it is being saved leaves once', async () => {
+    const phone = createPhone({ answers: [] })
+    let finish: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (finish = resolve))
+    phone.repository.saveConsentMarket = () => held
+    const onDone = await openCountry(phone)
+    await pick('eu')
+    await press('me.country.back')
+    await act(async () => finish())
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the agreement of the new country', () => {
+  it('opens at once with the reason and what "no" does, the box empty; "Agree" turns health on there', async () => {
+    const phone = createPhone({ hasAi: true })
+    const focus = watchFocus()
+    const onDone = await openCountry(phone)
+    await change('eu')
+    expect(phone.repository.market).toBe('eu')
+    expect(phone.onHealthConsentChanged).toHaveBeenCalledTimes(1)
+    expect(await phone.repository.hasHealthConsent()).toBe(false)
+    expect(await phone.gate.status()).toBe('needed')
+    await waitFor(() => expect(focus).toHaveBeenCalledTimes(1))
+    expect(screen.getByTestId('snap.healthConsent.countryChanged')).toHaveTextContent(
+      "You changed your country, so we're asking you again. Until you agree, your score is paused.",
+    )
+    expect(screen.getByTestId('snap.healthConsent.countryDeclineNote')).toHaveTextContent(
+      "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen.",
+    )
+    expect(screen.getByTestId('snap.healthConsent.checkbox')).not.toBeChecked()
+
+    await press('snap.healthConsent.checkbox')
+    await press('snap.healthConsent.agree')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(answersOf(phone).at(-1)).toEqual({ purpose: healthConsentPurpose, version: '0.1-eu', granted: true })
+    expect(await phone.repository.hasHealthConsent()).toBe(true)
+    // The AI reading "yes" was kept, and works again with the health agreement.
+    expect(await phone.gate.status()).toBe('granted')
+  })
+
+  it('"Continue without agreeing" turns health information and AI reading off', async () => {
+    const phone = createPhone({ hasAi: true })
+    const onDone = await openCountry(phone)
+    await change('eu')
+    await press('snap.healthConsent.decline')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(answersOf(phone).slice(2)).toEqual([
+      { purpose: healthConsentPurpose, version: '0.1-eu', granted: false },
+      { purpose: aiLoggingConsentPurpose, version: '0.2-en', granted: false },
+    ])
+    expect((await phone.gate.healthSetting()).state).toBe('declined')
+  })
+
+  it('✕ stores no answer; the agreement opened later, also after a restart, still says why', async () => {
+    const phone = createPhone({ hasAi: true })
+    const before = answersOf(phone)
+    const onDone = await openCountry(phone)
+    await change('eu')
+    await press('snap.healthConsent.close')
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(answersOf(phone)).toEqual(before)
+    expect(await phone.gate.healthSetting()).toEqual({ state: 'askAgain', hasAiGrant: true, country: 'eu' })
+    await screen.unmount()
+
+    await render(<HealthConsentScreen gate={phone.gate} onAgreed={jest.fn()} onDone={jest.fn()} />)
+    expect(await screen.findByTestId('snap.healthConsent.countryChanged')).toBeOnTheScreen()
+  })
+
+  it.each(['az', 'ja'] as const)('%s: the note names the button word for word', async (language) => {
+    await openCountry(createPhone(), language)
+    await change('eu')
+    const label = createI18n({ language }).t('onboarding.consent.notNow')
+    expect(screen.getByTestId('snap.healthConsent.decline')).toHaveTextContent(label)
+    expect(screen.getByTestId('snap.healthConsent.countryDeclineNote')).toHaveTextContent(new RegExp(label))
+  })
+
+  it('this app is too old for the text there: "Update the app"; the country stays saved', async () => {
+    const phone = createPhone({ floors: { eu: 1 } })
+    const before = answersOf(phone)
+    const onDone = await openCountry(phone)
+    await pick('eu')
+    await press('me.countryDialog.confirm')
+    expect(await screen.findByTestId('snap.healthConsent.updateApp')).toBeOnTheScreen()
+    await press('snap.healthConsent.updateApp.close')
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(phone.repository.market).toBe('eu')
+    expect(answersOf(phone)).toEqual(before)
+  })
+})
+
+describe('changing back: the latest answer decides', () => {
+  const changeAnd = async (phone: OpenPhone, button: 'agree' | 'decline' | 'close') => {
+    await openCountry(phone)
+    await change('eu')
+    if (button === 'agree') await press('snap.healthConsent.checkbox')
+    await press(`snap.healthConsent.${button}`)
+    await act(async () => undefined)
+    await screen.unmount()
+  }
+
+  it('nothing was answered in between: the old "yes" counts again, with no question', async () => {
+    const phone = createPhone()
+    await changeAnd(phone, 'close')
+    const onDone = await openCountry(phone)
+    await pick('uk')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(await phone.repository.hasHealthConsent()).toBe(true)
+    expect(phone.repository.consents).toHaveLength(1)
+  })
+
+  it('after a "yes" in between: it asks again', async () => {
+    const phone = createPhone()
+    await changeAnd(phone, 'agree')
+    await openCountry(phone)
+    await change('uk')
+    expect(await phone.repository.hasHealthConsent()).toBe(false)
+  })
+
+  it('after a "no" in between: health stays off', async () => {
+    const phone = createPhone()
+    await changeAnd(phone, 'decline')
+    const onDone = await openCountry(phone)
+    await pick('uk')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(await phone.gate.healthSetting()).toMatchObject({ state: 'declined', country: 'uk' })
+  })
+
+  it('the old "yes" is to a version that is no longer accepted: it asks again, without "You changed your country"', async () => {
+    const phone = createPhone({ floors: { uk: 1 } })
+    phone.repository.market = 'eu'
+    jest.replaceProperty(healthConsentText, 'uk', { major: 1, minor: 0 })
+    await openCountry(phone)
+    await change('uk')
+    expect(screen.queryByTestId('snap.healthConsent.countryChanged')).toBeNull()
+    expect(await phone.repository.hasHealthConsent()).toBe(false)
+  })
+})
+
+describe('when the screen says "You changed your country"', () => {
+  const open = async (phone: OpenPhone) => {
+    await render(<HealthConsentScreen gate={phone.gate} onAgreed={jest.fn()} onDone={jest.fn()} />)
+    await screen.findByTestId('snap.healthConsent')
+    return screen.queryByTestId('snap.healthConsent.countryChanged') !== null
+  }
+
+  it('on a second phone too, whose sync brought the new country', async () => {
+    const phone = createPhone()
+    phone.repository.market = 'jp'
+    expect(await open(phone)).toBe(true)
+  })
+
+  it('from "turn on AI reading" too', async () => {
+    await render(<AiConsentScreen gate={createPhone({ market: 'jp' }).gate} onDone={jest.fn()} />)
+    expect(await screen.findByTestId('snap.healthConsent.countryChanged')).toBeOnTheScreen()
+  })
+
+  it.each<[string, Phone]>([
+    ['an old "yes" without a saved country', { market: null, answers: [{ version: '2026-11-29-eu' }] }],
+    ['no answer', { answers: [] }],
+    ['a "no" for another country', { market: 'jp', answers: [{ version: '0.1-uk', granted: false }] }],
+  ])('not for %s', async (_name, state) => {
+    expect(await open(createPhone(state))).toBe(false)
+  })
+})
+
+it('`ww` from the old `-default` answer is no choice until an agreement is answered once (Hirao, 23 Dec 2026)', async () => {
+  const phone = createPhone({ market: 'ww', answers: [{ version: '2026-11-29-default' }] })
+  const label = () => screen.getByTestId('snap.healthConsent.checkbox')
+  await openCountry(phone)
+  expect(screen.getByTestId('me.country.option.ww').props.accessibilityState).toEqual({ selected: false })
+  await change('ww')
+  // The region's agreement: the UK.
+  expect(await phone.gate.healthText()).toMatchObject({ market: 'uk', isCountryChanged: false })
+  await fireEvent.press(label())
+  await press('snap.healthConsent.agree')
+  await waitFor(() => expect(answersOf(phone).at(-1)).toMatchObject({ version: '0.1-uk', granted: true }))
+  await screen.unmount()
+
+  await openCountry(phone)
+  await change('ww')
+  expect(await phone.gate.healthText()).toMatchObject({ market: 'ww', isCountryChanged: true })
+  await fireEvent.press(label())
+  await press('snap.healthConsent.agree')
+  await waitFor(() => expect(answersOf(phone).at(-1)).toMatchObject({ version: '0.1-ww', granted: true }))
+})
+
+describe('the rows in Me', () => {
+  const openMe = async (phone: OpenPhone, focusCountryRequest = 0) => {
+    const onOpenCountry = jest.fn()
+    const section = (request: number) => (
+      <PrivacySection
+        gate={phone.gate}
+        onTurnOnAiReading={jest.fn()}
+        onTurnOnHealthData={jest.fn()}
+        onOpenCountry={onOpenCountry}
+        focusCountryRequest={request}
+        reloadKey={0}
+        exportMyData={jest.fn()}
+        onDeleteHealth={jest.fn()}
+        onDeleteAccount={jest.fn()}
+      />
+    )
+    const view = await render(section(focusCountryRequest))
+    await screen.findByTestId('me.privacy.country')
+    return { onOpenCountry, comeBack: () => view.rerender(section(focusCountryRequest + 1)) }
+  }
+
+  it('"Your country" shows the saved choice, after AI reading, and opens the screen', async () => {
+    const { onOpenCountry } = await openMe(createPhone({ market: 'jp', answers: [] }))
+    const row = screen.getByTestId('me.privacy.country')
+    expect(within(row).getByText('Japan')).toBeOnTheScreen()
+    expect(row.props.accessibilityValue).toEqual({ text: 'Japan' })
+    const tree = JSON.stringify(screen.toJSON())
+    expect(tree.indexOf('"me.privacy.country"')).toBeGreaterThan(tree.indexOf('"me.privacy.aiReading"'))
+    await fireEvent.press(row)
+    expect(onOpenCountry).toHaveBeenCalledTimes(1)
+  })
+
+  it.each<[string, Phone]>([
+    ['no country is saved', { market: null, answers: [] }],
+    ['`ww` was only migrated', { market: 'ww', answers: [{ version: '2026-11-29-default' }] }],
+  ])('%s: no line under it', async (_name, state) => {
+    await openMe(createPhone(state))
+    expect(screen.queryByText(/Another country/)).toBeNull()
+    expect(screen.getByTestId('me.privacy.country').props.accessibilityValue?.text).toBeUndefined()
+  })
+
+  it('gets focus after the country screen, not before', async () => {
+    const focus = watchFocus()
+    const { comeBack } = await openMe(createPhone())
+    await act(async () => void (await new Promise((resolve) => requestAnimationFrame(resolve))))
+    expect(focus).not.toHaveBeenCalled()
+    await comeBack()
+    await waitFor(() => expect(focus.mock.calls).toEqual([['me.privacy.country']]))
+  })
+
+  it('this app is too old: the line says to update first; no link without a store page', async () => {
+    await openMe(createPhone({ floors: { uk: 1 } }))
+    expect(screen.getByTestId('me.privacy.healthData.pausedLine')).toHaveTextContent(
+      'Your score is paused. Update the app first, then answer the health agreement.',
+    )
+    expect(screen.queryByTestId('me.privacy.healthData.openStore')).toBeNull()
+    expect(screen.queryByTestId('me.privacy.healthData.readAgreement')).toBeNull()
+  })
+
+  it('with a store page the link opens it', async () => {
+    jest.replaceProperty(appStoreUrls, 'ios', 'https://apps.apple.com/app/id1')
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue()
+    await openMe(createPhone({ floors: { uk: 1 } }))
+    expect(screen.getByTestId('me.privacy.healthData.openStore')).toHaveTextContent('Open App Store')
+    await press('me.privacy.healthData.openStore')
+    expect(openUrl).toHaveBeenCalledWith('https://apps.apple.com/app/id1')
+  })
+})

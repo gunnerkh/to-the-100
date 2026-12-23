@@ -696,9 +696,17 @@ describe('health-data consent first (decision 44)', () => {
     await takePhoto()
     expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
     expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
-    expect(screen.getByTestId('snap.healthConsent.decline')).toHaveTextContent('Not now')
+    expect(screen.getByTestId('snap.healthConsent.decline')).toHaveTextContent('Continue without agreeing')
     expect(capture.takePhoto).not.toHaveBeenCalled()
     expect(quota).not.toHaveBeenCalled()
+  })
+
+  it('RF-130: the country changed: the health-data screen says why', async () => {
+    const consent = noHealth()
+    consent.isCountryChanged = true
+    await renderSnap({ consent })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.healthConsent.countryChanged')).toBeTruthy()
   })
 
   it('RF-130: this app is too old for the agreement: "Update the app" instead; ✕ stores nothing and goes back', async () => {

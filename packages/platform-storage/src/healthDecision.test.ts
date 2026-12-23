@@ -33,6 +33,22 @@ beforeEach(async () => {
   await runMigrations(db, migrations)
 })
 
+describe('saveConsentMarket (RF-130)', () => {
+  it('saves and queues the country with no answer; the same one again queues nothing', async () => {
+    const repository = createOnboardingRepository(db)
+    await repository.recordHealthDecision(answer())
+    const before = await queued()
+    const options = { updatedAt: '2026-12-23T09:00:00.000Z', newId, deviceId: 'd1' }
+    await repository.saveConsentMarket('uk', options)
+    expect(await queued()).toEqual(before)
+
+    await repository.saveConsentMarket('jp', options)
+    expect(await createUserSettingsRepository(db).getConsentMarket()).toBe('jp')
+    expect(await repository.latestConsent('healthProcessing')).toMatchObject({ version: '0.1-uk', granted: true })
+    expect((await queued()).filter(({ table }) => table === 'user_settings').at(-1)?.record).toMatchObject({ consentMarket: 'jp', deviceId: 'd1' })
+  })
+})
+
 describe('recordHealthDecision', () => {
   it('saves the market with the answer and its language, and queues both', async () => {
     const repository = createOnboardingRepository(db)

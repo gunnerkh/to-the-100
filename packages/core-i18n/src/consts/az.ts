@@ -1649,6 +1649,16 @@ export const az: TranslationResource = {
       body: 'Sağlamlıq məlumatları üzrə razılıq mətni dəyişib və tətbiqin bu versiyası yeni mətni göstərə bilmir. Tətbiqi yeniləyənə qədər balınız müvəqqəti dayandırılıb. Artıq saxladıqlarınız qalır.',
       open: '{store} mağazasını açın',
     },
+    // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "You changed your country,
+    // so we're asking you again whether you agree. Until you agree, your score is temporarily stopped."
+    countryChanged:
+      'Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər balınız müvəqqəti dayandırılıb.',
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "If you tap the Continue
+    // without giving consent button, the use of your health information will be turned off. If AI reading is on, it will
+    // be turned off too. If you want to give your answer later, close this screen."
+    countryDeclineNote:
+      '“Razılıq vermədən davam edin” düyməsinə toxunsanız, sağlamlıq məlumatlarınızdan istifadə söndürüləcək. Süni intellektlə oxuma açıqdırsa, o da söndürüləcək. Cavabı sonra vermək istəyirsinizsə, bu ekranı bağlayın.',
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
@@ -1766,11 +1776,22 @@ export const az: TranslationResource = {
         change: 'Ölkəni dəyişin',
         readAgreement: 'Razılıq mətnini oxuyun',
         cancel: 'Ləğv edin',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Should your country be
+        // changed?"
+        confirmTitle: 'Ölkəniz dəyişdirilsin?',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "In the country you
+        // chose, the consent text about health information may be different, so we'll ask you again whether you agree.
+        // Until you agree, your score will be temporarily stopped."
+        confirmBody:
+          'Seçdiyiniz ölkədə sağlamlıq məlumatları üzrə razılıq mətni fərqli ola bilər, ona görə razı olub-olmadığınızı yenidən soruşacağıq. Razılıq verənə qədər balınız müvəqqəti dayandırılacaq.',
       },
       paused: 'Müvəqqəti dayandırılıb',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
       // consent text about health information, your score is temporarily stopped."
       healthPaused: 'Sağlamlıq məlumatları üzrə razılıq mətninə cavab verənə qədər balınız müvəqqəti dayandırılıb.',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
+      // stopped. First update the app, then answer the consent text about health information."
+      healthPausedUpdate: 'Balınız müvəqqəti dayandırılıb. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). "ən azı 1 dəqiqə": it locks at 60 s.
       appLock: {
         row: 'Tətbiq kilidi',

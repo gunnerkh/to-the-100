@@ -11,7 +11,8 @@ import {
 } from './consents'
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
 import { saveOnboardingProfileIn } from './profileRepository'
-import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
+import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
+import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 export { consentSyncTable, toConsentSyncRecord } from './consents'
@@ -44,6 +45,9 @@ export type OnboardingRepository = {
   aiLoggingConsent: () => Promise<ConsentRecord | null>
   // The answer to a market's health-data text: the market and the decision, in one transaction (RF-127).
   recordHealthDecision: (input: HealthDecisionInput) => Promise<{ aiWithdrawn: boolean }>
+  // The country picked in Me → Privacy and data (RF-130), without an answer. Queued for sync; the same one again changes
+  // nothing.
+  saveConsentMarket: (market: ConsentMarketSetting, options: WriteOptions) => Promise<void>
   // Turns the health-data consent off and, when AI logging is on, AI logging too, in one transaction (Dr. Fatima's
   // ruling, 30 Nov 2026). Turning health back on later does not turn AI logging on again.
   withdrawHealthConsent: (input: WithdrawHealthConsentInput) => Promise<{ aiWithdrawn: boolean }>
@@ -93,6 +97,8 @@ export const createOnboardingRepository = (
   aiLoggingConsent: () => aiLoggingConsentIn(db, isHealthConsentOn),
 
   recordHealthDecision: (input) => recordHealthDecisionIn(db, input, isHealthConsentOn),
+
+  saveConsentMarket: (market, options) => db.transaction((transaction) => setConsentMarketIn(transaction, market, options)),
 
   withdrawHealthConsent: (input) => withdrawHealthConsentIn(db, input),
 

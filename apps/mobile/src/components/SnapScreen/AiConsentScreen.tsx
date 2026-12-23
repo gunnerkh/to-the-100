@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AiConsentGate } from '../../aiConsent'
 import { aiConsentUsesCheckbox } from '../../consts'
-import { useHealthText } from '../../hooks'
+import { useHealthText, useLeaveOnce } from '../../hooks'
 import { AiConsentView } from './AiConsentView'
 import { HealthConsentView } from './HealthConsentView'
 
@@ -26,6 +26,8 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   const [isChanged, setIsChanged] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [hasSaveError, setHasSaveError] = useState(false)
+  const leave = useLeaveOnce()
+  const close = () => leave(onDone)
 
   useEffect(() => {
     let isCurrent = true
@@ -52,7 +54,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   const decide = (granted: boolean) => {
     setIsSaving(true)
     setHasSaveError(false)
-    gate.decide(granted, i18n.language).then(onDone, (error: unknown) => {
+    gate.decide(granted, i18n.language).then(close, (error: unknown) => {
       setIsSaving(false)
       // The health-data consent was turned off meanwhile: ask for it first.
       if (error instanceof StorageError && error.code === 'healthConsentRequired') {
@@ -61,12 +63,12 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
       }
       // A "no" that could not be stored changes nothing: AI reading stays off either way.
       else if (granted) setHasSaveError(true)
-      else onDone()
+      else close()
     })
   }
 
   if (step === 'checking' || text === null) return null
-  const { market, needsAppUpdate } = text
+  const { market, needsAppUpdate, isCountryChanged } = text
 
   const agreeToHealth = () => {
     setIsSaving(true)
@@ -91,14 +93,15 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
         key={market}
         market={market}
         needsAppUpdate={needsAppUpdate}
+        isCountryChanged={isCountryChanged}
         isSaving={isSaving}
         hasSaveError={hasSaveError}
         onAgree={agreeToHealth}
         onDecline={() => {
           setIsSaving(true)
-          gate.answerHealth({ granted: false, market, language: i18n.language }).then(onDone, onDone)
+          gate.answerHealth({ granted: false, market, language: i18n.language }).then(close, close)
         }}
-        onClose={onDone}
+        onClose={close}
       />
     )
   }
@@ -112,7 +115,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
       hasSaveError={hasSaveError}
       onAgree={() => decide(true)}
       onDecline={() => decide(false)}
-      onClose={onDone}
+      onClose={close}
     />
   )
 }

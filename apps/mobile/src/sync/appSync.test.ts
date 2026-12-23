@@ -37,6 +37,7 @@ import {
   weeklyReviewSyncTables,
   type AppSyncDependencies,
 } from './appSync'
+import { createAiConsentGate } from '../aiConsent'
 import { openOnboardingRepository } from '../healthConsent'
 import { storeHealthDecision } from '../healthConsentTestHarness'
 import { carriedHealthEraseKey } from './carriedHealthErase'
@@ -202,6 +203,34 @@ describe('createAppSync', () => {
     expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
     expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['user_settings'])
     // The check-in waits for the consent.
+    expect(await sync.outbox.size()).toBe(1)
+  })
+
+  it('RF-130: a country changed in Me reaches the server while health is paused by it, and while health is off; no answer or health data goes with it', async () => {
+    const server = fakeRpc()
+    const consents = openOnboardingRepository(db)
+    await storeHealthDecision(db)
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: () => consents.hasHealthConsent() })
+    await sync.syncNow()
+    await saveMood(sync, 3)
+    const request = jest.spyOn(sync, 'request')
+    const gate = createAiConsentGate({ openConsents: async () => consents, openSync: async () => sync, newId, now, region: 'GB' })
+    const pushed = () => server.pushes.map(({ p_table, p_records }) => [p_table, p_records[0]?.record.consent_market])
+
+    server.pushes.length = 0
+    expect(await gate.changeCountry({ market: 'jp', isConfirmed: true })).toBe('askAgain')
+    expect(request).toHaveBeenCalledWith('recordSaved')
+    await sync.syncNow()
+    expect(pushed()).toEqual([['user_settings', 'jp']])
+    expect(server.pushes[0]?.p_records[0]?.record).toMatchObject({ device_id: sync.deviceId })
+
+    await gate.answerHealth({ granted: false, market: 'jp', language: 'en' })
+    await sync.syncNow()
+    server.pushes.length = 0
+    expect(await gate.changeCountry({ market: 'az', isConfirmed: false })).toBe('saved')
+    await sync.syncNow()
+    expect(pushed()).toEqual([['user_settings', 'az']])
+    // The check-in waits on the phone.
     expect(await sync.outbox.size()).toBe(1)
   })
 

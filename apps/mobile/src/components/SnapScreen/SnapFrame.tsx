@@ -24,22 +24,55 @@ export type SnapFrameProps = {
   // Set when the title and the footer scroll with the content from 150% text, so they leave room for it on a small
   // phone (other-screens 3). The value names the step on screen: each new one starts at the top.
   largeTextStep?: string
+  // The same at every text size.
+  scrollsAtEverySize?: boolean
+  // ✕ stays at the top while the rest scrolls: closing is the way to answer later (Dr. Fatima, 23 Dec 2026).
+  keepsCloseVisible?: boolean
+  // A line that appears in the footer after a tap, null while there is none. A footer that scrolls comes fully into view
+  // then, so the line is never off the screen.
+  footerMessage?: string | null
 }
 
 // The Snap or say sheet: full height, so 200% text never truncates (snap-confirm 8). Everything scrolls except the
 // footer.
-export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef, largeTextStep }: SnapFrameProps) => {
+export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null }: SnapFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
   const scrollRef = useRef<ScrollViewInstance | null>(null)
-  const scrollsWhole = largeTextStep !== undefined && fontScale >= largeTextFontScale
+  const scrollsWhole = scrollsAtEverySize || (largeTextStep !== undefined && fontScale >= largeTextFontScale)
 
   // The buttons are at the end of the scroll, so the step after a tap would otherwise open at its end.
   useEffect(() => {
     if (scrollsWhole) scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [scrollsWhole, largeTextStep])
+
+  const seenFooterMessage = useRef(footerMessage)
+  const isMessageHidden = useRef(false)
+  useEffect(() => {
+    if (footerMessage !== null && footerMessage !== seenFooterMessage.current) isMessageHidden.current = true
+    seenFooterMessage.current = footerMessage
+  }, [footerMessage])
+  // The line has been laid out by then.
+  const onContentSizeChange = () => {
+    if (!isMessageHidden.current) return
+    isMessageHidden.current = false
+    if (scrollsWhole) scrollRef.current?.scrollToEnd({ animated: false })
+  }
+
+  const closeButton = onClose ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('snap.close')}
+      onPress={onClose}
+      testID={`${testID}.close`}
+      style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Ionicons name="close" size={28} color={themeColors.accent} />
+    </Pressable>
+  ) : null
+  const isCloseFixed = scrollsWhole && keepsCloseVisible
 
   const header = (
     <View style={styles.header}>
@@ -59,17 +92,7 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
           {title}
         </AppText>
       </View>
-      {onClose ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('snap.close')}
-          onPress={onClose}
-          testID={`${testID}.close`}
-          style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Ionicons name="close" size={28} color={themeColors.accent} />
-        </Pressable>
-      ) : null}
+      {isCloseFixed ? null : closeButton}
     </View>
   )
   const footerView = footer ? (
@@ -78,8 +101,9 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
 
   return (
     <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      {isCloseFixed ? <View style={styles.closeRow}>{closeButton}</View> : null}
       {scrollsWhole ? null : header}
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" testID={`${testID}.scroll`}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" onContentSizeChange={onContentSizeChange} testID={`${testID}.scroll`}>
         {scrollsWhole ? header : null}
         <View style={styles.content}>{children}</View>
         {scrollsWhole ? footerView : null}
@@ -99,6 +123,11 @@ const styles = StyleSheet.create({
     gap: spacing.item,
     paddingHorizontal: spacing.screenPadding,
     paddingVertical: spacing.item,
+  },
+  closeRow: {
+    alignItems: 'flex-end',
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.item,
   },
   title: {
     flex: 1,

@@ -16,6 +16,8 @@ Approved by the founder. **This is guidance, not legal advice.** Items marked **
 
 **Only if the agreement line sits in the sticky footer, directly above the button, so it is visible whenever the button can be tapped.**
 
+Health agreement screen, from 150% text size: the title, tick box and buttons may scroll with the text, because the button works only once the box is ticked. X stays visible. (Dr. Fatima, 23 Dec 2026)
+
 | Market | Ruling |
 |---|---|
 | EU (GDPR Art. 9(2)(a)) | Yes. EDPB Guidelines 05/2020 accept an express statement given electronically. |

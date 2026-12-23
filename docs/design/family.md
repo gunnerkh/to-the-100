@@ -405,9 +405,12 @@ Full text and rules: [other-screens, health-off dialog](other-screens.md#1-the-h
 
 ### 12.3 The updated health agreement
 
-12.3 is **PR 8b**, except the two `ConsentStep.tsx` fixes below, which are in **PR H**, and the "update the app" screen, which is in **RF-130** in both places: the health agreement screen and onboarding screen 3.
+12.3 is **PR 8b**, except:
+- the two `ConsentStep.tsx` fixes below: **PR H**;
+- the "update the app" screen: **RF-130**, in both places (the health agreement screen and onboarding screen 3);
+- the "changed" line on the health agreement screen: **RF-156**, before F10 (23 Dec). On onboarding screen 3 it stays in PR 8b.
 
-Only for `askAgain`, on the health consent screen and on onboarding screen 3 (three lines differ there, see below). A bordered box above the consent text and under the "changed" line, so it is seen before the tick box. It is not part of the consent text and isn't in the stored version.
+Only for `askAgain`, on the health consent screen and on onboarding screen 3 (two lines differ there, see below). A bordered box above the consent text and under the "changed" line, so it is seen before the tick box. It is not part of the consent text and isn't in the stored version.
 
 | Situation | Box |
 |---|---|
@@ -416,15 +419,15 @@ Only for `askAgain`, on the health consent screen and on onboarding screen 3 (th
 | No item on, before sign-in, or turning health on after a "no" | No box |
 | After a country change (`marketChanged`; [your country](other-screens.md#your-country-22-dec-2026-halimat)) | Never a box, also with no stored list: every item is off. Its own first line replaces the "changed" line |
 
-Last line in both boxes: "“Not now” turns off sharing with every buddy." (Dr. Fatima, 22 Dec: "Not now" sounds like "later", but here it is a "no" that can't be restored in one tap. The quoted words must match the button in each language.)
+Last line in both boxes: "“Continue without agreeing” turns off sharing with every buddy." (Dr. Fatima, 22 Dec: "Not now" sounds like "later", but here it is a "no" that can't be restored in one tap. So since 23 Dec the button here is `onboarding.consent.notNow`. The quoted words must match it in each language.)
 
-**When the box shows, nothing on this screen is sticky.** The tick box, "Agree and continue" and "Not now" come after the consent text, in the same scroll. Today they sit in a sticky footer (`HealthConsentView`). With several buddies, or at 200%, that footer would let someone tap "Not now" before the last line of the box is in view, and it leaves little room for the text. Order: title, "changed" line, "What's new", box, consent text, "Read more", tick box, the two buttons. Rows in the box wrap; five buddies is only a longer scroll. Without the box, the screen keeps its footer.
+**When the box shows, the tick box and buttons are not sticky.** The tick box, "Agree and continue" and "Continue without agreeing" come after the consent text, in the same scroll. Today they sit in a sticky footer (`HealthConsentView`). With several buddies, or at 200%, that footer would let someone tap "Continue without agreeing" before the last line of the box is in view, and it leaves little room for the text. Order: title, "changed" line, "What's new", box, consent text, "Read more", tick box, the two buttons. Rows in the box wrap; five buddies is only a longer scroll. Without the box, the screen keeps its footer below 150% text; from 150% the title, tick box and buttons scroll with the text (Dr. Fatima, 23 Dec; [your country, part 5](other-screens.md#your-country-22-dec-2026-halimat)). ✕ is always visible.
 
-The tick box stays directly above "Agree and continue", with only its error line between them (Dr. Fatima, 22 Dec).
+The tick box is never pre-ticked and stays directly above "Agree and continue", with only its error line between them (Dr. Fatima, 22 and 23 Dec).
 
-"Family" in the text is not a link: ✕ closes the screen with nothing changed. On this screen "Not now" is a "no" and turns every item off.
+"Family" in the text is not a link: ✕ closes the screen with nothing changed. On this screen "Continue without agreeing" is a "no" and turns every item off.
 
-**Onboarding screen 3 shows the box too**, for someone who is signed in and is `askAgain` there (Dr. Fatima, 22 Dec 2026). The "changed" line, "What's new", the order and the scrolling are the same as above, with this screen's own points and buttons. Family can't be opened during onboarding and the second button has another name, so three lines differ:
+**Onboarding screen 3 shows the box too**, for someone who is signed in and is `askAgain` there (Dr. Fatima, 22 Dec 2026). The "changed" line, "What's new", the order and the scrolling are the same as above, with this screen's own points and buttons. Family can't be opened during onboarding, so two lines differ:
 
 | Situation | Box in onboarding |
 |---|---|
@@ -432,7 +435,7 @@ The tick box stays directly above "Agree and continue", with only its error line
 | Signed in, and the app can't tell: no stored list, and the read below failed or took too long | "If you agree, your buddies can see again what you chose to share with them. You can change this in Family after setup." |
 | No item on, before sign-in, or after a "no" | No box |
 
-Last line in both: "“Continue without agreeing” turns off sharing with every buddy."
+Last line in both: the same as above.
 
 **Reading the list on a new phone** (Dr. Fatima, 22 Dec 2026). With no stored list, the app reads it from the server before this screen can be answered.
 - **While it reads:** "Loading…" in place of the tick box and the two buttons, for at most 5 seconds.
@@ -442,7 +445,7 @@ Last line in both: "“Continue without agreeing” turns off sharing with every
 
 **For the build:** on `askAgain` the tick box starts empty and agreeing stores a new "yes" with the new version. Today `ConsentStep.tsx` ticks the box when the last answer was "yes", and stores nothing when the answer is the same (both fixed in **PR H**). "Read more" is under the tick box there today; when the box shows, it goes above it, so the tick box is directly above the connect button (only error lines between them).
 
-**The "changed" line** (`askAgain`; Dr. Fatima, 22 Dec 2026), above the box: "This agreement has changed, so we're asking you again. Until you agree, your score is paused." Under it, one sentence starting "What's new:" that says what changed. It is different for each new major version, so it is written with that version and counsel checks it. No major is raised for people outside the team without it.
+**The "changed" line** (`askAgain`; Dr. Fatima, 22 Dec 2026), above the box: "This agreement has changed, so we're asking you again. Until you agree, your score is paused." Under it, one sentence starting "What's new:" that says what changed. It is different for each new major version, so it is written with that version and counsel checks it. No major is raised for people outside the team without it. **On the health agreement screen the "changed" line comes with RF-156** (23 Dec), before F10. It also shows for an old answer without a saved country, never "You changed your country" (Dr. Fatima, 23 Dec: fine while only team phones have such answers; if anyone outside the team can have one, it needs its own neutral line).
 
 **The app is too old for the agreement** (`updateApp`; Dr. Fatima, 22 Dec 2026). In place of the consent text, with ✕ and no consent offered:
 - Title "Update the app to keep using your score".
@@ -617,11 +620,10 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `healthConsent.sharing.title` | If you agree, these buddies can see this again: | **DF. For counsel** (plan 9, question 4). Rows use `family.share.row` |
 | `healthConsent.sharing.change` | You can change this first in Family. | **DF. For counsel**, same question |
 | `healthConsent.sharing.unknown` | If you agree, your buddies can see again what you chose to share with them. You can change this first in Family. | **DF. For counsel**, same question |
-| `healthConsent.sharing.declineNote` | “Not now” turns off sharing with every buddy. | **New, DF. For counsel**, same question. Last line of both boxes (12.3), not in onboarding |
+| `healthConsent.sharing.declineNote` | “Continue without agreeing” turns off sharing with every buddy. | **New, DF. For counsel**, same question. Last line of both boxes (12.3), also in onboarding: one key for both since 23 Dec (`declineNoteOnboarding` is not needed). The quoted words must match `onboarding.consent.notNow` in each language |
 | `healthConsent.sharing.changeOnboarding` | You can change this in Family after setup. | **New, DF. For counsel**, same question. Onboarding screen 3 only |
 | `healthConsent.sharing.unknownOnboarding` | If you agree, your buddies can see again what you chose to share with them. You can change this in Family after setup. | **New, DF. For counsel**, same question. Onboarding screen 3 only |
-| `healthConsent.sharing.declineNoteOnboarding` | “Continue without agreeing” turns off sharing with every buddy. | **New, DF (Halimat's wording). For counsel**, same question. Onboarding screen 3 only. The quoted words must match `onboarding.consent.notNow` in each language |
-| `healthConsent.changed` | This agreement has changed, so we're asking you again. Until you agree, your score is paused. | **New, DF. For counsel** (12.3) |
+| `healthConsent.changed` | This agreement has changed, so we're asking you again. Until you agree, your score is paused. | **New, DF. For counsel** (12.3). Added with RF-156, not F10. Also for an old answer without a saved country |
 | `healthConsent.whatsNew` | What's new: … | **Not written, not signed.** One per major version, once the change is known (12.3) |
 | `healthConsent.updateApp.title` | Update the app to keep using your score | **New, DF** |
 | `healthConsent.updateApp.body` | The health agreement has changed, and this version of the app can't show the new one. Until you update, your score is paused. What you've already saved is kept. | **New, DF** |
@@ -725,7 +727,8 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | 6 | 3, 4 (without Cheer), 9, 11 |
 | 7 | 5, 6 (not 6.3), 10 |
 | 8a | 7 (7.4: only the "Off" row), 12.2, and in 12.4 the Me row, the delete screen line and the sign-out lines |
-| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H and the "update the app" screen in RF-130: the "changed" line and the agreement box, also on onboarding screen 3. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
+| RF-156 | Before F10: the "changed" line (12.3) on the health agreement screen, and the paused texts on Home and area pages ([your country, part 6](other-screens.md#your-country-22-dec-2026-halimat)) |
+| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H, the "update the app" screen in RF-130 and the "changed" line in RF-156: the agreement box, and on onboarding screen 3 also the "changed" line. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
 | 9 | 8 |
 | 10 | RF-110 |
 | 11 | 12.1; flag on |
@@ -740,7 +743,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 3. Turning on always shows the sheet, also the second time. Turning off never does. "Not now", Close and Back leave it off.
 4. Score on for Murad and off for Leyla: each switch and row stays as set.
 5. Health off: every switch is off at once. Health on again: still off, no reminder. The dialog has the two buddy sentences with buddies and with an unknown list, and not with a known empty list.
-6. Updated agreement: the box shows the right buddies; none after a plain "no"; ✕ changes nothing. With five buddies and at 200%, the person scrolls past the whole box before reaching "Not now". The same on onboarding screen 3 when signed in, before "Continue without agreeing"; no box there before sign-in.
+6. Updated agreement: the box shows the right buddies; none after a plain "no"; ✕ changes nothing. With five buddies and at 200%, the person scrolls past the whole box before reaching "Continue without agreeing". The same on onboarding screen 3 when signed in; no box there before sign-in.
 7. Airplane mode: turn off, remove, block and cheer all show at once, with the right line only when something was shared. Restart the app: the removed row doesn't come back.
 8. A blocked person without a name shows "Someone you blocked" and can be unblocked.
 9. The unavailable invite text is identical for expired, cancelled, used, declined, blocked and unknown.

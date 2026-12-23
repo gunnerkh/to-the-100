@@ -47,7 +47,9 @@ describe('Me → Privacy and data: the delete rows', () => {
         onTurnOnAiReading={jest.fn()}
         onTurnOnHealthData={jest.fn()}
         reloadKey={0}
-        exportMyData={jest.fn()} onDeleteHealth={onDeleteHealth}
+        exportMyData={jest.fn()}
+        onOpenCountry={jest.fn()}
+        onDeleteHealth={onDeleteHealth}
         onDeleteAccount={onDeleteAccount}
       />,
     )

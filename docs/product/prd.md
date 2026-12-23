@@ -262,7 +262,7 @@ Acceptance criteria (app lock, decision 52):
 - When app lock is on, the app locks on every cold start and again after 60 seconds in the background. Coming back within 60 seconds does not ask again.
 
 Acceptance criteria (turning the score back on, decision 55):
-- "Your score is off · Turn it on" (Home, area detail, How your score works) opens the health consent screen. Nothing switches on unless the user agrees there; "Not now" or Back leaves everything off.
+- "Your score is off · Turn it on" (Home, area detail, How your score works) opens the health consent screen. Nothing switches on unless the user agrees there; "Continue without agreeing" or Back leaves everything off.
 
 External builds (beyond the internal beta) stay blocked until F15 ships both deletion rows: "Delete my health information" and "Delete account". Public launch also needs "Export my data" (decision 56).
 

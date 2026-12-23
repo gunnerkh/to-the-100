@@ -42,7 +42,7 @@ export type SnapPhase =
   | { name: 'consent'; next: SnapStart; voiceText: string; market: ConsentMarket; isChanged: boolean; isSaving: boolean; hasSaveError: boolean }
   // Decision 44: without the health-data consent, the health-data consent screen comes first, then the AI one.
   // Declining it shows no AI screen and stores no AI row; the user goes back to where they were (consent ruling 3).
-  | { name: 'healthConsent'; next: SnapStart; voiceText: string; market: ConsentMarket; needsAppUpdate: boolean; isSaving: boolean; hasSaveError: boolean }
+  | ({ name: 'healthConsent'; next: SnapStart; voiceText: string; isSaving: boolean; hasSaveError: boolean } & HealthText)
   | { name: 'checking'; source: SnapSource }
   | { name: 'limit'; limitKind: AiLimitKind }
   // AI reading can't be used (no AI-logging consent, signed out, no backend): capture stays closed, "Choose foods"

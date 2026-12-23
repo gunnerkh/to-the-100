@@ -163,6 +163,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
           key={phase.market}
           market={phase.market}
           needsAppUpdate={phase.needsAppUpdate}
+          isCountryChanged={phase.isCountryChanged}
           isSaving={phase.isSaving}
           hasSaveError={phase.hasSaveError}
           onAgree={flow.agreeToHealth}
