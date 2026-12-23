@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { createFocusDaysRepository, createFocusRepository, eraseHealthData, type FocusInput, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { AccessibilityInfo, Text } from 'react-native'
+import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { FocusDetailScreen, FocusPickerScreen, HomeScreen } from './components'
 import { createMemoryFocusDaysStore } from './focusDaysStore'
@@ -362,6 +363,25 @@ describe('focus picker on its own', () => {
     expect(rows[0]).toMatchObject({ weekStart: '2026-11-30', countsFrom: '2026-12-02' })
     // The old focus's day stays stored.
     expect(await storedDays(harness)).toEqual(['2026-11-30:tap'])
+  })
+
+  it.each<[string, (number | null)[], boolean]>([
+    ['7 days answered, drinks on 5', [3, 3, 0, 3, 0, 3, 3], true],
+    ['only 6 days answered', [3, 3, null, 0, 0, 0, 3], false],
+  ])('RF-146, %s: the Alcohol ideas in Change focus', async (_name, drinksAnswers, isOffered) => {
+    const records = drinksAnswers.map((drinks, index) => checkInRecord(addDays('2026-12-02', index - 6), { drinks }))
+    const harness = await setUpWeeklyReview({ now: at(14), onboarding: known, records, seed: seedWith({}) })
+    await render(
+      <harness.Providers>
+        <DetailWithPicker />
+      </harness.Providers>,
+    )
+    await fireEvent.press(await screen.findByTestId('focus.detail.changeFocus'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.otherArea'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.alcohol'))
+    expect(await screen.findByText('Choose a smaller glass')).toBeOnTheScreen()
+    expect(screen.getByText('A glass of water between drinks')).toBeOnTheScreen()
+    expect(screen.queryByText('An alcohol-free day') !== null).toBe(isOffered)
   })
 
   it('case 31: Save with nothing ticked closes with nothing changed and no toast', async () => {
