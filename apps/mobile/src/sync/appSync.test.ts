@@ -185,7 +185,15 @@ describe('createAppSync', () => {
     expect(jest.mocked(server.rpc).mock.calls.filter(([fn]) => fn === 'sync_pull').map(([, args]) => args.p_table)).toEqual(['user_settings', 'consents'])
     // The check-in waits for the consent.
     expect(await sync.outbox.size()).toBe(1)
-    expect(await sync.syncNow()).toBe('notAllowed')
+    // With nothing left to send: a delete on another phone (RF-161), and that phone's country and answers (RF-152).
+    jest.mocked(server.rpc).mockClear()
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 0 })
+    expect(jest.mocked(server.rpc).mock.calls.map(([fn, args]) => [fn, args.p_table])).toEqual([
+      ['health_erase_status', undefined],
+      ['sync_pull', 'user_settings'],
+      ['sync_pull', 'consents'],
+    ])
+    expect(await sync.outbox.size()).toBe(1)
   })
 
   it('RF-127: the consent market is sent while health is off, after a "no" and on its own; nothing else is', async () => {
@@ -401,27 +409,29 @@ describe('createAppSync', () => {
       expect(delays).toEqual([2_000])
     })
 
-    it('B, seconds after the "yes": the new country arrives without it, so one more pass comes after the settle window', async () => {
+    it('B, seconds after the "yes": the new country arrives without it, so more passes follow until it is there', async () => {
       const { sync, control, delays, isHealthOn } = await phoneB()
       Object.assign(control, { rows: { user_settings: [marketOnServer('eu')], consents: [answeredOnA(true, '0.1-eu', '09:30')] }, youngTables: ['consents'] })
       // Health goes off with the country, so the phone itself stops the pass at the first health table.
       expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'pull', heldBack: ['consents'] })
       expect(await isHealthOn()).toBe(false)
       expect(control.calls).toEqual(['sync_pull:user_settings', 'sync_pull:consents'])
-      expect(delays).toContain(12_000)
+      // One more pass soon, without health tables (RF-161). When it runs, it asks for the one after the settle window.
+      expect(delays).toEqual([2_000])
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['consents'] })
 
       control.youngTables = []
       expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
       expect(await isHealthOn()).toBe(true)
     })
 
-    it('after a "no" on this phone, nothing is asked', async () => {
+    it('after a "no" on this phone, only the country and the answers are asked for (RF-152)', async () => {
       const { sync, control } = await phoneB()
       await storeHealthDecision(db, { granted: false, recordedAt: '2026-11-30T09:00:00.000Z' })
       await sync.syncNow()
       control.calls.length = 0
-      expect(await sync.syncNow()).toBe('notAllowed')
-      expect(control.calls).toEqual([])
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+      expect(control.calls).toEqual(['sync_pull:user_settings', 'sync_pull:consents'])
     })
   })
 
