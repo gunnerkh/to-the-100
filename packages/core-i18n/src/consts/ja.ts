@@ -1656,6 +1656,16 @@ export const ja: TranslationResource = {
       body: '健康情報の同意文が変わりましたが、このバージョンのアプリでは新しい同意文を表示できません。アプリを更新するまで、スコアは一時停止しています。すでに保存した記録はそのまま残ります。',
       open: '{store}を開く',
     },
+    // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Because you changed the
+    // country you live in, we're asking you again whether you agree. Until you agree, the score is paused."
+    countryChanged:
+      'お住まいの国を変更したため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、スコアは一時停止しています。',
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "If you tap Continue without
+    // agreeing, the use of health information is turned off. If AI reading is on, it is turned off too. If you won't
+    // answer now and will answer another time, close this screen."
+    countryDeclineNote:
+      '「同意せずに続ける」をタップすると、健康情報の利用はオフになります。AIによる読み取りがオンの場合は、それもオフになります。今は答えず、別のときに答える場合は、この画面を閉じてください。',
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
@@ -1772,11 +1782,22 @@ export const ja: TranslationResource = {
         change: '国を変更する',
         readAgreement: '同意文を読む',
         cancel: 'キャンセル',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Change the country you
+        // live in?"
+        confirmTitle: 'お住まいの国を変更しますか？',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "The consent text about
+        // health information may be different in the country you chose, so we'll ask you again whether you agree. Until
+        // you agree, the score is paused."
+        confirmBody:
+          '選んだ国では健康情報の同意文が異なる場合があるため、同意するかどうかをあらためておたずねします。ご同意いただくまで、スコアは一時停止します。',
       },
       paused: '一時停止中',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
       // consent text about health information, the score is paused."
       healthPaused: '健康情報の同意文にお答えいただくまで、スコアは一時停止しています。',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "The score is paused.
+      // Update the app first, then answer the consent text about health information."
+      healthPausedUpdate: 'スコアは一時停止しています。先にアプリを更新してから、健康情報の同意文にお答えください。',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). 「1分以上」: it locks at 60 s.
       appLock: {
         row: 'アプリのロック',

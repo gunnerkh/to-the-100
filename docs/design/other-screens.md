@@ -152,10 +152,11 @@ Six rows, not a list of countries, because these are all the agreements there ar
 **5. After "Change country":**
 - The country is saved, first on this phone. If it can't be saved, the dialog stays with the existing `common.saveError` and nothing has changed. Offline it is sent later; with F10, only when the app knows that nothing is shared.
 - **With F10, when something is shared or the app can't tell** (Dr. Fatima and Hirao, 22 Dec): the new country is sent first, and the server turns every sharing item off. The phone saves it only once the server has accepted it. Meanwhile "Change country" shows "Loading…" and ignores taps. If it fails, nothing changes: the dialog stays with `family.actionError` ("That didn't go through. Check your internet connection, then try again.").
-- The new country's agreement opens at once: the existing health consent screen (`HealthConsentView`), box unticked. In place of the "This agreement has changed" and "What's new" lines ([family.md 12.3](family.md#123-the-updated-health-agreement)) it shows "You changed your country, so we're asking you again. Until you agree, your score is paused." and the "Not now" line below. With F10: no sharing box, because every item is already off.
-- **When the "Not now" line shows, nothing on this screen is sticky** (Dr. Fatima, 22 Dec): the tick box, "Agree and continue" and "Not now" come at the end of the scroll, as with the sharing box in [family.md 12.3](family.md#123-the-updated-health-agreement). Order: title, "You changed" line, "Not now" line, agreement text, "Read more", tick box, its error line, the two buttons.
+- The new country's agreement opens at once: the existing health consent screen (`HealthConsentView`), box unticked. In place of the "This agreement has changed" and "What's new" lines ([family.md 12.3](family.md#123-the-updated-health-agreement)) it shows "You changed your country, so we're asking you again. Until you agree, your score is paused." and the "Continue without agreeing" line below. With F10: no sharing box, because every item is already off. An old answer without a saved country never shows "You changed your country"; it shows "This agreement has changed…" (`healthConsent.changed`, RF-156).
+- **When the "Continue without agreeing" line shows, the tick box and buttons are not sticky, at any text size** (Dr. Fatima, 22 Dec): the tick box, "Agree and continue" and "Continue without agreeing" come at the end of the scroll, as with the sharing box in [family.md 12.3](family.md#123-the-updated-health-agreement). Order: title, "You changed" line, "Continue without agreeing" line, agreement text, "Read more", tick box, its error line, the two buttons.
 - **Agree:** a "yes" for the new country is stored. Back to Me; the score is on. With RF-154: only if this phone isn't connected, the connect step comes first ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)). With F10: sharing stays off.
-- **"Not now":** a "no". Health information and AI reading turn off, as in the health-off dialog. Back to Me.
+- **Large text, every time this screen opens** (Dr. Fatima, 23 Dec): from 150% the title, tick box and buttons scroll with the agreement text. The tick box is never pre-ticked and stays directly above "Agree and continue", with only its error line between them. ✕ is always visible: it stays at the top while the rest scrolls. The AI reading screen doesn't change.
+- **"Continue without agreeing"** (`onboarding.consent.notNow`; "Not now" until 23 Dec, changed with Dr. Fatima's agreement in all three languages, because 「あとで」 means "later"): a "no". Health information and AI reading turn off, as in the health-off dialog. Back to Me.
 - **✕ or Back:** stores no answer. Back to Me, paused.
 - **This app is too old for that country's agreement:** the "Update the app to keep using your score" screen (texts in 12.3), which RF-130 builds. The country stays saved.
 - Saved information is always kept.
@@ -165,13 +166,14 @@ Six rows, not a list of countries, because these are all the agreements there ar
 | Where | What shows |
 |---|---|
 | Me, "Health information for your score" | "Paused" in place of On or Off. Under the row: "Your score is paused until you answer the health agreement." and the text link "Read the agreement". The row and the link both open it. No app start or reminder opens it by itself |
-| Home and area pages | Their existing "score off" state. "Turn it on" opens the agreement |
+| Home (**RF-156**, its own PR after RF-130 part 2) | "Your score is paused · See why" (`home.score.paused`), not "Your score is off". Screen reader: "To-the-100 score is paused. See why" (`home.score.a11y.paused`). "See why" opens the agreement |
+| Area pages (**RF-156**) | Title "Your score is paused", text "You'll see your level, points and next step for this area when your score is on again.", link "See why", which opens the agreement. Never answered, or a "no": the "off" texts stay, here and on Home |
 | Family, What I share (with F10) | [family.md 7.4](family.md#74-when-sharing-is-off-or-paused); or 3.5 when Family is closed there |
-| Another phone of the same person | The same, after its next sync. A phone that is paused or off doesn't fetch the change or the answer, so the person may have to answer there too. The agreement doesn't open by itself |
+| Another phone of the same person | The same, after its next sync. A phone where health information is paused fetches the new country and the answer by itself: after the person agrees on one phone, the other turns on again after its next sync. A phone where the last answer is "no" doesn't fetch them, so the person has to answer there too. The agreement doesn't open by itself |
 
 The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
 
-**As built (RF-130 part 1, Sulaman; confirmed by Halimat, 23 Dec 2026):** when this app is too old for the agreement (`updateApp`), the row opens the health-off dialog, because the "Update the app" screen has no "no" and turning health information off in Me must still work ([family.md 12.3](family.md#123-the-updated-health-agreement)). "Read the agreement" opens the "Update the app" screen. Before a build leaves the team, the line and link for this case change to `me.privacy.healthPausedUpdate` and "Open {store}". In every other paused case the row and the link both open the agreement.
+**As built (RF-130 part 1, Sulaman; confirmed by Halimat, 23 Dec 2026):** when this app is too old for the agreement (`updateApp`), the row opens the health-off dialog, because the "Update the app" screen has no "no" and turning health information off in Me must still work ([family.md 12.3](family.md#123-the-updated-health-agreement)). "Read the agreement" opens the "Update the app" screen. Before a build leaves the team, the line and link for this case change to `me.privacy.healthPausedUpdate` and "Open {store}". Without a store link, as in team builds, the line stands alone, with no link beside it. In every other paused case the row and the link both open the agreement.
 
 **7. Texts.**
 
@@ -188,9 +190,10 @@ The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
 | `me.privacy.country.confirmBodyFamily` | Buddies aren't available in every country. If they aren't available there, sharing stops both ways and won't start again by itself. | **Dr. Fatima, for counsel. With F10**, not in the first version. When it shows: 3 |
 | `me.privacy.country.change` | Change country | Signed. Dialog button; with F10 also the link on Family's closed text |
 | `healthConsent.countryChanged` | You changed your country, so we're asking you again. Until you agree, your score is paused. | Wording approved, for counsel |
-| `healthConsent.countryDeclineNote` | “Not now” turns off your health information, and AI reading if it's on. To answer later, close this screen. | Wording approved, for counsel. The quoted words must match the button in each language |
+| `healthConsent.countryDeclineNote` | “Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen. | Wording approved, for counsel. The quoted words must match `onboarding.consent.notNow` in each language |
 | `me.privacy.paused` | Paused | Signed |
 | `me.privacy.healthPaused` | Your score is paused until you answer the health agreement. | Signed |
+| `me.privacy.healthPausedUpdate` | Your score is paused. Update the app first, then answer the health agreement. | **New** (Halimat, 23 Dec). **Signed by Dr. Fatima, 23 Dec**; AZ and JA checked for meaning, native review open. In place of `healthPaused` when this app is too old. Link: `healthConsent.updateApp.open`; no link without a store link |
 | `me.privacy.country.readAgreement` | Read the agreement | Signed. New key, same words as `family.share.readAgreement` (F10) |
 | `me.privacy.country.cancel` | Cancel | Signed. New key, existing word |
 
@@ -200,11 +203,11 @@ Existing: `common.saveError`; with F10, `snap.offline.button` ("Needs internet")
 
 **9. Test IDs.** `me.privacy.country`; `me.country.title`, `me.country.option.az` (and `.jp`, `.uk`, `.us`, `.eu`, `.ww`); `me.countryDialog.title`, `.body`, `.confirm`, `.cancel`, `.saveError`; `me.privacy.healthData.paused`, `me.privacy.healthData.pausedLine`, `me.privacy.healthData.readAgreement`; `snap.healthConsent.countryChanged`, `snap.healthConsent.countryDeclineNote`.
 
-**10. Checks for Malik.** Closing the agreement stores no answer; the way back is in Me, also after a restart. Changing back before answering brings the score back without a new question; after any answer in between, it asks again (after a "yes") or stays off (after a "no"). "Not now" turns off health information and AI reading. Saved check-ins are still there in every case. A new phone region or a new Need help country changes nothing here, and the other way round. With F10: a buddy sees no shared value after the change has reached the server, and sharing stays off after changing back; offline with an item on, the country can't be changed.
+**10. Checks for Malik.** Closing the agreement stores no answer; the way back is in Me, also after a restart. Changing back before answering brings the score back without a new question; after any answer in between, it asks again (after a "yes") or stays off (after a "no"). "Continue without agreeing" turns off health information and AI reading. At 200% on 360 x 800, in EN, AZ and JA: ✕ stays visible while scrolling, the tick box is empty and directly above "Agree and continue", and no label is cut. Saved check-ins are still there in every case. A new phone region or a new Need help country changes nothing here, and the other way round. With F10: a buddy sees no shared value after the change has reached the server, and sharing stays off after changing back; offline with an item on, the country can't be changed.
 
 **Needs** PR H (agreement status and versions). RF-130 also builds the scroll view in `ConfirmDialog` and the "update the app" screen, moved from F10. With F10 the server turns the sharing items off when the country changes ([plan, PR 2a](../architecture/f10-family-plan.md#10-build-plan)), and PR 8a adds "Needs internet".
 
-**For counsel** (Dr. Fatima, 22 Dec), with the rows marked in 7: is "Not now" a good enough label for a "no" when an agreement is asked again?
+**For counsel** (Dr. Fatima, 22 Dec), with the rows marked in 7: is "Continue without agreeing" (it was "Not now" until 23 Dec) a good enough label for a "no" when an agreement is asked again?
 
 ### App lock (decision 52, 1 Dec 2026)
 

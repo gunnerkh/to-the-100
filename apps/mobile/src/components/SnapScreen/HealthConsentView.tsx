@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { ViewInstance } from 'react-native'
+import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, type ConsentMarket } from '../../consts'
-import { ConsentCheckbox, HealthConsentDetails, HealthConsentPoints, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { useAnnounceOnShow } from '../../hooks'
+import { AppText, ConsentCheckbox, HealthConsentDetails, HealthConsentPoints, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { HealthConsentUpdateView } from './HealthConsentUpdateView'
 import { SnapFrame } from './SnapFrame'
 
@@ -10,11 +13,13 @@ export type HealthConsentViewProps = {
   market: ConsentMarket
   // This app is too old for the text: "Update the app" is shown in its place, with ✕ only (RF-130).
   needsAppUpdate: boolean
+  // It is asked again because the country changed (RF-130): the screen says why, and what "Continue without agreeing" does.
+  isCountryChanged: boolean
   // While the decision is being stored; taps are ignored meanwhile.
   isSaving: boolean
-  hasSaveError: boolean
+  failedAnswer: FailedHealthAnswer
   onAgree: () => void
-  // "Not now": stores the health-data "no". A ticked box followed by "Not now" is still a "no".
+  // "Continue without agreeing": stores the health-data "no", also with the box ticked.
   onDecline: () => void
   // ✕, swipe down or Android back: nothing is stored, the user goes back to where they were.
   onClose: () => void
@@ -23,13 +28,19 @@ export type HealthConsentViewProps = {
 // The health-data consent (onboarding screen 3's text and checkbox) asked before the AI reading consent when it is
 // missing (decision 44), from Snap or say, the gallery, the Drinks card microphone and Me → Privacy and data. It
 // stores the consent only; connecting Apple Health or Health Connect stays in onboarding. The box and the button sit
-// in the sticky footer, so the box is always seen with the button (consent ruling 2). The button is never disabled:
-// tapping it unticked shows "Tick the box to continue."
-export const HealthConsentView = ({ market, needsAppUpdate, isSaving, hasSaveError, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
+// in the sticky footer, so the box is always seen with the button (consent ruling 2). From 150% text, and at every size
+// after a change of country, they scroll with the text instead, and only ✕ stays (Dr. Fatima, 23 Dec 2026). Only the
+// "Tick the box" line comes between the box and the button. The button is never disabled: tapping it unticked shows
+// "Tick the box to continue."
+export const HealthConsentView = ({ market, needsAppUpdate, isCountryChanged, isSaving, failedAnswer, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
   const { t } = useTranslation()
   // Never pre-ticked.
   const [isTicked, setIsTicked] = useState(false)
   const [showTickError, setShowTickError] = useState(false)
+  const title = t('onboarding.consent.title')
+  const titleRef = useRef<ViewInstance | null>(null)
+  // It replaces the country screen, so a screen reader is taken to its title.
+  useAnnounceOnShow(titleRef, isCountryChanged && !needsAppUpdate ? title : null, isCountryChanged)
 
   const agree = () => {
     if (isSaving) return
@@ -44,13 +55,16 @@ export const HealthConsentView = ({ market, needsAppUpdate, isSaving, hasSaveErr
 
   return (
     <SnapFrame
-      title={t('onboarding.consent.title')}
+      title={title}
+      titleRef={isCountryChanged ? titleRef : undefined}
       onClose={onClose}
       testID="snap.healthConsent"
+      largeTextStep="healthConsent"
+      scrollsAtEverySize={isCountryChanged}
+      keepsCloseVisible
+      footerMessage={showTickError ? 'tickBox' : failedAnswer}
       footer={
         <>
-          {hasSaveError ? <StatusMessage text={t('onboarding.consent.saveError')} testID="snap.healthConsent.saveError" /> : null}
-          {showTickError ? <StatusMessage text={t('healthConsent.tickBoxError')} testID="snap.healthConsent.tickBoxError" /> : null}
           <ConsentCheckbox
             label={t(consentCheckboxKeys[market])}
             isChecked={isTicked}
@@ -60,18 +74,30 @@ export const HealthConsentView = ({ market, needsAppUpdate, isSaving, hasSaveErr
               setShowTickError(false)
             }}
           />
+          {showTickError ? <StatusMessage text={t('healthConsent.tickBoxError')} testID="snap.healthConsent.tickBoxError" /> : null}
           {/* The same words as the AI screen's button: "Agree and continue". */}
           <PrimaryButton label={t('healthConsent.agree')} onPress={agree} testID="snap.healthConsent.agree" />
+          {failedAnswer && !showTickError ? (
+            <StatusMessage text={t(failedAnswer === 'no' ? 'common.saveError' : 'onboarding.consent.saveError')} testID="snap.healthConsent.saveError" />
+          ) : null}
           <SecondaryButton
-            label={t('common.notNow')}
+            label={t('onboarding.consent.notNow')}
             onPress={() => {
-              if (!isSaving) onDecline()
+              if (isSaving) return
+              setShowTickError(false)
+              onDecline()
             }}
             testID="snap.healthConsent.decline"
           />
         </>
       }
     >
+      {isCountryChanged ? (
+        <>
+          <AppText testID="snap.healthConsent.countryChanged">{t('healthConsent.countryChanged')}</AppText>
+          <AppText testID="snap.healthConsent.countryDeclineNote">{t('healthConsent.countryDeclineNote')}</AppText>
+        </>
+      ) : null}
       <HealthConsentPoints />
       <HealthConsentDetails testID="snap.healthConsent.readMore" />
     </SnapFrame>

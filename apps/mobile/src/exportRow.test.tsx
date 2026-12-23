@@ -71,6 +71,7 @@ const sectionFor = (exportMyData: ExportMyData, { reloadKey = 0, focusExportRequ
     onTurnOnAiReading={jest.fn()}
     onTurnOnHealthData={jest.fn()}
     reloadKey={reloadKey}
+    onOpenCountry={jest.fn()}
     onDeleteHealth={jest.fn()}
     onDeleteAccount={jest.fn()}
     exportMyData={exportMyData}

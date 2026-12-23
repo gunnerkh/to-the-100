@@ -233,7 +233,7 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 - Not connected: the step follows "Agree and continue".
 - The old "yes" returns without a question: no step; the row shows.
 - The "yes" doesn't count: "Update the app to keep using your score", no step.
-- "Not now" or ✕ on the agreement: no step, no row.
+- "Continue without agreeing" or ✕ on the agreement: no step, no row.
 
 **7. New text.** English signed by Dr. Fatima, 23 Dec (below).
 

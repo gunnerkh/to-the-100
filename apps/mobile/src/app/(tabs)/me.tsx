@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Link, useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
@@ -33,11 +33,20 @@ const MeScreen = () => {
   // "Keep my account" lands here with its toast (other-screens 3: announced, 4 seconds).
   const [showsKeptToast, setShowsKeptToast] = useState(false)
   const hideKeptToast = useCallback(() => setShowsKeptToast(false), [])
+  // However the country screen was left (Back, a swipe, an answered agreement), its row gets focus.
+  const isCountryOpen = useRef(false)
+  const [focusCountryRequest, setFocusCountryRequest] = useState(0)
+  const openCountry = () => {
+    isCountryOpen.current = true
+    router.push('/country')
+  }
   useFocusEffect(
     useCallback(() => {
       setReloadKey((value) => value + 1)
       onScreenFocus()
       if (takeKeptToastRequest()) setShowsKeptToast(true)
+      if (isCountryOpen.current) setFocusCountryRequest((value) => value + 1)
+      isCountryOpen.current = false
     }, [onScreenFocus]),
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
@@ -91,6 +100,8 @@ const MeScreen = () => {
           gate={appAiConsentGate()}
           onTurnOnAiReading={() => router.push('/ai-consent')}
           onTurnOnHealthData={() => router.push('/health-consent')}
+          onOpenCountry={openCountry}
+          focusCountryRequest={focusCountryRequest}
           reloadKey={reloadKey}
           onDeleteHealth={() => router.push('/delete-health')}
           onDeleteAccount={() => router.push('/delete-account')}

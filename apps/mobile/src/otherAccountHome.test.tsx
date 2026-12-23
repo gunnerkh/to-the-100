@@ -16,12 +16,14 @@ import {
 } from '@tothe100/platform-storage'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import * as nativeIntent from './app/+native-intent'
+import * as accessibilityFocus from './accessibilityFocus'
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
 import { closeScreensMs } from './consts'
 import { cacheUri, phoneFiles } from './fileSystemTestHarness'
@@ -273,6 +275,7 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  country: CountryRoute,
   snap: SnapOrStandIn,
   'sign-out': SignOutOrStandIn,
   'delete-account': DeleteAccountOrStandIn,
@@ -1940,4 +1943,35 @@ it('RF-130: Me is open when the server starts to require a newer agreement: the 
 
   expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
   expect(screen).toHavePathname('/me')
+})
+
+it('RF-130: the country is changed in Me: ✕ on its agreement goes back to Me, paused, with nothing else changed', async () => {
+  await startAsOwner('/me')
+  await pass(3_000)
+  await settle()
+  const stored = new Map(mockSecureItems)
+  mockPushes.length = 0
+  expect(screen.getByTestId('me.privacy.country').props.accessibilityValue).toEqual({ text: 'United Kingdom' })
+  await press('me.privacy.country')
+  await settle()
+  expect(screen).toHavePathname('/country')
+  await press('me.country.option.jp')
+  await settle()
+  await press('me.countryDialog.confirm')
+  await settle()
+  expect(screen.getByTestId('snap.healthConsent.countryChanged')).toBeOnTheScreen()
+  const focusOn = jest.spyOn(accessibilityFocus, 'focusOn')
+  await press('snap.healthConsent.close')
+  await settle()
+
+  expect(screen).toHavePathname('/me')
+  // A screen reader goes back to the "Your country" row.
+  expect(focusOn).toHaveBeenCalledTimes(1)
+  expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
+  expect(screen.getByTestId('me.privacy.country').props.accessibilityValue).toEqual({ text: 'Japan' })
+  await pass(3_000)
+  await settle()
+  expect(mockPushes.map(({ table, records }) => [table, records[0]?.record.consent_market])).toEqual([['user_settings', 'jp']])
+  // The Need help country, the reminders and the other phone settings live here.
+  expect(mockSecureItems).toEqual(stored)
 })

@@ -749,8 +749,13 @@ describe('write failures', () => {
 
     await press('onboarding.consent.notNow')
 
-    expect(await screen.findByTestId('onboarding.consent.saveError')).toBeOnTheScreen()
+    // Not "so nothing was connected", as after a failed "yes": an old "yes" may still be stored (RF-130).
+    expect(await screen.findByTestId('onboarding.consent.saveError')).toHaveTextContent(/That wasn't saved\. Try again\.$/)
     expect(screen.queryByTestId('onboarding.consent.state.noConsent')).toBeNull()
+
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+    expect(await screen.findByTestId('onboarding.consent.saveError')).toHaveTextContent(/nothing was connected/)
   })
 
   it('does not finish onboarding when the profile cannot be stored', async () => {

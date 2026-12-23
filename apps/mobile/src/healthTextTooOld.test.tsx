@@ -336,6 +336,7 @@ describe('the health row in Me while an agreement waits', () => {
         onTurnOnHealthData={onTurnOnHealthData}
         reloadKey={0}
         exportMyData={jest.fn()}
+        onOpenCountry={jest.fn()}
         onDeleteHealth={jest.fn()}
         onDeleteAccount={jest.fn()}
       />,
@@ -344,10 +345,10 @@ describe('the health row in Me while an agreement waits', () => {
     return { repository, onTurnOnHealthData }
   }
 
-  const expectPaused = () => {
+  const expectPaused = (line = 'Your score is paused until you answer the health agreement.') => {
     expect(screen.getByTestId('me.privacy.healthData.paused')).toHaveTextContent('Paused')
     expect(screen.getByTestId('me.privacy.healthData').props.accessibilityValue).toEqual({ text: 'Paused' })
-    expect(screen.getByTestId('me.privacy.healthData.pausedLine')).toHaveTextContent('Your score is paused until you answer the health agreement.')
+    expect(screen.getByTestId('me.privacy.healthData.pausedLine')).toHaveTextContent(line)
   }
 
   it('a "yes" for another country: "Paused"; the row and "Read the agreement" both open it', async () => {
@@ -361,10 +362,8 @@ describe('the health row in Me while an agreement waits', () => {
   })
 
   it('this app is too old: "Paused", and the row still turns health information off, with AI reading', async () => {
-    const { repository, onTurnOnHealthData } = await openMe({ version: '0.1-uk', hasAi: true })
-    expectPaused()
-    await press('me.privacy.healthData.readAgreement')
-    expect(onTurnOnHealthData).toHaveBeenCalledTimes(1)
+    const { repository } = await openMe({ version: '0.1-uk', hasAi: true })
+    expectPaused('Your score is paused. Update the app first, then answer the health agreement.')
 
     await press('me.privacy.healthData')
     expect(await screen.findByTestId('me.healthOff.aiLine')).toBeOnTheScreen()
