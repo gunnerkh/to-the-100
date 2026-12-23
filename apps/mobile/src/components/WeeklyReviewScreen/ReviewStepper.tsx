@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reviewSteppers, spacing, typography, type ReviewStepperId } from '../../consts'
-import { useThemeColors, useTypedNumber } from '../../hooks'
+import { useOptionalWeeklyReview, useThemeColors, useTypedNumber } from '../../hooks'
 import { AppText, Stepper, TextLink } from '../OnboardingParts'
 
 export type ReviewStepperProps = {
@@ -10,7 +10,8 @@ export type ReviewStepperProps = {
   question: string
   helper?: string
   value: number | null
-  onChange: (value: number | null) => void
+  // `typedAtEraseCount` comes with a typed number only (see `answerWeek`).
+  onChange: (value: number | null, typedAtEraseCount?: number) => void
   format: (value: number) => string
   // "Same as last week · {value}" (shown only when last week has a value).
   lastWeek: number | null
@@ -38,9 +39,12 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
 
   // The phone can still send `onBlur` after the field is closed; it must not save again.
   const isOpen = useRef(false)
+  const eraseCountNow = useOptionalWeeklyReview()?.eraseCountNow
+  const openedAtEraseCount = useRef<number | undefined>(undefined)
 
   const openField = () => {
     setTyped(value === null ? '' : new Intl.NumberFormat(i18n.language, { useGrouping: false }).format(value))
+    openedAtEraseCount.current = eraseCountNow?.()
     isOpen.current = true
     setIsTyping(true)
   }
@@ -55,12 +59,12 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
 
   const finishTyping = () => {
     const number = closeField()
-    if (number !== null) onChange(roundToStep(Math.min(config.max, Math.max(config.min, number)), config.step))
+    if (number !== null) onChange(roundToStep(Math.min(config.max, Math.max(config.min, number)), config.step), openedAtEraseCount.current)
   }
 
   const saveOnLeaving = () => {
     const number = closeField()
-    if (number !== null && number >= config.min && number <= config.max) onChange(roundToStep(number, config.step))
+    if (number !== null && number >= config.min && number <= config.max) onChange(roundToStep(number, config.step), openedAtEraseCount.current)
   }
 
   const setInstead = (next: number | null) => {
@@ -105,7 +109,7 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
           label={t(`weeklyReview.stepperLabel.${id}`)}
           showLabel={false}
           value={value}
-          onChange={onChange}
+          onChange={(next) => onChange(next)}
           min={config.min}
           max={config.max}
           step={config.step}

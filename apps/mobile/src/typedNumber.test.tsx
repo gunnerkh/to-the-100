@@ -1,10 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { BackHandler } from 'react-native'
+import { eraseHealthData } from '@tothe100/platform-storage'
+import { AccessibilityInfo, BackHandler, ScrollView } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, WeeklyReviewScreen } from './components'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 import type { ScreenId } from './weeklyReview'
+
+// The test renderer has no native views, so here findNodeHandle answers whether there is a view to give focus to.
+jest.mock('react-native', () =>
+  Object.setPrototypeOf({ findNodeHandle: (instance: unknown) => (instance ? 1 : null) }, jest.requireActual('react-native')),
+)
 
 // RF-168: a number still being typed is saved by every button that leaves the screen, and dropped by Skip, "Clear" and
 // "Same as last week" (weekly review 5.7).
@@ -184,6 +190,107 @@ describe('leaving the weekly review while typing', () => {
   })
 })
 
+describe('Continue with a typed number of social days', () => {
+  const followUp = `${social.replace('.days', '')}.answer.half`
+  const { scrollToEnd } = Object.getPrototypeOf(ScrollView.prototype) as { scrollToEnd: jest.Mock }
+
+  it.each([1, 2])('at %s text, 1 or more: shows the follow-up first, and the next Continue moves on without an answer', async (fontScale) => {
+    mockFontScale = fontScale
+    const harness = await renderReview({ screens: socialScreens })
+    await typeIn(social, '5')
+    expect(screen.queryByTestId(followUp)).toBeNull()
+    await press('weeklyReview.continue')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 5, callShare: null })
+    expect(screen.getByTestId(followUp)).toBeOnTheScreen()
+    await press('weeklyReview.continue')
+    expect(screen.queryByTestId(social)).toBeNull()
+    expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
+  })
+
+  it('brings the follow-up into view and gives it screen reader focus, only after Continue', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    await renderReview({ screens: socialScreens })
+    await typeIn(social, '5')
+    await press('weeklyReview.continue')
+    focus.mockClear()
+    scrollToEnd.mockClear()
+    const layOut = () => fireEvent(screen.getByTestId('weeklyReview.social.followUp'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } })
+    await layOut()
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+    expect(focus).toHaveBeenCalledTimes(1)
+    await layOut()
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { typed: '0', earlier: undefined, title: '0 days' },
+    { typed: '40', earlier: undefined, title: 'a number that is not allowed' },
+    { typed: '5', earlier: { social_days: 3 }, title: 'the follow-up was on the screen already' },
+  ])('$title: moves on at once', async ({ typed, earlier }) => {
+    await renderReview({ screens: socialScreens, week: earlier })
+    await typeIn(social, typed)
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
+  })
+
+  it('moves on when an earlier answer could not be saved and nothing is typed now', async () => {
+    const harness = await renderReview({ screens: socialScreens })
+    await screen.findByTestId(social)
+    jest.spyOn(harness.repositories.weeklyAnswers, 'saveAnswers').mockRejectedValueOnce(new Error('disk full'))
+    await press(`${social}.increase`)
+    await settle()
+    expect(screen.queryByTestId(followUp)).toBeNull()
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
+  })
+})
+
+// RF-165: typed on what was there before the delete, so it must not come back after it.
+describe('a number typed before a health delete', () => {
+  const eraseHealth = (harness: Harness) => act(async () => eraseHealthData(harness.db, { at: 't2', serverErasePending: false }))
+
+  it.each([
+    { name: 'Continue', leave: () => press('weeklyReview.continue') },
+    { name: 'leaving the field', leave: () => fireEvent(screen.getByTestId(`${social}.input`), 'blur') },
+  ])('social days, $name: is not saved', async ({ leave }) => {
+    const harness = await renderReview({ screens: socialScreens })
+    await typeIn(social, '5')
+    await eraseHealth(harness)
+    await leave()
+    expect(await loadWeek(harness)).toBeNull()
+    expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+  })
+
+  it.each([
+    { name: 'Close', leave: () => press('weeklyReview.close') },
+    { name: 'leaving the field', leave: () => fireEvent(screen.getByTestId('weeklyReview.weight.field'), 'blur') },
+  ])('weight, $name: is not saved', async ({ leave }) => {
+    const harness = await renderReview({ screens: ['week', 'weight', 'focus'] })
+    await fireEvent.changeText(await screen.findByTestId('weeklyReview.weight.field'), '80')
+    await eraseHealth(harness)
+    await leave()
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it.each(['checkIn.sheet.close', 'checkIn.footer.done'])('the check-in, %s: is not saved, and is no failed save', async (button) => {
+    const harness = await renderCheckIn()
+    await typeIn('checkIn.catchUp.days', '5')
+    await eraseHealth(harness)
+    await press(button)
+    expect(await loadWeek(harness)).toBeNull()
+    expect(screen.queryByTestId('checkIn.footer.saveError')).toBeNull()
+    expect(harness.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('a tap after the delete is still saved', async () => {
+    const harness = await renderReview({ screens: socialScreens })
+    await screen.findByTestId(social)
+    await eraseHealth(harness)
+    await press(`${social}.increase`)
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 3 })
+  })
+})
+
 describe('staying on the screen', () => {
   it.each(['blur', 'submitEditing'])('%s shows and saves the nearest allowed value', async (event) => {
     const harness = await renderReview({ screens: socialScreens })
@@ -303,5 +410,46 @@ describe('leaving the check-in while typing', () => {
     await settle()
     expect(screen.getByTestId('checkIn.footer.saveError')).toBeTruthy()
     expect(harness.onClose).not.toHaveBeenCalled()
+  })
+
+  // The save stays open until the test ends it.
+  const holdSave = (harness: Harness) => {
+    let fail: () => void = () => undefined
+    jest.spyOn(harness.repositories.weeklyAnswers, 'saveAnswers').mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = () => reject(new Error('disk full'))
+        }),
+    )
+    return () => act(async () => fail())
+  }
+
+  it.each([
+    { name: 'the field was left just before Done', first: () => fireEvent(screen.getByTestId(`${catchUp}.input`), 'blur') },
+    { name: 'Done was tapped twice', first: () => press('checkIn.footer.done') },
+  ])('$name: Done waits for the save that is still running, and stays open when it fails', async ({ first }) => {
+    const harness = await renderCheckIn()
+    await typeIn(catchUp, '5')
+    const failSave = holdSave(harness)
+    await first()
+    await press('checkIn.footer.done')
+    await settle()
+    expect(harness.onClose).not.toHaveBeenCalled()
+    await failSave()
+    await settle()
+    expect(screen.getByTestId('checkIn.footer.saveError')).toBeTruthy()
+    expect(harness.onClose).not.toHaveBeenCalled()
+  })
+
+  it('Done tapped twice, or Close while Done waits, closes once', async () => {
+    const harness = await renderCheckIn()
+    await typeIn(catchUp, '5')
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+      fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+      fireEvent.press(screen.getByTestId('checkIn.sheet.close'))
+    })
+    await settle()
+    expect(harness.onClose).toHaveBeenCalledTimes(1)
   })
 })

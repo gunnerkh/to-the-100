@@ -6,7 +6,7 @@ import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { TypedNumbersContext, useCheckIn, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers } from '../../hooks'
+import { TypedNumbersContext, useCheckIn, useLeaveOnce, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { Toast } from '../HomeScreen'
@@ -77,11 +77,15 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const footerLineRef = useRef<ViewInstance | null>(null)
 
   const typedNumbers = useTypedNumbers()
-  const catchUpSaves = useRef<Promise<boolean>[]>([])
+  const leaveOnce = useLeaveOnce()
+  const runningCatchUpSaves = useRef(new Set<Promise<boolean>>())
   const [isCatchUpUnsaved, setIsCatchUpUnsaved] = useState(false)
   const onCatchUpSaving = (saving: Promise<boolean>) => {
-    catchUpSaves.current.push(saving)
-    void saving.then((isSaved) => setIsCatchUpUnsaved(!isSaved))
+    runningCatchUpSaves.current.add(saving)
+    void saving.then((isSaved) => {
+      runningCatchUpSaves.current.delete(saving)
+      setIsCatchUpUnsaved(!isSaved)
+    })
   }
 
   // Android Back: only the typed number is saved here. The system still closes the sheet, or a screen on top of it.
@@ -95,7 +99,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
 
   const close = () => {
     typedNumbers.saveAll()
-    onClose()
+    leaveOnce(onClose)
   }
 
   const answered = answeredCount(plan, checkIn.answersFor)
@@ -145,17 +149,16 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   }, [focusFoodRequest])
 
   const onDone = async () => {
-    // Only what this Done saves can keep the sheet open: an earlier failure is on screen already.
-    catchUpSaves.current = []
     typedNumbers.saveAll()
-    if ((await Promise.all(catchUpSaves.current)).includes(false)) {
+    // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
+    if ((await Promise.all(runningCatchUpSaves.current)).includes(false)) {
       // Also when the second of two numbers was saved after the first one failed.
       setIsCatchUpUnsaved(true)
       return
     }
     try {
       if (await checkIn.finish(plan)) {
-        onClose()
+        leaveOnce(onClose)
         return
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.

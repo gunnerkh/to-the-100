@@ -13,7 +13,7 @@ import {
   who5AnswerOptions,
   who5StatementKeys,
 } from '../../consts'
-import { useThemeColors, useTypedNumber } from '../../hooks'
+import { useOptionalWeeklyReview, useThemeColors, useTypedNumber } from '../../hooks'
 import { AppText, TextLink } from '../OnboardingParts'
 import { AnswerList } from './AnswerList'
 
@@ -108,7 +108,7 @@ export type MeasureQuestionProps = {
   saved: boolean
   showIntro: boolean
   // Called with the typed number (in the shown unit) when the field is left.
-  onCommit: (value: number) => void
+  onCommit: (value: number, typedAtEraseCount?: number) => void
 }
 
 // 6.2 weight and 7 waist: a number pad, no last value, no comparison, no BMI.
@@ -116,12 +116,14 @@ export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [typed, setTyped] = useState('')
+  const eraseCountNow = useOptionalWeeklyReview()?.eraseCountNow
+  const [openedAtEraseCount] = useState(() => eraseCountNow?.())
   // The phone can still send `onBlur` while a skipped screen closes.
   const isDropped = useRef(false)
   const commit = () => {
     if (isDropped.current) return
     const number = Number(typed.replace(',', '.'))
-    if (typed.trim() !== '' && Number.isFinite(number) && number > 0) onCommit(number)
+    if (typed.trim() !== '' && Number.isFinite(number) && number > 0) onCommit(number, openedAtEraseCount)
   }
   const drop = () => {
     isDropped.current = true

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -15,6 +15,7 @@ export type ReviewFrameProps = {
   stepLine: string | null
   stepLineA11yLabel?: string
   stepLineRef?: RefObject<ViewInstance | null>
+  scrollRef?: RefObject<ScrollViewInstance | null>
   hint?: string | null
   isLarge: boolean
   onBack: () => void
@@ -38,6 +39,7 @@ export const ReviewFrame = ({
   stepLine,
   stepLineA11yLabel,
   stepLineRef,
+  scrollRef,
   hint,
   isLarge,
   onBack,
@@ -121,6 +123,7 @@ export const ReviewFrame = ({
         </View>
       ) : null}
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}

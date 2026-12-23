@@ -881,7 +881,7 @@ Always tap the button **straight away**, without closing the keyboard first.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there | |
+| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there. On the question about real conversations, "Continue" first shows "Mostly in person, or by phone or video?" on the same page, in view; the next "Continue" moves on, also without an answer | |
 | 2 | Repeat step 1 with Back, with Close and on Android with Back. On Android, the first Back can close only the keyboard; then press it again | 5 is there each time the question is opened again | |
 | 3 | Save 3. Then type 40 and leave with "Continue", Back and Close | 3 is still there. Without an earlier answer: "—". 40 doesn't become 7 | |
 | 4 | Type 40 and tap an empty place on the same page | 7 shows, without an error message | |
