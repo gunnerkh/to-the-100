@@ -1573,7 +1573,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Me → "Export my data" (helper "One file with the information the app keeps about you.") | The line "When you share or save the file, the app no longer protects it. Anyone who has the file can read it." (`me.privacy.export.notProtected`) | |
-| 2 | Tap it | "Preparing your file…" (`export.preparing`), then the share sheet with one file `tothe100-export-YYYY-MM-DD.json` | |
+| 2 | Tap it | "Preparing your file…" (`export.preparing`), then the share sheet with one file `tothe100-export-YYYY-MM-DD.json`. iPhone: "To-the-100" and a plain icon instead of the name (from the build with RF-138) | |
 | 3 | Cancel the share sheet | Back on Me; no error | |
 | 4 | Export again and save to Files | Saved | |
 | 5 | With a cable, pull the file and run `pnpm --filter @tothe100/e2e export:check <file>` | Passes (contents rules in the export plan 4.4); `phone.settings` holds the check-in time and the Need help country | |

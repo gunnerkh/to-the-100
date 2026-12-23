@@ -2,10 +2,10 @@ import { exportLocalData, expoSecureKeyStore, readFirstScoreMark, readLastAppOpe
 import { serverExportSection } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
-import { shareAsync } from 'expo-sharing'
 import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import { closeExportShareSheet, shareExportFile } from './exportShareSheet'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
 import type { ExportSources } from './sync'
 
@@ -42,8 +42,6 @@ const removeExportFile = async (uri: string): Promise<void> => {
   const file = new File(uri)
   if (file.exists) file.delete()
 }
-
-const shareExportFile = (uri: string): Promise<void> => shareAsync(uri, { mimeType: 'application/json', UTI: 'public.json' })
 
 const appVersion = (): string => {
   const version = Constants.expoConfig?.version ?? '0.0.0'
@@ -87,6 +85,7 @@ export const createAppExportMyData = (
     buildDocument: createBuildExportDocument(openSources),
     writeFile: writeExportFile,
     share: shareExportFile,
+    closeShare: closeExportShareSheet,
     removeFile: removeExportFile,
     now: () => new Date(),
   })

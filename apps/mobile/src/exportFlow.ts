@@ -157,11 +157,13 @@ export type ExportMyDataDeps = {
   writeFile: (name: string, contents: string) => Promise<string>
   /** Opens the share sheet; resolves when it closes, whatever the person chose. */
   share: (uri: string) => Promise<void>
+  /** Closes the open sheet, where the phone allows it (RF-138); `share` then resolves. Never throws. */
+  closeShare: () => void
   removeFile: (uri: string) => Promise<void>
   now: () => Date
   /**
-   * RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. The app can't close
-   * the phone's share sheet, so when another account comes meanwhile the file goes: the open sheet has nothing to give.
+   * RF-126: the file is made as one piece of gated work, and shared only while the gate is still open. When another
+   * account comes meanwhile the file goes first, so a sheet that stays open has nothing to give, and then the sheet.
    */
   gate: Pick<AccountGate, 'run' | 'state' | 'onChange'>
 }
@@ -203,10 +205,14 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
         return 'failed'
       }
       onPhase({ kind: 'sharing' })
-      const removeForOtherAccount = () => {
-        if (deps.gate.state() === 'otherAccount') void deps.removeFile(uri).catch(() => undefined)
+      const stopForOtherAccount = () => {
+        if (deps.gate.state() !== 'otherAccount') return
+        void deps
+          .removeFile(uri)
+          .catch(() => undefined)
+          .then(deps.closeShare)
       }
-      const stopWatching = deps.gate.onChange(removeForOtherAccount)
+      const stopWatching = deps.gate.onChange(stopForOtherAccount)
       try {
         await deps.share(uri)
       } catch {
