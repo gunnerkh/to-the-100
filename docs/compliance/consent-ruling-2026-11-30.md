@@ -9,7 +9,7 @@ Approved by the founder. **This is guidance, not legal advice.** Items marked **
 - `AI_ALLOW_FAKE_VENDOR` is never set on production.
 - `aiConsent.requiredMajor` is at least 1 wherever a real vendor runs.
 - Before real users arrive, a project that ever accepted major 0 has its major-0 rows deleted, or isn't used for launch.
-- The first real text is 1.0. 0.x numbers are never reused.
+- The first real text is 1.0. Everyone outside the team, beta testers included, must agree to 1.0 or higher. A 0.x number is never used for a different draft. Corrections to the same draft may keep its number while only the team has agreed to it. Once anyone outside the team has agreed to it, any change needs a new number. (Changed by Dr. Fatima, 23 Dec 2026, RF-149)
 - No test banner: the raw `{AI_VENDOR_NAME}` token shows the text isn't final, and builds are internal (decision 42).
 
 ## 2. Is "statement + Agree and continue" explicit consent?
