@@ -10,6 +10,7 @@ import type { LastWeeklyScore } from '../../homeState'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
+  TypedNumbersContext,
   useCheckIn,
   useDelayedFlag,
   useFocusOffer,
@@ -23,6 +24,7 @@ import {
   useReviewToday,
   useScreenReaderEnabled,
   useThemeColors,
+  useTypedNumbers,
   useWeeklyReview,
 } from '../../hooks'
 import {
@@ -186,7 +188,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [savedMeasures, setSavedMeasures] = useState<{ weight: boolean; waist: boolean }>({ weight: false, waist: false })
   const [quitOfferHidden, setQuitOfferHidden] = useState(false)
   const stepLineRef = useRef<ViewInstance | null>(null)
-  const commitRef = useRef<(() => void) | null>(null)
+  const typedNumbers = useTypedNumbers()
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const focusHandle = useRef<FocusPicker | null>(null)
   const [focusMode, setFocusMode] = useState<FocusPicker['mode']>('ideas')
@@ -222,7 +224,6 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const goTo = useCallback(
     (next: number) => {
       setShowTvAlone(false)
-      commitRef.current = null
       if (next >= screens.length) {
         void finish()
         return
@@ -237,23 +238,30 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   )
 
   const next = useCallback(() => {
-    commitRef.current?.()
-    // Section 15: at 150% and up, Continue with sitting empty shows the TV question on its own first.
+    typedNumbers.saveAll()
+    // Section 15: at 150% and up, Continue with sitting empty shows the TV question on its own first. `record` is from
+    // before a number typed just now, so then too: TV has not been on the screen yet (RF-168).
     if (screen === 'sitting' && isLarge && !showTvAlone && (record?.sittingHours ?? null) === null) {
       setShowTvAlone(true)
       return
     }
     goTo(index + 1)
-  }, [goTo, index, isLarge, record, screen, showTvAlone])
+  }, [goTo, index, isLarge, record, screen, showTvAlone, typedNumbers])
 
   const back = useCallback(() => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    typedNumbers.saveAll()
     if (index === 0) {
       onClose(null)
       return
     }
     goTo(index - 1)
-  }, [goTo, index, onClose])
+  }, [goTo, index, onClose, typedNumbers])
+
+  const close = () => {
+    typedNumbers.saveAll()
+    onClose(null)
+  }
 
   // Android system back does what Back does.
   useEffect(() => {
@@ -287,6 +295,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     weekly.data.periodic.find((entry) => entry.answerType === type && entry.answeredOn === today)?.value ?? null
 
   const skip = () => {
+    typedNumbers.dropAll()
     // A skipped WHO-5 statement means no WHO-5 this month (6.1); nothing is stored for a skipped screen.
     if (screen.startsWith('who5')) updateState((state) => ({ ...state, who5SkippedMonth: monthOf(week.reviewDay), who5Draft: null }))
     goTo(index + 1)
@@ -422,9 +431,6 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             saved={savedMeasures.weight}
             showIntro={false}
             onCommit={(value) => commitMeasure('weight', value)}
-            registerCommit={(commit) => {
-              commitRef.current = commit
-            }}
           />
         )
       case 'purpose.0':
@@ -470,9 +476,6 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             saved={savedMeasures.waist}
             showIntro={firstQuarterly}
             onCommit={(value) => commitMeasure('waist', value)}
-            registerCommit={(commit) => {
-              commitRef.current = commit
-            }}
           />
         )
       case 'focus':
@@ -517,13 +520,15 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
       isLarge={isLarge}
       onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}
-      onClose={() => onClose(null)}
+      onClose={close}
       onSkip={isQuestion ? skip : undefined}
       footer={isAreaPicker ? null : footer}
       answerCount={autoAdvances ? 6 : undefined}
       saveError={weekly.saveError || checkIn.saveError}
     >
-      <View style={styles.body}>{renderScreen()}</View>
+      <TypedNumbersContext.Provider value={typedNumbers}>
+        <View style={styles.body}>{renderScreen()}</View>
+      </TypedNumbersContext.Provider>
     </ReviewFrame>
   )
 }

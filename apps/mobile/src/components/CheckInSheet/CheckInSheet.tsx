@@ -1,12 +1,12 @@
 import { createRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { useCheckIn, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
+import { TypedNumbersContext, useCheckIn, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { Toast } from '../HomeScreen'
@@ -14,7 +14,7 @@ import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingPa
 import { CatchUpCard } from '../WeeklyReviewScreen'
 
 export type CheckInSheetProps = {
-  // Answers are already saved on tap, so closing never loses anything.
+  // Answers are saved on tap, and a number still being typed just before closing, so closing never loses anything.
   onClose: () => void
   onNeedHelp: () => void
   // Snap or say from the Food card ("choose") or the Drinks card microphone ("voice").
@@ -76,6 +76,28 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const headerRefs = useMemo(() => plan.cards.map(() => createRef<ViewInstance>()), [plan])
   const footerLineRef = useRef<ViewInstance | null>(null)
 
+  const typedNumbers = useTypedNumbers()
+  const catchUpSaves = useRef<Promise<boolean>[]>([])
+  const [isCatchUpUnsaved, setIsCatchUpUnsaved] = useState(false)
+  const onCatchUpSaving = (saving: Promise<boolean>) => {
+    catchUpSaves.current.push(saving)
+    void saving.then((isSaved) => setIsCatchUpUnsaved(!isSaved))
+  }
+
+  // Android Back: only the typed number is saved here. The system still closes the sheet, or a screen on top of it.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      typedNumbers.saveAll()
+      return false
+    })
+    return () => subscription.remove()
+  }, [typedNumbers])
+
+  const close = () => {
+    typedNumbers.saveAll()
+    onClose()
+  }
+
   const answered = answeredCount(plan, checkIn.answersFor)
   const total = plan.cards.length
   const answersFor = (day: string) => checkIn.answersFor(day) ?? emptyAnswers
@@ -123,6 +145,14 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   }, [focusFoodRequest])
 
   const onDone = async () => {
+    // Only what this Done saves can keep the sheet open: an earlier failure is on screen already.
+    catchUpSaves.current = []
+    typedNumbers.saveAll()
+    if ((await Promise.all(catchUpSaves.current)).includes(false)) {
+      // Also when the second of two numbers was saved after the first one failed.
+      setIsCatchUpUnsaved(true)
+      return
+    }
     try {
       if (await checkIn.finish(plan)) {
         onClose()
@@ -190,7 +220,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         <TextLink
           label={t('common.close')}
           accessibilityLabel={t('checkIn.sheet.closeA11yLabel')}
-          onPress={onClose}
+          onPress={close}
           testID="checkIn.sheet.close"
         />
         {isLarge ? null : titles}
@@ -199,7 +229,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         {isLarge ? titles : null}
         {plan.cards.map(renderCard)}
         {/* Weekly review 12.1: a skipped review's question, after the last card and before Extras; not counted. */}
-        <CatchUpCard isLarge={isLarge} />
+        <TypedNumbersContext.Provider value={typedNumbers}>
+          <CatchUpCard isLarge={isLarge} onSaving={onCatchUpSaving} />
+        </TypedNumbersContext.Provider>
         {plan.showsExtras ? (
           <ExtrasRow
             answers={answersFor(plan.checkInDay)}
@@ -211,7 +243,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}
       >
-        {checkIn.saveError ? <StatusMessage text={t('checkIn.saveError')} testID="checkIn.footer.saveError" /> : null}
+        {checkIn.saveError || isCatchUpUnsaved ? <StatusMessage text={t('checkIn.saveError')} testID="checkIn.footer.saveError" /> : null}
         <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
           {showsNothingAnswered && answered === 0 ? (

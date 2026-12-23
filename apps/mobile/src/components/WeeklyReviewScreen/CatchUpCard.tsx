@@ -11,13 +11,17 @@ import { AppText } from '../OnboardingParts'
 import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion } from './QuestionScreens'
 import { asksCigarettesFor } from './reviewSession'
 
-export type CatchUpCardProps = { isLarge: boolean }
+export type CatchUpCardProps = {
+  isLarge: boolean
+  // Each answer as it is being saved; false when it could not be.
+  onSaving: (saving: Promise<boolean>) => void
+}
 
 const formatDate = (language: string, day: string) => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // Section 12.1: after a skipped review, one of its unanswered weekly questions a day, as an optional card after the
 // last check-in card. Saves to the skipped week's row; not counted in the check-in's "2 of 3 answered" line.
-export const CatchUpCard = ({ isLarge }: CatchUpCardProps) => {
+export const CatchUpCard = ({ isLarge, onSaving }: CatchUpCardProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   // Optional: the check-in also runs without the weekly review store (tests, or before it opens).
@@ -46,7 +50,7 @@ export const CatchUpCard = ({ isLarge }: CatchUpCardProps) => {
     week: skipped,
     record,
     weeks: weekly.data.weeks,
-    answer: (patch: Partial<WeeklyAnswers>) => weekly.answerWeek(skipped.weekStart, patch),
+    answer: (patch: Partial<WeeklyAnswers>) => onSaving(weekly.answerWeek(skipped.weekStart, patch)),
     showSameAsLastWeek: false,
     testIDPrefix: 'checkIn.catchUp',
   }
