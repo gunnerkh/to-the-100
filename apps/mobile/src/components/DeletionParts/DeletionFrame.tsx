@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { minTapTarget, spacing } from '../../consts'
 import { useAndroidBack, useThemeColors } from '../../hooks'
@@ -19,7 +19,8 @@ export type DeletionFrameProps = {
   testID: 'me.deleteHealth' | 'me.deleteAccount'
 }
 
-// The pushed screen of both F15 delete flows: back arrow top left, a scrolling body and a sticky footer.
+// The pushed screen of both F15 delete flows: back arrow top left, a scrolling body and a sticky footer. It ends above the
+// keyboard, as `OnboardingFrame` does (RF-167).
 export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, footer, testID }: DeletionFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -30,7 +31,7 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
   })
 
   return (
-    <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         {onBack ? (
           <Pressable
@@ -46,11 +47,11 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
           </Pressable>
         ) : null}
       </View>
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} testID={`${testID}.scroll`}>{children}</ScrollView>
       {footer ? (
         <View style={[styles.footer, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

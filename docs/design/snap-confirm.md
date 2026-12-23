@@ -250,6 +250,7 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 
 - **Text:** item name 17 pt bold, line 2 at 15 pt, nothing under 13 pt. Every chip and button at least 48 pt tall; chips at least 56 pt.
 - **200% text:** sheet opens full height; AI label first (3-4 lines); the check line next; chip controls move under the text; footer keeps both buttons stacked; the thumbnail moves to the end. Nothing truncates; long names wrap. Measured estimate: at 200% on 360 x 800 the first screen shows the label, the check line and the first chip (wireframe K10, K11).
+- **Keyboard open (RF-167):** the screen ends above the keyboard and the buttons stay fixed there, at every text size. The content scrolls, and the whole text field can always be brought into view.
 - **Screen reader order:** title, AI label, check line, source, each section heading then its chips (name, "not sure" if any, line 2, then Change, Remove), Add an item, Looks right, secondary. Close is first and last.
 - **No gestures needed:** swipe-to-delete is not used; every action has a visible button.
 - **Voice and tap:** every voice result can be fixed by tap, and every tap field (name, add) accepts dictation.

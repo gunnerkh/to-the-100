@@ -581,6 +581,8 @@ describe('reads that fail do not count (snap-confirm 6, 7)', () => {
         jest.advanceTimersByTime(5_000)
       })
       expect(screen.getByTestId('snap.reading.slow')).toHaveTextContent('Still reading. This can take a few more seconds.')
+      // RF-142: next to the spinner it wraps inside the screen.
+      expect(screen.getByTestId('snap.reading.slow').parent).toHaveStyle({ flexShrink: 1 })
       await act(async () => {
         jest.advanceTimersByTime(10_000)
       })

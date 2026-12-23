@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import type { ScrollViewInstance } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { useFocusEffect } from 'expo-router'
@@ -90,7 +90,9 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
 }
 
 // Shared layout: progress, Back and Skip (48 pt targets), scrolling content, footer with the one primary
-// button. Everything scrolls at 200% text, so nothing is clipped.
+// button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
+// included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
+// under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
 export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -118,7 +120,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, pr
   )
 
   return (
-    <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
         <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
@@ -132,7 +134,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, pr
         {isFooterPinned ? null : footerView}
       </ScrollView>
       {isFooterPinned ? footerView : null}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

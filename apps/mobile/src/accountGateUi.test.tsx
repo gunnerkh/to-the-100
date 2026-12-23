@@ -1,11 +1,13 @@
 import type { ReactElement, ReactNode } from 'react'
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, Platform } from 'react-native'
 import { createAccountGate } from './accountGate'
-import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView } from './components'
+import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
 import { AppLockContext, ScreenHoldsContext, useAutoHelpSheet, type AppLockContextValue, type OnboardingServices, type SignInResult } from './hooks'
+import { createSavedCountryMemory } from './needHelp'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
+import { createStartNeedHelp } from './startNeedHelp'
 
 // The test renderer has no native views, so here findNodeHandle answers the testID: a test then sees what got focus.
 jest.mock('react-native', () =>
@@ -179,30 +181,40 @@ describe('"To-the-100 can\'t open right now" with a screen reader', () => {
   })
 })
 
-describe('app lock comes first', () => {
-  const lock = (isLocked: boolean): AppLockContextValue => ({
-    snapshot: { setting: 'on', hasScreenLock: true, isLocked, isCovered: false, isStillLocked: false, showsTurnedOffNotice: false },
-    setEnabled: jest.fn(),
-    confirmIdentity: jest.fn(),
-    checkScreenLock: jest.fn(),
-  })
+const lock = (isLocked: boolean): AppLockContextValue => ({
+  snapshot: { setting: 'on', hasScreenLock: true, isLocked, isCovered: false, isStillLocked: false, showsTurnedOffNotice: false },
+  setEnabled: jest.fn(),
+  confirmIdentity: jest.fn(),
+  checkScreenLock: jest.fn(),
+})
 
+type AccountState = Awaited<ReturnType<Awaited<ReturnType<Parameters<typeof createAccountGate>[0]['openSync']>>['accountState']>>
+
+const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
+  const accountState = jest.fn(async (): Promise<AccountState> => ({ state: 'open', isSignedIn: true }))
+  const gate = createAccountGate({
+    hasBackend: true,
+    readUserAtStart: async () => 'user-a',
+    readStoredUser: async () => 'user-a',
+    openSync: async () => ({ accountBinding: async () => 'bound', accountState, pause: async () => undefined, resume: () => undefined }),
+    door: { close: () => undefined, open: () => undefined },
+  })
+  const startNeedHelp = createStartNeedHelp()
+  const needHelpServices = fakeNeedHelpServices(needHelp)
+  const app = (isLocked = false) => (
+    <AppLockContext.Provider value={lock(isLocked)}>
+      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={false} onRestart={jest.fn()} onClosingChange={jest.fn()}>
+        {() => null}
+      </AccountGateScreens>
+    </AppLockContext.Provider>
+  )
+  return { accountState, gate, startNeedHelp, app }
+}
+const noAnswer = () => new Promise<never>(() => undefined)
+
+describe('app lock comes first', () => {
   it('while the app is locked the unreadable screen over it is not drawn; it is there after the unlock', async () => {
-    const accountState = jest.fn(async () => ({ state: 'open' as const, isSignedIn: true }))
-    const gate = createAccountGate({
-      hasBackend: true,
-      readUserAtStart: async () => 'user-a',
-      readStoredUser: async () => 'user-a',
-      openSync: async () => ({ accountBinding: async () => 'bound', accountState, pause: async () => undefined, resume: () => undefined }),
-      door: { close: () => undefined, open: () => undefined },
-    })
-    const app = (isLocked: boolean) => (
-      <AppLockContext.Provider value={lock(isLocked)}>
-        <AccountGateScreens gate={gate} needHelpServices={fakeNeedHelpServices()} closeOpenScreens={() => false} isRestartWaiting={false} onRestart={jest.fn()} onClosingChange={jest.fn()}>
-          {() => null}
-        </AccountGateScreens>
-      </AppLockContext.Provider>
-    )
+    const { accountState, gate, app } = setUpGate()
     const view = await renderInApp(app(true))
     await pass(0)
     accountState.mockRejectedValue(new Error('database'))
@@ -211,6 +223,123 @@ describe('app lock comes first', () => {
     expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
     await view.rerender(app(false))
     expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+  })
+
+  it('the same for the cover of a slow check and its Need help?', async () => {
+    const { accountState, gate, app } = setUpGate()
+    const view = await renderInApp(app(true))
+    await pass(0)
+    accountState.mockImplementation(noAnswer)
+    await act(async () => void gate.recheck('user-b'))
+    await pass(1_000)
+    expect(screen.queryByTestId('me.accountChecking.needHelp')).toBeNull()
+    await view.rerender(app(false))
+    expect(screen.getByTestId('me.accountChecking.needHelp')).toBeOnTheScreen()
+  })
+})
+
+describe('Need help? while the check is slow (RF-135)', () => {
+  const startSlowly = async (needHelp: Partial<NeedHelpServices> = {}) => {
+    const setUp = setUpGate(needHelp)
+    setUp.accountState.mockImplementation(noAnswer)
+    await renderInApp(setUp.app())
+    await pass(1_000)
+    return setUp
+  }
+  const said = () => announce.mock.calls.map(([text]) => text)
+
+  it('screen reader: only "Loading…" is said, once; after closing, focus is on the link', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    focus.mockClear()
+    await startSlowly()
+    expect(said()).toEqual(['Loading…'])
+    expect(focus).not.toHaveBeenCalled()
+    await press('me.accountChecking.needHelp')
+    focus.mockClear()
+    await press('needHelp.close')
+    await pass(50)
+    expect(focus.mock.calls).toEqual([['me.accountChecking.needHelp']])
+    expect(said()).toEqual(['Loading…'])
+  })
+
+  it('it became "can\'t open right now" meanwhile: focus is on the title; opened again from there, back on the link', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    await startSlowly()
+    await press('me.accountChecking.needHelp')
+    await pass(10_000)
+    focus.mockClear()
+    announce.mockClear()
+    await press('needHelp.close')
+    await pass(50)
+    expect(said()).toEqual(["To-the-100 can't open right now"])
+    expect(focus.mock.calls).not.toContainEqual(['me.accountUnreadable.needHelp'])
+    await press('me.accountUnreadable.needHelp')
+    focus.mockClear()
+    announce.mockClear()
+    await press('needHelp.close')
+    await pass(50)
+    expect(focus.mock.calls).toEqual([['me.accountUnreadable.needHelp']])
+    expect(said()).toEqual([])
+  })
+
+  it('app lock after Need help was closed: the unlock does not move focus to the link', async () => {
+    const { accountState, gate, app } = setUpGate()
+    const view = await renderInApp(app())
+    await pass(0)
+    accountState.mockImplementation(noAnswer)
+    await act(async () => void gate.recheck('user-b'))
+    await pass(1_000)
+    await press('me.accountChecking.needHelp')
+    await press('needHelp.close')
+    await pass(50)
+    expect(focus).toHaveBeenCalledWith('me.accountChecking.needHelp')
+    await view.rerender(app(true))
+    focus.mockClear()
+    await view.rerender(app(false))
+    await pass(50)
+    expect(screen.getByTestId('me.accountChecking.needHelp')).toBeOnTheScreen()
+    expect(focus).not.toHaveBeenCalledWith('me.accountChecking.needHelp')
+  })
+
+  it('the link and "Loading…" have their space from the start, and the link never scrolls', async () => {
+    const setUp = setUpGate()
+    setUp.accountState.mockImplementation(noAnswer)
+    await renderInApp(setUp.app())
+    await pass(0)
+    const all = { includeHiddenElements: true }
+    expect(screen.queryByText('Loading…')).toBeNull()
+    expect(screen.queryByText('Need help?')).toBeNull()
+    expect(screen.getByText('Loading…', all)).toBeTruthy()
+    expect(screen.getByText('Need help?', all)).toBeTruthy()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    await pass(10_000)
+    const scroll = screen.getByTestId('me.accountUnreadable.scroll')
+    expect(within(scroll).getByTestId('me.accountUnreadable.tryAgain')).toBeOnTheScreen()
+    expect(within(scroll).queryByTestId('me.accountUnreadable.needHelp')).toBeNull()
+    expect(screen.getByTestId('me.accountUnreadable.needHelp')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['the saved country', () => ({ savedCountryNow: () => 'JP' }), '119'],
+    ['nothing saved: the phone\'s region', () => ({}), '999'],
+    // The limit Dr. Fatima accepted (23 Dec 2026): a first read that never answers blocks all code, so no test covers it.
+    [
+      'the first read fails and the later read never answers: the phone\'s region',
+      () => {
+        const memory = createSavedCountryMemory({ getItem: noAnswer, setItem: async () => undefined, removeItem: async () => undefined }, () => {
+          throw new Error('secure storage')
+        })
+        return { savedCountryNow: memory.now, readSavedCountry: memory.read }
+      },
+      '999',
+    ],
+  ])('the lines for the right country: %s', async (_name, services, number) => {
+    await startSlowly(services())
+    await press('me.accountChecking.needHelp')
+    // On the first frame; a screen reader waits at most 300 ms for the saved country.
+    expect(screen.getByTestId('needHelp.emergency.call', { includeHiddenElements: true })).toHaveTextContent(new RegExp(number))
+    await pass(300)
+    expect(screen.getByTestId('needHelp.emergency.call')).toHaveTextContent(new RegExp(number))
   })
 })
 
