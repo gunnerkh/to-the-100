@@ -37,6 +37,13 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   return null
 }
 
+// The end of the line that looks like a link: the area page's link words, which these two lines end with.
+export const statusLinkPartFor = (t: TFunction, card: ScoreCardView): string | undefined => {
+  if (card.kind === 'off') return t('pillar.detail.scoreOffTurnOn')
+  if (card.kind === 'paused') return t('pillar.detail.scorePausedSeeWhy')
+  return undefined
+}
+
 // Which line comes after the baseline week while the last weekly score is read: "Scoring updated" when the row 6 check
 // is already true (it needs no weekly score), else a trend line. Null before (a baseline day) and once the line shows.
 // The loading card (the very first time, nothing stored yet) is laid out for a trend line with "See why", the tallest

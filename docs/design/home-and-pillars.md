@@ -115,8 +115,8 @@ Not in this build: the scoring-updated line (H6, row 6) and the waiting line (H5
 **3.2 Text column**
 
 1. Label "To-the-100 score" (G02), body bold. Uses non-breaking hyphens so the name never splits.
-2. **One status line**, body size, from the [decision table](score-display-rules.md#decision-table): trend with a grey arrow (up, flat or down: [trend icon](score-display-rules.md#trend-icon-rows-7-and-8); "3 higher than last week" / "Same as last week" / "2 lower than last week · See why"), baseline line ("Building your baseline · day 4 of 7"), building line ("Building your score · add 1 more area"), "Scoring updated · See what changed", the waiting line, or "Your score is off · Turn it on". Wraps to 2 lines; never stacked with a second status line.
-3. **Third line**, secondary: "8 of 11 areas · How it works" as one string so it wraps as a unit. Building and consent-off states: "How it works" only. At 150% and up: "How it works" only.
+2. **One status line**, body size, from the [decision table](score-display-rules.md#decision-table): trend with a grey arrow (up, flat or down: [trend icon](score-display-rules.md#trend-icon-rows-7-and-8); "3 higher than last week" / "Same as last week" / "2 lower than last week · See why"), baseline line ("Building your baseline · day 4 of 7"), building line ("Building your score · add 1 more area"), "Scoring updated · See what changed", the waiting line, "Your score is off · Turn it on", or "Your score is paused · See why". Wraps, never cut (the paused line can take 3 lines in AZ); never stacked with a second status line. **In the off and paused lines, the last part ("Turn it on", "See why") looks like a link** (accent colour, weight 600, underlined, as a text link); the whole card is the button, so this part has no tap target of its own and the card's screen reader label doesn't change. The words come from `pillar.detail.scoreOffTurnOn` and `pillar.detail.scorePausedSeeWhy`, which end the line in all three languages; if the line doesn't end with them, it shows plain (Halimat, 23 Dec 2026, RF-156).
+3. **Third line**, secondary: "8 of 11 areas · How it works" as one string so it wraps as a unit. Building, consent-off and paused states: "How it works" only. At 150% and up: "How it works" only.
 
 Default layout: ring at the start, text column beside it, vertically centred; the card grows to the taller of the two.
 
@@ -124,10 +124,10 @@ Default layout: ring at the start, text column beside it, vertically centred; th
 
 | Target | Goes to | Notes |
 |---|---|---|
-| Whole card (one button) | How your score works. Building state: Areas to add. Consent off: the health-data consent screen (onboarding screen 3's consent on its own, with Back; decision 55, [pillar detail 5.4](pillar-detail.md#54-score-off-s1)), then back to Home | Screen reader label from the decision table, then "Button" |
+| Whole card (one button) | How your score works. Building state: Areas to add. Consent off or paused: the health-data consent screen (onboarding screen 3's consent on its own, with Back; decision 55, [pillar detail 5.4](pillar-detail.md#54-score-off-s1)), then back to Home | Screen reader label from the decision table, then "Button" |
 | "See why" (in the trend line) | Row 7 (a fall, no area added or paused): [Why my score moved](why-score-moved.md), a pushed screen. Row 8 (an area added or paused): How your score works at `?section=whatChanged` (#424) | Separate target, 48 pt tall hit area, read after the card ("See why, link") |
 | "See what changed" | How your score works → What changed this week | Same as See why |
-| "How it works" | How your score works | Visual cue only when the card already goes there; a separate link in the building and consent-off states |
+| "How it works" | How your score works | Visual cue only when the card already goes there; a separate link in the building, consent-off and paused states |
 
 **3.4 Loading** (updated 21 Dec 2026 (Halimat), after the #480 review, RF-119)
 

@@ -101,7 +101,8 @@ export const HealthConsentView = ({ market, needsAppUpdate, reason, isSaving, fa
           <AppText testID="snap.healthConsent.countryDeclineNote">{t('healthConsent.countryDeclineNote')}</AppText>
         </>
       ) : null}
-      {/* A new major version adds its own "What's new:" sentence directly under this line (family.md 12.3). */}
+      {/* A new major version adds its own "What's new:" sentence directly under this line (family.md 12.3), and also on
+          onboarding screen 3 (ConsentStep.tsx). */}
       {reason === 'textChanged' ? <AppText testID="snap.healthConsent.changed">{t('healthConsent.changed')}</AppText> : null}
       <HealthConsentPoints />
       <HealthConsentDetails testID="snap.healthConsent.readMore" />

@@ -100,9 +100,11 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
   const measuredLine = (() => {
     if (score.status === 'noConsent') {
       if (score.isPaused) {
-        return <TextLink label={t('home.score.paused')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.seeWhy" />
+        return (
+          <TextLink role="link" label={t('home.score.paused')} accessibilityLabel={t('home.score.a11y.paused')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.seeWhy" />
+        )
       }
-      return <TextLink label={t('home.score.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.turnOn" />
+      return <TextLink role="link" label={t('home.score.off')} accessibilityLabel={t('home.score.a11y.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.turnOn" />
     }
     if (score.status !== 'ready') return null
     const { result } = score

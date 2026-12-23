@@ -9,6 +9,7 @@
 | English | Signed by Dr. Fatima, 22 Dec 2026 ([family.md 13](../design/family.md#13-strings); rows 116-120 in its section 13.7). RF-110 rows from [other-screens](../design/other-screens.md) (no health wording) |
 | Status | In `az.ts` / `ja.ts` as drafts. Rows 8, 69-72, 109, 112 and 120 are marked "HW checked by Dr. Fatima 22 Dec 2026". **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Related | [glossary](../process/glossary.md) G64-G69, G109, G113, G115-G118; [batch 18](native-review-batch-18.md) (RF-130, ships first; rows 111-113 here go with it) |
+| Not to be sent | **Row 115** (23 Dec 2026, RF-162): its text is being replaced. The new text is row 15 in [batch 21](native-review-batch-21.md) |
 
 ---
 

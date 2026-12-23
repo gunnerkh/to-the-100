@@ -6,7 +6,7 @@ import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
-import { areasLineFor, keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
+import { areasLineFor, keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, statusLinkPartFor, waitingStatusSample } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
 import type { OpenHomeLink } from './types'
 
@@ -78,7 +78,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
           <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.skeleton" />
         </View>
       ) : (
-        <ScoreStatusLine text={statusLine} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
+        <ScoreStatusLine text={statusLine} linkPart={statusLinkPartFor(t, card)} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
       )}
       {thirdLine ? (
         <Text

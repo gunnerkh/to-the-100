@@ -22,6 +22,8 @@ import {
 } from '../OnboardingParts'
 
 // Asked again while a stored "yes" waits (RF-156): the same line as on the health agreement screen.
+// A new major version adds its own "What's new:" sentence directly under `textChanged` (family.md 12.3), and also there
+// (HealthConsentView.tsx).
 const reasonLines = {
   countryChanged: { testID: 'onboarding.consent.countryChanged', key: 'healthConsent.countryChanged' },
   textChanged: { testID: 'onboarding.consent.changed', key: 'healthConsent.changed' },

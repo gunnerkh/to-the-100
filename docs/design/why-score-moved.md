@@ -20,7 +20,7 @@
 3. **Kind, never judging.** "higher" and "lower", never "lost", "dropped", "fell", "worse", "missed". No minus or plus signs.
 4. **No colour and no icons**, except the grey trend arrow (the same one as Home, hidden from screen readers). No red, no green, no up and down arrows on the area lines, no bars, no chart.
 5. **One thing at a time.** No primary button. Each area line opens that area's detail.
-6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens.
+6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once.
 
 ## 2. Layout
 
@@ -127,6 +127,7 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 
 - **Summary label:** "Your score now, 66. On your review day, Sunday 13 December, 68. 2 lower than last week." (`progress.moved.summaryA11y`, **N**, `{now}` and `{then}` are the scores, `{trend}` from `home.score.a11y.trendDown` and siblings). The arrow is hidden.
 - **Area line label:** "Activity, 2 points higher. Button." / "Sleep, 1 point lower. Button." (`progress.moved.higherA11y`, `progress.moved.lowerA11y`, **N**, ICU plural on `count`). The "·" is never read.
+- **Score off and paused (RF-156):** the line reads with Home's label, then "link": "To-the-100 score is off. Turn it on, link" (`home.score.a11y.off`), "To-the-100 score is paused. See why, link" (`home.score.a11y.paused`). The "·" is never read.
 - Part 3 items read as written, each "…, button" when it opens an area.
 - Coming back with Back from an area detail returns focus to the line that was opened.
 

@@ -1,11 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { createAiConsentGate } from './aiConsent'
 import { setUpCheckIn } from './checkInTestHarness'
 import { AreaDetailScreen, HealthConsentScreen, HomeScreen, ScoreInfoScreen, WhyScoreMovedScreen } from './components'
 import { scoreCardRowsFor } from './components/HomeScreen/scoreText'
-import { healthConsentPurpose, healthConsentText, type ConsentMarket } from './consts'
+import { ScoreStatusLine } from './components/HomeScreen/ScoreStatusLine'
+import { colors, healthConsentPurpose, healthConsentText, type ConsentMarket } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { useOnboarding } from './hooks'
 import type { MemoryRepository } from './onboardingTestHarness'
@@ -171,6 +172,7 @@ it('the reason arrives while the screens are open: they change without a restart
   await waitFor(() => expect(screen.getByTestId('home.score.state.paused')).toBeOnTheScreen())
   expect(screen.getByTestId('area.detail.nextStep.seeWhy')).toBeOnTheScreen()
   expect(screen.getByTestId('scoreInfo.seeWhy')).toBeOnTheScreen()
+  expect(screen.getByTestId('progress.why.seeWhy')).toBeOnTheScreen()
 })
 
 it('"Agree and continue" brings the score back everywhere', async () => {
@@ -197,6 +199,47 @@ it('a "no" on onboarding screen 3 says "off" too', async () => {
   await expectPaused()
   await press('onboarding.no')
   await expectOff()
+})
+
+// The end of Home's line looks like the app's other links, but the card stays the one button (Halimat, RF-156).
+const homeLines = [
+  ['en', 'paused', 'Your score is paused · ', 'See why', 'To-the-100 score is paused. See why'],
+  ['en', 'off', 'Your score is off · ', 'Turn it on', 'To-the-100 score is off. Turn it on'],
+  ['az', 'paused', 'Balınız müvəqqəti dayandırılıb · ', 'Səbəbinə baxın', 'To-the-100 balı müvəqqəti dayandırılıb. Səbəbinə baxın'],
+  ['az', 'off', 'Balınız söndürülüb · ', 'Açın', 'To-the-100 balı söndürülüb. Açın'],
+  ['ja', 'paused', 'スコアは一時停止しています・', '理由を見る', 'To-the-100スコアは一時停止しています。理由を見る'],
+  ['ja', 'off', 'スコアはオフです・', 'オンにする', 'To-the-100スコアはオフです。オンにする'],
+] as const
+
+it.each(homeLines)('%s, %s: the last words on Home look like a link, inside the one button', async (language, kind, start, link, label) => {
+  await openPhone(kind === 'paused' ? { answer: { version: '0.1-eu' }, language } : { market: null, language })
+  const card = await screen.findByTestId(`home.score.state.${kind}`)
+  const line = screen.getByTestId('home.score.status')
+  expect(line).toHaveTextContent(start + link, { normalizer: (text) => text })
+  const words = within(line).getByText(link)
+  expect(StyleSheet.flatten(words.props.style)).toEqual({ color: colors.light.accent, fontWeight: '600', textDecorationLine: 'underline' })
+  expect(StyleSheet.flatten(line.props.style)).toMatchObject({ color: colors.light.text })
+  expect(StyleSheet.flatten(line.props.style).textDecorationLine).toBeUndefined()
+  expect(words.props.onPress ?? words.props.onClick).toBeUndefined()
+  expect(words.props.accessibilityRole).toBeUndefined()
+  expect(card.props.accessibilityRole).toBe('button')
+  expect(card.props.accessibilityLabel).toBe(label)
+})
+
+it.each(homeLines)('%s, %s: "How your score works" and "Why your score moved" read it as a link, without the dot', async (language, kind, start, link, label) => {
+  await openPhone(kind === 'paused' ? { answer: { version: '0.1-eu' }, language } : { market: null, language })
+  const links = kind === 'paused' ? pausedLinks : offLinks
+  for (const place of ['info', 'moved'] as const) {
+    const element = await screen.findByTestId(links[place])
+    expect(element).toHaveTextContent(start + link, { normalizer: (text) => text })
+    expect(element.props.accessibilityRole).toBe('link')
+    expect(element.props.accessibilityLabel).toBe(label)
+  }
+})
+
+it('a line that does not end with the link words is shown plain', async () => {
+  await render(<ScoreStatusLine text="Your score is paused" linkPart="See why" icon={null} testID="line" iconTestID="icon" />)
+  expect(screen.getByTestId('line').props.children).toBe('Your score is paused')
 })
 
 it('the card keeps the same rows as when the score is off, so Home does not jump', () => {

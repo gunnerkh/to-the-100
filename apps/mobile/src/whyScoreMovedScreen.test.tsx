@@ -9,8 +9,11 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen, WhyScoreMovedScreen, WhyScoreMovedView } from './components'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
+import { healthConsentPurpose } from './consts'
+import { createHealthConsentChanges } from './healthConsentChanges'
 import type { ScoreCardView } from './homeState'
 import { glyph } from './iconTestHarness'
+import type { MemoryRepository } from './onboardingTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
@@ -357,7 +360,14 @@ const settle = async () => {
 }
 
 const renderWithData = async (screenNode: ReactNode, setup: Partial<OnboardingAnswers> = onboarding) => {
-  const { Providers, store } = setUpCheckIn({ onboarding: setup, records: [...seeded], now })
+  const changes = createHealthConsentChanges()
+  const { Providers, store, repository: stored } = setUpCheckIn({
+    onboarding: setup,
+    records: [...seeded],
+    now,
+    services: { region: 'GB' },
+    onHealthConsentChanged: changes.subscribe,
+  })
   store.scoreSnapshots = createScoreSnapshotStore(repository, {
     now: () => now,
     newId: () => `s-${(ids += 1)}`,
@@ -365,6 +375,7 @@ const renderWithData = async (screenNode: ReactNode, setup: Partial<OnboardingAn
   })
   await render(<Providers>{screenNode}</Providers>)
   await settle()
+  return { stored, changes }
 }
 
 describe('Why your score moved with the real check-in', () => {
@@ -378,6 +389,27 @@ describe('Why your score moved with the real check-in', () => {
     expect(within(summary).getByText(`Your score now: ${current}`)).toBeTruthy()
     expect(within(summary).getByText(`On your review day, Sunday 29 November: ${current + 2}`)).toBeTruthy()
     expect(screen.getByTestId('progress.why.trend')).toHaveTextContent('2 lower than last week')
+  })
+
+  // Rule 6's exception (Hirao, RF-156): the numbers stay while the user looks, except when the score may not be shown.
+  it.each<[string, (stored: MemoryRepository) => void, string]>([
+    ['a newer agreement pauses the score', (stored) => void (stored.floors = { uk: 1 }), 'progress.why.seeWhy'],
+    [
+      'a "no" comes from another phone',
+      (stored) => void stored.consents.push({ id: 'no', purpose: healthConsentPurpose, granted: false, version: '0.1-uk', recordedAt: '2026-12-01T15:01:00.000Z' }),
+      'progress.why.turnOn',
+    ],
+  ])('open with numbers, then %s: the numbers go at once', async (_name, arrive, link) => {
+    await seedReviewDay(todayScore.score! + 2)
+    const { stored, changes } = await renderWithData(<WhyScoreMovedScreen onOpen={jest.fn()} onBack={jest.fn()} />)
+    expect(screen.getByTestId('progress.why.state.number')).toBeTruthy()
+
+    arrive(stored)
+    await act(async () => changes.notify())
+    await settle()
+    expect(screen.getByTestId(link)).toBeTruthy()
+    expect(screen.queryByTestId('progress.why.state.number')).toBeNull()
+    expect(screen.queryByTestId('progress.why.summary')).toBeNull()
   })
 
   it('a current smoker: Smoke-free gets no line even when it moved most, and part 6 stays hidden (3.3, 4)', async () => {

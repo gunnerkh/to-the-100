@@ -10,6 +10,7 @@
 | Status | In `az.ts` / `ja.ts` as drafts marked "NEEDS NATIVE REVIEW". Rows 3 and 6 are deletion lines, **LEGAL until counsel**. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Why a new batch | Batches 10-15 are checked or ready to send; unchecked rows would hold them back |
 | Related | [Batch 7](native-review-batch-7.md) (sign-out and mismatch lines), [batch 10](native-review-batch-10.md), [glossary](../process/glossary.md) G86, G102 |
+| Not to be sent | **Row 6** (23 Dec 2026, RF-162): its text is being replaced. The new text is row 16 in [batch 21](native-review-batch-21.md) |
 
 Someone who sees these lines may be worried or confused: the app won't show their information, or won't open, or they have just deleted something. The words should be calm and say plainly what to do next.
 
