@@ -48,6 +48,7 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'debug/account-delete-fake' },
   { name: 'debug/app-lock-fake' },
   { name: 'debug/health' },
+  { name: 'debug/photo-fake' },
   { name: 'debug/seed-home' },
   { name: 'debug/seed-quit-plan' },
   { name: 'debug/snap-fake' },

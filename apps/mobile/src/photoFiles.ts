@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system'
+import { appPhotoFake } from './photoFakeStore'
 
 // The files a meal photo leaves in the app's cache (RF-158): the full-size copy from the camera or the photo picker
 // (expo-image-picker), which can hold the place it was taken, and the small copy (expo-image-manipulator). Both
@@ -14,7 +15,7 @@ const isInAppCache = (uri: string): boolean => {
 // True once it is gone. One that can't be deleted never keeps the others.
 const deleteEntry = (entry: File | Directory): boolean => {
   try {
-    if (entry.exists) entry.delete()
+    if (entry.exists && !appPhotoFake().isDeleteFailing) entry.delete()
     return !entry.exists
   } catch {
     return false

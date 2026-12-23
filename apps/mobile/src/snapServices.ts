@@ -8,6 +8,7 @@ import { snapPhoto } from './consts'
 import { withoutCameraData } from './jpegMetadata'
 import { appBackend } from './onboardingServices'
 import { clearPhotoFiles, clearPhotoFilesOnStart } from './photoFiles'
+import { appPhotoFake } from './photoFakeStore'
 import { chooseAppAiClient, isAiReadingAvailable } from './supabaseAiExtractClient'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 import type { SnapServices } from './hooks'
@@ -20,7 +21,7 @@ const prepare = async (asset: ImagePicker.ImagePickerAsset): Promise<string | nu
     const image = await context.renderAsync()
     try {
       const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: snapPhoto.jpegQuality, base64: true })
-      return saved.base64 ? withoutCameraData(saved.base64) : null
+      return saved.base64 && !appPhotoFake().isCleanFailing ? withoutCameraData(saved.base64) : null
     } finally {
       image.release()
     }
