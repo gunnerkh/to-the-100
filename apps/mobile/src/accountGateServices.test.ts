@@ -665,6 +665,35 @@ describe('"Delete my health information" (RF-126)', () => {
     expect(pushes.some(({ body }) => body.includes('"consents"') && body.includes('"granted":false'))).toBe(true)
   })
 
+  it.each([
+    ['a raised floor', '/health_consent_floors', () => [{ market: 'eu', required_major: 1 }], 'updateApp', 'eu'],
+    [
+      'a new country',
+      '/sync_pull',
+      () => ({
+        records: [{ id: '00000000-0000-4000-8000-0000000000bb', consent_market: 'uk', updated_at: '2026-12-21T10:00:01.000000+00:00', deleted: false, device_id: null }],
+        next_cursor: 'c1',
+        has_more: false,
+      }),
+      'askAgain',
+      'uk',
+    ],
+  ] as const)('RF-127: %s tells the screens, which then read health as off', async (_name, path, body, healthConsent, consentMarket) => {
+    await openAsOwner()
+    const store = await app.services.openAppOnboardingStore()
+    const listener = jest.fn()
+    store.onExternalChange?.(listener)
+    await settle()
+    listener.mockClear()
+    serveWith((input, init) =>
+      String(input).includes(path) && (path !== '/sync_pull' || String(init?.body).includes('"user_settings"')) ? Promise.resolve(answer(body())) : network(input, init),
+    )
+    ;(await app.services.openAppSync()).request('foreground')
+    await settle(200)
+    expect(listener).toHaveBeenCalled()
+    expect(await store.loadHealthAgreement()).toEqual({ healthConsent, consentMarket })
+  })
+
   // RF-131: the owner's pass, with a downloaded day on its way back to the phone until `release`.
   const holdDownload = async () => {
     await openAsOwner()

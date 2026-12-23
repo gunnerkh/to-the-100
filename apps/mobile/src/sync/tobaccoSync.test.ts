@@ -231,7 +231,7 @@ describe('tobacco sync (architecture 6.3)', () => {
     await sync.syncNow()
 
     expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['consents'])
-    expect(server.pulled).toEqual([])
+    expect(server.pulled).toEqual(['user_settings', 'consents'])
     expect(await sync.tobacco.load()).toMatchObject({ status: 'current' })
     expect(await sync.outbox.size()).toBe(1)
   })

@@ -1677,6 +1677,8 @@ One migration, **`20261208100000_health_consent_versions.sql`** (next free numbe
 
 **Raising a floor (runbook, C6).** Before calling `set_consent_floor`: the new major's text is in a release of the app for that market (store version noted in `reason`), and Dr. Fatima has named the legal trigger. Users on older builds see "Update the app to keep using your score" until they update. The legal trigger decides the date; the rollout plan follows it. Add the steps to [first internal build, section 6](../process/first-testflight.md#6-before-real-users-launch-check) when the first hosted project exists.
 
+**Staging only, after founder item 24 is a yes:** Gunduz calls `private.set_consent_floor('health_processing', market, 0, '0.1-' || market, reason, changed_by, approved_by)` for the six markets, with Dr. Fatima as `approved_by`. The reason needs at least 10 characters. The sharing agreement has its own floor: to test sharing with a `0.1` text, also call it for `('buddy_sharing', 'all', 0, '0.1-en', …)`. Phones pick up the health floors the next time the app comes to the front. Raise every lowered floor back to 1 when the 1.0 texts arrive, or on 31 March 2027. The function takes only a text version of the new major, so raising names the 1.0 text (`'1.0-' || market`), also when that text isn't in a build yet; the reason says so. The launch check fails on staging until then, which is expected. Never on production.
+
 #### Server as built (#105): differences from the design above
 
 Checked against the migration `20261208100000_health_consent_versions.sql`, its rollback, pgTAP `13_health_consent_versions` (59 cases), `check-launch-consents.sql`, `ai-extract` and `platform-sync` in commit `7360d33`. Every checklist case above is covered. Where the build differs, it is right and the design was incomplete or wrong; nothing here needs a change in code.
@@ -1719,7 +1721,7 @@ Where this differs from items 1 to 4 above, this is the reference. Items 5 (scre
 | Saving | The decision, its language and the market are written in one transaction (`recordHealthDecision`). In onboarding the same answer to the same version stores nothing new, unless it is a "yes" that doesn't count |
 | Turning off in Me | Shows no text, so it saves no market. The "no" carries the current version of the market's text; after a `-default` "yes" it keeps that version, so the market is still chosen when the person is asked again |
 | Floors | Read by the first pass after the app opens or comes to the front, once per account, and again when the server refuses with `consentRequired`. If the read fails, the last ones stay. A pending "Delete my health information" goes to the server first. The call runs with health off too; it carries nothing of the person |
-| Health off | A pass sends waiting `consents` and `user_settings` rows, nothing else, and pulls nothing |
+| Health off | A pass sends and pulls only `user_settings` and `consents`. It runs when one is waiting, or when the latest answer is a "yes" that doesn't count. After a "no", with nothing waiting, no pass runs. When the pull brings a "yes" that counts, a full pass follows. When the pull held rows back (younger than 10 s), one more pass follows after the settle window |
 | Onboarding | Only `granted` and "not answered yet" show steps 5 to 7. A "yes" to a text the server no longer accepts is stored, doesn't open Health, and goes on without those steps |
 | AI reading | An AI "yes" is kept while health is `askAgain` or `updateApp`, and counts again after a new health "yes" (C7) |
 
@@ -1734,7 +1736,7 @@ As-built row 1 and the first version of this plan said `user_settings` goes **af
 
 **Why that is safe for withdrawals.** A withdrawal is a `consents` row; it still goes before every health table, so the server never takes health data after the phone has recorded a decline. Changing the market (C3) is a `user_settings` row: pushed first, it makes the old grant stop counting at once on the server, which is the intended effect (the user is asked again in the new market).
 
-**Pull.** A second phone learns the market and the latest decision before it pulls health tables, so it doesn't hit `consentRequired` on a market change it hasn't seen yet.
+**Pull.** A second phone learns the market and the latest decision before it pulls health tables, so it doesn't hit `consentRequired` on a market change it hasn't seen yet. A push comes first, so a refused push is followed by a pull of these two tables (RF-127).
 
 **Tests (in #113):** `syncClient.test.ts` pushes an outbox written as `checkins`, `consents`, `user_settings` in the order `user_settings`, `consents`, `checkins`, and pulls in the same order when asked for `checkins`, `consents`, `user_settings`. Still to add (Gunduz, about 1 hour, next time he touches `platform-sync`): the case from as-built row 1 against a fake server that refuses health tables and AI grants until a settings row exists: outbox `checkins`, `consents` (health and AI grants), `user_settings`, with no settings row on the server, ends with all of them pushed and nothing parked.
 

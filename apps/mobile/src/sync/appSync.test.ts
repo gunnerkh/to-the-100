@@ -161,7 +161,7 @@ describe('createAppSync', () => {
     expect(jest.mocked(server.rpc).mock.calls).toEqual([['health_consent_floors', {}, expect.any(String)]])
   })
 
-  it('without health-data consent pushes only waiting consent decisions (the withdrawal and its AI cascade) and pulls nothing', async () => {
+  it('without health-data consent pushes only waiting consent decisions (the withdrawal and its AI cascade) and pulls only the market and decisions', async () => {
     const server = fakeRpc()
     let health = true
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => health })
@@ -180,7 +180,7 @@ describe('createAppSync', () => {
     expect(server.pushes.map(({ p_table, p_records }) => ({ p_table, granted: p_records.map(({ record }) => [record.purpose, record.granted]) }))).toEqual([
       { p_table: 'consents', granted: [['health_processing', false], ['ai_logging', false]] },
     ])
-    expect(jest.mocked(server.rpc).mock.calls.filter(([fn]) => fn === 'sync_pull')).toEqual([])
+    expect(jest.mocked(server.rpc).mock.calls.filter(([fn]) => fn === 'sync_pull').map(([, args]) => args.p_table)).toEqual(['user_settings', 'consents'])
     // The check-in waits for the consent.
     expect(await sync.outbox.size()).toBe(1)
     expect(await sync.syncNow()).toBe('notAllowed')
@@ -237,7 +237,8 @@ describe('createAppSync', () => {
       listener.mockClear()
       control.floors = [{ market: 'uk', required_major: 1 }]
       sync.request('foreground')
-      expect(await sync.syncNow()).toBe('notAllowed')
+      // Only the market and decisions sync now: another phone may have answered since.
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
       expect(control.reads).toBeGreaterThan(1)
       expect(listener).toHaveBeenCalled()
       expect(await openOnboardingRepository(db).hasHealthConsent()).toBe(false)
@@ -252,8 +253,13 @@ describe('createAppSync', () => {
       sync.request('foreground')
       await sync.syncNow()
       expect(await openOnboardingRepository(db).hasHealthConsent()).toBe(false)
+      await sync.scheduler.settled()
+
+      control.isDown = false
+      control.reads = 0
       await sync.syncNow()
-      expect(control.reads).toBeGreaterThanOrEqual(3)
+      await sync.syncNow()
+      expect(control.reads).toBe(1)
     })
 
     it('are read again when the server refuses this phone\'s "yes"', async () => {
@@ -264,6 +270,111 @@ describe('createAppSync', () => {
       control.refusesHealth = true
       expect(await sync.syncNow()).toMatchObject({ status: 'failed' })
       expect(await openOnboardingRepository(db).hasHealthConsent()).toBe(false)
+    })
+  })
+
+  // Hirao's review of RF-127: this phone is B; the answers of phone A are on the server.
+  describe('an answer given on another phone (RF-127)', () => {
+    const answeredOnA = (granted: boolean, version: string, time: string) => ({
+      id: `77777777-7777-4777-8777-7777777777${time.slice(0, 2)}`, purpose: 'health_processing', item: null, consent_version: version, language: 'ja', granted,
+      decided_at: `2026-11-30T${time}:00+00:00`, updated_at: `2026-11-30T${time}:01.000000+00:00`, deleted: false, device_id: 'phone-a',
+    })
+    const marketOnServer = (market: string) => ({
+      id: '88888888-8888-4888-8888-888888888888', consent_market: market, updated_at: '2026-11-30T09:30:01.000000+00:00', deleted: false, device_id: 'phone-a',
+    })
+    // Refuses the health tables while `refuses`; hands each table's rows out once, and says held_back while `isYoung`.
+    const accountServer = () => {
+      const control = { refuses: false, isYoung: false, consentsAreCutOff: false, rows: {} as Record<string, unknown[]>, calls: [] as string[] }
+      const rpc: RpcCaller = async (fn, args) => {
+        if (fn === 'health_consent_floors') return { data: [], error: null }
+        const table = String(args.p_table)
+        control.calls.push(`${fn}:${table}`)
+        const isOpen = table === 'consents' || table === 'user_settings'
+        if (control.refuses && !isOpen) return { data: null, error: { code: 'PT403', message: 'consent_required' } }
+        if (fn === 'sync_push') {
+          const { p_records: records } = args as unknown as PushArgs
+          return { data: { accepted: records.map(({ record }) => ({ ...record, updated_at: '2026-11-30T08:00:01.000000+00:00' })) }, error: null }
+        }
+        if (control.consentsAreCutOff && table === 'consents') return { data: null, error: { code: '22P02', message: 'cut off' }, status: 400 }
+        const waiting = control.rows[table] ?? []
+        const records = control.isYoung ? [] : waiting
+        if (!control.isYoung) delete control.rows[table]
+        return { data: { records, next_cursor: records.length > 0 ? `c-${table}-${control.calls.length}` : (args.p_cursor ?? null), has_more: false, held_back: control.isYoung && waiting.length > 0 }, error: null }
+      }
+      return { rpc, control }
+    }
+    // Phone B after a complete pass with its "yes" (0.1-uk). Timers never fire; their delays are kept.
+    const phoneB = async () => {
+      const { rpc, control } = accountServer()
+      const delays: number[] = []
+      await storeHealthDecision(db, { recordedAt: '2026-11-30T08:00:00.000Z' })
+      const isHealthOn = () => openOnboardingRepository(db).hasHealthConsent()
+      const sync = await open({
+        backend: { auth: fakeAuth(), rpc },
+        hasHealthConsent: isHealthOn,
+        scheduler: { timers: { setTimeout: (_callback, milliseconds) => delays.push(milliseconds) as never, clearTimeout: () => undefined } },
+      })
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+      expect(await isHealthOn()).toBe(true)
+      control.calls.length = 0
+      delays.length = 0
+      return { sync, control, delays, isHealthOn }
+    }
+
+    it.each([
+      ['a "no"', { consents: [answeredOnA(false, '0.1-uk', '09:00')] }],
+      ['another country', { user_settings: [marketOnServer('eu')] }],
+    ])('A: %s, while a check-in waits here: health goes off in the pass that is refused', async (_name, rows) => {
+      const { sync, control, isHealthOn } = await phoneB()
+      const listener = jest.fn()
+      sync.onHealthConsentChanged(listener)
+      Object.assign(control, { rows, refuses: true })
+      await saveMood(sync, 3)
+
+      expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'push', table: 'checkins' })
+
+      expect(await isHealthOn()).toBe(false)
+      expect(listener).toHaveBeenCalled()
+      expect(control.calls).toEqual(['sync_push:checkins', 'sync_pull:user_settings', 'sync_pull:consents'])
+      expect(await sync.outbox.size()).toBe(1)
+    })
+
+    it('A, seconds after the "no": the pull leaves it out, so one more pass comes after the settle window', async () => {
+      const { sync, control, delays, isHealthOn } = await phoneB()
+      Object.assign(control, { rows: { consents: [answeredOnA(false, '0.1-uk', '09:00')] }, refuses: true, isYoung: true })
+      await saveMood(sync, 3)
+      await sync.syncNow()
+      expect(await isHealthOn()).toBe(true)
+      expect(delays).toContain(12_000)
+
+      control.isYoung = false
+      await sync.syncNow()
+      expect(await isHealthOn()).toBe(false)
+    })
+
+    it('B: the new country arrives, but the "yes" to it is cut off: the next pass gets it, and a full pass follows', async () => {
+      const { sync, control, delays, isHealthOn } = await phoneB()
+      Object.assign(control, { rows: { user_settings: [marketOnServer('eu')], consents: [answeredOnA(true, '0.1-eu', '09:30')] }, consentsAreCutOff: true })
+      expect(await sync.syncNow()).toMatchObject({ status: 'failed', table: 'consents' })
+      expect(await isHealthOn()).toBe(false)
+
+      control.consentsAreCutOff = false
+      control.calls.length = 0
+      delays.length = 0
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+      expect(await isHealthOn()).toBe(true)
+      expect(await openOnboardingRepository(db).latestConsent('healthProcessing')).toMatchObject({ version: '0.1-eu', language: 'ja' })
+      expect(control.calls).toEqual(['sync_pull:user_settings', 'sync_pull:consents'])
+      expect(delays).toEqual([2_000])
+    })
+
+    it('after a "no" on this phone, nothing is asked', async () => {
+      const { sync, control } = await phoneB()
+      await storeHealthDecision(db, { granted: false, recordedAt: '2026-11-30T09:00:00.000Z' })
+      await sync.syncNow()
+      control.calls.length = 0
+      expect(await sync.syncNow()).toBe('notAllowed')
+      expect(control.calls).toEqual([])
     })
   })
 

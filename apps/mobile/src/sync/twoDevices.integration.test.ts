@@ -448,7 +448,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
 
     // A turns the health-data consent off: AI logging goes off too, and B sees both.
     await consentsA.withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
-    // Without the consent A pushes only its waiting consent rows: both reach the server, nothing is pulled.
+    // Without the consent A pushes only its waiting consent rows, and pulls only the market and decisions.
     const { data: before } = await step('count the server consents', admin().from('consents').select('id').eq('user_id', userId))
     expect(await syncOk(phoneA)).toMatchObject({ pushed: 2, rejected: [] })
     const { data: after } = await step('count the server consents again', admin().from('consents').select('id').eq('user_id', userId))
@@ -1039,6 +1039,34 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     } finally {
       await step('delete the owner', admin().auth.admin.deleteUser(owner.id))
       await step('delete the buddy', admin().auth.admin.deleteUser(buddy.id))
+    }
+  })
+
+  it('RF-127, case A: health turned off on phone A goes off on phone B in the pass that the server refuses', async () => {
+    const address = `refused-${randomUUID()}@example.test`
+    const { data, error } = await step('create the user', admin().auth.admin.createUser({ email: address, email_confirm: true }))
+    if (error || !data.user) throw new Error('Could not create the user')
+    const accountId = data.user.id
+    try {
+      const phoneA = await openPhone('A', address, { newInstallRegion: 'GB' })
+      const phoneB = await openPhone('B', address, { newInstallRegion: 'GB' })
+      const [healthA, healthB] = [openOnboardingRepository(phoneA.db), openOnboardingRepository(phoneB.db)]
+      expect(await healthB.hasHealthConsent()).toBe(true)
+
+      await healthA.withdrawHealthConsent({ version: '0.1-uk', language: 'en', recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
+      await syncOk(phoneA)
+      await waitForSettleWindow()
+      await phoneB.checkIns.saveAnswers('2026-12-05', { mood: 3 })
+
+      const refused = await syncNow(phoneB)
+      expect(isConsentRequired(refused)).toBe(true)
+      expect(refused).toMatchObject({ phase: 'push', table: 'checkins' })
+      expect(await healthB.hasHealthConsent()).toBe(false)
+      expect(await serverRows(accountId)).toEqual([])
+      // Kept on the phone, for when health is turned on again.
+      expect(await phoneB.sync.outbox.size()).toBe(1)
+    } finally {
+      await step('delete the user', admin().auth.admin.deleteUser(accountId))
     }
   })
 })

@@ -9,10 +9,10 @@ import { createFakeHealthAdapter, createFakeServices, createMemoryRepository, cr
 
 const textAt = (major: number): HealthConsentText => ({ ...healthConsentText, eu: { major, minor: 0 }, uk: { major, minor: 0 } })
 
-type Setup = { version?: string; market?: ConsentMarket | null; granted?: boolean; region?: string; text?: HealthConsentText; floors?: MemoryRepository['floors'] }
+type Setup = { step?: string; version?: string; market?: ConsentMarket | null; granted?: boolean; region?: string; text?: HealthConsentText; floors?: MemoryRepository['floors'] }
 
-const openConsent = async ({ version, market = null, granted = true, region = 'GB', text, floors = {} }: Setup = {}) => {
-  const repository = createMemoryRepository({ currentStep: 'consent', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't0' })
+const openSetup = async ({ step = 'consent', version, market = null, granted = true, region = 'GB', text, floors = {} }: Setup = {}) => {
+  const repository = createMemoryRepository({ currentStep: step, answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't0' })
   repository.market = market
   repository.floors = floors
   if (version) repository.consents.push({ id: 'earlier', purpose: 'healthProcessing', version, granted, recordedAt: 't0' })
@@ -20,10 +20,14 @@ const openConsent = async ({ version, market = null, granted = true, region = 'G
   const changes = createHealthConsentChanges()
   await renderRouter(
     createRouteMap(repository, createFakeServices({ healthAdapter: adapter, region }), 'en', { healthConsentText: text, onHealthConsentChanged: changes.subscribe }),
-    { initialUrl: '/onboarding/consent' },
+    { initialUrl: '/onboarding' },
   )
-  await screen.findByTestId('onboarding.consent')
   return { repository, adapter, changes }
+}
+const openConsent = async (setup: Setup = {}) => {
+  const opened = await openSetup(setup)
+  await screen.findByTestId('onboarding.consent')
+  return opened
 }
 
 const box = () => screen.getByTestId('onboarding.consent.healthDataCheckbox')
@@ -71,6 +75,30 @@ describe('the market on the consent screen', () => {
     expect(repository.market).toBe('eu')
     expect(repository.consents.at(-1)).toMatchObject({ version: '0.1-eu', granted: true })
   })
+
+  it('follows a market saved elsewhere while the screen is open, and saves that one', async () => {
+    const { repository, changes } = await openConsent()
+    await press('onboarding.consent.healthDataCheckbox')
+    repository.market = 'eu'
+    await act(async () => changes.notify())
+    // The box was ticked for the other market's text.
+    await waitFor(() => expect(box()).not.toBeChecked())
+    await agree()
+    await screen.findByTestId('onboarding.profile')
+    expect(repository.market).toBe('eu')
+    expect(repository.consents).toMatchObject([{ version: '0.1-eu', granted: true }])
+  })
+})
+
+it.each([
+  ['an old `-default` one', { version: '2026-11-29-default', market: 'ww' }],
+  ['one for another country', { version: '0.1-eu', market: 'uk' }],
+  ['one below the floor', { version: '0.1-uk', market: 'uk', floors: { uk: 1 } }],
+] as const)('setup half done with a "yes" that no longer counts (%s): no health question is asked', async (_name, setup) => {
+  const { repository } = await openSetup({ step: 'alcohol', ...setup })
+  expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+  expect(screen.queryByTestId('onboarding.alcohol')).toBeNull()
+  expect(repository.consents).toHaveLength(1)
 })
 
 describe('the box', () => {

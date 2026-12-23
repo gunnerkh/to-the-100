@@ -1,6 +1,7 @@
 import { az, en, ja } from '@tothe100/core-i18n'
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { createAiConsentGate } from './aiConsent'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
 import type { AiExtractClient } from './aiExtractClient'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
@@ -10,6 +11,7 @@ import { createFakeAiExtractClient, type FakeAiExtractClient, type FakeScenario 
 import type { SnapServices } from './hooks'
 import type { MealLogStore } from './mealLogStore'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
+import { createMemoryRepository } from './onboardingTestHarness'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 
 // Snap or say (docs/design/snap-confirm.md 0.3), with the fake ai-extract client and a fake camera.
@@ -713,6 +715,29 @@ describe('health-data consent first (decision 44)', () => {
     expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
     expect(consent.decisions).toEqual([{ granted: true, language: 'en' }])
     expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('RF-127: the country changes while the screen is open: the box empties, and the next try saves the new one', async () => {
+    const repository = createMemoryRepository()
+    repository.market = 'uk'
+    // The real gate, on a stored market.
+    const consent = Object.assign(
+      noHealth(),
+      createAiConsentGate({ openConsents: async () => repository, openSync: async () => null, newId: () => 'n', now: () => new Date('2026-12-23T10:00:00.000Z'), region: 'GB' }),
+    )
+    await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    repository.market = 'eu'
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.healthConsent.saveError')).toBeTruthy()
+    expect(repository.consents).toEqual([])
+    await waitFor(() => expect(screen.getByTestId('snap.healthConsent.checkbox')).not.toBeChecked())
+
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(repository.consents).toMatchObject([{ version: '0.1-eu', granted: true, language: 'en' }])
   })
 
   it('the button is never disabled: unticked, it shows "Tick the box to continue." and stores nothing', async () => {
