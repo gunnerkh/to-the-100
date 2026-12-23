@@ -2,6 +2,7 @@
 import {
   createFocusDaysRepository,
   createFocusRepository,
+  createFoodDayRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
@@ -11,10 +12,11 @@ import {
 } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
 import { createMemoryCheckInStore } from './checkInTestHarness'
-import { CheckInProvider, FocusDaysProvider, WeeklyReviewProvider } from './components'
+import { CheckInProvider, FocusDaysProvider, MealLogProvider, WeeklyReviewProvider } from './components'
 import { consentMarketFor } from './consts'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import type { OnboardingServices } from './hooks'
+import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
@@ -22,7 +24,8 @@ import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 export type WeeklyReviewSetup = {
   onboarding?: Partial<OnboardingAnswers>
-  consent?: boolean
+  // 'paused': a "yes" for another country, which waits for a new answer.
+  consent?: boolean | 'paused' | 'neverAnswered'
   now?: Date
   records?: CheckInRecord[]
   completedAt?: string
@@ -34,6 +37,8 @@ export type WeeklyReviewSetup = {
   focusDaysStore?: FocusDaysStore
   // The focus_days store can't be opened at all (the database fails to open for it).
   focusDaysOpenFails?: boolean
+  // Opens the meal logs instead of the real food_days repository (a store that is slow or can't be opened).
+  openMealLogs?: () => Promise<MealLogStore>
 }
 
 // Sunday 29 November 2026, 15:00 (a review day for the default review day, Sunday). Onboarding on 20 November.
@@ -51,6 +56,7 @@ export const setUpWeeklyReview = async ({
   seed,
   focusDaysStore,
   focusDaysOpenFails = false,
+  openMealLogs,
 }: WeeklyReviewSetup = {}) => {
   const db = await openTestDatabase()
   if (seed) await seed(db)
@@ -61,7 +67,9 @@ export const setUpWeeklyReview = async ({
     updatedAt: 't',
   })
   const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
-  storeMemoryHealthDecision(repository, consent, consentMarketFor(services.region))
+  const market = consentMarketFor(services.region)
+  if (consent !== 'neverAnswered') storeMemoryHealthDecision(repository, consent !== false, market)
+  if (consent === 'paused') repository.market = market === 'jp' ? 'eu' : 'jp'
   const checkInStore = createMemoryCheckInStore(records)
   checkInStore.healthEraseCount = await readHealthEraseCount(db)
   let ids = 0
@@ -83,6 +91,9 @@ export const setUpWeeklyReview = async ({
   const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}`, onExternalChange })
   const focusDaysRepository = createFocusDaysRepository(db)
   const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
+  const foodDays = createFoodDayRepository(db)
+  const mealLogStore = createMealLogStore(foodDays, { now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange })
+  const openMealLogStore = openMealLogs ?? (async () => mealLogStore)
   const openFocusDays = async () => {
     if (focusDaysOpenFails) throw new Error('focus days store failed to open')
     return focusDays
@@ -91,10 +102,12 @@ export const setUpWeeklyReview = async ({
     <OnboardingTestProviders repository={repository} services={services} language={language}>
       <WeeklyReviewProvider openStore={async () => store}>
         <CheckInProvider openStore={async () => checkInStore}>
-          <FocusDaysProvider openStore={openFocusDays}>{children}</FocusDaysProvider>
+          <FocusDaysProvider openStore={openFocusDays}>
+            <MealLogProvider openStore={openMealLogStore}>{children}</MealLogProvider>
+          </FocusDaysProvider>
         </CheckInProvider>
       </WeeklyReviewProvider>
     </OnboardingTestProviders>
   )
-  return { db, repositories, focusDaysRepository, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
+  return { db, repositories, focusDaysRepository, foodDays, mealLogStore, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
 }

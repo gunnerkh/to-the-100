@@ -133,8 +133,10 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
     )
   }
 
-  // RF-146: the note needs the drinks answers; if it came later, it would push "Done today" down under a finger.
-  const isWaitingForDrinks = shown?.idea.id === alcoholCaution.freeDayIdeaId && checkInStatus === 'loading'
+  // RF-146, RF-147: the note needs the drinks answers and the logged alcohol; if it came later, it would push "Done today"
+  // down under a finger. The logs are read after the check-ins, so after a failed check-in read there is no wait for them.
+  const isLoadingDrinks = checkInStatus === 'loading' || (checkInStatus === 'ready' && offer.isLoadingAlcoholLogs)
+  const isWaitingForDrinks = shown?.idea.id === alcoholCaution.freeDayIdeaId && isLoadingDrinks
   if (status === 'loading' || isWaitingForDrinks) return frame('focus.detail.state.loading', <LoadingSkeleton />)
 
   if (!shown) {
@@ -160,7 +162,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const undoable = view?.undoableDays ?? []
   const counted = view?.countedDays ?? []
   const countsFrom = week ? (week.countsFrom ?? week.weekStart) : today
-  // RF-146: whenever the idea would not be offered to this person now, missing drinks answers included.
+  // RF-146: whenever the idea would not be offered to this person now, unknown days included.
   const showsCaution = idea.id === alcoholCaution.freeDayIdeaId && !offer.canOfferAlcoholFreeDay
   const daysLine = !isStartsTomorrow && view ? daysCountedLineFor(t, view.countedDays, locale) : null
   const fill = week && view ? Math.min(view.done, week.targetDays) / week.targetDays : 0

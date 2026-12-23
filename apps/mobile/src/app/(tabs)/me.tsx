@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Link, useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
@@ -11,7 +11,7 @@ import { PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { isAppAiReadingAvailable } from '../../snapServices'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useExportMyData, useExportRowFocus, useThemeColors } from '../../hooks'
+import { useExportMyData, useExportRowFocus, useOnboarding, useThemeColors } from '../../hooks'
 
 const openExportSources = async () => (await openAppSync()).exportSources()
 const createExport = (confirmIdentity: () => Promise<boolean>) => createAppExportMyData(openExportSources, confirmIdentity, appAccountGate())
@@ -25,6 +25,9 @@ const MeScreen = () => {
   const themeColors = useThemeColors()
   // Read the AI reading row again whenever Me comes back into view (after the consent screen).
   const [reloadKey, setReloadKey] = useState(0)
+  // And when it changes while Me is open (a sync brings a new required version, or another phone's answer).
+  const { healthConsent } = useOnboarding()
+  useEffect(() => setReloadKey((value) => value + 1), [healthConsent])
   // The delete screens' export link lands here with the Export row in view and focused (other-screens "Export my data").
   const { scrollRef, focusExportRequest, onScreenFocus, scrollTo } = useExportRowFocus()
   // "Keep my account" lands here with its toast (other-screens 3: announced, 4 seconds).

@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Author | Hirao, 23 December 2026 |
+| Update, 23 Dec (night) | RF-146 (#511), RF-127 (#513) and RF-140 (#512) are done. RF-147, RF-150, RF-151 and RF-153 to RF-155 came later and aren't in these totals. Current days and order: [status page](status.md#next-order-23-dec) |
 | For | Kataoka, who drafts the new launch date, and the founder |
 | Based on | `main` at 369f988: the code, the [PRD](../product/prd.md), the [status page](status.md) and the [Family plan](../architecture/f10-family-plan.md) |
 | Scope | [What the launch needs](launch-scope-2026-12-23.md) (Kataoka, with Dr. Fatima's additions) |
@@ -149,7 +150,7 @@ Daily scores are already saved, and the "Why my score moved" screen is built. Th
 | Hide activities and time with people everywhere | 0.75 / 1 | 0.75 / 1 | 0.25 / 0.5 | Gunduz: the prompt, the server's answer, and no AI log used for a read with only such items. **Gunduz takes** the phone part |
 | Texts that promise the lab photo; leave the WHO-5 statements out of the build | 0.5 / 0.75 |  |  | **Gunduz takes.** The AI consent text changes too, so Dr. Fatima decides if people agree again |
 | Correct one person's record by email |  | 1 / 2 | 0.25 / 0.5 | A written procedure, a script with a log, an identity check, a test on two phones |
-| RF-146: no "alcohol-free day" without 7 days of answers | 0.25 / 0.5 |  |  | Being built |
+| RF-146: no "alcohol-free day" without 7 days of answers | 0.25 / 0.5 |  |  | **Done (#511).** Still in these totals |
 | RF-145: after a failed delete on the phone, the person always sees it and can try again | 0.75 / 1 |  | 0.25 / 0.25 | P1 (Dr. Fatima). Overlaps with RF-139, by about 0.25 day, which I leave in as margin |
 | **Together** | **7 / 11** | **1.75 / 3** | **2.25 / 3.75** | |
 
@@ -242,7 +243,7 @@ Daily scores are already saved, and the "Why my score moved" screen is built. Th
 - **What we lose:** someone who skipped setup questions may have no way to get a score. Until the update, the invitation should ask testers to answer all of them. Kataoka agrees, only if the beta stays on 18 January.
 - **Why not leave out the new work instead:** it protects people's safety and privacy, or they can't use the app without it.
 - **Trade-off of Gunduz's part:** Sulaman reviews more, and Gunduz's Family server work waits until the beta.
-- **Order for Sulaman:** RF-138, RF-146, RF-135, RF-130 when PR H is merged, then RF-145 and the rest.
+- **Order for Sulaman:** on the [status page](status.md#next-order-23-dec).
 - **In the worst case it doesn't fit for Gunduz:** about 23.5 days against 15. Then G3, and with it sign-in and the beta, is late.
 - **If the beta starts on 1 February instead** ([date proposal](launch-date-proposal-2026-12-23.md)), there are 25 weekdays to 29 January. Then "Areas to add" fits too: Sulaman 16.75 days, Gunduz 14.25. The worst cases, about 22.5 and 23.5, only just fit.
 - **It also breaks if** the new texts aren't signed by 5 January, or counsel's privacy policy isn't ready.

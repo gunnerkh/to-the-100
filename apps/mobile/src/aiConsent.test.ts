@@ -226,7 +226,7 @@ describe('createAiConsentGate', () => {
     let tick = 0
     const later = () => new Date(Date.parse('2026-11-30T10:00:00.000Z') + (tick += 1) * 60_000)
     const azGate = createAiConsentGate({ openConsents: async () => createOnboardingRepository(db), openSync: async () => sync, newId, now: later, region: 'az' })
-    expect(await azGate.market()).toBe('az')
+    expect(await azGate.healthText()).toEqual({ market: 'az', needsAppUpdate: false })
     await azGate.decide(true, 'az')
     expect(await azGate.status()).toBe('granted')
 
@@ -277,7 +277,7 @@ describe('createAiConsentGate', () => {
     await db.run("UPDATE consents SET version = '2026-11-29-default' WHERE id = 'health'")
     await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'ww', '2026-11-30T09:00:00.000Z')")
     const ukGate = createAiConsentGate({ openConsents: async () => openOnboardingRepository(db), openSync: async () => sync, newId, now, region: 'GB' })
-    expect(await ukGate.market()).toBe('uk')
+    expect(await ukGate.healthText()).toEqual({ market: 'uk', needsAppUpdate: false })
 
     await ukGate.answerHealth({ granted: true, market: 'uk', language: 'en' })
 
@@ -298,19 +298,19 @@ describe('createAiConsentGate', () => {
     await ukGate.withdrawHealth('en')
     expect(await createOnboardingRepository(db).latestConsent('healthProcessing')).toMatchObject({ granted: false, version: '2026-11-29-default' })
     expect(await db.getFirst('SELECT consent_market FROM user_settings')).toEqual({ consent_market: 'ww' })
-    expect(await ukGate.market()).toBe('uk')
+    expect(await ukGate.healthText()).toEqual({ market: 'uk', needsAppUpdate: false })
   })
 
   it('RF-127: the saved market wins over the region, and an answer to another market\'s text is not stored', async () => {
     await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'az', '2026-11-30T09:00:00.000Z')")
     const ukGate = createAiConsentGate({ openConsents: async () => openOnboardingRepository(db), openSync: async () => sync, newId, now, region: 'GB' })
-    expect(await ukGate.market()).toBe('az')
+    expect(await ukGate.healthText()).toEqual({ market: 'az', needsAppUpdate: false })
     await expect(ukGate.answerHealth({ granted: true, market: 'uk', language: 'en' })).rejects.toThrow()
     expect(await db.getFirst('SELECT count(*) AS n FROM consents')).toEqual({ n: 1 })
   })
 
   it('the market comes from the region before one is saved: unknown is `ww`', async () => {
-    expect(await gate.market()).toBe('ww')
+    expect(await gate.healthText()).toEqual({ market: 'ww', needsAppUpdate: false })
   })
 
   it('still stores the decision when sync cannot open (pushed by a later sync)', async () => {
