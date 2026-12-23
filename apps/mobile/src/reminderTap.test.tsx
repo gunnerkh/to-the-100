@@ -36,7 +36,7 @@ const renderRouter = async (taps: ReminderTaps, setup: CheckInSetup = {}) => {
   const { Providers } = setUpCheckIn(setup)
   await render(
     <Providers>
-      <ReminderTapRouter taps={taps} accountState="open" isWiping={() => false} onOpen={onOpen} />
+      <ReminderTapRouter taps={taps} accountState="open" isBlocked={() => false} onOpen={onOpen} />
     </Providers>,
   )
   return onOpen
@@ -90,7 +90,7 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     const { Providers } = setUpCheckIn({})
     const router = (accountState: AccountGateState) => (
       <Providers>
-        <ReminderTapRouter taps={taps} accountState={accountState} isWiping={() => false} onOpen={onOpen} />
+        <ReminderTapRouter taps={taps} accountState={accountState} isBlocked={() => false} onOpen={onOpen} />
       </Providers>
     )
     const view = await render(router('rechecking'))
@@ -114,7 +114,7 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     const wipe = { isRunning: false }
     await render(
       <Providers>
-        <ReminderTapRouter taps={taps} accountState="open" isWiping={() => wipe.isRunning} onOpen={onOpen} />
+        <ReminderTapRouter taps={taps} accountState="open" isBlocked={() => wipe.isRunning} onOpen={onOpen} />
       </Providers>,
     )
     await tapNow('checkIn')
@@ -136,7 +136,7 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     const onOpen = jest.fn()
     await render(
       <OnboardingTestProviders repository={repository} services={createFakeServices()}>
-        <ReminderTapRouter taps={taps} accountState="open" isWiping={() => false} onOpen={onOpen} />
+        <ReminderTapRouter taps={taps} accountState="open" isBlocked={() => false} onOpen={onOpen} />
       </OnboardingTestProviders>,
     )
     await waitFor(() => expect(taps.clearLast).toHaveBeenCalled())

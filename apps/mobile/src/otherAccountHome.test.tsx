@@ -31,11 +31,13 @@ import SignInRoute from './app/sign-in'
 import SignOutRoute from './app/sign-out'
 import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
+import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
 import { healthConsentPurpose } from './consts'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
+import { appScreenLinks } from './screenLinks'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
 // signed in never syncs, so its first pull never finishes and Home would wait for it for ever. The person must be on
@@ -60,6 +62,7 @@ const mockStoreSession = (session: MockSession) => {
 const mockOwnerRead = { mode: 'answers' as 'answers' | 'fails' | 'waits', waiting: [] as (() => void)[] }
 // Deleting the database file: works, fails, or waits until `letDeleteGo`. `asked` counts the calls.
 const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0, waiting: [] as (() => void)[] }
+const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
 const mockStoredSession = { neverAnswers: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 const mockLinks = new Set<(event: { url: string }) => void>()
@@ -165,10 +168,14 @@ jest.mock('expo-notifications', () => ({
   },
 }))
 
-// The server's part of "Delete my account" always succeeds here; the wipe of the phone is the real one.
+// The server's part of "Delete my account"; the wipe of the phone is the real one.
 jest.mock('./privacyDeletionServices', () => ({
   ...jest.requireActual('./privacyDeletionServices'),
-  createAppDeleteAccountOnServer: () => async () => 'deleted',
+  createAppDeleteAccountOnServer: () => async () => {
+    if (mockServerDelete.waits) await new Promise<void>((resolve) => mockServerDelete.waiting.push(resolve))
+    if (mockServerDelete.result === 'throws') throw new Error('No answer')
+    return mockServerDelete.result
+  },
 }))
 
 // supabase-js as the app sees it: a sign-in keeps the session, tells the listeners, then answers the caller.
@@ -382,6 +389,9 @@ beforeEach(async () => {
   realWipeScreens.isOn = false
   mockFileDelete.mode = 'works'
   mockFileDelete.waiting = []
+  mockServerDelete.result = 'deleted'
+  mockServerDelete.waits = false
+  mockServerDelete.waiting = []
   mockLinks.clear()
   mockPushes.length = 0
   mockAuth.session = null
@@ -397,6 +407,7 @@ beforeEach(async () => {
     return { remove: () => void (appStateListeners = appStateListeners.filter((other) => other !== changed)) }
   })
   await deleteEncryptedDatabase()
+  mockFileDelete.asked = 0
   forgetAccountGate()
   resetAppServices()
   mockAuth.listeners.clear()
@@ -1139,7 +1150,7 @@ describe('the app starts again after a wipe (RF-137)', () => {
   })
 })
 
-describe('links and reminder taps from the start of a wipe until the app has reset (RF-140)', () => {
+describe('links and reminder taps from a confirmed wipe until the app has reset (RF-140)', () => {
   type Wipe = { start: () => Promise<void>; finish: () => Promise<void>; retry: () => Promise<void>; top: string }
 
   const openWipeScreen = async (path: string) => {
@@ -1225,7 +1236,7 @@ describe('links and reminder taps from the start of a wipe until the app has res
   const expectOnlyNeedHelpOpens = async () => {
     const screens = readScreens()
     const pathname = readPathname()
-    for (const link of ['tothe100:///', 'tothe100:///snap', 'tothe100:///sign-in']) {
+    for (const link of ['tothe100:///', 'tothe100:///snap', 'tothe100:///check-in', 'tothe100:///sign-in']) {
       await openLink(link)
       await settle()
       expect([link, readScreens(), readPathname()]).toEqual([link, screens, pathname])
@@ -1288,6 +1299,130 @@ describe('links and reminder taps from the start of a wipe until the app has res
     await settle()
     await wipe.finish()
     await expectFreshStartWithLinks()
+  })
+
+  const expectLinksAndTapsOpen = async () => {
+    const before = readScreens()
+    await openLink('tothe100:///check-in')
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+    await press('checkIn.sheet.close')
+    await settle()
+    expect(readScreens()).toEqual(before)
+    await tapReminderOnPhone()
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+  }
+
+  // The last pass of a sign-out or a mismatch delete, held until `go`; it then answers, or throws.
+  const holdLastPass = async (answer: 'real' | 'throws' = 'real') => {
+    const sync = await openAppSync()
+    const lastPass = sync.signOut
+    let go = nothing as () => unknown
+    jest.spyOn(sync, 'signOut').mockImplementation(async () => {
+      await new Promise<void>((resolve) => (go = resolve))
+      if (answer === 'throws') throw new Error('The database can not be read')
+      return lastPass()
+    })
+    return async () => {
+      await act(async () => void go())
+      await settle()
+    }
+  }
+
+  const confirmDeletion = async () => {
+    realWipeScreens.isOn = true
+    mockServerDelete.waits = true
+    await openWipeScreen('delete-account')
+    await press('me.deleteAccount.continue')
+    await press('me.deleteAccountConfirm.confirm')
+    await settle()
+  }
+  const serverAnswers = async (result: typeof mockServerDelete.result) => {
+    mockServerDelete.result = result
+    mockServerDelete.waits = false
+    await act(async () => mockServerDelete.waiting.splice(0).forEach((go) => go()))
+    await settle()
+  }
+
+  it('a confirmed deletion, before the server answers: only Need help opens; links work after Done', async () => {
+    await confirmDeletion()
+    expect(mockFileDelete.asked).toBe(0)
+    await expectOnlyNeedHelpOpens()
+    await serverAnswers('deleted')
+    expect(screen.getByTestId('me.deleteAccount.state.done')).toBeOnTheScreen()
+    expect(readScreens().at(-1)).toBe('delete-account')
+    await press('me.deleteAccount.done.close')
+    await expectFreshStartWithLinks()
+  })
+
+  it('a confirmed sign-out, during its last pass: only Need help opens; links work after it', async () => {
+    realWipeScreens.isOn = true
+    await openWipeScreen('sign-out')
+    const letLastPassGo = await holdLastPass()
+    await press('me.signOut.confirm')
+    await settle()
+    expect(mockFileDelete.asked).toBe(0)
+    await expectOnlyNeedHelpOpens()
+    await letLastPassGo()
+    if (screen.queryByTestId('me.signOut.anyway')) await press('me.signOut.anyway')
+    await expectFreshStartWithLinks()
+  })
+
+  it.each([
+    ['offline', 'offline'],
+    ['throws', 'failed'],
+    ['unknown', 'unknown'],
+    ['signInNeeded', 'signInNeeded'],
+    ['cap', 'cap'],
+  ] as const)('a deletion that ends with "%s": links and reminder taps work again', async (result, state) => {
+    await confirmDeletion()
+    await serverAnswers(result)
+    expect(screen.getByTestId(`me.deleteAccount.state.${state}`)).toBeOnTheScreen()
+    await expectLinksAndTapsOpen()
+  })
+
+  it('a deletion cancelled after the confirm: links and reminder taps work again', async () => {
+    await confirmDeletion()
+    await serverAnswers('cancelled')
+    expect(screen.getByTestId('me.deleteAccount.continue')).toBeOnTheScreen()
+    await expectLinksAndTapsOpen()
+  })
+
+  it('a sign-out whose last pass fails: links and reminder taps work again', async () => {
+    realWipeScreens.isOn = true
+    await openWipeScreen('sign-out')
+    const letLastPassGo = await holdLastPass('throws')
+    await press('me.signOut.confirm')
+    await letLastPassGo()
+    expect(screen.getByTestId('me.signOut.failed')).toBeOnTheScreen()
+    await expectLinksAndTapsOpen()
+  })
+
+  it('a sign-out that asks about unsent changes: links work on the question and after Cancel', async () => {
+    realWipeScreens.isOn = true
+    await openWipeScreen('sign-out')
+    const sync = await openAppSync()
+    jest.spyOn(sync, 'signOut').mockResolvedValue({ pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false })
+    await press('me.signOut.confirm')
+    await settle()
+    expect(screen.getByTestId('me.signOut.anyway')).toBeOnTheScreen()
+    await openLink('tothe100:///check-in')
+    await settle()
+    expect(screen).toHavePathname('/check-in')
+    await press('checkIn.sheet.close')
+    await settle()
+    await press('me.signOut.unsyncedCancel')
+    await expectLinksAndTapsOpen()
+  })
+
+  it('the account changes while the server is asked, which closes the screen: nothing stays blocked', async () => {
+    await confirmDeletion()
+    await reportUser('user-b')
+    await expectMismatchScreen()
+    expect(appScreenLinks.isBlocked()).toBe(false)
+    await serverAnswers('offline')
+    expect(appScreenLinks.isBlocked()).toBe(false)
   })
 
   it('a deletion that never began blocks nothing', async () => {

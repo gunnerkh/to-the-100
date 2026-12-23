@@ -149,7 +149,7 @@ const RootLayout = () => {
                           {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
                           <ReminderSync notifier={notifier} />
                           {/* A tap on a reminder opens the check-in or the weekly review (NT1, NT2). */}
-                          <ReminderTapRouter taps={appReminderTaps} accountState={accountState} isWiping={appScreenLinks.isWiping} onOpen={openReminder} />
+                          <ReminderTapRouter taps={appReminderTaps} accountState={accountState} isBlocked={appScreenLinks.isBlocked} onOpen={openReminder} />
                           <Stack screenOptions={{ headerShown: false }}>
                             <Stack.Protected guard={!isOtherAccount} redirectTo="/account-mismatch">
                               {personalRoutes.map((route) => <Stack.Screen key={route.name} {...route} />)}

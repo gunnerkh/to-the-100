@@ -14,7 +14,7 @@ import {
   type SignedInAccount,
   type StoreId,
 } from '../../deleteAccountFlow'
-import { useAnnounceOnShow, useDelayedFlag, useIsOffline, useThemeColors, type EmailSignIn } from '../../hooks'
+import { useAnnounceOnShow, useBlockLinks, useDelayedFlag, useIsOffline, useThemeColors, type EmailSignIn } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { BulletList, DeletionFrame, ExportLine } from '../DeletionParts'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
@@ -99,6 +99,8 @@ export const DeleteAccountScreen = ({
       ),
     [deleteAccountOnServer, wipePhone, keepAccount, confirmIdentity, t],
   )
+  const blockLinks = useBlockLinks()
+  const confirm = () => void blockLinks(flow.confirm)
   const flowRef = useRef(flow)
   flowRef.current = flow
   const titleRef = useRef<ViewInstance | null>(null)
@@ -175,7 +177,7 @@ export const DeleteAccountScreen = ({
       onClose()
       return
     }
-    await flow.signedIn(account)
+    await blockLinks(() => flow.signedIn(account))
   }
 
   const openMail = () => {
@@ -250,7 +252,7 @@ export const DeleteAccountScreen = ({
         testID="me.deleteAccount"
         footer={
           <>
-            <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID={`me.deleteAccount.${end}.retry`} />
+            <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={confirm} testID={`me.deleteAccount.${end}.retry`} />
             {canLeave ? (
               <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID={`me.deleteAccount.${end}.notNow`} />
             ) : null}
@@ -382,7 +384,7 @@ export const DeleteAccountScreen = ({
             <>
               <View style={[styles.equalButtons, isStacked ? styles.stacked : null]}>
                 <View style={isStacked ? null : styles.equalButton}>
-                  <SecondaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID="me.deleteAccount.unknown.retry" />
+                  <SecondaryButton label={t('me.privacy.deleteAccount.retry')} onPress={confirm} testID="me.deleteAccount.unknown.retry" />
                 </View>
                 <View style={isStacked ? null : styles.equalButton}>
                   <SecondaryButton
@@ -396,7 +398,7 @@ export const DeleteAccountScreen = ({
             </>
           ) : (
             <>
-              <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID="me.deleteAccount.unknown.retry" />
+              <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={confirm} testID="me.deleteAccount.unknown.retry" />
               <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
             </>
           )
@@ -486,7 +488,7 @@ export const DeleteAccountScreen = ({
         <AppText testID="me.deleteAccountConfirm.body">
           {t(context.isSignedIn ? 'me.privacy.deleteAccount.confirmBodySignedIn' : 'me.privacy.deleteAccount.confirmBody')}
         </AppText>
-        <PrimaryButton label={t('me.privacy.deleteAccount.confirm')} onPress={() => void flow.confirm()} testID="me.deleteAccountConfirm.confirm" />
+        <PrimaryButton label={t('me.privacy.deleteAccount.confirm')} onPress={confirm} testID="me.deleteAccountConfirm.confirm" />
         <SecondaryButton label={t('me.privacy.deleteAccount.keep')} onPress={flow.keep} testID="me.deleteAccountConfirm.keep" />
       </ConfirmDialog>
     </DeletionFrame>

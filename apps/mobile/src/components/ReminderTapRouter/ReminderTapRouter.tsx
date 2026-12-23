@@ -8,8 +8,8 @@ export type ReminderTapRouterProps = {
   taps: ReminderTaps
   /** The account gate (RF-126): a tap waits until it is `open`, and is dropped on `otherAccount`. */
   accountState: AccountGateState
-  /** From the start of a wipe until the app has reset (RF-140): a tap is dropped. */
-  isWiping: () => boolean
+  /** From a confirmed wipe until the app has reset (RF-140): a tap is dropped. */
+  isBlocked: () => boolean
   /** Opens the check-in (NT1) or the weekly review (NT2). */
   onOpen: (kind: ReminderKind) => void
 }
@@ -20,7 +20,7 @@ export type ReminderTapRouterProps = {
  * the weekly review only with the health-data consent: without it the app stays on Home. App lock asks first; its
  * screen covers the stack, so the screen opened here is shown after unlock (PD5).
  */
-export const ReminderTapRouter = ({ taps, accountState, isWiping, onOpen }: ReminderTapRouterProps) => {
+export const ReminderTapRouter = ({ taps, accountState, isBlocked, onOpen }: ReminderTapRouterProps) => {
   const { status, completed, healthConsent } = useOnboarding()
   const [pending, setPending] = useState<ReminderKind | null>(null)
 
@@ -35,7 +35,7 @@ export const ReminderTapRouter = ({ taps, accountState, isWiping, onOpen }: Remi
 
   useEffect(() => {
     if (!pending) return
-    if (isWiping()) {
+    if (isBlocked()) {
       // The system keeps the last tap too, and the remount after the reset reads it.
       taps.clearLast()
       setPending(null)
@@ -48,7 +48,7 @@ export const ReminderTapRouter = ({ taps, accountState, isWiping, onOpen }: Remi
     if (!completed) return
     if (pending === 'weeklyReview' && !canCalculateScore(healthConsent)) return
     onOpen(pending)
-  }, [pending, accountState, isWiping, status, completed, healthConsent, onOpen, taps])
+  }, [pending, accountState, isBlocked, status, completed, healthConsent, onOpen, taps])
 
   return null
 }
