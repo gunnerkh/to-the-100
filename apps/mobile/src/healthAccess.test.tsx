@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react-native'
-import type { HealthAdapter, HealthDataType, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
+import type { HealthDataType, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
 import { AppState, Text, type AppStateStatus } from 'react-native'
 import { setUpCheckIn } from './checkInTestHarness'
 import { healthConsentPurpose, healthConsentVersionFor } from './consts'
 import { healthLinkFor } from './healthAccess'
+import { createHealthPhone, settle, type HealthPhone } from './healthPhoneTestHarness'
 import { useCheckIn, useOnboarding, type HealthConnectAnswer, type OnboardingContextValue } from './hooks'
 import { parseAnswers, type HealthConnection } from './onboardingAnswers'
 
@@ -24,61 +25,6 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 const comeBack = () => act(async () => appStateListeners.forEach((listener) => listener('active')))
-const settle = async () => {
-  for (let turn = 0; turn < 10; turn += 1) await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)))
-}
-
-type Phone = { allowed: HealthDataType[]; sdk: 'ready' | 'notInstalled' | 'unsupported' | 'throws'; fails: boolean }
-type Prompt = { answer: (allowed: HealthDataType[]) => Promise<void>; fail: () => Promise<void> }
-
-const createPhone = (platform: HealthPlatform, initial: Partial<Phone> = {}) => {
-  const phone: Phone = { allowed: [], sdk: 'ready', fails: false, ...initial }
-  const prompts: Prompt[] = []
-  const status = (): HealthPermissionStatus => {
-    if (phone.sdk === 'throws') throw new Error('status failed')
-    if (phone.sdk !== 'ready') return { state: phone.sdk, canRequest: false, grantedDataTypes: [] }
-    if (platform === 'ios') return { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [] }
-    const isAll = phone.allowed.length === 2
-    return { state: isAll ? 'granted' : 'deniedOrUnknown', canRequest: !isAll, grantedDataTypes: phone.allowed }
-  }
-  const guard = (type: HealthDataType) => {
-    if (phone.fails || (platform === 'android' && !phone.allowed.includes(type))) throw new Error(`SecurityException: ${type}`)
-  }
-  const adapter: HealthAdapter = {
-    platform,
-    getPermissionStatus: jest.fn(async () => status()),
-    requestPermissions: jest.fn(
-      () =>
-        new Promise<HealthPermissionStatus>((resolve, reject) => {
-          prompts.push({
-            answer: (allowed) =>
-              act(async () => {
-                phone.allowed = allowed
-                resolve(status())
-              }),
-            fail: () => act(async () => reject(new Error('prompt failed'))),
-          })
-        }),
-    ),
-    readDailySteps: jest.fn(async (range) => {
-      guard('steps')
-      return range.dateKeys.map((date) => ({ date, steps: 9000 }))
-    }),
-    readSleepSegments: jest.fn(async (range) => {
-      guard('sleep')
-      return range.dateKeys.map((date) => {
-        const end = new Date(`${date}T07:00:00`)
-        return { start: new Date(end.getTime() - 8 * 3_600_000), end, kind: 'asleep' as const, sourceId: 'watch' }
-      })
-    }),
-    readDataSources: jest.fn(async (_range, types: readonly HealthDataType[] = ['steps', 'sleep']) => {
-      types.forEach(guard)
-      return { steps: [], sleep: [] }
-    }),
-    openSettings: jest.fn(async () => undefined),
-  }
-  return { phone, prompts, adapter }
-}
 
 let onboarding: OnboardingContextValue
 let health: ReturnType<typeof useCheckIn>['health']
@@ -91,10 +37,10 @@ const Probe = () => {
   return <Text testID="probe">{checkIn.status}</Text>
 }
 
-type Options = { platform?: HealthPlatform; saved?: HealthConnection | null; consent?: boolean; phone?: Partial<Phone> }
+type Options = { platform?: HealthPlatform; saved?: HealthConnection | null; consent?: boolean; phone?: Partial<HealthPhone> }
 
 const startApp = async ({ platform = 'android', saved = null, consent = true, phone: initial }: Options = {}) => {
-  const phone = createPhone(platform, initial)
+  const phone = createHealthPhone(platform, initial)
   const listeners = new Set<() => void>()
   const erase = { count: 0 }
   const app = setUpCheckIn({
@@ -413,6 +359,24 @@ describe('an error (Hirao, 23 Dec)', () => {
     await app.prompts[1]!.answer(['steps', 'sleep'])
     await settle()
     expect(again.answer).toBe(platform === 'ios' ? 'requested' : 'connected')
+  })
+
+  it.each([
+    ['android', 'connected'],
+    ['ios', 'requested'],
+  ] as const)('%s: the status fails at start and works on return: steps are read without a restart, once', async (platform, saved) => {
+    const app = await startApp({ platform, saved, phone: { allowed: ['steps', 'sleep'], sdk: 'throws', fails: true } })
+    expect(health).toBeNull()
+
+    Object.assign(app.phone, { sdk: 'ready', fails: false })
+    await comeBack()
+    await settle()
+    expect(daysWithSteps()).toBe(30)
+
+    const reads = jest.mocked(app.adapter.readDailySteps).mock.calls.length
+    await comeBack()
+    await settle()
+    expect(app.adapter.readDailySteps).toHaveBeenCalledTimes(reads)
   })
 
   it('the status can not be read: the saved answer decides', async () => {

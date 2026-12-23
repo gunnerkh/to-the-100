@@ -13,7 +13,7 @@ describe('createDeleteHealthFlow', () => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
       return 'noAccount'
     })
-    const flow = createDeleteHealthFlow(deleteHealthData, (phase) => phases.push(phase))
+    const flow = createDeleteHealthFlow(deleteHealthData, () => true, (phase) => phases.push(phase))
     return { flow, phases, deleteHealthData }
   }
 
@@ -160,14 +160,14 @@ describe('device authentication before deleting (app lock on; B3, A12; architect
       if (outcomes.shift() === 'fails') throw new Error('disk')
       return 'noAccount'
     })
-    const flow = createDeleteHealthFlow(deleteHealthData, (phase) => phases.push(phase), confirmIdentity)
+    const flow = createDeleteHealthFlow(deleteHealthData, () => true, (phase) => phases.push(phase), confirmIdentity)
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'review' })
     expect(deleteHealthData).not.toHaveBeenCalled()
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'failed' })
     await flow.confirm()
-    expect(phases.at(-1)).toEqual({ kind: 'done', server: 'noAccount' })
+    expect(phases.at(-1)).toEqual({ kind: 'done', server: 'noAccount', isPhotoLeft: false })
     expect(confirmIdentity).toHaveBeenCalledTimes(2)
   })
 

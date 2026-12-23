@@ -43,6 +43,7 @@ appId: com.tothe100.app
             id: snap.healthConsent.agree
       - tapOn:
           id: snap.healthConsent.agree
+      - runFlow: connect-health-not-now.yaml
       - extendedWaitUntil:
           visible:
             id: me.privacy.healthData.on

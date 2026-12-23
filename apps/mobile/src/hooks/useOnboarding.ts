@@ -53,6 +53,9 @@ export type OnboardingServices = {
   // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
   // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
   takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>
+  // Tries to delete left-over meal photo files; false: one is still on the phone, and onboarding screen 1 says so (RF-158).
+  // Left out: none (tests).
+  clearPhotoFiles?: () => boolean
   // A product event (RF-22): the first score reveal sends `first_score_seen`, at most once per install, only with the
   // product-improvement consent. Left out: nothing is recorded (tests).
   recordProductEvent?: (name: ProductEventName) => void
@@ -91,6 +94,8 @@ export type OnboardingContextValue = {
   healthAccessVersion: number
   // Asks the phone and saves its answer, also when it comes after the screen closed. Only after a stored "yes".
   connectHealth: () => Promise<HealthConnectAnswer>
+  // Whether this phone is connected, asked now: straight after a "yes", when `healthLink` may not know yet.
+  checkHealthLink: () => Promise<HealthLink>
   currentStep: OnboardingStep
   completed: boolean
   // When onboarding first finished (ISO time); Home counts the first days from it.
@@ -271,7 +276,7 @@ export const useOnboardingState = (
     (connection: HealthConnection) => update((answers) => ({ ...answers, healthConnection: connection })),
     [update],
   )
-  const { healthLink, healthAccessVersion, connectHealth, dropPendingAnswers } = useHealthAccess({
+  const { healthLink, healthAccessVersion, connectHealth, checkHealthLink, dropPendingAnswers } = useHealthAccess({
     adapter: services.healthAdapter,
     isOn: status === 'ready' && healthConsent === 'granted',
     saved: snapshot.answers.healthConnection,
@@ -372,6 +377,7 @@ export const useOnboardingState = (
       healthLink,
       healthAccessVersion,
       connectHealth,
+      checkHealthLink,
       currentStep: snapshot.currentStep,
       completed: snapshot.completed,
       completedAt,
@@ -384,6 +390,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, connectHealth, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

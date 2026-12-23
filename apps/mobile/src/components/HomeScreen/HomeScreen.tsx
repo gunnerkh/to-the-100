@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { ConnectStepReturn } from '../../connectStepReturn'
 import { spacing } from '../../consts'
 import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { AreasSection } from './AreasSection'
@@ -25,12 +26,14 @@ const toastTestId = {
 
 export type HomeScreenProps = {
   onOpen: OpenHomeLink
+  // Home comes back into view after the Connect step: focus goes to its link, else the Steps row.
+  connectStepReturn?: ConnectStepReturn
 }
 
 // Home with a score (docs/design/home-and-pillars.md build spec; score display rules H1-H17).
 // Default order: header, score card, review card, Today, focus, Your areas. At 150% text and up the review
 // card moves after Today and the Today buttons move under its title (H14); nothing is removed.
-export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
+export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
@@ -64,7 +67,7 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
           onOpen={onOpen}
         />
         {isLarge ? null : review}
-        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} />
+        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} />
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}

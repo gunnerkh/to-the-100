@@ -197,16 +197,17 @@ Halimat, 23 Dec 2026. **Before the beta. Built after RF-130, which changes the s
 | Primary | `onboarding.consent.connectAppleHealth` or `onboarding.consent.connectHealthConnect` |
 | Secondary | `common.notNow` |
 
-- **It opens by itself once**, right after "Agree and continue" on the health agreement opened from Me, Home or an area page. Only if the "yes" counts and this phone isn't connected.
+- **It opens by itself once**, right after "Agree and continue" on the health agreement opened from Me, Home, an area page, How your score works or Why your score moved. Only if the "yes" counts and this phone isn't connected.
 - **It also opens** from the row (2) and the links (3).
 - **The system prompt opens only after a tap on Connect.**
 - **"Not now", ✕ and Android Back** do the same: close, store nothing, change nothing about the agreement. The app doesn't offer it again by itself; the row stays.
-- **After closing**, the person is back where they started (Me, Home or the area page).
+- **After closing**, the person is back where they started (Me, Home, the area page, How your score works or Why your score moved).
+- **After "Agree and continue"** the app waits at most 1 second for the phone's status, then uses the saved answer. The "yes" is already saved. During that second ✕ and the buttons do nothing; Android Back closes the page, and the step doesn't open.
 - **Closing while connecting, and late answers.** Closing doesn't cancel the phone's prompt. An answer that comes later is saved, and never opens, closes or changes another screen, except that the row and the links (2, 3) go away after a "yes". It is ignored if health information was turned off or the data was deleted meanwhile. If the person opens the step and taps Connect again, the first answer counts for both requests, and the open step shows it.
 
 **2. The row.** Me → Privacy and data, directly under "Health information for your score": a `LinkRow` with a chevron. Label: the same Connect text as the button. Helper: `me.privacy.connectHealthHelper` (**new**). It shows only while the health row says "On" and this phone isn't connected; not while it says "Off" or "Paused". It moves to Connected data when that screen is built.
 
-**3. Home and Activity.** While not connected, "No step data" (`home.stepsNoData`) stays: it is true. Under it, the link is the Connect text instead of "Check settings", and opens the step. The same swap on the Activity page (next step card and "What counts"). No new text. Unsupported phone: no link. Connected phone: "Check settings" follows its own decision (hidden until Connected data is built).
+**3. Home and Activity.** While not connected, "No step data" (`home.stepsNoData`) stays: it is true. Under it, the link is the Connect text instead of "Check settings", and opens the step. The same swap on the Activity page (next step card and "What counts"). No new text. Unsupported phone: no link. Connected phone: "Check settings" follows its own decision (hidden until Connected data is built). Until the phone's status is known, neither link shows. If Activity has all its points but a part is missing, the Connect text replaces "Add now" while this phone isn't connected.
 
 **4. States of the step.** Each result replaces the text and buttons on the same page and stays until a tap.
 
@@ -270,7 +271,7 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 - **From 150%, on this page only, ✕ has its own line above the title**, at the end side, and the title uses the full width. Why: in Azerbaijani "məlumatlarınızı" (15 letters) is about 295 pt wide at 200%. Beside ✕ there are only 272 pt on a 360 pt screen, so the word would break in the middle; the full width is 328 pt. These are estimates: Malik checks on a device.
 - The Azerbaijani helper and buttons need no layout change: every word fits, and they wrap to 2 or 3 lines. The row and buttons grow; nothing has a fixed height.
 - Order: title, ✕, text, primary, secondary; from 150%, ✕ comes before the title. Focus goes to the title when the step opens or the title changes. A result without a new title is announced, and focus goes to its text. "Loading…" is announced once.
-- After closing: focus goes to the row or link that opened the step. If that is gone, to "Health information for your score" in Me, the Steps row on Home, or the title on an area page.
+- After closing: focus goes to the row or link that opened the step. If that is gone, to "Health information for your score" in Me, the Steps row on Home, or the title on an area page. On How your score works and Why your score moved, focus goes to the page title. After a country change, it goes to "Your country", where the person started.
 
 **9. Test IDs.** `me.connectHealth` with `.title`, `.body`, `.next`, `.connect`, `.notNow`, `.close` (✕), `.busy`, `.openPlayStore`, `.openHealthConnect`, `.done` (the Close button), and `.state.connected`, `.state.notInstalled`, `.state.denied`, `.state.deniedAgain`, `.state.unsupported`. Row: `me.privacy.connectHealth`. Links: `home.today.connectHealth`, `area.detail.nextStep.connectHealth`; in "What counts" the existing `area.detail.addPart.<part>` stays.
 

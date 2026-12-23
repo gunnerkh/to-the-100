@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
+import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { areaGroups, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, spacing, typography } from '../../consts'
 import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
@@ -23,6 +24,9 @@ export type WhyScoreMovedScreenProps = {
   // Goes up each time the screen comes back into view (the route's focus effect): screen-reader focus returns to the
   // area line that was opened (section 6).
   returnFocusKey?: number
+  // The screen comes back into view after the Connect step: the link that led there is usually gone, so focus goes to the
+  // title (permissions 7.1 part 8).
+  connectStepReturn?: ConnectStepReturn
 }
 
 // Home order (14.3), Health numbers last: the order of part 3's items.
@@ -115,7 +119,7 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
 // Why your score moved (docs/design/why-score-moved.md): which areas moved the score since the review day, as changes
 // only, in words and small whole numbers. No primary button, no colour, no signs. Reads Home's score card and the
 // check-in's `lastWeeklyScore`, never the weekly row itself.
-export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0 }: WhyScoreMovedScreenProps) => {
+export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connectStepReturn }: WhyScoreMovedScreenProps) => {
   const { i18n } = useTranslation()
   const { answers, services } = useOnboarding()
   const checkIn = useCheckIn()
@@ -143,13 +147,13 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0 }: WhyS
     if (isPassing && live.kind !== kept.kind) setKept(live)
   }, [isPassing, live, kept])
 
-  return <WhyScoreMovedView view={view} locale={localeFor(i18n.language, services.region)} onOpen={onOpen} onBack={onBack} returnFocusKey={returnFocusKey} />
+  return <WhyScoreMovedView view={view} locale={localeFor(i18n.language, services.region)} onOpen={onOpen} onBack={onBack} returnFocusKey={returnFocusKey} connectStepReturn={connectStepReturn} />
 }
 
 export type WhyScoreMovedViewProps = WhyScoreMovedScreenProps & { view: WhyView; locale: string }
 
 // What the screen shows for a worked-out view (exported for the tests).
-export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey = 0 }: WhyScoreMovedViewProps) => {
+export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey = 0, connectStepReturn = noConnectStepReturn }: WhyScoreMovedViewProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -172,6 +176,13 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
     const frame = focusOn({ current: node })
     return () => cancelAnimationFrame(frame)
   }, [returnFocusKey])
+
+  // After the effect above, so the title wins.
+  useEffect(() => {
+    if (connectStepReturn.count === 0) return undefined
+    const frame = focusOn(title)
+    return () => cancelAnimationFrame(frame)
+  }, [connectStepReturn])
 
   const openArea = (pillar: PillarId, testID: string) => {
     opened.current = testID

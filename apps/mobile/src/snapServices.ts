@@ -5,27 +5,52 @@ import { Linking } from 'react-native'
 import { appAiConsentGate } from './aiConsentServices'
 import type { AiExtractClient } from './aiExtractClient'
 import { snapPhoto } from './consts'
+import { withoutCameraData } from './jpegMetadata'
 import { appBackend } from './onboardingServices'
+import { clearPhotoFiles, clearPhotoFilesOnStart } from './photoFiles'
+import { appPhotoFake } from './photoFakeStore'
 import { chooseAppAiClient, isAiReadingAvailable } from './supabaseAiExtractClient'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 import type { SnapServices } from './hooks'
 
-// Resized to about 1024 px and re-encoded as JPEG, which drops the location and other metadata (architecture 4,
-// 7.1). The picker's own copy is not kept: only this copy's file backs the thumbnail.
-const prepare = async (result: ImagePicker.ImagePickerResult): Promise<CaptureResult> => {
-  if (result.canceled) return { status: 'cancelled' }
-  const asset = result.assets[0]
-  if (!asset) return { status: 'cancelled' }
+// Resized to about 1024 px and re-encoded as JPEG, without the location and other camera data (architecture 4, 7.1).
+const prepare = async (asset: ImagePicker.ImagePickerAsset): Promise<string | null> => {
+  const isWide = (asset.width ?? 0) >= (asset.height ?? 0)
+  const context = ImageManipulator.manipulate(asset.uri).resize(isWide ? { width: snapPhoto.maxSidePx } : { height: snapPhoto.maxSidePx })
   try {
-    const isWide = (asset.width ?? 0) >= (asset.height ?? 0)
-    const context = ImageManipulator.manipulate(asset.uri).resize(isWide ? { width: snapPhoto.maxSidePx } : { height: snapPhoto.maxSidePx })
     const image = await context.renderAsync()
-    const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: snapPhoto.jpegQuality, base64: true })
-    if (!saved.base64) return { status: 'failed' }
-    return { status: 'ok', photo: { uri: saved.uri, base64: saved.base64, mimeType: 'image/jpeg' } }
+    try {
+      const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: snapPhoto.jpegQuality, base64: true })
+      return saved.base64 && !appPhotoFake().isCleanFailing ? withoutCameraData(saved.base64) : null
+    } finally {
+      image.release()
+    }
+  } finally {
+    // The full-size picture leaves memory now, not when the garbage collector gets to it.
+    context.release()
+  }
+}
+
+// One photo, from the camera or the picker. Both libraries leave their copies in the app's cache: they are deleted here,
+// before the photo is shown or sent, however this ends (RF-158). After that the photo is only in memory.
+const capture = async (launch: () => Promise<ImagePicker.ImagePickerResult>): Promise<CaptureResult> => {
+  clearPhotoFilesOnStart()
+  let assets: ImagePicker.ImagePickerAsset[] = []
+  let base64: string | null
+  let isFileLeft: boolean
+  try {
+    const result = await launch()
+    assets = result.assets ?? []
+    if (!assets[0]) return { status: 'cancelled' }
+    base64 = await prepare(assets[0])
   } catch {
     return { status: 'failed' }
+  } finally {
+    // The small copy is in the second folder, also when saving it failed and its name is not known.
+    isFileLeft = !clearPhotoFiles(assets.map(({ uri }) => uri))
   }
+  if (base64 === null) return { status: 'failed' }
+  return { status: 'ok', photo: { uri: `data:image/jpeg;base64,${base64}`, base64, mimeType: 'image/jpeg', isFileLeft } }
 }
 
 const pickerOptions: ImagePicker.ImagePickerOptions = {
@@ -40,20 +65,10 @@ export const createDeviceSnapCapture = (): SnapCapture => ({
   takePhoto: async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync()
     if (!permission.granted) return { status: 'denied' }
-    try {
-      return await prepare(await ImagePicker.launchCameraAsync(pickerOptions))
-    } catch {
-      return { status: 'failed' }
-    }
+    return capture(() => ImagePicker.launchCameraAsync(pickerOptions))
   },
   // The system photo picker needs no library permission on iOS 14+ and Android 13+.
-  choosePhoto: async () => {
-    try {
-      return await prepare(await ImagePicker.launchImageLibraryAsync(pickerOptions))
-    } catch {
-      return { status: 'failed' }
-    }
-  },
+  choosePhoto: () => capture(() => ImagePicker.launchImageLibraryAsync(pickerOptions)),
   openSettings: () => Linking.openSettings(),
 })
 

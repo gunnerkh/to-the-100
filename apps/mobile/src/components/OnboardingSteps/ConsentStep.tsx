@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, spacing } from '../../consts'
+import { connectHealthLabelKeys } from '../../healthAccess'
 import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
 import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
@@ -54,7 +55,9 @@ export const ConsentStep = () => {
     if (router.canGoBack()) router.back()
     else router.replace(stepPaths[target])
   }
-  const { phase, connect, stopWaiting } = useHealthConnection()
+  const { phase: connectPhase, connect, stopWaiting } = useHealthConnection()
+  // One text for both refusals in setup: there is no "Open Health Connect" here (permissions 7.1).
+  const phase = connectPhase === 'deniedAgain' ? 'denied' : connectPhase
   // Goes up on each Connect, on a "no" and on leaving the screen: a "yes" still being stored then asks the phone nothing.
   const latestTap = useRef(0)
   const stopConnecting = useCallback(() => {
@@ -67,7 +70,6 @@ export const ConsentStep = () => {
   const [showTickError, setShowTickError] = useState(false)
   const [showNoConsent, setShowNoConsent] = useState(false)
   const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
-  const isIos = services.healthAdapter.platform === 'ios'
 
   // A "yes" that stops counting while the screen is open, or a text for another market, empties the box (RF-127).
   useEffect(() => {
@@ -198,7 +200,7 @@ export const ConsentStep = () => {
       footer={
         <>
           <PrimaryButton
-            label={t(isIos ? 'onboarding.consent.connectAppleHealth' : 'onboarding.consent.connectHealthConnect')}
+            label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
             onPress={() => void onConnect()}
             testID="onboarding.consent.connectHealth"
           />

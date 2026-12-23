@@ -1,0 +1,606 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import type { HealthDataType, HealthPlatform } from '@tothe100/platform-health'
+import { Stack } from 'expo-router'
+import { renderRouter } from 'expo-router/testing-library'
+import type { TFunction } from 'i18next'
+import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from 'react-native'
+import { createAiConsentGate, type AiConsentGate } from './aiConsent'
+import HomeRoute from './app/(tabs)/index'
+import MeRoute from './app/(tabs)/me'
+import AreaRoute from './app/area/[pillar]/index'
+import CountryRoute from './app/country'
+import HealthConsentRoute from './app/health-consent'
+import ScoreInfoRoute from './app/how-score-works'
+import WhyScoreMovedRoute from './app/why-score-moved'
+import { initialAppLockSnapshot } from './appLock'
+import { setUpCheckIn } from './checkInTestHarness'
+import { formattersFor } from './components/AreaDetailScreen/areaFormat'
+import { NextStepCard } from './components/AreaDetailScreen/NextStepCard'
+import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
+import { createHealthConsentChanges } from './healthConsentChanges'
+import { createHealthPhone, type HealthPhone } from './healthPhoneTestHarness'
+import { AppLockContext, type AppLockContextValue } from './hooks'
+import { parseAnswers, type HealthConnection } from './onboardingAnswers'
+
+// RF-154 (permissions 7.1): connecting Apple Health or Health Connect after setup. The real routes, gate and store run
+// here; the phone's prompt stays open until a test answers it.
+
+// The test renderer has no native views, so here findNodeHandle answers the testID (or the role, for a title): a test
+// then sees what got focus.
+jest.mock('react-native', () =>
+  Object.setPrototypeOf(
+    { findNodeHandle: (view: { props?: { testID?: string; accessibilityRole?: string } } | null) => view?.props?.testID ?? view?.props?.accessibilityRole ?? 'view' },
+    jest.requireActual('react-native'),
+  ),
+)
+
+let mockGate: AiConsentGate
+jest.mock('./aiConsentServices', () => ({ appAiConsentGate: () => mockGate }))
+jest.mock('./exportServices', () => ({ createAppExportMyData: () => jest.fn() }))
+jest.mock('./snapServices', () => ({ isAppAiReadingAvailable: () => false }))
+jest.mock('./onboardingServices', () => ({ appAccountGate: () => undefined, canSignIn: () => false, isSignedIn: async () => false, openAppSync: async () => null }))
+
+const noAppLock: AppLockContextValue = {
+  snapshot: initialAppLockSnapshot,
+  setEnabled: async () => 'saveError',
+  confirmIdentity: async () => true,
+  checkScreenLock: async () => undefined,
+}
+
+let appStateListeners = new Set<(state: AppStateStatus) => void>()
+let focus: jest.SpyInstance
+beforeEach(() => {
+  appStateListeners = new Set()
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    const changed = listener as (state: AppStateStatus) => void
+    appStateListeners.add(changed)
+    return { remove: () => void appStateListeners.delete(changed) }
+  })
+  focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+})
+afterEach(() => jest.restoreAllMocks())
+
+// renderRouter turns fake timers on. Long enough for the reads, the writes and the next frame.
+const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(50)))
+const comeBack = async () => {
+  await act(async () => [...appStateListeners].forEach((listener) => listener('active')))
+  await settle()
+}
+const press = async (testID: string) => {
+  await fireEvent.press(await screen.findByTestId(testID))
+  await settle()
+}
+const isShown = (testID: string) => screen.queryByTestId(testID) !== null
+const lastFocus = async () => {
+  await settle()
+  return focus.mock.calls.at(-1)?.[0]
+}
+
+type Options = {
+  at?: string
+  platform?: HealthPlatform
+  saved?: HealthConnection | null
+  consent?: boolean
+  phone?: Partial<HealthPhone>
+  language?: string
+}
+
+const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language }: Options = {}) => {
+  jest.replaceProperty(Platform, 'OS', platform)
+  const phone = createHealthPhone(platform, initial)
+  const changes = createHealthConsentChanges()
+  const openUrl = jest.fn(async () => undefined)
+  const app = setUpCheckIn({
+    onboarding: { healthConnection: saved },
+    consent,
+    language,
+    services: { healthAdapter: phone.adapter, openUrl },
+    onHealthConsentChanged: changes.subscribe,
+  })
+  let ids = 0
+  mockGate = createAiConsentGate({
+    openConsents: async () => app.repository,
+    openSync: async () => null,
+    newId: () => `new-${(ids += 1)}`,
+    now: () => new Date('2026-12-23T10:00:00.000Z'),
+    region: 'GB',
+    onHealthConsentChanged: changes.notify,
+  })
+  const Layout = () => (
+    <app.Providers>
+      <AppLockContext.Provider value={noAppLock}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </AppLockContext.Provider>
+    </app.Providers>
+  )
+  await renderRouter(
+    {
+      _layout: Layout,
+      index: HomeRoute,
+      me: MeRoute,
+      'area/[pillar]/index': AreaRoute,
+      'health-consent': HealthConsentRoute,
+      country: CountryRoute,
+      'how-score-works': ScoreInfoRoute,
+      'why-score-moved': WhyScoreMovedRoute,
+    },
+    { initialUrl: at },
+  )
+  await settle()
+  return {
+    ...phone,
+    openUrl,
+    repository: app.repository,
+    savedConnection: () => parseAnswers(app.repository.state?.answers).healthConnection,
+    turnOffElsewhere: async () => {
+      await act(async () => void (await mockGate.answerHealth({ granted: false, market: 'uk', language: 'en' })))
+      await settle()
+    },
+  }
+}
+
+const agree = async () => {
+  await press('snap.healthConsent.checkbox')
+  await press('snap.healthConsent.agree')
+}
+const agreeFromMe = async () => {
+  await press('me.privacy.healthData')
+  await agree()
+}
+// The step, opened from its row in Me with health information on.
+const openStep = async (options: Options = {}) => {
+  const app = await openApp({ consent: true, ...options })
+  await press('me.privacy.connectHealth')
+  expect(isShown('me.connectHealth')).toBe(true)
+  return app
+}
+const both: HealthDataType[] = ['steps', 'sleep']
+
+describe('after "Agree and continue" in Me', () => {
+  it('the step opens; the phone asks only after Connect; steps are read without a restart', async () => {
+    const app = await openApp()
+    await agreeFromMe()
+
+    expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Bring in your steps and sleep')
+    expect(screen.getByTestId('me.connectHealth.body')).toHaveTextContent(/from Health Connect for your score/)
+    expect(app.adapter.requestPermissions).not.toHaveBeenCalled()
+    expect(app.adapter.readDailySteps).not.toHaveBeenCalled()
+
+    await press('me.connectHealth.connect')
+    expect(app.adapter.requestPermissions).toHaveBeenCalledTimes(1)
+    await app.prompts[0]!.answer(both)
+    await settle()
+
+    expect(screen.getByTestId('me.connectHealth.state.connected')).toHaveTextContent(/will show on Home once Health Connect shares them/)
+    expect(app.savedConnection()).toBe('connected')
+    expect(app.adapter.readDailySteps).toHaveBeenCalled()
+
+    await press('me.connectHealth.done')
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    expect(await lastFocus()).toBe('me.privacy.healthData')
+  })
+
+  it('"Not now": nothing is read or saved, the row stays, and no second offer', async () => {
+    const app = await openApp()
+    await agreeFromMe()
+    await press('me.connectHealth.notNow')
+
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(await lastFocus()).toBe('me.privacy.healthData')
+    expect(app.savedConnection()).toBeNull()
+    expect(app.adapter.requestPermissions).not.toHaveBeenCalled()
+    expect(app.repository.consents.at(-1)).toMatchObject({ granted: true })
+    await comeBack()
+    expect(isShown('me.connectHealth')).toBe(false)
+  })
+
+  it('already connected: straight back to Me', async () => {
+    await openApp({ saved: 'connected', phone: { allowed: ['steps'] } })
+    await agreeFromMe()
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('snap.healthConsent')).toBe(false)
+    expect(isShown('me.privacy.healthData.on')).toBe(true)
+  })
+
+  it('the phone never says whether it is connected: the saved answer decides after a second', async () => {
+    const app = await openApp({ saved: 'connected' })
+    jest.mocked(app.adapter.getPermissionStatus).mockReturnValue(new Promise(() => undefined))
+    await agreeFromMe()
+    expect(isShown('snap.healthConsent')).toBe(true)
+    await waitFor(() => expect(isShown('snap.healthConsent')).toBe(false), { timeout: 3000 })
+    expect(isShown('me.connectHealth')).toBe(false)
+  })
+
+  it('an unsupported phone: no step and no row', async () => {
+    await openApp({ phone: { sdk: 'unsupported' } })
+    await agreeFromMe()
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.healthData.on')).toBe(true)
+    expect(isShown('me.privacy.connectHealth')).toBe(false)
+  })
+
+  it('a "yes" that does not count: no step', async () => {
+    await openApp()
+    jest.spyOn(mockGate, 'hasHealthConsent').mockResolvedValue(false)
+    await agreeFromMe()
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('snap.healthConsent')).toBe(true)
+  })
+
+  it('"Continue without agreeing": no step and no row', async () => {
+    await openApp()
+    await press('me.privacy.healthData')
+    await press('snap.healthConsent.decline')
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.connectHealth')).toBe(false)
+  })
+})
+
+describe('the row in Me', () => {
+  it.each<[string, Options, boolean]>([
+    ['never asked', {}, true],
+    ['refused in setup', { saved: 'denied' }, true],
+    ['Health Connect was missing in setup', { saved: 'notInstalled', phone: { sdk: 'notInstalled' } }, true],
+    ['all access removed later', { saved: 'connected' }, true],
+    ['only steps allowed', { saved: 'connected', phone: { allowed: ['steps'] } }, false],
+    ['asked on iPhone', { saved: 'requested', platform: 'ios' }, false],
+    ['not supported', { phone: { sdk: 'unsupported' } }, false],
+    ['health information off', { consent: false }, false],
+  ])('%s', async (_name, options, isRowShown) => {
+    await openApp({ consent: true, ...options })
+    await screen.findByTestId('me.privacy.healthData')
+    expect(isShown('me.privacy.connectHealth')).toBe(isRowShown)
+  })
+
+  it.each([
+    ['android', 'Connect to Health Connect'],
+    ['ios', 'Connect Apple Health'],
+  ] as const)('%s: the text of the Connect button, with its helper', async (platform, label) => {
+    await openApp({ consent: true, platform })
+    expect(screen.getByTestId('me.privacy.connectHealth')).toHaveTextContent(new RegExp(`${label}.*Brings in your steps and sleep\\.`))
+  })
+
+  it('✕: focus goes back to the row', async () => {
+    await openStep()
+    await press('me.connectHealth.close')
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(await lastFocus()).toBe('me.privacy.connectHealth')
+  })
+
+  it('health information off: the agreement comes first', async () => {
+    await openApp({ at: '/health-consent?step=connect' })
+    expect(isShown('snap.healthConsent')).toBe(true)
+    expect(isShown('me.connectHealth')).toBe(false)
+  })
+})
+
+describe('the states of the step', () => {
+  it('connecting: only Connect is dimmed', async () => {
+    const app = await openStep()
+    await press('me.connectHealth.connect')
+
+    expect(screen.getByTestId('me.connectHealth.busy')).toHaveTextContent('Loading…')
+    expect(screen.getByTestId('me.connectHealth.connect')).toBeDisabled()
+    expect(screen.getByTestId('me.connectHealth.notNow')).toBeEnabled()
+    expect(screen.getByTestId('me.connectHealth.close')).toBeEnabled()
+    await press('me.connectHealth.connect')
+    expect(app.adapter.requestPermissions).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['me.connectHealth.notNow', 'me.connectHealth.close'])('the prompt never answers: %s closes, and a late "yes" is saved and opens nothing', async (button) => {
+    const app = await openStep()
+    await press('me.connectHealth.connect')
+    await press(button)
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.connectHealth')).toBe(true)
+
+    await app.prompts[0]!.answer(both)
+    await settle()
+    expect(app.savedConnection()).toBe('connected')
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.healthData')).toBe(true)
+    expect(isShown('me.privacy.connectHealth')).toBe(false)
+  })
+
+  it('Android, connected: "Open Health Connect" next to "Close"; the result gets focus', async () => {
+    const app = await openStep()
+    await press('me.connectHealth.connect')
+    await app.prompts[0]!.answer(['sleep'])
+    await settle()
+
+    expect(focus.mock.calls.at(-1)?.[0]).toBe('me.connectHealth.state.connected')
+    await press('me.connectHealth.openHealthConnect')
+    expect(app.adapter.openSettings).toHaveBeenCalledTimes(1)
+    await comeBack()
+    expect(isShown('me.connectHealth.state.connected')).toBe(true)
+  })
+
+  it('iPhone, asked: only "Close"', async () => {
+    const app = await openStep({ platform: 'ios' })
+    await press('me.connectHealth.connect')
+    await app.prompts[0]!.answer([])
+    await settle()
+
+    expect(screen.getByTestId('me.connectHealth.state.connected')).toHaveTextContent(/open Apple Health and check/)
+    expect(isShown('me.connectHealth.openHealthConnect')).toBe(false)
+    await press('me.connectHealth.done')
+    expect(isShown('me.privacy.connectHealth')).toBe(false)
+  })
+
+  it('one was already allowed: no prompt, the Connected page at once', async () => {
+    const app = await openStep({ phone: { allowed: ['steps'] } })
+    await press('me.connectHealth.connect')
+    expect(app.adapter.requestPermissions).not.toHaveBeenCalled()
+    expect(isShown('me.connectHealth.state.connected')).toBe(true)
+  })
+
+  it('Health Connect not installed: Play Store, and the step again once it is installed', async () => {
+    const app = await openStep({ phone: { sdk: 'notInstalled' } })
+    await press('me.connectHealth.connect')
+    expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Install Health Connect to add your steps automatically')
+    expect(isShown('me.connectHealth.state.notInstalled')).toBe(true)
+    await press('me.connectHealth.openPlayStore')
+    expect(app.openUrl).toHaveBeenCalledTimes(1)
+    await comeBack()
+    expect(isShown('me.connectHealth.state.notInstalled')).toBe(true)
+
+    app.phone.sdk = 'ready'
+    await comeBack()
+    expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Bring in your steps and sleep')
+    expect(app.adapter.requestPermissions).not.toHaveBeenCalled()
+  })
+
+  it('refused, then refused again: "Open Health Connect", and allowing there connects', async () => {
+    const app = await openStep()
+    await press('me.connectHealth.connect')
+    await app.prompts[0]!.answer([])
+    await settle()
+    expect(screen.getByTestId('me.connectHealth.state.denied')).toHaveTextContent('No problem. You can add things yourself and connect later in Me.')
+    await press('me.connectHealth.done')
+
+    await press('me.privacy.connectHealth')
+    await press('me.connectHealth.connect')
+    await app.prompts[1]!.answer([])
+    await settle()
+    expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Turn on access in Health Connect')
+    expect(isShown('me.connectHealth.state.deniedAgain')).toBe(true)
+
+    await press('me.connectHealth.openHealthConnect')
+    await comeBack()
+    expect(isShown('me.connectHealth.state.deniedAgain')).toBe(true)
+    app.phone.allowed = ['steps']
+    await comeBack()
+    expect(isShown('me.connectHealth.state.connected')).toBe(true)
+    expect(app.savedConnection()).toBe('connected')
+  })
+
+  it('an error after an earlier refusal: "Refused", not "Refused again"', async () => {
+    const app = await openStep({ saved: 'denied' })
+    await press('me.connectHealth.connect')
+    await app.prompts[0]!.fail()
+    await settle()
+    expect(isShown('me.connectHealth.state.denied')).toBe(true)
+  })
+
+  it('unsupported, found only after the tap: "Close", and the row is gone', async () => {
+    const app = await openStep()
+    app.phone.sdk = 'unsupported'
+    await press('me.connectHealth.connect')
+    expect(isShown('me.connectHealth.state.unsupported')).toBe(true)
+    await press('me.connectHealth.done')
+    expect(isShown('me.privacy.connectHealth')).toBe(false)
+  })
+
+  it('health information turned off on another phone while the step is open: the phone is not asked, and the step closes', async () => {
+    const app = await openStep()
+    await app.turnOffElsewhere()
+    await press('me.connectHealth.connect')
+    expect(app.adapter.requestPermissions).not.toHaveBeenCalled()
+    expect(isShown('me.connectHealth')).toBe(false)
+  })
+
+  it('turned off while the phone asks: a late "yes" is not saved, and the step closes', async () => {
+    const app = await openStep()
+    await press('me.connectHealth.connect')
+    await app.turnOffElsewhere()
+    await app.prompts[0]!.answer(both)
+    await settle()
+    expect(app.savedConnection()).toBeNull()
+    expect(isShown('me.connectHealth')).toBe(false)
+  })
+})
+
+describe('after a country change', () => {
+  const changeToJapan = async () => {
+    await press('me.privacy.country')
+    await press('me.country.option.jp')
+    await press('me.countryDialog.confirm')
+  }
+
+  it('not connected: the step follows the new agreement, and focus goes back to "Your country"', async () => {
+    await openApp({ consent: true })
+    await changeToJapan()
+    await agree()
+    expect(isShown('me.connectHealth')).toBe(true)
+    await press('me.connectHealth.notNow')
+    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(await lastFocus()).toBe('me.privacy.country')
+  })
+
+  it('connected: no step', async () => {
+    await openApp({ consent: true, saved: 'connected', phone: { allowed: both } })
+    await changeToJapan()
+    await agree()
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.country')).toBe(true)
+  })
+
+  it('the old "yes" returns without a question: no step, the row shows', async () => {
+    await openApp({ consent: true })
+    await changeToJapan()
+    await press('snap.healthConsent.close')
+    await press('me.privacy.country')
+    await press('me.country.option.uk')
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(isShown('me.privacy.connectHealth')).toBe(true)
+  })
+})
+
+describe('the links on Home and Activity', () => {
+  it('Home: the Connect text in place of "Check settings"; focus goes back to it, else to the Steps row', async () => {
+    const app = await openApp({ at: '/', consent: true })
+    expect(screen.getByText('No step data')).toBeOnTheScreen()
+    expect(screen.getByTestId('home.today.connectHealth')).toHaveTextContent('Connect to Health Connect')
+    expect(isShown('home.today.checkSettings')).toBe(false)
+
+    await press('home.today.connectHealth')
+    await press('me.connectHealth.notNow')
+    expect(await lastFocus()).toBe('home.today.connectHealth')
+
+    await press('home.today.connectHealth')
+    await press('me.connectHealth.connect')
+    await app.prompts[0]!.answer(both)
+    await settle()
+    await press('me.connectHealth.done')
+    expect(isShown('home.today.connectHealth')).toBe(false)
+    expect(screen.queryByText('No step data')).toBeNull()
+    expect(await lastFocus()).toBe('home.today.stepsRow')
+  })
+
+  it('Home: "Turn it on" and a "yes" lead to the step too', async () => {
+    await openApp({ at: '/' })
+    await press('home.score.state.off')
+    await agree()
+    await press('me.connectHealth.notNow')
+    expect(await lastFocus()).toBe('home.today.stepsRow')
+  })
+
+  it('Activity: the next step card opens the step, and gets focus back', async () => {
+    await openApp({ at: '/area/activity', consent: true })
+    expect(isShown('area.detail.nextStep.checkSettings')).toBe(false)
+    expect(screen.getByTestId('area.detail.nextStep.connectHealth')).toHaveTextContent('Connect to Health Connect')
+    await press('area.detail.nextStep.connectHealth')
+    await press('me.connectHealth.close')
+    expect(await lastFocus()).toBe('area.detail.nextStep.connectHealth')
+  })
+
+  // The part list shows only once another part of the area has a value, so the section stands alone here.
+  it.each<[string, Options, string | null]>([
+    ['not connected', {}, 'Connect to Health Connect'],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, 'Check settings'],
+    ['unsupported', { phone: { sdk: 'unsupported' } }, null],
+  ])('"What counts" under Steps, %s', async (_name, { saved = null, phone: initial }, label) => {
+    const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
+    const onOpen = jest.fn()
+    const onConnectHealth = jest.fn()
+    await render(
+      <app.Providers>
+        <WhatCountsSection
+          pillar="activity"
+          state="partial"
+          parts={[{ id: 'steps', max: 8, earned: null }]}
+          input={null}
+          format={formattersFor(((key: string) => key) as TFunction, 'en-GB')}
+          wheelchair={false}
+          heightCm={null}
+          smokeAtHome={null}
+          measuredDate={() => ''}
+          onOpen={onOpen}
+          onConnectHealth={onConnectHealth}
+        />
+      </app.Providers>,
+    )
+    if (label === null) {
+      await screen.findByTestId('area.detail.part.steps')
+      expect(isShown('area.detail.addPart.steps')).toBe(false)
+      return
+    }
+    const link = await screen.findByTestId('area.detail.addPart.steps')
+    expect(link).toHaveTextContent(label)
+    await fireEvent.press(link)
+    expect(onConnectHealth).toHaveBeenCalledTimes(saved === null ? 1 : 0)
+    expect(onOpen.mock.calls).toEqual(saved === null ? [] : [[{ to: 'connectedData' }]])
+  })
+
+  // All points while a part is missing: steps read earlier still count after access was removed.
+  it.each<[string, Options, string | null]>([
+    ['not connected', {}, 'Connect to Health Connect'],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, 'Add now'],
+    ['unsupported', { phone: { sdk: 'unsupported' } }, null],
+  ])('the next step card with all points and a part missing, %s', async (_name, { saved = null, phone: initial }, label) => {
+    const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
+    const onOpen = jest.fn()
+    const onConnectHealth = jest.fn()
+    await render(
+      <app.Providers>
+        <NextStepCard
+          step={{ kind: 'allPoints', points: 8, addPart: 'checkSettings' }}
+          pillar="activity"
+          area="Activity"
+          locale="en-GB"
+          onOpen={onOpen}
+          onConnectHealth={onConnectHealth}
+          onMakeFocus={jest.fn()}
+        />
+      </app.Providers>,
+    )
+    await screen.findByTestId('area.detail.nextStep.allPoints')
+    await waitFor(() => expect(screen.queryAllByRole('button').map((link) => link.props.testID)).toEqual(label === null ? [] : [label === 'Add now' ? 'area.detail.nextStep.addNow' : 'area.detail.nextStep.connectHealth']))
+    if (label === null) return
+    await fireEvent.press(screen.getByText(label))
+    expect(onConnectHealth).toHaveBeenCalledTimes(saved === null ? 1 : 0)
+    expect(onOpen.mock.calls).toEqual(saved === null ? [] : [[{ to: 'connectedData' }]])
+  })
+
+  it('Activity: connected from there, focus goes to the title', async () => {
+    await openApp({ at: '/area/activity', consent: true, phone: { allowed: both } })
+    await press('area.detail.nextStep.connectHealth')
+    await press('me.connectHealth.connect')
+    await press('me.connectHealth.done')
+    expect(isShown('area.detail.nextStep.connectHealth')).toBe(false)
+    expect(await lastFocus()).toBe('header')
+  })
+
+  it.each<[string, Options, boolean]>([
+    ['unsupported phone: no link', { phone: { sdk: 'unsupported' } }, false],
+    ['connected, no steps yet: "Check settings"', { saved: 'requested', platform: 'ios', phone: { fails: true } }, true],
+  ])('%s', async (_name, options, hasSettings) => {
+    for (const at of ['/', '/area/activity']) {
+      await openApp({ at, consent: true, ...options })
+      expect(isShown('home.today.connectHealth') || isShown('area.detail.nextStep.connectHealth')).toBe(false)
+      expect(isShown(at === '/' ? 'home.today.checkSettings' : 'area.detail.nextStep.checkSettings')).toBe(hasSettings)
+      await screen.unmount()
+    }
+  })
+
+  it('from "Why your score moved": the step follows, and focus goes to the title', async () => {
+    await openApp({ at: '/why-score-moved' })
+    await press('progress.why.turnOn')
+    await agree()
+    focus.mockClear()
+    await press('me.connectHealth.notNow')
+    expect(await lastFocus()).toBe('progress.why.title')
+  })
+
+  it('from "How your score works": the step follows, focus goes to the title, and no other screen moves focus for it later', async () => {
+    await openApp({ at: '/me' })
+    await press('tabs.me.howScoreWorks')
+    await press('scoreInfo.turnOn')
+    await agree()
+    await press('me.connectHealth.notNow')
+    expect(await lastFocus()).toBe('scoreInfo.screen.title')
+    focus.mockClear()
+    await press('scoreInfo.back')
+    await settle()
+    expect(focus).not.toHaveBeenCalledWith('me.privacy.healthData')
+    expect(isShown('me.privacy.connectHealth')).toBe(true)
+  })
+})
+
+it('Azerbaijani: the step has its own text, with the app name filled in', async () => {
+  await openStep({ language: 'az' })
+  expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Addım və yuxu məlumatlarınızı qoşun')
+  expect(screen.getByTestId('me.connectHealth.body')).toHaveTextContent(/Health Connect tətbiqindən/)
+})
