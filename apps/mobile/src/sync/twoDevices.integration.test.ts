@@ -873,7 +873,8 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
 
       expect(isConsentRequired(await syncNow(phoneB))).toBe(true)
       expect(await agrees()).toBe(false)
-      expect(await syncNow(phoneB)).toBe('notAllowed')
+      // From here on only the country and the answers sync (RF-152).
+      expect((await syncOk(phoneB)).pushed).toBe(0)
       expect(await serverRows(accountId)).toEqual([])
       expect(await phoneB.sync.checkIns.loadDay('2026-12-05')).toMatchObject({ mood: 5 })
       expect(await phoneB.sync.outbox.size()).toBe(1)
@@ -904,6 +905,47 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
         expect({ phone: phone.name, checkins: await localCount(phone, 'checkins') }).toEqual({ phone: phone.name, checkins: 0 })
       }
       expect(await serverCount('checkins', accountId)).toBe(0)
+    } finally {
+      await step('delete the test user', admin().auth.admin.deleteUser(accountId))
+    }
+  })
+
+  // RF-161: the server tells of an erase only on the health tables, which a phone with health off never asks for.
+  it.each([
+    ['is on, with nothing waiting', false],
+    ['is off already, with nothing waiting', true],
+  ])('health is turned off on phone A, then deleted there; phone B %s: its copy goes at its next syncs', async (_name, isOffFirst) => {
+    const address = `two-phones-off-${randomUUID()}@example.test`
+    const accountId = await createTestUser(address)
+    try {
+      const phoneA = await openPhone('A', address)
+      const phoneB = await openPhone('B', address)
+      const latestOnB = async () => (await openOnboardingRepository(phoneB.db).latestConsent(healthConsentPurpose))?.granted
+      await phoneA.checkIns.saveAnswers('2026-12-02', { mood: 3 })
+      await syncOk(phoneA)
+      await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay('2026-12-02'))?.mood === 3)
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+
+      await openOnboardingRepository(phoneA.db).withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
+      await syncOk(phoneA)
+      if (isOffFirst) {
+        await waitForSettleWindow()
+        expect(isConsentRequired(await syncNow(phoneB))).toBe(true)
+        await syncOk(phoneB)
+        expect(await latestOnB()).toBe(false)
+        expect(await localCount(phoneB, 'checkins')).toBe(1)
+      }
+      expect(await step('A: delete my health information', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'erased' })
+      if (!isOffFirst) {
+        await waitForSettleWindow()
+        expect(isConsentRequired(await syncNow(phoneB))).toBe(true)
+      }
+      const consentsBefore = await serverCount('consents', accountId)
+      expect((await syncOk(phoneB)).pushed).toBe(0)
+      expect(await localCount(phoneB, 'checkins')).toBe(0)
+      expect(await latestOnB()).toBe(false)
+      expect(await serverCount('consents', accountId)).toBe(consentsBefore)
+      expect(await (await phoneB.sync.healthEraseDeps()).local.getState()).toMatchObject({ healthEpoch: 1, serverErasePending: false })
     } finally {
       await step('delete the test user', admin().auth.admin.deleteUser(accountId))
     }

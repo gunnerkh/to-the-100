@@ -188,6 +188,20 @@ describe('consent pull (append-only history)', () => {
     expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 4 })
   })
 
+  it('AI logging stays off after a health "no" and a later "yes" from a phone that didn\'t know the AI grant (RF-152)', async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
+    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z'))
+    await sync.putSyncRecords([
+      pulled({ id: 'no', granted: false, decidedAt: '2026-11-30T09:00:00+00:00' }),
+      pulled({ id: 'yes', decidedAt: '2026-11-30T10:00:00+00:00' }),
+    ])
+    expect(await consents.hasHealthConsent()).toBe(true)
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'a1', granted: false })
+
+    await consents.recordConsent(decision('a2', 'aiLogging', true, '2026-11-30T11:00:00.000Z'))
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'a2', granted: true })
+  })
+
   it('never edits a row already on the phone', async () => {
     await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
     await sync.putSyncRecords([pulled({ id: 'h1', granted: false, decidedAt: '2026-11-30T12:00:00+00:00' })])
