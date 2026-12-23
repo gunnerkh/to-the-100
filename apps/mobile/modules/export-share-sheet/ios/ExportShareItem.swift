@@ -20,6 +20,11 @@ internal final class ExportShareItem: NSObject, UIActivityItemSource {
     isWithdrawn = true
   }
 
+  // UIKit reported that the chosen app is done, or was cancelled.
+  func choiceEnded() {
+    isChosen = false
+  }
+
   // The file's own address, so the sheet offers the apps that take a .json file.
   func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
     return url

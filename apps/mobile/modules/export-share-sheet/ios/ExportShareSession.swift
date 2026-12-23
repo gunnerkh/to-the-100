@@ -15,6 +15,9 @@ internal final class ExportShareSession {
   private var isClosing = false
   // UIKit can put this sheet on screen well after `present`: 0.4 s on the simulator. Until then "no sheet" means "not yet".
   private var hasOpened = false
+  // UIKit reports the end also when "Save to Files" is cancelled and the sheet stays open.
+  private var hasReported = false
+  private var isWatching = false
   private var isLooking = false
   private var looksLeft = 0
   private var quietLooks = 0
@@ -37,9 +40,7 @@ internal final class ExportShareSession {
       isOver = true
       return
     }
-    sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
-      self?.sheetDidClose()
-    }
+    listenForReport()
     // In a wide window the sheet is a popover, which throws without an anchor.
     SceneGeometry.anchorPopover(of: sheet, to: presenter.view)
     // Holds the session on purpose: a sheet that opens after everyone stopped waiting for it is still closed.
@@ -68,20 +69,41 @@ internal final class ExportShareSession {
     if isClosing {
       startLooking()
     } else {
-      watchOpenSheet()
+      startWatching()
     }
   }
 
-  // The navigation library takes the sheet away when a Need help link opens, and UIKit may not report that. Without this
-  // the export would wait for good. While the sheet or anything from it is there, or an app was chosen, nothing ends.
-  private func watchOpenSheet() {
-    guard !isOver, !isClosing else {
+  private func listenForReport() {
+    sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
+      self?.sheetDidReport()
+    }
+  }
+
+  private func startWatching() {
+    guard !isWatching else {
       return
     }
-    let isGone = whatIsLeft() == nil && sheet.presentingViewController == nil && !item.isChosen
-    quietLooks = isGone ? quietLooks + 1 : 0
-    if quietLooks >= Self.quietLooksNeeded {
-      sheetDidClose()
+    isWatching = true
+    watchOpenSheet()
+  }
+
+  // Ends the export once nothing of the sheet is left, also without a report: the navigation library takes the sheet away
+  // when a Need help link opens, and UIKit may not report that. While the sheet or anything from it is there, or an app
+  // was chosen, nothing ends.
+  private func watchOpenSheet() {
+    guard !isOver, !isClosing else {
+      isWatching = false
+      return
+    }
+    // In case UIKit lets go of it after the first report: a second choice in the same sheet needs one too.
+    if sheet.completionWithItemsHandler == nil {
+      listenForReport()
+    }
+    quietLooks = isSheetGone() && !item.isChosen ? quietLooks + 1 : 0
+    // After a report one look is enough, or "cancel and at once export again" would be ignored.
+    if quietLooks >= (hasReported ? 1 : Self.quietLooksNeeded) {
+      isWatching = false
+      end()
       return
     }
     Task { @MainActor [weak self] in
@@ -100,12 +122,27 @@ internal final class ExportShareSession {
     close()
   }
 
-  private func sheetDidClose() {
+  // The export ends only when the sheet is gone: its file is deleted then, and an open sheet still offers it.
+  private func sheetDidReport() {
     hasOpened = true
-    finishPromise()
-    if !isClosing {
-      isOver = true
+    hasReported = true
+    item.choiceEnded()
+    if isClosing {
+      finishPromise()
+    } else if isSheetGone() {
+      end()
+    } else {
+      startWatching()
     }
+  }
+
+  private func end() {
+    finishPromise()
+    isOver = true
+  }
+
+  private func isSheetGone() -> Bool {
+    whatIsLeft() == nil && sheet.presentingViewController == nil
   }
 
   private func finishPromise() {
