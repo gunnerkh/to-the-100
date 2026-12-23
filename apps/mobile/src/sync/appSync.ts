@@ -266,7 +266,10 @@ export type AppSyncDependencies = {
    * The wipe steps that act outside this database (architecture 5.3.3): the wipe marker in secure storage, deleting the
    * database file and key, cancelling notifications. Without them `wipe` refuses. Sign-out comes from `backend.auth`.
    */
-  localData?: Omit<PendingWipeSteps, 'signOut'>
+  localData?: Omit<PendingWipeSteps, 'signOut'> & {
+    /** Called before the first step of every wipe, whatever started it (RF-140). */
+    onStart?: () => void
+  }
   /** How long the last pass before a sign-out may take. Default 15 seconds. */
   signOutSyncLimitMs?: number
   /** Given whenever a backend is configured; without it "Delete my account" keeps the phone-only path. */
@@ -1067,6 +1070,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const wipe = async (mode: WipeMode = 'signOut') => {
     if (!localData) throw new Error('No local data wipe configured')
+    localData.onStart?.()
     await keepPendingErase(localData.marker, mode)
     await runLocalDataWipe(
       {

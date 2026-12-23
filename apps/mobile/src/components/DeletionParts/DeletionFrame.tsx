@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { minTapTarget, spacing } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useAndroidBack, useThemeColors } from '../../hooks'
 
 export type DeletionFrameProps = {
   // Null while a delete runs: no back arrow, and Android back does nothing (other-screens, "Working": Back disabled).
@@ -25,13 +25,9 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!isBusy) onBack?.()
-      return true
-    })
-    return () => subscription.remove()
-  }, [onBack, isBusy])
+  useAndroidBack(() => {
+    if (!isBusy) onBack?.()
+  })
 
   return (
     <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
