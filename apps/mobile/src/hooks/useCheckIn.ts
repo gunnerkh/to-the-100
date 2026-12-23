@@ -1,6 +1,6 @@
 import { calculateScore, checkInDayFor, currentScoringConfig, previousScoringConfigOf, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
-import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
+import { isHealthErasedError, type CheckInAnswers, type CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
@@ -145,8 +145,8 @@ export const useCheckInState = (
 ): CheckInContextValue => {
   const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
-  const onboardingRef = useRef({ answers, healthConsent, completedAt })
-  onboardingRef.current = { answers, healthConsent, completedAt }
+  const onboardingRef = useRef({ answers, healthConsent, completedAt, answersHealthEraseCount })
+  onboardingRef.current = { answers, healthConsent, completedAt, answersHealthEraseCount }
   const weekly = useOptionalWeeklyReview()
   const quitPlanState = useOptionalQuitPlan()
   // Card E asks only while a plan is active; a finished plan stops it (quit-plan 6.2, 6.3).
@@ -224,6 +224,9 @@ export const useCheckInState = (
   // Counts successful loads: the score writer backfills once per load (a reload after an erase included).
   const [loadCount, setLoadCount] = useState(0)
 
+  // The erase count of the onboarding answers whose screen 8 answers were refused (RF-134), until they are read again.
+  const refusedScreen8Count = useRef<number | undefined>(undefined)
+
   const setAll = useCallback((next: CheckInRecord[]) => {
     recordsRef.current = next
     setRecords(next)
@@ -274,13 +277,17 @@ export const useCheckInState = (
         // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers. Only ever
         // writes onboarding day 1, and only while that day has no record (onboardingCheckInStep), so a new `today`, an
         // erase reload or a restart never writes them twice or brings them back.
-        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboardingRef.current, now: services.now() }).catch(
+        // RF-134: neither the write nor the clearing happens after an erase since these answers were read.
+        const onboarding = onboardingRef.current
+        const screen8Guard: HealthEraseGuard = { unlessHealthErasedSince: onboarding.answersHealthEraseCount }
+        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboarding, now: services.now() }, screen8Guard).catch(
           (error: unknown) => {
-            logStorageFailure('checkIn', error)
+            if (isHealthErasedError(error)) refusedScreen8Count.current = onboarding.answersHealthEraseCount
+            else logStorageFailure('checkIn', error)
             return false
           },
         )
-        if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }))
+        if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }), screen8Guard)
         // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
         // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
         const keys = checkInHistoryFor(today)
@@ -330,6 +337,14 @@ export const useCheckInState = (
       unsubscribeErase?.()
     }
   }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setAll, today, update])
+
+  // RF-134: screen 8's answers were refused because the onboarding answers were read before an erase. An erase taken over
+  // at sign-in keeps them, so load again once the answers are read again, or day 1's check-in would miss them.
+  useEffect(() => {
+    if (refusedScreen8Count.current === undefined || refusedScreen8Count.current === answersHealthEraseCount) return
+    refusedScreen8Count.current = undefined
+    setAttempt((value) => value + 1)
+  }, [answersHealthEraseCount, loadCount])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])

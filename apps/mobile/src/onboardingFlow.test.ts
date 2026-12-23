@@ -16,6 +16,7 @@ import {
   skipStep,
   stepPaths,
   tobaccoFollowUps,
+  toggleChange,
   withoutHealthAnswers,
 } from './onboardingFlow'
 
@@ -218,5 +219,20 @@ describe('stored answers', () => {
 
   it('fills sections added later with their defaults', () => {
     expect(parseAnswers('{"version":1,"mainFocus":"stress"}')).toEqual({ ...emptyAnswers, mainFocus: 'stress' })
+  })
+})
+
+describe('toggleChange', () => {
+  it('adds or removes the item, as the tap did, and gives the same result when it runs again', () => {
+    const add = toggleChange('b')
+    expect([add(['a']), add(['a']), add(['a', 'b']), add([])]).toEqual([['a', 'b'], ['a', 'b'], ['a', 'b'], ['b']])
+    const remove = toggleChange('a')
+    expect([remove(['a', 'b']), remove(['a', 'b'])]).toEqual([['b'], ['b']])
+  })
+
+  it('RF-160: an item the tap removed is not added back to a list a delete emptied', () => {
+    const remove = toggleChange('a')
+    remove(['a'])
+    expect(remove([])).toEqual([])
   })
 })

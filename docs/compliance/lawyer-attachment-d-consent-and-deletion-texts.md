@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft, 23 December 2026. For counsel in all markets |
 | Goes with | The question lists for Azerbaijan, Japan, and the EU, UK and US |
-| What it is | The English texts as they are in the app today, except part 2, which is our draft for version 1.0, and the texts marked "being built for the beta" in parts 1 and 3. The Azerbaijani and Japanese versions can be sent on request |
+| What it is | The English texts as they are in the app today, except part 2, which is our draft for version 1.0. The Azerbaijani and Japanese versions can be sent on request (see question L15) |
 
 **This is not legal advice.** Words in `{braces}` are filled in by the app or not decided yet. `{healthApp}` is Apple Health or Health Connect.
 
@@ -22,12 +22,15 @@
 
 Question L13 proposes new "What we use" and "Where it is kept" lines.
 
-**When a person changes their country** (question L14; being built for the beta)
+**When a person changes their country** (question L14)
 - "Change your country?" "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused." Buttons: "Change country" and "Cancel".
-- On the agreement: "You changed your country, so we're asking you again. Until you agree, your score is paused." "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen."
+- On the agreement: "You changed your country, so we're asking you again. Until you agree, your score is paused." "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen." The three points, "Read more" and the checkbox are the same as at setup. Buttons: "Agree and continue" and "Continue without agreeing".
 
-**When the agreement has changed** (question L14; being built for the beta)
-- "This agreement has changed, so we're asking you again. Until you agree, your score is paused." A sentence starting "What's new:" follows. It is written for each new version.
+**When the agreement has changed** (question L14)
+- "This agreement has changed, so we're asking you again. Until you agree, your score is paused." With each new main version, we will add a sentence here that starts "What's new:". It isn't in the app yet, because there has been no such change.
+
+**Until the person answers** (question L14)
+- The home screen shows "Your score is paused · See why". "See why" opens the agreement.
 
 **When a person turns health information off** (EU, UK and US question 28, Japan 23, Azerbaijan 17)
 - "Turn off use of your health information?" "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." If AI reading is on: "AI reading of photos and text will turn off too." Buttons: "Turn off" and "Keep on".
@@ -39,7 +42,7 @@ Question L13 proposes new "What we use" and "Where it is kept" lines.
 - "To read your meal photos, and the text of what you say or type, we send them to an AI service."
 - **Who reads it:** "Google Cloud, which works for us. It reads them in the European Union."
 - **What it reads:** "only what you send, to pick out foods and drinks. It never judges your mood and never receives a recording of your voice."
-- **What's kept:** "the photo or text is deleted straight after reading. Neither we nor Google Cloud keep it, and it is never used to train AI. We save only what you check and confirm." (About the photo on the phone: this will be true in the version people get in the beta; a fix is being built.)
+- **What's kept:** "the photo or text is deleted straight after reading. Neither we nor Google Cloud keep it, and it is never used to train AI. We save only what you check and confirm."
 - **Your choice:** "you can always choose foods yourself instead. You can turn this off at any time in Me → Privacy and data."
 - **Agreement line, directly above the button:** "By tapping "Agree and continue", I agree that To-the-100 sends my meal photos and text I say or type for reading, which can show health information, to Google Cloud to be read, as described above."
 - **In Azerbaijan, a checkbox instead of that line:** "I agree that To-the-100 sends my meal photos and text I say or type for reading, which can show health information, to Google Cloud to be read, as described above."
@@ -47,7 +50,7 @@ Question L13 proposes new "What we use" and "Where it is kept" lines.
   - **Why we use AI:** "so you can log a meal or a drink in a few seconds. AI reading is optional; every log can also be made by tapping or typing."
   - **What is sent:** "the photo, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data."
   - **Who and where:** "Google Cloud, {company name and address from the contract}. It processes your request in the European Union under a contract (a data processing agreement) that allows no other use. {transfer line if needed}"
-  - **How long:** "the photo or text is deleted from our servers and by Google Cloud straight after reading, usually within a minute. Only the items you confirm are saved to your account. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions." (About the copy on the phone: this will be true in the version people get in the beta; a fix is being built.)
+  - **How long:** "the photo or text is deleted from our servers and by Google Cloud straight after reading, usually within a minute. Only the items you confirm are saved to your account. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions."
   - **Your rights:** "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account."
   - **Legal basis:** "your explicit consent. {market legal line}"
 
@@ -62,6 +65,7 @@ The texts below are for a person who is signed in.
 **Step 1: "Delete your health information?"**
 
 - "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app."
+- "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first."
 - **What's deleted:**
   - "Your answers from check-ins, weekly reviews and other questions"
   - "Meals, activities and extras you logged"
@@ -82,11 +86,11 @@ The texts below are for a person who is signed in.
 
 **Step 2: "Delete your health information now?"**
 
-- "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone." Buttons: "Delete" and "Keep it".
+- "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone." Buttons: "Delete" and "Keep it".
 
-**If the phone is offline (question L12):** "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too."
+**If the phone is offline, the sign-in has ended, or our servers can't be reached (question L12):** "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too."
 
-**If a meal photo couldn't be deleted from the phone (question L6; being built for the beta):** this line shows under "Your health information is deleted": "A photo you used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it."
+**If a meal photo couldn't be deleted from the phone (question L6):** this line shows under "Your health information is deleted": "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it."
 
 **Not in the text:** our count of AI logs (part 2) isn't deleted with health information. It is deleted after 35 days or with the account.
 
@@ -126,4 +130,4 @@ The texts below are for a person who is signed in.
 
 ## Not for sending (delete this part first)
 
-Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; the texts for asking again in part 1 and all of part 2 are Dr. Fatima's drafts, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Remove the two notes about the photo in part 2 when RF-158 is merged, and "being built for the beta" at the photo line in part 3; that line is Dr. Fatima's signed English of 23 December 2026. Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too.
+Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; with the texts of RF-130, RF-156, RF-158 and RF-162. All of part 2 is Dr. Fatima's draft, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too.

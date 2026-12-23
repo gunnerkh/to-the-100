@@ -4,6 +4,7 @@ import type { AnswersPatch } from './checkInAnswers'
 import type { CheckInStore } from './checkInStore'
 import type { HealthConsentState, OnboardingAnswers } from './onboardingAnswers'
 import { canCalculateScore } from './onboardingFlow'
+import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // Onboarding T9 (onboarding.md screen 8, daily check-in 4.2): the mood and drinks answered on screen 8 are day 1's
 // check-in answers, for the check-in day they were given on (the day starts at 04:00). They are written through the
@@ -67,12 +68,13 @@ export const onboardingCheckInStep = (
   return { write: Object.keys(patch).length > 0 ? patch : null, clearCopy: true }
 }
 
-// Writes screen 8's answers as day 1's check-in. Resolves true when the onboarding copy should be cleared now.
-export const writeOnboardingCheckIn = async (store: CheckInStore, input: OnboardingCheckInInput): Promise<boolean> => {
+// Writes screen 8's answers as day 1's check-in. Resolves true when the onboarding copy should be cleared now. `guard`:
+// the erase count read with these answers; rejects with `healthErased` when they were erased since (RF-134).
+export const writeOnboardingCheckIn = async (store: CheckInStore, input: OnboardingCheckInInput, guard?: HealthEraseGuard): Promise<boolean> => {
   if (!canCalculateScore(input.healthConsent) || !hasScreen8Answer(input.answers)) return false
   const day = onboardingCheckInDay(input)
   const [existing] = await store.loadDays([day])
   const { write, clearCopy } = onboardingCheckInStep(input, existing ?? null)
-  if (write) await store.saveAnswers(day, write)
+  if (write) await store.saveAnswers(day, write, guard)
   return clearCopy
 }

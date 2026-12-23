@@ -1,4 +1,4 @@
-import { isHealthErasedSince, readHealthEraseCount, readHealthEraseState } from './healthErase'
+import { healthErasedError, isHealthErasedSince, readHealthEraseCount, readHealthEraseState } from './healthErase'
 import { StorageError } from './StorageError'
 import type { SqlDatabase } from './types'
 
@@ -18,10 +18,8 @@ export type HealthEraseGuard = {
   healthEpoch: () => Promise<number>
 }
 
-/** Whether a pass stopped because the health data was erased while it ran. It must be run again. */
+/** Whether a pass, or a guarded write, stopped because the health data was erased since it read. It must be run again. */
 export const isHealthErasedError = (error: unknown): boolean => error instanceof StorageError && error.code === 'healthErased'
-
-const healthErased = () => new StorageError('healthErased', 'The health data was erased during this sync pass; nothing was written.')
 
 export const createHealthEraseGuard = (db: SqlDatabase): HealthEraseGuard => {
   let pass: { eraseCount: number; healthEpoch: number } | null = null
@@ -35,7 +33,7 @@ export const createHealthEraseGuard = (db: SqlDatabase): HealthEraseGuard => {
   const guarded: SqlDatabase['transaction'] = async (task) => {
     const { eraseCount } = current()
     await db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, eraseCount)) throw healthErased()
+      if (await isHealthErasedSince(transaction, eraseCount)) throw healthErasedError()
       await task(transaction)
     })
   }
@@ -52,7 +50,7 @@ export const createHealthEraseGuard = (db: SqlDatabase): HealthEraseGuard => {
     begin: () =>
       db.transaction(async (transaction) => {
         const { healthEpoch, serverErasePending } = await readHealthEraseState(transaction)
-        if (serverErasePending) throw healthErased()
+        if (serverErasePending) throw healthErasedError()
         pass = { eraseCount: await readHealthEraseCount(transaction), healthEpoch }
       }),
     healthEpoch: async () => current().healthEpoch,

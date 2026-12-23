@@ -161,18 +161,33 @@ export const supabaseExportStore = (env: SupabaseEnv, fetchImpl: typeof fetch = 
 
 // The caller's latest AI-logging decision, in the same order as public.has_consent.
 const latestAiConsentQuery =
-  'select=granted,consent_version&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'
+  'select=granted,consent_version,decided_at&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'
 
-const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<ConsentDecision | null> => {
-  const response = await fetchImpl(`${env.url}/rest/v1/consents?${latestAiConsentQuery}`, {
-    headers: keyHeaders(env.publishableKey, token),
-  })
+const fetchConsents = async (env: SupabaseEnv, token: string, query: string, fetchImpl: typeof fetch): Promise<unknown[]> => {
+  const response = await fetchImpl(`${env.url}/rest/v1/consents?${query}`, { headers: keyHeaders(env.publishableKey, token) })
   if (!response.ok) {
     await response.body?.cancel()
     throw new Error(`consent check failed with HTTP ${response.status}`)
   }
   const rows = (await response.json()) as unknown
-  return Array.isArray(rows) ? ((rows[0] as ConsentDecision | undefined) ?? null) : null
+  if (!Array.isArray(rows)) throw new Error('consent check returned no list')
+  return rows
+}
+
+type DatedDecision = ConsentDecision & { decided_at?: unknown }
+
+const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<DatedDecision | null> =>
+  ((await fetchConsents(env, token, latestAiConsentQuery, fetchImpl))[0] as DatedDecision | undefined) ?? null
+
+/**
+ * Whether the caller said "no" to health data at or after `decidedAt`, the time of their AI "yes" (RF-164). The time goes
+ * back exactly as the database gave it: a Date would drop its microseconds, and an unencoded "+" in "+00:00" would arrive
+ * as a space.
+ */
+const hasHealthNoSince = async (env: SupabaseEnv, token: string, decidedAt: unknown, fetchImpl: typeof fetch): Promise<boolean> => {
+  if (typeof decidedAt !== 'string' || decidedAt === '') throw new Error('consent check returned no decision time')
+  const query = `select=id&purpose=eq.health_processing&granted=is.false&item=is.null&deleted=is.false&decided_at=gte.${encodeURIComponent(decidedAt)}&limit=1`
+  return (await fetchConsents(env, token, query, fetchImpl)).length > 0
 }
 
 // Whether the caller's health-data grant counts (public.health_consent_ok: floor per market, market setting).
@@ -193,7 +208,8 @@ const fetchHealthConsentOk = async (env: SupabaseEnv, token: string, fetchImpl: 
  * AI consent (compliance 3.3, snap-confirm 15; decision 44; Dr. Fatima's rulings of 30 Nov and 1 Dec 2026), checked
  * as the user: row-level security lets the caller read only their own consent rows, and health_consent_ok answers
  * for the caller only. Returns the missing consent, health first, or null when both count
- * (_shared/aiConsent.ts, missingAiReadingConsent).
+ * (_shared/aiConsent.ts, missingAiReadingConsent). A health "no" at or after the AI "yes" ends that "yes" for good, also
+ * after a later health "yes" (Dr. Fatima, 23 Dec 2026, RF-164): the person agrees to AI reading again.
  */
 export const missingAiConsentWithSupabase =
   (env: SupabaseEnv, requiredMajor: number, fetchImpl: typeof fetch = fetch) =>
@@ -203,7 +219,9 @@ export const missingAiConsentWithSupabase =
     const healthOk = await fetchHealthConsentOk(env, token, fetchImpl)
     if (!healthOk) return 'health_processing'
     const ai = await fetchLatestAiConsent(env, token, fetchImpl)
-    return missingAiReadingConsent({ healthOk, ai }, requiredMajor)
+    const missing = missingAiReadingConsent({ healthOk, ai }, requiredMajor)
+    if (missing) return missing
+    return (await hasHealthNoSince(env, token, ai?.decided_at, fetchImpl)) ? 'ai_logging' : null
   }
 
 const callRpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {
