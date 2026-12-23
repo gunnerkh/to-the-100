@@ -99,10 +99,8 @@ env:
       id: scoreInfo.screen
     timeout: 5000
 - assertVisible:
-    id: scoreInfo.screen.measured
-    text: '.*Your score is off.*Turn it on.*'
-- assertVisible:
     id: scoreInfo.turnOn
+    text: 'To-the-100 score is off\. Turn it on'
 - scrollUntilVisible:
     element:
       id: scoreInfo.section.addsUp

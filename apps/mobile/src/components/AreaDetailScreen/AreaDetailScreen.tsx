@@ -133,7 +133,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         quitPlan,
       })
     : state === 'scoreOff'
-      ? ({ kind: 'scoreOff' } as const)
+      ? ({ kind: score.status === 'noConsent' && score.isPaused ? 'scorePaused' : 'scoreOff' } as const)
       : null
 
   const saveFocus = async (idea: FocusIdea) => {

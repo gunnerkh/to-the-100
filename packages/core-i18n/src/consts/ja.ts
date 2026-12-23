@@ -411,6 +411,9 @@ export const ja: TranslationResource = {
       trendDown: '先週より{count}点ダウン',
       seeWhy: '理由を見る',
       off: 'スコアはオフです・オンにする',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The score is paused · See
+      // the reason"
+      paused: 'スコアは一時停止しています・理由を見る',
       areas: '{total}項目中{count}項目・スコアのしくみ',
       howItWorks: 'スコアのしくみ',
       loadingA11yLabel: 'スコアを読み込んでいます',
@@ -430,6 +433,9 @@ export const ja: TranslationResource = {
         building:
           'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
         off: 'To-the-100スコアはオフです。オンにする',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
+        // paused. See the reason"
+        paused: 'To-the-100スコアは一時停止しています。理由を見る',
       },
     },
     review: {
@@ -764,6 +770,13 @@ export const ja: TranslationResource = {
       scoreOffTitle: 'スコアはオフです',
       scoreOffBody: 'オンにすると、この項目のレベル、点数、次の一歩が表示されます。',
       scoreOffTurnOn: 'オンにする',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The score is paused"
+      scorePausedTitle: 'スコアは一時停止しています',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "When the score resumes,
+      // the level, points and next step for this area are shown."
+      scorePausedBody: 'スコアが再開すると、この項目のレベル、点数、次の一歩が表示されます。',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "See the reason"
+      scorePausedSeeWhy: '理由を見る',
       whatCounts: 'スコアに入るもの',
       addPart: '追加',
       addPartA11y: '{part}を追加',
@@ -1656,6 +1669,10 @@ export const ja: TranslationResource = {
       body: '健康情報の同意文が変わりましたが、このバージョンのアプリでは新しい同意文を表示できません。アプリを更新するまで、スコアは一時停止しています。すでに保存した記録はそのまま残ります。',
       open: '{store}を開く',
     },
+    // The other reasons to ask again (RF-156). For counsel. All after the first clause is word for word `countryChanged`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Because this consent text
+    // has changed, we're asking you again whether you agree. Until you agree, the score is paused."
+    changed: 'この同意文が変わったため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、スコアは一時停止しています。',
     // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
     // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Because you changed the
     // country you live in, we're asking you again whether you agree. Until you agree, the score is paused."

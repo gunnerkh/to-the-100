@@ -1,6 +1,6 @@
 import type { OnboardingRepository, ProfileFields } from '@tothe100/platform-storage'
 import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
-import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate } from './healthConsent'
+import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
 import { parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { isOnboardingStep, type OnboardingStep } from './onboardingFlow'
 
@@ -17,8 +17,9 @@ export type OnboardingSnapshot = {
 export type LoadedOnboarding = OnboardingSnapshot & HealthAgreement & { completedAt: string | null; healthEraseCount?: number }
 
 // `needsAppUpdate`: this build's text is too old to ask with (RF-130). `healthConsent` is then 'updateApp' also for someone
-// who never answered, so onboarding goes on as without consent and a restart keeps to that.
-export type HealthAgreement = { healthConsent: HealthConsentState | null; consentMarket: ConsentMarket; needsAppUpdate: boolean }
+// who never answered, so onboarding goes on as without consent and a restart keeps to that. `pauseReason`: only for a
+// stored "yes" that no longer counts (RF-156).
+export type HealthAgreement = { healthConsent: HealthConsentState | null; consentMarket: ConsentMarket; needsAppUpdate: boolean; pauseReason: PauseReason | null }
 
 // An answer to the health-data text: the market and the language it was shown in are stored with it.
 export type HealthDecision = {
@@ -123,6 +124,7 @@ export const createOnboardingStore = (
       healthConsent: healthConsentStateOf(facts, text) ?? (needsUpdate ? 'updateApp' : null),
       consentMarket: consentMarketToShow(facts, region),
       needsAppUpdate: needsUpdate,
+      pauseReason: pauseReasonFor(facts, text),
     }
   }
 

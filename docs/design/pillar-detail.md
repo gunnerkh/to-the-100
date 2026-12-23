@@ -217,6 +217,11 @@ Area exceptions:
   - The same route serves every "Turn it on" link: Home's "Your score is off · Turn it on" (Home 3.3), How your score works row 1 (14.1), and this card. Each returns to the screen it came from.
   - Test IDs: the link `area.detail.nextStep.turnOn` (exists); the consent screen uses its existing onboarding screen 3 IDs.
 
+**Score paused (RF-156, 23 Dec 2026).** When a "yes" to the health agreement waits for a new answer or an app update, the page is as S1, with other words on the card (signed by Dr. Fatima):
+- Title "Your score is paused" (`pillar.detail.scorePausedTitle`), line "You'll see your level, points and next step for this area when your score is on again." (`pillar.detail.scorePausedBody`), link "See why" (`pillar.detail.scorePausedSeeWhy`, test ID `area.detail.nextStep.seeWhy`).
+- The link opens the same screen, which says why. "Continue without agreeing" changes the card to "Your score is off"; ✕ keeps "paused".
+- Never answered, or a "no": the "off" words above, also when the app is too old for the agreement.
+
 ## 6. What counts (slot E)
 
 ### 6.1 Rows
@@ -530,7 +535,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 
 | # | Section | Content (English) | Key |
 |---|---|---|---|
-| 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home; opens the health-data consent screen and returns here, decision 55, section 5.4) | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off` |
+| 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home; opens the health-data consent screen and returns here, decision 55, section 5.4) · Score paused: "Your score is paused · See why" (link, opens the same screen, which says why). Screen reader for these two: 14.5 | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off`, `home.score.paused` |
 | 2 | What it is | Heading "What the score is". "Your To-the-100 score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research." | `scoreInfo.whatItIsTitle`, `scoreInfo.intro` (**changed**: inventory 253 fixed English) |
 | 3 | What it isn't | Heading "What it isn't". "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health." | `scoreInfo.whatItIsntTitle`, `scoreInfo.whatItIsnt` (Dr. Fatima's wording, F2, 1 Dec 2026) |
 | 4 | How it adds up | Heading "How it adds up". Line "Points for each area, out of 100:". Then four group blocks in Home order, each a heading with its total, then its area rows (14.3) | `scoreInfo.addsUpTitle`, `scoreInfo.addsUpLine`, `scoreInfo.groupPoints` ("{group} · {points} points", inventory 254 fixed) |
@@ -599,6 +604,7 @@ Why this order: added and paused areas come from comparing today's score with **
 | Score with a number | As 14.1 |
 | Fewer than 6 areas | Section 1 uses the building line |
 | Score consent off | Section 1 is "Your score is off · Turn it on"; section 10 hidden; everything else unchanged (it's general information). Area rows still open area detail (S1 state) |
+| Score paused (RF-156) | Section 1 is "Your score is paused · See why" (`home.score.paused`, test ID `scoreInfo.seeWhy`), which opens the health agreement screen with the reason; the rest as "Score consent off". Screen reader, off and paused: Home's label, then "link": "To-the-100 score is off. Turn it on, link" (`home.score.a11y.off`), "To-the-100 score is paused. See why, link" (`home.score.a11y.paused`). The "·" is never read |
 | Offline | Unchanged (no web link on this screen in v1, K4) |
 | Loading | Never: all content ships with the app and the config |
 
@@ -693,6 +699,9 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.scoreOffTitle` | Your score is off | N | — |
 | `pillar.detail.scoreOffBody` | Turn it on to see your level, points and next step for this area. | N | — |
 | `pillar.detail.scoreOffTurnOn` | Turn it on | N | — |
+| `pillar.detail.scorePausedTitle` | Your score is paused | N (RF-156) | — |
+| `pillar.detail.scorePausedBody` | You'll see your level, points and next step for this area when your score is on again. | N (RF-156) | — |
+| `pillar.detail.scorePausedSeeWhy` | See why | N (RF-156) | — |
 | `pillar.detail.whatCounts` | What counts | E (261) | — |
 | `pillar.detail.addPart` | Add | N | — |
 | `pillar.detail.addPartA11y` | Add {part} | N | PZ |

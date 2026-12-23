@@ -38,6 +38,8 @@ export type ScoreCardView =
   | { kind: 'loading' }
   // H1: score consent off.
   | { kind: 'off' }
+  // H1 while a "yes" waits for a new answer or an app update (RF-156): laid out as `off`.
+  | { kind: 'paused' }
   // H3 (rows 2 and 2b): fewer than 6 areas measured. No number anywhere.
   | { kind: 'building'; measured: number; total: number; missing: number }
   | { kind: 'number'; score: number; measured: number; total: number; status: ScoreStatus }
@@ -214,7 +216,7 @@ export const homeViewFor = (input: HomeInput): HomeView => {
 
   // H1 beats every row of the decision table and owns the review, focus and area slots.
   if (input.score.status === 'noConsent') {
-    return { ...base, scoreCard: { kind: 'off' }, showReviewCard: false, showFocusCard: false, showAreas: false }
+    return { ...base, scoreCard: { kind: input.score.isPaused ? 'paused' : 'off' }, showReviewCard: false, showFocusCard: false, showAreas: false }
   }
 
   return {

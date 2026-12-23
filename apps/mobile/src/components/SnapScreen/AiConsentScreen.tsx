@@ -69,7 +69,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   }
 
   if (step === 'checking' || text === null) return null
-  const { market, needsAppUpdate, isCountryChanged } = text
+  const { market, needsAppUpdate, reason } = text
 
   // A "no" that could not be stored keeps the screen open too: an old "yes" may only be paused (RF-130).
   const answerHealth = async (granted: boolean) => {
@@ -105,7 +105,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
         key={market}
         market={market}
         needsAppUpdate={needsAppUpdate}
-        isCountryChanged={isCountryChanged}
+        reason={reason}
         isSaving={isSaving}
         failedAnswer={failedHealthAnswer}
         onAgree={() => void answerHealth(true)}

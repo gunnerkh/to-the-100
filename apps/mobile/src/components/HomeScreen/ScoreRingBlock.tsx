@@ -9,6 +9,7 @@ import { ScoreRing, type ScoreRingFill } from './ScoreRing'
 export type ScoreRingCard =
   | { kind: 'loading' }
   | { kind: 'off' }
+  | { kind: 'paused' }
   | { kind: 'building'; measured: number; total: number }
   | { kind: 'number'; score: number }
 

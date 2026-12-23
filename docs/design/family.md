@@ -408,7 +408,7 @@ Full text and rules: [other-screens, health-off dialog](other-screens.md#1-the-h
 12.3 is **PR 8b**, except:
 - the two `ConsentStep.tsx` fixes below: **PR H**;
 - the "update the app" screen: **RF-130**, in both places (the health agreement screen and onboarding screen 3);
-- the "changed" line on the health agreement screen: **RF-156**, before F10 (23 Dec). On onboarding screen 3 it stays in PR 8b.
+- the "changed" line, in both places: **RF-156**, before F10 (23 Dec). After a change of country both show the "You changed your country" line instead.
 
 Only for `askAgain`, on the health consent screen and on onboarding screen 3 (two lines differ there, see below). A bordered box above the consent text and under the "changed" line, so it is seen before the tick box. It is not part of the consent text and isn't in the stored version.
 
@@ -445,7 +445,7 @@ Last line in both: the same as above.
 
 **For the build:** on `askAgain` the tick box starts empty and agreeing stores a new "yes" with the new version. Today `ConsentStep.tsx` ticks the box when the last answer was "yes", and stores nothing when the answer is the same (both fixed in **PR H**). "Read more" is under the tick box there today; when the box shows, it goes above it, so the tick box is directly above the connect button (only error lines between them).
 
-**The "changed" line** (`askAgain`; Dr. Fatima, 22 Dec 2026), above the box: "This agreement has changed, so we're asking you again. Until you agree, your score is paused." Under it, one sentence starting "What's new:" that says what changed. It is different for each new major version, so it is written with that version and counsel checks it. No major is raised for people outside the team without it. **On the health agreement screen the "changed" line comes with RF-156** (23 Dec), before F10. It also shows for an old answer without a saved country, never "You changed your country" (Dr. Fatima, 23 Dec: fine while only team phones have such answers; if anyone outside the team can have one, it needs its own neutral line).
+**The "changed" line** (`askAgain`; Dr. Fatima, 22 Dec 2026), above the box: "This agreement has changed, so we're asking you again. Until you agree, your score is paused." Under it, one sentence starting "What's new:" that says what changed. It is different for each new major version, so it is written with that version and counsel checks it. No major is raised for people outside the team without it. **In both places the "changed" line comes with RF-156** (23 Dec), before F10. It also shows for an old answer without a saved country, never "You changed your country" (Dr. Fatima, 23 Dec: fine while only team phones have such answers; if anyone outside the team can have one, it needs its own neutral line).
 
 **The app is too old for the agreement** (`updateApp`; Dr. Fatima, 22 Dec 2026). In place of the consent text, with ✕ and no consent offered:
 - Title "Update the app to keep using your score".
@@ -714,7 +714,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | Dialogs | `family.removeDialog.title`, `.body`, `.confirm`, `.cancel`; `family.blockDialog.title`, `.body`, `.confirm`, `.cancel` |
 | Your name | `family.myName.title`, `.field`, `.fieldError`, `.save`, `.removeName`, `.error` |
 | Home card | `home.familyCard`, `home.familyCard.update.0`, `home.familyCard.update.0.cheer`, `.seeBuddies`, `.invite`, `.waiting.0` |
-| Onboarding screen 3, updated agreement (12.3) | `onboarding.consent.changed`, `.whatsNew`, `.sharing`, `.declineNote`. The tick box and buttons keep their IDs |
+| Onboarding screen 3, updated agreement (12.3) | `onboarding.consent.changed` (after a change of country `.countryChanged` instead), `.whatsNew`, `.sharing`, `.declineNote`. The tick box and buttons keep their IDs |
 | Onboarding screen 3, app too old (12.3) | `onboarding.consent.state.updateApp`, `onboarding.consent.state.updateApp.title`, `.body`, `.open`. "Continue" keeps `onboarding.consent.continue` |
 | Other screens | `me.privacy.sharing`; `snap.healthConsent.changed`, `.whatsNew`, `.sharing`, `.declineNote`; `snap.healthConsent.updateApp`, `snap.healthConsent.updateApp.title`, `.body`, `.open`; `me.signOut.buddiesLine`, `me.signOut.buddyLine.0`. The health-off and delete IDs don't change |
 
@@ -727,8 +727,8 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | 6 | 3, 4 (without Cheer), 9, 11 |
 | 7 | 5, 6 (not 6.3), 10 |
 | 8a | 7 (7.4: only the "Off" row), 12.2, and in 12.4 the Me row, the delete screen line and the sign-out lines |
-| RF-156 | Before F10: the "changed" line (12.3) on the health agreement screen, and the paused texts on Home and area pages ([your country, part 6](other-screens.md#your-country-22-dec-2026-halimat)) |
-| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H, the "update the app" screen in RF-130 and the "changed" line in RF-156: the agreement box, and on onboarding screen 3 also the "changed" line. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
+| RF-156 | Before F10: the "changed" line (12.3) on the health agreement screen and onboarding screen 3, and the paused texts on Home, area pages, How your score works and Why your score moved ([your country, part 6](other-screens.md#your-country-22-dec-2026-halimat)) |
+| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H, the "update the app" screen in RF-130 and the "changed" line in RF-156: the agreement box, in both places. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
 | 9 | 8 |
 | 10 | RF-110 |
 | 11 | 12.1; flag on |

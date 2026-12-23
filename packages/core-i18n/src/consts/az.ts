@@ -411,6 +411,9 @@ export const az: TranslationResource = {
       trendDown: 'Keçən həftədən {count}\u00A0bal\u00A0az',
       seeWhy: 'Səbəbinə baxın',
       off: 'Balınız söndürülüb · Açın',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
+      // stopped · See the reason"
+      paused: 'Balınız müvəqqəti dayandırılıb · Səbəbinə baxın',
       areas: 'Sahələr: {count}/{total} · Necə işləyir',
       howItWorks: 'Necə işləyir',
       loadingA11yLabel: 'Balınız yüklənir',
@@ -430,6 +433,9 @@ export const az: TranslationResource = {
         building:
           'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
         off: 'To-the-100 balı söndürülüb. Açın',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
+        // temporarily stopped. See the reason"
+        paused: 'To-the-100 balı müvəqqəti dayandırılıb. Səbəbinə baxın',
       },
     },
     review: {
@@ -762,6 +768,14 @@ export const az: TranslationResource = {
       scoreOffTitle: 'Balınız söndürülüb',
       scoreOffBody: 'Bu sahənin səviyyəsini, xallarını və növbəti addımını görmək üçün balı açın.',
       scoreOffTurnOn: 'Açın',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
+      // stopped"
+      scorePausedTitle: 'Balınız müvəqqəti dayandırılıb',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "When your score is turned
+      // on again, you'll see your level, your points and your next step for this area."
+      scorePausedBody: 'Balınız yenidən açılanda bu sahə üzrə səviyyənizi, xallarınızı və növbəti addımınızı görəcəksiniz.',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "See the reason"
+      scorePausedSeeWhy: 'Səbəbinə baxın',
       whatCounts: 'Nələr sayılır',
       addPart: 'Əlavə edin',
       addPartA11y: 'Əlavə edin: {part}',
@@ -1649,6 +1663,10 @@ export const az: TranslationResource = {
       body: 'Sağlamlıq məlumatları üzrə razılıq mətni dəyişib və tətbiqin bu versiyası yeni mətni göstərə bilmir. Tətbiqi yeniləyənə qədər balınız müvəqqəti dayandırılıb. Artıq saxladıqlarınız qalır.',
       open: '{store} mağazasını açın',
     },
+    // The other reasons to ask again (RF-156). For counsel. All after the first clause is word for word `countryChanged`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "This consent text has
+    // changed, so we're asking you again whether you agree. Until you agree, your score is temporarily stopped."
+    changed: 'Bu razılıq mətni dəyişib, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər balınız müvəqqəti dayandırılıb.',
     // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
     // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "You changed your country,
     // so we're asking you again whether you agree. Until you agree, your score is temporarily stopped."

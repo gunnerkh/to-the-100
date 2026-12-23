@@ -7,7 +7,7 @@ import { CheckInProvider, QuitPlanProvider, QuitPlanToastHost } from './componen
 import { consentMarketFor } from './consts'
 import type { CheckInSettings, OnboardingServices } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
-import type { SyncedProfile } from './onboardingStore'
+import type { OnboardingStoreDependencies, SyncedProfile } from './onboardingStore'
 import type { QuitPlanStore } from './quitPlanStore'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
@@ -96,6 +96,9 @@ export type CheckInSetup = {
   tobacco?: TobaccoInput | null
   // The synced profile row (RF-89) the onboarding store lays over the answers on every load. Left out: none.
   syncedProfile?: SyncedProfile | null
+  language?: string
+  // A change of the health-data decision outside onboarding (Me, sync).
+  onHealthConsentChanged?: OnboardingStoreDependencies['onHealthConsentChanged']
 }
 
 // A user who finished onboarding (a drinker by default, with score consent).
@@ -109,6 +112,8 @@ export const setUpCheckIn = ({
   services: serviceOverrides = {},
   tobacco,
   syncedProfile,
+  language,
+  onHealthConsentChanged,
 }: CheckInSetup = {}) => {
   const repository: MemoryRepository = createMemoryRepository({
     currentStep: 'save',
@@ -130,7 +135,7 @@ export const setUpCheckIn = ({
       </CheckInProvider>
     )
     return (
-      <OnboardingTestProviders repository={repository} services={services} profile={profile}>
+      <OnboardingTestProviders repository={repository} services={services} profile={profile} language={language} onHealthConsentChanged={onHealthConsentChanged}>
         {quitPlanStore ? (
           <QuitPlanProvider openStore={openQuitPlanStore}>
             {checkIn}

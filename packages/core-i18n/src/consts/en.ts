@@ -412,6 +412,8 @@ export const en = {
       trendDown: '{count} lower than last week',
       seeWhy: 'See why',
       off: 'Your score is off · Turn it on',
+      // While a "yes" waits for a new answer or an app update (RF-156). Signed by Dr. Fatima, 23 Dec 2026.
+      paused: 'Your score is paused · See why',
       areas: '{count} of {total} areas · How it works',
       howItWorks: 'How it works',
       loadingA11yLabel: 'Loading your score',
@@ -431,6 +433,7 @@ export const en = {
         building:
           'To-the-100 score not shown yet. {count} of {total} areas measured. Add {missing, plural, one {# more area} other {# more areas}} to see your score.',
         off: 'To-the-100 score is off. Turn it on',
+        paused: 'To-the-100 score is paused. See why',
       },
     },
     review: {
@@ -765,6 +768,10 @@ export const en = {
       scoreOffTitle: 'Your score is off',
       scoreOffBody: 'Turn it on to see your level, points and next step for this area.',
       scoreOffTurnOn: 'Turn it on',
+      // While a "yes" waits for a new answer or an app update (RF-156). Signed by Dr. Fatima, 23 Dec 2026.
+      scorePausedTitle: 'Your score is paused',
+      scorePausedBody: "You'll see your level, points and next step for this area when your score is on again.",
+      scorePausedSeeWhy: 'See why',
       whatCounts: 'What counts',
       addPart: 'Add',
       addPartA11y: 'Add {part}',
@@ -1672,6 +1679,8 @@ export const en = {
       body: "The health agreement has changed, and this version of the app can't show the new one. Until you update, your score is paused. What you've already saved is kept.",
       open: 'Open {store}',
     },
+    // The other reasons to ask again (RF-156). For counsel. All after the first clause is word for word `countryChanged`.
+    changed: "This agreement has changed, so we're asking you again. Until you agree, your score is paused.",
     // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
     countryChanged:
       "You changed your country, so we're asking you again. Until you agree, your score is paused.",

@@ -6,7 +6,7 @@ import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
-import { areasLineFor, keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, waitingStatusSample } from './scoreText'
+import { areasLineFor, keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, statusLinkPartFor, waitingStatusSample } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
 import type { OpenHomeLink } from './types'
 
@@ -21,7 +21,7 @@ export type ScoreCardProps = {
 }
 
 const cardTarget = (card: ScoreCardView) => {
-  if (card.kind === 'off') return { to: 'scoreConsent' } as const
+  if (card.kind === 'off' || card.kind === 'paused') return { to: 'scoreConsent' } as const
   if (card.kind === 'building') return { to: 'areasToAdd' } as const
   return { to: 'howScoreWorks' } as const
 }
@@ -29,6 +29,7 @@ const cardTarget = (card: ScoreCardView) => {
 const testIdFor: Record<ScoreCardView['kind'], string> = {
   loading: 'home.score.state.loading',
   off: 'home.score.state.off',
+  paused: 'home.score.state.paused',
   building: 'home.score.state.building',
   number: 'home.score.state.number',
 }
@@ -77,7 +78,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
           <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.skeleton" />
         </View>
       ) : (
-        <ScoreStatusLine text={statusLine} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
+        <ScoreStatusLine text={statusLine} linkPart={statusLinkPartFor(t, card)} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
       )}
       {thirdLine ? (
         <Text
@@ -94,8 +95,8 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   )
 
   const seeWhatChanged = status?.kind === 'updated'
-  // In the building and consent-off states the card goes elsewhere, so "How it works" is its own link.
-  const ownHowItWorks = card.kind === 'building' || card.kind === 'off'
+  // In the building, consent-off and paused states the card goes elsewhere, so "How it works" is its own link.
+  const ownHowItWorks = card.kind === 'building' || card.kind === 'off' || card.kind === 'paused'
 
   return (
     <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.score">

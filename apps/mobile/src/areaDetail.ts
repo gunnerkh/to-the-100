@@ -77,6 +77,8 @@ export const healthNumberOrder: readonly HealthNumberId[] = ['bloodPressure', 'b
 
 export type NextStep =
   | { kind: 'scoreOff' }
+  // The score is off only while a "yes" waits for a new answer or an app update (RF-156).
+  | { kind: 'scorePaused' }
   | { kind: 'add'; lineKey: TranslationKey; params?: Record<string, string>; action: AreaAction; number?: HealthNumberId }
   | { kind: 'building'; progress: PillarProgress; action: AreaAction | null; helper: 'doneToday' | 'auto' | null }
   | { kind: 'focus'; actionKey: TranslationKey; daysDone: number; target: number }
