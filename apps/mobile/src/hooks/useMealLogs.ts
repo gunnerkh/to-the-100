@@ -1,6 +1,7 @@
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, emptyAnswers } from '../checkInAnswers'
+import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
 import { canCalculateScore } from '../onboardingFlow'
 import { checkInPatchFor, confirmedLogOf, type SnapItem, type SnapSource } from '../snapItems'
@@ -14,8 +15,12 @@ export type MealLogStatus = 'loading' | 'error' | 'ready'
 
 export type MealLogContextValue = {
   status: MealLogStatus
-  // The day's confirmed AI results, or null.
+  // The confirmed AI results of today or yesterday, or null. Older days stay null although they are loaded: the weekly
+  // review reads this too, and what it counts and says must not change with the alcohol rule (RF-147).
   forDay: (day: string) => FoodDayRecord | null
+  // Whether alcohol above 0 g was logged that day, for the alcohol safety rule (RF-147): today and the 7 days before.
+  // null: not known, because the logs are loading, can't be read, or don't reach that day.
+  hasLoggedAlcohol: (day: string) => boolean | null
   // "Looks right": stores the AI result in `food_days` and writes the day's check-in answers (food groups, and
   // drinks only now that the user confirmed). Rejects when the write fails, so the screen can stay open and say so.
   confirm: (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => Promise<void>
@@ -27,15 +32,29 @@ export const MealLogContext = createContext<MealLogContextValue | null>(null)
 // Null outside MealLogProvider, so the check-in cards still work in tests that don't add it.
 export const useMealLogs = (): MealLogContextValue | null => useContext(MealLogContext)
 
-// Loads today's and yesterday's confirmed logs (the check-in cards ask about one of the two).
+type LoadedLogs = {
+  // The check-in day the logs were read for.
+  today: string
+  records: FoodDayRecord[]
+}
+
+// The alcohol rule looks at 7 days that end today or yesterday.
+const firstLoadedDay = (today: string) => addDays(today, -alcoholCaution.windowDays)
+
+const readLogs = async (store: MealLogStore, today: string): Promise<LoadedLogs> => ({
+  today,
+  records: await store.loadDays(firstLoadedDay(today), today),
+})
+
+// Loads the confirmed logs of today and the 7 days before.
 export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLogContextValue => {
   const checkIn = useCheckIn()
   const { answers, healthConsent } = useOnboarding()
   const [status, setStatus] = useState<MealLogStatus>('loading')
-  const [records, setRecords] = useState<FoodDayRecord[]>([])
+  const [logs, setLogs] = useState<LoadedLogs | null>(null)
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<MealLogStore | null>(null)
-  const recordsRef = useRef<FoodDayRecord[]>([])
+  const logsRef = useRef<LoadedLogs | null>(null)
   // The last confirmed log still being saved here; a reload after a pull waits for it.
   const localWrites = useRef<Promise<unknown>>(Promise.resolve())
   const checkInDay = checkIn.checkInDay
@@ -47,11 +66,11 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
     const load = async () => {
       try {
         const store = await openStore()
-        const loaded = await store.loadDays(addDays(checkInDay, -1), checkInDay)
+        const loaded = await readLogs(store, checkInDay)
         if (!isActive) return
         storeRef.current = store
-        recordsRef.current = loaded
-        setRecords(loaded)
+        logsRef.current = loaded
+        setLogs(loaded)
         setStatus('ready')
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
@@ -65,17 +84,29 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
     }
   }, [checkInDay, isCheckInReady, openStore, attempt])
 
-  const setAll = useCallback((next: FoodDayRecord[]) => {
-    recordsRef.current = next
-    setRecords(next)
+  const setAll = useCallback((next: LoadedLogs) => {
+    logsRef.current = next
+    setLogs(next)
   }, [])
 
-  // Sync pulled food days from another phone: reload today's and yesterday's logs, so the Food and Drinks cards'
-  // "From your logs" lines are current without a restart.
-  const loadRecent = useCallback((store: MealLogStore) => store.loadDays(addDays(checkInDay, -1), checkInDay), [checkInDay])
+  // Sync pulled food days from another phone: reload the logs, so the Food and Drinks cards' "From your logs" lines and
+  // the alcohol rule are current without a restart.
+  const loadRecent = useCallback((store: MealLogStore) => readLogs(store, checkInDay), [checkInDay])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites, load: loadRecent, apply: setAll })
 
-  const forDay = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
+  const forDay = useCallback(
+    (day: string) => (logs && day >= addDays(logs.today, -1) ? (logs.records.find((record) => record.day === day) ?? null) : null),
+    [logs],
+  )
+
+  const hasLoggedAlcohol = useCallback(
+    (day: string) => {
+      if (status !== 'ready' || !logs) return null
+      if (logs.records.some((record) => record.day === day && record.alcoholGrams > 0)) return true
+      return day >= firstLoadedDay(logs.today) && day <= logs.today ? false : null
+    },
+    [logs, status],
+  )
 
   // The Alcohol card exists only for drinkers with score consent; nobody else gets a drinks answer from a log.
   const writesDrinks = answers.alcohol === 'yes' && canCalculateScore(healthConsent)
@@ -84,9 +115,10 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
   const confirm = useCallback(
     async (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => {
       const store = storeRef.current
-      if (!store) throw new Error('Meal log store is not open')
+      const loaded = logsRef.current
+      if (!store || !loaded) throw new Error('Meal log store is not open')
       const log = confirmedLogOf(items, source, snapLanguageOf(language))
-      const before = recordsRef.current.find((record) => record.day === day) ?? null
+      const before = loaded.records.find((record) => record.day === day) ?? null
       const hasFoodOrDrink = log.goodGroups.length > 0 || log.limitGroups.length > 0 || log.hasAlcohol
       if (hasFoodOrDrink) {
         const write = store.addLog(day, {
@@ -97,7 +129,9 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
         })
         localWrites.current = write
         const saved = await write
-        setAll([...recordsRef.current.filter((record) => record.day !== day), saved])
+        // Read again: a reload may have come in during the write.
+        const current = logsRef.current ?? loaded
+        setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
       }
       // TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet
       // (`activities`, social moments); they are shown and confirmed but not stored.
@@ -113,5 +147,5 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
-  return useMemo(() => ({ status, forDay, confirm, retry }), [status, forDay, confirm, retry])
+  return useMemo(() => ({ status, forDay, hasLoggedAlcohol, confirm, retry }), [status, forDay, hasLoggedAlcohol, confirm, retry])
 }
