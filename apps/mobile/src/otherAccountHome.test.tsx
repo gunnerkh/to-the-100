@@ -345,7 +345,13 @@ const watchPathnames = () => {
   }
 }
 
+// Every test starts at 14:00 local time, whatever the hour is: the check-in's cards depend on it (daily-check-in.md 4.3),
+// and a day can't end during a test. `renderRouter` keeps this clock for its own fake timers, so the seed, the app and
+// `today()` share it, and a test that moves the clock doesn't move it for the next one.
+const testStart = new Date(2026, 11, 22, 14, 0)
+
 beforeEach(async () => {
+  jest.useFakeTimers({ now: testStart })
   mockSecureItems.clear()
   mockTaps.clear()
   mockLastTap.response = null
@@ -592,9 +598,10 @@ describe("another account's tap in the check-in (RF-126)", () => {
     mockStoreSession(session('user-a'))
     await startApp()
     await settleTimes(12)
+    const moodBefore = JSON.parse((await savedScore(db))?.pillar_fractions ?? '{}').mood
+    expect(moodBefore).toEqual(expect.any(Number))
     await tapMoodAsUserB()
     await signOwnerBackIn()
-    const moodBefore = JSON.parse((await savedScore(db))?.pillar_fractions ?? '{}').mood
     await openLink('tothe100:///check-in')
     await settle()
     await pressTop('checkIn.drinks.answer.3plus')
