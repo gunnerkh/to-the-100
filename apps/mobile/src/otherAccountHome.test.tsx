@@ -65,6 +65,8 @@ const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0,
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
 const mockStoredSession = { neverAnswers: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
+// What the server says is the lowest version it accepts per country; null: no usable answer.
+const mockFloors = { rows: null as { market: string; required_major: number }[] | null }
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
 const mockLastTap = { response: null as unknown }
@@ -218,6 +220,7 @@ jest.mock('@tothe100/platform-auth', () => {
       },
       rpc: (name: string, args: { p_cursor?: unknown; p_table?: string; p_records?: { record: Record<string, unknown> }[] }) => ({
         setHeader: async () => {
+          if (name === 'health_consent_floors' && mockFloors.rows) return { data: mockFloors.rows, error: null, status: 200 }
           if (name === 'sync_push') {
             const records = args.p_records ?? []
             mockPushes.push({ table: String(args.p_table), records })
@@ -402,6 +405,7 @@ beforeEach(async () => {
   mockServerDelete.waits = false
   mockServerDelete.waiting = []
   mockLinks.clear()
+  mockFloors.rows = null
   mockPushes.length = 0
   mockAuth.session = null
   mockAuth.nextUser = 'user-b'
@@ -1901,4 +1905,19 @@ describe('the owner loses nothing, and another person changes nothing (RF-126)',
       expect(screen.getByTestId('snap.voice.field').props.value).toBe(log)
     })
   })
+})
+
+it('RF-130: Me is open when the server starts to require a newer agreement: the health row says "Paused" without leaving Me', async () => {
+  await startAsOwner('/me')
+  expect(await screen.findByTestId('me.privacy.healthData.on')).toBeOnTheScreen()
+
+  mockFloors.rows = [{ market: 'uk', required_major: 1 }]
+  await act(async () => appStateListeners.forEach((listener) => listener('background')))
+  await act(async () => appStateListeners.forEach((listener) => listener('active')))
+  await settle()
+  await pass(3_000)
+  await settle()
+
+  expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
+  expect(screen).toHavePathname('/me')
 })

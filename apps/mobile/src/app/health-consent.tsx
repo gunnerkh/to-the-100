@@ -6,7 +6,8 @@ import { appAiConsentGate } from '../aiConsentServices'
 // turns AI reading back on (consent ruling 3).
 const HealthConsentRoute = () => {
   const router = useRouter()
-  return <HealthConsentScreen gate={appAiConsentGate()} onDone={() => router.back()} />
+  const close = () => router.back()
+  return <HealthConsentScreen gate={appAiConsentGate()} onAgreed={close} onDone={close} />
 }
 
 export default HealthConsentRoute

@@ -4,6 +4,7 @@
 |---|---|
 | Status | Draft 0.7, 30 Nov 2026: founder decision 40 applied (user-facing wording is "AI logs", never "AI reads": "Up to 30 AI logs a day"; key `paywall.cell.upToReadsPerDay` renamed `paywall.cell.upToLogsPerDay`). Draft 0.6, 30 Nov 2026: founder decisions 37 and 39 applied (paid 24-hour ceiling of 60, no reset on upgrade; "Up to 30 AI reads a day" replaces "Unlimited" everywhere, F9 closed); F7 closed by the weekly review team decision on insights. Earlier: decisions 26, 27 and 36 (store trial, family rules, Plus fair-use cap of 30 a day); team decisions in section 11 (replaces the short paywall section in [other-screens.md](other-screens.md)) |
 | Owner | Halimat |
+| Copy for lawyers | [Attachment C](../compliance/lawyer-attachment-c-paywall.md), 23 December 2026. Send that one, not this page |
 | Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20, 26, 27, 36, 37, 39, 40](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
 | Compliance review | Dr. Fatima, 29 Nov 2026: required changes applied in 4.1, 4.2 and 5.1; reasoning and open legal items in [crisis and paywall review, section 3](../compliance/crisis-and-paywall-review.md#3-paywall-price-display-rules). **Japan, EU and US wording still needs counsel (lawyer to be hired by 12 Dec)** |
 | Waiting on | Nothing from the founder. Counsel: Japan, EU and US wording (lawyer to be hired by 12 Dec) |
@@ -89,7 +90,7 @@ Top to bottom. One primary button. The footer is sticky.
    - "Photo and voice logging: up to 30 AI logs a day" (founder decisions 39 and 40; was "Unlimited photo and voice logging")
    - "Personal insights in your weekly review"
    - Family selected only: "Covers up to 5 people, including you" (decision 27)
-4. **What stays free**, said plainly: "Your score, check-ins and buddies stay free." (string 343) with a "Compare Free and Plus" link that expands the table from section 1 in place. Each cell is in words ("Included", "3 a day", "Up to 30 AI logs a day", "Not included"; never "Unlimited", decision 39), never a tick or cross alone and never "—" (on this screen "—" would read as missing data).
+4. **What stays free**, said plainly: "Your score, check-ins and buddies stay free." (string 343; where buddies aren't available, at launch or in the user's country: "Your score and check-ins stay free.", **new, signed by Dr. Fatima**, 23 Dec 2026; AZ and JA to come) with a "Compare Free and Plus" link that expands the table from section 1 in place. Each cell is in words ("Included", "3 a day", "Up to 30 AI logs a day", "Not included"; never "Unlimited", decision 39), never a tick or cross alone and never "—" (on this screen "—" would read as missing data).
 5. **Who is it for:** a two-option switch, "Just me" · "Family". Default "Just me", except entry 3.5.
 6. **Plan options** (answer buttons, 64 pt minimum, single choice with tick):
    - **Yearly** (pre-selected): first line "$39 a year" (the billed amount is the largest price on the card); second line "$3.25 a month · Saves $21 a year". Both numbers are calculated from the store prices (`yearly / 12`, `monthly × 12 − yearly`) and the "saves" line is hidden if the calculation can't be made in that currency.
@@ -100,7 +101,7 @@ Top to bottom. One primary button. The footer is sticky.
 8. **Links row** (each a 48 pt target, wraps to a list at large text): "Restore purchases" · "Terms of use" · "Privacy policy". **Japanese storefront and JA app language:** add 「特定商取引法に基づく表記」 (the seller-information page required by the Specified Commercial Transactions Act, Art. 11), opened in the browser **(verify with Japanese counsel whether it is needed when the store is the seller of record; it costs nothing to show)**. "Terms of use" must include the subscription terms (Apple Schedule 2 asks for a working Terms of Use / EULA link).
 9. **Sticky footer:**
    - Primary button (one line of 4.1 inside it, see below).
-   - One summary line under the button that repeats the price, renewal and how to stop: for example "Free for 1 month, then $39 a year. Cancel any time." It is at least 15 pt and the billed amount is never smaller than the word "Free" (Apple 3.1.2 reviewers reject paywalls where the trial is shown more prominently than the billed amount; California's renewal law asks for the terms "in visual proximity" to the button **(verify)**).
+   - One summary line under the button that repeats the price, renewal and how to stop: for example "Free for 1 month, then $39 a year, renews every year. Cancel any time." It is at least 15 pt and the billed amount is never smaller than the word "Free" (Apple 3.1.2 reviewers reject paywalls where the trial is shown more prominently than the billed amount; California's renewal law asks for the terms "in visual proximity" to the button **(verify)**).
    - Secondary: "Not now" (G74). Same width as the primary, outline style, always visible without scrolling.
 
 ### 4.1 Button and terms wording
@@ -109,9 +110,10 @@ All amounts and dates are filled from the store. "{store}" is "App Store" on iOS
 
 | Case | Primary button | Line under the button | Terms block |
 |---|---|---|---|
-| Eligible for the free month, yearly selected (individual or family) | "Start free month" (G73; JA see note below) | "Free for 1 month, then $39 a year. Cancel any time." | "This is a subscription to Plus ({planName}). Your free month starts today. On {renewDate} you'll be charged $39, and then $39 every year until you cancel. If reminders are on, we'll remind you 3 days before. Cancel any time in your {store} subscriptions." iOS adds: "To avoid the charge, cancel at least 24 hours before {renewDate}." |
-| Eligible, monthly selected | "Start free month" | "Free for 1 month, then $5 a month. Cancel any time." | Same, with "charged $5" and "then $5 every month" |
-| Not eligible (or free month used) | "Subscribe" | "$39 a year, renews every year. Cancel any time." | "This is a subscription to Plus ({planName}). You'll be charged $39 today, and then $39 every year on this date until you cancel. Cancel any time in your {store} subscriptions." iOS adds the 24-hour line with the renewal date |
+| Eligible for the free month, yearly selected (individual or family) | "Start free month" (G73; JA see note below) | "Free for 1 month, then $39 a year, renews every year. Cancel any time." | "This is a subscription to Plus ({planName}). Your free month starts today. On {renewDate} you'll be charged $39, and then $39 every year until you cancel. If reminders are on, we'll remind you 3 days before. Cancel any time in your {store} subscriptions." iOS adds: "To avoid the charge, cancel at least 24 hours before {renewDate}." |
+| Eligible, monthly selected | "Start free month" | "Free for 1 month, then $5 a month, renews every month. Cancel any time." | Same, with "charged $5" and "then $5 every month" |
+| Not eligible (or free month used), yearly selected | "Subscribe" | "$39 a year, renews every year. Cancel any time." | "This is a subscription to Plus ({planName}). You'll be charged $39 today, and then $39 every year on this date until you cancel. Cancel any time in your {store} subscriptions." iOS adds the 24-hour line with the renewal date |
+| Not eligible, monthly selected | "Subscribe" | "$5 a month, renews every month. Cancel any time." | Same, with "charged $5 today" and "then $5 every month" |
 
 Family examples use the family prices ($59 a year, $8 a month).
 
@@ -137,7 +139,7 @@ Compliance notes (Dr. Fatima, 29 Nov; details in the [review, section 3](../comp
 - Cancelling is as easy as subscribing: Me → Plan and family → "Manage subscription" opens the store's subscription page (2 taps).
 - No health claims for Plus ("Live longer with Plus"). Wording rules from [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) apply.
 - **Billed amount most prominent:** on the plan cards and in the footer, the amount the store will charge (for example "$39 a year") is the largest price text. "Free" never appears in larger or bolder type than that amount inside the price area. The title "Try Plus free for 1 month" is allowed because the billed amount follows on the same screen without scrolling, at default and 200% text **(Apple review risk; verify at first submission)**. The per-month figure for yearly plans stays on the second line (Google Play lists "annual subscriptions that most prominently display their pricing in terms of monthly cost" as a violation).
-- **Prices include tax** as the store returns them. In Japan the store string is tax-inclusive (総額表示); never add our own "excl. tax" price.
+- **Prices and tax:** shown exactly as the store returns them. We expect them to include tax in Japan (総額表示), the EU and the UK; in the US the store may add sales tax **(verify)**. Never add our own "excl. tax" price.
 
 ## 5. States
 
@@ -151,7 +153,7 @@ Compliance notes (Dr. Fatima, 29 Nov; details in the [review, section 3](../comp
 | User closes the store sheet without buying | Back on the paywall, no message, nothing changes |
 | Payment failed | "The payment didn't go through, and nothing was charged. Try again, or check your payment details in {store}." Primary "Try again" |
 | Payment pending (Google Play pending payment, Apple Ask to Buy) | Full screen: "Waiting for the payment to be approved. Plus turns on as soon as it's done. You can keep using the app." Button "Done". Me shows "Plus · waiting for payment" |
-| Purchase succeeded | Short screen: title "Plus is on", one line ("Photo and voice logging, up to 30 AI logs a day, from now on" (decisions 39 and 40; was "Unlimited photo and voice logging from now on") or, with the free month, "Your free month ends on {renewDate}. After that, {price} a {period}."), then a second line "You can cancel any time in Me → Plan and family." (an after-purchase notice with how to cancel, which California's automatic-renewal law asks for, **(verify)**), primary "Done". Done returns the user to where they came from; from the limit sheet it goes straight back to snap or say. No confetti, no animation under reduced motion |
+| Purchase succeeded | Short screen: title "Plus is on", one line ("Photo and voice logging, up to 30 AI logs a day, from now on" (decisions 39 and 40; was "Unlimited photo and voice logging from now on") or, with the free month, "Your free month ends on {renewDate}. After that, {price} a {period}, renews every {period}."), then a second line "You can cancel any time in Me → Plan and family." (an after-purchase notice with how to cancel, which California's automatic-renewal law asks for, **(verify)**), primary "Done". Done returns the user to where they came from; from the limit sheet it goes straight back to snap or say. No confetti, no animation under reduced motion |
 
 ### 5.2 Restore purchases
 

@@ -1,7 +1,7 @@
 import { checkInDayFor, focusWeekMaxDays, isMorningWindow } from '@tothe100/core-scoring'
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
-import type { CheckInAnswers, FocusRecord } from '@tothe100/platform-storage'
+import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, reviewDayOptions, type FocusIdea } from './consts'
 import type { ReviewDay } from './onboardingAnswers'
@@ -58,35 +58,47 @@ export const hasRecentStepsFor = (health: HealthCoverageReport | null, today: st
   return (health?.days ?? []).some((day) => day.date >= from && day.date <= today && day.steps !== null)
 }
 
-type DrinksAnswersFor = (day: string) => Pick<CheckInAnswers, 'drinks'> | null
-
-// The drinks answers of the 7 check-in days up to `lastDay`. null: no answer that day, which is never read as 0 drinks.
-const drinksAnswersUpTo = (answersFor: DrinksAnswersFor, lastDay: string): (number | null)[] =>
-  Array.from({ length: alcoholCaution.windowDays }, (_, index) => answersFor(addDays(lastDay, -index))?.drinks ?? null)
-
-const drinkDaysIn = (drinksAnswers: readonly (number | null)[]): number => drinksAnswers.filter((drinks) => drinks !== null && drinks > 0).length
+/** What one check-in day counts as in the alcohol safety rule. 'unknown' is never read as a day without drinks. */
+export type DrinkDay = 'drinks' | 'noDrinks' | 'unknown'
 
 /**
- * The safety note on the Alcohol area page (Dr. Fatima 5.4): drinks logged on 6 or 7 of today and the 6 days before
- * (draft condition, advisor item D4). Missing answers never show it.
+ * Dr. Fatima's rule for one day (RF-147), for the offer and the safety note only: the score and the person's answer
+ * don't use it. An answer above 0 or any logged alcohol is a day with drinks. `hasLoggedAlcohol` null: the logs are
+ * loading or can't be read, so an answer of 0 can't be trusted either.
  */
-export const needsAlcoholCautionFor = (answersFor: DrinksAnswersFor, today: string): boolean =>
-  drinkDaysIn(drinksAnswersUpTo(answersFor, today)) >= alcoholCaution.minDrinkDays
+export const drinkDayOf = (drinksAnswer: number | null, hasLoggedAlcohol: boolean | null): DrinkDay => {
+  if ((drinksAnswer ?? 0) > 0 || hasLoggedAlcohol === true) return 'drinks'
+  return drinksAnswer === 0 && hasLoggedAlcohol === false ? 'noDrinks' : 'unknown'
+}
+
+type DrinkDayFor = (day: string) => DrinkDay
+
+// The 7 check-in days up to `lastDay`.
+const drinkDaysUpTo = (drinkDayFor: DrinkDayFor, lastDay: string): DrinkDay[] =>
+  Array.from({ length: alcoholCaution.windowDays }, (_, index) => drinkDayFor(addDays(lastDay, -index)))
+
+const countDrinks = (days: readonly DrinkDay[]): number => days.filter((day) => day === 'drinks').length
 
 /**
- * Whether "An alcohol-free day" may be offered (Dr. Fatima, RF-146): the person said they drink, all 7 days of the
- * window have a drinks answer, fewer than 6 of them have drinks, and the safety note's condition isn't met. The window
- * ends today once today is answered, else yesterday. Stopping suddenly can be dangerous for someone who drinks every
- * day, so a missing answer means no.
+ * The safety note on the Alcohol area page (Dr. Fatima 5.4): drinks on 6 or 7 of today and the 6 days before (draft
+ * condition, advisor item D4). Unknown days never show it.
  */
-export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, answersFor: DrinksAnswersFor, today: string): boolean => {
-  const isTodayAnswered = (answersFor(today)?.drinks ?? null) !== null
-  const drinksAnswers = drinksAnswersUpTo(answersFor, isTodayAnswered ? today : addDays(today, -1))
+export const needsAlcoholCautionFor = (drinkDayFor: DrinkDayFor, today: string): boolean =>
+  countDrinks(drinkDaysUpTo(drinkDayFor, today)) >= alcoholCaution.minDrinkDays
+
+/**
+ * Whether "An alcohol-free day" may be offered (Dr. Fatima, RF-146 and RF-147): the person said they drink, none of the
+ * 7 days of the window is unknown, fewer than 6 of them have drinks, and the safety note's condition isn't met. The
+ * window ends today once today is known, else yesterday. Stopping suddenly can be dangerous for someone who drinks
+ * every day, so an unknown day means no.
+ */
+export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, drinkDayFor: DrinkDayFor, today: string): boolean => {
+  const days = drinkDaysUpTo(drinkDayFor, drinkDayFor(today) === 'unknown' ? addDays(today, -1) : today)
   return (
     drinksAlcohol &&
-    !drinksAnswers.includes(null) &&
-    drinkDaysIn(drinksAnswers) < alcoholCaution.minDrinkDays &&
-    !needsAlcoholCautionFor(answersFor, today)
+    !days.includes('unknown') &&
+    countDrinks(days) < alcoholCaution.minDrinkDays &&
+    !needsAlcoholCautionFor(drinkDayFor, today)
   )
 }
 

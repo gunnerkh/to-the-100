@@ -8,7 +8,7 @@
 | Strings | **1 row:** `common.saveError`, a general "that setting didn't save" line (RF-60) |
 | English | From the RF-60 fix text (Halimat H-12), checked against `en.ts` on 17 Dec: same wording |
 | Status | In `az.ts` / `ja.ts` as a draft marked "NEEDS NATIVE REVIEW (batch 15)". **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
-| Why a new batch | Batch 14 is marked sent with batch 13, so new rows go here |
+| Why a new batch | Batch 14 was already checked and ready to go with batch 13, so new rows go here |
 | Related | [review findings](../process/review-findings-2026-12-05.md) RF-60 |
 
 App lock and turning off health data used to show the AI consent line "Your choice wasn't saved." when the change didn't save. That line doesn't fit there, so they now show a general line. No health wording, so Dr. Fatima's check is not needed.

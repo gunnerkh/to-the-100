@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import { en } from '@tothe100/core-i18n'
-import { createFocusDaysRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createFocusDaysRepository, createFoodDayRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { AccessibilityInfo } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
@@ -9,6 +9,7 @@ import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
+import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
@@ -662,15 +663,22 @@ describe('score and storage', () => {
   // Dr. Fatima, RF-146.
   describe('the Alcohol ideas in the review', () => {
     // One entry for each check-in day, the oldest first and the review day last.
-    const reachFocusStep = async (alcohol: 'yes' | 'noOrRarely' | null, drinksAnswers: (number | null)[], currentAction?: string) => {
+    const reachFocusStep = async (
+      alcohol: 'yes' | 'noOrRarely' | null,
+      drinksAnswers: (number | null)[],
+      currentAction?: string,
+      setup: WeeklyReviewSetup = {},
+    ) => {
       const harness = await renderReview({
         ...known,
         onboarding: { ...knownOnboarding, alcohol },
         records: drinksAnswers.map((drinks, index) => checkInRecord(addDays('2026-11-29', index - drinksAnswers.length + 1), { drinks })),
         seed: async (db) => {
           await known.seed?.(db)
+          await setup.seed?.(db)
           if (currentAction) await db.run(`INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-23', 'alcohol', '${currentAction}', 't')`)
         },
+        openMealLogs: setup.openMealLogs,
       })
       await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
       while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
@@ -705,6 +713,46 @@ describe('score and storage', () => {
       expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toHaveLength(isKept ? 1 : 0)
       // This week's focus is not touched.
       expect(await harness.repositories.focus.listFocus('2026-11-23', '2026-11-29')).toMatchObject([{ action: 'alcohol.oneMoreFreeDay' }])
+    })
+
+    // Friday 27 November: the answer is "None", and 4 g were logged with Snap or say.
+    const logOnFriday = async (db: SqlDatabase) => {
+      const log = { goodGroups: [], limitGroups: [], alcoholGrams: 4, source: 'photo' as const }
+      await createFoodDayRepository(db).addLog('2026-11-27', log, { updatedAt: 't', newId: () => 'log-1' })
+    }
+
+    it('RF-147: a drink logged on a "None" day makes it the sixth: not in the picker', async () => {
+      await reachFocusStep('yes', [3, 3, 0, 3, 0, 3, 3], undefined, { seed: logOnFriday })
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.alcohol'))
+      expect(await screen.findByText('Choose a smaller glass')).toBeTruthy()
+      expect(screen.queryByText(freeDay)).toBeNull()
+    })
+
+    it('RF-147: already the focus, and a logged drink makes six days: no "Keep", and this week stays as it is', async () => {
+      const harness = await reachFocusStep('yes', [3, 3, 0, 3, 0, 3, 3], 'alcohol.oneMoreFreeDay', { seed: logOnFriday })
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends'))
+      await screen.findByText('Ideas for Family and friends')
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      expect(await harness.repositories.focus.listFocus('2026-11-23', '2026-11-29')).toMatchObject([{ action: 'alcohol.oneMoreFreeDay' }])
+    })
+
+    it('RF-147: while the logs load, no ideas and no "Save"; then both', async () => {
+      const store = createMemoryMealLogStore()
+      let letLogsLoad: () => void = () => undefined
+      const held = new Promise<void>((resolve) => (letLogsLoad = resolve))
+      const openMealLogs = async () => {
+        await held
+        return store
+      }
+      await renderReview({ ...known, openMealLogs })
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      while (!screen.queryByTestId('weeklyReview.focus.loading')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+      expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+      await act(async () => letLogsLoad())
+      expect(await screen.findByTestId('weeklyReview.focus.save')).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.focus.loading')).toBeNull()
     })
 
     it.each(['noOrRarely', null] as const)('test 8, setup answer %s: Alcohol is not suggested and not an area to choose', async (alcohol) => {

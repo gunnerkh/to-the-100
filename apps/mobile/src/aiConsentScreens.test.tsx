@@ -245,7 +245,7 @@ describe('the health-data consent screen from Me', () => {
     const gate = createMemoryAiConsentGate('granted')
     await gate.withdrawHealth('en')
     const onDone = jest.fn()
-    await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
+    await render(<HealthConsentScreen gate={gate} onAgreed={onDone} onDone={onDone} />)
     await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
     await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
     expect(onDone).toHaveBeenCalled()
@@ -257,12 +257,15 @@ describe('the health-data consent screen from Me', () => {
   it('unticked: "Tick the box to continue."; "Not now" stores a "no"; ✕ stores nothing', async () => {
     const gate = createMemoryAiConsentGate('needed', { hasHealth: false })
     const onDone = jest.fn()
-    await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
+    const view = await render(<HealthConsentScreen gate={gate} onAgreed={onDone} onDone={onDone} />)
     await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
     expect(await screen.findByTestId('snap.healthConsent.tickBoxError')).toHaveTextContent(/Tick the box to continue\./)
     await fireEvent.press(screen.getByTestId('snap.healthConsent.close'))
     expect(gate.healthDecisions).toEqual([])
     expect(onDone).toHaveBeenCalledTimes(1)
+    // Opened again.
+    await view.unmount()
+    await render(<HealthConsentScreen gate={gate} onAgreed={onDone} onDone={onDone} />)
     await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(2))
     expect(gate.healthDecisions).toEqual([false])
@@ -305,7 +308,7 @@ it('RF-127, the health screen from Me: the country changes while it is open: not
   repository.market = 'uk'
   const onDone = jest.fn()
   const gate = createAiConsentGate({ openConsents: async () => repository, openSync: async () => null, newId: () => 'n', now: () => new Date('2026-12-23T10:00:00.000Z'), region: 'GB' })
-  await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
+  await render(<HealthConsentScreen gate={gate} onAgreed={onDone} onDone={onDone} />)
   await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
   repository.market = 'eu'
   await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
