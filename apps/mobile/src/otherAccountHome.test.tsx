@@ -66,6 +66,7 @@ const mockOwnerRead = { mode: 'answers' as 'answers' | 'fails' | 'waits', waitin
 // Deleting the database file: works, fails, or waits until `letDeleteGo`. `asked` counts the calls.
 const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0, waiting: [] as (() => void)[] }
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
+const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 // What the server says is the lowest version it accepts per country; null: no usable answer.
@@ -165,6 +166,13 @@ jest.mock('expo-sqlite', () => {
     },
   }
 })
+
+// The phone's own prompt waits until the test unlocks it.
+jest.mock('expo-local-authentication', () => ({
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: async () => 3,
+  authenticateAsync: () => new Promise((resolve) => (mockDeviceLock.unlock = () => resolve({ success: true }))),
+}))
 
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
@@ -918,6 +926,37 @@ describe('the cover (RF-126)', () => {
       await openLink('tothe100:///need-help')
       await press('needHelp.close')
       expect(cover()).toBeOnTheScreen()
+    })
+
+    it('a link while the app runs and Need help is open on the cover: no second one behind it', async () => {
+      await startAsOwner()
+      mockOwnerRead.mode = 'waits'
+      await reportUser('user-b')
+      await pass(1_000)
+      await press('me.accountChecking.needHelp')
+      await openLink('tothe100:///need-help')
+      await press('needHelp.close')
+      await settle()
+      expect(screen.queryByTestId('needHelp.screen', { includeHiddenElements: true })).toBeNull()
+      expect(cover()).toBeOnTheScreen()
+      expect(readScreens()).toEqual(['(tabs)'])
+    })
+
+    it.each([['user-a', '/'], ['user-b', '/account-mismatch']])('a link that starts the app with app lock on, %s: the lock first, Need help after the unlock, then %s', async (user, pathname) => {
+      mockSecureItems.set('tothe100.app-lock.v1', 'on')
+      await startSlowly(user, '/need-help')
+      expect(screen.getByTestId('lock.screen')).toBeOnTheScreen()
+      expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+      await act(async () => mockDeviceLock.unlock())
+      await settle()
+      expect(screen.queryByTestId('lock.screen')).toBeNull()
+      expect(screen.getAllByTestId('needHelp.screen')).toHaveLength(1)
+      await letOwnerReadsGo()
+      expect(screen.getAllByTestId('needHelp.screen')).toHaveLength(1)
+      await press('needHelp.close')
+      await settle()
+      expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+      expect(screen).toHavePathname(pathname)
     })
 
     it('Android Back closes it to the cover', async () => {

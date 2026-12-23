@@ -3,10 +3,10 @@ export type StartNeedHelp = {
   ask: () => void
   /** Whether a link asked, once. */
   take: () => boolean
-  /** Called after each `ask`. Followed only until the app's screens are there. Returns an unsubscribe. */
+  /** Called after each `ask`. Followed only before the first answer, or while Need help is open in the cover. Returns an unsubscribe. */
   onAsk: (listener: () => void) => () => void
-  /** The app is on screen, but its own screens are not there yet. */
-  isBeforeStart: () => boolean
+  /** The account gate opens Need help itself now: before the first answer, or while it is open in the cover. */
+  isFollowed: () => boolean
 }
 
 /** Need help asked for by a link before the first answer (RF-135): it opens inside the account gate's cover, at once. */
@@ -23,7 +23,7 @@ export const createStartNeedHelp = (): StartNeedHelp => {
       isAsked = false
       return wasAsked
     },
-    isBeforeStart: () => listeners.size > 0,
+    isFollowed: () => listeners.size > 0,
     onAsk: (listener) => {
       listeners.add(listener)
       return () => {

@@ -15,7 +15,7 @@ export const redirectSystemPath = ({ path, initial }: { path: string; initial: b
     appStartNeedHelp.ask()
     return '/'
   }
-  if (isNeedHelp && !initial && appStartNeedHelp.isBeforeStart()) {
+  if (isNeedHelp && !initial && appStartNeedHelp.isFollowed()) {
     appStartNeedHelp.ask()
     return null
   }

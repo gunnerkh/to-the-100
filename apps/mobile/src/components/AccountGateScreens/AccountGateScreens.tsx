@@ -90,16 +90,16 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     return () => subscription.remove()
   }, [gate, isStarted])
 
-  // Before the first answer there is no screen to open a link on.
+  // Before the first answer there is no screen to open a link on; while Need help is open here, it is already open.
   useLayoutEffect(() => {
-    if (isStarted) return undefined
+    if (isStarted && !showsNeedHelp) return undefined
     const open = () => {
       if (startNeedHelp.take()) setNeedHelpFrom((from) => from ?? 'link')
     }
     const stop = startNeedHelp.onAsk(open)
     open()
     return stop
-  }, [isStarted, startNeedHelp])
+  }, [isStarted, showsNeedHelp, startNeedHelp])
 
   const shownLayer: AccountGateLayer = isClosing && view.layer === 'none' ? 'checking' : view.layer
   // Counted here, not in the cover: Need help over it does not start the second again.
