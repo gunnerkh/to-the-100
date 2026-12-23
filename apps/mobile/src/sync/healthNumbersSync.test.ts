@@ -38,6 +38,7 @@ const fakeServer = (pages: Partial<Record<string, Record<string, unknown>[]>> = 
   const waiting = { ...pages }
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (fn === 'health_consent_floors') return { data: [], error: null }
+    if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       pushes.push(push)

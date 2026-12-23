@@ -84,6 +84,7 @@ const profileServer = (initial: Record<string, unknown> | null = null) => {
   const control = { failPulls: false, unanswered: false, young: false }
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (control.unanswered) return new Promise<never>(() => undefined)
+    if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       if (push.p_table !== 'profile') {

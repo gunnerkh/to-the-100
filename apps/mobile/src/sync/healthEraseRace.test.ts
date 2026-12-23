@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createHealthEraseStore, createOnboardingRepository, readHealthEraseCount, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
+import { createHealthEraseStore, createOnboardingRepository, createSyncStateRepository, readHealthEraseCount, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -165,6 +165,8 @@ let db: SqlDatabase
 beforeEach(async () => {
   ids = 0
   db = await openTestDatabase()
+  // This phone already belongs to the account, so it follows an erase. A new one: healthEraseTakeOver.test.ts (RF-134).
+  await createSyncStateRepository(db).set('syncedUserId', 'user-1')
 })
 
 const open = (rpc: RpcCaller, overrides: Partial<AppSyncDependencies> = {}) =>

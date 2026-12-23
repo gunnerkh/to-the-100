@@ -192,6 +192,18 @@ Gunduz, one migration (about 2 days with pgTAP):
   - **Consent:** asked before every try of every call, except for `user_settings` and `consents`. A "no" ends the pass; queued records stay on the phone.
   - **Health reads:** nothing raw is stored. Score rows and automatic focus days are worked out from them, so they take the erase count from before the read and are not stored after an erase.
 
+- **A phone new to the account takes an earlier erase over (RF-134, Dr. Fatima and Hirao, 22 Dec).** Its database starts at epoch 0, so following the erase would delete what the person entered before signing in.
+  - **The mark:** `bindAccount` sets `healthTakeOverPending` in the transaction that gives the database its owner. A database that already had an owner never gets it, so a phone that missed the delete follows it as above. A delete on another phone after this phone's sign-in, but before its first answer from `health_erase_status`, is also taken over: the entries here stay.
+  - **When:** after any erase of this phone that still waits, and before the first sync (full or consents-only) or Health read, the phone reads `health_erase_status`. If that fails, nothing syncs, Health is not read and the entries stay; only with health information off, a waiting answer or country is still sent (RF-161). It is asked again on the next try.
+  - **One transaction (`takeOverHealthErase`):** stores the epoch and the import floor, clears the mark, and removes with their queue entries: automatic focus days up to the erase day, and daily scores up to 29 days after it (a score reads up to 30 days of Health and the row doesn't say whether it did). Days are the phone's local days. Everything the person entered or marked stays, whatever its date. It raises the phone's erase count, so a score being worked out is not stored. With no erase on the account only the mark goes.
+  - **After it** Home reads Health again under the floor and rebuilds the last 7 days. Older removed scores stay missing: no row, so "no data", never zero.
+- **A phone with health information off follows too (RF-161, Dr. Fatima and Hirao, 23 Dec).** The server reports an erase only on the health tables, and such a phone (off, paused, or an app too old for the text) syncs only `user_settings` and `consents`.
+  - **The question:** before each consents-only pass, after this phone's own waiting erase and the takeover above, the phone reads `health_erase_status` and follows a higher epoch (`createHealthEraseAwareSync` with `sendOnly`). No health information is sent or fetched, Health isn't read, no answer changes and health isn't turned on. A full pass makes no extra call.
+  - **No answer to it:** waiting answers are sent, nothing is fetched or removed, and the pass is tried again with back-off. So a newer "yes" can't turn health on while the old copy is still there.
+  - **Turned off, then deleted, on the other phone:** the "no" stops this phone's full pass before a health table, so it asks for one more pass, now consents-only, which finds the erase.
+  - **When:** at the phone's next pass. There is no background sync, so the copy goes when the app is next open there, signed in and online.
+- **Screen 8's mood and drinks (RF-134).** Writing them as day 1's check-in and clearing the onboarding copy take the erase count read with the onboarding answers. After an erase neither is stored. After a takeover, which keeps the copy, the check-in loads again once the answers are read again, so they are not lost.
+
 Why an epoch, not only tombstones: a second phone that was offline can hold new, unpushed health rows from before the deletion (new ids). Tombstones don't stop those; the epoch does. Deletion is a privacy action and has to stick (5.3.1, decision 3).
 
 ## 6. Delete my account
@@ -229,7 +241,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E1 | Delete health information while the health consent is on | Data deleted; scoring continues from new data only; past Health days are never re-imported, new days come in (`healthImportSince`, decision 53) |
 | E2 | Delete health information offline, signed in | Phone erase now, `healthErasePending` set, no sync until the server erase succeeds |
 | E3 | App killed during the health erase | Transaction: all or nothing. Killed before `VACUUM`: `vacuumPending` runs it on the next start |
-| E4 | Second phone, offline, with unpushed health rows | Its next push or pull gets `health_erased`; it erases locally, its outbox entries for health tables go, and nothing comes back |
+| E4 | Second phone, offline, with unpushed health rows | Its next push or pull gets `health_erased`; it erases locally, its outbox entries for health tables go, and nothing comes back. With health information off or paused it asks `health_erase_status` before its small pass and does the same (RF-161) |
 | E5 | Health erase while the check-in, a meal confirm or the weekly review is open | The flow closes open sheets first (unsaved answers are dropped, which is what the user asked for); stores are reset after commit |
 | E6 | Unsynced consent rows at the time of an erase | Kept in the outbox and pushed: the withdrawal must reach the server |
 | E7 | Account deletion with an active store subscription | Step 1 shows the notice and the store link; deletion goes ahead; the RevenueCat subscriber is deleted |
@@ -244,7 +256,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
 | E17 | Health off at the time of deletion, turned on a week later | Only the days after the deletion are read (decision 53) |
 | E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |
-| E19 | Health deleted on phone A; user signs in on a new phone B (or reinstalls on A) | B fetches `health_import_since()` before its first Health read; only days after the erase are imported (decision 53) |
+| E19 | Health deleted on phone A; user signs in on a new phone B (or reinstalls on A) | B fetches `health_import_since()` before its first Health read; only days after the erase are imported (decision 53). What was entered on B before sign-in stays (RF-134) |
 | E20 | Same as E19, but B is offline at first start | No Health read until the check succeeds; Home shows "no data yet" |
 | E21 | Account deletion: the answer is lost, "Try again" more than an hour later (token expired, auth user gone) | The stored receipt is checked with `account-deletion-status`: `deleted`, so the phone wipes and shows Welcome. No sign-in needed (architecture 5.4.1) |
 | E22 | Account deletion: the answer is lost, the app is force-quit, reopened later | The start check finds the receipt; online and `deleted`: wipe, then Welcome. Offline or `not_found`: the app starts as normal and nothing is deleted without a tap |

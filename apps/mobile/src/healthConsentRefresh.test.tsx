@@ -234,6 +234,7 @@ const openSyncWithNoFromPhoneA = (db: SqlDatabase) => {
       },
       rpc: async (fn, args) => {
         if (fn === 'health_consent_floors') return { data: [], error: null }
+        if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
         const records = args.p_table === 'consents' ? [noFromPhoneA] : []
         return { data: { records, next_cursor: null, has_more: false, held_back: false }, error: null }
       },

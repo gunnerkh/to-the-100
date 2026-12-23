@@ -91,7 +91,9 @@ export type OnboardingContextValue = {
   // True when the last write to the encrypted database failed; the next successful write clears it.
   saveError: boolean
   services: OnboardingServices
-  update: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => void
+  // `guard`: for a change the person didn't make now. After a health erase since that count it is not stored, and the
+  // reload after the erase puts the stored answers back (RF-134).
+  update: (change: (answers: OnboardingAnswers) => OnboardingAnswers, guard?: { unlessHealthErasedSince?: number }) => void
   goToStep: (step: OnboardingStep) => void
   // Both reject when the write fails, so the screen can stay where it is and say so. `language` is the screen's. Answers
   // where the consent stands afterwards: a "yes" isn't stored when a newer text is required.
@@ -196,18 +198,18 @@ export const useOnboardingState = (
   )
 
   const commit = useCallback(
-    (change: (current: OnboardingSnapshot) => OnboardingSnapshot): Promise<void> => {
+    (change: (current: OnboardingSnapshot) => OnboardingSnapshot, guard?: { unlessHealthErasedSince?: number }): Promise<void> => {
       const next = change(snapshotRef.current)
       snapshotRef.current = next
       setSnapshot(next)
-      return enqueue((store) => store.save(next))
+      return enqueue((store) => store.save(next, guard))
     },
     [enqueue],
   )
 
   const update = useCallback(
-    (change: (answers: OnboardingAnswers) => OnboardingAnswers) => {
-      void commit((current) => ({ ...current, answers: change(current.answers) }))
+    (change: (answers: OnboardingAnswers) => OnboardingAnswers, guard?: { unlessHealthErasedSince?: number }) => {
+      void commit((current) => ({ ...current, answers: change(current.answers) }), guard)
     },
     [commit],
   )
