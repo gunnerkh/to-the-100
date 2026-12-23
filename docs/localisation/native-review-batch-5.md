@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | 1 |
+| Version | 1.1 (23 Dec 2026). **Ready to send, all 73 rows.** Rows 2 (AZ, JA) and 72 (JA): meaning checked by Dr. Fatima, 23 Dec 2026. Row 2 AZ depends on the reviewer's answer to Q11 (a), before the AZ text leaves the team: if "gündən-günə" reads as "more and more each day", use "Hazır olanda tərk etmə planı sizə hər gün kömək edəcək." Not a native-language approval. All 73 rows compared with `en.ts`, `az.ts` and `ja.ts` on 23 Dec: the text matches the app |
 | Owner | Seima (localisation). Health rows also go to Dr. Fatima; English questions to Halimat; locale-file fixes to Sulaman |
-| Last updated | 2 December 2026 |
+| Last updated | 23 December 2026 |
 | Strings | **73 rows**, all in the app's locale files on `main` (22a1faf, PR #140) and marked as needing native review: area detail and Home lines for the quit plan (16, including 3 that replace batch 4 rows 93, 94 and 98), setting the quit date and changing it (20), the plan screen (16), the stop sheet (13), the vaper lines in the check-in and weekly review (4), and four older weekly review lines whose AZ doesn't match the glossary (4, Dr. Fatima's S3, PR #144). Keys with a smoker and a vaper version (`{product, select, …}`) have one row for each version |
 | Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** I haven't edited `az.ts` or `ja.ts` for this batch. The "Proposed fix" column gives the exact new value for Sulaman, to apply after the reviewers answer |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 4](native-review-batch-4.md) (Q7 quote marks, Q8 "keep" buttons), [glossary](../process/glossary.md) G11, G24, G39, G53-G55, G107, G108, [string inventory](string-inventory.md) rows 421, 518-523b, 585, 632-662, [quit-plan spec](../design/quit-plan.md) (sections 4, 5, 6, 7, 12), [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
@@ -25,7 +25,7 @@ The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-revie
 2. **Smokers and vapers get different words.** A vaper (someone who uses only e-cigarettes) never sees "smoke-free days"; they see "vape-free days" (AZ "elektron siqaretsiz", JA 「電子たばこを吸わなかった日」, G107, G108). **JA:** 電子たばこ (liquid vapes) and 加熱式たばこ (IQOS and similar, which is tobacco) must never be mixed. People with heated tobacco get the smoker lines.
 3. **Nothing about vaping may sound like advice to vape.** Never "safer", "less harmful" or "switch to vaping"; no brands, flavours or nicotine strengths. If a vaper line could be read as "e-cigarettes help you quit", tell us (Q2, row 3).
 4. **Meaning first, then naturalness.** Give an **English back-translation** for every change you suggest to a row marked **HW**.
-5. **Where to see it.** The quit plan isn't in the test build yet (Sulaman builds the screen next, decision 60), so read every row here. Section 9 says where each line will appear. The check-in vaper question (rows 66-68) and Home's day pill (row 7) will also appear once the screen is built.
+5. **Where to see it.** The quit plan screens are in the app's code now. If you don't see them, your test build is an older one, so read the rows here. Section 9 says where each line appears.
 6. **The date and time come ready-made.** `{date}` is a full date (AZ "3 dekabr, cümə axşamı"; JA 「12月3日（木）」), `{time}` is the time a new day starts in the app (04:00; AZ "04:00", JA 「4:00」), `{day}` is the plan's day number. In AZ nothing is attached to `{date}` or `{time}`: a colon or a word comes first. The AZ day endings (1-ci, 2-ci, 3-cü, 6-cı, 9-cu) are made by the app from the number.
 
 ### 1.1 Specific questions in this batch
