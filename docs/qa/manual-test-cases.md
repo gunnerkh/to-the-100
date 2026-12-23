@@ -306,7 +306,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 2 | Type the reason and tap Continue | Screen 2 opens. No Need help sheet | |
 | 3 | Go Back | Screen 1 with "Something else" selected and the text kept | |
 
-[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only step 1** (EN at 100%, AZ at 200%): field and "Continue" can be scrolled into view. At normal text the field is hidden until you scroll (point O3, for Halimat).
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only step 1** (EN at 100%, AZ at 200%): field and "Continue" can be scrolled into view. At normal text the field is hidden until you scroll (point O3, now RF-176).
 
 #### MT-ONB-13 · Back keeps answers; consent is not asked twice · **P1**
 
@@ -1556,7 +1556,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. The row is in Me | |
 | 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On" and the Connect row shows in Me. If the step was already open, Back closes the step instead, with the same result | |
 
-[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part.** Step 1 not as written in JA at 200%: the title breaks inside データ (point O5); in AZ it passes. Step 5 ran as written, step 7 with steps only (no sleep data), steps 2 and 4 in part. Not run: 3, 6b, 9, 10, everything on Android, screen readers.
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part.** Step 1 not as written in JA at 200%: the title breaks inside データ (point O5, accepted for now); in AZ it passes. Step 5 ran as written, step 7 with steps only (no sleep data), steps 2 and 4 in part. Not run: 3, 6b, 9, 10, everything on Android, screen readers.
 
 #### MT-ME-19 · Connecting refused, and only steps or only sleep allowed · **P1**
 
@@ -1616,7 +1616,7 @@ On iPhone there is no exact 130%; use the next larger step (135%).
 
 The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside the team can agree, the company's real name must be there (Dr. Fatima).**
 
-[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail.** Steps 1 to 3 in 10 of 10 combinations of language, country and size (EN only at 200%). Step 4 without checking that a tick is kept; steps 5 and 8 (forced) at 100% and 200%; step 6 at 100%; step 7 without a restart; step 9; step 10 in AZ at 200%. In AZ at 200% the empty box is far above the message in step 5 (point O1, for Halimat and Dr. Fatima). Not run: step 11, 360 x 800.
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail.** Steps 1 to 3 in 10 of 10 combinations of language, country and size (EN only at 200%). Step 4 without checking that a tick is kept; steps 5 and 8 (forced) at 100% and 200%; step 6 at 100%; step 7 without a restart; step 9; step 10 in AZ at 200%. In AZ at 200% the empty box is far above the message in step 5 (point O1, now RF-174). Not run: step 11, 360 x 800.
 
 ---
 
@@ -1771,13 +1771,13 @@ Step 8 needs a signed-in account or a forced state.
 |---|---|---|---|
 | 1 | Close the app completely and open it; the deletion fails again. Record the screen | The same failed screen, before anything of the app is drawn. Home or an old answer doesn't show, not even for a moment | |
 | 2 | Tap "Need help?" and close it | It opens with the right lines and closes back to the failed screen | |
-| 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. No black or empty screen | |
+| 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. "Loading…" and a short empty moment before it are fine. No black screen, no old data, and no empty screen that stays for 1 second or longer (Halimat, 24 Dec 2026) | |
 | 4 | Set up again with app lock on. Make the deletion fail, close the app completely and open it | The lock screen first, with nothing of the failed screen visible or read aloud. After the unlock, the failed screen; a screen reader starts at the title | |
 | 5 | Send the app to the background for as long as app lock allows, then return | Locked again. After the unlock, the failed screen | |
 | 6 | Start with a "delete unfinished" marker that can't be read | "To-the-100 can't open right now" (`account.unreadable.title`) with "Try again" and "Need help?". **Never** "Your account is deleted" | |
 | 7 | Make the marker readable, with nothing unfinished, and tap "Try again" | The app opens as usual, with all its data | |
 
-[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (failures forced, unlock simulated). Steps 1, 3, 4, 6 and 7 ran as written. Step 2 without checking the phone numbers. Step 5 not as written: after 1 minute away the app finished the deletion by itself behind the lock, so the welcome screen followed. To see the failed screen there, the deletion must fail once more. Not run: Android, screen readers.
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (failures forced, unlock simulated). Steps 1, 4, 6 and 7 ran as written. Step 2 without checking the phone numbers. Step 3 showed an empty grey screen for about 0.15 s: not as written in the older text ("No black or empty screen"), but it fits the new one. Step 5 not as written: after 1 minute away the app finished the deletion by itself behind the lock, so the welcome screen followed. To see the failed screen there, the deletion must fail once more. Not run: Android, screen readers.
 
 ---
 

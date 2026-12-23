@@ -2,7 +2,7 @@
 
 The cases are from the [manual test case catalogue](manual-test-cases.md). Check numbers such as 1.4 are from the plan for this run; a check covers only part of a case.
 
-**Result: 2 Fails, both suggested as P2, and 3 points for a decision.** No data was lost, and no health information leaked in what was tested. No manual test case passed completely: every case that was touched has steps that weren't run.
+**Result: 2 Fails, both suggested as P2, and 5 points for a decision, all decided the same day.** No data was lost, and no health information leaked in what was tested. No manual test case passed completely: every case that was touched has steps that weren't run.
 
 ## Run header
 
@@ -23,6 +23,8 @@ The cases are from the [manual test case catalogue](manual-test-cases.md). Check
 
 ### F1. The share sheet can stay open when the account changes, or data is deleted, just as it opens (RF-138, not merged). Suggested: P2
 
+**Register:** belongs to the RF-138 row.
+
 - **Steps:** Me → "Export my data". Within about 0.4 s of the sheet being asked for, another account arrives, or a deletion runs (both forced).
 - **Expected:** the sheet closes by itself.
 - **Actual:** it opens over "This phone has information from another account", or over the welcome screen, and stays (watched for at least 6 seconds). It covers the lower buttons. One tap beside it closes it.
@@ -33,6 +35,8 @@ The cases are from the [manual test case catalogue](manual-test-cases.md). Check
 
 ### F2. The tab labels are cut off at the bottom on a small iPhone. Suggested: P2
 
+**Register:** RF-173.
+
 - **Steps:** open Home on an iPhone SE, at normal text and at 200%.
 - **Expected:** a tab label "is never cut" ([design README](../design/README.md)).
 - **Actual:** at normal text the lower parts of "g" and "y" in "Progress" and "Family" are missing; at 200% a little more of every label. No space is left under the labels on a phone without a home bar.
@@ -40,13 +44,15 @@ The cases are from the [manual test case catalogue](manual-test-cases.md). Check
 
 ## Points for a decision
 
+O1 to O5 are decided (24 Dec). The rows are in the [register](../process/review-findings-2026-12-05.md).
+
 | # | What was seen | For |
 |---|---|---|
-| O1 | **RF-169, AZ, 200%:** "Tick the box to continue." comes into view, as designed. But the agreement text is about 890 points high, more than the screen, so the empty square is far above it. Tapping the visible text ticks the box, and the person doesn't see the tick. Pictures `3.4-200-no-tick`, `3.5-200-ticked`. Suggested: P2 | Halimat, Dr. Fatima |
-| O2 | **Weekly review, 200%:** after a tap on plus, the second question is below the edge without a hint, and "Continue" skips it. AZ: social days. JA: the TV question. In JA social days, only its first line shows. Pictures `b2-social-plus`, `b2-social-continue`, `b-sitting-plus`, `b-sitting-continue`. Suggested: P2 | Halimat |
-| O3 | **While typing, the field can be out of view until you scroll:** "Something else" in setup at **normal** text, and "Say it" in AZ at 200%. In the check-in question at normal text, the lower half of the number is hidden. RF-141 and RF-167 allow scrolling, so their checks pass. Pictures `5.1-o100-typing`, `5.2-say-typing`, `4.2-typing-5`. Suggested: P2 | Halimat |
-| O4 | **Small question:** if the app is removed after an **unfinished** deletion (forced), a new install shows "Your account is deleted." once. It is true, but may surprise. After a finished deletion nothing old shows | Halimat |
-| O5 | **JA, 200%, "Bring in your steps and sleep":** the title breaks inside データ, and the button leaves a lone る on its second line. Found later in the pictures `6.3-ja`, `6.3-ja-end`. Same kind as the known Japanese line breaks | Seima, Halimat |
+| O1 | **RF-169, AZ, 200%:** "Tick the box to continue." comes into view, as designed. But the agreement text is about 890 points high, more than the screen, so the empty square is far above it. Tapping the visible text ticks the box, and the person doesn't see the tick. Pictures `3.4-200-no-tick`, `3.5-200-ticked`. Suggested: P2. **Now RF-174, decided P1** | Halimat, Dr. Fatima |
+| O2 | **Weekly review, 200%:** after a tap on plus, the second question is below the edge without a hint, and "Continue" skips it. AZ: social days. JA: the TV question. In JA social days, only its first line shows. Pictures `b2-social-plus`, `b2-social-continue`, `b-sitting-plus`, `b-sitting-continue`. Suggested: P2. **Now RF-175, P2** | Halimat |
+| O3 | **While typing, the field can be out of view until you scroll:** "Something else" in setup at **normal** text, and "Say it" in AZ at 200%. In the check-in question at normal text, the lower half of the number is hidden. RF-141 and RF-167 allow scrolling, so their checks pass. Pictures `5.1-o100-typing`, `5.2-say-typing`, `4.2-typing-5`. Suggested: P2. **Now RF-176, P2** | Halimat |
+| O4 | **Small question:** if the app is removed after an **unfinished** deletion (forced), a new install shows "Your account is deleted." once. It is true, but may surprise. After a finished deletion nothing old shows. **Decided: it stays as it is (Halimat, 24 Dec 2026)** | Halimat |
+| O5 | **JA, 200%, "Bring in your steps and sleep":** the title breaks inside データ, and the button leaves a lone る on its second line. Found later in the pictures `6.3-ja`, `6.3-ja-end`. Same kind as the known Japanese line breaks. **Decided: accepted for now; it goes on Seima's 200% review list (Halimat, 24 Dec 2026)** | Seima, Halimat |
 
 ## Test cases covered
 
@@ -55,7 +61,7 @@ The cases are from the [manual test case catalogue](manual-test-cases.md). Check
 | Case | Priority | Result | Steps that ran as written | Not run, or not as written |
 |---|---|---|---|---|
 | MT-PRIV-10 Deleting on this phone fails | P0 | **Part, no Fail** (forced) | 1, 3, 4, 5, 7 | 2: the links open nothing; the reminder tap and the app switcher weren't run. 6: the welcome screen came back without the line; old reminders weren't looked at. 8: the texts for sign-out and the other account were only forced on screen, not reached through those buttons. 9: Android |
-| MT-PRIV-11 A failed delete at the next start | P0 | **Part, no Fail** (forced; unlock simulated) | 1, 3, 4, 6, 7 | 2: Need help opens and closes back; its phone numbers weren't checked. 5: after 1 minute away the lock came first, but behind it the app finished the deletion by itself, so the welcome screen followed and not the failed screen |
+| MT-PRIV-11 A failed delete at the next start | P0 | **Part, no Fail** (forced; unlock simulated) | 1, 4, 6, 7 | 2: Need help opens and closes back; its phone numbers weren't checked. 3: the welcome screen came in the same run, but after "Loading…" an empty grey screen showed for about 0.15 s. The run was judged against the older text, "No black or empty screen", so this wasn't as written. It fits the new text (Halimat, 24 Dec 2026), which allows a short empty moment. 5: after 1 minute away the lock came first, but behind it the app finished the deletion by itself, so the welcome screen followed and not the failed screen |
 | MT-ME-21 The AI reading agreement | P0 | **Part, no Fail** (see O1) | 1, 2, 3 (10 of 10 combinations of language, country and size), 5, 6, 8 (forced), 9, 10 (from Snap or say) | 4: "Read more" opens at its top and goes back; that a tick is kept wasn't checked. 6: only at 100%. 7: AI reading stays off after ✕; not checked after a restart. 5, 8: at 100% and 200%, not 135%. 10: AZ at 200% only. 11: screen reader |
 | MT-ME-18 Connect Apple Health after setup | P0 | **Part; step 1 not as written in JA** (O5) | 5, 7 for steps | 1: opens by itself, and ✕ has its own line; the JA title breaks inside a word. 2: "Not now" can be reached and the row is in Me; "not again after a restart" wasn't checked. 4: the prompt opens only after the tap, and the app stays open; leaving it counts as "no" and can be asked again. The page behind it wasn't looked at. 7: sleep had no data. 3, 6b, 9, 10: not run. 6, 8, 11: Android |
 | MT-ME-16 Your country at 200% | P0 | **Part of step 9 only** | | 9: in the dialogs for health and AI reading, AZ and JA, every button can be reached. An AZ title still breaks inside a word (known). EN and steps 1 to 8: not run |
@@ -84,9 +90,9 @@ The cases are from the [manual test case catalogue](manual-test-cases.md). Check
 |---|---|---|
 | 1.1 | Pass | "Your account is deleted", the text, "Try again", "Need help?". No ✕, no tabs |
 | 1.2 | Pass | Links to Home, an area and the check-in open nothing. Need help opens by link and button, and closes back |
-| 1.3 | Pass | "Try again" fails: same screen. It works: welcome screen with "Your account is deleted.", without a restart |
+| 1.3 | Pass | "Try again" fails: same screen. It works: "Loading…", an empty grey screen for about 0.1 s, then the welcome screen with "Your account is deleted.", without a restart. No old data |
 | 1.4 | Pass | Two real cold starts: only white, then the failed screen. No old data (video, picture by picture) |
-| 1.5 | Pass | "Try again" after the cold starts: welcome screen with the line |
+| 1.5 | Pass | "Try again" after the cold starts: "Loading…", an empty grey screen for about 0.15 s, then the welcome screen with the line. No old data. See MT-PRIV-11 step 3 |
 | 1.6 | Pass (unlock simulated) | App lock comes first, then the failed screen. After 1 minute away the app finished by itself behind the lock |
 | 1.7 | Pass | Unreadable marker: "To-the-100 can't open right now", never "deleted". Later Home with all data |
 | 1.8 | Pass | Need help stays open when a deletion fails behind it. A swipe doesn't close it. Then the failed screen |
