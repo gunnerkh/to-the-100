@@ -1,0 +1,25 @@
+# After "Agree and continue" on the health-data consent opened from Me, Home or an area page: the step that connects
+# Apple Health or Health Connect opens when this phone isn't connected (docs/design/permissions.md 7.1, RF-154). Closes
+# it with "Not now". Goes on at once when the phone is connected already.
+# Waits for the step or for the screen under the consent: Me, Home while the score builds, or the Sleep area.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    notVisible:
+      id: snap.healthConsent
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me\.connectHealth|me\.privacy\.healthData\.on|home\.score\.state\.building|area\.detail\.pillar\.sleep
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: me.connectHealth
+    commands:
+      # At 200% text the buttons scroll with the page.
+      - scrollUntilVisible:
+          element:
+            id: me.connectHealth.notNow
+      - tapOn:
+          id: me.connectHealth.notNow

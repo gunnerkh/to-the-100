@@ -1,8 +1,9 @@
 import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import {
   areaStateFor,
   configParts,
@@ -16,6 +17,7 @@ import {
   type SourceId,
 } from '../../areaDetail'
 import { addDays } from '../../checkInAnswers'
+import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, levelLabelKeys, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
 import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
@@ -37,6 +39,8 @@ export type AreaDetailScreenProps = {
   pillar: PillarId
   onOpen: OpenAreaLink
   onBack: () => void
+  // The page comes back into view after the Connect step: focus goes to the link that opened it, else the title.
+  connectStepReturn?: ConnectStepReturn
 }
 
 const sourceKeys = {
@@ -50,7 +54,7 @@ const levelKeyFor = (pillar: PillarResult) => (pillar.level in levelLabelKeys ? 
 
 // Area detail (docs/design/pillar-detail.md): next step first, numbers last. Everything comes from the stored score
 // the Home card uses, so the two never disagree.
-export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetailScreenProps) => {
+export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn }: AreaDetailScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -61,6 +65,18 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
   const focusDays = useOptionalFocusDays()
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const titleRef = useRef<ViewInstance>(null)
+  const connectLink = useRef<FocusRef | null>(null)
+  const openConnectStep = (link: FocusRef) => {
+    connectLink.current = link
+    onOpen({ to: 'connectHealth' })
+  }
+  useEffect(() => {
+    if (connectStepReturn.count === 0) return undefined
+    const link = connectStepReturn.openedFrom === 'link' ? connectLink.current : null
+    const frame = focusOn(link ?? titleRef, titleRef)
+    return () => cancelAnimationFrame(frame)
+  }, [connectStepReturn])
 
   const language = i18n.language
   const locale = localeFor(language, services.region)
@@ -183,7 +199,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         <TopBar onBack={onBack} testID="area.back" />
         {/* For Maestro only: which area opened. Empty and not an accessibility element. */}
         <View testID={`area.detail.pillar.${pillarId}`} pointerEvents="none" style={styles.marker} />
-        <View accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={styles.header}>
+        <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={styles.header}>
           <AppText variant="title" testID="area.detail.title">
             {area}
           </AppText>
@@ -214,7 +230,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onMakeFocus={makeFocus} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <AppText variant="secondary" testID="area.detail.alcoholCaution">
@@ -233,6 +249,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
                 smokeAtHome={answers.tobacco.smokeAtHome}
                 measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale)}
                 onOpen={onOpen}
+                onConnectHealth={openConnectStep}
               />
             ) : null}
             {dataList ? <YourDataSection list={dataList} today={today} language={language} locale={locale} /> : null}

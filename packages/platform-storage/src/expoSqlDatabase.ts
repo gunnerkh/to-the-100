@@ -31,6 +31,7 @@ const ignore = (): void => undefined
 export const createExpoSqlDatabase = (connection: SqlConnection): SqlDatabase => {
   const statements = statementsOn(connection)
   let queue: Promise<void> = Promise.resolve()
+  let isClosed = false
 
   const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
     const result = queue.then(task)
@@ -57,12 +58,19 @@ export const createExpoSqlDatabase = (connection: SqlConnection): SqlDatabase =>
     }
   }
 
+  // expo-sqlite throws on a second close. Only a close that worked counts, so one that failed really runs again (RF-139).
+  const close = async (): Promise<void> => {
+    if (isClosed) return
+    await connection.closeAsync()
+    isClosed = true
+  }
+
   return {
     execute: (sql) => inTurn(() => statements.execute(sql)),
     run: (sql, params) => inTurn(() => statements.run(sql, params)),
     getAll: (sql, params) => inTurn(() => statements.getAll(sql, params)),
     getFirst: (sql, params) => inTurn(() => statements.getFirst(sql, params)),
     transaction: (task) => inTurn(() => runTransaction(task)),
-    close: () => inTurn(() => connection.closeAsync()),
+    close: () => inTurn(close),
   }
 }

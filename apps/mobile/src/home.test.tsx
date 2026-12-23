@@ -223,12 +223,12 @@ describe('Home header, Today and below', () => {
     expect(onOpen).toHaveBeenCalledWith({ to: 'snapOrSay' })
   })
 
-  it('asks to confirm sleep and points to settings without step data', async () => {
+  it('asks to confirm sleep, and offers to connect the phone without step data', async () => {
     const { onOpen } = await renderHome()
     expect(screen.getByText('Confirm in check-in')).toBeTruthy()
     expect(screen.getByText('No step data')).toBeTruthy()
-    await fireEvent.press(screen.getByTestId('home.today.checkSettings'))
-    expect(onOpen).toHaveBeenCalledWith({ to: 'connectedData' })
+    await fireEvent.press(await screen.findByTestId('home.today.connectHealth'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'connectHealth' })
   })
 
   it('shows confirmed sleep in hours and minutes', async () => {

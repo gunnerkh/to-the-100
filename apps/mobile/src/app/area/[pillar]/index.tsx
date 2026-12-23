@@ -3,10 +3,12 @@ import { useEffect } from 'react'
 import { hrefForAreaLink } from '../../../areaRoutes'
 import { AreaDetailScreen, type AreaLink } from '../../../components'
 import { isPillarId } from '../../../consts'
+import { useConnectStepReturn } from '../../../hooks'
 
 // Area detail (pillar-detail 2.3): /area/<pillarId>. An unknown area opens How your score works instead.
 const AreaRoute = () => {
   const router = useRouter()
+  const connectStepReturn = useConnectStepReturn()
   const { pillar } = useLocalSearchParams<{ pillar?: string }>()
   const known = isPillarId(pillar)
 
@@ -24,7 +26,7 @@ const AreaRoute = () => {
     router.push(hrefForAreaLink(link))
   }
 
-  return known ? <AreaDetailScreen pillar={pillar} onOpen={open} onBack={back} /> : null
+  return known ? <AreaDetailScreen pillar={pillar} onOpen={open} onBack={back} connectStepReturn={connectStepReturn} /> : null
 }
 
 export default AreaRoute

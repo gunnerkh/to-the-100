@@ -11,6 +11,7 @@ export type SqlDatabase = {
   getFirst: <Row>(sql: string, params?: SqlParams) => Promise<Row | null>
   // Runs the task in one exclusive transaction; any thrown error rolls everything back.
   transaction: (task: (db: SqlDatabase) => Promise<void>) => Promise<void>
+  // Closing a closed database is not an error. A close that fails leaves it open, so it can be tried again.
   close: () => Promise<void>
 }
 

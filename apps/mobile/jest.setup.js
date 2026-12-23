@@ -11,8 +11,9 @@ jest.mock('expo-image-manipulator', () => ({}))
 // App lock's native modules. Tests pass fake AppLockServices, so these only stop the modules loading.
 jest.mock('expo-local-authentication', () => ({ SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 } }))
 jest.mock('expo-screen-capture', () => ({}))
-// Export my data's file and share sheet. Tests pass a fake ExportMyData, so these only stop the modules loading.
-jest.mock('expo-file-system', () => ({}))
+// Files: a small file system in memory, for the photo files and the export. The share sheet only stops the module
+// loading: tests pass a fake ExportMyData.
+jest.mock('expo-file-system', () => jest.requireActual('./src/fileSystemTestHarness').fakeFileSystem)
 jest.mock('expo-sharing', () => ({}))
 // Local reminders' native module. Tests pass a fake ExpoNotificationsApi or a memory notifier; the enums are the
 // adapter's only direct use of the module, with the id of a plain tap on a notification.
