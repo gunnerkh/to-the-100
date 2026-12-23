@@ -4,8 +4,9 @@
 export const syncTables = [
   'profile',
   'consents',
-  'checkins',
+  // Before `checkins`: a pull that stops between them must not leave a drinks answer without the day's meals (RF-157).
   'food_days',
+  'checkins',
   'activities',
   'health_daily',
   'extras',

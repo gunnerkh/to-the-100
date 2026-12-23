@@ -301,6 +301,75 @@ describe('a delete on another phone is followed while health information is off 
   })
 })
 
+describe('a delete made here keeps failing (RF-136)', () => {
+  const lastDay = '2026-12-12'
+  /** The delete is done here and waits for the server; after it a check-in and a profile answer were entered. */
+  const waitingPhone = async () => {
+    const app = await syncedPhone()
+    app.server.cutOff('erase_my_health_data')
+    expect(await app.sync.deleteHealthData()).toMatchObject({ server: 'pending' })
+    await enter(app.sync, [lastDay])
+    await app.sync.profile.save({ heightCm: 171, wheelchair: true }, { updatedAt: now.toISOString(), newId })
+    app.server.calls.length = 0
+    return app
+  }
+  const sentCalls = ['erase_my_health_data', 'sync_push:user_settings', 'sync_push:consents']
+  const isWaiting = async ({ sync }: { sync: AppSync }) => (await sync.signOut()).healthErasePending
+
+  it('1: the "no" and the country arrive, no health or profile answer is sent, and nothing is fetched', async () => {
+    const app = await waitingPhone()
+    await answer(app.sync, false, at(8), { market: 'eu', version: '0.1-eu' })
+    await foreground(app)
+    // The delete is tried first.
+    expect(app.server.calls).toEqual(sentCalls)
+    expect(app.server.healthAnswers()).toEqual([true, false])
+    expect(app.server.rows('user_settings')).toMatchObject([{ consent_market: 'eu' }])
+    expect(app.server.days('checkins')).toEqual(days)
+    expect(app.server.rows('profile')).toEqual([])
+    expect(await daysHere()).toEqual([lastDay])
+    // Still tried again, and what arrived is not sent twice.
+    expect(app.delays()).toHaveLength(1)
+    app.server.calls.length = 0
+    await app.runWaitingPass()
+    expect(app.server.calls).toEqual(['erase_my_health_data'])
+    expect(await isWaiting(app)).toBe(true)
+  })
+
+  it('2 and 3: "no" and then "yes" arrive in that order and no health data moves; once the delete is through, everything syncs and nothing deleted comes back', async () => {
+    const app = await waitingPhone()
+    await answer(app.sync, false, at(8))
+    await answer(app.sync, true, at(9))
+    expect(await isHealthOn()).toBe(true)
+    await foreground(app)
+    expect(app.server.calls).toEqual(['erase_my_health_data', 'sync_push:consents'])
+    expect(app.server.healthAnswers()).toEqual([true, false, true])
+    expect(app.server.days('checkins')).toEqual(days)
+
+    app.server.reconnect()
+    app.server.calls.length = 0
+    await app.runWaitingPass()
+    expect(app.server.calls[0]).toBe('erase_my_health_data')
+    expect(app.server.calls).toContain('sync_pull:checkins')
+    expect(app.server.days('checkins')).toEqual([lastDay])
+    expect(await daysHere()).toEqual([lastDay])
+    expect(app.server.rows('profile')).toHaveLength(1)
+    expect(await isWaiting(app)).toBe(false)
+  })
+
+  it('3: the same after only a "no": the delete still runs, and nothing else is sent', async () => {
+    const app = await waitingPhone()
+    await answer(app.sync, false, at(8))
+    await foreground(app)
+    app.server.reconnect()
+    app.server.calls.length = 0
+    await app.runWaitingPass()
+    expect(app.server.calls[0]).toBe('erase_my_health_data')
+    expect(app.server.days('checkins')).toEqual([])
+    expect(app.server.calls.filter((name) => name !== 'erase_my_health_data' && !allowedWhileOff.includes(name))).toEqual([])
+    expect(await daysHere()).toEqual([lastDay])
+  })
+})
+
 describe('a "yes" given on another phone after a "no" here (RF-152, Dr. Fatima\'s conditions)', () => {
   const phoneWithNo = async (recordedAt = at(7)) => {
     const app = await syncedPhone()

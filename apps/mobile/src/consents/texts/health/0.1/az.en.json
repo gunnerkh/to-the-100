@@ -1,0 +1,36 @@
+{
+  "version": "0.1-az",
+  "language": "en",
+  "title": "Your health data belongs to you",
+  "askedAgain": {
+    "textChanged": "This agreement has changed, so we're asking you again. Until you agree, your score is paused.",
+    "countryChanged": "You changed your country, so we're asking you again. Until you agree, your score is paused.",
+    "countryDeclineNote": "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen."
+  },
+  "points": [
+    "We use it only to build your score and suggestions.",
+    "We never use it for ads, and we never sell it.",
+    "You can delete everything at any time."
+  ],
+  "readMore": {
+    "button": "Read more",
+    "paragraphs": [
+      "What we use: the answers you give in this app, and the health data you allow us to read.",
+      "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in.",
+      "How long: until you delete it.",
+      "Your choice: you can turn this off, export your data or delete it at any time in Me."
+    ]
+  },
+  "checkbox": "I agree that To-the-100 may process my health information to calculate my score.",
+  "onboarding": {
+    "tickBox": "Tick the box to connect Health.",
+    "agreeIos": "Connect Apple Health",
+    "agreeAndroid": "Connect to Health Connect",
+    "decline": "Continue without agreeing"
+  },
+  "later": {
+    "tickBox": "Tick the box to continue.",
+    "agree": "Agree and continue",
+    "decline": "Continue without agreeing"
+  }
+}

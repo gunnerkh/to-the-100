@@ -2,15 +2,18 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
-import { supportedLanguages } from '@tothe100/core-i18n'
+import { supportedLanguages, translations } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { noPhotoFake, photoFakeFor } from '../src/photoFake'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
 import { notBuiltTargets } from '../src/notBuiltTarget'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
+import { readAgreementChecksums, readAgreementFiles } from './agreementFiles'
+import { aiVendorReleaseProblem, healthAgreementProblems, testAgreementReleaseProblem } from './agreementTextGate'
+import { agreementCopyProblems, currentAgreementFiles } from './agreementTexts'
 import { appVariantFrom } from './appIdentity'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
@@ -73,6 +76,8 @@ const resolveProfile = (name: string): EasProfile => {
 }
 
 const releaseProfiles = ['preview', 'production'] as const
+// `team` is a release build too, for the team only: it may have test agreements, so its variant is `development`.
+const releaseBuildProfiles = ['team', ...releaseProfiles] as const
 
 // EXPO_PUBLIC_* values that switch on development-only behaviour.
 const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
@@ -81,7 +86,7 @@ const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
 const configurationFlags = ['EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
 
 describe('eas.json release profiles', () => {
-  it.each(releaseProfiles)('%s is a release build: no development client, no debug configuration', (name) => {
+  it.each(releaseBuildProfiles)('%s is a release build: no development client, no debug configuration', (name) => {
     const profile = resolveProfile(name)
     expect(profile.developmentClient).not.toBe(true)
     expect(profile.ios?.buildConfiguration ?? 'Release').toBe('Release')
@@ -89,7 +94,7 @@ describe('eas.json release profiles', () => {
     expect(profile.ios?.simulator).not.toBe(true)
   })
 
-  it.each(releaseProfiles)('%s sets no debug flag', (name) => {
+  it.each(releaseBuildProfiles)('%s sets no debug flag', (name) => {
     const env = resolveProfile(name).env ?? {}
     for (const flag of debugFlags) expect(env).not.toHaveProperty(flag)
   })
@@ -108,6 +113,18 @@ describe('eas.json release profiles', () => {
 
   it('development names its variant', () => {
     expect(resolveProfile('development').env?.APP_VARIANT).toBe('development')
+  })
+
+  it('team is a development variant in the development environment, and auto-increments the build number', () => {
+    expect(resolveProfile('team')).toMatchObject({ environment: 'development', autoIncrement: true, env: { APP_VARIANT: 'development' }, android: { buildType: 'apk' } })
+  })
+
+  // RF-149: a build without APP_VARIANT counts as local and passes every check in this file.
+  it.each(Object.keys(easConfig.build))('%s has a variant that is not local, and a development variant stays internal', (name) => {
+    const profile = resolveProfile(name)
+    const variant = appVariantFrom(profile.env?.APP_VARIANT)
+    expect(variant).not.toBe('local')
+    if (variant === 'development') expect(profile.distribution).toBe('internal')
   })
 
   // Keys and tokens go into EAS (environment variables and credentials), never into the repo.
@@ -175,6 +192,174 @@ describe('AI reading consent version (consent ruling, 30 Nov 2026)', () => {
     expect(gateCallers.length).toBeGreaterThan(0)
     expect(gateCallers.filter((path) => read(path).includes('currentMajor')).map(shortPath)).toEqual([])
     expect(aiConsentStatusFor({ granted: true, version: '0.1-en' }, 1)).toBe('changed')
+  })
+})
+
+// Dr. Fatima, 23 Dec 2026 (RF-149): EAS runs this file with the profile's APP_VARIANT and EXPO_PUBLIC_SUPABASE_* values.
+describe('AI agreement placeholders (RF-149)', () => {
+  const filled = {
+    AI_VENDOR_NAME: 'Vendor',
+    AI_VENDOR_ADDRESS: '1 Street, City',
+    AI_REGION: 'the European Union',
+    TRANSFER_LINE_IF_NEEDED: '',
+    MARKET_LEGAL_LINE: '',
+  }
+
+  it('this build does not ask anyone to agree to a text with a placeholder in it', () => {
+    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    expect(aiVendorReleaseProblem(appVariantFrom(process.env.APP_VARIANT), isHosted)).toBeNull()
+  })
+
+  it.each([
+    ['local', true, false],
+    ['development', true, false],
+    ['preview', true, true],
+    ['production', true, true],
+    ['preview', false, false],
+    ['production', false, false],
+  ] as const)('no vendor name yet, %s build, backend %s: refused %s', (variant, isHosted, isRefused) => {
+    expect(aiVendorReleaseProblem(variant, isHosted, { ...filled, AI_VENDOR_NAME: '{AI_VENDOR_NAME}' }) !== null).toBe(isRefused)
+  })
+
+  it('allows a build with every value filled in, also without the two lines that are not always needed', () => {
+    expect(aiVendorReleaseProblem('production', true, filled)).toBeNull()
+  })
+
+  it.each(Object.keys(filled))('refuses while %s is the placeholder, and names it', (name) => {
+    expect(aiVendorReleaseProblem('production', true, { ...filled, [name]: `{${name}}` })).toContain(`no value for ${name} (`)
+  })
+
+  it.each([
+    ['AI_REGION', '{AI_VENDOR_NAME}'],
+    ['MARKET_LEGAL_LINE', 'Law of {COUNTRY}'],
+    ['AI_VENDOR_NAME', 'Vendor}'],
+  ])('refuses any other placeholder in %s: %s', (name, value) => {
+    expect(aiVendorReleaseProblem('production', true, { ...filled, [name]: value })).toContain(`no value for ${name} (`)
+  })
+
+  it('an empty name, address or region is not a value', () => {
+    expect(aiVendorReleaseProblem('preview', true, { ...filled, AI_VENDOR_NAME: ' ', AI_VENDOR_ADDRESS: '', AI_REGION: '' })).toContain(
+      'no value for AI_VENDOR_NAME, AI_VENDOR_ADDRESS, AI_REGION (',
+    )
+  })
+})
+
+// Outside the team nobody agrees to a 0.x text (RF-149; Hirao and Dr. Fatima, 23 Dec 2026).
+describe('test agreements stay in the team (RF-149)', () => {
+  const health = (major: number) => ({ eu: { major, minor: 0 }, uk: { major, minor: 0 }, us: { major, minor: 0 }, jp: { major, minor: 0 }, az: { major, minor: 0 }, ww: { major, minor: 0 } })
+  const ai = (major: number) => ({ major, minor: 0 })
+
+  it('this build does not take a test agreement outside the team', () => {
+    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    expect(testAgreementReleaseProblem(appVariantFrom(process.env.APP_VARIANT), isHosted)).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('test texts, %s build: refused %s, with or without a backend', (variant, isRefused) => {
+    expect(testAgreementReleaseProblem(variant, false, health(0), ai(0)) !== null).toBe(isRefused)
+    expect(testAgreementReleaseProblem(variant, true, health(0), ai(0)) !== null).toBe(isRefused)
+  })
+
+  it('one country on a test text is enough, and is named', () => {
+    const problem = testAgreementReleaseProblem('production', false, { ...health(1), jp: { major: 0, minor: 4 } }, ai(1))
+    expect(problem).toContain('still test texts: health 0.4-jp. ')
+  })
+
+  it('the AI agreement counts only with a backend', () => {
+    expect(testAgreementReleaseProblem('preview', true, health(1), ai(0))).toContain('still test texts: AI reading 0.0. ')
+    expect(testAgreementReleaseProblem('preview', false, health(1), ai(0))).toBeNull()
+  })
+
+  it('allows reviewed texts', () => {
+    expect(testAgreementReleaseProblem('production', true, health(1), ai(2))).toBeNull()
+  })
+})
+
+// Architecture 13.4, phone item 6 (RF-149). The rules themselves: agreementTexts.test.ts.
+describe('frozen agreement copies (RF-149)', () => {
+  it('every current text has its copy, and no published copy was touched', () => {
+    expect(agreementCopyProblems(readAgreementFiles(), readAgreementChecksums(), currentAgreementFiles())).toEqual([])
+  })
+
+  it('the app never imports them', () => {
+    const importers = shippedSources.filter((path) => /consents\/texts|publishedAgreements|agreement(Texts|Files)['"]/.test(read(path))).map(shortPath)
+    expect(importers).toEqual([])
+  })
+})
+
+// Architecture 13.4, phone item 7 (RF-149).
+describe('health agreement per country (RF-149)', () => {
+  // Only the newest definition counts, and one this can't read fails: an older list would hide a new country.
+  const serverConsentMarkets = (files: readonly { name: string; sql: string }[]): string[] => {
+    const definition = /create\s+(?:or\s+replace\s+)?function\s+public\.consent_markets\(\)[\s\S]*?\$\$([\s\S]*?)\$\$/gi
+    const newest = files
+      .filter(({ sql }) => /create\s+(?:or\s+replace\s+)?function\s+public\.consent_markets\(\)/i.test(sql))
+      .sort((left, right) => (left.name < right.name ? -1 : 1))
+      .at(-1)
+    if (!newest) throw new Error('No migration defines consent_markets()')
+    const body = [...newest.sql.matchAll(definition)].at(-1)?.[1] ?? ''
+    const list = /^\s*select\s+array\[([^\]]+)\]::text\[\];?\s*$/i.exec(body)?.[1]
+    if (!list) throw new Error(`${newest.name} defines consent_markets() in a form this check can't read`)
+    return list.split(',').map((market) => market.trim().replace(/'/g, ''))
+  }
+  const migrations = join(appRoot, '..', 'backend', 'supabase', 'migrations')
+  const serverMarkets = (): string[] =>
+    serverConsentMarkets(
+      readdirSync(migrations)
+        .filter((name) => name.endsWith('.sql'))
+        .map((name) => ({ name, sql: read(join(migrations, name)) })),
+    )
+  const problems = (changes: Partial<Parameters<typeof healthAgreementProblems>[0]> = {}) =>
+    healthAgreementProblems({ serverMarkets: serverMarkets(), translations, ...changes })
+  const reviewed = { major: 1, minor: 0 }
+  const allReviewed = { eu: reviewed, uk: reviewed, us: reviewed, jp: reviewed, az: reviewed, ww: reviewed }
+
+  it('every country has an agreement the server can read, and none is behind', () => {
+    expect(problems()).toEqual([])
+    expect(problems({ text: allReviewed })).toEqual([])
+  })
+
+  describe("the server's list", () => {
+    const first = { name: '1_first.sql', sql: "create function public.consent_markets()\nas $$\n  select array['eu', 'uk']::text[];\n$$;" }
+
+    it('comes from the newest migration that defines it', () => {
+      const newer = { name: '2_newer.sql', sql: "CREATE OR REPLACE FUNCTION public.consent_markets()\nas $$\n  SELECT ARRAY['eu', 'uk', 'br']::text[];\n$$;" }
+      const caller = { name: '3_caller.sql', sql: "alter table a add check (m = any (public.consent_markets())); select array['x'];" }
+      expect(serverConsentMarkets([caller, newer, first])).toEqual(['eu', 'uk', 'br'])
+    })
+
+    it.each([
+      ['another form', "create or replace function public.consent_markets() as $$ select '{eu,uk}'::text[]; $$;"],
+      ['a list that belongs to the next function', "create or replace function public.consent_markets() as $$ select '{eu,uk}'::text[]; $$; create function public.other() as $$ select array['zz']; $$;"],
+    ])('fails with the name of the migration when it has %s', (_, sql) => {
+      expect(() => serverConsentMarkets([first, { name: '2_newer.sql', sql }])).toThrow("2_newer.sql defines consent_markets() in a form this check can't read")
+    })
+
+    it('fails when no migration defines it', () => {
+      expect(() => serverConsentMarkets([])).toThrow('No migration defines consent_markets()')
+    })
+  })
+
+  it('names a country that only one side knows', () => {
+    expect(problems({ serverMarkets: [...serverMarkets(), 'br'] })).toEqual(["br: on the server's list, but the app has no agreement for it"])
+    expect(problems({ serverMarkets: serverMarkets().filter((market) => market !== 'jp') })).toEqual(["jp: not on the server's list"])
+  })
+
+  it('names a country without an agreement line, per language', () => {
+    expect(problems({ translations: { ...translations, ja: {} } })).toContain('uk: no agreement line in ja')
+    expect(problems({ checkboxKeys: { eu: 'onboarding.consent.checkbox.eu' } })).toContain('az: no agreement line in en')
+  })
+
+  it("names a version the server can't read", () => {
+    expect(problems({ text: { ...healthConsentText, us: { major: 0, minor: -1 } } })).toEqual(["us: the server can't read version 0.-1-us"])
+  })
+
+  it('names every country still on a test text once one has a reviewed text', () => {
+    expect(problems({ text: { ...allReviewed, az: { major: 0, minor: 3 } } })).toEqual(['az: still a test text (0.3-az) in a build with reviewed texts'])
   })
 })
 

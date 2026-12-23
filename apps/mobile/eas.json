@@ -8,7 +8,8 @@
       "node": "22.18.0",
       "pnpm": "10.33.4",
       "env": {
-        "APP_BUNDLE_ID": "TODO_FOUNDER_COMPANY_REVERSE_DOMAIN"
+        "APP_BUNDLE_ID": "TODO_FOUNDER_COMPANY_REVERSE_DOMAIN",
+        "APP_VARIANT": "production"
       }
     },
     "development": {
@@ -22,6 +23,14 @@
     "development-simulator": {
       "extends": "development",
       "ios": { "simulator": true }
+    },
+    "team": {
+      "extends": "base",
+      "environment": "development",
+      "distribution": "internal",
+      "autoIncrement": true,
+      "env": { "APP_VARIANT": "development" },
+      "android": { "buildType": "apk" }
     },
     "preview": {
       "extends": "base",

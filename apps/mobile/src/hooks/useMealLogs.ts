@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { addDays } from '../checkInAnswers'
 import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
+import type { LoggedAlcohol } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
 import { checkInPatchFor, confirmedLogOf, type SnapItem, type SnapSource } from '../snapItems'
 import { snapLanguageOf } from '../snapDrinks'
@@ -19,8 +20,9 @@ export type MealLogContextValue = {
   // review reads this too, and what it counts and says must not change with the alcohol rule (RF-147).
   forDay: (day: string) => FoodDayRecord | null
   // Whether alcohol above 0 g was logged that day, for the alcohol safety rule (RF-147): today and the 7 days before.
-  // null: not known, because the logs are loading, can't be read, or don't reach that day.
-  hasLoggedAlcohol: (day: string) => boolean | null
+  // 'otherPhone': none here, but another phone logged food or drink, and its grams never get here (RF-157). null: not
+  // known, because the logs are loading, can't be read, or don't reach that day.
+  hasLoggedAlcohol: (day: string) => LoggedAlcohol
   // "Looks right": stores the AI result in `food_days` and writes the day's check-in answers (food groups, and
   // drinks only now that the user confirmed). Rejects when the write fails, so the screen can stay open and say so.
   confirm: (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => Promise<void>
@@ -100,9 +102,11 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
   )
 
   const hasLoggedAlcohol = useCallback(
-    (day: string) => {
+    (day: string): LoggedAlcohol => {
       if (status !== 'ready' || !logs) return null
-      if (logs.records.some((record) => record.day === day && record.alcoholGrams > 0)) return true
+      const record = logs.records.find((candidate) => candidate.day === day)
+      if (record && record.alcoholGrams > 0) return true
+      if (record?.loggedOnOtherPhone) return 'otherPhone'
       return day >= firstLoadedDay(logs.today) && day <= logs.today ? false : null
     },
     [logs, status],
