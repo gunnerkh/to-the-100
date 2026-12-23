@@ -97,7 +97,8 @@ export type HealthAdapter = {
   requestPermissions: () => Promise<HealthPermissionStatus>
   readDailySteps: (range: LocalDayRange) => Promise<DailySteps[]>
   readSleepSegments: (range: LocalDayRange) => Promise<SleepSegment[]>
-  readDataSources: (range: LocalDayRange) => Promise<HealthDataSources>
+  /** `dataTypes`: only these are read (Android refuses the whole read for one that isn't allowed). Left out: all. */
+  readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[]) => Promise<HealthDataSources>
   // Where the user changes access: the app's page in iOS Settings, or the Health Connect settings on Android.
   openSettings: () => Promise<void>
 }

@@ -19,7 +19,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
 | `apps/mobile/src/app/snap.tsx:32` | Sulaman | TODO(Sulaman): the paywall is not built; the stub says so. |
 | `apps/mobile/src/components/AreaDetailScreen/PointsSection.tsx:85` | Sulaman | TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. |
-| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:126` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
+| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:154` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
 | `apps/mobile/src/components/AreaDetailScreen/areaFormat.ts:105` | Sulaman | TODO(Sulaman): the 4-week lists for Fitness, Family and friends and Mood (weekly_answers, practice days). |
 | `apps/mobile/src/components/CheckInCards/DrinksCard.tsx:26` | Halimat | TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link. |
 | `apps/mobile/src/components/CheckInCards/FoodCard.tsx:25` | Halimat | TODO(Halimat): chip icons and "What counts?" examples. |
@@ -30,7 +30,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:15` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:96` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
 | `apps/mobile/src/components/HomeScreen/ScoreRing.tsx:29` | Sulaman | TODO(Sulaman): draw with react-native-svg once it is added (needs a native rebuild); same shapes. |
-| `apps/mobile/src/components/HomeScreen/TodayCard.tsx:172` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
+| `apps/mobile/src/components/HomeScreen/TodayCard.tsx:186` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
 | `apps/mobile/src/components/OnboardingSteps/AlcoholStep.tsx:13` | Dr. Fatima, Kataoka | TODO(Dr. Fatima, Kataoka): the 3 AUDIT-C questions for "Yes" wait for the WHO licence and the validated |
 | `apps/mobile/src/components/OnboardingSteps/CheckInStep.tsx:22` | Halimat | TODO(Halimat): custom face drawings; until then each face is a labelled answer button. |
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:91` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |

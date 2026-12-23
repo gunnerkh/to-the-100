@@ -143,7 +143,7 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, pauseReason, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
   const onboardingRef = useRef({ answers, healthConsent, completedAt, answersHealthEraseCount })
   onboardingRef.current = { answers, healthConsent, completedAt, answersHealthEraseCount }
@@ -336,7 +336,7 @@ export const useCheckInState = (
       isActive = false
       unsubscribeErase?.()
     }
-  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today, update])
+  }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setAll, today, update])
 
   // RF-134: screen 8's answers were refused because the onboarding answers were read before an erase. An erase taken over
   // at sign-in keeps them, so load again once the answers are read again, or day 1's check-in would miss them.

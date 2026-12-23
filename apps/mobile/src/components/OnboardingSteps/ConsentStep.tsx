@@ -1,10 +1,11 @@
 import { healthConnectInstallUrl } from '@tothe100/platform-health'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, spacing } from '../../consts'
+import { connectHealthLabelKeys } from '../../healthAccess'
 import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
 import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
@@ -54,13 +55,21 @@ export const ConsentStep = () => {
     if (router.canGoBack()) router.back()
     else router.replace(stepPaths[target])
   }
-  const { phase, connect } = useHealthConnection()
+  const { phase: connectPhase, connect, stopWaiting } = useHealthConnection()
+  // One text for both refusals in setup: there is no "Open Health Connect" here (permissions 7.1).
+  const phase = connectPhase === 'deniedAgain' ? 'denied' : connectPhase
+  // Goes up on each Connect, on a "no" and on leaving the screen: a "yes" still being stored then asks the phone nothing.
+  const latestTap = useRef(0)
+  const stopConnecting = useCallback(() => {
+    latestTap.current += 1
+    stopWaiting()
+  }, [stopWaiting])
+  useFocusEffect(useCallback(() => stopConnecting, [stopConnecting]))
   // Never pre-ticked; it shows ticked only if the user gave consent before, came back, and that "yes" still counts.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const [showTickError, setShowTickError] = useState(false)
   const [showNoConsent, setShowNoConsent] = useState(false)
   const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
-  const isIos = services.healthAdapter.platform === 'ios'
 
   // A "yes" that stops counting while the screen is open, or a text for another market, empties the box (RF-127).
   useEffect(() => {
@@ -96,8 +105,9 @@ export const ConsentStep = () => {
       setFailedAnswer(null)
       return
     }
+    const tap = (latestTap.current += 1)
     const consent = await storeDecision(true)
-    if (consent === 'failed') return
+    if (consent === 'failed' || tap !== latestTap.current) return
     // The server no longer accepts this text: nothing was stored, and "Update the app" is on the screen now.
     if (consent !== 'granted') return
     // The same can happen while the Health permission is open.
@@ -105,6 +115,7 @@ export const ConsentStep = () => {
   }
 
   const onNotNow = async () => {
+    stopConnecting()
     if ((await storeDecision(false)) !== 'failed') setShowNoConsent(true)
   }
 
@@ -189,7 +200,7 @@ export const ConsentStep = () => {
       footer={
         <>
           <PrimaryButton
-            label={t(isIos ? 'onboarding.consent.connectAppleHealth' : 'onboarding.consent.connectHealthConnect')}
+            label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
             onPress={() => void onConnect()}
             testID="onboarding.consent.connectHealth"
           />

@@ -99,6 +99,8 @@ export type CheckInSetup = {
   language?: string
   // A change of the health-data decision outside onboarding (Me, sync).
   onHealthConsentChanged?: OnboardingStoreDependencies['onHealthConsentChanged']
+  // The health erase count the onboarding store reads (RF-101). Left out: none.
+  readHealthEraseCount?: () => Promise<number>
 }
 
 // A user who finished onboarding (a drinker by default, with score consent).
@@ -114,6 +116,7 @@ export const setUpCheckIn = ({
   syncedProfile,
   language,
   onHealthConsentChanged,
+  readHealthEraseCount,
 }: CheckInSetup = {}) => {
   const repository: MemoryRepository = createMemoryRepository({
     currentStep: 'save',
@@ -135,7 +138,7 @@ export const setUpCheckIn = ({
       </CheckInProvider>
     )
     return (
-      <OnboardingTestProviders repository={repository} services={services} profile={profile} language={language} onHealthConsentChanged={onHealthConsentChanged}>
+      <OnboardingTestProviders repository={repository} services={services} profile={profile} language={language} onHealthConsentChanged={onHealthConsentChanged} readHealthEraseCount={readHealthEraseCount}>
         {quitPlanStore ? (
           <QuitPlanProvider openStore={openQuitPlanStore}>
             {checkIn}
