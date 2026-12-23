@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { consentMarketFor, consentMarkets, healthConsentText, healthConsentVersionFor, type HealthConsentText } from './consts'
-import { consentMarketToShow, healthConsentStateOf, openOnboardingRepository } from './healthConsent'
+import { consentMarketToShow, healthConsentStateOf, isAskedForChangedText, isAskedForNewCountry, isHealthPaused, openOnboardingRepository } from './healthConsent'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -46,6 +46,31 @@ describe('the market whose text is shown', () => {
     ['`ww` that was answered', facts('0.1-ww', 'ww'), 'GB', 'ww'],
   ])('%s', (_name, stored, region, expected) => {
     expect(consentMarketToShow(stored, region)).toBe(expected)
+  })
+})
+
+describe('RF-156: paused, and why', () => {
+  const tooOld = { fetchedFloors: { uk: 1 } }
+  it.each([
+    ['never answered', facts(null, null), false, null],
+    ['never answered, app too old', { ...facts(null, 'uk'), ...tooOld }, false, null],
+    ['a "no"', facts('0.1-uk', 'uk', false), false, null],
+    ['a "no", app too old', { ...facts('0.1-uk', 'uk', false), ...tooOld }, false, null],
+    ['a "yes" that counts', facts('0.1-uk', 'uk'), false, null],
+    ['the country changed', facts('0.1-eu', 'uk'), true, 'country'],
+    ['an old "yes" without a saved country', facts('2026-11-29-eu', null), true, 'text'],
+    ['a "yes", app too old', { ...facts('0.1-uk', 'uk'), ...tooOld }, true, 'text'],
+  ])('%s', (_name, stored, isPaused, why) => {
+    expect(isHealthPaused(stored)).toBe(isPaused)
+    expect(isAskedForNewCountry(stored)).toBe(why === 'country')
+    expect(isAskedForChangedText(stored)).toBe(why === 'text')
+  })
+
+  it('the text of the same country changed', () => {
+    const stored = facts('0.1-uk', 'uk')
+    expect(isHealthPaused(stored, textAt(1))).toBe(true)
+    expect(isAskedForNewCountry(stored, textAt(1))).toBe(false)
+    expect(isAskedForChangedText(stored, textAt(1))).toBe(true)
   })
 })
 

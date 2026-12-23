@@ -16,6 +16,7 @@ import {
   hasNewerHealthGrant,
   hasOldDefaultDecision,
   healthConsentStateOf,
+  isAskedForChangedText,
   isAskedForNewCountry,
   needsAppUpdate,
   pausesHealthIn,
@@ -33,8 +34,9 @@ import type { HealthConsentState } from './onboardingAnswers'
 export type AiConsentStatus = 'granted' | 'needed' | 'changed'
 
 // The health-data text to show (RF-130): its market, or "Update the app" instead when this build's text is too old.
-// `isCountryChanged`: it is asked again because the country changed, and the screen says so.
-export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean; isCountryChanged: boolean }
+// `isCountryChanged`: it is asked again because the country changed, and the screen says so. `isTextChanged`: for any other
+// reason (RF-156). Never both.
+export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean; isCountryChanged: boolean; isTextChanged: boolean }
 
 // The health row in Me (RF-130). `hasAiGrant`: an AI reading "yes" is stored, also while health is paused and it doesn't
 // work; turning health off turns it off too. `country`: null when none was chosen.
@@ -147,10 +149,15 @@ export const createAiConsentGate = ({
 }: AiConsentGateDependencies): AiConsentGate => {
   const readHealthText = async (): Promise<HealthText> => {
     const facts = await (await openConsents()).healthConsentFacts()
-    return { market: consentMarketToShow(facts, region), needsAppUpdate: needsAppUpdate(facts, region), isCountryChanged: isAskedForNewCountry(facts) }
+    return {
+      market: consentMarketToShow(facts, region),
+      needsAppUpdate: needsAppUpdate(facts, region),
+      isCountryChanged: isAskedForNewCountry(facts),
+      isTextChanged: isAskedForChangedText(facts),
+    }
   }
   return {
-    healthText: () => readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false, isCountryChanged: false })),
+    healthText: () => readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false, isCountryChanged: false, isTextChanged: false })),
 
     healthSetting: async () => {
       const consents = await openConsents()

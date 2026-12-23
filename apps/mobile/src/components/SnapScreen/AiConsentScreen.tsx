@@ -68,7 +68,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   }
 
   if (step === 'checking' || text === null) return null
-  const { market, needsAppUpdate, isCountryChanged } = text
+  const { market, needsAppUpdate, isCountryChanged, isTextChanged } = text
 
   const agreeToHealth = () => {
     setIsSaving(true)
@@ -94,6 +94,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
         market={market}
         needsAppUpdate={needsAppUpdate}
         isCountryChanged={isCountryChanged}
+        isTextChanged={isTextChanged}
         isSaving={isSaving}
         hasSaveError={hasSaveError}
         onAgree={agreeToHealth}

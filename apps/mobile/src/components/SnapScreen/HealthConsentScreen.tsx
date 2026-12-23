@@ -22,7 +22,7 @@ export const HealthConsentScreen = ({ gate, onAgreed, onDone }: HealthConsentScr
   const leave = useLeaveOnce()
 
   if (text === null) return null
-  const { market, needsAppUpdate, isCountryChanged } = text
+  const { market, needsAppUpdate, isCountryChanged, isTextChanged } = text
 
   const agree = async () => {
     setIsSaving(true)
@@ -58,6 +58,7 @@ export const HealthConsentScreen = ({ gate, onAgreed, onDone }: HealthConsentScr
       market={market}
       needsAppUpdate={needsAppUpdate}
       isCountryChanged={isCountryChanged}
+      isTextChanged={isTextChanged}
       isSaving={isSaving}
       hasSaveError={hasSaveError}
       onAgree={() => void agree()}

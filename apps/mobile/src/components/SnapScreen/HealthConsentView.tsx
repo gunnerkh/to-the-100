@@ -14,6 +14,8 @@ export type HealthConsentViewProps = {
   needsAppUpdate: boolean
   // It is asked again because the country changed (RF-130): the screen says why, and what "Continue without agreeing" does.
   isCountryChanged: boolean
+  // It is asked again for another reason (RF-156), and the screen says why.
+  isTextChanged: boolean
   // While the decision is being stored; taps are ignored meanwhile.
   isSaving: boolean
   hasSaveError: boolean
@@ -31,7 +33,7 @@ export type HealthConsentViewProps = {
 // after a change of country, they scroll with the text instead, and only ✕ stays (Dr. Fatima, 23 Dec 2026). Only the
 // "Tick the box" line comes between the box and the button. The button is never disabled: tapping it unticked shows
 // "Tick the box to continue."
-export const HealthConsentView = ({ market, needsAppUpdate, isCountryChanged, isSaving, hasSaveError, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
+export const HealthConsentView = ({ market, needsAppUpdate, isCountryChanged, isTextChanged, isSaving, hasSaveError, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
   const { t } = useTranslation()
   // Never pre-ticked.
   const [isTicked, setIsTicked] = useState(false)
@@ -93,6 +95,8 @@ export const HealthConsentView = ({ market, needsAppUpdate, isCountryChanged, is
           <AppText testID="snap.healthConsent.countryDeclineNote">{t('healthConsent.countryDeclineNote')}</AppText>
         </>
       ) : null}
+      {/* A new major version adds its own "What's new:" sentence directly under this line (family.md 12.3). */}
+      {isTextChanged ? <AppText testID="snap.healthConsent.changed">{t('healthConsent.changed')}</AppText> : null}
       <HealthConsentPoints />
       <HealthConsentDetails testID="snap.healthConsent.readMore" />
     </SnapFrame>

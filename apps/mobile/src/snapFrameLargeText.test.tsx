@@ -121,10 +121,10 @@ describe('a new step of the mismatch screen', () => {
 // Dr. Fatima and Halimat, 23 Dec 2026 (RF-130): what scrolls, ✕ never, and nothing but the error line between box and button.
 describe('the health agreement', () => {
   const doNothing = jest.fn()
-  const show = async (fontScale: number, props: { isCountryChanged?: boolean; hasSaveError?: boolean } = {}) => {
+  const show = async (fontScale: number, props: { isCountryChanged?: boolean; isTextChanged?: boolean; hasSaveError?: boolean } = {}) => {
     mockFontScale = fontScale
     const view = (more: typeof props) => (
-      <HealthConsentView market="uk" needsAppUpdate={false} isCountryChanged={false} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
+      <HealthConsentView market="uk" needsAppUpdate={false} isCountryChanged={false} isTextChanged={false} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
     )
     const { rerender } = await renderInApp(view({}))
     return (more: typeof props) => rerender(view(more))
@@ -153,6 +153,15 @@ describe('the health agreement', () => {
     await show(fontScale)
     expect(scrolling()).toEqual(['snap.healthConsent.readMore'])
     expect(inScroll('snap.healthConsent.close', 'snap.healthConsent')).toBe(false)
+  })
+
+  it('RF-156: the text changed: the reason comes first, and at normal text the box and buttons stay fixed', async () => {
+    await show(1, { isTextChanged: true })
+    expect(scrolling()).toEqual(['snap.healthConsent.readMore'])
+    const found = positions(['title', 'changed', 'readMore'].map((name) => `snap.healthConsent.${name}`))
+    expect(found).toEqual([...found].sort((a, b) => a - b))
+    expect(found[0]).toBeGreaterThan(0)
+    expect(screen.queryByTestId('snap.healthConsent.countryDeclineNote')).toBeNull()
   })
 
   it('after a change of country: the reason and the note come before the agreement', async () => {

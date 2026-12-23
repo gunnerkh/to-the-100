@@ -33,6 +33,7 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   if (card.kind === 'number') return statusText(t, card.status)
   if (card.kind === 'building') return t('home.score.building', { missing: card.missing })
   if (card.kind === 'off') return t('home.score.off')
+  if (card.kind === 'paused') return t('home.score.paused')
   return null
 }
 
@@ -84,6 +85,7 @@ export const scoreCardRowsFor = (card: ScoreCardView): ScoreCardRows => {
     areasLine: card.kind === 'number' || card.kind === 'loading',
     linkRow:
       card.kind === 'off' ||
+      card.kind === 'paused' ||
       card.kind === 'building' ||
       keepsSeeWhyRoom(card) ||
       keepsSeeWhatChangedRoom(card) ||
@@ -116,6 +118,8 @@ export const scoreCardA11yLabel = (t: TFunction, card: ScoreCardView): string =>
       return t('home.score.loadingA11yLabel')
     case 'off':
       return t('home.score.a11y.off')
+    case 'paused':
+      return t('home.score.a11y.paused')
     case 'building':
       return t('home.score.a11y.building', { count: card.measured, total: card.total, missing: card.missing })
     case 'number':

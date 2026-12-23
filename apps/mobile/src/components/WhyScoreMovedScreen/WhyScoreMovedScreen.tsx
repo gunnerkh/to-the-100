@@ -132,10 +132,10 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0 }: WhyS
   })
   const live = whyViewFor({ card: scoreCard, weekly: checkIn.lastWeeklyScore, result, skipped })
 
-  // Rule 6: worked out when the screen opens, then kept. Only a loading view or "score off" (the user may turn it on
-  // and come back) gives way to a newer one.
+  // Rule 6: worked out when the screen opens, then kept. Only a loading view, "score off" or "score paused" (the user may turn
+  // it on and come back) gives way to a newer one.
   const [kept, setKept] = useState<WhyView>(live)
-  const isPassing = kept.kind === 'loading' || kept.kind === 'scoreOff'
+  const isPassing = kept.kind === 'loading' || kept.kind === 'scoreOff' || kept.kind === 'scorePaused'
   const view = isPassing ? live : kept
   useEffect(() => {
     if (isPassing && live.kind !== kept.kind) setKept(live)
@@ -242,6 +242,12 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         return (
           <View testID="progress.why.state.scoreOff">
             <TextLink role="link" label={t('home.score.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.turnOn" />
+          </View>
+        )
+      case 'scorePaused':
+        return (
+          <View testID="progress.why.state.scorePaused">
+            <TextLink role="link" label={t('home.score.paused')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.seeWhy" />
           </View>
         )
       case 'building':

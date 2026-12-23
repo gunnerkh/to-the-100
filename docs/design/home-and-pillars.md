@@ -46,6 +46,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 | Offline | Small "Offline · will sync" under the header |
 | Large text (150% and up) | Large-text layout below |
 | Score consent off | "Your score is off · Turn it on" on the score card; review, focus and area cards hidden; Today's Sleep and Steps rows hidden, the check-in row stays (Dr. Fatima, F6, 1 Dec 2026; [score display rules H1](score-display-rules.md#priority-table)) |
+| Score paused (RF-156): a "yes" to the health agreement waits for a new answer or an app update | "Your score is paused · See why" on the score card, which opens the health agreement screen with the reason. Everything else as "Score consent off" ([your country, part 6](other-screens.md#your-country-22-dec-2026-halimat)) |
 | Several of these at once | [Score display rules: Whole Home](score-display-rules.md#whole-home-which-state-wins) |
 
 ### Large-text layout (150% and up)

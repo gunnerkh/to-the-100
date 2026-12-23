@@ -43,6 +43,7 @@ export type WhyView =
   // Home's `pending` (and the first load): the skeleton, never a 0.
   | { kind: 'loading' }
   | { kind: 'scoreOff' }
+  | { kind: 'scorePaused' }
   // Fewer than 6 areas (H3): no numbers; part 3 when it has items.
   | { kind: 'building'; missing: number; changes: WhyChanges }
   // Baseline days 1-7 (H4).
@@ -87,6 +88,7 @@ export type WhyViewInput = {
 export const whyViewFor = ({ card, weekly, result, skipped }: WhyViewInput): WhyView => {
   if (card.kind === 'loading') return { kind: 'loading' }
   if (card.kind === 'off') return { kind: 'scoreOff' }
+  if (card.kind === 'paused') return { kind: 'scorePaused' }
   const weeklyScore = weekly.status === 'ready' ? weekly.weekly : null
   const moves = result ? weeklyMovesFor(weekly, result) : null
   if (card.kind === 'building') {
