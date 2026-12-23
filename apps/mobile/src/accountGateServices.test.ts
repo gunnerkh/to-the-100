@@ -70,6 +70,7 @@ jest.mock('expo-secure-store', () => ({
   },
   setItemAsync: async (key: string, value: string) => {
     if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
+    if (key === 'tothe100.wipe-pending.v1') mockStep('write the marker')
     mockSecureItems.set(key, value)
   },
   deleteItemAsync: async (key: string) => {
@@ -1591,6 +1592,23 @@ describe('Try again after a wipe that failed', () => {
     expect(dataCalls()).toEqual([])
   })
 
+  it('a wipe whose marker can’t be written: no pass runs any more, and Try again finishes it (RF-145)', async () => {
+    await openAsOwner()
+    const restarted = watchRestarts()
+    const sync = await app.services.openAppSync()
+    mockFailingStep = 'write the marker'
+    await expect(sync.wipe('signOut')).rejects.toThrow('Failed: write the marker')
+    expect(failedMode()).toBe('signOut')
+    requests.length = 0
+    sync.request('foreground')
+    jest.advanceTimersByTime(60_000)
+    await settle()
+    expect(dataCalls()).toEqual([])
+    await retry()
+    expect(restarted).toHaveBeenCalledTimes(1)
+    await expectEmptyPhone('signOut')
+  })
+
   it('a second try while one runs joins it, so it can’t delete the new database', async () => {
     await openAsOwner()
     const sync = await app.services.openAppSync()
@@ -1828,6 +1846,19 @@ describe('Try again after a wipe that failed', () => {
       expect(marker()).toBeUndefined()
       expect(isMarkedNotice('deleteAccount')).toBe(true)
       expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+    })
+
+    it('the start finds the account deleted and the marker can’t be written: the next try still deletes the file', async () => {
+      await openWithDeletedAccount()
+      app.services.appLifecycle.onBackground()
+      coldStart()
+      mockFailingStep = 'write the marker'
+      await expect(app.services.openAppDatabase()).rejects.toThrow('Failed: write the marker')
+      expect(wipeState().snapshot()).toEqual(idle)
+      const db = await app.services.openAppDatabase()
+      expect(await db.getAll('SELECT * FROM consents')).toEqual([])
+      expect(marker()).toBeUndefined()
+      expect(isMarkedNotice('deleteAccount')).toBe(true)
     })
 
     it('after a failed start nothing is read from Health and nothing is sent', async () => {

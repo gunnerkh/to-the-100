@@ -362,7 +362,7 @@ const checkPendingDeletionOnStart = async (db: SqlDatabase): Promise<SqlDatabase
 // Every wipe (sign-out, the account-mismatch delete, account deletion, and an interrupted one finished at start) cancels
 // the waiting reminders (NT5), so a wiped phone never reminds the next person. "Delete my health information" is not a
 // wipe and keeps them: they hold no health content and the account stays.
-const cancelScheduledNotifications = (): Promise<void> => cancelAllReminders(appNotifier())
+export const cancelScheduledNotifications = (): Promise<void> => cancelAllReminders(appNotifier())
 
 // The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
 const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
@@ -418,12 +418,14 @@ const finishFailedStart = async (): Promise<void> => {
 // that stopped half way (the app was killed) is finished first, so the app never opens a half-deleted database.
 export const openAppDatabase = (): Promise<SqlDatabase> => {
   openingDatabase ??= (async () => {
-    await finishPendingWipe({
+    const hasFinishedWipe = await finishPendingWipe({
       ...wipeSteps(databaseAtStart),
       signOut: async () => {
         await appBackend()?.auth.signOut()
       },
     })
+    // A finished wipe closed it. It may be closed already, so it isn't used again.
+    if (!hasFinishedWipe) await databaseAtStart?.close().catch(() => undefined)
     databaseAtStart = (await openEncryptedDatabase()).db
     const db = await checkPendingDeletionOnStart(databaseAtStart)
     databaseAtStart = null

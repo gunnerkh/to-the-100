@@ -30,6 +30,7 @@ import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } fr
 import {
   appAccountGate,
   appLifecycle,
+  cancelScheduledNotifications,
   createAppOnboardingServices,
   onAppRestartRequested,
   onAppServicesReset,
@@ -92,6 +93,11 @@ const RootLayout = () => {
   useEffect(() => {
     if (wipe.needsRestart) void restartAfterWipe()
   }, [wipe.needsRestart])
+  // A wipe that failed early never cancelled them, and none may reach the person meanwhile. They are planned again when
+  // the app starts.
+  useEffect(() => {
+    if (wipe.failedMode) void cancelScheduledNotifications().catch(() => undefined)
+  }, [wipe.failedMode])
   // Every wipe ends here: sign-out, a deleted account, the mismatch delete.
   const [isRestartWaiting, setIsRestartWaiting] = useState(false)
   useEffect(() => onAppRestartRequested(() => setIsRestartWaiting(true)), [])

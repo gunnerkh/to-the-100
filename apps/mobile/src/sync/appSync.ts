@@ -1185,12 +1185,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const wipePhone = async (mode: WipeMode) => {
     if (!localData) throw new Error('No local data wipe configured')
     localData.onStart?.(mode)
+    // Before the marker: if that can't be written, no pass starts either (RF-145).
+    stop()
     await keepPendingErase(localData.marker, mode)
     await runLocalDataWipe(
       {
         ...localData,
         stopSync: async () => {
-          stop()
           await scheduler.settled()
           // A sign-out pass that ran past its limit gets one more limit. After that the wipe goes on: the pass's next
           // request is refused once the session is gone (boundRpc) and its writes fail on the closed database.

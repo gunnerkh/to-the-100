@@ -42,6 +42,7 @@ import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, req
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
 import { appScreenLinks } from './screenLinks'
+import { appWipeState } from './wipeState'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
 // signed in never syncs, so its first pull never finishes and Home would wait for it for ever. The person must be on
@@ -54,7 +55,7 @@ type MockSession = { access_token: string; user: { id: string; app_metadata: { p
 type MockAuthListener = (event: string, session: MockSession) => void
 
 const mockSecureItems = new Map<string, string>()
-const mockAuth = { session: null as MockSession, nextUser: 'user-b', keepsSession: false, listeners: new Set<MockAuthListener>() }
+const mockAuth = { session: null as MockSession, nextUser: 'user-b', keepsSession: false, failsToSignOut: false, listeners: new Set<MockAuthListener>() }
 const mockStoreSession = (session: MockSession) => {
   mockAuth.session = session
   mockSecureItems.delete('tothe100.auth.count')
@@ -75,6 +76,8 @@ const mockPushes: { table: string; records: { record: Record<string, unknown> }[
 const mockFloors = { rows: null as { market: string; required_major: number }[] | null }
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
+// The reminders that wait on the phone.
+const mockReminders = new Set<string>()
 const mockLastTap = { response: null as unknown }
 
 jest.mock('expo-linking', () => ({
@@ -183,7 +186,7 @@ jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'tap',
   scheduleNotificationAsync: async () => 'id',
   cancelScheduledNotificationAsync: async () => undefined,
-  cancelAllScheduledNotificationsAsync: async () => undefined,
+  cancelAllScheduledNotificationsAsync: async () => mockReminders.clear(),
   setNotificationChannelAsync: async () => null,
   getLastNotificationResponse: () => mockLastTap.response,
   clearLastNotificationResponse: () => void (mockLastTap.response = null),
@@ -226,6 +229,7 @@ jest.mock('@tothe100/platform-auth', () => {
           return { data: { session: mockAuth.session }, error: null }
         },
         signOut: async () => {
+          if (mockAuth.failsToSignOut) throw new Error('The session can not be removed')
           if (!mockAuth.keepsSession) signIn(null, 'SIGNED_OUT')
           return { error: null }
         },
@@ -414,6 +418,8 @@ beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
   mockLastTap.response = null
+  mockReminders.clear()
+  mockAuth.failsToSignOut = false
   seededAnswers.value = '{}'
   realSnap.isOn = false
   realWipeScreens.isOn = false
@@ -1330,6 +1336,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
 
   const openWipeScreen = async (path: string) => {
     await startAsOwner()
+    mockReminders.add('check-in')
     await openLink(`tothe100:///${path}`)
     await settle()
   }
@@ -1361,6 +1368,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     'a deletion on another phone': {
       start: async () => {
         await startAsOwner()
+        mockReminders.add('check-in')
         jest.spyOn(appPendingDeleteReminder, 'shouldCheckOnForeground').mockReturnValue(true)
         await findAccountDeleted()
       },
@@ -1387,6 +1395,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
         await seedPhoneOfUserA()
         mockStoreSession(session('user-b'))
         await startApp()
+        mockReminders.add('check-in')
         await press('me.accountMismatch.deleteData')
         await press('me.accountMismatch.deleteConfirm')
         await press('me.accountMismatch.anyway')
@@ -1626,9 +1635,11 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     it.each(notices)('%s fails again: its failed screen with nothing of the app, Need help opens and closes back, and Try again finishes it on Welcome', async (mode, title, notice) => {
       await startUnfinished(mode)
       mockFileDelete.mode = 'fails'
+      mockReminders.add('check-in')
       const resets = jest.fn()
       const stop = onAppServicesReset(resets)
       await startApp()
+      expect(mockReminders).toEqual(new Set())
       expect(screen.getByTestId('me.wipeFailed.title')).toHaveTextContent(title)
       expectNoApp()
       await press('me.wipeFailed.needHelp')
@@ -1725,6 +1736,33 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
       expect(screen).toHavePathname('/')
       expect(readScreens()).toEqual(['(tabs)'])
     })
+  })
+
+  it.each([...everyWipe.map(([name]) => [name, 'file'] as const), ['a sign-out', 'session'], ['a deletion here', 'session']] as const)(
+    '%s that fails at the %s leaves no reminder waiting (RF-145)',
+    async (name, step) => {
+      const wipe = wipes[name]!
+      if (step === 'file') await startWipe(wipe, 'fails')
+      else {
+        realWipeScreens.isOn = true
+        mockAuth.failsToSignOut = true
+        await wipe.start()
+        await settle()
+      }
+      expectFailedScreen()
+      expect(mockReminders).toEqual(new Set())
+    },
+  )
+
+  it('a deletion whose database does not open leaves no reminder waiting (RF-145)', async () => {
+    await startAsOwner()
+    mockReminders.add('check-in')
+    await act(async () => {
+      appWipeState.start('deleteAccount')
+      appWipeState.fail()
+    })
+    expectFailedScreen()
+    expect(mockReminders).toEqual(new Set())
   })
 
   it.each(['a deletion here', 'a sign-out'])('%s that leaves a meal photo: the failed screen, and Try again deletes the photo (RF-145)', async (name) => {

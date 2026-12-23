@@ -36,7 +36,6 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   signIn?: { emailSignIn: EmailSignIn | null; signedInAccount: () => Promise<SignedInAccount> } | null
   // After "Keep my account": back to Privacy and data, which shows `keptToast`.
   onKept?: () => void
-  // "Keep my account" found the account already deleted, and the phone was wiped: Welcome with `deletedNotice`.
   // Every showing of the unknown state: the still-pending reminder counts any showing that day (DR-F6).
   onUnknownShown?: () => void
   // The still-pending reminder opened this screen: an empty marker view for the end-to-end flows.

@@ -79,6 +79,7 @@ export const createWipeState = (): WipeState => {
   return {
     start: (started) => {
       mode = started
+      isFromStart = false
       phase = 'running'
       update()
     },
