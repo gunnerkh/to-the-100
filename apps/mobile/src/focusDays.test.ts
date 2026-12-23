@@ -3,6 +3,7 @@ import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, focusLibrary, focusStepsAtLeast, oneOffFocusIdeaIds } from './consts'
 import {
+  canOfferAlcoholFreeDayFor,
   focusClockFor,
   focusSlotFor,
   focusTodayFor,
@@ -15,7 +16,7 @@ import {
 import { createFocusDaysStore, createMemoryFocusDaysStore } from './focusDaysStore'
 import { canCarryFocusForward, focusToSave, ideasFor, type IdeaOffer } from './weeklyReview'
 
-const offer: IdeaOffer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi: false, tobaccoStatus: null, heldBackIdeas: [] }
+const offer: IdeaOffer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, drinksAlcohol: true, canOfferAlcoholFreeDay: true, lowBmi: false, tobaccoStatus: null, heldBackIdeas: [] }
 const filter = { ...offer, typicalDay: null, excludeAction: null }
 
 const row = (weekStart: string, action: string, extra: Partial<FocusRecord> = {}): FocusRecord => ({
@@ -79,18 +80,23 @@ describe('who is offered which idea', () => {
     expect(ideasFor('activity', { ...filter, wheelchair: true }).map((idea) => idea.id)).not.toContain('activity.steps')
   })
 
-  it('Dr. Fatima 5.4: the daily-drinking group gets the smaller glass and water first, never "An alcohol-free day"', () => {
+  it('Dr. Fatima 5.4: while it may not be offered, the smaller glass and water come first, never "An alcohol-free day"', () => {
     expect(ideasFor('alcohol', filter)[0]?.id).toBe('alcohol.oneMoreFreeDay')
-    const guarded = ideasFor('alcohol', { ...filter, alcoholCaution: true }).map((idea) => idea.id)
+    const guarded = ideasFor('alcohol', { ...filter, canOfferAlcoholFreeDay: false }).map((idea) => idea.id)
     expect(guarded).toEqual(['alcohol.smallerGlass', 'alcohol.waterBetween'])
   })
 
-  it('Dr. Fatima 5.4: "Keep" leaves out the alcohol-free day for that group; nothing ticked saves nothing', () => {
+  it('Dr. Fatima 5.4: "Keep" leaves out the alcohol-free day while it may not be offered; nothing ticked saves nothing', () => {
     const current = row('2026-11-30', alcoholCaution.freeDayIdeaId)
     expect(canCarryFocusForward(current, false, offer)).toBe(true)
-    expect(canCarryFocusForward(current, false, { ...offer, alcoholCaution: true })).toBe(false)
-    const options = { focusWeekStart: '2026-12-07', current, suggested: null, offer: { ...offer, alcoholCaution: true } }
+    expect(canCarryFocusForward(current, false, { ...offer, canOfferAlcoholFreeDay: false })).toBe(false)
+    const options = { focusWeekStart: '2026-12-07', current, suggested: null, offer: { ...offer, canOfferAlcoholFreeDay: false } }
     expect(focusToSave({ kind: 'keep' }, options)).toBeNull()
+  })
+
+  it('RF-146, test 8: no Alcohol idea at all without a "Yes" in setup', () => {
+    expect(ideasFor('alcohol', { ...filter, drinksAlcohol: false })).toEqual([])
+    expect(canCarryFocusForward(row('2026-11-30', 'alcohol.smallerGlass'), false, { ...offer, drinksAlcohol: false })).toBe(false)
   })
 
   it('change mode never keeps, and a change inside the week carries countsFrom', () => {
@@ -123,6 +129,31 @@ describe('offer inputs', () => {
     expect(needsAlcoholCautionFor(drinkingDays(6), '2026-12-04')).toBe(true)
     expect(needsAlcoholCautionFor(drinkingDays(7), '2026-12-04')).toBe(true)
     expect(needsAlcoholCautionFor(() => null, '2026-12-04')).toBe(false)
+  })
+
+  // One entry for each check-in day, the oldest first and today last. null: no drinks answer.
+  it.each<[string, (number | null)[], { offered: boolean; note: boolean }]>([
+    ['test 1, day 1', [2], { offered: false, note: false }],
+    ['nothing answered yet', [], { offered: false, note: false }],
+    ['6 answered days without drinks, today included', [0, 0, 0, 0, 0, 0], { offered: false, note: false }],
+    ['test 2, 7 days answered, drinks on 5', [2, 2, 0, 2, 0, 2, 2], { offered: true, note: false }],
+    ['test 3, 7 days answered, drinks on 6', [2, 2, 0, 2, 2, 2, 2], { offered: false, note: true }],
+    ['7 days answered, drinks on 7', [2, 2, 2, 2, 2, 2, 2], { offered: false, note: true }],
+    ['test 4, one day missing, drinks on 3', [2, 2, null, 0, 0, 0, 2], { offered: false, note: false }],
+    ['one day missing, drinks on 6', [2, 2, null, 2, 2, 2, 2], { offered: false, note: true }],
+    ['test 5, today unanswered, drinks on 3 of the 7 days before', [2, 0, 2, 0, 0, 2, 0, null], { offered: true, note: false }],
+    ['today unanswered and one of the 7 days before missing', [null, 0, 2, 0, 0, 2, 0, null], { offered: false, note: false }],
+    ['test 6, today unanswered, drinks on all 6 days before', [0, 2, 2, 2, 2, 2, 2, null], { offered: false, note: true }],
+    ['today unanswered, drinks on 6 of the 7 days before but 5 in the last 6', [2, 2, 2, 2, 0, 2, 2, null], { offered: false, note: false }],
+    ['a gap before the window', [null, 0, 0, 0, 0, 0, 0, 0], { offered: true, note: false }],
+  ])('RF-146, %s: the offer and the area note are two answers', (_name, drinksAnswers, { offered, note }) => {
+    const today = '2026-12-04'
+    const byDay = new Map(drinksAnswers.map((drinks, index) => [addDays(today, index - drinksAnswers.length + 1), { drinks }]))
+    const answersFor = (day: string) => byDay.get(day) ?? null
+    expect(canOfferAlcoholFreeDayFor(true, answersFor, today)).toBe(offered)
+    expect(needsAlcoholCautionFor(answersFor, today)).toBe(note)
+    // No "Yes" in setup: never.
+    expect(canOfferAlcoholFreeDayFor(false, answersFor, today)).toBe(false)
   })
 
   it('step totals per date go to the same check-in day (Q-H4)', () => {
