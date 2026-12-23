@@ -5,6 +5,7 @@
 | Status | Draft 0.1, for review by EU and Japanese regulatory counsel and the two clinical advisors |
 | Prepared by | Dr. Fatima (clinical and compliance advisor) |
 | Last updated | 28 November 2026 |
+| Copy for lawyers | [Attachment A](lawyer-attachment-a-intended-purpose.md), 23 December 2026. Send that one, not this page |
 | Related | [Privacy, legal and safety requirements](compliance.md), [scoring spec](../scoring/scoring-spec.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md), [decisions log](../product/decisions-log.md) |
 
 **This is not legal advice.** It records how we intend the app to be used and why we believe it is not a medical device. Counsel must review it before launch. Items marked **(verify)** are unconfirmed.

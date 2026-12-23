@@ -160,7 +160,7 @@ Never show 0 while loading, in any case below.
 | | "Confirm in check-in" (no sleep data) | Empty | Opens the check-in at the Sleep card |
 | Steps | "6,240 / 8,000" (local number format; AZ "6.240 / 8.000", provisional, [glossary RF-59](../process/glossary.md#number-format-rule-rf-59-provisional)) | Filled tick once the goal is reached, otherwise empty | Activity area detail |
 | | "Not in yet" (today's data hasn't arrived; normal in the morning) | No circle | Activity area detail |
-| | "No step data · Check settings" (4+ days) | No circle | "Check settings" opens Me → Connected data (G88) |
+| | "No step data · Check settings" (4+ days) | No circle | "Check settings" opens Me → Connected data (G88). While this phone isn't connected, the link is "Connect Apple Health" or "Connect to Health Connect" instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
 An empty circle means "not yet today", never "missed". "No circle" means we have nothing to measure. No amber, no badge, no "out of date" anywhere.
 
@@ -294,7 +294,7 @@ An **item** is something the user can add now with one short answer. It is liste
 | `closePeople` | Family and friends | Not added | `pillar.familyFriends.add` | "Add now" | `/add/closePeople` |
 | `purpose` | Purpose | Not added | `pillar.purpose.add` | "Add now" | `/add/purpose` |
 | `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
-| `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → Connected data (still the stub until it's built; stays on Kataoka's RF-30 list) |
+| `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → Connected data (still the stub until it's built; stays on Kataoka's RF-30 list). While this phone isn't connected, the Connect text and the connect step instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
 - **Expired input** (scoring spec 5): the line is "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`, **new key, Sulaman adds to en.ts**) instead of the line above.
 - **Not items:** Food, Alcohol, Sleep and Mood. They fill in from the daily check-in, which Home already offers. They show only on the list screen, in "Filling in" (A3).

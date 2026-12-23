@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Version | 0.3 (18 Dec 2026, F7 part 1 and RF-84). **Rows 1-49 and R1 applied as drafts (R1 on 18 Dec). Dr. Fatima's AZ/JA check done (14 Dec, #331); rows 23-30 still wait for the physician** |
+| What to send | **Send now:** rows 1-22, 31-49 and R1. **Hold:** rows 23-30 (the physician hasn't signed the English) and section 6 (not in the app yet). Reviewers: skip those rows |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 18 December 2026 |
 | Strings | **49 rows + 1.** Rows 1-49: every F7 part 1 key in `en.ts` that had an English placeholder in `az.ts` / `ja.ts` (all of `healthNumbers.*` except `healthNumbers.entry.sugar.hba1c`, which reads "HbA1c" in every language, plus `settings.notifications.detailsHelper`). Row R1 (section 5): the new `pillar.smokeFree.why` (RF-84), **in `az.ts` / `ja.ts` as a draft since 18 Dec** |

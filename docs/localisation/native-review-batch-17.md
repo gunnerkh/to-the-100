@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Version | 0.1 (22 Dec 2026, F10 Family tab). **Applied as drafts, apart from row 110 (held). Dr. Fatima checked the AZ and JA on 22 Dec: no changes, apart from row 114 JA (last sentence). Waiting for native review** |
+| What to send | **Send now:** every row apart from row 110. **First:** rows 111-113, with batch 18. **Hold:** row 110, until F10's flag is on. Reviewers: skip row 110 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 22 December 2026 |
 | Strings | **120 rows** (row 68 has two keys): Family tab, invites, sharing, cheers, remove and block, Home card, Me, sign-out, "update the app" (F10); the Family tab dot (RF-110); two health-delete lines from RF-08 (rows 114-115); "Family isn't open in your country" (rows 116-120) |
