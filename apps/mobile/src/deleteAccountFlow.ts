@@ -148,13 +148,16 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
     setPhase({ kind })
   }
 
+  // A cancel is a choice, not a failure: no message (other-screens 3). Step 1 would hide an unanswered request and
+  // "Keep my account", so after an unknown it goes back there (RF-150).
+  const cancelled = () => setPhase({ kind: hadUnknown ? 'unknown' : 'review' })
+
   const flow: DeleteAccountFlow = {
     askToConfirm: () => setPhase({ kind: 'confirm' }),
     keep: () => setPhase({ kind: 'review' }),
     confirm: async () => {
       if (!isIdentityConfirmed && services.confirmIdentity && !(await services.confirmIdentity())) {
-        // A cancel is a choice: back to step 1, nothing changed, nothing sent (like the Apple sheet closed).
-        setPhase({ kind: 'review' })
+        cancelled()
         return
       }
       isIdentityConfirmed = true
@@ -168,8 +171,7 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
         return
       }
       if (result === 'cancelled') {
-        // A cancel is a choice, not a failure: back to step 1 with no message (other-screens 3).
-        setPhase({ kind: 'review' })
+        cancelled()
         return
       }
       if (result === 'offline' || result === 'unknown') {

@@ -919,6 +919,20 @@ describe('Delete my account: the receipt states', () => {
     expect(props.keepAccount).toHaveBeenCalledTimes(1)
   })
 
+  it('the device unlock cancelled after "Try again": the same step with "Keep my account", and nothing is sent (RF-150)', async () => {
+    const confirmIdentity = jest.fn(async () => false)
+    const { deleteAccountOnServer, keepAccount } = await renderReceiptScreen({ confirmIdentity })
+    await screen.findByTestId('me.deleteAccount.unknown.keepAccount')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+    await waitFor(() => expect(confirmIdentity).toHaveBeenCalledTimes(1))
+    await act(async () => undefined)
+    expect(screen.getByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteAccount.title')).toBeNull()
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.keepAccount'))
+    expect(keepAccount).toHaveBeenCalledTimes(1)
+  })
+
   describe('two quick taps, before the buttons are drawn as disabled (RF-148)', () => {
     const keepId = 'me.deleteAccount.unknown.keepAccount'
     const retryId = 'me.deleteAccount.unknown.retry'

@@ -573,7 +573,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | `keep` (secondary) | Keep account | Always | Same |
 
 - "Keep account" and closing the dialog return to step 1, nothing changed.
-- After "Delete account": the system authentication prompt if app lock is on, then the Apple sign-in sheet if needed. **Cancelling either returns to step 1 with nothing changed and no message**: a cancel is a choice, not a failure, so it must not show the failed state.
+- After "Delete account": the system authentication prompt if app lock is on, then the Apple sign-in sheet if needed. **Cancelling either returns to step 1 with nothing changed and no message**: a cancel is a choice, not a failure, so it must not show the failed state. After "Try again" on the unknown state, cancelling either returns to the unknown state, with "Keep my account" if it was there (RF-150).
 
 **Working and end states** (on the step 1 screen; content replaced, the screen stays; title announced in a live region and gets focus; no toast):
 
