@@ -66,8 +66,8 @@ export const deletedItemsFor = ({ isSignedIn }: DeleteAccountContext): readonly 
  * `offline`: nothing changed. `failed`: the server deleted nothing. `unknown`: the request was sent but no answer
  * came back; it may be deleted, so nothing may claim "nothing was changed". "Try again" asks the server again, which
  * answers "already deleted" as success, and then the phone is wiped. After an unknown, every outcome that isn't a
- * delete stays unknown, never offline or failed (checklist A14, 9.5 item 1). `wipeFailed`: the account is deleted but
- * the phone wipe stopped; the wipe marker also finishes it on the next start (architecture 5.3.3).
+ * delete stays unknown, never offline or failed (checklist A14, 9.5 item 1). When the account is deleted but the phone
+ * wipe fails, this stays `working`: the root layout shows the failed screen over it, with Try again (RF-145).
  */
 export type DeleteAccountPhase =
   | { kind: 'review' }
@@ -78,13 +78,13 @@ export type DeleteAccountPhase =
   | { kind: 'unknown'; keepUnanswered?: boolean }
   | { kind: 'signInNeeded' }
   | { kind: 'cap' }
-  | { kind: 'wipeFailed' }
   | { kind: 'done' }
 
 /**
  * "Keep my account" on the unknown state (architecture 5.4.2 section 8a). `kept`: the pending delete is gone (toast
- * `keptToast`). `deleted`: the account was already deleted, so the phone was wiped (Welcome with `deletedNotice`, no
- * toast). `unknown`: it can't be told (offline, no answer); nothing changed and the screen stays at unknown.
+ * `keptToast`). `deleted`: the account was already deleted, so the root layout takes over: Welcome with
+ * `deletedNotice` and no toast, or the failed screen. `unknown`: it can't be told (offline, no answer); nothing changed
+ * and the screen stays at unknown.
  */
 export type KeepAccountOutcome = 'kept' | 'deleted' | 'unknown'
 
@@ -125,8 +125,6 @@ export type DeleteAccountFlow = {
 }
 
 export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhase: (phase: DeleteAccountPhase) => void): DeleteAccountFlow => {
-  // Once the server has deleted the account, "Try again" only runs the phone wipe.
-  let isServerDone = false
   // Once a request went out without an answer, the account may be gone: "nothing was changed" is never said again.
   let hadUnknown = false
   let isIdentityConfirmed = false
@@ -135,7 +133,6 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
     try {
       await services.wipePhone()
     } catch {
-      setPhase({ kind: 'wipeFailed' })
       return
     }
     // The person sees that it worked; Done (on the screen) starts the app again (other-screens 3, done state).
@@ -151,47 +148,46 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
     setPhase({ kind })
   }
 
+  // A cancel is a choice, not a failure: no message (other-screens 3). Step 1 would hide an unanswered request and
+  // "Keep my account", so after an unknown it goes back there (RF-150).
+  const cancelled = () => setPhase({ kind: hadUnknown ? 'unknown' : 'review' })
+
   const flow: DeleteAccountFlow = {
     askToConfirm: () => setPhase({ kind: 'confirm' }),
     keep: () => setPhase({ kind: 'review' }),
     confirm: async () => {
       if (!isIdentityConfirmed && services.confirmIdentity && !(await services.confirmIdentity())) {
-        // A cancel is a choice: back to step 1, nothing changed, nothing sent (like the Apple sheet closed).
-        setPhase({ kind: 'review' })
+        cancelled()
         return
       }
       isIdentityConfirmed = true
       setPhase({ kind: 'working' })
-      if (!isServerDone) {
-        let result: DeleteAccountOnServerResult
-        try {
-          result = await services.deleteAccountOnServer()
-        } catch {
-          // Not logged: the error can carry account details. Nothing on the phone was deleted.
-          notDeleted('failed')
-          return
-        }
-        if (result === 'cancelled') {
-          // A cancel is a choice, not a failure: back to step 1 with no message (other-screens 3).
-          setPhase({ kind: 'review' })
-          return
-        }
-        if (result === 'offline' || result === 'unknown') {
-          notDeleted(result)
-          return
-        }
-        if (result === 'signInNeeded') {
-          // The server just confirmed the account is there and nothing ran: "nothing was changed" is true again.
-          hadUnknown = false
-          setPhase({ kind: 'signInNeeded' })
-          return
-        }
-        if (result === 'cap') {
-          // Refused before anything ran; no receipt is kept, and a retry would be refused the same way.
-          setPhase({ kind: 'cap' })
-          return
-        }
-        isServerDone = true
+      let result: DeleteAccountOnServerResult
+      try {
+        result = await services.deleteAccountOnServer()
+      } catch {
+        // Not logged: the error can carry account details. Nothing on the phone was deleted.
+        notDeleted('failed')
+        return
+      }
+      if (result === 'cancelled') {
+        cancelled()
+        return
+      }
+      if (result === 'offline' || result === 'unknown') {
+        notDeleted(result)
+        return
+      }
+      if (result === 'signInNeeded') {
+        // The server just confirmed the account is there and nothing ran: "nothing was changed" is true again.
+        hadUnknown = false
+        setPhase({ kind: 'signInNeeded' })
+        return
+      }
+      if (result === 'cap') {
+        // Refused before anything ran; no receipt is kept, and a retry would be refused the same way.
+        setPhase({ kind: 'cap' })
+        return
       }
       await wipe()
     },

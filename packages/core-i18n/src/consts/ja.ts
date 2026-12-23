@@ -1990,8 +1990,10 @@ export const ja: TranslationResource = {
         unknownBody:
           '当社のサーバーから応答がなかったため、アカウントはすでに削除されている可能性があります。インターネット接続を確認してから、「もう一度試す」をタップして完了してください。',
         wipeFailedTitle: 'アカウントを削除しました',
+        // RF-145 (Seima, 23 Dec 2026; batch 21 row 17). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. "Tries again", never "finishes".
         wipeFailedBody:
-          '一部の情報が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると、削除が完了します。アプリを閉じた場合は、次に開いたときに完了します。',
+          '一部の情報が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、この情報は削除されます。',
         doneTitle: 'アカウントを削除しました',
         doneBody: 'To-the-100がこのスマートフォンに保存していたデータは、すべて削除されました。',
         doneBodySignedIn: 'データは、このスマートフォンと当社のサーバーから削除されました。バックアップは30日以内に削除されます。',
@@ -2054,8 +2056,10 @@ export const ja: TranslationResource = {
       working: 'ログアウトして、このスマートフォンから情報を取り除いています…',
       failed: 'ログアウトを完了できませんでした。このスマートフォンからは何も削除されていません。もう一度お試しください。',
       retry: 'もう一度試す',
+      // RF-145 (Seima, 23 Dec 2026; batch 21 row 18). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+      // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
-        'ログアウトを完了できませんでした。一部の情報が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると完了します。アプリを閉じた場合は、次に開いたときに完了します。',
+        'ログアウトを完了できませんでした。一部の情報が、まだこのスマートフォンに残っています。完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度ログアウトを試みます。アプリそのものをスマートフォンから削除した場合も、この情報はスマートフォンから取り除かれます。',
       doneNotice: 'ログアウトしました。',
     },
     unsynced: {
@@ -2108,8 +2112,10 @@ export const ja: TranslationResource = {
       deleteUnsyncedConfirm: 'それでも削除する',
       working: 'このスマートフォンの情報を削除しています…',
       failed: 'このスマートフォンの情報は削除されておらず、何も変更されていません。もう一度お試しください。',
+      // RF-145 (Seima, 23 Dec 2026; batch 21 row 19). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+      // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
-        '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると、削除が完了します。アプリを閉じた場合は、次に開いたときに完了します。',
+        '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、この情報は削除されます。',
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
       // RF-126, nobody signed in (Seima, 22 Dec 2026; batch 16 rows 1-3). NEEDS NATIVE REVIEW; row 3 LEGAL until
       // counsel. Impersonal 「別のアカウントでのログイン」 (as `methodHint`): the reader may not be the one who signed in.

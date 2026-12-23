@@ -117,6 +117,14 @@ describe('createDeleteAccountFlow', () => {
     expect(wipePhone).not.toHaveBeenCalled()
   })
 
+  it('the Apple sheet closed on "Try again" after an unknown: back to unknown, not step 1 (RF-150)', async () => {
+    const { flow, phases, wipePhone } = setup({ server: ['unknown', 'cancelled'] })
+    await flow.confirm()
+    await flow.confirm()
+    expect(phases.map(({ kind }) => kind)).toEqual(['working', 'unknown', 'working', 'unknown'])
+    expect(wipePhone).not.toHaveBeenCalled()
+  })
+
   it('no answer (unknown): the phone keeps its data; "Try again" asks the server again, then wipes (A14)', async () => {
     const { flow, phases, deleteAccountOnServer, wipePhone, isDone } = setup({ server: ['unknown', 'deleted'] })
     await flow.confirm()
@@ -139,14 +147,10 @@ describe('createDeleteAccountFlow', () => {
     expect(wipePhone).not.toHaveBeenCalled()
   })
 
-  it('a failed wipe after the server deleted: "Try again" only runs the wipe', async () => {
-    const { flow, phases, deleteAccountOnServer, wipePhone, isDone } = setup({ wipe: ['fails', 'ok'] })
+  it('a failed wipe after the server deleted stays `working`: the root layout shows it (RF-145)', async () => {
+    const { flow, phases } = setup({ wipe: ['fails'] })
     await flow.confirm()
-    expect(phases.at(-1)).toEqual({ kind: 'wipeFailed' })
-    await flow.confirm()
-    expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
-    expect(wipePhone).toHaveBeenCalledTimes(2)
-    expect(isDone()).toBe(true)
+    expect(phases).toEqual([{ kind: 'working' }])
   })
 })
 
@@ -184,6 +188,21 @@ describe('device authentication before deleting (app lock on; B3, A12; architect
     expect(deleteAccountOnServer).not.toHaveBeenCalled()
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'offline' })
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'done' })
+    expect(confirmIdentity).toHaveBeenCalledTimes(2)
+  })
+
+  it('account: a pending delete and the device unlock cancelled: back to unknown, nothing sent, and asked again (RF-150)', async () => {
+    const phases: DeleteAccountPhase[] = []
+    const answers = [false, true]
+    const confirmIdentity = jest.fn(async () => answers.shift() ?? true)
+    const deleteAccountOnServer = jest.fn(async (): Promise<DeleteAccountOnServerResult> => 'deleted')
+    const flow = createDeleteAccountFlow({ deleteAccountOnServer, wipePhone: async () => undefined, confirmIdentity }, (phase) => phases.push(phase))
+    flow.startPending()
+    await flow.confirm()
+    expect(phases).toEqual([{ kind: 'unknown' }, { kind: 'unknown' }])
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'done' })
     expect(confirmIdentity).toHaveBeenCalledTimes(2)

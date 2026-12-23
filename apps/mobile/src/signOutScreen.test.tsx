@@ -179,20 +179,15 @@ describe('Sign out', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('wipe-failed: only Try again, no ✕, Back does nothing, Try again finishes the wipe', async () => {
+  it('a wipe that fails: the screen stays busy with nothing to tap, and does not start the app again (RF-145)', async () => {
     const sync = fakeSync({ wipeFailures: 1 })
     const props = await renderScreen('signOut', sync)
     await pressAndWait('me.signOut.confirm')
-    expect(screen.getByTestId('me.signOut.wipeFailed')).toHaveTextContent('Some of your information is still on this phone.', { exact: false })
-    expect(screen.queryByTestId('me.signOut.close')).toBeNull()
-    expect(screen.queryByTestId('me.signOut.failedCancel')).toBeNull()
+    expect(sync.wipe).toHaveBeenCalledTimes(1)
+    expect(screen.queryAllByRole('button')).toEqual([])
     expect(pressAndroidBack()).toBe(true)
     expect(props.onClose).not.toHaveBeenCalled()
-
-    await pressAndWait('me.signOut.wipeFailedRetry')
-    expect(sync.signOut).toHaveBeenCalledTimes(1)
-    expect(sync.wipe).toHaveBeenCalledTimes(2)
-    expect(props.onWiped).toHaveBeenCalledTimes(1)
+    expect(props.onWiped).not.toHaveBeenCalled()
   })
 
   it('the checking line waits 300 ms, so a fast pass does not flash', async () => {
@@ -346,18 +341,14 @@ describe('This phone has information from another account', () => {
     expect(sync.wipe).not.toHaveBeenCalled()
   })
 
-  it('wipe-failed: only Try again, which finishes the delete and keeps the session', async () => {
+  it('a delete that fails: the screen stays busy with nothing to tap (RF-145)', async () => {
     const sync = fakeSync({ wipeFailures: 1 })
     const props = await renderScreen('accountMismatch', sync)
     await pressAndWait('me.accountMismatch.deleteData')
     await pressAndWait('me.accountMismatch.deleteConfirm')
-    expect(screen.getByTestId('me.accountMismatch.wipeFailed')).toHaveTextContent("Some of the earlier account's information is still on this phone.", {
-      exact: false,
-    })
-    expect(screen.queryByTestId('me.accountMismatch.close')).toBeNull()
-    await pressAndWait('me.accountMismatch.wipeFailedRetry')
-    expect(sync.wipe).toHaveBeenNthCalledWith(2, 'keepSession')
-    expect(props.onWiped).toHaveBeenCalledTimes(1)
+    expect(sync.wipe).toHaveBeenCalledWith('keepSession')
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(props.onWiped).not.toHaveBeenCalled()
   })
 })
 

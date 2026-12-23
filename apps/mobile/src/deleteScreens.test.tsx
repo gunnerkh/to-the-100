@@ -692,15 +692,13 @@ describe('Delete my account', () => {
     expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
   })
 
-  it('a stopped wipe after the account is deleted offers only "Try again", no way back; then done', async () => {
-    await renderScreen({ wipe: ['fails', 'ok'] })
+  it('a wipe that fails after the account is deleted: the screen stays busy with nothing to tap (RF-145)', async () => {
+    const { wipePhone, onDeleted } = await renderScreen({ wipe: ['fails'] })
     await confirm()
-    expect(await screen.findByTestId('me.deleteAccount.wipeFailed.title')).toHaveTextContent('Your account is deleted')
-    expect(screen.getByTestId('me.deleteAccount.wipeFailed.body')).toHaveTextContent('it finishes the next time you open it', { exact: false })
-    expect(screen.queryByTestId('me.deleteAccount.back')).toBeNull()
-    expect(screen.queryByTestId('me.deleteAccount.wipeFailed.notNow')).toBeNull()
-    await fireEvent.press(screen.getByTestId('me.deleteAccount.wipeFailed.retry'))
-    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
+    await waitFor(() => expect(wipePhone).toHaveBeenCalledTimes(1))
+    expect(screen.getByTestId('me.deleteAccount.state.working')).toBeTruthy()
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(onDeleted).not.toHaveBeenCalled()
   })
 
   it('a context that cannot be read falls back to the phone-only words and the any-store notice', async () => {
@@ -773,7 +771,6 @@ describe('Delete my account: the receipt states', () => {
       keepAccount: jest.fn(async () => (typeof keep === 'function' ? keep() : keep)),
       isDeletionSettled: jest.fn(async () => settled),
       onKept: jest.fn(),
-      onDeletedElsewhere: jest.fn(),
       onUnknownShown: jest.fn(),
       onDeleted: jest.fn(),
       onClose: jest.fn(),
@@ -791,7 +788,6 @@ describe('Delete my account: the receipt states', () => {
         onDeleted={props.onDeleted}
         onClose={props.onClose}
         onKept={props.onKept}
-        onDeletedElsewhere={props.onDeletedElsewhere}
         onUnknownShown={props.onUnknownShown}
         openedFromReminder={openedFromReminder}
         signIn={{ emailSignIn: { sendCode, verifyCode: jest.fn(async () => 'signedIn' as const) }, signedInAccount: props.signedInAccount }}
@@ -842,11 +838,13 @@ describe('Delete my account: the receipt states', () => {
     expect(deleteAccountOnServer).not.toHaveBeenCalled()
   })
 
-  it('Keep my account when the account is already deleted: Welcome with the notice, no toast', async () => {
-    const { onKept, onDeletedElsewhere } = await renderReceiptScreen({ keep: 'deleted' })
+  it('Keep my account when the account is already deleted: no toast, and nothing to tap until the root layout goes on (RF-145)', async () => {
+    const { onKept, keepAccount } = await renderReceiptScreen({ keep: 'deleted' })
     await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
-    await waitFor(() => expect(onDeletedElsewhere).toHaveBeenCalled())
+    await waitFor(() => expect(keepAccount).toHaveBeenCalled())
     expect(onKept).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('me.deleteAccount.unknown.offlineLine')).toBeNull()
+    for (const id of ['retry', 'keepAccount', 'notNow']) expect(screen.getByTestId(`me.deleteAccount.unknown.${id}`)).toBeDisabled()
   })
 
   describe('while "Keep my account" waits (RF-148)', () => {
@@ -919,6 +917,20 @@ describe('Delete my account: the receipt states', () => {
     await act(async () => answer('unknown'))
     await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
     expect(props.keepAccount).toHaveBeenCalledTimes(1)
+  })
+
+  it('the device unlock cancelled after "Try again": the same step with "Keep my account", and nothing is sent (RF-150)', async () => {
+    const confirmIdentity = jest.fn(async () => false)
+    const { deleteAccountOnServer, keepAccount } = await renderReceiptScreen({ confirmIdentity })
+    await screen.findByTestId('me.deleteAccount.unknown.keepAccount')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+    await waitFor(() => expect(confirmIdentity).toHaveBeenCalledTimes(1))
+    await act(async () => undefined)
+    expect(screen.getByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteAccount.title')).toBeNull()
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.keepAccount'))
+    expect(keepAccount).toHaveBeenCalledTimes(1)
   })
 
   describe('two quick taps, before the buttons are drawn as disabled (RF-148)', () => {

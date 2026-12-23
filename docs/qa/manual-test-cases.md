@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 146 cases: 65 P0, 74 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 148 cases: 67 P0, 74 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1698,7 +1698,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | 1 | Me → "Delete my account" | "Delete your account?" with "This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen." (`deleteAccount.intro`), the plan notice "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete." (`storeNoticeAnyStore`), "What's deleted", "What stays" with "Everything in Health Connect. We only delete our copy." and "Your paid plan, if you have one, until you cancel it in the store", and "This can't be undone." | |
 | 2 | Tap Continue | "Delete your account now?" with "Everything is deleted from this phone straight away. This can't be undone." and "Delete account" / "Keep account" | |
 | 3 | Tap "Keep account" | Nothing changes | |
-| 4 | Continue → "Delete account" | "Deleting your account…", then "Your account is deleted" with "Everything To-the-100 saved on this phone has been deleted." (`doneBody`, not the "our servers" body), no tab bar | |
+| 4 | Continue → "Delete account" | "Deleting your account…", then "Your account is deleted" with "Everything To-the-100 saved on this phone has been deleted." (`doneBody`, not the "our servers" body), no tab bar. If deleting on this phone fails: MT-PRIV-10 | |
 | 5 | Tap Done (or Android back) | Onboarding screen 1. Never back into the old app | |
 | 6 | Swipe away and reopen | Still screen 1. No lock screen, no reminders scheduled, the Need help country back to the phone's region | |
 
@@ -1722,6 +1722,44 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | On step 1 of either delete, tap "export your data" | Me, scrolled to "Export my data", which has focus; nothing deleted | |
+
+#### MT-PRIV-10 · Deleting on this phone fails: one screen, Try again and Need help · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-145; other-screens "When deleting from this phone fails"; Dr. Fatima's conditions, 23 Dec | From the build with RF-145. In-room build with a forced failure (Malik only). Six areas, a reminder planned, app lock off. **Deletes all app data.** | AZ and JA at 200% on 360 x 800 and iPhone SE, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Delete my account" → Continue → "Delete account"; the deletion on the phone fails | At once one screen over everything (`me.wipeFailed`): "Your account is deleted" (`deleteAccount.wipeFailedTitle`) and "Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information." (`wipeFailedBody`). "Try again" and "Need help?". No ✕, no tab bar | |
+| 2 | Open links to Home, an area and the check-in, and tap a reminder that has already arrived | Nothing opens and nothing personal shows, also in the app switcher | |
+| 3 | Tap "Need help?", then close it | Need help opens and closes back to the same screen | |
+| 4 | Tap "Try again"; it fails again | The same screen stays. "Loading…" can show meanwhile. With a screen reader, the title and text are read again | |
+| 5 | Tap "Try again"; it works | The welcome screen with "Your account is deleted." (`deletedNotice`), once, without closing the app. One restart only | |
+| 6 | Close the app and open it again | The welcome screen without the line. No old data and no old reminder | |
+| 7 | Set up again. Open the check-in, then Need help over it. A deletion that the app found by itself fails. Try to swipe Need help away; on Android use Back | Need help isn't replaced, and nothing personal shows behind it. A swipe doesn't close it. After it is closed, the failed screen comes at once, with no check-in in between | |
+| 8 | Repeat step 1 with "Sign out" and with "Delete the information on this phone" → "Delete and continue" on the other-account screen | "To-the-100 can't open right now" as the title, with the text for that case (`account.signOut.wipeFailed`, `account.mismatch.wipeFailed`). Never "Your account is deleted", and never the line "Keep the app installed…" | |
+| 9 | Only Android: Back on the failed screen | The app goes to the background. Never a screen underneath | |
+
+Step 8 needs a signed-in account or a forced state.
+
+#### MT-PRIV-11 · A failed delete when the app starts again, also with app lock · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-145 part 2; other-screens "At start-up"; Dr. Fatima, 23 Dec | From the build with RF-145. In-room build with a forced failure that is kept over a restart (Malik only). Stop at the failed screen of MT-PRIV-10 step 1. **Deletes all app data.** | iPhone and Android, AZ and JA at 200%, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Close the app completely and open it; the deletion fails again. Record the screen | The same failed screen, before anything of the app is drawn. Home or an old answer doesn't show, not even for a moment | |
+| 2 | Tap "Need help?" and close it | It opens with the right lines and closes back to the failed screen | |
+| 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. No black or empty screen | |
+| 4 | Set up again with app lock on. Make the deletion fail, close the app completely and open it | The lock screen first, with nothing of the failed screen visible or read aloud. After the unlock, the failed screen; a screen reader starts at the title | |
+| 5 | Send the app to the background for as long as app lock allows, then return | Locked again. After the unlock, the failed screen | |
+| 6 | Start with a "delete unfinished" marker that can't be read | "To-the-100 can't open right now" (`account.unreadable.title`) with "Try again" and "Need help?". **Never** "Your account is deleted" | |
+| 7 | Make the marker readable, with nothing unfinished, and tap "Try again" | The app opens as usual, with all its data | |
+
+---
 
 ## 14. Notifications (MT-NOT)
 
@@ -2133,12 +2171,12 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
 | MT-ME | 12 | 8 | 1 | 21 |
-| MT-PRIV | 6 | 2 | 1 | 9 |
+| MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **65** | **74** | **7** | **146** |
+| **All** | **67** | **74** | **7** | **148** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2160,7 +2198,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 09, MT-BE-04 to 07, 09 to 14 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 14 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | AI reading agreement (RF-169) | MT-ME-21 |
@@ -2168,7 +2206,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
-| PD3 Delete my account | MT-PRIV-07, 08; MT-BE-07 |
+| PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |
 | PD4 Export my data | MT-PRIV-01, 02, 09 |
 | PD5 App lock | MT-ME-05 to 07, MT-PRIV-02, 08, MT-NOT-07, MT-HELP-01 step 3, MT-INS-04 |
 | PD6 Quit day 1 | MT-QP-02 |

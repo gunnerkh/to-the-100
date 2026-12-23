@@ -1988,8 +1988,10 @@ export const az: TranslationResource = {
         unknownBody:
           'Serverlərimizdən cavab gəlmədi, ona görə hesabınız artıq silinmiş ola bilər. İnternet bağlantınızı yoxlayın, sonra başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun.',
         wipeFailedTitle: 'Hesabınız silindi',
+        // RF-145 (Seima, 23 Dec 2026; batch 21 row 17). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. "Tries again", never "finishes".
         wipeFailedBody:
-          'Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
+          'Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, bu məlumatlar da silinəcək.',
         doneTitle: 'Hesabınız silindi',
         doneBody: 'To-the-100 tətbiqinin bu telefonda saxladığı hər şey silindi.',
         doneBodySignedIn: 'Məlumatlarınız bu telefondan və serverlərimizdən silindi. Ehtiyat nüsxələr 30 gün ərzində silinir.',
@@ -2050,8 +2052,10 @@ export const az: TranslationResource = {
       working: 'Hesabdan çıxılır və məlumatlarınız bu telefondan çıxarılır…',
       failed: 'Hesabdan çıxmaq başa çatmadı. Bu telefondan heç nə silinmədi. Yenidən cəhd edə bilərsiniz.',
       retry: 'Yenidən cəhd edin',
+      // RF-145 (Seima, 23 Dec 2026; batch 21 row 18). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+      // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
-        'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, hesabdan çıxma onu növbəti dəfə açanda başa çatacaq.',
+        'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda hesabdan çıxmağa yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, bu məlumatlar da telefondan çıxarılacaq.',
       doneNotice: 'Hesabdan çıxdınız.',
     },
     unsynced: {
@@ -2103,8 +2107,10 @@ export const az: TranslationResource = {
       deleteUnsyncedConfirm: 'Yenə də silin',
       working: 'Bu telefondakı məlumatlar silinir…',
       failed: 'Bu telefondakı məlumatlar silinmədi və heç nə dəyişmədi. Yenidən cəhd edə bilərsiniz.',
+      // RF-145 (Seima, 23 Dec 2026; batch 21 row 19). Meaning checked by Dr. Fatima, 23 Dec 2026. NEEDS NATIVE REVIEW,
+      // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
-        'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
+        'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, bu məlumatlar da silinəcək.',
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
       // RF-126, nobody signed in (Seima, 22 Dec 2026; batch 16 rows 1-3). NEEDS NATIVE REVIEW; row 3 LEGAL until
       // counsel. Impersonal "daxil olunmazdan əvvəl": the reader may not be the one who signed in. Row 3 = `deleteBody`

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 // First: expo-router's testing library replaces expo-linking with a stub without events, unless it is loaded already.
 import 'expo-linking'
+import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { Linking, AppState, BackHandler, Text, type AppStateStatus, Platform } from 'react-native'
@@ -41,6 +42,7 @@ import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, req
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
 import { appScreenLinks } from './screenLinks'
+import { appWipeState } from './wipeState'
 
 // F10 follow-up from the RF-113 note (#462), RF-125: a phone whose database belongs to another account than the one
 // signed in never syncs, so its first pull never finishes and Home would wait for it for ever. The person must be on
@@ -53,7 +55,7 @@ type MockSession = { access_token: string; user: { id: string; app_metadata: { p
 type MockAuthListener = (event: string, session: MockSession) => void
 
 const mockSecureItems = new Map<string, string>()
-const mockAuth = { session: null as MockSession, nextUser: 'user-b', keepsSession: false, listeners: new Set<MockAuthListener>() }
+const mockAuth = { session: null as MockSession, nextUser: 'user-b', keepsSession: false, failsToSignOut: false, listeners: new Set<MockAuthListener>() }
 const mockStoreSession = (session: MockSession) => {
   mockAuth.session = session
   mockSecureItems.delete('tothe100.auth.count')
@@ -68,11 +70,14 @@ const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0,
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
 const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
+const mockWipeMarker = { isUnreadable: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 // What the server says is the lowest version it accepts per country; null: no usable answer.
 const mockFloors = { rows: null as { market: string; required_major: number }[] | null }
 const mockLinks = new Set<(event: { url: string }) => void>()
 const mockTaps = new Set<(response: unknown) => void>()
+// The reminders that wait on the phone.
+const mockReminders = new Set<string>()
 const mockLastTap = { response: null as unknown }
 
 jest.mock('expo-linking', () => ({
@@ -89,6 +94,7 @@ jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockSecureItems.get(key) ?? null,
   getItemAsync: async (key: string) => {
     if (mockStoredSession.neverAnswers && key.startsWith('tothe100.auth')) await new Promise<never>(() => undefined)
+    if (mockWipeMarker.isUnreadable && key === 'tothe100.wipe-pending.v1') throw new Error('keychain')
     return mockSecureItems.get(key) ?? null
   },
   setItemAsync: async (key: string, value: string) => void mockSecureItems.set(key, value),
@@ -180,7 +186,7 @@ jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'tap',
   scheduleNotificationAsync: async () => 'id',
   cancelScheduledNotificationAsync: async () => undefined,
-  cancelAllScheduledNotificationsAsync: async () => undefined,
+  cancelAllScheduledNotificationsAsync: async () => mockReminders.clear(),
   setNotificationChannelAsync: async () => null,
   getLastNotificationResponse: () => mockLastTap.response,
   clearLastNotificationResponse: () => void (mockLastTap.response = null),
@@ -223,6 +229,7 @@ jest.mock('@tothe100/platform-auth', () => {
           return { data: { session: mockAuth.session }, error: null }
         },
         signOut: async () => {
+          if (mockAuth.failsToSignOut) throw new Error('The session can not be removed')
           if (!mockAuth.keepsSession) signIn(null, 'SIGNED_OUT')
           return { error: null }
         },
@@ -411,6 +418,8 @@ beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
   mockLastTap.response = null
+  mockReminders.clear()
+  mockAuth.failsToSignOut = false
   seededAnswers.value = '{}'
   realSnap.isOn = false
   realWipeScreens.isOn = false
@@ -428,6 +437,7 @@ beforeEach(async () => {
   mockOwnerRead.mode = 'answers'
   mockOwnerRead.waiting = []
   mockStoredSession.neverAnswers = false
+  mockWipeMarker.isUnreadable = false
   appStateListeners = []
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     const changed = listener as (state: AppStateStatus) => void
@@ -1314,15 +1324,35 @@ describe('the app starts again after a wipe (RF-137)', () => {
 })
 
 describe('links and reminder taps from a confirmed wipe until the app has reset (RF-140)', () => {
-  type Wipe = { start: () => Promise<void>; finish: () => Promise<void>; retry: () => Promise<void>; top: string }
+  type Wipe = {
+    start: () => Promise<void>
+    finish: () => Promise<void>
+    top: string
+    /** On the failed screen, and on Welcome after Try again. */
+    failedTitle: string
+    notice: string
+  }
+  const retry = () => press('me.wipeFailed.tryAgain')
 
   const openWipeScreen = async (path: string) => {
     await startAsOwner()
+    mockReminders.add('check-in')
     await openLink(`tothe100:///${path}`)
     await settle()
   }
   const comeToFront = () => act(async () => appStateListeners.forEach((changed) => changed('active')))
   const nothing = async () => undefined
+  // The check at the front hears that the account was deleted on another phone.
+  const findAccountDeleted = async () => {
+    const sync = await openAppSync()
+    jest.spyOn(sync, 'checkPendingAccountDeletion').mockImplementation(() =>
+      sync.wipe('deleteAccount').then(
+        () => 'deleted' as const,
+        () => 'notDeleted' as const,
+      ),
+    )
+    await comeToFront()
+  }
   const wipes: Record<string, Wipe> = {
     'a deletion here': {
       start: async () => {
@@ -1330,26 +1360,22 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
         await press('me.deleteAccount.continue')
         await press('me.deleteAccountConfirm.confirm')
       },
-      retry: () => press('me.deleteAccount.wipeFailed.retry'),
       finish: () => press('me.deleteAccount.done.close'),
       top: 'delete-account',
+      failedTitle: 'Your account is deleted',
+      notice: 'Your account is deleted.',
     },
     'a deletion on another phone': {
       start: async () => {
         await startAsOwner()
+        mockReminders.add('check-in')
         jest.spyOn(appPendingDeleteReminder, 'shouldCheckOnForeground').mockReturnValue(true)
-        const sync = await openAppSync()
-        jest.spyOn(sync, 'checkPendingAccountDeletion').mockImplementation(() =>
-          sync.wipe('deleteAccount').then(
-            () => 'deleted' as const,
-            () => 'notDeleted' as const,
-          ),
-        )
-        await comeToFront()
+        await findAccountDeleted()
       },
-      retry: comeToFront,
       finish: nothing,
       top: '(tabs)',
+      failedTitle: 'Your account is deleted',
+      notice: 'Your account is deleted.',
     },
     'a sign-out': {
       start: async () => {
@@ -1359,22 +1385,25 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
         // Records that can't reach the stand-in server are asked about first.
         if (screen.queryByTestId('me.signOut.anyway')) await press('me.signOut.anyway')
       },
-      retry: () => press('me.signOut.wipeFailedRetry'),
       finish: nothing,
       top: 'sign-out',
+      failedTitle: "To-the-100 can't open right now",
+      notice: "You're signed out.",
     },
     'the mismatch delete': {
       start: async () => {
         await seedPhoneOfUserA()
         mockStoreSession(session('user-b'))
         await startApp()
+        mockReminders.add('check-in')
         await press('me.accountMismatch.deleteData')
         await press('me.accountMismatch.deleteConfirm')
         await press('me.accountMismatch.anyway')
       },
-      retry: () => press('me.accountMismatch.wipeFailedRetry'),
       finish: nothing,
       top: 'account-mismatch',
+      failedTitle: "To-the-100 can't open right now",
+      notice: "The earlier account's information is deleted from this phone.",
     },
   }
   const everyWipe = Object.entries(wipes)
@@ -1455,6 +1484,19 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await expectFreshStartWithLinks()
   })
 
+  it.each(everyWipe)('%s that works starts the app again once (RF-145)', async (_name, wipe) => {
+    const resets = jest.fn()
+    await startWipe(wipe, 'waits')
+    const stop = onAppServicesReset(resets)
+    mockFileDelete.mode = 'works'
+    await act(async () => mockFileDelete.waiting.forEach((go) => go()))
+    await settle()
+    await wipe.finish()
+    await expectFreshStart()
+    expect(resets).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
   // Dr. Fatima, 23 Dec (RF-155): the next person must tap Connect.
   it.each(everyWipe)('%s ends the connection to Apple Health or Health Connect', async (_name, wipe) => {
     seededAnswers.value = serializeAnswers({ ...emptyAnswers, healthConnection: 'connected' })
@@ -1469,31 +1511,273 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     expect(parseAnswers(state?.answers).healthConnection).toBeNull()
   })
 
-  it.each(everyWipe)('after %s failed: only Need help opens, until Try again works', async (_name, wipe) => {
+  // Nothing of the app is drawn, touched or read under the failed screen: this is also what the app switcher takes.
+  const expectFailedScreen = () => {
+    expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+    expect(screen.getByTestId('me.wipeFailed.needHelp')).toBeOnTheScreen()
+    const app = screen.getByTestId('me.accountGate.content', { includeHiddenElements: true })
+    expect(app).toHaveStyle({ opacity: 0 })
+    expect(app).toHaveProp('accessibilityElementsHidden', true)
+    expect(app).toHaveProp('importantForAccessibility', 'no-hide-descendants')
+    for (const tab of ['home', 'progress', 'me']) expect(screen.queryByTestId(`tabs.bar.${tab}`)).toBeNull()
+  }
+
+  it.each(everyWipe)('after %s failed: the failed screen, only Need help opens, and Try again works on the third try (RF-145)', async (_name, wipe) => {
     await startWipe(wipe, 'fails')
+    const resets = jest.fn()
+    const stop = onAppServicesReset(resets)
+    expectFailedScreen()
+    expect(screen.getByTestId('me.wipeFailed.title')).toHaveTextContent(wipe.failedTitle)
     await expectOnlyNeedHelpOpens()
-    await wipe.retry()
+    await retry()
     await settle()
+    expectFailedScreen()
     await expectOnlyNeedHelpOpens()
+    expect(resets).not.toHaveBeenCalled()
     mockFileDelete.mode = 'works'
-    await wipe.retry()
+    await retry()
+    await expectFreshStart()
+    expect(screen.queryByTestId('me.wipeFailed')).toBeNull()
+    expect(screen.getByText(wipe.notice)).toBeOnTheScreen()
+    expect(resets).toHaveBeenCalledTimes(1)
+    stop()
+    await openLink('tothe100:///sign-in')
     await settle()
-    await wipe.finish()
+    expect(screen).toHavePathname('/sign-in')
+  })
+
+  it.each(everyWipe)('after %s failed, leaving the app and coming back keeps the failed screen, and it works (RF-139)', async (_name, wipe) => {
+    await startWipe(wipe, 'fails')
+    if (wipe.top === '(tabs)') jest.spyOn(await openAppSync(), 'checkPendingAccountDeletion').mockResolvedValue('notDeleted')
+    const screens = readScreens()
+    const pushes = mockPushes.length
+    await act(async () => appStateListeners.forEach((changed) => changed('background')))
+    expectFailedScreen()
+    await comeToFront()
+    await settle()
+    await pass(30_000)
+    expectFailedScreen()
+    expect(readScreens()).toEqual(screens)
+    expect(mockPushes).toHaveLength(pushes)
+    mockFileDelete.mode = 'works'
+    await retry()
     await expectFreshStartWithLinks()
   })
 
-  it.each(everyWipe.filter(([, { retry }]) => retry !== comeToFront))('after %s failed, leaving the app and coming back keeps Try again on screen, and it works (RF-139)', async (_name, wipe) => {
-    await startWipe(wipe, 'fails')
-    const screens = readScreens()
-    await comeToFront()
+  it.each(['its arrow', 'Android Back'])('a silent deletion fails while Need help is open over the check-in: it stays, and closing it with %s shows the failed screen at once (RF-145)', async (way) => {
+    const addListener = jest.spyOn(BackHandler, 'addEventListener')
+    await startAsOwner()
+    await openLink('tothe100:///check-in')
     await settle()
-    expect(readScreens()).toEqual(screens)
-    expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
+    await openLink('tothe100:///need-help')
+    await settle()
+    jest.spyOn(appPendingDeleteReminder, 'shouldCheckOnForeground').mockReturnValue(true)
+    mockFileDelete.mode = 'fails'
+    await findAccountDeleted()
+    await settle()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.wipeFailed')).toBeNull()
+    if (way === 'its arrow') await press('needHelp.back')
+    else await act(async () => void addListener.mock.calls.at(-1)?.[1]({} as never))
+    expectFailedScreen()
     mockFileDelete.mode = 'works'
-    await wipe.retry()
+    await retry()
+    await expectFreshStart()
+  })
+
+  it('a silent deletion fails while the self-harm sheet is open: it stays, the log under it is not read, and closing it shows the failed screen at once (RF-145)', async () => {
+    realSnap.isOn = true
+    await startAsOwner()
+    await openLink('tothe100:///snap?mode=voice')
     await settle()
-    await wipe.finish()
-    await expectFreshStartWithLinks()
+    await press('snap.aiConsent.agree')
+    for (let turn = 0; turn < 8; turn += 1) await settle()
+    await fireEvent.changeText(screen.getByTestId('snap.voice.field'), 'I want to kill myself')
+    await press('snap.voice.continue')
+    jest.spyOn(appPendingDeleteReminder, 'shouldCheckOnForeground').mockReturnValue(true)
+    mockFileDelete.mode = 'fails'
+    await findAccountDeleted()
+    await settle()
+    expect(screen.getByTestId('needHelp.auto.line')).toBeOnTheScreen()
+    expect(screen.queryByTestId('me.wipeFailed')).toBeNull()
+    expect(screen.queryByTestId('snap.voice.field')).toBeNull()
+    await press('needHelp.auto.back')
+    expectFailedScreen()
+    expect(screen.queryByTestId('snap.voice.field')).toBeNull()
+  })
+
+  it('a deletion that works after its screen has gone: the app starts again by itself and Welcome says it (RF-145)', async () => {
+    await startWipe(wipes['a deletion here']!, 'waits')
+    await act(async () => router.dismissAll())
+    expect(readScreens()).toEqual(['(tabs)'])
+    mockFileDelete.mode = 'works'
+    await act(async () => mockFileDelete.waiting.forEach((go) => go()))
+    await expectFreshStart()
+    expect(screen.getByText('Your account is deleted.')).toBeOnTheScreen()
+  })
+
+  describe('at the app start (RF-145)', () => {
+    const notices = [
+      ['deleteAccount', 'Your account is deleted', 'Your account is deleted.'],
+      ['signOut', "To-the-100 can't open right now", "You're signed out."],
+    ] as const
+
+    const startUnfinished = async (mode: string | null) => {
+      await seedPhoneOfUserA()
+      mockStoreSession(session('user-a'))
+      if (mode) mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+    }
+    const expectNoApp = () => {
+      expect(screen.queryByTestId('me.accountGate.content', { includeHiddenElements: true })).toBeNull()
+      expect(mockTaps.size).toBe(0)
+    }
+
+    it.each(notices)('%s fails again: its failed screen with nothing of the app, Need help opens and closes back, and Try again finishes it on Welcome', async (mode, title, notice) => {
+      await startUnfinished(mode)
+      mockFileDelete.mode = 'fails'
+      mockReminders.add('check-in')
+      const resets = jest.fn()
+      const stop = onAppServicesReset(resets)
+      await startApp()
+      expect(mockReminders).toEqual(new Set())
+      expect(screen.getByTestId('me.wipeFailed.title')).toHaveTextContent(title)
+      expectNoApp()
+      await press('me.wipeFailed.needHelp')
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      await press('needHelp.close')
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      await openLink('tothe100:///check-in')
+      await retry()
+      await settle()
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      expectNoApp()
+
+      mockFileDelete.mode = 'works'
+      await retry()
+      await expectFreshStart()
+      expect(screen.getByText(notice)).toBeOnTheScreen()
+      expect(resets).toHaveBeenCalledTimes(1)
+      stop()
+      await openLink('tothe100:///sign-in')
+      await settle()
+      expect(screen).toHavePathname('/sign-in')
+    })
+
+    it('a return to the front tries again by itself, with no other screen in between', async () => {
+      await startUnfinished('deleteAccount')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'waits'
+      await comeToFront()
+      await settle()
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      mockFileDelete.mode = 'works'
+      await act(async () => mockFileDelete.waiting.forEach((go) => go()))
+      await expectFreshStart()
+      expect(screen.getByText('Your account is deleted.')).toBeOnTheScreen()
+    })
+
+    it('a deletion that takes longer than the 10-second limit after Try again keeps the failed screen until it is done', async () => {
+      await startUnfinished('deleteAccount')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'waits'
+      await retry()
+      await pass(15_000)
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
+      mockFileDelete.mode = 'works'
+      await act(async () => mockFileDelete.waiting.forEach((go) => go()))
+      await expectFreshStart()
+    })
+
+    it('the wipe is finished and the account is still being read: the failed screen stays until the answer', async () => {
+      await startUnfinished('signOut')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'works'
+      mockOwnerRead.mode = 'waits'
+      await retry()
+      await settle()
+      await settle()
+      expect(mockSecureItems.has('tothe100.wipe-pending.v1')).toBe(false)
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      await letOwnerReadsGo()
+      await expectFreshStart()
+    })
+
+    it('the wipe is finished but whose phone it is can not be read: that screen, and its Try again opens the app', async () => {
+      await startUnfinished('signOut')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'works'
+      mockOwnerRead.mode = 'fails'
+      await retry()
+      await settle()
+      await settle()
+      expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+      mockOwnerRead.mode = 'answers'
+      await press('me.accountUnreadable.tryAgain')
+      await expectFreshStart()
+      expect(screen.getByText("You're signed out.")).toBeOnTheScreen()
+    })
+
+    it('the marker can not be read: "can’t open right now", never "Your account is deleted", and the owner is back on Home after it', async () => {
+      await startUnfinished(null)
+      mockWipeMarker.isUnreadable = true
+      await startApp()
+      expect(screen.getByTestId('me.accountUnreadable.needHelp')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.wipeFailed')).toBeNull()
+      expectNoApp()
+      mockWipeMarker.isUnreadable = false
+      await press('me.accountUnreadable.tryAgain')
+      await settle()
+      await settle()
+      expect(screen).toHavePathname('/')
+      expect(readScreens()).toEqual(['(tabs)'])
+    })
+  })
+
+  it.each([...everyWipe.map(([name]) => [name, 'file'] as const), ['a sign-out', 'session'], ['a deletion here', 'session']] as const)(
+    '%s that fails at the %s leaves no reminder waiting (RF-145)',
+    async (name, step) => {
+      const wipe = wipes[name]!
+      if (step === 'file') await startWipe(wipe, 'fails')
+      else {
+        realWipeScreens.isOn = true
+        mockAuth.failsToSignOut = true
+        await wipe.start()
+        await settle()
+      }
+      expectFailedScreen()
+      expect(mockReminders).toEqual(new Set())
+    },
+  )
+
+  it('a deletion whose database does not open leaves no reminder waiting (RF-145)', async () => {
+    await startAsOwner()
+    mockReminders.add('check-in')
+    await act(async () => {
+      appWipeState.start('deleteAccount')
+      appWipeState.fail()
+    })
+    expectFailedScreen()
+    expect(mockReminders).toEqual(new Set())
+  })
+
+  it.each(['a deletion here', 'a sign-out'])('%s that leaves a meal photo: the failed screen, and Try again deletes the photo (RF-145)', async (name) => {
+    const photo = `${cacheUri}ImagePicker/meal.jpg`
+    phoneFiles.contents.set(photo, 'x')
+    phoneFiles.failingDeletes.set(photo, Infinity)
+    await startWipe(wipes[name]!, 'works')
+    expectFailedScreen()
+    await retry()
+    await settle()
+    expectFailedScreen()
+    phoneFiles.failingDeletes.clear()
+    await retry()
+    await expectFreshStart()
+    expect(phoneFiles.contents.has(photo)).toBe(false)
   })
 
   const expectLinksAndTapsOpen = async () => {
@@ -1771,9 +2055,14 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await expectOnlyNeedHelpOpens()
     await letItAnswer()
     expect(readScreens().at(-1)).toBe('delete-account')
-    expect(screen.getByTestId('me.deleteAccount.state.unknown')).toBeOnTheScreen()
+    expectFailedScreen()
+    expect(screen.queryByTestId('me.deleteAccount.unknown.offlineLine', { includeHiddenElements: true })).toBeNull()
     expect(screen.queryByText(/stop reminding you/)).toBeNull()
     await expectOnlyNeedHelpOpens()
+    mockFileDelete.mode = 'works'
+    await retry()
+    await expectFreshStart()
+    expect(screen.getByText('Your account is deleted.')).toBeOnTheScreen()
   })
 
   it('a deletion that never began blocks nothing', async () => {

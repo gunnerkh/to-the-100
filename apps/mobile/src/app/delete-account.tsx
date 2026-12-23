@@ -5,11 +5,11 @@ import { Platform } from 'react-native'
 import { createFakeDeleteAccountOnServer, currentAccountDeleteFake, fakeContextFor } from '../accountDeleteFake'
 import { DeleteAccountScreen } from '../components'
 import { deletionPageUrl, supportEmail } from '../consts'
-import { useAppLock } from '../hooks'
+import { useAppLock, useRestartClaim } from '../hooks'
 import { appSeedFlags, isDebugSeedEnabled } from '../debugSeed'
 import { recordPendingReminderShown } from '../deletionReceipts'
 import { requestExportRowFocus } from '../exportRowFocus'
-import { appBackend, createAppEmailSignIn, markDeletedNotice, openAppSync, requestAppRestart } from '../onboardingServices'
+import { appBackend, createAppEmailSignIn, openAppSync, requestAppRestart } from '../onboardingServices'
 import { requestKeptToast } from '../pendingDeleteReminder'
 import {
   createAppDeleteAccountContext,
@@ -54,12 +54,12 @@ const DeleteAccountRoute = () => {
   const { from } = useLocalSearchParams<{ from?: string }>()
   const services = useMemo(servicesForThisVisit, [])
   const { confirmIdentity } = useAppLock()
-  // Keep my account found the account already gone and wiped the phone: Welcome says once that it is deleted.
-  const onDeletedElsewhere = useCallback(() => {
-    void markDeletedNotice()
-      .catch(() => undefined)
-      .then(requestAppRestart)
-  }, [])
+  // The done page starts the app again. After "Keep my account" found the account already gone, the root layout does.
+  const claimRestart = useRestartClaim()
+  const wipePhone = useCallback(() => {
+    claimRestart()
+    return appWipePhone()
+  }, [claimRestart])
   // W8 and Dr. Fatima H6: the export link leaves the way Cancel does, onto Me's Export my data row, focused.
   const openExport = () => {
     requestExportRowFocus()
@@ -78,7 +78,7 @@ const DeleteAccountRoute = () => {
     <DeleteAccountScreen
       deleteAccountOnServer={services.deleteAccountOnServer}
       loadContext={services.loadContext}
-      wipePhone={appWipePhone}
+      wipePhone={wipePhone}
       confirmIdentity={confirmIdentity}
       onDeleted={requestAppRestart}
       onClose={() => router.back()}
@@ -87,7 +87,6 @@ const DeleteAccountRoute = () => {
       isDeletionSettled={services.isDeletionSettled}
       signIn={services.signIn}
       onKept={() => setIsKept(true)}
-      onDeletedElsewhere={onDeletedElsewhere}
       onUnknownShown={recordUnknownShown}
       openedFromReminder={from === 'reminder'}
       supportEmail={supportEmail}

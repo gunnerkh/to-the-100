@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
-import { useCallback } from 'react'
 import { SignOutScreen } from '../components'
-import { markWelcomeNotice, openAppSync, requestAppRestart } from '../onboardingServices'
+import { openAppSync, restartAfterWipe } from '../onboardingServices'
 import { createAppOpenSignOutSync } from '../privacyDeletionServices'
 
 const openSignOutSync = createAppOpenSignOutSync(openAppSync)
@@ -11,12 +10,7 @@ const openSignOutSync = createAppOpenSignOutSync(openAppSync)
 // database has no answers.
 const SignOutRoute = () => {
   const router = useRouter()
-  const onWiped = useCallback(() => {
-    void markWelcomeNotice('signedOut')
-      .catch(() => undefined)
-      .then(requestAppRestart)
-  }, [])
-  return <SignOutScreen variant="signOut" openSync={openSignOutSync} onWiped={onWiped} onClose={() => router.back()} />
+  return <SignOutScreen variant="signOut" openSync={openSignOutSync} onWiped={restartAfterWipe} onClose={() => router.back()} />
 }
 
 export default SignOutRoute

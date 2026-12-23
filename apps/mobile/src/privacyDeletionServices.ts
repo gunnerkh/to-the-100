@@ -2,8 +2,10 @@ import { AccountDataError, deleteAccountOnServerResult, deleteHealthData } from 
 import type { DeleteAccountContext, DeleteAccountOnServer, KeepAccountOutcome, SignedInAccount } from './deleteAccountFlow'
 import type { DeleteHealthData } from './deleteHealthFlow'
 import { clearPhotoFiles } from './photoFiles'
+import { appScreenLinks } from './screenLinks'
 import type { SignOutSync } from './signOutFlow'
 import type { AppSync, WipeMode } from './sync'
+import { appWipeState } from './wipeState'
 
 // The app's wiring for the two F15 delete flows (Hirao's F15 plan sections 5 and 6) over Gunduz's platform-sync
 // functions. The screens only see these functions through their props.
@@ -49,6 +51,7 @@ export const createAppDeleteAccountOnServer =
   (openSync: () => Promise<DeletionSync>): DeleteAccountOnServer =>
   async () => {
     // TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth).
+    // Then also: closing that sheet after `signInNeeded` must not go back to step 1, because the receipt is kept (RF-150).
     const deps = await (await openSync()).accountDeletionDeps()
     try {
       const result = await deleteAccountOnServerResult(deps)
@@ -65,11 +68,16 @@ export const createAppDeleteAccountOnServer =
  * "Keep my account" (architecture 5.4.2 section 8a; other-screens 3): status first, then the receipt and this phone's
  * registration go (`kept`, the toast), or the account was already gone and the phone was wiped (`deleted`), or it
  * can't be told and nothing changed (`unknown`). Nothing pending any more counts as kept: the reminder stops either way.
+ * A wipe that failed is `deleted` too: the account is gone, and the root layout shows the failed screen (RF-145).
  */
 export const createAppKeepAccount =
   (openSync: () => Promise<DeletionSync>) =>
   async (): Promise<KeepAccountOutcome> => {
-    const result = await (await openSync()).keepAccount()
+    const sync = await openSync()
+    const result = await sync.keepAccount().catch((error: unknown) => {
+      if (appWipeState.snapshot().failedMode !== null) return 'deleted' as const
+      throw error
+    })
     if (result === 'deleted' || result === 'unknown') return result
     return 'kept'
   }
@@ -91,13 +99,39 @@ export const createAppSignedInAccount =
 
 /**
  * A wipe the person waits for (RF-158; Dr. Fatima, 23 Dec 2026). The wipe finishes also when a meal photo can't be deleted.
- * Then this rejects, so the screen shows its `wipeFailed` text and never says that everything is gone. "Try again" only
- * tries the photo: the finished wipe answers at once.
+ * Then this rejects and the root layout shows the failed screen, so nothing says that everything is gone. "Try again"
+ * only tries the photo: the finished wipe answers at once.
  */
 const wipeWithPhotos = async (sync: Pick<AppSync, 'wipe'>, mode?: WipeMode): Promise<void> => {
+  const answerPhotos = appWipeState.waitForPhotos()
   await sync.wipe(mode)
-  if (!clearPhotoFiles()) throw new Error('A meal photo is still on this phone')
+  const areGone = clearPhotoFiles()
+  answerPhotos(areGone)
+  if (!areGone) throw new Error('A meal photo is still on this phone')
 }
+
+/** "Try again" on the failed screen (RF-145): the same wipe again, however it was started. The screen shows the result. */
+export const createAppRetryWipe =
+  (openSync: () => Promise<Pick<AppSync, 'wipe'>>, openDatabase: () => Promise<unknown>) =>
+  async (): Promise<void> => {
+    const { failedMode, isRetrying } = appWipeState.snapshot()
+    if (failedMode === null || isRetrying) return
+    appWipeState.retry()
+    if (failedMode === 'unknown' || appWipeState.isFromStart()) {
+      // There is no sync yet. The start finishes the wipe, and reports how it ended by itself.
+      await openDatabase().catch(() => undefined)
+      return
+    }
+    try {
+      const sync = await openSync()
+      if (appWipeState.includesPhotos()) await wipeWithPhotos(sync, failedMode)
+      else await sync.wipe(failedMode)
+      appWipeState.finish()
+    } catch {
+      // Not logged: the error can carry stored values.
+      appWipeState.fail()
+    }
+  }
 
 /** For sign-out and the account mismatch delete: their sync, with the wipe above. */
 export const createAppOpenSignOutSync =
@@ -113,8 +147,16 @@ export const createAppOpenSignOutSync =
  * export folder and the meal photo files. A photo that stays rejects, as in `wipeWithPhotos`.
  */
 export const createAppWipePhone = (openSync: () => Promise<DeletionSync>) => async (): Promise<void> => {
+  const sync = await openSync().catch((error: unknown) => {
+    // The account is gone by now, so this is a failed wipe although no step of it ran.
+    appScreenLinks.startWipe()
+    appWipeState.waitForPhotos()
+    appWipeState.start('deleteAccount')
+    appWipeState.fail()
+    throw error
+  })
   // `deleteAccount`: the same steps as a sign-out; a start-up finish also shows `deletedNotice` once.
-  await wipeWithPhotos(await openSync(), 'deleteAccount')
+  await wipeWithPhotos(sync, 'deleteAccount')
 }
 
 /**

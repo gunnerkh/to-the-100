@@ -12,10 +12,8 @@ export type PendingDeleteReminderProps = {
   isAccountOpen: boolean
   /** Not shown yet this check-in day (any showing of the unknown state counts, DR-F6). */
   isDue: () => Promise<boolean>
-  /** The foreground check (`AppSync.checkPendingAccountDeletion`). */
+  /** The foreground check (`AppSync.checkPendingAccountDeletion`). When it wipes the phone, the root layout goes on (RF-145). */
   checkOnForeground: () => Promise<AccountDeletionStartCheck>
-  /** The account is gone and the phone was wiped: notice, reset, Welcome. */
-  onDeletedElsewhere: () => void
   /** Opens "Delete my account" at the unknown state, marked as opened by the reminder. */
   onOpen: () => void
   now?: () => number
@@ -28,7 +26,7 @@ export type PendingDeleteReminderProps = {
  * typing (only on a tab's first screen). The foreground check runs at most once in 10 minutes, never on the delete
  * screen (it owns the flow) and skipped offline (in AppSync).
  */
-export const PendingDeleteReminder = ({ reminder, isAccountOpen, isDue, checkOnForeground, onDeletedElsewhere, onOpen, now = Date.now }: PendingDeleteReminderProps) => {
+export const PendingDeleteReminder = ({ reminder, isAccountOpen, isDue, checkOnForeground, onOpen, now = Date.now }: PendingDeleteReminderProps) => {
   const pathname = usePathname()
   const appLock = useOptionalAppLock()
   // Until app lock knows its setting, it counts as locked: the reminder never opens before an unlock.
@@ -71,14 +69,13 @@ export const PendingDeleteReminder = ({ reminder, isAccountOpen, isDue, checkOnF
       if (state !== 'active' || !reminder.shouldCheckOnForeground(now(), pathnameRef.current)) return
       checkOnForeground().then(
         (result) => {
-          if (result === 'deleted') onDeletedElsewhere()
           if (result === 'stillPending') reminder.markStillPending()
         },
         () => undefined,
       )
     })
     return () => subscription.remove()
-  }, [reminder, checkOnForeground, onDeletedElsewhere, now])
+  }, [reminder, checkOnForeground, now])
 
   useEffect(() => {
     if (!isWaiting || !isAccountOpen || !canOpenPendingReminder({ pathname, isLocked, isKeyboardVisible })) return

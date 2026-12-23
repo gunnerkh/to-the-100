@@ -273,8 +273,10 @@ export type AppSyncDependencies = {
    * database file and key, cancelling notifications. Without them `wipe` refuses. Sign-out comes from `backend.auth`.
    */
   localData?: Omit<PendingWipeSteps, 'signOut'> & {
-    /** Called before the first step of every wipe, whatever started it (RF-140). */
-    onStart?: () => void
+    /** Called before the first step of every wipe, whatever started it (RF-140), and at its end (RF-145). */
+    onStart?: (mode: WipeMode) => void
+    onFinish?: () => void
+    onFail?: () => void
   }
   /** How long the last pass before a sign-out may take. Default 15 seconds. */
   signOutSyncLimitMs?: number
@@ -1183,19 +1185,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       isWiped = true
     } catch (error) {
       unfinishedWipe = mode
+      localData?.onFail?.()
       throw error
     }
+    localData?.onFinish?.()
   }
 
   const wipePhone = async (mode: WipeMode) => {
     if (!localData) throw new Error('No local data wipe configured')
-    localData.onStart?.()
+    localData.onStart?.(mode)
+    // Before the marker: if that can't be written, no pass starts either (RF-145).
+    stop()
     await keepPendingErase(localData.marker, mode)
     await runLocalDataWipe(
       {
         ...localData,
         stopSync: async () => {
-          stop()
           await scheduler.settled()
           // A sign-out pass that ran past its limit gets one more limit. After that the wipe goes on: the pass's next
           // request is refused once the session is gone (boundRpc) and its writes fail on the closed database.
