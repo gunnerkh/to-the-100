@@ -8,8 +8,8 @@ The founder approved this task on 1 Dec 2026. **Guidance, not legal or medical a
 
 **C1. Old dated rows count as major 0, not 1.** No real user has seen a health-consent text yet. Builds are internal (decision 42) and there is no hosted project (decision 30). The dated texts have not been checked by counsel, and the Azerbaijan form is still open. If dated rows counted as major 1, test-build grants would pass as real ones, which is one of the five forcing triggers. So:
 - Map `YYYY-MM-DD-{market}` to `0.0-{market}`.
-- The first text shown to real users is `1.0-{market}`.
-- 0.x numbers are never reused (consent ruling 1).
+- The first text shown to real users is `1.0-{market}`. Real users are everyone outside the team, beta testers included.
+- A 0.x number is never used for a different draft. Corrections to the same draft may keep its number while only the team has agreed to it. Once anyone outside the team has agreed to it, any change needs a new number ([consent ruling 1](consent-ruling-2026-11-30.md#1-test-consents-as-01-en-01-az-01-ja)). (Changed by Dr. Fatima, 23 Dec 2026, RF-149)
 - Hirao: extend release check 13.2(b) to health. No health `consents` row with major 0 may exist on a launch project.
 
 **C2. Fail closed.** A grant counts only if all three hold:
