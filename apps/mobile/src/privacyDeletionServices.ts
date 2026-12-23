@@ -111,11 +111,16 @@ const wipeWithPhotos = async (sync: Pick<AppSync, 'wipe'>, mode?: WipeMode): Pro
 
 /** "Try again" on the failed screen (RF-145): the same wipe again, however it was started. The screen shows the result. */
 export const createAppRetryWipe =
-  (openSync: () => Promise<Pick<AppSync, 'wipe'>>) =>
+  (openSync: () => Promise<Pick<AppSync, 'wipe'>>, openDatabase: () => Promise<unknown>) =>
   async (): Promise<void> => {
     const { failedMode, isRetrying } = appWipeState.snapshot()
     if (failedMode === null || isRetrying) return
-    appWipeState.start(failedMode)
+    appWipeState.retry()
+    if (failedMode === 'unknown' || appWipeState.isFromStart()) {
+      // There is no sync yet. The start finishes the wipe, and reports how it ended by itself.
+      await openDatabase().catch(() => undefined)
+      return
+    }
     try {
       const sync = await openSync()
       if (appWipeState.includesPhotos()) await wipeWithPhotos(sync, failedMode)

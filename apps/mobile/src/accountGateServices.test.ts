@@ -34,7 +34,9 @@ const mockShare = jest.fn<Promise<void>, [string]>(async () => undefined)
 const mockCloseShare = jest.fn()
 const mockReadSteps = jest.fn<Promise<{ date: string; steps: number | null }[]>, []>()
 const mockEvents: string[] = []
-const mockKeychain = { fails: false }
+const mockKeychain = { fails: false, hidesWipeMarker: false }
+const mockBuild = { hasBackend: true }
+const mockDatabaseOpen = { fails: false }
 const mockPhone = { isOnline: true }
 let mockSqlHold: MockHold | null = null
 // The step of a wipe that fails, once (RF-139). Every step a wipe runs is noted in `mockSteps`.
@@ -63,6 +65,7 @@ jest.mock('expo-secure-store', () => ({
       mockEvents.push('session read')
       if (mockKeychain.fails) throw new Error('keychain')
     }
+    if (mockKeychain.hidesWipeMarker && key === 'tothe100.wipe-pending.v1') throw new Error('keychain')
     return mockSecureItems.get(key) ?? null
   },
   setItemAsync: async (key: string, value: string) => {
@@ -118,6 +121,7 @@ jest.mock('expo-sqlite', () => {
       }
       const select = async (sql: string, params: readonly unknown[] = []) => {
         await use(sql)
+        if (sql.includes('cipher_version') && mockDatabaseOpen.fails) throw new Error('The database can not be opened')
         if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
         const statement = database.prepare(sql, params as never)
         const rows: unknown[] = []
@@ -216,7 +220,7 @@ jest.mock('@tothe100/platform-auth', () => {
   const actual = jest.requireActual('@tothe100/platform-auth')
   return {
     ...actual,
-    readBackendConfig: () => ({ url: 'https://backend.invalid', publishableKey: 'sb_publishable_test' }),
+    readBackendConfig: () => (mockBuild.hasBackend ? { url: 'https://backend.invalid', publishableKey: 'sb_publishable_test' } : null),
     createAuthService: (auth: unknown, options: object) =>
       actual.createAuthService(auth, { ...options, nativeProviders: { apple: { getIdToken: async () => ({ idToken: 'apple' }) } } }),
   }
@@ -415,6 +419,9 @@ beforeEach(() => {
   mockSteps.length = 0
   networkHold = null
   mockKeychain.fails = false
+  mockKeychain.hidesWipeMarker = false
+  mockBuild.hasBackend = true
+  mockDatabaseOpen.fails = false
   mockPhone.isOnline = true
   mockAccountDeletionScreen = null
   mockSignOutScreen = null
@@ -1396,7 +1403,7 @@ describe('Try again after a wipe that failed', () => {
   const wipeState = () => jest.requireActual<typeof WipeState>('./wipeState').appWipeState
   // "Try again" on the root layout's failed screen, and what that layout does when the wipe works (RF-145).
   const retry = async () => {
-    await jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppRetryWipe(app.services.openAppSync)()
+    await jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppRetryWipe(app.services.openAppSync, app.services.openAppDatabase)()
     if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
   }
   const failedMode = () => {
@@ -1698,6 +1705,146 @@ describe('Try again after a wipe that failed', () => {
   })
 
   // RF-158: every wipe takes the meal photo files with it. One that can't be deleted doesn't stop it, and is not kept quiet.
+  describe('at the app start (RF-145)', () => {
+    const idle = { failedMode: null, isRetrying: false, needsRestart: false }
+    const builds = [['with a backend', true], ['phone-only', false]] as const
+    const notices = {
+      signOut: ['tothe100.welcome-notice.v1', 'signedOut'],
+      keepSession: ['tothe100.welcome-notice.v1', 'mismatchDone'],
+      deleteAccount: ['tothe100.deleted-notice.v1', '1'],
+    } as const
+    const isMarkedNotice = (mode: keyof typeof notices) => mockSecureItems.get(notices[mode][0]) === notices[mode][1]
+
+    // A phone with someone's information, closed before its wipe had finished.
+    const startUnfinished = async (hasBackend: boolean, mode: Sync.WipeMode | null) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      if (mode) mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+      mockSecureItems.set('tothe100.app-lock.v1', 'on')
+      mockBuild.hasBackend = hasBackend
+      coldStart()
+      mockEvents.length = 0
+      return watchRestarts()
+    }
+    const databaseOpens = () => mockEvents.filter((event) => event === 'database opened').length
+
+    const startCases = builds.flatMap(([build, hasBackend]) =>
+      (Object.keys(notices) as Sync.WipeMode[]).flatMap((mode) =>
+        [steps.file, steps.key, steps.reminders, steps.settings, steps.marker].map((step) => [build, mode, step, hasBackend] as const),
+      ),
+    )
+    it.each(startCases)('%s, %s fails twice at "%s": its failed screen each time, then Try again finishes it', async (_build, mode, step, hasBackend) => {
+      const restarted = await startUnfinished(hasBackend, mode)
+      mockFailingStep = step
+      await expect(app.services.openAppDatabase()).rejects.toThrow(`Failed: ${step}`)
+      expect(failedMode()).toBe(mode)
+      expect(links().isBlocked()).toBe(true)
+      mockFailingStep = step
+      await retry()
+      expect(failedMode()).toBe(mode)
+      expect(marker()).toBe(mode)
+      expect(restarted).not.toHaveBeenCalled()
+
+      await retry()
+      await settle()
+      if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(marker()).toBeUndefined()
+      expect(isMarkedNotice(mode)).toBe(true)
+      expect(wipeState().snapshot()).toEqual(idle)
+      expect(links().isBlocked()).toBe(false)
+      const opened = databaseOpens()
+      const db = await app.services.openAppDatabase()
+      expect(await db.getAll('SELECT * FROM consents')).toEqual([])
+      // A second connection would stay open, and the next wipe could not delete the file.
+      expect(databaseOpens()).toBe(opened)
+      await (await app.services.openAppSync()).wipe('signOut')
+      expect(mockSqlFiles.size).toBe(0)
+    })
+
+    it.each(builds)('%s: the marker can not be read: no wipe is named, and once it can, everything is still there', async (_build, hasBackend) => {
+      const restarted = await startUnfinished(hasBackend, null)
+      mockKeychain.hidesWipeMarker = true
+      await expect(app.services.openAppDatabase()).rejects.toThrow('keychain')
+      expect(failedMode()).toBe('unknown')
+      expect(links().isBlocked()).toBe(true)
+      await retry()
+      expect(failedMode()).toBe('unknown')
+      mockKeychain.hidesWipeMarker = false
+      await retry()
+      await settle()
+      if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(wipeState().snapshot()).toEqual(idle)
+      expect(links().isBlocked()).toBe(false)
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).not.toEqual([])
+      for (const mode of ['signOut', 'deleteAccount'] as const) expect(mockSecureItems.has(notices[mode][0])).toBe(false)
+    })
+
+    it('the marker can be read again and names a deletion: its own screen', async () => {
+      await startUnfinished(false, 'deleteAccount')
+      mockKeychain.hidesWipeMarker = true
+      await expect(app.services.openAppDatabase()).rejects.toThrow('keychain')
+      mockKeychain.hidesWipeMarker = false
+      mockFailingStep = steps.file
+      await retry()
+      expect(failedMode()).toBe('deleteAccount')
+      mockKeychain.hidesWipeMarker = true
+      await retry()
+      expect(failedMode()).toBe('deleteAccount')
+    })
+
+    it.each(builds)('%s: no wipe is unfinished and the database does not open: no failed screen', async (_build, hasBackend) => {
+      await startUnfinished(hasBackend, null)
+      mockDatabaseOpen.fails = true
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      expect(wipeState().snapshot()).toEqual(idle)
+      expect(links().isBlocked()).toBe(false)
+    })
+
+    it('Try again finishes the wipe but the new database does not open: the error screens that exist, not "still on this phone"', async () => {
+      await startUnfinished(false, 'signOut')
+      mockFailingStep = steps.file
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      mockDatabaseOpen.fails = true
+      await retry()
+      expect(marker()).toBeUndefined()
+      expect(wipeState().snapshot()).toEqual(idle)
+      expect(links().isBlocked()).toBe(false)
+    })
+
+    it.each(stepsAfterSession.concat(steps.session))('the start finds the account deleted and its wipe fails at "%s": Try again finishes it in the same run', async (step) => {
+      await openWithDeletedAccount()
+      app.services.appLifecycle.onBackground()
+      coldStart()
+      const restarted = watchRestarts()
+      mockFailingStep = step
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      expect(failedMode()).toBe('deleteAccount')
+      await retry()
+      await settle()
+      if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(marker()).toBeUndefined()
+      expect(isMarkedNotice('deleteAccount')).toBe(true)
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+    })
+
+    it('after a failed start nothing is read from Health and nothing is sent', async () => {
+      await startUnfinished(true, 'signOut')
+      const { healthAdapter } = app.services.createAppOnboardingServices()
+      mockFailingStep = steps.file
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      mockReadSteps.mockClear()
+      requests.length = 0
+      void healthAdapter.readDailySteps(range).catch(() => undefined)
+      jest.advanceTimersByTime(60_000)
+      await settle()
+      expect(mockReadSteps).not.toHaveBeenCalled()
+      expect(dataCalls()).toEqual([])
+    })
+  })
+
   describe('and the meal photo files', () => {
     const photo = 'file:///cache/ImagePicker/meal.jpg'
     const smallPhoto = 'file:///cache/ImageManipulator/meal.jpg'

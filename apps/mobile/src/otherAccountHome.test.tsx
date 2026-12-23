@@ -69,6 +69,7 @@ const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0,
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
 const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
+const mockWipeMarker = { isUnreadable: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 // What the server says is the lowest version it accepts per country; null: no usable answer.
 const mockFloors = { rows: null as { market: string; required_major: number }[] | null }
@@ -90,6 +91,7 @@ jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockSecureItems.get(key) ?? null,
   getItemAsync: async (key: string) => {
     if (mockStoredSession.neverAnswers && key.startsWith('tothe100.auth')) await new Promise<never>(() => undefined)
+    if (mockWipeMarker.isUnreadable && key === 'tothe100.wipe-pending.v1') throw new Error('keychain')
     return mockSecureItems.get(key) ?? null
   },
   setItemAsync: async (key: string, value: string) => void mockSecureItems.set(key, value),
@@ -429,6 +431,7 @@ beforeEach(async () => {
   mockOwnerRead.mode = 'answers'
   mockOwnerRead.waiting = []
   mockStoredSession.neverAnswers = false
+  mockWipeMarker.isUnreadable = false
   appStateListeners = []
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     const changed = listener as (state: AppStateStatus) => void
@@ -1602,6 +1605,126 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await act(async () => mockFileDelete.waiting.forEach((go) => go()))
     await expectFreshStart()
     expect(screen.getByText('Your account is deleted.')).toBeOnTheScreen()
+  })
+
+  describe('at the app start (RF-145)', () => {
+    const notices = [
+      ['deleteAccount', 'Your account is deleted', 'Your account is deleted.'],
+      ['signOut', "To-the-100 can't open right now", "You're signed out."],
+    ] as const
+
+    const startUnfinished = async (mode: string | null) => {
+      await seedPhoneOfUserA()
+      mockStoreSession(session('user-a'))
+      if (mode) mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+    }
+    const expectNoApp = () => {
+      expect(screen.queryByTestId('me.accountGate.content', { includeHiddenElements: true })).toBeNull()
+      expect(mockTaps.size).toBe(0)
+    }
+
+    it.each(notices)('%s fails again: its failed screen with nothing of the app, Need help opens and closes back, and Try again finishes it on Welcome', async (mode, title, notice) => {
+      await startUnfinished(mode)
+      mockFileDelete.mode = 'fails'
+      const resets = jest.fn()
+      const stop = onAppServicesReset(resets)
+      await startApp()
+      expect(screen.getByTestId('me.wipeFailed.title')).toHaveTextContent(title)
+      expectNoApp()
+      await press('me.wipeFailed.needHelp')
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      await press('needHelp.close')
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      await openLink('tothe100:///check-in')
+      await retry()
+      await settle()
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      expectNoApp()
+
+      mockFileDelete.mode = 'works'
+      await retry()
+      await expectFreshStart()
+      expect(screen.getByText(notice)).toBeOnTheScreen()
+      expect(resets).toHaveBeenCalledTimes(1)
+      stop()
+      await openLink('tothe100:///sign-in')
+      await settle()
+      expect(screen).toHavePathname('/sign-in')
+    })
+
+    it('a return to the front tries again by itself, with no other screen in between', async () => {
+      await startUnfinished('deleteAccount')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'waits'
+      await comeToFront()
+      await settle()
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      mockFileDelete.mode = 'works'
+      await act(async () => mockFileDelete.waiting.forEach((go) => go()))
+      await expectFreshStart()
+      expect(screen.getByText('Your account is deleted.')).toBeOnTheScreen()
+    })
+
+    it('a deletion that takes longer than the 10-second limit after Try again keeps the failed screen until it is done', async () => {
+      await startUnfinished('deleteAccount')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'waits'
+      await retry()
+      await pass(15_000)
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
+      mockFileDelete.mode = 'works'
+      await act(async () => mockFileDelete.waiting.forEach((go) => go()))
+      await expectFreshStart()
+    })
+
+    it('the wipe is finished and the account is still being read: the failed screen stays until the answer', async () => {
+      await startUnfinished('signOut')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'works'
+      mockOwnerRead.mode = 'waits'
+      await retry()
+      await settle()
+      await settle()
+      expect(mockSecureItems.has('tothe100.wipe-pending.v1')).toBe(false)
+      expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
+      await letOwnerReadsGo()
+      await expectFreshStart()
+    })
+
+    it('the wipe is finished but whose phone it is can not be read: that screen, and its Try again opens the app', async () => {
+      await startUnfinished('signOut')
+      mockFileDelete.mode = 'fails'
+      await startApp()
+      mockFileDelete.mode = 'works'
+      mockOwnerRead.mode = 'fails'
+      await retry()
+      await settle()
+      await settle()
+      expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+      mockOwnerRead.mode = 'answers'
+      await press('me.accountUnreadable.tryAgain')
+      await expectFreshStart()
+      expect(screen.getByText("You're signed out.")).toBeOnTheScreen()
+    })
+
+    it('the marker can not be read: "can’t open right now", never "Your account is deleted", and the owner is back on Home after it', async () => {
+      await startUnfinished(null)
+      mockWipeMarker.isUnreadable = true
+      await startApp()
+      expect(screen.getByTestId('me.accountUnreadable.needHelp')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.wipeFailed')).toBeNull()
+      expectNoApp()
+      mockWipeMarker.isUnreadable = false
+      await press('me.accountUnreadable.tryAgain')
+      await settle()
+      await settle()
+      expect(screen).toHavePathname('/')
+      expect(readScreens()).toEqual(['(tabs)'])
+    })
   })
 
   it.each(['a deletion here', 'a sign-out'])('%s that leaves a meal photo: the failed screen, and Try again deletes the photo (RF-145)', async (name) => {

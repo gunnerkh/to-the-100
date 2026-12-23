@@ -841,7 +841,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **A Need help link** that comes before the first answer opens Need help? here at once, without waiting for "Loading…". Other links wait. If app lock is on, it is there after the unlock.
 - Test ID: `me.accountChecking.needHelp`.
 
-**When deleting from this phone fails (RF-145).** One failed screen, over everything, as soon as the deletion fails: after "Delete my account", "Sign out", the mismatch delete, "Keep my account" when the account was already gone, and a deletion the app found by itself. An open delete or sign-out screen stays under it, busy, with nothing to tap. It is never replaced by "can't open right now" with its own body. (The same screen at start-up: second part of RF-145.)
+**When deleting from this phone fails (RF-145).** One failed screen, over everything, as soon as the deletion fails: after "Delete my account", "Sign out", the mismatch delete, "Keep my account" when the account was already gone, and a deletion the app found by itself. An open delete or sign-out screen stays under it, busy, with nothing to tap. It is never replaced by "can't open right now" with its own body.
 - **Layout, Try again, Android Back, Need help? and 200% text:** as on `unreadable`. No ✕, no "Not now", no icon, no red.
 - **Account deletion:** `deleteAccount.wipeFailedTitle` and `wipeFailedBody`. **Sign-out:** `account.unreadable.title` and `account.signOut.wipeFailed`. **Mismatch delete:** `account.unreadable.title` and `account.mismatch.wipeFailed`. Never `account.unreadable.body`: it asks people to keep the app so that nothing is lost.
 - **Screen reader:** title and body are read together (Dr. Fatima, 23 Dec). They get focus and are announced when the screen appears, and again after each failed retry. Then Try again, "Loading…" when shown, Need help?. After an app lock unlock, focus goes to the title.
@@ -849,6 +849,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **Until it has worked:** links and reminder taps open only Need help?; sync, Health reading and reminders stay stopped.
 - **When Try again works:** the app starts again on the welcome screen, with the usual line for what was finished. The "done" page of "Delete my account" shows only when the delete works the first time.
 - **Follow-up for whoever adds purchases:** that "done" page also holds the store plan line. Put it on the welcome screen for a delete that failed first and then worked.
+- **At start-up:** the same screen, before anything of the app is drawn, when an earlier delete can't be finished. In the build without accounts it covers the app. If the phone can't tell whether a delete is unfinished, `unreadable` shows, with Try again and Need help?, in both builds; never "Your account is deleted" (Dr. Fatima, 23 Dec). When that works and nothing was unfinished, the app opens as usual. If the delete works but something else fails, the usual error screens show.
 - Test ID: `me.wipeFailed`.
 
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.

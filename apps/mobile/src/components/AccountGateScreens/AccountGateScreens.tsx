@@ -21,9 +21,9 @@ export type AccountGateScreensProps = {
   startNeedHelp: StartNeedHelp
   /** Closes the screens open above the first one; answers whether there were any. */
   closeOpenScreens: () => boolean
-  /** The phone was wiped and the app starts again: `onRestart` is called once the open screens are closed. */
+  /** The phone was wiped and the app starts again: `onRestart` is called once the open screens are closed, or at once before the start. */
   isRestartWaiting: boolean
-  onRestart: () => void
+  onRestart: (hasScreens: boolean) => void
   /** A failed wipe covers everything until the app starts again, whatever the gate says (RF-145). */
   wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying'>
   onRetryWipe: () => void
@@ -49,7 +49,8 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
   // Closed again over the screen it was opened from: focus returns to its link.
   const [returnedTo, setReturnedTo] = useState<ShownLayer | null>(null)
   const [hasStarted, setHasStarted] = useState(false)
-  const isStarted = hasStarted || (view.hasAnswer && !showsNeedHelp)
+  // After a wipe that failed at the start, the app is mounted once everything is reset: Welcome reads its message once.
+  const isStarted = hasStarted || (view.hasAnswer && !showsNeedHelp && wipe.failedMode === null)
   if (isStarted !== hasStarted) setHasStarted(isStarted)
 
   // Someone else's information, or a wiped phone: the open screens close first, under the cover, and only then does the app
@@ -68,7 +69,7 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     const finish = () => {
       closingSince.current = null
       setClosedCount(view.mismatchCount)
-      if (isRestarting) onRestart()
+      if (isRestarting) onRestart(true)
     }
     if (closeOpenScreens()) closingSince.current = performance.now()
     // A second reason that comes meanwhile waits for the same screens.
@@ -86,6 +87,10 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     onClosingChange(true)
     return () => onClosingChange(false)
   }, [isClosing, onClosingChange])
+
+  useEffect(() => {
+    if (!isStarted && isRestartWaiting) onRestart(false)
+  }, [isStarted, isRestartWaiting, onRestart])
 
   // The first read, and another each time the app comes back while it can't be opened.
   useEffect(() => {
@@ -121,6 +126,9 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
 
   const layer = (() => {
     if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={closeNeedHelp} showUnverified={__DEV__} isInsideCover />
+    if (failedWipe === 'unknown') {
+      return <AccountUnreadableView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
+    }
     if (failedWipe) {
       return <WipeFailedView mode={failedWipe} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
@@ -146,7 +154,8 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     return () => subscription.remove()
   }, [isStarted, showsNeedHelp, closeNeedHelp])
 
-  if (!isStarted) return <View style={styles.fill}>{layer}</View>
+  // Not under app lock's own screen: drawn after the unlock, so focus goes to it then.
+  if (!isStarted) return <View style={styles.fill}>{isUnderAppLock ? null : layer}</View>
   const isCovered = layer !== null
   return (
     <>

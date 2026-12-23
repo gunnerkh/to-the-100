@@ -34,6 +34,7 @@ import {
   onAppRestartRequested,
   onAppServicesReset,
   openAppCheckInStore,
+  openAppDatabase,
   openAppFocusDaysStore,
   openAppMealLogStore,
   openAppOnboardingStore,
@@ -54,7 +55,7 @@ import { appWipeState } from '../wipeState'
 // The still-pending delete reminder (architecture 5.4.2 section 6): once per check-in day, and the foreground check.
 const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
 const checkPendingDeletion = async () => (await openAppSync()).checkPendingAccountDeletion()
-const retryWipe = createAppRetryWipe(openAppSync)
+const retryWipe = createAppRetryWipe(openAppSync, openAppDatabase)
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {
@@ -86,7 +87,7 @@ const RootLayout = () => {
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
-  // A wipe that failed once, that no screen started, or whose screen has gone (RF-145).
+  // A wipe that failed once, also at the app start, that no screen started, or whose screen has gone (RF-145).
   const wipe = useWipeState()
   useEffect(() => {
     if (wipe.needsRestart) void restartAfterWipe()
@@ -94,10 +95,10 @@ const RootLayout = () => {
   // Every wipe ends here: sign-out, a deleted account, the mismatch delete.
   const [isRestartWaiting, setIsRestartWaiting] = useState(false)
   useEffect(() => onAppRestartRequested(() => setIsRestartWaiting(true)), [])
-  const restart = useCallback(() => {
+  const restart = useCallback((hasScreens: boolean) => {
     setIsRestartWaiting(false)
     // The mismatch screen leaves by itself once the new, empty database is read.
-    if (gate.state() !== 'otherAccount') router.replace('/')
+    if (hasScreens && gate.state() !== 'otherAccount') router.replace('/')
     resetAppServices()
   }, [gate, router])
   const closeOpenScreens = useCallback(() => {

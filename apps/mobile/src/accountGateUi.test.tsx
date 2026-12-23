@@ -205,14 +205,15 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
   const startNeedHelp = createStartNeedHelp()
   const needHelpServices = fakeNeedHelpServices(needHelp)
   const onRetryWipe = jest.fn()
-  const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying'> = noWipe) => (
+  const onRestart = jest.fn()
+  const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying'> = noWipe, isRestartWaiting = false) => (
     <AppLockContext.Provider value={lock(isLocked)}>
-      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={false} onRestart={jest.fn()} wipe={wipe} onRetryWipe={onRetryWipe} onClosingChange={jest.fn()}>
+      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onClosingChange={jest.fn()}>
         {() => null}
       </AccountGateScreens>
     </AppLockContext.Provider>
   )
-  return { accountState, gate, startNeedHelp, app, onRetryWipe }
+  return { accountState, gate, startNeedHelp, app, onRetryWipe, onRestart }
 }
 const noAnswer = () => new Promise<never>(() => undefined)
 
@@ -276,11 +277,27 @@ describe('deleting from this phone failed (RF-145)', () => {
     expect(exitApp).toHaveBeenCalledTimes(1)
   })
 
-  it('app lock comes first; after the unlock focus goes to the title', async () => {
+  it('at the app start the app is mounted only after the reset, also when the account is known before it', async () => {
+    const { gate, app, onRestart } = setUpGate()
+    const failed = { failedMode: 'deleteAccount', isRetrying: true } as const
+    const view = await renderInApp(app(false, failed))
+    await pass(0)
+    expect(gate.state()).toBe('open')
+    const content = () => screen.queryByTestId('me.accountGate.content', { includeHiddenElements: true })
+    expect(content()).toBeNull()
+    await view.rerender(app(false, failed, true))
+    expect(onRestart.mock.calls).toEqual([[false]])
+    expect(content()).toBeNull()
+    await view.rerender(app())
+    expect(content()).toBeOnTheScreen()
+  })
+
+  it.each(['at the app start', 'in the running app'])('app lock comes first, %s; after the unlock focus goes to the title', async (when) => {
     const { app } = setUpGate()
     const failed = { failedMode: 'deleteAccount', isRetrying: false } as const
-    const view = await renderInApp(app(true, failed))
+    const view = await renderInApp(app(true, when === 'at the app start' ? failed : noWipe))
     await pass(0)
+    await view.rerender(app(true, failed))
     expect(screen.queryByTestId('me.wipeFailed')).toBeNull()
     focus.mockClear()
     await view.rerender(app(false, failed))

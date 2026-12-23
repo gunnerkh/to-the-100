@@ -119,16 +119,22 @@ export const runLocalDataWipe = async (steps: LocalDataWipeSteps, mode: WipeMode
   await finish(steps, mode)
 }
 
+/** The wipe that is not finished, or null. */
+export const readPendingWipe = async (marker: Pick<WipeMarkerStore, 'getItem'>): Promise<WipeMode | null> => {
+  const pending = await marker.getItem(wipePendingKey)
+  if (pending === null) return null
+  // Anything but `keepSession` (including a marker from a future version) signs out: the safer way to finish.
+  return pending === 'keepSession' || pending === 'deleteAccount' ? pending : 'signOut'
+}
+
 /**
  * On app start, before the database opens. Answers whether there was an interrupted wipe to finish. An account
  * deletion finished here (the person closed the app on wipe-failed) also sets `deletedNoticeKey`, before the marker is
  * cleared, so a crash in between only sets it again.
  */
 export const finishPendingWipe = async (steps: PendingWipeSteps): Promise<boolean> => {
-  const pending = await steps.marker.getItem(wipePendingKey)
-  if (pending === null) return false
-  // Anything but `keepSession` (including a marker from a future version) signs out: the safer way to finish.
-  const mode: WipeMode = pending === 'keepSession' ? 'keepSession' : pending === 'deleteAccount' ? 'deleteAccount' : 'signOut'
+  const mode = await readPendingWipe(steps.marker)
+  if (mode === null) return false
   if (mode === 'deleteAccount') {
     await finishBeforeMarker(steps, mode)
     await steps.marker.setItem(deletedNoticeKey, '1')

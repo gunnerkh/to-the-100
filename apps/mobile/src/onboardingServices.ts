@@ -75,6 +75,7 @@ import {
   onAnyTableChanged,
   profileSyncTables,
   quitPlanSyncTables,
+  readPendingWipe,
   readSyncedProvider,
   removeDeviceSettingsFrom,
   runLocalDataWipe,
@@ -378,21 +379,61 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   },
 })
 
+// The connection of a start whose receipt check has not ended. A wipe that failed there can leave it open, and then the
+// file can't be deleted by the next try.
+let databaseAtStart: SqlDatabase | null = null
+
+// The start failed: only an unfinished wipe has its own screen (RF-145). The marker is still there exactly when one is.
+const reportFailedStart = async (): Promise<void> => {
+  const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
+  if (failed !== null) {
+    appScreenLinks.startWipe()
+    appWipeState.failAtStart(failed)
+    return
+  }
+  if (!appWipeState.isFromStart()) return
+  // The wipe is finished now, and something else is wrong: the existing error screens say so.
+  appScreenLinks.finishWipe()
+  appWipeState.reset()
+}
+
+// A later try worked. The account gate answers first, so "can't open right now" doesn't show in between.
+const finishFailedStart = async (): Promise<void> => {
+  if (!appWipeState.isFromStart()) return
+  const gate = appAccountGate()
+  void gate.retry()
+  await new Promise<void>((resolve) => {
+    const stop = gate.onChange(() => finishOnceAnswered())
+    const finishOnceAnswered = () => {
+      if (gate.state() === 'checking' || gate.state() === 'rechecking') return
+      stop()
+      resolve()
+    }
+    finishOnceAnswered()
+  })
+  appWipeState.finish()
+}
+
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe
 // that stopped half way (the app was killed) is finished first, so the app never opens a half-deleted database.
 export const openAppDatabase = (): Promise<SqlDatabase> => {
   openingDatabase ??= (async () => {
     await finishPendingWipe({
-      ...wipeSteps(null),
+      ...wipeSteps(databaseAtStart),
       signOut: async () => {
         await appBackend()?.auth.signOut()
       },
     })
-    return checkPendingDeletionOnStart((await openEncryptedDatabase()).db)
-  })().catch((error: unknown) => {
+    databaseAtStart = (await openEncryptedDatabase()).db
+    const db = await checkPendingDeletionOnStart(databaseAtStart)
+    databaseAtStart = null
+    return db
+  })().catch(async (error: unknown) => {
+    await reportFailedStart()
     openingDatabase = null
     throw error
   })
+  void openingDatabase.then(finishFailedStart, () => undefined)
   return openingDatabase
 }
 
@@ -466,8 +507,11 @@ const openPersonalSync = async (): Promise<AppSync> => {
  * holds a store from the old database must open its store again (the root layout remounts them).
  */
 export const resetAppServices = (): void => {
-  openingDatabase = null
-  openingSync = null
+  // After a wipe finished by the app start, the database that just opened is the new one already.
+  if (!appWipeState.isFromStart()) {
+    openingDatabase = null
+    openingSync = null
+  }
   isRestartAsked = false
   appScreenLinks.finishWipe()
   appWipeState.reset()
@@ -524,6 +568,11 @@ export const restartAfterWipe = async (): Promise<void> => {
   const mode = appWipeState.mode()
   // No mode: the app has reset by now, and a second restart would hit the new one.
   if (mode === null || isRestartAsked || isMarkingNotice) return
+  // The start marks it itself, before it clears the wipe's marker.
+  if (mode === 'unknown' || appWipeState.isFromStart()) {
+    requestAppRestart()
+    return
+  }
   isMarkingNotice = true
   try {
     await (mode === 'deleteAccount' ? markDeletedNotice() : markWelcomeNotice(mode === 'keepSession' ? 'mismatchDone' : 'signedOut'))
