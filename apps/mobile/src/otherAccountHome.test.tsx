@@ -36,6 +36,7 @@ import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
+import { clearPhotoFilesOnStart } from './photoFiles'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
 import { appScreenLinks } from './screenLinks'
 
@@ -105,6 +106,11 @@ jest.mock('expo-network', () => ({
 }))
 
 jest.mock('expo-sqlite/kv-store', () => ({ SQLiteStorage: class {} }))
+
+jest.mock('./photoFiles', () => {
+  const actual = jest.requireActual('./photoFiles')
+  return { ...actual, clearPhotoFilesOnStart: jest.fn(actual.clearPhotoFilesOnStart) }
+})
 
 // One in-memory file per name. Each call answers on a later turn of the event loop, as the native module does.
 jest.mock('expo-sqlite', () => {
@@ -423,6 +429,12 @@ beforeEach(async () => {
 })
 
 afterEach(() => jest.restoreAllMocks())
+
+it('the app start deletes left-over meal photo files (RF-158)', async () => {
+  jest.mocked(clearPhotoFilesOnStart).mockClear()
+  await startAsOwner()
+  expect(clearPhotoFilesOnStart).toHaveBeenCalledTimes(1)
+})
 
 describe("another account on this phone's database is never left on Home (RF-125)", () => {
   it('cold start with the other account signed in', async () => {

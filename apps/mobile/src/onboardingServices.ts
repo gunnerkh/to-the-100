@@ -61,6 +61,7 @@ import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpService
 import { appNotifier, requestReminderPermission } from './notificationServices'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
+import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
 import { appScreenLinks } from './screenLinks'
 import {
@@ -303,6 +304,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
+    clearPhotoFiles,
     // RF-53: in `sync_state` on this phone only (platform-storage appOpenMark.ts).
     lastAppOpenDay: {
       read: async () => readLastAppOpenDay(await openPersonalDatabase()),
@@ -363,6 +365,8 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   removeDeviceSettings: async () => {
     await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
     forgetNeedHelpCountry()
+    // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithPhotos`), or Welcome (RF-158).
+    clearPhotoFiles()
   },
 })
 

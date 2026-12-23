@@ -1,4 +1,4 @@
-import { createI18n } from '@tothe100/core-i18n'
+import { createI18n, en as englishTexts } from '@tothe100/core-i18n'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { focusIdeaById } from './consts'
@@ -1149,5 +1149,41 @@ describe('onboarding screen 1 after a sign-out or the account mismatch delete', 
     await screen.findByTestId('onboarding.welcome')
     expect(screen.queryByTestId('onboarding.welcome.signedOutNotice')).toBeNull()
     expect(screen.queryByTestId('onboarding.welcome.mismatchDoneNotice')).toBeNull()
+  })
+
+  // RF-158: also the way a wipe that the app start finished says it. No other screen is shown after that wipe.
+  describe('with a meal photo that could not be deleted', () => {
+    const photoLine = englishTexts.me.privacy.deleteHealth.donePhotoLeft
+    const clearPhotoFiles = () => false
+
+    it('after a sign-out: both lines', async () => {
+      await start({ services: { takeWelcomeNotice: jest.fn(async () => 'signedOut' as const), clearPhotoFiles } })
+      const notice = await screen.findByTestId('onboarding.welcome.signedOutNotice')
+      expect(notice).toHaveTextContent("You're signed out.", { exact: false })
+      expect(notice).toHaveTextContent(photoLine, { exact: false })
+    })
+
+    it('after an account deletion: both lines', async () => {
+      await start({ services: { takeDeletedNotice: jest.fn(async () => true), clearPhotoFiles } })
+      const notice = await screen.findByTestId('onboarding.welcome.deletedNotice')
+      expect(notice).toHaveTextContent('Your account is deleted.', { exact: false })
+      expect(notice).toHaveTextContent(photoLine, { exact: false })
+    })
+
+    it('after the mismatch delete: never "The earlier account\'s information is deleted from this phone."', async () => {
+      await start({ services: { takeWelcomeNotice: jest.fn(async () => 'mismatchDone' as const), clearPhotoFiles } })
+      expect(await screen.findByTestId('onboarding.welcome.photoLeftNotice')).toHaveTextContent(photoLine)
+      expect(screen.queryByText("The earlier account's information is deleted from this phone.")).toBeNull()
+    })
+
+    it('with no notice, or one that cannot be read: the photo line alone', async () => {
+      await start({ services: { takeDeletedNotice: jest.fn(async () => Promise.reject(new Error('locked'))), clearPhotoFiles } })
+      expect(await screen.findByTestId('onboarding.welcome.photoLeftNotice')).toHaveTextContent(photoLine)
+    })
+
+    it('every photo gone: no photo line', async () => {
+      await start({ services: { takeWelcomeNotice: jest.fn(async () => 'signedOut' as const), clearPhotoFiles: () => true } })
+      expect(await screen.findByTestId('onboarding.welcome.signedOutNotice')).toHaveTextContent("You're signed out.")
+    })
   })
 })

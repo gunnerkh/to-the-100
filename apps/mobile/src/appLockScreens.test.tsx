@@ -250,7 +250,7 @@ describe('both deletes ask for the phone authentication first when app lock is o
   // The routes pass `useAppLock().confirmIdentity`; this does the same inside the provider.
   const HealthRoute = ({ deleteHealthData }: { deleteHealthData: DeleteHealthData }) => {
     const { confirmIdentity } = useAppLock()
-    return <DeleteHealthScreen onOpenExport={openExportNotUsed} deleteHealthData={deleteHealthData} confirmIdentity={confirmIdentity} isHealthOn isSignedIn={false} onClose={jest.fn()} />
+    return <DeleteHealthScreen onOpenExport={openExportNotUsed} deleteHealthData={deleteHealthData} clearPhotoFiles={() => true} confirmIdentity={confirmIdentity} isHealthOn isSignedIn={false} onClose={jest.fn()} />
   }
   const AccountRoute = ({ deleteAccountOnServer }: { deleteAccountOnServer: () => Promise<'noAccount'> }) => {
     const { confirmIdentity } = useAppLock()

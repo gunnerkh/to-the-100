@@ -23,13 +23,14 @@ const identityNotAsked: ConfirmIdentity = async () => true
 /**
  * The steps of "Delete my health information" (other-screens, "Delete my health information").
  * `review`: step 1, what's deleted and what stays. `confirm`: step 2, the dialog over step 1.
- * `working`: the delete. `done` (with the server copy's state, RF-08) and `failed`: the end states on the step 1 screen.
+ * `working`: the delete. `done` (with the server copy's state, RF-08, and whether a meal photo file is
+ * left, RF-158) and `failed`: the end states on the step 1 screen.
  */
 export type DeleteHealthPhase =
   | { kind: 'review' }
   | { kind: 'confirm' }
   | { kind: 'working' }
-  | { kind: 'done'; server: DeleteHealthServer }
+  | { kind: 'done'; server: DeleteHealthServer; isPhotoLeft: boolean }
   | { kind: 'failed' }
 
 export type DeleteHealthFlow = {
@@ -46,6 +47,8 @@ export type DeleteHealthFlow = {
 
 export const createDeleteHealthFlow = (
   deleteHealthData: DeleteHealthData,
+  /** After the delete: the meal photo files. False: one is still on the phone, and the done state says so. */
+  clearPhotoFiles: () => boolean,
   setPhase: (phase: DeleteHealthPhase) => void,
   confirmIdentity: ConfirmIdentity = identityNotAsked,
 ): DeleteHealthFlow => {
@@ -70,7 +73,7 @@ export const createDeleteHealthFlow = (
         setPhase({ kind: 'failed' })
         return
       }
-      setPhase({ kind: 'done', server })
+      setPhase({ kind: 'done', server, isPhotoLeft: !clearPhotoFiles() })
     },
   }
 }

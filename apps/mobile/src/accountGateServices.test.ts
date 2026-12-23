@@ -27,6 +27,8 @@ type MockHold = { matches: (what: string) => boolean; released: Promise<void>; w
 const mockSecureItems = new Map<string, string>()
 const mockSqlFiles = new Map<string, MockSqlFile>()
 const mockFiles = new Map<string, string>()
+// Files that can't be deleted.
+const mockStuckFiles = new Set<string>()
 const mockShare = jest.fn(async (_uri: string) => undefined)
 const mockReadSteps = jest.fn<Promise<{ date: string; steps: number | null }[]>, []>()
 const mockEvents: string[] = []
@@ -42,7 +44,9 @@ const mockStep = (step: string) => {
   mockFailingStep = null
   throw new Error(`Failed: ${step}`)
 }
-let mockAccountDeletionScreen: { signIn: { emailSignIn: EmailSignIn } | null } | null = null
+type MockDeletionScreen = { signIn: { emailSignIn: EmailSignIn } | null; wipePhone: () => Promise<void> }
+let mockAccountDeletionScreen: MockDeletionScreen | null = null
+let mockSignOutScreen: { openSync: () => Promise<SignOutFlow.SignOutSync> } | null = null
 
 const mockWaitFor = async (hold: MockHold | null, what: string) => {
   if (!hold?.matches(what)) return
@@ -163,21 +167,25 @@ jest.mock('expo-file-system', () => {
       mockFiles.set(this.uri, contents)
     }
     delete() {
+      if (mockStuckFiles.has(this.uri)) throw new Error('The file can’t be deleted')
       mockFiles.delete(this.uri)
     }
   }
   class Directory {
     uri: string
-    constructor(parent: string, name: string) {
-      this.uri = `${parent}/${name}`
+    constructor(parent: { uri: string }, name: string) {
+      this.uri = `${parent.uri}${name}`
     }
     get exists() {
       return true
     }
     create() {}
     delete() {}
+    list() {
+      return [...mockFiles.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri))
+    }
   }
-  return { File, Directory, Paths: { cache: 'file:///cache' } }
+  return { File, Directory, Paths: { cache: { uri: 'file:///cache/' } } }
 })
 
 jest.mock('expo-notifications', () => ({
@@ -218,8 +226,12 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }) }))
 jest.mock('./components', () => ({
-  DeleteAccountScreen: (props: { signIn: { emailSignIn: EmailSignIn } | null }) => {
+  DeleteAccountScreen: (props: MockDeletionScreen) => {
     mockAccountDeletionScreen = props
+    return null
+  },
+  SignOutScreen: (props: { openSync: () => Promise<SignOutFlow.SignOutSync> }) => {
+    mockSignOutScreen = props
     return null
   },
 }))
@@ -388,6 +400,7 @@ beforeEach(() => {
   mockSecureItems.clear()
   mockSqlFiles.clear()
   mockFiles.clear()
+  mockStuckFiles.clear()
   mockShare.mockClear()
   mockReadSteps.mockReset().mockResolvedValue([{ date: dayKey, steps: 4000 }])
   mockEvents.length = 0
@@ -399,6 +412,7 @@ beforeEach(() => {
   mockKeychain.fails = false
   mockPhone.isOnline = true
   mockAccountDeletionScreen = null
+  mockSignOutScreen = null
   nextUser = 'user-b'
   isCodeRight = true
   isOffline = false
@@ -1359,7 +1373,8 @@ describe('Try again after a wipe that failed', () => {
 
   const signOutFlow = (wipeMode: Sync.WipeMode, setPhase: (kind: string) => void) => {
     const { createSignOutFlow } = jest.requireActual<typeof SignOutFlow>('./signOutFlow')
-    const flow = createSignOutFlow({ openSync: app.services.openAppSync, onWiped: app.services.requestAppRestart, wipeMode }, ({ kind }) => setPhase(kind))
+    const { createAppOpenSignOutSync } = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices')
+    const flow = createSignOutFlow({ openSync: createAppOpenSignOutSync(app.services.openAppSync), onWiped: app.services.requestAppRestart, wipeMode }, ({ kind }) => setPhase(kind))
     return { start: flow.wipe, retry: flow.wipe }
   }
 
@@ -1584,6 +1599,95 @@ describe('Try again after a wipe that failed', () => {
     expect(restarted).toHaveBeenCalledTimes(1)
     expect(mockSteps).toEqual([])
     await expectEmptyPhone(mode)
+  })
+
+  // RF-158: every wipe takes the meal photo files with it. One that can't be deleted doesn't stop it, and is not kept quiet.
+  describe('and the meal photo files', () => {
+    const photo = 'file:///cache/ImagePicker/meal.jpg'
+    const smallPhoto = 'file:///cache/ImageManipulator/meal.jpg'
+    const notAPhoto = 'file:///cache/other/keep.txt'
+    const leavePhotos = () => [photo, smallPhoto, notAPhoto].forEach((uri) => mockFiles.set(uri, 'x'))
+    const photosLeft = () => [...mockFiles.keys()]
+
+    it.each(Object.entries(kindsOfWipe))('%s deletes them', async (_name, { openPhone, startFlow }) => {
+      await openPhone()
+      const restarted = watchRestarts()
+      leavePhotos()
+      const phases: string[] = []
+      await startFlow((kind) => phases.push(kind)).start()
+      expect(phases).not.toContain('wipeFailed')
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(photosLeft()).toEqual([notAPhoto])
+    })
+
+    it.each(Object.entries(kindsOfWipe))('%s with a photo that stays: the wipe finishes, the screen says so, Try again deletes it', async (_name, { mode, openPhone, startFlow }) => {
+      await openPhone()
+      const restarted = watchRestarts()
+      leavePhotos()
+      mockStuckFiles.add(photo)
+      const phases: string[] = []
+      const flow = startFlow((kind) => phases.push(kind))
+      await flow.start()
+      expect(phases.at(-1)).toBe('wipeFailed')
+      expect(restarted).not.toHaveBeenCalled()
+      expect(photosLeft()).toEqual([photo, notAPhoto])
+      // Nothing else is left, and no marker that could delete new information at a later start.
+      expect(marker()).toBeUndefined()
+      expect(mockSqlFiles.size).toBe(0)
+
+      await flow.retry()
+      expect(restarted).not.toHaveBeenCalled()
+      mockStuckFiles.clear()
+      mockSteps.length = 0
+      await flow.retry()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(mockSteps).toEqual([])
+      expect(photosLeft()).toEqual([notAPhoto])
+      await expectEmptyPhone(mode)
+    })
+
+    it.each([false, true])('a wipe finished at the next start, a photo that stays: %s', async (isStuck) => {
+      await openAsOwner()
+      const sync = await app.services.openAppSync()
+      mockFailingStep = steps.file
+      await expect(sync.wipe('signOut')).rejects.toThrow('Failed: delete the file')
+      app.services.appLifecycle.onBackground()
+      leavePhotos()
+      if (isStuck) mockStuckFiles.add(photo)
+      coldStart()
+      const db = await app.services.openAppDatabase()
+      expect(await db.getAll('SELECT * FROM consents')).toEqual([])
+      expect(marker()).toBeUndefined()
+      expect(photosLeft()).toEqual(isStuck ? [photo, notAPhoto] : [notAPhoto])
+      // What onboarding screen 1 asks.
+      expect(app.services.createAppOnboardingServices().clearPhotoFiles?.()).toBe(!isStuck)
+    })
+
+    it.each(['the check at the front', '"Keep my account"'])('%s that finishes a deletion takes them, and finishes when one stays', async (way) => {
+      const sync = await openWithDeletedAccount()
+      leavePhotos()
+      mockStuckFiles.add(photo)
+      expect(await (way === 'the check at the front' ? sync.checkPendingAccountDeletion() : sync.keepAccount())).toBe('deleted')
+      expect(photosLeft()).toEqual([photo, notAPhoto])
+      app.services.resetAppServices()
+      await expectEmptyPhone('deleteAccount')
+    })
+
+    it.each(['sign-out', 'account-mismatch', 'delete-account'] as const)('the %s screen gets the wipe that says so', async (route) => {
+      await openAsOwner()
+      leavePhotos()
+      mockStuckFiles.add(photo)
+      const React = jest.requireActual('react')
+      const { render } = jest.requireActual('@testing-library/react-native')
+      const routes = {
+        'sign-out': () => jest.requireActual('./app/sign-out'),
+        'account-mismatch': () => jest.requireActual('./app/account-mismatch'),
+        'delete-account': () => jest.requireActual('./app/delete-account'),
+      }
+      await render(React.createElement(routes[route]().default))
+      const wipe = route === 'delete-account' ? mockAccountDeletionScreen?.wipePhone : async () => (await mockSignOutScreen?.openSync())?.wipe()
+      await expect(wipe?.()).rejects.toThrow('A meal photo is still on this phone')
+    })
   })
 
   it('a connection that won’t close keeps its file and key, however often it fails', async () => {
