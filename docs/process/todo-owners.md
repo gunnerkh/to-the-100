@@ -35,7 +35,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/OnboardingSteps/CheckInStep.tsx:22` | Halimat | TODO(Halimat): custom face drawings; until then each face is a labelled answer button. |
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:91` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:19` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
-| `apps/mobile/src/components/SnapScreen/StateViews.tsx:182` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
+| `apps/mobile/src/components/SnapScreen/StateViews.tsx:184` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
 | `apps/mobile/src/components/WeeklyReviewScreen/ReviewProgressEntry.tsx:14` | Sulaman | TODO(Sulaman): the rest of Past weekly reviews (each week's weekly score) once weekly score snapshots exist. |
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:97` | Sulaman | TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked. |
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:111` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |

@@ -1,6 +1,6 @@
 import { createRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
@@ -63,6 +63,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const isScreenReaderOn = useScreenReaderEnabled()
   const isReducedMotion = useReducedMotion()
   const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
   // Made once when the sheet opens: answers go to the day each card showed, even across 04:00 or 12:00.
   const [plan] = useState<CheckInPlan>(() => checkIn.planNow())
   const [wasDoneAtOpen] = useState(checkIn.isDone)
@@ -173,8 +174,18 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       ? t('checkIn.editHintMorning', { time: clockTimeLabel(i18n.language, currentScoringConfig.checkIn.morningUntil) })
       : t('checkIn.editHint')
 
+  const titles = (
+    <View style={isLarge ? styles.scrollingTitles : styles.titles}>
+      <AppText variant="title">{t('checkIn.sheet.title')}</AppText>
+      <AppText variant="secondary">{formatDay(locale, plan.checkInDay)}</AppText>
+      {editHint ? <AppText variant="secondary">{editHint}</AppText> : null}
+    </View>
+  )
+
+  // It ends above the keyboard. At large text the titles scroll with the cards, or no room is left for the number field
+  // of the weekly review's question (RF-167).
   return (
-    <View testID="checkIn.sheet" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView behavior="padding" testID="checkIn.sheet" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={[styles.header, { borderColor: themeColors.surface }]}>
         <TextLink
           label={t('common.close')}
@@ -182,16 +193,13 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
           onPress={onClose}
           testID="checkIn.sheet.close"
         />
-        <View style={styles.titles}>
-          <AppText variant="title">{t('checkIn.sheet.title')}</AppText>
-          <AppText variant="secondary">{formatDay(locale, plan.checkInDay)}</AppText>
-          {editHint ? <AppText variant="secondary">{editHint}</AppText> : null}
-        </View>
+        {isLarge ? null : titles}
       </View>
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} testID="checkIn.sheet.scroll">
+        {isLarge ? titles : null}
         {plan.cards.map(renderCard)}
         {/* Weekly review 12.1: a skipped review's question, after the last card and before Extras; not counted. */}
-        <CatchUpCard isLarge={fontScale >= largeTextFontScale} />
+        <CatchUpCard isLarge={isLarge} />
         {plan.showsExtras ? (
           <ExtrasRow
             answers={answersFor(plan.checkInDay)}
@@ -220,7 +228,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       {checkIn.toast === 'snapSaved' && checkIn.toastPlace === 'checkInSheet' ? (
         <Toast text={t('snap.saved')} onHide={checkIn.dismissToast} bottom={footerHeight + spacing.item} testID="checkIn.toast.snapSaved" />
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
@@ -246,6 +254,9 @@ const styles = StyleSheet.create({
   titles: {
     flex: 1,
     minWidth: 200,
+    gap: 2,
+  },
+  scrollingTitles: {
     gap: 2,
   },
   content: {

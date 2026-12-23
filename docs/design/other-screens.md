@@ -809,7 +809,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - It shows on ask, confirm delete, unsynced, failed and wipe-failed. It is hidden while checking and working.
 - It opens `/need-help`. Closing that returns to the same step.
 
-**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. **Exception:** if Need help? is open inside this view, it stays open, and the app opens when the person closes it. It never shows a name, an account or anything saved.
+**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. **Exception:** if Need help? is open inside this view or inside the checking cover, it stays open, and the app opens when the person closes it. It never shows a name, an account or anything saved.
 
 | Part | Key | English |
 |---|---|---|
@@ -824,22 +824,22 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **Try again:** the screen stays and further taps are ignored. After 300 ms, a spinner and "Loading…" (`common.loading`) show under the button. Need help? keeps working. If it works, the app opens. If not, the same screen stays.
 - **Need help?** opens inside this view, as on the lock screen, and closes back to it.
 - **Screen reader:** focus on the title, then body, Try again, Need help?. "Loading…" is announced once. After a failed retry the title gets focus and is announced again, so the person hears that it ended. While app lock is locked, this view is hidden from screen readers.
-- **200% text on 360 x 800:** the whole column scrolls and starts at the top when it doesn't fit. Nothing is cut and nothing is sticky.
+- **200% text on 360 x 800:** the whole column scrolls and starts at the top when it doesn't fit. Nothing is cut and nothing is sticky, except Need help? at the bottom (RF-135, below).
 
 **While the app checks (`checking`).**
-- **Layout:** the plain cover: background and the app name in the centre. No buttons and nothing personal. Usually too short to notice.
+- **Layout:** the plain cover: background and the app name in the centre. Nothing personal, and no buttons except Need help? after 1 second (RF-135, below). Usually too short to notice.
 - **After 1 second:** a spinner and "Loading…" under the name ([standard states](README.md#7-standard-states)). After 10 seconds at most it becomes the `unreadable` screen.
 - **Screen reader:** the app name can be read but isn't announced. "Loading…" is announced once, when it appears. The spinner is hidden. When the app opens, focus goes where that screen normally puts it.
-- **200% text:** two short lines, centred; they wrap and are never cut.
+- **200% text:** the app name, "Loading…" and Need help? are short and centred; they wrap and are never cut.
 - **Checking again (`rechecking`):** sign-in or sync reported another user while the app was open. The same cover shows **at once**, over everything, open dialogs and sheets too; "Loading…" after 1 second. **Exception:** an open Need help or self-harm sheet is not covered. The cover comes when it closes, if the check hasn't ended ([the account gate](../architecture/architecture.md#rf-126-account-gate)).
 
-**Need help? on both screens (RF-135, designed 22 Dec, not built yet):** a text link, `help.link`, at least 48 pt high, centred and fixed at the bottom above the safe area, at every text size. Same place and size on both screens, so it doesn't move when one follows the other or when "Loading…" shows. On `unreadable` the rest scrolls above it and is never covered by it. This replaces "nothing is sticky" for this link only.
+**Need help? on both screens (RF-135, designed 22 Dec, built 23 Dec):** a text link, `help.link`, at least 48 pt high, centred and fixed at the bottom above the safe area, at every text size. Same place and size on both screens, so it doesn't move when one follows the other or when "Loading…" shows. On `unreadable` the rest scrolls above it and is never covered by it. This replaces "nothing is sticky" for this link only.
 - **On the checking cover** it appears together with "Loading…", after 1 second. Its space and the space for "Loading…" are kept free from the start, so the app name doesn't move. The same on `rechecking`.
 - **While Need help? is open** it stays open, whatever the check answers. Closing it shows what is true then: the cover, "can't open right now", the mismatch screen or the app. The 10-second limit keeps running.
 - **Screen reader:** on the cover: app name, "Loading…", Need help?. Only "Loading…" is announced. On `unreadable` the order doesn't change: title, body, Try again, "Loading…" when shown, Need help?. After closing, focus returns to the link if that screen is still there; otherwise it goes where the new screen puts it.
 - **App lock** comes first: while locked, only the lock screen's own Need help? shows.
+- **A Need help link** that comes before the first answer opens Need help? here at once, without waiting for "Loading…". Other links wait. If app lock is on, it is there after the unlock.
 - Test ID: `me.accountChecking.needHelp`.
-- **When it is built, update:** "No buttons" on the cover, "Nothing is sticky" on `unreadable`, and the "Need help? is open" exception, which must also name the cover.
 
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
@@ -875,7 +875,7 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 | Notices | `onboarding.welcome.signedOutNotice`; `onboarding.welcome.mismatchDoneNotice` (the mismatch delete lands on welcome, finding 4) |
 | Need help? on the mismatch screen (RF-126) | `me.accountMismatch.needHelp` |
 | Unreadable screen (RF-126) | `me.accountUnreadable`, `.title`, `.body`, `.tryAgain`, `.loading`, `.needHelp` |
-| Checking cover (RF-126) | `me.accountChecking`, `.loading` |
+| Checking cover (RF-126, RF-135) | `me.accountChecking`, `.loading`, `.needHelp` |
 | Sign-in busy line (RF-126) | `.busy` under the screen's own root, for example `account.signIn.busy`, `onboarding.signIn.busy` |
 
 **For Malik:** online with nothing pending (ask → checking → welcome, notice once); airplane mode with a pending check-in (unsynced, count 1, singular words; Try again offline stays on unsynced; online → welcome); a parked change only (stuck title and line, no Try again); force the check to fail (failed line, nothing deleted, Cancel works); force the wipe to fail (wipe-failed, no ✕, Back does nothing, Try again finishes; close the app, next start finishes, welcome screen); other phone still signed in after sign-out; {healthApp} unchanged. Mismatch: account B on phone A (no ✕ on ask, Back does nothing, nothing pushed or pulled); Sign in with the earlier account (B signed out on this phone, A's data intact, sync resumes after A signs in); delete with A's pending change (mismatch unsynced, "Sign in with the earlier account" first, no Try again); delete with nothing pending (B's information comes down; welcome screen with `onboarding.welcome.mismatchDoneNotice` once); mismatch with a parked change only (mismatch stuck title and line, "earlier account" wording, no "sign out" words); force the mismatch check to fail (`me.accountMismatch.failed`, nothing deleted, `failedCancel` returns to ask) and the mismatch wipe to fail (`me.accountMismatch.wipeFailed`, only `wipeFailedRetry`, finishes the delete, B still signed in). Method hint: A bound with Apple, Google, email (each sentence on ask; not on confirm delete or unsynced); a phone bound with no stored method (no `me.accountMismatch.methodHint`, no gap); no email or name anywhere on screen, in logs or analytics; after each wipe (sign-out, mismatch delete, account delete) `syncedProvider` is gone. EN, AZ, JA at 200% on 360 x 800.

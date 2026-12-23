@@ -115,7 +115,9 @@ export const ReadingView = ({ source, photo, transcript, isSlow, onCancel }: Rea
         {isReducedMotion ? null : (
           <ActivityIndicator color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
         )}
-        <AppText testID={isSlow ? 'snap.reading.slow' : 'snap.reading.line'}>{line}</AppText>
+        <View style={styles.readingText}>
+          <AppText testID={isSlow ? 'snap.reading.slow' : 'snap.reading.line'}>{line}</AppText>
+        </View>
       </View>
     </SnapFrame>
   )
@@ -262,5 +264,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
+  },
+  // Beside the spinner the text wraps instead of running off the screen (RF-142).
+  readingText: {
+    flexShrink: 1,
   },
 })
