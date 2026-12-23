@@ -245,8 +245,9 @@ export type WriteOptions = {
   // This install's device id, written to device_id for sync. Left unchanged when not given.
   deviceId?: string | null
   // RF-101: the health erase count (`readHealthEraseCount`) read before the data this write is based on. When given and
-  // an erase committed since, the write is skipped, checked inside the write's own transaction. Leave it out for an
-  // answer the person gives now: that one is saved even right after an erase.
+  // an erase committed since, nothing is written, checked inside the write's own transaction. The answer tables and focus
+  // then throw `healthErased` (`isHealthErasedError`), so the caller can save only the new answer (RF-165); the daily
+  // score and the automatic focus days are skipped.
   unlessHealthErasedSince?: number
 }
 

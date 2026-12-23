@@ -1,4 +1,4 @@
-import { isHealthErasedSince } from './healthErase'
+import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { FocusInput, FocusRecord, FocusSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -24,7 +24,8 @@ export type FocusRepository = SyncedTable<FocusSyncRecord> & {
   listFocus: (fromWeekStart: string, toWeekStart: string) => Promise<FocusRecord[]>
   // Writes the focus for its week, replacing that week's live row if there is one. `countsFrom` left out keeps the
   // stored value (null for a new row); "Make it my focus" on a week that already has a focus passes today (5.3.6).
-  // Queues the row for sync in the same transaction.
+  // Queues the row for sync in the same transaction. Throws `healthErased`, nothing written, after an erase since
+  // `unlessHealthErasedSince` (WriteOptions).
   saveFocus: (focus: FocusInput, options: WriteOptions) => Promise<void>
   // Deletes the week's focus (a tombstone, so other phones learn about it) and queues the delete.
   deleteFocus: (weekStart: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
@@ -98,7 +99,7 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: Repo
 
   saveFocus: (focus, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
     db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
       const dismissed = JSON.stringify([...new Set(focus.dismissedPillars)])
       const existing = await liveId(transaction, focus.weekStart)
       const id = existing ?? newId()

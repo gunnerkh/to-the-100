@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import {
+  answerLimit,
   clearPatch,
   isCardAnswered,
   isLimitAnswered,
-  limitAnswerPatch,
   toggleGoodGroup,
   toggleLimitGroup,
+  type AnswersChange,
   type GoodGroup,
   type LimitGroup,
 } from '../../checkInAnswers'
@@ -38,10 +39,9 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
   const anyLimit = answers.limitAnswer === null ? null : answers.limitAnswer ? 'yes' : 'no'
 
   // The list moves on after question 2 is answered, never on each chip of question 1.
-  const answerLimit = (patch: Parameters<CardProps['onAnswer']>[0]) => {
-    const wasAnswered = isLimitAnswered(answers)
-    onAnswer(patch)
-    if (!wasAnswered && isLimitAnswered({ ...answers, ...patch })) onFinished()
+  const saveLimit = (change: AnswersChange) => {
+    onAnswer(change)
+    if (!isLimitAnswered(answers) && isLimitAnswered({ ...answers, ...change(answers) })) onFinished()
   }
 
   return (
@@ -65,7 +65,7 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
           { value: 'none', label: t('checkIn.food.noneOfThese'), testID: `${base}.option.noneOfThese` },
         ]}
         selected={goodSelected}
-        onToggle={(chip) => onAnswer({ goodGroups: toggleGoodGroup(answers.goodGroups, chip) })}
+        onToggle={(chip) => onAnswer(toggleGoodGroup(chip))}
       />
       <View style={styles.question}>
         <AppText variant="question">{t(pastDay ? 'weeklyReview.otherDays.limitQuestion' : isYesterday ? 'checkIn.food.limitQuestionYesterday' : 'checkIn.food.limitQuestion')}</AppText>
@@ -77,7 +77,7 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
           ]}
           selected={anyLimit}
           onSelect={(value) => {
-            if (value !== anyLimit) answerLimit(limitAnswerPatch(answers, value === 'yes'))
+            if (value !== anyLimit) saveLimit(answerLimit(value === 'yes'))
           }}
           layout={fontScale >= largestTextFontScale ? 'fill' : 'chip'}
         />
@@ -95,7 +95,7 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
                 testID: `${limitBase}.option.${option.id}`,
               }))}
               selected={(answers.limitGroups ?? []) as LimitGroup[]}
-              onToggle={(group) => answerLimit(toggleLimitGroup(answers, group))}
+              onToggle={(group) => saveLimit(toggleLimitGroup(group))}
             />
           </>
         ) : null}

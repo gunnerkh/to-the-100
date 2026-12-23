@@ -140,9 +140,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       answers: answersFor(planned.day),
       day: planned.day,
       locale,
-      onAnswer: (patch) => {
+      onAnswer: (change) => {
         setShowsNothingAnswered(false)
-        checkIn.answer(planned.day, patch)
+        checkIn.answer(planned.day, change)
       },
       onFinished: () => moveOn(index),
       dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(locale, planned.day) }) : undefined,
@@ -195,7 +195,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         {plan.showsExtras ? (
           <ExtrasRow
             answers={answersFor(plan.checkInDay)}
-            onAnswer={(patch) => checkIn.answer(plan.checkInDay, patch)}
+            onAnswer={(change) => checkIn.answer(plan.checkInDay, change)}
           />
         ) : null}
       </ScrollView>

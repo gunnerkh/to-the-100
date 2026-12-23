@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { clearPatch, isCardAnswered, toggleItem } from '../../checkInAnswers'
+import { clearPatch, isCardAnswered, toggleMoodTag, type MoodTag } from '../../checkInAnswers'
 import { moodFaceOptions, moodTagOptions } from '../../consts'
 import { MultiChoice, TextLink } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
@@ -45,15 +45,15 @@ export const MoodCard = ({ answers, onAnswer, onFinished, onLayout, headerRef, o
         <TextLink label={t('checkIn.mood.affectingQuestion')} onPress={() => setShowsTags(true)} testID="checkIn.mood.affecting" />
       ) : null}
       {answers.mood !== null && showsTags ? (
-        <MultiChoice
+        <MultiChoice<MoodTag>
           question={t('checkIn.mood.affectingQuestion')}
           options={moodTagOptions.map((option) => ({
             value: option.value,
             label: t(option.labelKey),
             testID: `checkIn.mood.option.${option.id}`,
           }))}
-          selected={answers.moodTags ?? []}
-          onToggle={(tag) => onAnswer({ moodTags: toggleItem(answers.moodTags, tag) })}
+          selected={(answers.moodTags ?? []) as MoodTag[]}
+          onToggle={(tag) => onAnswer(toggleMoodTag(tag))}
         />
       ) : null}
     </CheckInCard>

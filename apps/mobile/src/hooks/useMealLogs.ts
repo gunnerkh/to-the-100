@@ -1,6 +1,6 @@
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, emptyAnswers } from '../checkInAnswers'
+import { addDays } from '../checkInAnswers'
 import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
 import { canCalculateScore } from '../onboardingFlow'
@@ -110,7 +110,7 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
 
   // The Alcohol card exists only for drinkers with score consent; nobody else gets a drinks answer from a log.
   const writesDrinks = answers.alcohol === 'yes' && canCalculateScore(healthConsent)
-  const { answer, answersFor } = checkIn
+  const { answer } = checkIn
 
   const confirm = useCallback(
     async (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => {
@@ -118,9 +118,12 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       const loaded = logsRef.current
       if (!store || !loaded) throw new Error('Meal log store is not open')
       const log = confirmedLogOf(items, source, snapLanguageOf(language))
-      const before = loaded.records.find((record) => record.day === day) ?? null
       const hasFoodOrDrink = log.goodGroups.length > 0 || log.limitGroups.length > 0 || log.hasAlcohol
+      // TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet
+      // (`activities`, social moments); they are shown and confirmed but not stored.
       if (hasFoodOrDrink) {
+        // A delete between this meal and its check-in answers removes the meal, so the answers are left out too (RF-165).
+        const dropIfErasedSince = await store.readHealthEraseCount?.()
         const write = store.addLog(day, {
           goodGroups: log.goodGroups,
           limitGroups: log.limitGroups,
@@ -132,17 +135,12 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
         // Read again: a reload may have come in during the write.
         const current = logsRef.current ?? loaded
         setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
+        // From the stored day, not from memory: after a delete the earlier meals are gone.
+        const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
+        answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks }), { dropIfErasedSince })
       }
-      // TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet
-      // (`activities`, social moments); they are shown and confirmed but not stored.
-      const patch = checkInPatchFor(answersFor(day) ?? emptyAnswers, {
-        log,
-        previousGrams: before?.alcoholGrams ?? 0,
-        writesDrinks,
-      })
-      if (Object.keys(patch).length > 0) answer(day, patch)
     },
-    [answer, answersFor, writesDrinks, setAll],
+    [answer, writesDrinks, setAll],
   )
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])

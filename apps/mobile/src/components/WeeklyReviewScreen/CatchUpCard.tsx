@@ -34,8 +34,9 @@ export const CatchUpCard = ({ isLarge }: CatchUpCardProps) => {
   // Each question is offered once: the one shown today is recorded, and stays today's question.
   useEffect(() => {
     if (!skipped || !question || !updateState) return
-    updateState((state) =>
-      state.catchUp?.weekStart === skipped.weekStart && state.catchUp.today?.day === today ? state : withCatchUpOffered(state, skipped.weekStart, today, question),
+    updateState(
+      (state) => (state.catchUp?.weekStart === skipped.weekStart && state.catchUp.today?.day === today ? state : withCatchUpOffered(state, skipped.weekStart, today, question)),
+      { isAppMade: true },
     )
   }, [question, skipped, today, updateState])
 

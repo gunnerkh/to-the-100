@@ -1,6 +1,6 @@
 import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
-import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
@@ -121,6 +121,27 @@ export const parseLocalState = (json: string | null): ReviewLocalState => {
   } catch {
     return emptyLocalState
   }
+}
+
+export type ItemAnswer = { kind: 'who5' | 'purpose'; weekStart: string; index: number; value: number; today: string }
+
+const itemQuestions = { who5: { draft: 'who5Draft', count: 5 }, purpose: { draft: 'purposeDraft', count: 2 } } as const
+
+// WHO-5 and purpose (6.1, 7): a draft on the phone until every statement is answered, and then also the full answer. Both
+// come from the same `state`, so an old draft that was deleted is never completed (RF-165).
+export const withItemAnswer = (
+  state: ReviewLocalState,
+  { kind, weekStart, index, value, today }: ItemAnswer,
+): { state: ReviewLocalState; completed: PeriodicAnswer | null } => {
+  const { draft, count } = itemQuestions[kind]
+  const current = state[draft]
+  const items = current?.weekStart === weekStart ? [...current.answers] : Array.from({ length: count }, () => null)
+  items[index] = value
+  const next: ReviewLocalState = { ...state, [draft]: { weekStart, answers: items } }
+  if (!items.every((item): item is number => item !== null)) return { state: next, completed: null }
+  const total = items.reduce((sum, item) => sum + item, 0)
+  const full = kind === 'who5' ? total : Math.round((total / count) * 10) / 10
+  return { state: next, completed: { answerType: kind, answeredOn: today, value: full, itemAnswers: items } }
 }
 
 // ---- Screens and the plan ---------------------------------------------------------------------------------

@@ -76,6 +76,7 @@ export const createAccountServer = ({ erasedAt = null as string | null } = {}) =
     calls,
     /** The days of every row a push ever brought, also ones deleted since. */
     receivedDays: (table: string) => received.filter((row) => row.table === table).map((row) => String(row.day)).sort(),
+    rows: (table: string): readonly ServerRow[] => tables.get(table) ?? [],
     days: (table: string) => (tables.get(table) ?? []).map((row) => String(row.day)).sort(),
     eraseFromAnotherPhone: erase,
     /** The person's health answer on another phone. */

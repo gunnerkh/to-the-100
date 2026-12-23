@@ -3,7 +3,7 @@ import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/p
 import { isHealthErasedError, type CheckInAnswers, type CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
+import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
@@ -13,6 +13,7 @@ import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
+import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
@@ -87,11 +88,14 @@ export type CheckInContextValue = {
   // The cards that apply right now. The sheet keeps the plan it opened with.
   planNow: () => CheckInPlan
   isDone: boolean
-  // Saves one tap at once, for the day the card records. Writes run in order.
-  answer: (day: string, patch: AnswersPatch) => void
+  // Saves one tap at once, for the day the card records. Writes run in order. A change that builds on the day's answers (a
+  // list) is a function: after a health erase it is made again on the answers read after it (RF-165).
+  // `dropIfErasedSince`: not saved after an erase since that count, for what was worked out from other stored data.
+  answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => void
   // True after a write failed, until the next one succeeds.
   saveError: boolean
-  // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered.
+  // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered, or if a
+  // health erase came after the answers on screen were read (RF-165).
   finish: (plan: CheckInPlan) => Promise<boolean>
   score: CheckInScoreState
   // While `score` is loading: the last stored daily score, or null (none stored, not read yet, from another scoring
@@ -138,6 +142,13 @@ const applyPatch = (record: CheckInRecord | undefined, day: string, patch: Answe
   return answerKeys.every((key) => next[key] === null) ? { ...next, doneAt: null } : next
 }
 
+const recordOf = (records: readonly CheckInRecord[], day: string) => records.find((record) => record.day === day)
+
+const changesAnything = (answers: CheckInAnswers, patch: AnswersPatch): boolean =>
+  answerKeys.some((key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(answers[key]))
+
+const noRecords: CheckInRecord[] = []
+
 // Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
 export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
@@ -170,17 +181,27 @@ export const useCheckInState = (
   // Read by the load below without reloading on each change: a retry after an error shows loading, even on a new day.
   const statusRef = useRef(status)
   statusRef.current = status
-  const [records, setRecords] = useState<CheckInRecord[]>([])
   const [dateKeys, setDateKeys] = useState<readonly string[]>([])
+  // The days in memory too: an answer for a new day can come before that day's own load.
+  const readDays = useCallback(
+    (store: CheckInStore, current: CheckInRecord[]) => store.loadDays([...new Set([...dateKeys, ...current.map(({ day }) => day)])].sort()),
+    [dateKeys],
+  )
+  const {
+    answers: records,
+    answersRef: recordsRef,
+    storeRef,
+    localWrites,
+    saveError,
+    commit,
+    readStored,
+    setStored,
+  } = useStoredAnswers<CheckInStore, CheckInRecord[]>({ initial: noRecords, read: readDays })
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
   const [healthEraseCount, setHealthEraseCount] = useState<number | undefined>(undefined)
-  const [saveError, setSaveError] = useState(false)
   const [toast, setToast] = useState<CheckInToast | null>(null)
   const [toastPlace, setToastPlace] = useState<CheckInToastPlace>('home')
   const [attempt, setAttempt] = useState(0)
-  const storeRef = useRef<CheckInStore | null>(null)
-  const recordsRef = useRef<CheckInRecord[]>([])
-  const writeQueue = useRef<Promise<void>>(Promise.resolve())
   const pastDaysAnswered = useRef(new Map<string, number>())
   const answerTick = useRef(0)
   const isReadyToLoad = onboardingStatus === 'ready' && completed
@@ -226,11 +247,6 @@ export const useCheckInState = (
 
   // The erase count of the onboarding answers whose screen 8 answers were refused (RF-134), until they are read again.
   const refusedScreen8Count = useRef<number | undefined>(undefined)
-
-  const setAll = useCallback((next: CheckInRecord[]) => {
-    recordsRef.current = next
-    setRecords(next)
-  }, [])
 
   useEffect(() => {
     if (!isReadyToLoad) return undefined
@@ -294,15 +310,15 @@ export const useCheckInState = (
         let now = services.now()
         let loaded: CheckInRecord[] = []
         let writes: Promise<void> | null = null
-        const readDays = async () => {
+        const readHistory = async () => {
           do {
-            writes = writeQueue.current
+            writes = localWrites.current
             await writes.catch(() => undefined)
             now = services.now()
             loaded = await store.loadDays(keys)
-          } while (isActive && writeQueue.current !== writes)
+          } while (isActive && localWrites.current !== writes)
         }
-        await readDays()
+        await readHistory()
         if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
@@ -314,13 +330,14 @@ export const useCheckInState = (
           }
         }
         // The Health read is a wait too: an answer given during it means reading the days again (not Health).
-        if (isActive && writeQueue.current !== writes) await readDays()
+        if (isActive && localWrites.current !== writes) await readHistory()
         if (!isActive) return
         storeRef.current = store
         loadedDay.current = today
         setLoadedAt(now)
         setLoadCount((count) => count + 1)
-        setAll(loaded)
+        // The count from before the days were read.
+        setStored({ answers: loaded, eraseCount: store.healthEraseCount })
         setDateKeys(keys)
         setHealth(report)
         setHealthEraseCount(store.healthEraseCount)
@@ -336,7 +353,7 @@ export const useCheckInState = (
       isActive = false
       unsubscribeErase?.()
     }
-  }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setAll, today, update])
+  }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
 
   // RF-134: screen 8's answers were refused because the onboarding answers were read before an erase. An erase taken over
   // at sign-in keeps them, so load again once the answers are read again, or day 1's check-in would miss them.
@@ -347,54 +364,45 @@ export const useCheckInState = (
   }, [answersHealthEraseCount, loadCount])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
-  const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])
   // A pull can change the past days the row 7 recalculation is scored from, so it counts as a past-day change too.
   const applyPulled = useCallback(
-    (loaded: CheckInRecord[]) => {
+    (loaded: AnswersRead<CheckInRecord[]>) => {
       answerTick.current += 1
-      setAll(loaded)
+      setStored(loaded)
     },
-    [setAll],
+    [setStored],
   )
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHistory, apply: applyPulled })
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites, load: readStored, apply: applyPulled })
 
   // The current day straight away; its records arrive with the quiet reload above.
   const checkInDay = today
   const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
 
-  // Each write waits for the one before. After a failure the screen shows what is really stored.
-  const enqueue = useCallback(
-    (write: (store: CheckInStore) => Promise<void>): Promise<void> => {
-      const store = storeRef.current
-      if (!store) return Promise.reject(new Error('Check-in store is not open'))
-      const next = writeQueue.current.then(() => write(store))
-      writeQueue.current = next.then(
-        () => setSaveError(false),
-        async () => {
-          setSaveError(true)
-          try {
-            setAll(await store.loadDays(dateKeys))
-          } catch {
-            // Keep what is on screen; the error line already says the last answer wasn't saved.
-          }
-        },
-      )
-      return next
-    },
-    [dateKeys, setAll],
-  )
-
   const answer = useCallback(
-    (day: string, patch: AnswersPatch) => {
+    (day: string, change: AnswersPatch | AnswersChange, { dropIfErasedSince }: { dropIfErasedSince?: number } = {}) => {
       // An answer for a past day (a card that records yesterday) rewrites that day's score row (RF-23 PR C).
       if (day < checkInDayFor(services.now())) pastDaysAnswered.current.set(day, (answerTick.current += 1))
       const now = services.now().toISOString()
-      const current = recordsRef.current
-      const next = applyPatch(current.find((record) => record.day === day), day, patch, now)
-      setAll([...current.filter((record) => record.day !== day), next].sort((a, b) => a.day.localeCompare(b.day)))
-      void enqueue((store) => store.saveAnswers(day, patch)).catch(() => undefined)
+      const patchFor = (current: readonly CheckInRecord[]) => {
+        const answersNow = recordOf(current, day) ?? emptyAnswers
+        const patch = typeof change === 'function' ? change(answersNow) : change
+        return { patch, isChange: changesAnything(answersNow, patch) }
+      }
+      void commit({
+        apply: (current) => {
+          const { patch, isChange } = patchFor(current)
+          if (!isChange) return current
+          const next = applyPatch(recordOf(current, day), day, patch, now)
+          return [...current.filter((record) => record.day !== day), next].sort((a, b) => a.day.localeCompare(b.day))
+        },
+        save: async (store, before, guard) => {
+          const { patch } = patchFor(before)
+          if (Object.keys(patch).length > 0) await store.saveAnswers(day, patch, guard)
+        },
+        dropAfterErase: dropIfErasedSince === undefined ? false : { since: dropIfErasedSince },
+      }).catch(() => undefined)
     },
-    [enqueue, services, setAll],
+    [commit, services],
   )
 
   const planNow = useCallback(
@@ -423,13 +431,17 @@ export const useCheckInState = (
       // the first Done of the day still says "Check-in done".
       const wasDone = (lookup(plan.checkInDay)?.doneAt ?? null) !== null
       const doneTime = services.now().toISOString()
-      await enqueue((store) => store.setDoneAt(plan.checkInDay, doneTime))
-      setAll(recordsRef.current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)))
+      const isMarked = await commit({
+        apply: (current) => current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)),
+        save: (store, _before, guard) => store.setDoneAt(plan.checkInDay, doneTime, guard),
+        dropAfterErase: true,
+      })
+      if (!isMarked) return false
       setToastPlace('home')
       setToast(wasDone ? 'changesSaved' : 'checkInDone')
       return true
     },
-    [enqueue, services, setAll],
+    [commit, recordsRef, services],
   )
 
   // Weekly review answers join the score once the review store is open (weekly review section 10).
@@ -562,7 +574,7 @@ export const useCheckInState = (
       const past = pastDaysToRewrite([...missed, ...answered.map(([answeredDay]) => answeredDay)], bounds)
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
-      await writeQueue.current.catch(() => undefined)
+      await localWrites.current.catch(() => undefined)
       await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, guard })
       return true
     }

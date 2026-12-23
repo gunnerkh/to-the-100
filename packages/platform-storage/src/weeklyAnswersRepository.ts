@@ -1,4 +1,4 @@
-import { isHealthErasedSince } from './healthErase'
+import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type {
   RecordChangeHook,
@@ -36,7 +36,8 @@ export type WeeklyAnswersRepository = SyncedTable<WeeklyAnswersSyncRecord> & {
   // Rows with `week_start` from `fromWeekStart` to `toWeekStart` (inclusive), oldest first.
   listWeeks: (fromWeekStart: string, toWeekStart: string) => Promise<WeeklyAnswersRecord[]>
   // Writes only the answers in `answers`; the others keep their stored value. Creates the row at the first answer.
-  // Queues the row for sync in the same transaction.
+  // Queues the row for sync in the same transaction. This and `markCompleted` throw `healthErased`, nothing written,
+  // after an erase since `unlessHealthErasedSince` (WriteOptions).
   saveAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, options: WriteOptions) => Promise<void>
   // "Save my week": sets completed_at once (creating an empty row if needed, H6). A later call keeps the first time
   // and queues nothing.
@@ -137,7 +138,7 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
 
     saveAnswers: (weekStart, answers, options) =>
       db.transaction(async (transaction) => {
-        if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+        if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
         const { id, created } = await ensureRow(transaction, weekStart, options)
         const stamp = stampAssignments(options)
@@ -150,6 +151,7 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
 
     markCompleted: (weekStart, completedAt, options) =>
       db.transaction(async (transaction) => {
+        if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
         const { id, created } = await ensureRow(transaction, weekStart, options)
         const row = await transaction.getFirst<{ completed_at: string | null }>('SELECT completed_at FROM weekly_answers WHERE id = ?', [id])
         if (row?.completed_at && !created) return
