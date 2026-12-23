@@ -1,0 +1,307 @@
+diff --git a/apps/mobile/src/aiConsentServices.ts b/apps/mobile/src/aiConsentServices.ts
+index 9184ea61..509a6dfa 100644
+--- a/apps/mobile/src/aiConsentServices.ts
++++ b/apps/mobile/src/aiConsentServices.ts
+@@ -1,6 +1,7 @@
+ import { randomUUID } from 'expo-crypto'
+ import { getLocales } from 'expo-localization'
+ import { createAiConsentGate, type AiConsentGate } from './aiConsent'
++import { forcedAiConsents } from './forcedStates'
+ import { openOnboardingRepository } from './healthConsent'
+ import { appHealthConsentChanges, openAppSync, openPersonalDatabase } from './onboardingServices'
+ 
+@@ -10,7 +11,7 @@ let gate: AiConsentGate | null = null
+ // the whole app, shared by Snap or say, the consent route and Me → Privacy and data.
+ export const appAiConsentGate = (): AiConsentGate => {
+   gate ??= createAiConsentGate({
+-    openConsents: async () => openOnboardingRepository(await openPersonalDatabase()),
++    openConsents: async () => forcedAiConsents(openOnboardingRepository(await openPersonalDatabase())),
+     openSync: openAppSync,
+     newId: randomUUID,
+     now: () => new Date(),
+diff --git a/apps/mobile/src/app/+native-intent.ts b/apps/mobile/src/app/+native-intent.ts
+index 14b0b8ce..45bc3926 100644
+--- a/apps/mobile/src/app/+native-intent.ts
++++ b/apps/mobile/src/app/+native-intent.ts
+@@ -1,3 +1,4 @@
++import { takeForcedLink } from '../forcedStates'
+ import { appAccountGate } from '../onboardingServices'
+ import { canOpenLink, needHelpFromCoverPath } from '../routeGate'
+ import { appScreenLinks } from '../screenLinks'
+@@ -9,6 +10,7 @@ import { appStartNeedHelp } from '../startNeedHelp'
+ // Before the first answer Need help opens inside the cover, without waiting for it (RF-135).
+ // `appScreenLinks` drops links from a confirmed wipe until the app has reset, when the gate still says `open` (RF-140).
+ export const redirectSystemPath = ({ path, initial }: { path: string; initial: boolean }): string | null => {
++  if (takeForcedLink(path)) return initial ? '/' : null
+   const gate = appAccountGate()
+   const isNeedHelp = canOpenLink(path, false)
+   if (isNeedHelp && initial && gate.state() !== 'open' && gate.state() !== 'otherAccount') {
+diff --git a/apps/mobile/src/onboardingServices.ts b/apps/mobile/src/onboardingServices.ts
+index c68142d6..1ffaf6e9 100644
+--- a/apps/mobile/src/onboardingServices.ts
++++ b/apps/mobile/src/onboardingServices.ts
+@@ -41,6 +41,7 @@ import { getNetworkStateAsync } from 'expo-network'
+ import { Linking } from 'react-native'
+ import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
+ import { createCheckInStore, type CheckInStore } from './checkInStore'
++import { forcedDatabaseDelete, forcedEmailSignIn, forcedGateAnswers, forcedMarker, watchGate } from './forcedStates'
+ import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+ import {
+   checkDeletionReceiptOnStart,
+@@ -198,13 +199,15 @@ let stopFollowingAuth: () => void = () => undefined
+ /** The app's account gate (RF-126): one for the whole app. */
+ export const appAccountGate = (): AccountGate => {
+   if (accountGate) return accountGate
++  const forced = forcedGateAnswers()
+   const gate = createAccountGate({
+-    hasBackend: backendConfig !== null,
+-    readUserAtStart,
+-    readStoredUser: () => readStoredUserId(storedSession),
+-    openSync: openAppSync,
++    hasBackend: forced?.hasBackend ?? backendConfig !== null,
++    readUserAtStart: forced?.readUserAtStart ?? readUserAtStart,
++    readStoredUser: forced?.readStoredUser ?? (() => readStoredUserId(storedSession)),
++    openSync: forced ? async () => forced.wrapSync(await openAppSync()) : openAppSync,
+     door: requestDoor,
+   })
++  watchGate(gate)
+   accountGate = gate
+   stopFollowingAuth = followAuthUser(gate)
+   return gate
+@@ -302,7 +305,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
+       const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
+       return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
+     },
+-    emailSignIn: createAppEmailSignIn(),
++    emailSignIn: forcedEmailSignIn(createAppEmailSignIn()),
+     hasBackend: auth !== null,
+     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
+     isSignedIn: async () => appAccountGate().isSignedIn(),
+@@ -365,8 +368,8 @@ export const cancelScheduledNotifications = (): Promise<void> => cancelAllRemind
+ 
+ // The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
+ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
+-  marker: expoSecureKeyStore,
+-  deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
++  marker: forcedMarker(expoSecureKeyStore),
++  deleteDatabase: () => forcedDatabaseDelete(db, () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db })),
+   cancelNotifications: cancelScheduledNotifications,
+   removeDeviceSettings: async () => {
+     await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
+@@ -382,7 +385,7 @@ let databaseAtStart: SqlDatabase | null = null
+ 
+ // The start failed: only an unfinished wipe has its own screen (RF-145). The marker is still there exactly when one is.
+ const reportFailedStart = async (): Promise<void> => {
+-  const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
++  const failed = await readPendingWipe(forcedMarker(expoSecureKeyStore)).catch(() => 'unknown' as const)
+   if (failed !== null) {
+     appScreenLinks.startWipe()
+     appWipeState.failAtStart(failed)
+diff --git a/apps/mobile/src/forcedStates.ts b/apps/mobile/src/forcedStates.ts
+new file mode 100644
+index 00000000..0121049c
+--- /dev/null
++++ b/apps/mobile/src/forcedStates.ts
+@@ -0,0 +1,202 @@
++import { SQLiteStorage } from 'expo-sqlite/kv-store'
++import { getLocales } from 'expo-localization'
++import { Linking } from 'react-native'
++import type { AccountGate } from './accountGate'
++import type { EmailSignIn } from './hooks'
++import type { AccountAnswer, AppSync } from './sync'
++
++// TEMPORARY, never part of the app: only from docs/qa/forced-delete-failure.patch (Malik). Does nothing unless this is a development build bundled
++// with EXPO_PUBLIC_FORCED_STATES=1. The values are kept in their own small file, so they survive a restart AND a wipe.
++//   tothe100:///forced?reset=1
++//   fail=N&at=before|after   the next N database deletes of a wipe fail, before the database closes or right after
++//   marker=bad|ok            the "wipe unfinished" marker can't be read
++//   gate=1                   from the next start: an account gate with a simulated signed-in owner (user-a), no server
++//   acc=owner|other|error  accMs=N   what the account check answers, and after how long
++//   go=recheck|refresh       asks the gate now (`recheck` = auth reported user-b)
++//   (share and helpMs need RF-138 and docs/qa/forced-share-sheet.patch)
++//   share=other|recheck|unreadable|wipe  shareMs=N   happens N ms after the export sheet was asked for, once
++//   helpMs=N                 a real Need help link N ms after that, once
++//   silent=MS                a deletion the app starts by itself after MS (like the check that finds the account gone)
++//   mode=signOut|keepSession  what kind of wipe `silent` is (default: deleteAccount)
++//   ai=fail                  the next AI reading answer can't be saved
++//   mail=1                   the email sign-in form is there; sending works, every code is refused; nothing is sent
++//   clock=DAYS               the app's own test clock goes DAYS further; clockReset=1
++//   floor=uk.9  facts=1      a required agreement version, stored with the app's own function
++export const isForcedOn = __DEV__ && process.env.EXPO_PUBLIC_FORCED_STATES === '1'
++
++let storage: SQLiteStorage | null = null
++const kv = (): SQLiteStorage => {
++  storage ??= new SQLiteStorage('malik-forced.db')
++  return storage
++}
++const get = (key: string): string | null => (isForcedOn ? kv().getItemSync(key) : null)
++const set = (key: string, value: string): void => kv().setItemSync(key, value)
++const number = (key: string): number => Number(get(key) ?? 0)
++const take = (key: string): string | null => {
++  const value = get(key)
++  if (value !== null) kv().removeItemSync(key)
++  return value
++}
++const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
++export const logForced = (...args: unknown[]): void => {
++  if (isForcedOn) console.log('MALIK', new Date().toISOString().slice(11, 23), ...args)
++}
++export const log = logForced
++if (isForcedOn) log('VERSION', process.env.EXPO_PUBLIC_MALIK_VERSION, 'region', getLocales()[0]?.regionCode, 'language', getLocales()[0]?.languageTag)
++
++// Read late: onboardingServices imports this file.
++const services = () => require('./onboardingServices') as typeof import('./onboardingServices')
++
++export const takeForcedLink = (link: string): boolean => {
++  if (!isForcedOn) return false
++  if (!/^[^?]*\/forced\?/.test(link)) {
++    log('link', link)
++    return false
++  }
++  const { reset, go, silent, clock, clockReset, floor, facts, ...kept } = Object.fromEntries(
++    (link.split('?')[1] ?? '').split('&').map((pair) => pair.split('=')),
++  ) as Record<string, string>
++  if (reset) kv().clearSync()
++  Object.entries(kept).forEach(([key, value]) => set(key, value))
++  log('forced', link.split('?')[1])
++  if (go) void askGate(go)
++  if (silent) void silentDelete(Number(silent))
++  if (clock || clockReset) moveClock(clockReset ? null : Number(clock))
++  if (floor || facts) void storeFloorAndLog(floor)
++  return true
++}
++
++const askGate = async (go: string) => {
++  const gate = services().appAccountGate()
++  await (go === 'recheck' ? gate.recheck('user-b') : gate.refresh())
++  log('gate now', gate.state())
++}
++
++const silentDelete = async (ms: number) => {
++  await wait(ms)
++  log('silent deletion starts')
++  try {
++    await (await services().openAppSync()).wipe((get('mode') ?? 'deleteAccount') as 'deleteAccount')
++    log('silent deletion done')
++  } catch (error) {
++    log('silent deletion failed', String(error))
++  }
++}
++
++const moveClock = (days: number | null) => {
++  const { appDevClock } = require('./debugSeedServices') as typeof import('./debugSeedServices')
++  appDevClock.setOffsetMs(days === null ? 0 : appDevClock.offsetMs() + days * 24 * 60 * 60 * 1000)
++  log('app clock', appDevClock.now().toISOString())
++}
++
++/** The wipe's delete step. After `fail` has run out it is the real one. */
++export const forcedDatabaseDelete = async (db: { close: () => Promise<void> } | null, real: () => Promise<void>): Promise<void> => {
++  const left = number('fail')
++  log('delete database, failures left', left, 'open connection', db !== null)
++  if (left > 0) {
++    set('fail', String(left - 1))
++    if (get('at') !== 'before' && db) await db.close().catch(() => undefined)
++    throw new Error('Forced: the database is not deleted')
++  }
++  await real()
++  log('database deleted')
++}
++
++/** The wipe's marker, unreadable while `marker=bad`. */
++export const forcedMarker = <Store extends { getItem: (key: string) => Promise<string | null> }>(store: Store): Store =>
++  !isForcedOn
++    ? store
++    : {
++        ...store,
++        getItem: async (key: string) => {
++          if (key.includes('wipe-pending') && get('marker') === 'bad') throw new Error('Forced: the marker can not be read')
++          return store.getItem(key)
++        },
++      }
++
++/** With `gate=1`: the real gate, over simulated answers. Null: the app's own. */
++export const forcedGateAnswers = () => {
++  if (get('gate') !== '1') return null
++  const accountState = async (): Promise<AccountAnswer> => {
++    const answer = get('acc') ?? 'owner'
++    await wait(number('accMs'))
++    log('account check answers', answer)
++    if (answer === 'error') throw new Error('Forced: the account can not be read')
++    return { state: answer === 'other' ? 'otherAccount' : 'open', isSignedIn: true }
++  }
++  return {
++    hasBackend: true,
++    readUserAtStart: async () => 'user-a',
++    readStoredUser: async () => (get('acc') === 'other' ? 'user-b' : 'user-a'),
++    wrapSync: (sync: AppSync) => ({ accountBinding: sync.accountBinding, accountState, pause: async () => undefined, resume: () => undefined }),
++  }
++}
++export const watchGate = (gate: AccountGate): void => {
++  if (!isForcedOn) return
++  let last = ''
++  gate.onChange(() => {
++    if (gate.state() !== last) log('gate', (last = gate.state()))
++  })
++}
++
++/** Called when the export asks for the share sheet. */
++export const onForcedShare = (): void => {
++  const what = take('share')
++  log('share sheet asked', what)
++  if (!what) return
++  void (async () => {
++    await wait(number('shareMs'))
++    log('share event', what)
++    const help = take('helpMs')
++    if (what === 'other') {
++      set('acc', 'other')
++      set('accMs', '0')
++      void askGate('recheck')
++    } else if (what === 'recheck') {
++      set('acc', 'owner')
++      set('accMs', '8000')
++      void askGate('recheck')
++    } else if (what === 'unreadable') {
++      set('acc', 'error')
++      set('accMs', '0')
++      void askGate('recheck')
++    } else if (what === 'wipe') void silentDelete(0)
++    if (help === null) return
++    await wait(Number(help))
++    log('Need help link')
++    void Linking.openURL('tothe100:///need-help')
++  })()
++}
++
++export const forcedEmailSignIn = (real: EmailSignIn | null): EmailSignIn | null =>
++  get('mail') === '1' ? { sendCode: async () => 'sent', verifyCode: async () => 'invalidCode' } : real
++
++/** One AI reading answer can't be saved. */
++export const forcedAiConsents = <T extends { recordConsent: (...args: never[]) => Promise<unknown> }>(consents: T): T =>
++  !isForcedOn
++    ? consents
++    : {
++        ...consents,
++        recordConsent: async (...args: never[]) => {
++          log('AI answer', JSON.stringify((args as { granted?: boolean }[])[0]?.granted))
++          if (take('ai') === 'fail') throw new Error('Forced: the AI answer is not saved')
++          return consents.recordConsent(...args)
++        },
++      }
++
++const storeFloorAndLog = async (floor: string | undefined): Promise<void> => {
++  try {
++    const { openPersonalDatabase, appHealthConsentChanges } = services()
++    const { storeConsentFloors, readHealthConsentFacts } = require('@tothe100/platform-storage') as typeof import('@tothe100/platform-storage')
++    const db = await openPersonalDatabase()
++    if (floor) {
++      const [market, major] = floor.split('.')
++      log('floor stored', await storeConsentFloors(db, { [market as 'jp']: Number(major) }))
++      appHealthConsentChanges.notify()
++    }
++    log('facts', JSON.stringify(await readHealthConsentFacts(db)))
++    log('database version', JSON.stringify(await db.getFirst('PRAGMA user_version')))
++  } catch (error) {
++    log('facts failed', String(error))
++  }
++}

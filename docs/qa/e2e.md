@@ -592,6 +592,19 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 
 ## 7. Device run results
 
+### 24 December 2026 (Malik): iPhone SE simulator, two Snap or say flows
+
+Maestro 2.6.0, iOS 26.4, `main` at bd0ebf7a plus RF-138 (5553096f, not merged). Full record: [manual-run-2026-12-24.md](manual-run-2026-12-24.md). The other flows were not run.
+
+| Flow | Result |
+|---|---|
+| `snap-ai-consent.yaml` (EN, 100%) | **Pass**, after a fix in the flow. It still expected "Not now"; the app says "Continue without agreeing", as Dr. Fatima decided on 23 Dec. On iOS the message's text is one level below its ID, so the flow now checks the ID and the text separately |
+| `snap-large-text.yaml` (AZ, 200%) | **Fail** at `Tap on id: snap.add.suggestion.0` |
+
+**Fixed in `subflows/ai-consent-agree.yaml`:** at 200% on this small phone the tick box and the button of the health agreement are below the edge, so the flow now scrolls to them, and it scrolls more slowly and for longer.
+
+**Open: `snap-large-text.yaml`.** The flow finds `snap.add.suggestion.0` and runs "Hide Keyboard". When it then tries to tap the suggestion, the drink editor is open ("İçkini dəyişin", with "Başqa içki" chosen) instead of the list, so the suggestion isn't there. **The cause isn't proven:** it can be the flow or the app. The flow is unchanged at this step and will fail there again. Next: do these steps by hand on a small iPhone in AZ at 200%, and watch what "Hide Keyboard" taps.
+
 ### 1 December 2026 (Malik): Android, 14 of 37 pass
 
 Full record: [e2e-run-2026-12-01.md](e2e-run-2026-12-01.md). A1 is fixed. New app bugs: A2 (plural strings unformatted on
