@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
-import { signInPath, toggleItem } from '../../onboardingFlow'
+import { signInPath, toggleChange } from '../../onboardingFlow'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -83,7 +83,10 @@ export const WelcomeStep = () => {
           testID: `onboarding.welcome.why.${option.id}`,
         }))}
         selected={answers.reasons}
-        onToggle={(reason) => update((current) => ({ ...current, reasons: toggleItem(current.reasons, reason) }))}
+        onToggle={(reason) => {
+          const toggle = toggleChange(reason)
+          update((current) => ({ ...current, reasons: toggle(current.reasons) }))
+        }}
       />
       {answers.reasons.includes('other') ? (
         <View style={styles.field}>
@@ -93,7 +96,8 @@ export const WelcomeStep = () => {
             accessibilityLabel={t('onboarding.why.otherInputLabel')}
             testID="onboarding.welcome.why.otherText"
             value={answers.reasonOther}
-            onChangeText={(text) => update((current) => ({ ...current, reasonOther: text }))}
+            // The text holds what was typed before too: it goes with its reason when a delete removed that (RF-160).
+            onChangeText={(text) => update((current) => (current.reasons.includes('other') ? { ...current, reasonOther: text } : current))}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             multiline
             style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
