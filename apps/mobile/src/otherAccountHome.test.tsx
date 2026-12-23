@@ -231,6 +231,7 @@ jest.mock('@tothe100/platform-auth', () => {
       },
       rpc: (name: string, args: { p_cursor?: unknown; p_table?: string; p_records?: { record: Record<string, unknown> }[] }) => ({
         setHeader: async () => {
+          if (name === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null, status: 200 }
           if (name === 'health_consent_floors' && mockFloors.rows) return { data: mockFloors.rows, error: null, status: 200 }
           if (name === 'sync_push') {
             const records = args.p_records ?? []

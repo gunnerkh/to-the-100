@@ -38,7 +38,8 @@ export type OnboardingStore = {
   // The health-data decision or the synced profile changed outside onboarding (Me, Snap or say, a pull from another
   // phone, a health erase). Returns an unsubscribe function. Absent when nothing outside onboarding can change them.
   onExternalChange?: (listener: () => void) => () => void
-  save: (snapshot: OnboardingSnapshot) => Promise<void>
+  // `guard`: skipped after a health erase since that count (RF-134).
+  save: (snapshot: OnboardingSnapshot, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
   // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
   // longer counts. A "yes" to a text the server no longer accepts, or over a "yes" to a newer text, is not stored
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
@@ -151,15 +152,18 @@ export const createOnboardingStore = (
 
     onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged]),
 
-    save: async ({ answers, currentStep, completed }) => {
+    save: async ({ answers, currentStep, completed }, guard) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
-      await repository.saveState({
-        currentStep,
-        answers: serializeAnswers(answers),
-        completedAt: nextCompletedAt,
-        updatedAt: timestamp,
-      })
+      await repository.saveState(
+        {
+          currentStep,
+          answers: serializeAnswers(answers),
+          completedAt: nextCompletedAt,
+          updatedAt: timestamp,
+        },
+        guard,
+      )
       completedAt = nextCompletedAt
     },
 
