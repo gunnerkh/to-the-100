@@ -1,6 +1,6 @@
 // Test helper only: nothing in the app imports this file.
 import { StorageError } from '@tothe100/platform-storage'
-import type { AiConsentGate, AiConsentStatus } from './aiConsent'
+import type { AiConsentGate, AiConsentStatus, HealthSetting } from './aiConsent'
 import type { ConsentMarket } from './consts'
 
 export type MemoryAiConsentGate = AiConsentGate & {
@@ -12,6 +12,9 @@ export type MemoryAiConsentGate = AiConsentGate & {
   beforeReadCalls: number
   current: AiConsentStatus
   hasHealth: boolean
+  // Set: the health row's state while health doesn't count ('askAgain', 'updateApp'). An answer clears it.
+  paused: HealthSetting['state']
+  needsAppUpdate: boolean
   // The next decide(), answerHealth() or withdrawHealth() rejects once (a storage error).
   failNextDecide: () => void
 }
@@ -35,7 +38,10 @@ export const createMemoryAiConsentGate = (
     throw new Error('storage failed')
   }
   const gate: MemoryAiConsentGate = {
-    market: async () => market,
+    healthText: async () => ({ market, needsAppUpdate: gate.needsAppUpdate }),
+    healthSetting: async () => ({ state: gate.hasHealth ? 'granted' : gate.paused, hasAiGrant: gate.current !== 'needed' }),
+    paused: null,
+    needsAppUpdate: false,
     decisions: [],
     healthDecisions: [],
     healthAnswers: [],

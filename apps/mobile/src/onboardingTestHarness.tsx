@@ -56,7 +56,10 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       return { latest: latest && { granted: latest.granted, version: latest.version }, market: repository.market, fetchedFloors: repository.floors }
     },
     hasHealthConsent: async () => healthConsentStatusOf(await repository.healthConsentFacts()).status === 'granted',
-    aiLoggingConsent: () => repository.latestConsent('aiLogging'),
+    aiLoggingConsent: async () => {
+      const ai = await repository.latestConsent('aiLogging')
+      return ai && { ...ai, granted: ai.granted && (await repository.hasHealthConsent()) }
+    },
     recordHealthDecision: async (input) => {
       const { granted, version, language, market, recordedAt, newId, skipsRepeat } = input
       const latest = await repository.latestConsent(healthConsentPurpose)

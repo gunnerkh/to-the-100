@@ -19,3 +19,10 @@ export const storeSubscriptionUrls = {
   ios: 'https://apps.apple.com/account/subscriptions',
   android: 'https://play.google.com/store/account/subscriptions',
 } as const
+
+/** This phone's store, by the name key the screens show ("App Store", "Google Play"; never translated). */
+export const storeNameKeys = { ios: 'me.privacy.deleteAccount.storeApple', android: 'me.privacy.deleteAccount.storeGoogle' } as const
+
+/** The app's own store page. Null: no link, as in team builds, and "Update the app" shows no store button (family.md 12.3). */
+// TODO(Sulaman): both links, once the store entries exist.
+export const appStoreUrls: { ios: string | null; android: string | null } = { ios: null, android: null }

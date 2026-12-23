@@ -1,13 +1,14 @@
 import { healthConnectInstallUrl } from '@tothe100/platform-health'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 import { consentCheckboxKeys, spacing } from '../../consts'
-import { useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
+import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
 import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
 import {
+  appStoreUrl,
   AppText,
   ConsentCheckbox,
   HealthConsentDetails,
@@ -16,6 +17,7 @@ import {
   PrimaryButton,
   SecondaryButton,
   StatusMessage,
+  UpdateAppButton,
 } from '../OnboardingParts'
 
 // Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
@@ -23,7 +25,7 @@ import {
 // box or not (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
   const { t, i18n } = useTranslation()
-  const { healthConsent, consentMarket: market, services, recordHealthConsent, goToStep } = useOnboarding()
+  const { healthConsent, consentMarket: market, needsAppUpdate, services, recordHealthConsent, goToStep } = useOnboarding()
   const { goNextWith, goTo } = useOnboardingNavigation('consent')
   const router = useRouter()
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
@@ -56,6 +58,13 @@ export const ConsentStep = () => {
     if (healthConsent !== 'granted') setIsTicked(false)
   }, [healthConsent, market])
 
+  // This app is too old for the text (family.md 12.3): "Update the app" in place of everything on the screen.
+  const showsUpdateApp = needsAppUpdate && !showNoConsent && (phase === 'idle' || phase === 'connecting')
+  const needsAppUpdateRef = useRef(needsAppUpdate)
+  needsAppUpdateRef.current = needsAppUpdate
+  const updateTitleRef = useRef<ViewInstance | null>(null)
+  useAnnounceOnShow(updateTitleRef, showsUpdateApp ? t('healthConsent.updateApp.title') : null, showsUpdateApp)
+
   // Stores the decision (nothing new for the same answer to the same text) and answers where the consent stands then.
   // 'failed' when the write failed.
   const storeDecision = async (granted: boolean): Promise<HealthConsentState | null | 'failed'> => {
@@ -79,13 +88,10 @@ export const ConsentStep = () => {
     }
     const consent = await storeDecision(true)
     if (consent === 'failed') return
-    // A "yes" to a text the server no longer accepts: Health is not opened and no health question is asked. RF-130 shows
-    // "update the app" here instead of the box.
-    if (consent !== 'granted') {
-      goOn(consent)
-      return
-    }
-    if ((await connect()) === 'continue') goOn('granted')
+    // The server no longer accepts this text: nothing was stored, and "Update the app" is on the screen now.
+    if (consent !== 'granted') return
+    // The same can happen while the Health permission is open.
+    if ((await connect()) === 'continue' && !needsAppUpdateRef.current) goOn('granted')
   }
 
   const onNotNow = async () => {
@@ -130,6 +136,37 @@ export const ConsentStep = () => {
       <OnboardingScreen step="consent"
         testID="onboarding.consent" title={t('onboarding.consent.title')} footer={continueButton}>
         <StatusMessage text={t(messageKey)} testID={`onboarding.consent.state.${stateId}`} />
+      </OnboardingScreen>
+    )
+  }
+
+  if (showsUpdateApp) {
+    const hasStore = appStoreUrl() !== null
+    // "Continue" stores neither a "yes" nor a "no": nobody can answer a text they can't see. Onboarding goes on as without
+    // consent, by the consent status.
+    return (
+      <OnboardingScreen
+        step="consent"
+        testID="onboarding.consent"
+        footer={
+          hasStore ? (
+            <>
+              <UpdateAppButton testID="onboarding.consent.state.updateApp.open" />
+              <SecondaryButton label={t('common.continue')} onPress={() => goOn(healthConsent)} testID="onboarding.consent.continue" />
+            </>
+          ) : (
+            continueButton
+          )
+        }
+      >
+        <View accessibilityLiveRegion="polite" style={styles.consent} testID="onboarding.consent.state.updateApp">
+          <View ref={updateTitleRef} accessible accessibilityRole="header">
+            <AppText variant="title" testID="onboarding.consent.state.updateApp.title">
+              {t('healthConsent.updateApp.title')}
+            </AppText>
+          </View>
+          <AppText testID="onboarding.consent.state.updateApp.body">{t('healthConsent.updateApp.body')}</AppText>
+        </View>
       </OnboardingScreen>
     )
   }

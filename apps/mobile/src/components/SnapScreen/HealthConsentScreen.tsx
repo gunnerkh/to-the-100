@@ -1,61 +1,83 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AiConsentGate } from '../../aiConsent'
-import type { ConsentMarket } from '../../consts'
+import { useHealthText } from '../../hooks'
 import { HealthConsentView } from './HealthConsentView'
 
 export type HealthConsentScreenProps = {
   gate: AiConsentGate
-  // After a stored decision, or ✕ (nothing stored).
+  // A "yes" was stored and counts. Never for a "no" or ✕, also when ✕ is tapped while the "yes" is being saved.
+  onAgreed: () => void
+  // After "Not now", or ✕ (nothing stored).
   onDone: () => void
 }
 
 // The health-data consent on its own, from Me → Privacy and data when it is off. Agreeing turns only the health-data
 // consent on: AI reading stays off until the user agrees to it again (consent ruling 3).
-export const HealthConsentScreen = ({ gate, onDone }: HealthConsentScreenProps) => {
+export const HealthConsentScreen = ({ gate, onAgreed, onDone }: HealthConsentScreenProps) => {
   const { i18n } = useTranslation()
-  const [market, setMarket] = useState<ConsentMarket | null>(null)
+  const { text, reload } = useHealthText(gate)
   const [isSaving, setIsSaving] = useState(false)
   const [hasSaveError, setHasSaveError] = useState(false)
-
+  // ✕ works while an answer is being saved. The answer is kept, but it must not move the app on once the screen is left.
+  const isClosed = useRef(false)
   useEffect(() => {
-    let isCurrent = true
-    void gate.market().then((read) => {
-      if (isCurrent) setMarket(read)
-    })
+    isClosed.current = false
     return () => {
-      isCurrent = false
+      isClosed.current = true
     }
-  }, [gate])
+  }, [])
 
-  if (market === null) return null
+  if (text === null) return null
+  const { market, needsAppUpdate } = text
 
-  const agree = () => {
+  const agree = async () => {
     setIsSaving(true)
     setHasSaveError(false)
-    gate.answerHealth({ granted: true, market, language: i18n.language }).then(onDone, () => {
+    try {
+      await gate.answerHealth({ granted: true, market, language: i18n.language })
+      const isOn = await gate.hasHealthConsent()
+      if (isClosed.current) return
+      if (isOn) {
+        onAgreed()
+        return
+      }
+      // Stored, but a newer version or another country arrived in the same moment: shown now.
+      setIsSaving(false)
+      reload()
+    } catch {
+      if (isClosed.current) return
       setIsSaving(false)
       setHasSaveError(true)
       // Another market may have been saved meanwhile: its text is shown then, with an empty box.
-      void gate.market().then(setMarket)
-    })
+      reload()
+    }
   }
 
   // A "no" that could not be stored changes nothing: the consent is off either way.
   const decline = () => {
     setIsSaving(true)
-    gate.answerHealth({ granted: false, market, language: i18n.language }).then(onDone, onDone)
+    const leave = () => {
+      if (!isClosed.current) onDone()
+    }
+    gate.answerHealth({ granted: false, market, language: i18n.language }).then(leave, leave)
+  }
+
+  const close = () => {
+    isClosed.current = true
+    onDone()
   }
 
   return (
     <HealthConsentView
       key={market}
       market={market}
+      needsAppUpdate={needsAppUpdate}
       isSaving={isSaving}
       hasSaveError={hasSaveError}
-      onAgree={agree}
+      onAgree={() => void agree()}
       onDecline={decline}
-      onClose={onDone}
+      onClose={close}
     />
   )
 }
