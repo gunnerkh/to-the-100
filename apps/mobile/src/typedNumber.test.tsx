@@ -243,6 +243,19 @@ describe('Continue with a typed number of social days', () => {
     await press('weeklyReview.continue')
     expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
   })
+
+  it('a typed number that could not be saved: stays with the error and no follow-up, and the next Continue moves on', async () => {
+    const harness = await renderReview({ screens: socialScreens })
+    await typeIn(social, '5')
+    jest.spyOn(harness.repositories.weeklyAnswers, 'saveAnswers').mockRejectedValueOnce(new Error('disk full'))
+    await press('weeklyReview.continue')
+    await settle()
+    expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
+    expect(screen.getByTestId(social)).toBeOnTheScreen()
+    expect(screen.queryByTestId('weeklyReview.social.followUp')).toBeNull()
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
+  })
 })
 
 // RF-165: typed on what was there before the delete, so it must not come back after it.
@@ -250,15 +263,20 @@ describe('a number typed before a health delete', () => {
   const eraseHealth = (harness: Harness) => act(async () => eraseHealthData(harness.db, { at: 't2', serverErasePending: false }))
 
   it.each([
-    { name: 'Continue', leave: () => press('weeklyReview.continue') },
-    { name: 'leaving the field', leave: () => fireEvent(screen.getByTestId(`${social}.input`), 'blur') },
-  ])('social days, $name: is not saved', async ({ leave }) => {
+    { name: 'Continue', leave: () => press('weeklyReview.continue'), movesOn: true },
+    { name: 'leaving the field', leave: () => fireEvent(screen.getByTestId(`${social}.input`), 'blur'), movesOn: false },
+  ])('social days, $name: is not saved', async ({ leave, movesOn }) => {
     const harness = await renderReview({ screens: socialScreens })
     await typeIn(social, '5')
     await eraseHealth(harness)
     await leave()
     expect(await loadWeek(harness)).toBeNull()
     expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+    if (!movesOn) return
+    await settle()
+    expect(screen.queryByTestId('weeklyReview.social.followUp')).toBeNull()
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
   })
 
   it.each([
