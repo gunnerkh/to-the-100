@@ -40,6 +40,10 @@ appId: com.tothe100.app
                 visible:
                   id: snap.aiConsent
                 timeout: 5000
+      # The page scrolls at every text size (RF-169): off the screen, the box would be skipped and "Agree" would not work.
+      - scrollUntilVisible:
+          element:
+            id: snap.aiConsent.decline
       - runFlow:
           when:
             visible:

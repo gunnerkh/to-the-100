@@ -2,14 +2,15 @@ import { checkInDayFor, type FocusDay, type ScoreResult } from '@tothe100/core-s
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import { supportedLanguages } from '@tothe100/core-i18n'
 import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type Text, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
 import type { LastWeeklyScore } from '../../homeState'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
+  TypedNumbersContext,
   useCheckIn,
   useDelayedFlag,
   useFocusOffer,
@@ -23,6 +24,7 @@ import {
   useReviewToday,
   useScreenReaderEnabled,
   useThemeColors,
+  useTypedNumbers,
   useWeeklyReview,
 } from '../../hooks'
 import {
@@ -186,7 +188,11 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [savedMeasures, setSavedMeasures] = useState<{ weight: boolean; waist: boolean }>({ weight: false, waist: false })
   const [quitOfferHidden, setQuitOfferHidden] = useState(false)
   const stepLineRef = useRef<ViewInstance | null>(null)
-  const commitRef = useRef<(() => void) | null>(null)
+  const typedNumbers = useTypedNumbers()
+  const scrollRef = useRef<ScrollViewInstance | null>(null)
+  const followUpRef = useRef<ComponentRef<typeof Text> | null>(null)
+  const isFollowUpAwaited = useRef(false)
+  const lastAnswer = useRef<Partial<WeeklyAnswers>>({})
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const focusHandle = useRef<FocusPicker | null>(null)
   const [focusMode, setFocusMode] = useState<FocusPicker['mode']>('ideas')
@@ -209,7 +215,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     focusNow(stepLineRef)
   }, [index])
 
-  const answer = useCallback((patch: Partial<WeeklyAnswers>) => weekly.answerWeek(week.weekStart, patch), [weekly, week.weekStart])
+  const answer = useCallback(
+    (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
+      lastAnswer.current = patch
+      void weekly.answerWeek(week.weekStart, patch, typedAtEraseCount)
+    },
+    [weekly, week.weekStart],
+  )
 
   const finish = useCallback(async () => {
     if (mode === 'edit') {
@@ -222,7 +234,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const goTo = useCallback(
     (next: number) => {
       setShowTvAlone(false)
-      commitRef.current = null
+      isFollowUpAwaited.current = false
       if (next >= screens.length) {
         void finish()
         return
@@ -237,23 +249,41 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   )
 
   const next = useCallback(() => {
-    commitRef.current?.()
-    // Section 15: at 150% and up, Continue with sitting empty shows the TV question on its own first.
+    lastAnswer.current = {}
+    typedNumbers.saveAll()
+    // Section 15: a second question that has not been on the screen yet is shown first. `record` is from before a number
+    // typed just now, so it tells what was on the screen (RF-168).
+    isFollowUpAwaited.current = screen === 'social' && (record?.socialDays ?? 0) === 0 && (lastAnswer.current.socialDays ?? 0) > 0
+    if (isFollowUpAwaited.current) return
     if (screen === 'sitting' && isLarge && !showTvAlone && (record?.sittingHours ?? null) === null) {
       setShowTvAlone(true)
       return
     }
     goTo(index + 1)
-  }, [goTo, index, isLarge, record, screen, showTvAlone])
+  }, [goTo, index, isLarge, record, screen, showTvAlone, typedNumbers])
+
+  // Continue stayed on the screen for the follow-up, so it must be seen, and heard with a screen reader.
+  const onFollowUpLayout = () => {
+    if (!isFollowUpAwaited.current) return
+    isFollowUpAwaited.current = false
+    scrollRef.current?.scrollToEnd({ animated: !isReducedMotion })
+    focusNow(followUpRef)
+  }
 
   const back = useCallback(() => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    typedNumbers.saveAll()
     if (index === 0) {
       onClose(null)
       return
     }
     goTo(index - 1)
-  }, [goTo, index, onClose])
+  }, [goTo, index, onClose, typedNumbers])
+
+  const close = () => {
+    typedNumbers.saveAll()
+    onClose(null)
+  }
 
   // Android system back does what Back does.
   useEffect(() => {
@@ -287,18 +317,19 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     weekly.data.periodic.find((entry) => entry.answerType === type && entry.answeredOn === today)?.value ?? null
 
   const skip = () => {
+    typedNumbers.dropAll()
     // A skipped WHO-5 statement means no WHO-5 this month (6.1); nothing is stored for a skipped screen.
     if (screen.startsWith('who5')) updateState((state) => ({ ...state, who5SkippedMonth: monthOf(week.reviewDay), who5Draft: null }))
     goTo(index + 1)
   }
 
   const imperial = usesImperial(services.region)
-  const commitMeasure = (kind: 'weight' | 'waist', value: number) => {
+  const commitMeasure = (kind: 'weight' | 'waist', value: number, typedAtEraseCount?: number) => {
     const metric = kind === 'weight' ? (imperial ? poundsToKg(value) : value) : imperial ? inchesToCm(value) : value
     const rounded = Math.round(metric * 10) / 10
     const valid = kind === 'weight' ? rounded >= 20 && rounded <= 400 : rounded >= 30 && rounded <= 250
     if (!valid) return
-    weekly.savePeriodic({ answerType: kind, answeredOn: today, value: rounded, itemAnswers: null })
+    weekly.savePeriodic({ answerType: kind, answeredOn: today, value: rounded, itemAnswers: null }, typedAtEraseCount)
     setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
@@ -388,7 +419,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           />
         )
       case 'social':
-        return <SocialQuestion {...questionProps} />
+        return <SocialQuestion {...questionProps} followUpRef={followUpRef} onFollowUpLayout={onFollowUpLayout} />
       case 'strength':
         return <StrengthQuestion {...questionProps} />
       case 'sitting':
@@ -421,10 +452,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             hideNumbers={answers.profile.hideWeight}
             saved={savedMeasures.weight}
             showIntro={false}
-            onCommit={(value) => commitMeasure('weight', value)}
-            registerCommit={(commit) => {
-              commitRef.current = commit
-            }}
+            onCommit={(value, typedAtEraseCount) => commitMeasure('weight', value, typedAtEraseCount)}
           />
         )
       case 'purpose.0':
@@ -469,10 +497,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             hideNumbers={false}
             saved={savedMeasures.waist}
             showIntro={firstQuarterly}
-            onCommit={(value) => commitMeasure('waist', value)}
-            registerCommit={(commit) => {
-              commitRef.current = commit
-            }}
+            onCommit={(value, typedAtEraseCount) => commitMeasure('waist', value, typedAtEraseCount)}
           />
         )
       case 'focus':
@@ -514,16 +539,19 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       stepLine={isAreaPicker ? null : shownStepLine}
       stepLineA11yLabel={stepLine}
       stepLineRef={stepLineRef}
+      scrollRef={scrollRef}
       hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
       isLarge={isLarge}
       onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}
-      onClose={() => onClose(null)}
+      onClose={close}
       onSkip={isQuestion ? skip : undefined}
       footer={isAreaPicker ? null : footer}
       answerCount={autoAdvances ? 6 : undefined}
       saveError={weekly.saveError || checkIn.saveError}
     >
-      <View style={styles.body}>{renderScreen()}</View>
+      <TypedNumbersContext.Provider value={typedNumbers}>
+        <View style={styles.body}>{renderScreen()}</View>
+      </TypedNumbersContext.Provider>
     </ReviewFrame>
   )
 }

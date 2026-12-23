@@ -14,9 +14,11 @@ Approved by the founder. **This is guidance, not legal advice.** Items marked **
 
 ## 2. Is "statement + Agree and continue" explicit consent?
 
-**Only if the agreement line sits in the sticky footer, directly above the button, so it is visible whenever the button can be tapped.**
+**Only if the whole explanation can be read, the agreement line (or tick box) sits directly above "Agree and continue", and "no" is as easy to reach as "yes".** The agreement line no longer has to stay in a fixed footer, because at larger text sizes that left too little room for the explanation. (Changed by Dr. Fatima, 23 Dec 2026, RF-169)
 
 Health agreement screen, from 150% text size: the title, tick box and buttons may scroll with the text, because the button works only once the box is ticked. X stays visible. After a change of country this applies at every text size. The box is never pre-ticked and stays directly above "Agree and continue"; only "Tick the box to continue." may come between them. (Dr. Fatima, 23 Dec 2026)
+
+AI reading agreement screen, at every text size: the title, explanation, agreement line (or tick box) and buttons scroll together, and only X stays fixed. The screen opens at the top. "Agree and continue" is directly below the agreement line or tick box, and "no" is directly below "Agree and continue" at the same size. Only "Tick the box to continue." or the save error may come between the agreement line or tick box and "Agree and continue". (Dr. Fatima, 23 Dec 2026, RF-169)
 
 | Market | Ruling |
 |---|---|
@@ -41,7 +43,7 @@ Health agreement screen, from 150% text size: the title, tick box and buttons ma
 
 1. **Gunduz:** `ai-extract` refuses unless the latest health-data and `ai_logging` rows are both grants at their required majors.
 2. **Hirao:** add release checks: the flag is unset on production, there are zero major-0 rows, and `requiredMajor` is at least 1.
-3. **Sulaman:** put the agreement line in the sticky footer, build the health-off cascade, and add the checkbox variant behind a per-market setting (on for Azerbaijan).
+3. **Sulaman:** put the agreement line directly above "Agree and continue" (section 2; no longer in a sticky footer, RF-169), build the health-off cascade, and add the checkbox variant behind a per-market setting (on for Azerbaijan).
 4. **Halimat:** change the statement to: "By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above." Add the health-off dialog line.
 5. **Seima:** AZ and JA for the changed strings.
 6. **Kataoka:** record decision 44 in the log. Update snap-confirm 15.1, 15.2 (`0.1-{lang}`) and test 12.

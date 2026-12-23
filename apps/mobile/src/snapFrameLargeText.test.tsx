@@ -207,19 +207,76 @@ describe('the health agreement', () => {
   })
 })
 
-describe('other SnapFrame screens at 200% text', () => {
-  it('the AI reading consent keeps its agreement line and buttons fixed', async () => {
-    mockFontScale = 2
-    const doNothing = jest.fn()
-    await renderInApp(
-      <AiConsentView isChanged={false} usesCheckbox={false} decline="notNow" isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />,
+// Halimat and Dr. Fatima, 23 Dec 2026 (RF-169): one layout at every text size, and nothing but one error line between
+// the agreement line and its button.
+describe.each([false, true])('the AI reading agreement, tick box: %s', (usesCheckbox) => {
+  const doNothing = jest.fn()
+  const aiConsent = (name: string) => `snap.aiConsent.${name}`
+  const agreementLine = usesCheckbox ? 'checkbox' : 'statement'
+  const show = async (fontScale: number) => {
+    mockFontScale = fontScale
+    const view = (hasSaveError: boolean) => (
+      <AiConsentView isChanged usesCheckbox={usesCheckbox} decline="notNow" isSaving={false} hasSaveError={hasSaveError} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />
     )
-    const scroll = within(screen.getByTestId('snap.aiConsent.scroll'))
-    expect(screen.getByTestId('snap.aiConsent.agree')).toBeOnTheScreen()
-    expect(scroll.queryByTestId('snap.aiConsent.agree')).toBeNull()
-    expect(scroll.queryByTestId('snap.aiConsent.title')).toBeNull()
+    const { rerender } = await renderInApp(view(false))
+    return () => rerender(view(true))
+  }
+  // Every part of the page in the order of the tree, which is the order a screen reader follows.
+  const partsInOrder = () =>
+    [...JSON.stringify(screen.toJSON()).matchAll(/"testID":"snap\.aiConsent\.([^"]+)"/g)].map((match) => match[1])
+  const pageParts = ['title', 'changed', 'intro', ...['who', 'what', 'kept', 'lab', 'choice'].map((name) => `paragraph.${name}`), 'readMore', agreementLine]
+  const { scrollToEnd } = Object.getPrototypeOf(ScrollView.prototype) as { scrollToEnd: jest.Mock }
+  const layOutAgain = () => act(async () => fireEvent(screen.getByTestId(aiConsent('scroll')), 'contentSizeChange', 360, 1000))
+
+  it.each([1, 1.3, 2])('at %s text everything scrolls in one order, and only ✕ is fixed', async (fontScale) => {
+    await show(fontScale)
+    expect(partsInOrder()).toEqual(['close', 'scroll', ...pageParts, 'agree', 'decline'])
+    expect([...pageParts, 'agree', 'decline'].filter((name) => !inScroll(aiConsent(name), 'snap.aiConsent'))).toEqual([])
+    expect(inScroll(aiConsent('close'), 'snap.aiConsent')).toBe(false)
   })
 
+  it.each([1, 2])('at %s text the save error is between the agreement line and "Agree", and scrolled into view', async (fontScale) => {
+    const failToSave = await show(fontScale)
+    scrollToEnd.mockClear()
+    await layOutAgain()
+    expect(scrollToEnd).not.toHaveBeenCalled()
+    await failToSave()
+    await layOutAgain()
+    expect(partsInOrder().slice(-4)).toEqual([agreementLine, 'saveError', 'agree', 'decline'])
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Read more" and the way back each open a new page, so at its top', async () => {
+    await show(1)
+    const agreement = screen.getByTestId(aiConsent('scroll'))
+    await press(aiConsent('readMore'))
+    expect(agreement).not.toBeOnTheScreen()
+    const more = screen.getByTestId(aiConsent('more.scroll'))
+    await press(aiConsent('more.back'))
+    expect(more).not.toBeOnTheScreen()
+    expect(screen.getByTestId(aiConsent('scroll'))).toBeOnTheScreen()
+  })
+
+  if (!usesCheckbox) return
+
+  it.each([1, 2])('at %s text "Tick the box" is between the box and "Agree", and scrolled into view', async (fontScale) => {
+    await show(fontScale)
+    scrollToEnd.mockClear()
+    await press(aiConsent('agree'))
+    await layOutAgain()
+    expect(partsInOrder().slice(-4)).toEqual(['checkbox', 'tickBoxError', 'agree', 'decline'])
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows one line at a time: "Tick the box" instead of an earlier save error', async () => {
+    const failToSave = await show(1)
+    await failToSave()
+    await press(aiConsent('agree'))
+    expect(partsInOrder().slice(-4)).toEqual(['checkbox', 'tickBoxError', 'agree', 'decline'])
+  })
+})
+
+describe('other SnapFrame screens at 200% text', () => {
   it('Sign out keeps its fixed title and buttons', async () => {
     mockFontScale = 2
     await renderSignOut('signOut')

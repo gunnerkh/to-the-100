@@ -88,7 +88,13 @@ export const setUpWeeklyReview = async ({
     }
   }
   const pullFromOtherPhone = () => listeners.forEach((listener) => listener())
-  const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}`, onExternalChange })
+  const store = createWeeklyReviewStore(repositories, {
+    now: () => now,
+    newId: () => `w-${(ids += 1)}`,
+    onExternalChange,
+    healthEraseCount: await readHealthEraseCount(db),
+    readHealthEraseCount: () => readHealthEraseCount(db),
+  })
   const focusDaysRepository = createFocusDaysRepository(db)
   const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
   const foodDays = createFoodDayRepository(db)

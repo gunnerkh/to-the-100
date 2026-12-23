@@ -250,7 +250,7 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 
 - **Text:** item name 17 pt bold, line 2 at 15 pt, nothing under 13 pt. Every chip and button at least 48 pt tall; chips at least 56 pt.
 - **200% text:** sheet opens full height; AI label first (3-4 lines); the check line next; chip controls move under the text; footer keeps both buttons stacked; the thumbnail moves to the end. Nothing truncates; long names wrap. Measured estimate: at 200% on 360 x 800 the first screen shows the label, the check line and the first chip (wireframe K10, K11).
-- **Keyboard open (RF-167):** the screen ends above the keyboard and the buttons stay fixed there, at every text size. The content scrolls, and the whole text field can always be brought into view.
+- **Keyboard open (RF-167):** the screen ends above the keyboard and the buttons stay fixed there, at every text size. The content scrolls, and the whole text field can always be brought into view. The agreement screen has its own rule (15.7).
 - **Screen reader order:** title, AI label, check line, source, each section heading then its chips (name, "not sure" if any, line 2, then Change, Remove), Add an item, Looks right, secondary. Close is first and last.
 - **No gestures needed:** swipe-to-delete is not used; every action has a visible button.
 - **Voice and tap:** every voice result can be fixed by tap, and every tap field (name, add) accepts dictation.
@@ -376,11 +376,11 @@ Why a separate consent: sending a meal photo, a voice clip or a lab report to an
 
 ### 15.2 The screen (exact English)
 
-A bottom sheet at full height (it opens on top of the Snap or say screen, so it isn't a second sheet on a sheet). Order: close ✕ (same place as on the confirm screen, 48 x 48 pt, label "Close"), title, intro, five short paragraphs with bold lead words, "Read more", then the **sticky footer**: the agreement line, primary button, secondary button. Nothing is pre-ticked.
+A bottom sheet at full height (it opens on top of the Snap or say screen, so it isn't a second sheet on a sheet). Order: close ✕ (same place as on the confirm screen, 48 x 48 pt, label "Close"), title, intro, five short paragraphs with bold lead words, "Read more", then the **end of the page**: the agreement line, primary button, secondary button. Nothing is pre-ticked.
 
-**The agreement line sits in the sticky footer, directly above "Agree and continue", at every text size** ([consent ruling 2](../compliance/consent-ruling-2026-11-30.md#2-is-statement--agree-and-continue-explicit-consent)). It is visible whenever the button can be tapped, and it never scrolls away with the body. With that placement, statement plus button is explicit consent in the EU, UK, Japan and the US (UK, Japan and US items marked lawyer in the ruling).
+The agreement line is directly above "Agree and continue" at every text size and scrolls with it (15.7). Where this line plus the button counts as explicit consent, and what a lawyer must still confirm, is in the table in [consent ruling 2](../compliance/consent-ruling-2026-11-30.md#2-is-statement--agree-and-continue-explicit-consent).
 
-**Checkbox variant (per-market setting, on for Azerbaijan until counsel answers [AZ question 7](../compliance/lawyer-questions-azerbaijan.md)):** the onboarding T4 pattern. The agreement line becomes the label of **one unticked checkbox** in the same footer place. "Agree and continue" looks the same and is **never disabled**; tapping it unticked shows "Tick the box to continue." (the onboarding string) and moves focus to the box. A ticked box followed by the secondary action (or close) counts as declined, exactly as in 15.3. The setting is per market, not per app language, so an Azerbaijani-language user elsewhere and an English-language user in Azerbaijan follow the market (Sulaman, ruling change 3). Everywhere else there is no checkbox.
+**Checkbox variant (per-market setting, on for Azerbaijan until counsel answers [AZ question 7](../compliance/lawyer-questions-azerbaijan.md)):** the onboarding T4 pattern. The agreement line becomes the label of **one unticked checkbox** in the same place. "Agree and continue" looks the same and is **never disabled**; tapping it unticked shows "Tick the box to continue." (the onboarding string) and moves focus to the box. A ticked box followed by the secondary action (or close) counts as declined, exactly as in 15.3. The setting is per market, not per app language, so an Azerbaijani-language user elsewhere and an English-language user in Azerbaijan follow the market (Sulaman, ruling change 3). Everywhere else there is no checkbox.
 
 **Statement text:** the ruling (change 4) adds the words "which can show health information" after "lab reports"; Halimat's final wording is in the table below and in [other screens, Consent ruling copy](other-screens.md); Seima updates the AZ and JA drafts in 15.6. The UK reading needs the line to name health information.
 
@@ -483,7 +483,7 @@ Seima's questions: is "analiz cavabı" what AZ users call the printout (same que
 
 ### 15.7 Layout, accessibility and tests
 
-- Full-height sheet at every text size; body scrolls; the agreement line (or the Azerbaijan checkbox with it as the label) and the two buttons stay in a sticky footer, stacked, full width, at every text size. The agreement line is always directly above "Agree and continue". At 200% the footer may grow tall; the body above it scrolls, the footer never does. Nothing truncated; AZ allows 40% extra (the AZ line is about 230 characters).
+- Full-height sheet. **At every text size the title, explanation, agreement line (or tick box) and buttons scroll together; only ✕ stays fixed (RF-169).** The sheet opens at the top. The agreement line is directly above "Agree and continue", and "no" is directly below it at the same size. Only "Tick the box to continue." or the save error may come between the line and the button, and it scrolls into view. Nothing is truncated.
 - Screen reader order: Close, title, intro, the five paragraphs, Read more, agreement line, Agree and continue, the secondary button. Focus starts on the title.
 - No timers, no countdown, no colour-only meaning, no pre-selection.
 
@@ -499,7 +499,7 @@ Test cases (for Malik):
 8. `aiConsent.requiredMajor` set to 2 with a stored `1.0` grant: `consent_required`; the screen shows the "changed" line; a new `2.0-xx` row after agreeing.
 9. Lab report import (first AI use): the same screen, secondary "Type the numbers instead".
 10. Release build with any `{AI_…}` placeholder in the strings: build check fails.
-11. AZ and JA at 200% text on 360 x 800: nothing truncated, footer visible.
+11. AZ and JA at 200% text on 360 x 800: nothing truncated; everything can be reached by scrolling.
 12. Consent order and cascade (decision 44, consent ruling 3):
     - a. Health-data consent off, tap "Take a photo": the health-data consent screen opens first; agreeing opens the AI consent screen; agreeing there opens the camera prompt. Two `consents` rows, health data first, and the outbox pushes them in that order.
     - b. Health-data consent off, tap "Take a photo", then decline the health-data consent (secondary, close or Android back): no AI screen, no `ai_logging` row, back on the Snap or say screen; "Choose foods instead" still works. Same from the Drinks card microphone and lab report import.
@@ -507,5 +507,5 @@ Test cases (for Malik):
     - d. After c, turn the health-data consent back on: the AI row stays "Off" and no `ai_logging` grant is written; the next tap of "Take a photo" shows the AI consent screen (no camera prompt until the user agrees).
     - e. Server: `ai-extract` with a health-data denial as the latest health row and an `ai_logging` grant still refuses with `consent_required`. The same after a later health-data grant, until there is a new `ai_logging` grant (RF-164).
     - f. Test build: agreeing records `0.1-en` (`0.1-az`, `0.1-ja` in those languages), never `0.x-test`. On a project with `requiredMajor` 1 (production), a `0.1-xx` grant gets `consent_required`.
-    - g. Default market, every text size up to 200% on 360 x 800 (EN, AZ, JA): the agreement line is in the sticky footer, directly above "Agree and continue", and stays visible while the body scrolls.
+    - g. Default market, every text size up to 200% on 360 x 800 (EN, AZ, JA): the agreement line is directly above "Agree and continue" and "no" directly below; both buttons can be reached.
     - h. Azerbaijan market setting on: one unticked checkbox carries the agreement line; "Agree and continue" is never disabled; tapping it unticked shows "Tick the box to continue." and stores nothing; ticked then "Agree and continue" stores a grant; ticked then the secondary action stores `granted = false`. With the setting off, no checkbox.

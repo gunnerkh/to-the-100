@@ -20,9 +20,11 @@ export type WeeklyReviewContextValue = {
   data: WeeklyReviewSnapshot
   // True after a write failed, until the next one succeeds.
   saveError: boolean
-  // One answer at once (rule 2: every answer saves the moment it is given).
-  answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>) => void
-  savePeriodic: (answer: PeriodicAnswer) => void
+  // One answer at once (rule 2: every answer saves the moment it is given). Resolves false when it could not be saved.
+  // `typedAtEraseCount`: for a typed number, the health erase count from when its field opened. It is dropped after an
+  // erase since then, which is no failed save (RF-168); a tap is a new answer and is saved (RF-165).
+  answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => Promise<boolean>
+  savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => void
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
   saveFocus: (focus: FocusInput) => Promise<void>
@@ -51,6 +53,8 @@ export const useWeeklyReview = (): WeeklyReviewContextValue => {
 }
 
 export const useOptionalWeeklyReview = (): WeeklyReviewContextValue | null => useContext(WeeklyReviewContext)
+
+const dropSince = (typedAtEraseCount: number | undefined) => (typedAtEraseCount === undefined ? false : { since: typedAtEraseCount })
 
 const mergeWeek = (records: readonly WeeklyAnswersRecord[], weekStart: string, change: Partial<WeeklyAnswersRecord>, now: string) => {
   const current = records.find((record) => record.weekStart === weekStart)
@@ -189,9 +193,9 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const nowIso = useCallback(() => services.now().toISOString(), [services])
 
   const answerWeek = useCallback(
-    (weekStart: string, change: Partial<WeeklyAnswers>) => {
+    (weekStart: string, change: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       const now = nowIso()
-      void commit({
+      return commit({
         apply: (current) => {
           const saved = weekChangeFor(current.weeks, weekStart, change)
           return saved ? { ...current, weeks: mergeWeek(current.weeks, weekStart, saved, now) } : current
@@ -200,17 +204,22 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           const saved = weekChangeFor(before.weeks, weekStart, change)
           if (saved) await store.saveWeeklyAnswers(weekStart, saved, guard)
         },
-      }).catch(() => undefined)
+        dropAfterErase: dropSince(typedAtEraseCount),
+      }).then(
+        () => true,
+        () => false,
+      )
     },
     [commit, nowIso],
   )
 
   const savePeriodic = useCallback(
-    (answer: PeriodicAnswer) => {
+    (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
       const now = nowIso()
       void commit({
         apply: (current) => ({ ...current, periodic: mergePeriodic(current.periodic, answer, now) }),
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
+        dropAfterErase: dropSince(typedAtEraseCount),
       }).catch(() => undefined)
     },
     [commit, nowIso],

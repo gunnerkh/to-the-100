@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reviewSteppers, spacing, typography, type ReviewStepperId } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useOptionalWeeklyReview, useThemeColors, useTypedNumber } from '../../hooks'
 import { AppText, Stepper, TextLink } from '../OnboardingParts'
 
 export type ReviewStepperProps = {
@@ -10,7 +10,8 @@ export type ReviewStepperProps = {
   question: string
   helper?: string
   value: number | null
-  onChange: (value: number | null) => void
+  // `typedAtEraseCount` comes with a typed number only (see `answerWeek`).
+  onChange: (value: number | null, typedAtEraseCount?: number) => void
   format: (value: number) => string
   // "Same as last week · {value}" (shown only when last week has a value).
   lastWeek: number | null
@@ -19,13 +20,16 @@ export type ReviewStepperProps = {
   testID: string
 }
 
-const clampToStep = (value: number, min: number, max: number, step: number) => {
-  const clamped = Math.min(max, Math.max(min, value))
-  return Math.round(clamped / step) * step
+const roundToStep = (value: number, step: number) => Math.round(value / step) * step
+
+const numberFrom = (typed: string): number | null => {
+  const number = Number(typed.replace(',', '.'))
+  return typed.trim() !== '' && Number.isFinite(number) ? number : null
 }
 
 // Section 5.7: starts at "—"; the first tap jumps to `start`; tapping the value opens the number pad; "Same as last
-// week" and "Clear" under it. Out of range, the nearest allowed value is used, with no error message.
+// week" and "Clear" under it. Out of range, the nearest allowed value is used, with no error message; on leaving the
+// screen it is not saved, because the person would not see the changed value (RF-168).
 export const ReviewStepper = ({ id, question, helper, value, onChange, format, lastWeek, start, testID }: ReviewStepperProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
@@ -33,11 +37,42 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
   const [isTyping, setIsTyping] = useState(false)
   const [typed, setTyped] = useState('')
 
-  const finishTyping = () => {
-    setIsTyping(false)
-    const number = Number(typed.replace(',', '.'))
-    if (typed.trim() !== '' && Number.isFinite(number)) onChange(clampToStep(number, config.min, config.max, config.step))
+  // The phone can still send `onBlur` after the field is closed; it must not save again.
+  const isOpen = useRef(false)
+  const eraseCountNow = useOptionalWeeklyReview()?.eraseCountNow
+  const openedAtEraseCount = useRef<number | undefined>(undefined)
+
+  const openField = () => {
+    setTyped(value === null ? '' : new Intl.NumberFormat(i18n.language, { useGrouping: false }).format(value))
+    openedAtEraseCount.current = eraseCountNow?.()
+    isOpen.current = true
+    setIsTyping(true)
   }
+
+  // The typed number, once: null when the field is empty or already closed.
+  const closeField = (): number | null => {
+    if (!isOpen.current) return null
+    isOpen.current = false
+    setIsTyping(false)
+    return numberFrom(typed)
+  }
+
+  const finishTyping = () => {
+    const number = closeField()
+    if (number !== null) onChange(roundToStep(Math.min(config.max, Math.max(config.min, number)), config.step), openedAtEraseCount.current)
+  }
+
+  const saveOnLeaving = () => {
+    const number = closeField()
+    if (number !== null && number >= config.min && number <= config.max) onChange(roundToStep(number, config.step), openedAtEraseCount.current)
+  }
+
+  const setInstead = (next: number | null) => {
+    closeField()
+    onChange(next)
+  }
+
+  useTypedNumber({ save: saveOnLeaving, drop: closeField })
 
   return (
     <View style={styles.container}>
@@ -48,7 +83,7 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
         {value !== null ? (
           <TextLink
             label={t('common.clear')}
-            onPress={() => onChange(null)}
+            onPress={() => setInstead(null)}
             accessibilityLabel={`${t('common.clear')}: ${t(`weeklyReview.stepperLabel.${id}`)}`}
             testID={`${testID}.clear`}
           />
@@ -74,16 +109,13 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
           label={t(`weeklyReview.stepperLabel.${id}`)}
           showLabel={false}
           value={value}
-          onChange={onChange}
+          onChange={(next) => onChange(next)}
           min={config.min}
           max={config.max}
           step={config.step}
           start={start ?? config.start}
           format={format}
-          onValuePress={() => {
-            setTyped(value === null ? '' : new Intl.NumberFormat(i18n.language, { useGrouping: false }).format(value))
-            setIsTyping(true)
-          }}
+          onValuePress={openField}
           valuePressHint={t('weeklyReview.typeValueHint')}
           testID={testID}
         />
@@ -91,7 +123,7 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
       {lastWeek !== null ? (
         <TextLink
           label={t('weeklyReview.sameAsLastWeek', { value: format(lastWeek) })}
-          onPress={() => onChange(lastWeek)}
+          onPress={() => setInstead(lastWeek)}
           testID={`${testID}.sameAsLastWeek`}
         />
       ) : null}
