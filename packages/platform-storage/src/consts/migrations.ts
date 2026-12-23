@@ -479,4 +479,13 @@ export const migrations: readonly Migration[] = [
     // (migrations only move forward); an older build fails the version check and wipes, as for every migration.
     statements: healthNumbersSavedAtStatements(),
   },
+  {
+    version: 18,
+    name: 'consents_language',
+    // RF-127 (architecture 13.4, C4): the language of the screen a health-data decision was made on, as on the server
+    // (20261208100000). Rows stored before this keep null: a missing language is never guessed (Dr. Fatima, 22 Dec 2026),
+    // and the server only needs one from major 1. Nothing is queued. Rollback: none on the phone (migrations only move
+    // forward); an older build fails the version check and wipes, as for every migration.
+    statements: ["ALTER TABLE consents ADD COLUMN language TEXT CHECK (language IN ('en', 'az', 'ja'))"],
+  },
 ]

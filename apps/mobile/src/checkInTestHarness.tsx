@@ -4,12 +4,12 @@ import type { ReactNode } from 'react'
 import { emptyAnswers as emptyCheckIn } from './checkInAnswers'
 import type { CheckInStore } from './checkInStore'
 import { CheckInProvider, QuitPlanProvider, QuitPlanToastHost } from './components'
-import { healthConsentPurpose } from './consts'
+import { consentMarketFor } from './consts'
 import type { CheckInSettings, OnboardingServices } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import type { SyncedProfile } from './onboardingStore'
 import type { QuitPlanStore } from './quitPlanStore'
-import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 export type MemoryCheckInStore = CheckInStore & { records: CheckInRecord[]; failNextWrite: boolean }
 
@@ -116,8 +116,8 @@ export const setUpCheckIn = ({
     completedAt,
     updatedAt: 't',
   })
-  repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: consent, recordedAt: 't' })
   const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
+  storeMemoryHealthDecision(repository, consent, consentMarketFor(services.region))
   const store = createMemoryCheckInStore(records)
   const quitPlanStore = tobacco === undefined ? null : createMemoryQuitPlanStore(store, tobacco)
   const openQuitPlanStore = async () => quitPlanStore as QuitPlanStore

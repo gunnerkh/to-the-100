@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { AiConsentGate } from '../aiConsent'
 
 // The "Health information for your score" row in Me → Privacy and data (consent ruling 3). `isAiOn` decides whether
@@ -29,6 +30,7 @@ export const useHealthDataSetting = ({
   onTurnedOff?: () => void
   reloadKey?: number
 }): HealthDataSettingControls => {
+  const { i18n } = useTranslation()
   const [setting, setSetting] = useState<HealthDataSetting>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const isMounted = useRef(true)
@@ -70,7 +72,7 @@ export const useHealthDataSetting = ({
     if (setting.status !== 'ready' || setting.isSaving) return
     const before = setting
     setSetting({ ...before, isSaving: true })
-    gate.withdrawHealth().then(
+    gate.withdrawHealth(i18n.language).then(
       () => {
         if (!isMounted.current) return
         setSetting({ status: 'ready', isOn: false, isAiOn: false, isConfirmingOff: false, isSaving: false, hasSaveError: false })
@@ -80,7 +82,7 @@ export const useHealthDataSetting = ({
         if (isMounted.current) setSetting({ ...before, isSaving: false, hasSaveError: true })
       },
     )
-  }, [gate, onTurnedOff, setting])
+  }, [gate, i18n, onTurnedOff, setting])
 
   const reload = useCallback(() => setAttempt((value) => value + 1), [])
 

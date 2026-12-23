@@ -6,7 +6,6 @@ import { createMemoryRepository } from './onboardingTestHarness'
 const createStore = (repository = createMemoryRepository(), times: string[] = []) => {
   let tick = 0
   const store = createOnboardingStore(repository, {
-    consentPurpose: 'healthProcessing',
     now: () => new Date(times[tick++] ?? '2026-11-29T12:00:00Z'),
     newId: () => `id-${tick}`,
     region: 'AZ',
@@ -18,8 +17,8 @@ const createStore = (repository = createMemoryRepository(), times: string[] = []
 describe('createOnboardingStore', () => {
   it('reads the health-data decision from the latest consent row', async () => {
     const { store, repository } = createStore()
-    await store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: true })
-    await store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: false })
+    await store.recordHealthDecision({ granted: true, market: 'az', language: 'az' })
+    await store.recordHealthDecision({ granted: false, market: 'az', language: 'az' })
 
     expect((await store.load()).healthConsent).toBe('declined')
     expect(repository.consents).toHaveLength(2)
@@ -31,15 +30,14 @@ describe('createOnboardingStore', () => {
 
   it('reads the health-data decision alone, for a reload after a change outside onboarding (bug A4)', async () => {
     const { store, repository } = createStore()
-    expect(await store.loadHealthConsent()).toBeNull()
+    expect((await store.loadHealthAgreement()).healthConsent).toBeNull()
     repository.consents.push({ id: 'me', purpose: 'healthProcessing', version: 'v1', granted: false, recordedAt: 't' })
-    expect(await store.loadHealthConsent()).toBe('declined')
+    expect((await store.loadHealthAgreement()).healthConsent).toBe('declined')
   })
 
   it('passes on changes to the health-data decision made outside onboarding; none without a source', () => {
     const changes = createHealthConsentChanges()
     const store = createOnboardingStore(createMemoryRepository(), {
-      consentPurpose: 'healthProcessing',
       now: () => new Date(),
       newId: () => 'id',
       region: null,
@@ -59,13 +57,13 @@ describe('createOnboardingStore', () => {
   it('RF-131: tells the app about a stored "no", not about a "yes" or a "no" that could not be stored', async () => {
     const repository = createMemoryRepository()
     const onConsentDeclined = jest.fn()
-    const store = createOnboardingStore(repository, { consentPurpose: 'healthProcessing', now: () => new Date(), newId: () => 'id', region: null, language: 'en', onConsentDeclined })
-    await store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: true })
+    const store = createOnboardingStore(repository, { now: () => new Date(), newId: () => 'id', region: null, language: 'en', onConsentDeclined })
+    await store.recordHealthDecision({ granted: true, market: 'az', language: 'az' })
     expect(onConsentDeclined).not.toHaveBeenCalled()
-    await store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: false })
+    await store.recordHealthDecision({ granted: false, market: 'az', language: 'az' })
     expect(onConsentDeclined).toHaveBeenCalledTimes(1)
-    jest.spyOn(repository, 'recordConsent').mockRejectedValueOnce(new Error('disk full'))
-    await expect(store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: false })).rejects.toThrow('disk full')
+    jest.spyOn(repository, 'recordHealthDecision').mockRejectedValueOnce(new Error('disk full'))
+    await expect(store.recordHealthDecision({ granted: false, market: 'az', language: 'az' })).rejects.toThrow('disk full')
     expect(onConsentDeclined).toHaveBeenCalledTimes(1)
   })
 
@@ -91,11 +89,11 @@ describe('createOnboardingStore', () => {
 
   it('passes a failed consent write on to the caller', async () => {
     const repository = createMemoryRepository()
-    repository.recordConsent = jest.fn(async () => {
+    repository.recordHealthDecision = jest.fn(async () => {
       throw new Error('disk full')
     })
 
-    await expect(createStore(repository).store.recordConsent({ purpose: 'healthProcessing', version: 'v1', granted: true })).rejects.toThrow(
+    await expect(createStore(repository).store.recordHealthDecision({ granted: true, market: 'az', language: 'az' })).rejects.toThrow(
       'disk full',
     )
   })
@@ -112,7 +110,6 @@ describe('the synced profile in the answers (RF-89)', () => {
   const storeWith = (row: SyncedProfile | null, repository = createMemoryRepository()) => {
     const listeners = new Set<() => void>()
     const store = createOnboardingStore(repository, {
-      consentPurpose: 'healthProcessing',
       now: () => new Date('2026-12-10T10:00:00Z'),
       newId: () => 'id',
       region: 'AZ',

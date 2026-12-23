@@ -34,6 +34,7 @@ const pulled = (overrides: Partial<ConsentSyncRecord>): ConsentSyncRecord => ({
   consentVersion: '2026-11-29-eu',
   granted: true,
   decidedAt: '2026-11-30T09:00:00.000000+00:00',
+  language: null,
   ...overrides,
 })
 
@@ -168,6 +169,7 @@ describe('consent pull (append-only history)', () => {
       granted: true,
       recordedAt: '2026-11-30T09:00:00.000Z',
       deviceId: 'phone-b',
+      language: null,
     })
     expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'p2', granted: true, recordedAt: '2026-11-30T09:05:00.500Z' })
     expect(await outbox.size()).toBe(0)

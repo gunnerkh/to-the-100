@@ -2,7 +2,7 @@ import { checkInDayFor } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { AnswersPatch } from './checkInAnswers'
 import type { CheckInStore } from './checkInStore'
-import type { ConsentDecision, OnboardingAnswers } from './onboardingAnswers'
+import type { HealthConsentState, OnboardingAnswers } from './onboardingAnswers'
 import { canCalculateScore } from './onboardingFlow'
 
 // Onboarding T9 (onboarding.md screen 8, daily check-in 4.2): the mood and drinks answered on screen 8 are day 1's
@@ -12,7 +12,7 @@ import { canCalculateScore } from './onboardingFlow'
 
 export type OnboardingCheckInInput = {
   answers: OnboardingAnswers
-  healthConsent: ConsentDecision | null
+  healthConsent: HealthConsentState | null
   // When onboarding finished (ISO time); null falls back to `now`.
   completedAt: string | null
   now: Date

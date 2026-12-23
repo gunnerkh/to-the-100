@@ -1,5 +1,7 @@
 import type { OnboardingRepository, ProfileFields } from '@tothe100/platform-storage'
-import { parseAnswers, serializeAnswers, type ConsentDecision, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
+import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
+import { consentMarketToShow, healthConsentStateOf } from './healthConsent'
+import { parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { isOnboardingStep, type OnboardingStep } from './onboardingFlow'
 
 export type OnboardingSnapshot = {
@@ -11,36 +13,39 @@ export type OnboardingSnapshot = {
 // What a restart reads back: the snapshot plus the latest health-data decision from the consents table.
 // `completedAt` is when onboarding first finished (ISO time), null before that.
 // `healthEraseCount` is this phone's health erase count, read before the answers (RF-101); absent without a reader.
-export type LoadedOnboarding = OnboardingSnapshot & { healthConsent: ConsentDecision | null; completedAt: string | null; healthEraseCount?: number }
+// `consentMarket` is the market whose health-data text is shown (healthConsent.ts).
+export type LoadedOnboarding = OnboardingSnapshot & HealthAgreement & { completedAt: string | null; healthEraseCount?: number }
 
-export type ConsentDecisionInput = {
-  purpose: string
-  version: string
+export type HealthAgreement = { healthConsent: HealthConsentState | null; consentMarket: ConsentMarket }
+
+// An answer to the health-data text: the market and the language it was shown in are stored with it.
+export type HealthDecision = {
   granted: boolean
+  market: ConsentMarket
+  language: string
 }
 
 // Everything onboarding writes. Local only: nothing here talks to a server.
 export type OnboardingStore = {
   load: () => Promise<LoadedOnboarding>
-  // The latest health-data decision alone, read from the consents table.
-  loadHealthConsent: () => Promise<ConsentDecision | null>
+  // Where the health-data consent stands now, and the market to ask in.
+  loadHealthAgreement: () => Promise<HealthAgreement>
   // The synced profile row (RF-89), or null when there is none. Absent without one (tests).
   loadProfile?: () => Promise<SyncedProfile | null>
   // The health-data decision or the synced profile changed outside onboarding (Me, Snap or say, a pull from another
   // phone, a health erase). Returns an unsubscribe function. Absent when nothing outside onboarding can change them.
   onExternalChange?: (listener: () => void) => () => void
   save: (snapshot: OnboardingSnapshot) => Promise<void>
-  // Rejects when the row could not be written: callers must not act on a decision that is not stored.
-  recordConsent: (decision: ConsentDecisionInput) => Promise<void>
+  // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
+  // longer counts. Rejects when it could not be written: callers must not act on a decision that is not stored.
+  recordHealthDecision: (decision: HealthDecision) => Promise<void>
   saveProfile: (answers: OnboardingAnswers) => Promise<void>
 }
 
 export type OnboardingStoreDependencies = {
-  // The consent purpose whose latest decision `load` returns.
-  consentPurpose: string
   now: () => Date
   newId: () => string
-  // Device region and app language, stored with the profile (architecture doc 5.1).
+  // Device region (also the market to ask in before one is saved) and app language, stored with the profile (architecture doc 5.1).
   region: string | null
   language: string
   onHealthConsentChanged?: OnboardingStore['onExternalChange']
@@ -53,6 +58,8 @@ export type OnboardingStoreDependencies = {
   // platform-storage `readHealthEraseCount` on the onboarding database. `load` reads it before the answers, so a write
   // made from those answers can be skipped when a health erase committed after they were read (RF-101). Left out: tests.
   readHealthEraseCount?: () => Promise<number>
+  // The health-data texts of this build. Default `healthConsentText`; tests pass newer ones.
+  healthConsentText?: HealthConsentText
 }
 
 // The profile fields the screens read through `answers.profile` (birth year, sex, height, wheelchair, hide weight).
@@ -100,14 +107,14 @@ export const firstStep: OnboardingStep = 'welcome'
 
 export const createOnboardingStore = (
   repository: OnboardingRepository,
-  { consentPurpose, now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, readHealthEraseCount }: OnboardingStoreDependencies,
+  { now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, readHealthEraseCount, healthConsentText: text }: OnboardingStoreDependencies,
 ): OnboardingStore => {
   // The first completion time is kept; later saves never move it.
   let completedAt: string | null = null
 
-  const loadHealthConsent = async (): Promise<ConsentDecision | null> => {
-    const consent = await repository.latestConsent(consentPurpose)
-    return consent ? (consent.granted ? 'granted' : 'declined') : null
+  const loadHealthAgreement = async (): Promise<HealthAgreement> => {
+    const facts = await repository.healthConsentFacts()
+    return { healthConsent: healthConsentStateOf(facts, text), consentMarket: consentMarketToShow(facts, region) }
   }
 
   const loadProfile = syncedProfile ? () => syncedProfile.load() : undefined
@@ -116,19 +123,19 @@ export const createOnboardingStore = (
     load: async () => {
       // Before the answers: an erase that commits after this read is then always seen as one since the answers (RF-101).
       const healthEraseCount = await readHealthEraseCount?.()
-      const [state, healthConsent, synced] = await Promise.all([repository.loadState(), loadHealthConsent(), loadProfile?.()])
+      const [state, agreement, synced] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.()])
       completedAt = state?.completedAt ?? null
       return {
         answers: withSyncedProfile(parseAnswers(state?.answers), synced, completedAt !== null),
         currentStep: state && isOnboardingStep(state.currentStep) ? state.currentStep : firstStep,
         completed: completedAt !== null,
-        healthConsent,
+        ...agreement,
         completedAt,
         healthEraseCount,
       }
     },
 
-    loadHealthConsent,
+    loadHealthAgreement,
 
     loadProfile,
 
@@ -146,8 +153,16 @@ export const createOnboardingStore = (
       completedAt = nextCompletedAt
     },
 
-    recordConsent: async ({ purpose, version, granted }) => {
-      await repository.recordConsent({ id: newId(), purpose, version, granted, recordedAt: now().toISOString() })
+    recordHealthDecision: async ({ granted, market, language: shownIn }) => {
+      await repository.recordHealthDecision({
+        granted,
+        market,
+        version: healthConsentVersionFor(market, text),
+        language: consentLanguageOf(shownIn),
+        recordedAt: now().toISOString(),
+        newId,
+        skipsRepeat: true,
+      })
       if (!granted) onConsentDeclined?.()
     },
 

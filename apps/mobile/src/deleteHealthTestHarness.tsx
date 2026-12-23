@@ -1,7 +1,6 @@
 import { createI18n } from '@tothe100/core-i18n'
 import {
   createExpoSqlDatabase,
-  createOnboardingRepository,
   createWeeklyReviewStateRepository,
   migrations,
   readHealthEraseCount,
@@ -42,7 +41,7 @@ import {
   QuitPlanProvider,
   WeeklyReviewProvider,
 } from './components'
-import { healthConsentPurpose } from './consts'
+import { openOnboardingRepository } from './healthConsent'
 import { createFocusDaysStore } from './focusDaysStore'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createMealLogStore } from './mealLogStore'
@@ -120,7 +119,7 @@ const openPhoneSync = (db: SqlDatabase) =>
   createAppSync({
     db,
     backend: null,
-    hasHealthConsent: () => createOnboardingRepository(db).hasHealthConsent(),
+    hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
     allowsProductEvents: async () => false,
     appVersion: '1.0.0',
     newId,
@@ -162,14 +161,13 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
     <I18nextProvider i18n={createI18n({ language: 'en' })}>
       <OnboardingProvider
         openStore={async () =>
-          createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
-            consentPurpose: healthConsentPurpose,
+          createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
             now: () => now,
             newId,
             region: 'GB',
             language: 'en',
             onHealthConsentChanged: (listener) => {
-              const unsubscribes = [sync.onTableChanged('consents', listener), sync.onHealthErased(listener)]
+              const unsubscribes = [sync.onHealthConsentChanged(listener), sync.onHealthErased(listener)]
               return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
             },
             profile: sync.profile,

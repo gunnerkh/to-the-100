@@ -305,12 +305,13 @@ const recordConsent = async (id: string, purpose: string, version: string, grant
 const openAsOwner = async () => {
   storeSession(sessionOf('user-a'))
   const { services, storage } = coldStart()
-  const { healthConsentPurpose } = jest.requireActual('./consts')
+  const { storeHealthDecision } = jest.requireActual('./healthConsentTestHarness')
   await storage.bindAccount(await services.openAppDatabase(), 'user-a', 'email')
-  await recordConsent('00000000-0000-4000-8000-000000000001', healthConsentPurpose, '1.0-eu', true)
+  await storeHealthDecision(await services.openAppDatabase(), { market: 'eu', recordedAt: '2026-12-01T10:00:00.000Z' })
   await services.appAccountGate().refresh()
   expect(services.appAccountGate().state()).toBe('open')
-  await settle()
+  // Long enough for the whole first pass, so none of its calls count as the test's own.
+  await settle(200)
   requests.length = 0
 }
 
@@ -656,9 +657,8 @@ describe('"Delete my health information" (RF-126)', () => {
 
   it('RF-131: a "no" on the onboarding consent screen asks for a sync by itself', async () => {
     await openAsOwner()
-    const { healthConsentPurpose } = jest.requireActual('./consts')
     const store = await app.services.openAppOnboardingStore()
-    await store.recordConsent({ purpose: healthConsentPurpose, version: '1.0-eu', granted: false })
+    await store.recordHealthDecision({ granted: false, market: 'eu', language: 'en' })
     jest.advanceTimersByTime(2_000)
     await settle(200)
     const pushes = dataCalls().filter(({ path }) => path.endsWith('/sync_push'))
@@ -1123,7 +1123,7 @@ describe('what the other account reaches through stores opened before it signed 
       'an onboarding decision',
       async () => {
         const store = await app.services.openAppOnboardingStore()
-        return () => store.recordConsent({ granted: true, version: '1.0-eu', language: 'en' } as never)
+        return () => store.recordHealthDecision({ granted: true, market: 'eu', language: 'en' })
       },
     ],
     [

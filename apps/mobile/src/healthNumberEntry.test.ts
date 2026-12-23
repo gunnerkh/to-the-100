@@ -1,3 +1,4 @@
+import { consentMarketFor } from './consts'
 import { defaultHealthNumberSettings, type HealthNumberSettings } from '@tothe100/platform-storage'
 import { hrefForAreaLink } from './areaRoutes'
 import {
@@ -8,7 +9,6 @@ import {
   formatReadingValue,
   isHealthNumberId,
   unitFor,
-  unitMarketFor,
   unitSettingsChange,
   type EntryForm,
 } from './healthNumberEntry'
@@ -91,7 +91,7 @@ describe('default and remembered units (design 4.5; ruling 1; case 9)', () => {
     ['BR', 'ww'],
     [null, 'ww'],
   ] as const)('region %s is market %s', (region, market) => {
-    expect(unitMarketFor(region)).toBe(market)
+    expect(consentMarketFor(region)).toBe(market)
   })
 
   it('HbA1c: % in Azerbaijan and Japan, mmol/mol in the UK', () => {

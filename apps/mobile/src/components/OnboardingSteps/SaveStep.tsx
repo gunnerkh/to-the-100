@@ -1,7 +1,7 @@
 import { useNavigation, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { consentMarketFor, deletingLineDelayMs, storageNoteKeys } from '../../consts'
+import { deletingLineDelayMs, storageNoteKeys } from '../../consts'
 import { useDelayedFlag, useOnboarding, type SignInProvider } from '../../hooks'
 import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
@@ -16,7 +16,7 @@ export const SaveStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const navigation = useNavigation()
-  const { services, complete } = useOnboarding()
+  const { services, consentMarket, complete } = useOnboarding()
   const [showSaveError, setShowSaveError] = useState(false)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isSignedIn, setIsSignedIn] = useState(false)
@@ -109,7 +109,7 @@ export const SaveStep = () => {
             />
           )}
           <AppText variant="secondary" testID="onboarding.save.storage">
-            {t(storageNoteKeys[consentMarketFor(services.region)])}
+            {t(storageNoteKeys[consentMarket])}
           </AppText>
         </>
       }

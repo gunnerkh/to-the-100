@@ -18,11 +18,13 @@ export {
   consentMajor,
   consentMarket,
   consentMarkets,
+  healthConsentStatusFor,
+  healthTextCounts,
   effectiveHealthConsentFloor,
   fetchHealthConsentFloors,
   healthGrantCounts,
 } from './consentVersions'
-export type { ConsentMarketCode, HealthConsentFloors, HealthDecision } from './consentVersions'
+export type { ConsentMarketCode, HealthConsentFloors, HealthConsentStatus, HealthDecision } from './consentVersions'
 export {
   AccountDataError,
   completePendingHealthErase,

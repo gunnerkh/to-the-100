@@ -12,11 +12,11 @@ import {
 import type { ReactNode } from 'react'
 import { createMemoryCheckInStore } from './checkInTestHarness'
 import { CheckInProvider, FocusDaysProvider, WeeklyReviewProvider } from './components'
-import { healthConsentPurpose } from './consts'
+import { consentMarketFor } from './consts'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import type { OnboardingServices } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
-import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
@@ -60,8 +60,8 @@ export const setUpWeeklyReview = async ({
     completedAt,
     updatedAt: 't',
   })
-  repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: consent, recordedAt: 't' })
   const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
+  storeMemoryHealthDecision(repository, consent, consentMarketFor(services.region))
   const checkInStore = createMemoryCheckInStore(records)
   checkInStore.healthEraseCount = await readHealthEraseCount(db)
   let ids = 0

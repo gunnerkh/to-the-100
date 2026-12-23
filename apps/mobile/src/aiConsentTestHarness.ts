@@ -7,10 +7,12 @@ export type MemoryAiConsentGate = AiConsentGate & {
   decisions: { granted: boolean; language: string }[]
   // Health-data decisions in order (true = grant).
   healthDecisions: boolean[]
+  // The market and language of every answer to the health-data text.
+  healthAnswers: { market: ConsentMarket; language: string }[]
   beforeReadCalls: number
   current: AiConsentStatus
   hasHealth: boolean
-  // The next decide(), grantHealth() or withdrawHealth() rejects once (a storage error).
+  // The next decide(), answerHealth() or withdrawHealth() rejects once (a storage error).
   failNextDecide: () => void
 }
 
@@ -20,11 +22,11 @@ export type MemoryAiConsentGateOptions = {
 }
 
 // An AI consent gate in memory with the data layer's rules (decision 44, consent ruling 3): `decide(true)` makes
-// the status 'granted' and needs the health-data consent; `withdrawHealth` turns AI reading off too; `grantHealth`
-// never turns it back on. The status is 'needed' while health is off.
+// the status 'granted' and needs the health-data consent; a health "no" turns AI reading off too; a health
+// "yes" never turns it back on. The status is 'needed' while health is off.
 export const createMemoryAiConsentGate = (
   initial: AiConsentStatus = 'granted',
-  { hasHealth = true, market = 'default' }: MemoryAiConsentGateOptions = {},
+  { hasHealth = true, market = 'ww' }: MemoryAiConsentGateOptions = {},
 ): MemoryAiConsentGate => {
   let shouldFail = false
   const failOnce = () => {
@@ -33,9 +35,10 @@ export const createMemoryAiConsentGate = (
     throw new Error('storage failed')
   }
   const gate: MemoryAiConsentGate = {
-    market,
+    market: async () => market,
     decisions: [],
     healthDecisions: [],
+    healthAnswers: [],
     beforeReadCalls: 0,
     current: hasHealth ? initial : 'needed',
     hasHealth,
@@ -53,8 +56,11 @@ export const createMemoryAiConsentGate = (
     beforeRead: async () => {
       gate.beforeReadCalls += 1
     },
-    grantHealth: async () => {
-      failOnce()
+    answerHealth: async ({ granted, market: shown, language }) => {
+      if (!granted) await gate.withdrawHealth(language)
+      else failOnce()
+      gate.healthAnswers.push({ market: shown, language })
+      if (!granted) return
       gate.healthDecisions.push(true)
       gate.hasHealth = true
     },

@@ -9,6 +9,10 @@ export type MainFocus = 'energy' | 'sleep' | 'stress' | 'fitness' | 'eating' | '
 
 export type ConsentDecision = 'granted' | 'declined'
 
+// Where the health-data consent stands (healthConsent.ts, RF-127). Only 'granted' means on. 'askAgain': a "yes" that no
+// longer counts (older text or another market). 'updateApp': the same, and only a newer app has the text to ask with.
+export type HealthConsentState = ConsentDecision | 'askAgain' | 'updateApp'
+
 // What happened when the user tried to connect Apple Health or Health Connect on screen 3.
 // "requested" is iOS after the system sheet: iOS never says whether read access was allowed.
 export type HealthConnection = 'connected' | 'requested' | 'denied' | 'notInstalled' | 'unsupported'

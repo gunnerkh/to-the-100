@@ -37,6 +37,8 @@ import {
   weeklyReviewSyncTables,
   type AppSyncDependencies,
 } from './appSync'
+import { openOnboardingRepository } from '../healthConsent'
+import { storeHealthDecision } from '../healthConsentTestHarness'
 import { carriedHealthEraseKey } from './carriedHealthErase'
 import { wipePendingKey } from './localDataWipe'
 import { toCheckInSyncRecord, toConsentSyncRecord, toUserSettingsSyncRecord } from './syncAdapters'
@@ -92,6 +94,7 @@ const fakeRpc = ({ reject = false, pulls = [] as unknown[] } = {}) => {
   const pushes: PushArgs[] = []
   const pullCursors: { table: unknown; cursor: unknown }[] = []
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (fn === 'health_consent_floors') return { data: [], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       pushes.push(push)
@@ -154,7 +157,8 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
     await saveMood(sync, 3)
     expect(await sync.syncNow()).toBe('notAllowed')
-    expect(server.rpc).not.toHaveBeenCalled()
+    // Only the floors are read; the call carries nothing of the person.
+    expect(jest.mocked(server.rpc).mock.calls).toEqual([['health_consent_floors', {}, expect.any(String)]])
   })
 
   it('without health-data consent pushes only waiting consent decisions (the withdrawal and its AI cascade) and pulls nothing', async () => {
@@ -180,6 +184,87 @@ describe('createAppSync', () => {
     // The check-in waits for the consent.
     expect(await sync.outbox.size()).toBe(1)
     expect(await sync.syncNow()).toBe('notAllowed')
+  })
+
+  it('RF-127: the consent market is sent while health is off, after a "no" and on its own; nothing else is', async () => {
+    const server = fakeRpc()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
+    await saveMood(sync, 3)
+    await storeHealthDecision(db, { granted: false, market: 'uk' })
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['user_settings', 'consents'])
+    expect(server.pushes[0]?.p_records[0]?.record).toMatchObject({ consent_market: 'uk' })
+    expect(server.pushes[1]?.p_records[0]?.record).toMatchObject({ consent_version: '0.1-uk', language: 'en', granted: false })
+
+    server.pushes.length = 0
+    await createUserSettingsRepository(db, { onRecordChanged: sync.onRecordChanged }).setConsentMarket('jp', { updatedAt: now().toISOString(), newId })
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['user_settings'])
+    // The check-in waits for the consent.
+    expect(await sync.outbox.size()).toBe(1)
+  })
+
+  describe('the server floors (RF-127, C5)', () => {
+    const floorServer = () => {
+      const control = { floors: [{ market: 'uk', required_major: 0 }], isDown: false, refusesHealth: false, reads: 0 }
+      const server = fakeRpc()
+      const rpc: RpcCaller = async (fn, args) => {
+        if (fn === 'health_consent_floors') {
+          control.reads += 1
+          if (control.isDown) throw new TypeError('Network request failed')
+          return { data: control.floors, error: null }
+        }
+        if (control.refusesHealth && args.p_table === 'checkins') return { data: null, error: { code: 'PT403', message: 'consent_required' } }
+        return server.rpc(fn, args)
+      }
+      return { rpc, control }
+    }
+    const openWithRule = async (rpc: RpcCaller) => {
+      await storeHealthDecision(db)
+      return open({ backend: { auth: fakeAuth(), rpc }, hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(), scheduler: { timers: { setTimeout: () => 0 as never, clearTimeout: () => undefined } } })
+    }
+
+    it('are read once per app open and stored; a raised floor turns health off and tells the screens', async () => {
+      const { rpc, control } = floorServer()
+      const sync = await openWithRule(rpc)
+      const listener = jest.fn()
+      sync.onHealthConsentChanged(listener)
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+      await sync.syncNow()
+      expect(control.reads).toBe(1)
+
+      listener.mockClear()
+      control.floors = [{ market: 'uk', required_major: 1 }]
+      sync.request('foreground')
+      expect(await sync.syncNow()).toBe('notAllowed')
+      expect(control.reads).toBeGreaterThan(1)
+      expect(listener).toHaveBeenCalled()
+      expect(await openOnboardingRepository(db).hasHealthConsent()).toBe(false)
+    })
+
+    it('offline the last ones stay, and they are read again on the next pass', async () => {
+      const { rpc, control } = floorServer()
+      control.floors = [{ market: 'uk', required_major: 1 }]
+      const sync = await openWithRule(rpc)
+      await sync.syncNow()
+      control.isDown = true
+      sync.request('foreground')
+      await sync.syncNow()
+      expect(await openOnboardingRepository(db).hasHealthConsent()).toBe(false)
+      await sync.syncNow()
+      expect(control.reads).toBeGreaterThanOrEqual(3)
+    })
+
+    it('are read again when the server refuses this phone\'s "yes"', async () => {
+      const { rpc, control } = floorServer()
+      const sync = await openWithRule(rpc)
+      await sync.syncNow()
+      control.floors = [{ market: 'uk', required_major: 1 }]
+      control.refusesHealth = true
+      expect(await sync.syncNow()).toMatchObject({ status: 'failed' })
+      expect(await openOnboardingRepository(db).hasHealthConsent()).toBe(false)
+    })
   })
 
   it('pushes the queued check-in in the wire format and pulls only the tables with a local copy', async () => {
@@ -846,8 +931,8 @@ describe('toCheckInSyncRecord', () => {
 
 describe('toConsentSyncRecord', () => {
   it('keeps the decision fields; a row without them is not stored', () => {
-    const row = { id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', granted: true, decidedAt: 't', userId: 'x' }
-    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', granted: true, decidedAt: 't' })
+    const row = { id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't', userId: 'x' }
+    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't' })
     expect(toConsentSyncRecord({ ...row, granted: 'yes' } as never)).toBeNull()
     expect(toConsentSyncRecord({ ...row, decidedAt: undefined } as never)).toBeNull()
   })
@@ -995,6 +1080,7 @@ describe('account binding (architecture 5.3.3)', () => {
     const auth = fakeAuth('user-1')
     const calls: string[] = []
     const rpc: RpcCaller = jest.fn(async (fn, args) => {
+      if (fn === 'health_consent_floors') return { data: [], error: null }
       calls.push(`${fn}:${String(args.p_table)}`)
       // Another account signs in while the first pull is on the wire.
       if (fn === 'sync_pull') auth.setUser('user-2')

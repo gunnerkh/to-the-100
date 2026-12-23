@@ -64,6 +64,45 @@ export const healthGrantCounts = (
   return major !== null && floor !== null && major >= floor
 }
 
+export type HealthConsentStatus =
+  // Never answered.
+  | { status: 'none' }
+  // The only one that means "health is on".
+  | { status: 'granted' }
+  | { status: 'declined' }
+  // The latest answer is a "yes" that no longer counts: its text is too old (always so for `-default`), or it was for another market.
+  | { status: 'askAgain'; reason: 'belowFloor' | 'marketChanged' }
+  // As `askAgain`, but this build's text for the market is below the server's floor too, so asking would not help.
+  | { status: 'updateApp' }
+
+/** Whether a "yes" to this build's text for the market would count (C5). False: the person has to update the app. */
+export const healthTextCounts = (market: ConsentMarketCode, textMajors: HealthConsentFloors, fetched: HealthConsentFloors | null): boolean => {
+  const major = textMajors[market]
+  return major !== undefined && major >= (fetched?.[market] ?? 0)
+}
+
+// The old text for "every other region" also covered the UK, the US and Switzerland, so nobody chose the `ww` it was
+// migrated to: that "yes" is always asked again, whatever the floor (Dr. Fatima's ruling, 22 Dec 2026).
+const isOldDefaultVersion = (version: HealthDecision['version']): boolean => version?.endsWith('-default') === true
+
+/**
+ * Where the health-data consent stands (architecture 13.4, phone item 4). `textMajors` are the majors of the texts in this
+ * build, which are also its built-in floors. A saved market that is missing never counts and is never guessed (C2).
+ */
+export const healthConsentStatusFor = (
+  latest: HealthDecision | null,
+  market: ConsentMarketCode | null,
+  textMajors: HealthConsentFloors,
+  fetched: HealthConsentFloors | null,
+): HealthConsentStatus => {
+  if (!latest) return { status: 'none' }
+  if (!latest.granted) return { status: 'declined' }
+  if (!isOldDefaultVersion(latest.version) && healthGrantCounts(latest, market, textMajors, fetched)) return { status: 'granted' }
+  if (market !== null && !healthTextCounts(market, textMajors, fetched)) return { status: 'updateApp' }
+  const agreedMarket = consentMarket(latest.version)
+  return { status: 'askAgain', reason: agreedMarket !== null && agreedMarket !== market ? 'marketChanged' : 'belowFloor' }
+}
+
 /**
  * The server's floors (`public.health_consent_floors()`), fetched on app open when signed in (C5). Unknown markets in
  * the answer are ignored. Throws `SyncTransportError` when the call fails; keep the last fetched floors then.

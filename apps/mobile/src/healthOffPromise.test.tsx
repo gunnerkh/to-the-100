@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { createI18n } from '@tothe100/core-i18n'
 import {
   createFocusRepository,
-  createOnboardingRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
@@ -11,6 +10,7 @@ import {
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { openOnboardingRepository } from './healthConsent'
 import { createAiConsentGate, type AiConsentGate } from './aiConsent'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { addDays } from './checkInAnswers'
@@ -25,7 +25,7 @@ import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // The promise in Me's "Turn off use of your health information?" dialog (Dr. Fatima's consent ruling, 30 Nov 2026,
 // section 3): "Your score, area levels and weekly review will turn off." Home and Me run together here on one phone
-// database, with the app's real gate (createAiConsentGate over createOnboardingRepository), as in the app, where
+// database, with the app's real gate (createAiConsentGate over openOnboardingRepository), as in the app, where
 // both read the same `consents` table.
 //
 // A4 (Android run 2, 1 Dec 2026): Home reads the health decision from the onboarding provider, which loads it once.
@@ -78,7 +78,7 @@ type Phone = {
 // A user who finished onboarding, gave the health-data consent and turned AI reading on, on one sql.js database.
 const setUpPhone = async (): Promise<Phone> => {
   const db = await openTestDatabase()
-  const repository = createOnboardingRepository(db)
+  const repository = openOnboardingRepository(db)
   await repository.saveState({
     currentStep: 'save',
     answers: serializeAnswers(onboardingAnswers),
@@ -98,7 +98,7 @@ const setUpPhone = async (): Promise<Phone> => {
     region: services.region,
     onHealthConsentChanged: changes.notify,
   })
-  await gate.grantHealth()
+  await gate.answerHealth({ granted: true, market: 'uk', language: 'en' })
   await gate.decide(true, 'en')
 
   const checkInStore = createMemoryCheckInStore(sixAreaRecords())
@@ -119,7 +119,6 @@ const setUpPhone = async (): Promise<Phone> => {
         <OnboardingProvider
           openStore={async () =>
             createOnboardingStore(repository, {
-              consentPurpose: healthConsentPurpose,
               now: () => now,
               newId,
               region: services.region,

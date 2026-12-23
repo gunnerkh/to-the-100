@@ -3,6 +3,7 @@ import {
   type CheckInRepository,
   type CheckInSyncRecord,
   type ConsentSyncRecord,
+  type ConsentLanguage,
   type ConsentSyncRepository,
   type FoodDayRepository,
   type FocusDaysRepository,
@@ -94,6 +95,8 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
   }
 }
 
+const consentLanguages: readonly ConsentLanguage[] = ['en', 'az', 'ja']
+
 /**
  * A consent decision from the server's append-only `consents`. Rows without the decision fields are not stored.
  * Purpose stays the server's snake_case name here; platform-storage turns it into the app's name when it stores it.
@@ -104,6 +107,8 @@ export const toConsentSyncRecord = (record: SyncRecord): ConsentSyncRecord | nul
   const consentVersion = stringOrNull(fields.consentVersion)
   const granted = booleanOrNull(fields.granted)
   const decidedAt = stringOrNull(fields.decidedAt)
+  // A language this app doesn't know is kept as unknown.
+  const language = consentLanguages.find((known) => known === fields.language) ?? null
   if (!purpose || !consentVersion || granted === null || !decidedAt) return null
   return {
     id: record.id,
@@ -115,6 +120,7 @@ export const toConsentSyncRecord = (record: SyncRecord): ConsentSyncRecord | nul
     consentVersion,
     granted,
     decidedAt,
+    language,
   }
 }
 

@@ -1,8 +1,8 @@
-import { createOnboardingRepository } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { SQLiteStorage } from 'expo-sqlite/kv-store'
 import { appSeedFlags } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
+import { openOnboardingRepository } from './healthConsent'
 import type { ProfileAnswers } from './onboardingAnswers'
 import { openAppDatabase, openAppSync } from './onboardingServices'
 
@@ -41,7 +41,7 @@ export const withAppDevClock = <Services extends { now: () => Date }>(services: 
  * then reloads onboarding.
  */
 export const moveAppOnboardingFinish = async (completedAt: string): Promise<void> => {
-  const repository = createOnboardingRepository(await openAppDatabase())
+  const repository = openOnboardingRepository(await openAppDatabase())
   const state = await repository.loadState()
   if (!state?.completedAt) throw new Error('Onboarding is not finished')
   await repository.saveState({ ...state, completedAt, updatedAt: new Date().toISOString() })

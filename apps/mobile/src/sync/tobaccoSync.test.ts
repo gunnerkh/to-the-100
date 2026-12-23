@@ -39,6 +39,7 @@ const fakeServer = (tobaccoPages: Record<string, unknown>[][] = []) => {
   const pulled: string[] = []
   const pages = [...tobaccoPages]
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (fn === 'health_consent_floors') return { data: [], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       pushes.push(push)
@@ -216,7 +217,8 @@ describe('tobacco sync (architecture 6.3)', () => {
     await quitPlanStoreOf(sync).save(smoker)
 
     expect(await sync.syncNow()).toBe('notAllowed')
-    expect(server.rpc).not.toHaveBeenCalled()
+    // The floors only, which carry nothing of the person.
+    expect(jest.mocked(server.rpc).mock.calls.map(([fn]) => fn)).toEqual(['health_consent_floors'])
     expect(await sync.outbox.size()).toBe(1)
   })
 
@@ -272,6 +274,7 @@ const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
   const expiredPulls: string[] = []
   const tobaccoPushes: PushArgs['p_records'] = []
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (fn === 'health_consent_floors') return { data: [], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       if (push.p_table !== 'tobacco') {

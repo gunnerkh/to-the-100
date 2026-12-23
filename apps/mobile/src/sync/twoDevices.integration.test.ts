@@ -23,7 +23,9 @@ import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
 import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
-import { aiLoggingConsentPurpose, consentVersionFor, healthConsentPurpose } from '../consts'
+import { aiLoggingConsentPurpose, healthConsentPurpose, healthConsentVersionFor } from '../consts'
+import { openOnboardingRepository } from '../healthConsent'
+import { createOnboardingStore } from '../onboardingStore'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -119,9 +121,10 @@ const openPhone = async (
   email: string,
   {
     consent = true,
+    newInstallRegion,
     beforeFirstSync,
     throughNetwork = (rpc) => rpc,
-  }: { consent?: boolean; beforeFirstSync?: (sync: AppSync) => Promise<unknown>; throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller } = {},
+  }: { consent?: boolean; newInstallRegion?: string; beforeFirstSync?: (sync: AppSync) => Promise<unknown>; throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller } = {},
 ): Promise<Phone> => {
   const sessionStorage = createChunkedSessionStorage(memoryKeyStore())
   const client = createBackendClient({
@@ -137,9 +140,14 @@ const openPhone = async (
   expect(await step(`${name}: sign in`, auth.verifyEmailCode(email, code))).toBe('signedIn')
 
   const db = await step(`${name}: open the database`, openTestDatabase())
-  const consents = createOnboardingRepository(db)
-  if (consent) {
-    // The version today's app records: dated, so major 0, which counts only where the floor is 0 (local
+  const consents = openOnboardingRepository(db)
+  // A new install answers the onboarding screen itself: nothing sets its market from outside.
+  if (newInstallRegion) {
+    const onboarding = createOnboardingStore(consents, { now: () => new Date(), newId: randomUUID, region: newInstallRegion, language: 'en' })
+    const { consentMarket: market } = await onboarding.load()
+    await onboarding.recordHealthDecision({ granted: true, market, language: 'en' })
+  } else if (consent) {
+    // Test text, major 0, which counts only where the floor is 0 (local
     // supabase/seed.sql), and only in the market of the server's user_settings row (set in beforeAll; architecture 13.4).
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
   }
@@ -148,7 +156,9 @@ const openPhone = async (
     createAppSync({
       db,
       backend: { auth, rpc: throughNetwork((fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`)) },
-      hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+      hasHealthConsent: newInstallRegion
+        ? () => consents.hasHealthConsent()
+        : async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
       allowsProductEvents: async () => false,
       appVersion: 'test',
       newId: randomUUID,
@@ -161,7 +171,7 @@ const openPhone = async (
   openedPhones.push(phone)
   if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync))
   // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
-  if (consent) await syncOk(phone)
+  if (consent || newInstallRegion) await syncOk(phone)
   return phone
 }
 
@@ -183,7 +193,7 @@ const syncOk = async (phone: Phone) => {
   return result
 }
 
-const healthVersion = consentVersionFor('default')
+const healthVersion = healthConsentVersionFor('ww')
 
 // A pass the server stopped because the account's health-data consent no longer counts (PT403): the consents were
 // pulled first, the health tables refused.
@@ -962,4 +972,73 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       }
     },
   )
+
+  it('RF-127: a new install saves its market with the agreement, syncs health data and can turn a sharing item on', async () => {
+    const createBareUser = async (name: string) => {
+      const address = `${name}-${randomUUID()}@example.test`
+      const { data, error } = await step(`create ${name}`, admin().auth.admin.createUser({ email: address, email_confirm: true }))
+      if (error || !data.user) throw new Error(`Could not create ${name}`)
+      return { id: data.user.id, email: address }
+    }
+    const owner = await createBareUser('new-install')
+    const buddy = await createBareUser('buddy')
+    try {
+      const phone = await openPhone('new', owner.email, { newInstallRegion: 'GB' })
+      const settings = await step('read the market', admin().from('user_settings').select('consent_market').eq('user_id', owner.id))
+      expect(settings.data).toEqual([{ consent_market: 'uk' }])
+      const agreement = await step('read the agreement', admin().from('consents').select('consent_version, language, granted').eq('user_id', owner.id))
+      expect(agreement.data).toEqual([{ consent_version: '0.1-uk', language: 'en', granted: true }])
+
+      const day = new Date().toISOString().slice(0, 10)
+      await phone.checkIns.saveAnswers(day, { mood: 4 })
+      await phone.sync.scoreSnapshots.saveScoreSnapshot(
+        day,
+        { score: 72, measuredCount: 8, configVersion: 'v1', pillarFractions: {} },
+        { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phone.sync.deviceId },
+      )
+      await syncOk(phone)
+      expect(await serverRows(owner.id)).toMatchObject([{ day, mood: 4 }])
+      await waitForSettleWindow()
+      await syncOk(phone)
+
+      // The link, as an accepted invite will make it (F10 PR 2a).
+      const link = randomUUID()
+      const links = await step(
+        'link the buddy',
+        admin().from('buddies').insert([
+          { id: link, user_id: owner.id, buddy_user_id: buddy.id },
+          { id: randomUUID(), user_id: buddy.id, buddy_user_id: owner.id },
+        ]),
+      )
+      expect(links.error).toBeNull()
+      const buddyPhone = await openPhone('buddy', buddy.email, { consent: false })
+      const sharedScore = async () => {
+        const { data, error } = await step('what the buddy sees', buddyPhone.client.rpc('buddy_shared_status'))
+        expect(error).toBeNull()
+        return (data as { score: number | null }[]).map((row) => row.score)
+      }
+      expect(await sharedScore()).not.toContain(72)
+      const yes = await step(
+        'agree to share the score',
+        phone.client.rpc('sync_push', {
+          p_table: 'consents',
+          p_records: [
+            {
+              op: 'insert',
+              record: { id: randomUUID(), purpose: 'buddy_sharing', item: 'score', buddy_link_id: link, consent_version: '1.0-en', language: 'en', granted: true, decided_at: new Date().toISOString() },
+            },
+          ],
+        }),
+      )
+      expect(yes.error).toBeNull()
+      expect(yes.data).toMatchObject({ accepted: [{ item: 'score' }] })
+      // The switch itself is written by a server function that PR 2a adds; until then as the service role.
+      const turnedOn = await step('turn the score on', admin().from('buddies').update({ share_score: true }).eq('id', link))
+      expect(turnedOn.error).toBeNull()
+      expect(await sharedScore()).toEqual([72])
+    } finally {
+      await step('delete the owner', admin().auth.admin.deleteUser(owner.id))
+      await step('delete the buddy', admin().auth.admin.deleteUser(buddy.id))
+    }
+  })
 })

@@ -14,6 +14,7 @@ import {
   deleteEncryptedDatabase,
   openEncryptedDatabase,
 } from '@tothe100/platform-storage'
+import { storeHealthDecision } from './healthConsentTestHarness'
 import * as nativeIntent from './app/+native-intent'
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
@@ -29,7 +30,6 @@ import WelcomeRoute from './app/onboarding/welcome'
 import SignInRoute from './app/sign-in'
 import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
-import { healthConsentPurpose } from './consts'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
@@ -210,7 +210,7 @@ const seedPhoneOfUserA = async ({ completed = true, currentStep = 'save' }: { co
   await bindAccount(db, 'user-a', 'email')
   const onboarding = createOnboardingRepository(db)
   const at = new Date().toISOString()
-  await onboarding.recordConsent({ id: '00000000-0000-4000-8000-000000000001', purpose: healthConsentPurpose, version: 'test', granted: true, recordedAt: at })
+  await storeHealthDecision(db, { recordedAt: at })
   await onboarding.saveState({ currentStep, answers: '{}', completedAt: completed ? at : null, updatedAt: at })
 }
 

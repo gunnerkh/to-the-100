@@ -3,7 +3,6 @@ import { createI18n } from '@tothe100/core-i18n'
 import {
   createCheckInRepository,
   createFoodDayRepository,
-  createOnboardingRepository,
   type ConsentRecord,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -11,11 +10,13 @@ import { useState, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { Text } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { openOnboardingRepository } from './healthConsent'
 import { createAiConsentGate, type AiConsentGate } from './aiConsent'
 import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HealthConsentScreen, HomeScreen, MealLogProvider, OnboardingProvider, PrivacySection } from './components'
-import { aiLoggingConsentPurpose, healthConsentPurpose } from './consts'
+import { aiLoggingConsentPurpose } from './consts'
+import { storeHealthDecision } from './healthConsentTestHarness'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { useCheckIn, useMealLogs, type OnboardingServices } from './hooks'
 import { createMealLogStore } from './mealLogStore'
@@ -73,7 +74,7 @@ const consentRow = (purpose: string, version: string, granted: boolean): Consent
 // A drinker who finished onboarding with health data connected, the health-data consent and AI reading both on,
 // and sleep answered on four mornings (enough areas for a score).
 const seedDatabase = async (db: SqlDatabase) => {
-  const onboarding = createOnboardingRepository(db)
+  const onboarding = openOnboardingRepository(db)
   await onboarding.saveState({
     currentStep: 'save',
     answers: serializeAnswers({
@@ -88,7 +89,7 @@ const seedDatabase = async (db: SqlDatabase) => {
     completedAt: '2026-11-20T10:00:00.000Z',
     updatedAt: '2026-11-20T10:00:00.000Z',
   })
-  await onboarding.recordConsent(consentRow(healthConsentPurpose, '2026-11-29-eu', true))
+  await storeHealthDecision(db)
   await onboarding.recordConsent(consentRow(aiLoggingConsentPurpose, '1.0-en', true))
   const checkIns = createCheckInRepository(db)
   for (const offset of [-3, -2, -1, 0]) {
@@ -128,7 +129,7 @@ const renderSession = async () => {
   await seedDatabase(db)
   const changes = createHealthConsentChanges()
   const gate = createAiConsentGate({
-    openConsents: async () => createOnboardingRepository(db),
+    openConsents: async () => openOnboardingRepository(db),
     openSync: async () => null,
     newId,
     now: () => now,
@@ -145,8 +146,7 @@ const renderSession = async () => {
       <I18nextProvider i18n={createI18n({ language: 'en' })}>
         <OnboardingProvider
           openStore={async () =>
-            createOnboardingStore(createOnboardingRepository(db), {
-              consentPurpose: healthConsentPurpose,
+            createOnboardingStore(openOnboardingRepository(db), {
               now: () => now,
               newId,
               region: 'GB',

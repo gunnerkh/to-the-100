@@ -241,7 +241,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
 describe('the health-data consent screen from Me', () => {
   it('agreeing (box ticked) turns health on and never turns AI reading back on', async () => {
     const gate = createMemoryAiConsentGate('granted')
-    await gate.withdrawHealth()
+    await gate.withdrawHealth('en')
     const onDone = jest.fn()
     await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
     await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))

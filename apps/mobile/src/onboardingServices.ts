@@ -18,7 +18,6 @@ import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
   clearHealthEmptyLoads,
-  createOnboardingRepository,
   createSyncStateRepository,
   createWeeklyReviewStateRepository,
   deleteEncryptedDatabase,
@@ -51,7 +50,8 @@ import {
 } from './deletionReceipts'
 import { clearExportFolder } from './exportServices'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
-import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
+import { productEventsConsentPurpose } from './consts'
+import { openOnboardingRepository } from './healthConsent'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { EmailSignIn, OnboardingServices } from './hooks'
@@ -393,7 +393,7 @@ let openingSync: Promise<AppSync> | null = null
 export const openAppSync = (): Promise<AppSync> => {
   openingSync ??= (async () => {
     const db = await openAppDatabase()
-    const consents = createOnboardingRepository(db)
+    const consents = openOnboardingRepository(db)
     const server = appBackend()
     const sync = await createAppSync({
       db,
@@ -614,7 +614,7 @@ export const openAppQuitPlanStore = async (): Promise<QuitPlanStore> => {
 // it; the onboarding provider listens, so Home, the check-in and meal logs follow the change at once (bug A4).
 export const appHealthConsentChanges = createHealthConsentChanges()
 
-// A local grant or withdrawal, a decision pulled from another phone, or a health erase (its onboarding answers are
+// A local grant or withdrawal, a decision, market or floor from the server (RF-127), or a health erase (its onboarding answers are
 // cleared: main focus, reasons, baseline). Without sync only the local consent change is heard.
 const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
   const unsubscribeLocal = appHealthConsentChanges.subscribe(listener)
@@ -622,7 +622,7 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
   let isActive = true
   openAppSync().then(
     (sync) => {
-      if (isActive) unsubscribeSync = [sync.onTableChanged('consents', listener), sync.onHealthErased(listener)]
+      if (isActive) unsubscribeSync = [sync.onHealthConsentChanged(listener), sync.onHealthErased(listener)]
     },
     () => undefined,
   )
@@ -640,8 +640,7 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
-  return createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
-    consentPurpose: healthConsentPurpose,
+  return createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),

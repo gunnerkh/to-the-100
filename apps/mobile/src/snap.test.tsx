@@ -206,12 +206,12 @@ describe('a build without AI reading (MF-07)', () => {
     const status = jest.spyOn(consent, 'status')
     const hasHealthConsent = jest.spyOn(consent, 'hasHealthConsent')
     const decide = jest.spyOn(consent, 'decide')
-    const grantHealth = jest.spyOn(consent, 'grantHealth')
-    return { consent, status, hasHealthConsent, decide, grantHealth }
+    const answerHealth = jest.spyOn(consent, 'answerHealth')
+    return { consent, status, hasHealthConsent, decide, answerHealth }
   }
 
   it('"Take a photo" and "Say it": the unavailable line, never a consent screen; nothing read or recorded', async () => {
-    const { consent, status, hasHealthConsent, decide, grantHealth } = unconsentedGate()
+    const { consent, status, hasHealthConsent, decide, answerHealth } = unconsentedGate()
     const quota = jest.fn(async () => ({ status: 'unavailable' as const, reason: 'not_configured' as const }))
     const extract = jest.fn(async () => ({ status: 'unavailable' as const, reason: 'not_configured' as const }))
     const { capture, handlers } = await renderSnap({ client: { quota, extract }, consent, isAvailable: false })
@@ -225,7 +225,7 @@ describe('a build without AI reading (MF-07)', () => {
     expect(status).not.toHaveBeenCalled()
     expect(hasHealthConsent).not.toHaveBeenCalled()
     expect(decide).not.toHaveBeenCalled()
-    expect(grantHealth).not.toHaveBeenCalled()
+    expect(answerHealth).not.toHaveBeenCalled()
     expect(consent.decisions).toStrictEqual([])
     expect(quota).not.toHaveBeenCalled()
     expect(extract).not.toHaveBeenCalled()
@@ -763,7 +763,7 @@ describe('health-data consent first (decision 44)', () => {
     await takePhoto()
     expect(await screen.findByTestId('snap.cameraOff')).toBeTruthy()
     // Health turned off elsewhere (Me) before the gallery tap: AI reading went off with it.
-    await consent.withdrawHealth()
+    await consent.withdrawHealth('en')
     await fireEvent.press(screen.getByTestId('snap.cameraOff.gallery'))
     expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
     expect(capture.choosePhoto).not.toHaveBeenCalled()
@@ -771,8 +771,8 @@ describe('health-data consent first (decision 44)', () => {
 
   it('health turned back on: the next AI tap shows only the AI screen (AI reading was not restored)', async () => {
     const consent = createMemoryAiConsentGate('granted')
-    await consent.withdrawHealth()
-    await consent.grantHealth()
+    await consent.withdrawHealth('en')
+    await consent.answerHealth({ granted: true, market: 'ww', language: 'en' })
     await renderSnap({ consent })
     await takePhoto()
     expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()

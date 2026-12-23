@@ -27,6 +27,7 @@ import {
   localHealthTables,
   markOtherAccountSeen,
   readFirstScoreMark,
+  storeConsentFloors,
   readOtherAccountSeen,
   readSyncedProvider,
   isHealthErasedError,
@@ -57,6 +58,7 @@ import {
   createSupabaseTransport,
   createSyncClient,
   deleteHealthData,
+  fetchHealthConsentFloors,
   finishAccountDeletionOnStart,
   hasPendingAccountDeletion,
   pendingAccountDeletion,
@@ -64,6 +66,7 @@ import {
   keepAccount,
   readHealthImportFloor,
   syncTables,
+  SyncTransportError,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -250,8 +253,9 @@ export type AppSyncDependencies = {
   /** `null` when this build has no backend configured: nothing syncs, and nothing is sent anywhere. */
   backend: AppSyncBackend | null
   /**
-   * The latest local health-data consent is a grant (compliance 3.3). Without it nothing syncs, except waiting
-   * consent decisions (consentsOnlyOutbox): a withdrawal must reach the server so `ai-extract` stops too.
+   * The health-data consent is on: the latest local decision is a grant that still counts (compliance 3.3; RF-127,
+   * `healthConsent.ts`). Without it nothing syncs, except waiting consent decisions and the consent market
+   * (consentsOnlyOutbox): a withdrawal must reach the server so `ai-extract` stops too.
    */
   hasHealthConsent: () => Promise<boolean>
   /** The latest product-improvement consent is a grant; product events are only queued then. */
@@ -340,6 +344,8 @@ export type AppSync = {
   onCheckInsChanged: (listener: () => void) => () => void
   /** Called after sync wrote records of `table`. Returns an unsubscribe. */
   onTableChanged: (table: SyncTable, listener: () => void) => () => void
+  /** The health-data consent may count differently now: a pull wrote a decision or the market, or the server's floors changed. */
+  onHealthConsentChanged: (listener: () => void) => () => void
   deviceId: string
   checkIns: CheckInRepository
   foodDays: FoodDayRepository
@@ -490,19 +496,20 @@ export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outb
 }
 
 /**
- * The outbox as seen by a pass without health-data consent: only waiting `consents` rows (decisions, not health
- * data). Withdrawing the health-data consent records two "no" rows (the AI cascade, Dr. Fatima's ruling of 30 Nov
+ * The outbox as seen by a pass without health-data consent: only waiting `consents` and `user_settings` rows (decisions
+ * and the consent market, not health data; the server takes both without the consent, architecture 13.4). The market goes
+ * too, so a change of country made while health is off reaches the server (RF-127). Withdrawing the health-data consent records two "no" rows (the AI cascade, Dr. Fatima's ruling of 30 Nov
  * 2026); they are pushed even though the consent is now off, and nothing else is pushed or pulled.
  */
 export const consentsOnlyOutbox = (outbox: Outbox): Outbox => {
-  const waiting = async () => (await outbox.peek(Math.max(1, await outbox.size()))).filter((entry) => entry.table === 'consents')
+  const isAllowed = (table: string) => table === 'consents' || table === 'user_settings'
+  const waiting = async () => (await outbox.peek(Math.max(1, await outbox.size()))).filter((entry) => isAllowed(entry.table))
   return {
     ...outbox,
     peek: async (limit) => (await waiting()).slice(0, limit),
     size: async () => ((await outbox.size()) === 0 ? 0 : (await waiting()).length),
   }
 }
-
 
 /** An RPC sent with exactly this access token, not with whatever session is stored when it leaves (RF-128). */
 export type SessionRpcCaller = (fn: Parameters<RpcCaller>[0], args: Parameters<RpcCaller>[1], accessToken: string) => ReturnType<RpcCaller>
@@ -688,6 +695,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
+  // The server's lowest accepted health-data texts (architecture 13.4, C5), kept in `sync_state` for the next start.
+  // Read once per app open and account: `foreground` and a refused pass ask again. Offline the last ones stay.
+  const floorListeners = new Set<() => void>()
+  let floorsReadFor: string | null = null
+  const refreshConsentFloors = async (): Promise<void> => {
+    const owner = await state.get(syncedUserKey)
+    if (!rpc || owner === null || owner === floorsReadFor) return
+    try {
+      const hasChanged = await storeConsentFloors(db, await fetchHealthConsentFloors(rpc))
+      floorsReadFor = owner
+      if (hasChanged) floorListeners.forEach((listener) => listener())
+    } catch {
+      // Tried again on the next pass.
+    }
+  }
+
   const mismatchListeners = new Set<() => void>()
   const healthErasedListeners = new Set<() => void>()
   const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null
@@ -868,9 +891,12 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       mismatchListeners.forEach((listener) => listener())
       return false
     }
+    // A pending server erase must reach the server with the health consent on or off, before any other call.
+    const isErasePending = (await eraseStore.getState()).serverErasePending
+    // The floors before anything asks whether the consent is on.
+    if (!isErasePending) await refreshConsentFloors()
     await sendFirstScoreMark()
-    // A pending server erase must reach the server with the health consent on or off.
-    if ((await eraseStore.getState()).serverErasePending) return true
+    if (isErasePending) return true
     return (await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0
   }
 
@@ -993,6 +1019,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   const run = async (): Promise<SyncRunResult> => {
+    const result = await runPass()
+    // The server doesn't count this phone's "yes": its floors may have been raised since they were read.
+    if (result.status === 'failed' && result.error instanceof SyncTransportError && result.error.kind === 'consentRequired') {
+      floorsReadFor = null
+      await refreshConsentFloors()
+    }
+    return result
+  }
+
+  const runPass = async (): Promise<SyncRunResult> => {
     if (!client || !consentsOnly) throw new Error('No backend configured')
     if (!(await hasHealthConsent())) return eraseAware(consentsOnly)
     // One pass with its settling, so an erase during either runs both again (RF-131).
@@ -1087,9 +1123,20 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   const appSync: AppSync = {
-    request: scheduler.request,
+    request: (trigger) => {
+      if (trigger === 'foreground') floorsReadFor = null
+      scheduler.request(trigger)
+    },
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
     onTableChanged,
+    onHealthConsentChanged: (listener) => {
+      const unsubscribes = [onTableChanged('consents', listener), onTableChanged('user_settings', listener)]
+      floorListeners.add(listener)
+      return () => {
+        unsubscribes.forEach((unsubscribe) => unsubscribe())
+        floorListeners.delete(listener)
+      }
+    },
     deviceId,
     ...personal,
     onRecordChanged,

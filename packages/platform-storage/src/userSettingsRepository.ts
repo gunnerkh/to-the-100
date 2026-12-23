@@ -68,6 +68,35 @@ export type UserSettingsRepository = SyncedTable<UserSettingsSyncRecord> & {
 const liveRow = (db: SqlDatabase) =>
   db.getFirst<Pick<UserSettingsRow, 'id' | 'consent_market'>>('SELECT id, consent_market FROM user_settings WHERE deleted = 0')
 
+/** `setConsentMarket` inside a caller's transaction (the health decision saves its market with it). */
+export const setConsentMarketIn = async (
+  transaction: SqlDatabase,
+  market: ConsentMarketSetting,
+  { updatedAt, newId, deviceId }: WriteOptions,
+  onRecordChanged?: RepositoryHooks['onRecordChanged'],
+): Promise<void> => {
+  const existing = await liveRow(transaction)
+  if (existing?.consent_market === market) return
+  const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
+  const id = existing?.id ?? newId()
+  if (existing) {
+    await transaction.run(`UPDATE user_settings SET consent_market = ?, updated_at = ?${device.sql} WHERE id = ?`, [
+      market,
+      updatedAt,
+      ...device.values,
+      id,
+    ])
+  } else {
+    await transaction.run('INSERT INTO user_settings (id, consent_market, updated_at, device_id) VALUES (?, ?, ?, ?)', [
+      id,
+      market,
+      updatedAt,
+      deviceId ?? null,
+    ])
+  }
+  await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)
+}
+
 export const createUserSettingsRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): UserSettingsRepository => ({
   ...createSyncedTable(db, spec),
 
@@ -76,29 +105,10 @@ export const createUserSettingsRepository = (db: SqlDatabase, { onRecordChanged 
     return isConsentMarketSetting(market) ? market : null
   },
 
-  setConsentMarket: async (market, { updatedAt, newId, deviceId }) => {
+  setConsentMarket: async (market, options) => {
     if (!isConsentMarketSetting(market)) throw new RangeError(`Unknown consent market: ${String(market)}`)
     await db.transaction(async (transaction) => {
-      const existing = await liveRow(transaction)
-      if (existing?.consent_market === market) return
-      const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
-      const id = existing?.id ?? newId()
-      if (existing) {
-        await transaction.run(`UPDATE user_settings SET consent_market = ?, updated_at = ?${device.sql} WHERE id = ?`, [
-          market,
-          updatedAt,
-          ...device.values,
-          id,
-        ])
-      } else {
-        await transaction.run('INSERT INTO user_settings (id, consent_market, updated_at, device_id) VALUES (?, ?, ?, ?)', [
-          id,
-          market,
-          updatedAt,
-          deviceId ?? null,
-        ])
-      }
-      await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)
+      await setConsentMarketIn(transaction, market, options, onRecordChanged)
     })
   },
 })

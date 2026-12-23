@@ -1706,6 +1706,23 @@ Also in #105, not part of C1-C7: `scripts/lib/docker-timeout.sh` puts time limit
 6. **Texts kept (C4, compliance 3.3).** A frozen copy of the health consent text for each version, market and language under `apps/mobile/src/consents/texts/health/` (for example `0.1/eu.en.json`). A test fails when the live strings differ from the frozen copy of the current version, so a text change without a version change can't merge.
 7. **Release safety.** `releaseSafety.test.ts`: every market has a text, every version parses, the market list matches the server's `consent_markets()` (read from the migration), and a build whose texts are major 1 or more has no market left at major 0.
 
+#### Phone as built (RF-127, 23 Dec 2026): items 1 to 4
+
+Where this differs from items 1 to 4 above, this is the reference. Items 5 (screens, RF-130), 6 (frozen texts) and the rest of 7 are not built.
+
+| Area | Built |
+|---|---|
+| The rule | `healthConsentStatusFor(latest, market, textMajors, fetchedFloors)` in `platform-sync` is pure. `apps/mobile/src/healthConsent.ts` feeds it with one read of the database (`readHealthConsentFacts`). The app opens the consent repository only through `openOnboardingRepository` there, so sync, AI reading, Health reads, scoring and the screens get the same answer; a test fails if other app code opens it directly |
+| `none`, `declined` | They stay as they are, even when the floor is above this build's text. A screen that is about to ask uses `healthTextCounts` to know whether a "yes" would count (RF-130) |
+| `updateApp` | Only for a "yes" that no longer counts, when this build's text for the **saved** market is below the server's floor |
+| `-default` | A "yes" to the old `-default` text is always asked again, also where the floor is 0. While that is the latest decision and the saved market is still the migrated `ww`, the market shown is the region's, as on a new install, and it is saved with the answer (Dr. Fatima, 22 Dec 2026). The phone is stricter than the server here |
+| Saving | The decision, its language and the market are written in one transaction (`recordHealthDecision`). In onboarding the same answer to the same version stores nothing new, unless it is a "yes" that doesn't count |
+| Turning off in Me | Shows no text, so it saves no market. The "no" carries the current version of the market's text; after a `-default` "yes" it keeps that version, so the market is still chosen when the person is asked again |
+| Floors | Read by the first pass after the app opens or comes to the front, once per account, and again when the server refuses with `consentRequired`. If the read fails, the last ones stay. A pending "Delete my health information" goes to the server first. The call runs with health off too; it carries nothing of the person |
+| Health off | A pass sends waiting `consents` and `user_settings` rows, nothing else, and pulls nothing |
+| Onboarding | Only `granted` and "not answered yet" show steps 5 to 7. A "yes" to a text the server no longer accepts is stored, doesn't open Health, and goes on without those steps |
+| AI reading | An AI "yes" is kept while health is `askAgain` or `updateApp`, and counts again after a new health "yes" (C7) |
+
 #### Sync order as built (#113): settled 1 Dec 2026
 
 As-built row 1 and the first version of this plan said `user_settings` goes **after** `consents`. Gunduz built it the other way round in #113, and #113 is right. The as-built order is the reference:

@@ -1,7 +1,8 @@
 import { StorageError } from './StorageError'
 import { clearFirstScoreMark } from './firstScoreMark'
 import { enqueueSyncChange } from './syncOutboxRepository'
-import type { ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
+import type { ConsentLanguage, ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
+import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 
 // Consent decisions on the phone (compliance 3.3): one row per decision, never updated, never deleted, so the
 // history is kept. The latest decision for a purpose is the one in force (latest recorded_at, then the row written
@@ -45,6 +46,7 @@ export const toConsentSyncRecord = (consent: ConsentRecord): ConsentSyncRecord =
   consentVersion: consent.version,
   granted: consent.granted,
   decidedAt: consent.recordedAt,
+  language: consent.language ?? null,
 })
 
 type ConsentRow = {
@@ -55,9 +57,10 @@ type ConsentRow = {
   recorded_at: string
   updated_at: string
   device_id: string | null
+  language: ConsentLanguage | null
 }
 
-const consentColumns = 'id, purpose, version, granted, recorded_at, updated_at, device_id'
+const consentColumns = 'id, purpose, version, granted, recorded_at, updated_at, device_id, language'
 
 const toConsentRecord = (row: ConsentRow): ConsentRecord => ({
   id: row.id,
@@ -66,6 +69,7 @@ const toConsentRecord = (row: ConsentRow): ConsentRecord => ({
   granted: row.granted === 1,
   recordedAt: row.recorded_at,
   deviceId: row.device_id,
+  language: row.language,
 })
 
 const rowToSyncRecord = (row: ConsentRow): ConsentSyncRecord => ({
@@ -95,8 +99,17 @@ const isGranted = (consent: ConsentRecord | null) => consent?.granted === true
 
 const insertConsent = (db: SqlDatabase, consent: ConsentRecord, updatedAt: string = consent.recordedAt) =>
   db.run(
-    'INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [consent.id, consent.purpose, consent.version, consent.granted ? 1 : 0, consent.recordedAt, updatedAt, consent.deviceId ?? null],
+    'INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at, device_id, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [
+      consent.id,
+      consent.purpose,
+      consent.version,
+      consent.granted ? 1 : 0,
+      consent.recordedAt,
+      updatedAt,
+      consent.deviceId ?? null,
+      consent.language ?? null,
+    ],
   )
 
 // Every queued product event, parked ones included, and the "first score seen" mark that would become one (RF-100).
@@ -113,6 +126,8 @@ const recordAndQueue = async (db: SqlDatabase, consent: ConsentRecord) => {
 export type WithdrawHealthConsentInput = {
   // Version of the health-data text the user is answering (the same one onboarding records).
   version: string
+  // The language of the screen (C4).
+  language?: ConsentLanguage | null
   recordedAt: string
   deviceId?: string | null
   // IDs for the new rows (two when AI logging was on).
@@ -120,13 +135,25 @@ export type WithdrawHealthConsentInput = {
 }
 
 /**
+ * Whether the health-data consent is on now, asked inside the transaction that depends on it. The app gives the version
+ * rules (architecture 13.4: market and floor); without them the latest decision being a grant is enough.
+ */
+export type IsHealthConsentOn = (db: SqlDatabase) => Promise<boolean>
+
+export const latestHealthDecisionIsGrant: IsHealthConsentOn = async (db) => isGranted(await latestConsentIn(db, healthConsentPurpose))
+
+/**
  * Appends a decision and queues it, in one transaction. Throws StorageError (nothing stored) for an AI-logging
  * grant without a granted health-data consent, and for a health-data "no" while AI logging is on.
  */
-export const recordConsentIn = (db: SqlDatabase, consent: ConsentRecord): Promise<void> =>
+export const recordConsentIn = (
+  db: SqlDatabase,
+  consent: ConsentRecord,
+  isHealthConsentOn: IsHealthConsentOn = latestHealthDecisionIsGrant,
+): Promise<void> =>
   db.transaction(async (transaction) => {
     if (consent.purpose === aiLoggingConsentPurpose && consent.granted) {
-      if (!isGranted(await latestConsentIn(transaction, healthConsentPurpose))) {
+      if (!(await isHealthConsentOn(transaction))) {
         throw new StorageError('healthConsentRequired', 'An AI-logging grant needs the health-data consent first (decision 44)')
       }
     }
@@ -147,27 +174,73 @@ export const recordConsentIn = (db: SqlDatabase, consent: ConsentRecord): Promis
 export const withdrawHealthConsentIn = async (db: SqlDatabase, input: WithdrawHealthConsentInput): Promise<{ aiWithdrawn: boolean }> => {
   let aiWithdrawn = false
   await db.transaction(async (transaction) => {
-    const ai = await latestConsentIn(transaction, aiLoggingConsentPurpose)
-    const deviceId = input.deviceId ?? null
+    aiWithdrawn = await appendHealthWithdrawal(transaction, input)
+  })
+  return { aiWithdrawn }
+}
+
+const appendHealthWithdrawal = async (transaction: SqlDatabase, input: WithdrawHealthConsentInput): Promise<boolean> => {
+  const ai = await latestConsentIn(transaction, aiLoggingConsentPurpose)
+  const deviceId = input.deviceId ?? null
+  await recordAndQueue(transaction, {
+    id: input.newId(),
+    purpose: healthConsentPurpose,
+    version: input.version,
+    granted: false,
+    recordedAt: input.recordedAt,
+    deviceId,
+    language: input.language ?? null,
+  })
+  if (ai?.granted) {
     await recordAndQueue(transaction, {
       id: input.newId(),
-      purpose: healthConsentPurpose,
-      version: input.version,
+      purpose: aiLoggingConsentPurpose,
+      version: ai.version,
       granted: false,
       recordedAt: input.recordedAt,
       deviceId,
     })
-    if (ai?.granted) {
-      await recordAndQueue(transaction, {
-        id: input.newId(),
-        purpose: aiLoggingConsentPurpose,
-        version: ai.version,
-        granted: false,
-        recordedAt: input.recordedAt,
-        deviceId,
-      })
-      aiWithdrawn = true
+  }
+  return ai?.granted === true
+}
+
+export type HealthDecisionInput = WithdrawHealthConsentInput & {
+  granted: boolean
+  language: ConsentLanguage
+  // The market whose text was shown. Saved with the answer, so the two can never disagree (Dr. Fatima, 22 Dec 2026).
+  market: ConsentMarketSetting
+  // The same answer to the same text again stores nothing, unless it is a "yes" that no longer counts.
+  skipsRepeat?: boolean
+}
+
+/**
+ * The answer to the health-data text of a market: the market and the decision in one transaction, both queued. A "no"
+ * takes AI logging with it, as `withdrawHealthConsentIn`. A "yes" never turns AI logging on.
+ */
+export const recordHealthDecisionIn = async (
+  db: SqlDatabase,
+  input: HealthDecisionInput,
+  isHealthConsentOn: IsHealthConsentOn = latestHealthDecisionIsGrant,
+): Promise<{ aiWithdrawn: boolean }> => {
+  let aiWithdrawn = false
+  await db.transaction(async (transaction) => {
+    const latest = await latestConsentIn(transaction, healthConsentPurpose)
+    const isRepeat = latest?.granted === input.granted && latest.version === input.version
+    if (input.skipsRepeat && isRepeat && (!input.granted || (await isHealthConsentOn(transaction)))) return
+    await setConsentMarketIn(transaction, input.market, { updatedAt: input.recordedAt, newId: input.newId, deviceId: input.deviceId ?? undefined })
+    if (!input.granted) {
+      aiWithdrawn = await appendHealthWithdrawal(transaction, input)
+      return
     }
+    await recordAndQueue(transaction, {
+      id: input.newId(),
+      purpose: healthConsentPurpose,
+      version: input.version,
+      granted: true,
+      recordedAt: input.recordedAt,
+      deviceId: input.deviceId ?? null,
+      language: input.language,
+    })
   })
   return { aiWithdrawn }
 }
@@ -175,14 +248,17 @@ export const withdrawHealthConsentIn = async (db: SqlDatabase, input: WithdrawHe
 /**
  * Whether AI logging may run (decision 44): the latest AI-logging decision is a grant, the health-data consent is
  * granted now, and it was granted when that AI grant was made (an AI grant saved before decision 44 without a
- * health-data consent never counts). The version check (major) stays with the caller.
+ * health-data consent never counts). The version check (major) stays with the caller. A health "yes" that stopped
+ * counting and is given again brings AI logging back with it: that "yes" was never withdrawn (C7).
  */
-export const aiLoggingConsentIn = async (db: SqlDatabase): Promise<ConsentRecord | null> => {
+export const aiLoggingConsentIn = async (
+  db: SqlDatabase,
+  isHealthConsentOn: IsHealthConsentOn = latestHealthDecisionIsGrant,
+): Promise<ConsentRecord | null> => {
   const ai = await latestConsentIn(db, aiLoggingConsentPurpose)
   if (!ai?.granted) return ai
-  const healthNow = await latestConsentIn(db, healthConsentPurpose)
   const healthThen = await latestConsentIn(db, healthConsentPurpose, ai.recordedAt)
-  return isGranted(healthNow) && isGranted(healthThen) ? ai : { ...ai, granted: false }
+  return (await isHealthConsentOn(db)) && isGranted(healthThen) ? ai : { ...ai, granted: false }
 }
 
 export type ConsentSyncRepository = {
@@ -237,7 +313,7 @@ export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncReposit
         }
         await insertConsent(
           transaction,
-          { id: record.id, purpose, version: record.consentVersion, granted: record.granted, recordedAt: record.recordedAt, deviceId: record.deviceId },
+          { id: record.id, purpose, version: record.consentVersion, granted: record.granted, recordedAt: record.recordedAt, deviceId: record.deviceId, language: record.language },
           record.updatedAt,
         )
         if (purpose === productImprovementConsentPurpose && !record.granted) productWithdrawalAdded = true
