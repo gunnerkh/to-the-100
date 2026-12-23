@@ -6,7 +6,7 @@ import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-
 import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
-import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation, useShowTickMessage } from '../../hooks'
+import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation, useShowAgreementMessage } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
 import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
 import {
@@ -71,7 +71,7 @@ export const ConsentStep = () => {
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const [showTickError, setShowTickError] = useState(false)
   const { fontScale } = useWindowDimensions()
-  const tickMessage = useShowTickMessage({ squareReach: checkboxSquareReach(fontScale), doesButtonScroll: doesFooterScroll(fontScale) })
+  const agreementMessage = useShowAgreementMessage({ squareReach: checkboxSquareReach(fontScale), doesButtonScroll: doesFooterScroll(fontScale) })
   const [showNoConsent, setShowNoConsent] = useState(false)
   const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
 
@@ -97,6 +97,7 @@ export const ConsentStep = () => {
     } catch {
       // Not logged: the error can carry stored details. The user stays here and can try again.
       setFailedAnswer(granted ? 'yes' : 'no')
+      agreementMessage.show('saveError')
       return 'failed'
     }
   }
@@ -107,7 +108,7 @@ export const ConsentStep = () => {
     if (!isTicked) {
       setShowTickError(true)
       setFailedAnswer(null)
-      tickMessage.show()
+      agreementMessage.show('tickBox')
       return
     }
     const tap = (latestTap.current += 1)
@@ -202,10 +203,10 @@ export const ConsentStep = () => {
       step="consent"
         testID="onboarding.consent"
       title={t('onboarding.consent.title')}
-      {...tickMessage.frame}
+      {...agreementMessage.frame}
       footer={
         <>
-          <View ref={tickMessage.buttonRef} collapsable={false}>
+          <View ref={agreementMessage.buttonRef} collapsable={false}>
             <PrimaryButton
               label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
               onPress={() => void onConnect()}
@@ -223,7 +224,7 @@ export const ConsentStep = () => {
       ) : null}
       <HealthConsentPoints />
       <View style={styles.consent}>
-        <View ref={tickMessage.boxRef} collapsable={false}>
+        <View ref={agreementMessage.boxRef} collapsable={false}>
           <ConsentCheckbox
             label={t(consentCheckboxKeys[market])}
             isChecked={isTicked}
@@ -235,12 +236,14 @@ export const ConsentStep = () => {
           />
         </View>
         {showTickError ? (
-          <View ref={tickMessage.messageRef} onLayout={tickMessage.onMessageLayout} collapsable={false} testID="onboarding.consent.tickBoxError.place">
+          <View {...agreementMessage.place('tickBox')} collapsable={false} testID="onboarding.consent.tickBoxError.place">
             <StatusMessage text={t('onboarding.consent.tickBoxError')} testID="onboarding.consent.tickBoxError" />
           </View>
         ) : null}
         {failedAnswer ? (
-          <StatusMessage text={t(failedAnswer === 'no' ? 'common.saveError' : 'onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
+          <View {...agreementMessage.place('saveError')} collapsable={false} testID="onboarding.consent.saveError.place">
+            <StatusMessage text={t(failedAnswer === 'no' ? 'common.saveError' : 'onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
+          </View>
         ) : null}
         <HealthConsentDetails testID="onboarding.consent.readMore" />
       </View>
