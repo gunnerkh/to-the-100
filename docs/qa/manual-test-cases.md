@@ -302,7 +302,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens | |
+| 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens. With the keyboard open, also at 200%, the field and "Continue" can be scrolled into view (RF-141) | |
 | 2 | Type the reason and tap Continue | Screen 2 opens. No Need help sheet | |
 | 3 | Go Back | Screen 1 with "Something else" selected and the text kept | |
 
@@ -841,7 +841,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | On review day, don't open the review; move the clock to Monday 09:00 | Home: no review card and nothing saying it was missed; no second reminder | |
-| 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it | |
+| 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field can be seen, by itself or after a short scroll, with "Done" visible; only "Close" stays at the top (RF-167) | |
 | 3 | Answer it, Done; move to Tuesday | A different weekly question, one a day | |
 | 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
@@ -855,7 +855,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open the review | "Monthly questions · 1 of N" (`weeklyReview.step.monthly`); "Your weight" (`weeklyReview.weight.title`) with a number pad and Skip; no WHO-5 statements | |
-| 2 | Enter 71 and continue | Saved; the Body area uses it | |
+| 2 | Enter 71 and continue | Saved; the Body area uses it. With the keyboard open, also at 200%, the field and the button can be reached (RF-167) | |
 | 3 | Fresh install, seed `monthlyReviewDueHideWeight` (Persona C), repeat steps 1-2 | After entering, only "Saved" shows; no weight number on screen | |
 | 4 | Fresh install, seed `reviewDay` (a first review) | No monthly block | |
 
@@ -1875,7 +1875,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
-| 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." | |
+| 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the field and the button can be scrolled into view, for the email and for the code (RF-141) | |
 
 #### MT-BE-02 · A second phone or a reinstall gets the profile back · **P0**
 

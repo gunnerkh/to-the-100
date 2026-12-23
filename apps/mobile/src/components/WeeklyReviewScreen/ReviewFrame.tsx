@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -29,7 +29,8 @@ export type ReviewFrameProps = {
 }
 
 // The pushed review screen (section 3): Back · progress bar · Close ✕, the step line with Skip at its end, the
-// content, and a sticky footer with the screen's one primary button.
+// content, and a sticky footer with the screen's one primary button. It ends above the keyboard, as
+// `OnboardingFrame` does (RF-167).
 export const ReviewFrame = ({
   showProgress,
   progress,
@@ -62,7 +63,7 @@ export const ReviewFrame = ({
   const showsMoreBelow = answerCount !== undefined && overflows && !scrolled
 
   return (
-    <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
@@ -147,7 +148,7 @@ export const ReviewFrame = ({
       ) : (
         <View style={{ height: insets.bottom + spacing.card }} />
       )}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
