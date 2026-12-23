@@ -202,5 +202,17 @@ export const canReadHealth = (healthConsent: HealthConsentState | null, answers:
 // Without the health-data consent nothing is scored (compliance 3.3: "Yes for scoring").
 export const canCalculateScore = (healthConsent: HealthConsentState | null): boolean => healthConsent === 'granted'
 
+/**
+ * A tap on a list item, for `update`. The first run decides whether the tap chose or removed the item. When the change is
+ * made again on answers read after a health erase (RF-160), a removed item is not added back.
+ */
+export const toggleChange = <T>(item: T): ((items: readonly T[]) => T[]) => {
+  let isChosen: boolean | undefined
+  return (items) => {
+    isChosen ??= !items.includes(item)
+    return items.includes(item) === isChosen ? [...items] : toggleItem(items, item)
+  }
+}
+
 export const toggleItem = <T>(items: readonly T[], item: T): T[] =>
   items.includes(item) ? items.filter((existing) => existing !== item) : [...items, item]

@@ -22,9 +22,9 @@
 
 Question L13 proposes new "What we use" and "Where it is kept" lines.
 
-**When a person changes their country** (question L14; being built for the beta)
+**When a person changes their country** (question L14)
 - "Change your country?" "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused." Buttons: "Change country" and "Cancel".
-- On the agreement: "You changed your country, so we're asking you again. Until you agree, your score is paused." "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen."
+- On the agreement: "You changed your country, so we're asking you again. Until you agree, your score is paused." "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen." The three points, "Read more" and the checkbox are the same as at setup. Buttons: "Agree and continue" and "Continue without agreeing".
 
 **When the agreement has changed** (question L14; being built for the beta)
 - "This agreement has changed, so we're asking you again. Until you agree, your score is paused." A sentence starting "What's new:" follows. It is written for each new version.
@@ -126,4 +126,4 @@ The texts below are for a person who is signed in.
 
 ## Not for sending (delete this part first)
 
-Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; the texts for asking again in part 1 and all of part 2 are Dr. Fatima's drafts, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Remove the two notes about the photo in part 2 when RF-158 is merged, and "being built for the beta" at the photo line in part 3; that line is Dr. Fatima's signed English of 23 December 2026. Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too.
+Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; the text for a changed agreement in part 1 and all of part 2 are Dr. Fatima's drafts, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Remove "being built for the beta" at the changed agreement in part 1 when RF-156 is merged. Remove the two notes about the photo in part 2 when RF-158 is merged, and "being built for the beta" at the photo line in part 3; that line is Dr. Fatima's signed English of 23 December 2026. Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too.

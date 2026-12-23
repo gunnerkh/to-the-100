@@ -10,7 +10,7 @@ import {
   type WithdrawHealthConsentInput,
 } from './consents'
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
-import { isHealthErasedSince } from './healthErase'
+import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { saveOnboardingProfileIn } from './profileRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
@@ -27,7 +27,8 @@ type OnboardingStateRow = {
 
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
-  // With `unlessHealthErasedSince` (RF-134): nothing is written after a health erase since that count.
+  // With `unlessHealthErasedSince` (RF-134, RF-160): after a health erase since that count nothing is written, and it
+  // throws `healthErased` (`isHealthErasedError`).
   saveState: (state: OnboardingState, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
   // Appends a decision; earlier decisions stay in the table as history. The row and its outbox entry (an insert
   // into the server's `consents`) commit together, so a decision always reaches the server with the next sync.
@@ -55,8 +56,9 @@ export type OnboardingRepository = {
   withdrawHealthConsent: (input: WithdrawHealthConsentInput) => Promise<{ aiWithdrawn: boolean }>
   // Writes the onboarding answers to the one live profile (RF-89, profileRepository.ts). With no live row it stores a new
   // row as the held onboarding copy: not queued until the first complete pull of `profile` settles it. `profile.id` is
-  // used only for a new row, and only when it is a uuid (the old fixed id `local-profile` gets a random one).
-  saveProfile: (profile: ProfileInput, updatedAt: string) => Promise<void>
+  // used only for a new row, and only when it is a uuid (the old fixed id `local-profile` gets a random one). `guard`: as
+  // `saveState` (wheelchair use is a health answer).
+  saveProfile: (profile: ProfileInput, updatedAt: string, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
 }
 
 // Typed reads and writes for onboarding. Everything stays in the encrypted database on the phone.
@@ -82,7 +84,7 @@ export const createOnboardingRepository = (
 
   saveState: (state, { unlessHealthErasedSince } = {}) =>
     db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
       await transaction.run(
         `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET current_step = excluded.current_step, answers = excluded.answers,
@@ -107,6 +109,9 @@ export const createOnboardingRepository = (
 
   withdrawHealthConsent: (input) => withdrawHealthConsentIn(db, input),
 
-  saveProfile: (profile, updatedAt) =>
-    db.transaction((transaction) => saveOnboardingProfileIn(transaction, profile, updatedAt, onRecordChanged)),
+  saveProfile: (profile, updatedAt, { unlessHealthErasedSince } = {}) =>
+    db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
+      await saveOnboardingProfileIn(transaction, profile, updatedAt, onRecordChanged)
+    }),
 })

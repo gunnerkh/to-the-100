@@ -40,4 +40,4 @@ The exceptions (a) and (b) in question L6 stay the same.
 
 ## Not for sending (delete this part first)
 
-Source: Dr. Fatima, 23 December 2026, after Hirao's RF-161 design. The app texts are RF-162, signed for team builds; attachment B changes before it is published. When RF-161 is merged, (c) goes from L6, and the first two facts above take its place in our own lists.
+Source: Dr. Fatima, 23 December 2026, after Hirao's RF-161 design. The app texts are RF-162, signed for team builds; attachment B changes before it is published. RF-161 is merged (#523), so (c) is gone from L6, and the first two facts above took its place in all three question lists and in `f15-consent-checklist.md`. If these facts change, change them there too.

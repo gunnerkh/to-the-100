@@ -39,7 +39,8 @@ export type MissingAiConsent = 'health_processing' | 'ai_logging'
  * counts is the database's answer (`public.health_consent_ok()`: floor per market, market setting, fail closed;
  * C1-C3 of 1 Dec 2026), so the rule lives in one place. Withdrawing the health-data consent, or a raised health
  * floor, stops AI reading at once, even before the phone's cascaded `ai_logging` withdrawal reaches the server.
- * C7: a forced user's AI grant is kept and counts again once the health grant does.
+ * C7: a forced user's AI grant is kept and counts again once the health grant does. A health "no" since the AI grant ends
+ * it instead (RF-164): that needs one more question to the database, so missingAiConsentWithSupabase asks it.
  */
 export const missingAiReadingConsent = (
   latest: { healthOk: boolean; ai: ConsentDecision | null | undefined },
