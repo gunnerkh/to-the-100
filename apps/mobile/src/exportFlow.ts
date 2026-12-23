@@ -159,6 +159,8 @@ export type ExportMyDataDeps = {
   share: (uri: string) => Promise<void>
   /** Closes the open sheet, where the phone allows it (RF-138); `share` then resolves. Never throws. */
   closeShare: () => void
+  /** How often the export folder was cleared. A change means a wipe ran: the export makes no file and shares nothing. */
+  folderClears: () => number
   removeFile: (uri: string) => Promise<void>
   now: () => Date
   /**
@@ -176,6 +178,7 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
   return async (onPhase) => {
     if (isRunning) return 'failed'
     isRunning = true
+    const clearsAtStart = deps.folderClears()
     try {
       // Before anything is read, so a cancelled prompt prepares nothing (app lock test plan AL23).
       if (!(await deps.confirmIdentity().catch(() => false))) {
@@ -184,11 +187,11 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
       }
       onPhase({ kind: 'preparing' })
       let uri: string
-      let isCutOff = () => false
+      let isCutOff = () => deps.folderClears() !== clearsAtStart
       try {
         const now = deps.now()
         uri = await deps.gate.run(async (cutOff) => {
-          isCutOff = () => cutOff.aborted
+          isCutOff = () => cutOff.aborted || deps.folderClears() !== clearsAtStart
           const contents = JSON.stringify(await deps.buildDocument(), null, 2)
           if (isCutOff()) throw new WorkCutOffError()
           return deps.writeFile(exportFileName(now), contents)

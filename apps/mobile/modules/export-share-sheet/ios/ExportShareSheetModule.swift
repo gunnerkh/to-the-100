@@ -58,9 +58,11 @@ public final class ExportShareSheetModule: Module {
     guard FileSystemUtilities.isReadableFile(appContext, url) else {
       throw ShareFileNotReadableException()
     }
-    // UIKit silently ignores a sheet on a screen that is itself still opening: the export would wait for good.
+    // UIKit silently ignores a sheet on a screen that is itself still opening, or that still has
+    // another sheet closing over it: the export would wait for good.
     guard let presenter = appContext?.utilities?.currentViewController(),
       presenter.viewIfLoaded?.window != nil,
+      presenter.presentedViewController == nil,
       !presenter.isBeingPresented
     else {
       throw ShareSheetNoScreenException()

@@ -18,8 +18,11 @@ import type { ExportSources } from './sync'
 // too; it waits for the Apple developer account (separate PR, Hirao's #147 review).
 const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
 
+let folderClears = 0
+
 /** Empties the export folder: on every app start (E14) and in the sign-out and account wipe (E15). Never throws. */
 export const clearExportFolder = async (): Promise<void> => {
+  folderClears += 1
   try {
     const folder = exportFolder()
     if (folder.exists) folder.delete()
@@ -86,6 +89,7 @@ export const createAppExportMyData = (
     writeFile: writeExportFile,
     share: shareExportFile,
     closeShare: closeExportShareSheet,
+    folderClears: () => folderClears,
     removeFile: removeExportFile,
     now: () => new Date(),
   })

@@ -48,6 +48,7 @@ type Fakes = {
   writeFile: jest.Mock<Promise<string>>
   share: jest.Mock<Promise<void>>
   closeShare: jest.Mock<void>
+  folderClears: jest.Mock<number>
   removeFile: jest.Mock<Promise<void>>
 }
 
@@ -57,6 +58,7 @@ const fakes = (overrides: Partial<Fakes> = {}): Fakes => ({
   writeFile: jest.fn(async (name: string) => `file:///cache/export/${name}`),
   share: jest.fn(async () => undefined),
   closeShare: jest.fn(),
+  folderClears: jest.fn(() => 0),
   removeFile: jest.fn(async () => undefined),
   ...overrides,
 })

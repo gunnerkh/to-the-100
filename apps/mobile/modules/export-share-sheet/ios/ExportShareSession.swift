@@ -24,6 +24,8 @@ internal final class ExportShareSession {
 
   func open() {
     guard let presenter else {
+      finishPromise()
+      isOver = true
       return
     }
     sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
@@ -58,10 +60,12 @@ internal final class ExportShareSession {
   }
 
   // UIKit ignores a dismissal while a screen is still opening or closing, and an app chosen in the sheet can open its
-  // own screen a moment later. So this looks again until nothing is left. Dismissing from the presenter takes the sheet
-  // and everything above it in one go.
+  // own screen a moment later. So this looks again until nothing of the sheet is left. Dismissing from the presenter
+  // takes the sheet and everything above it in one go.
   private func closeWhatIsLeft(triesLeft: Int) {
-    guard let presenter, let first = presenter.presentedViewController else {
+    guard let presenter, let first = presenter.presentedViewController,
+      first === sheet || Self.isSystemScreen(first)
+    else {
       isOver = true
       return
     }
@@ -77,6 +81,11 @@ internal final class ExportShareSession {
       try? await Task.sleep(nanoseconds: Self.retryNanoseconds)
       self?.closeWhatIsLeft(triesLeft: triesLeft - 1)
     }
+  }
+
+  // A screen of iOS, such as "Save to Files", never one of ours: those come from inside the app.
+  private static func isSystemScreen(_ controller: UIViewController) -> Bool {
+    !Bundle(for: type(of: controller)).bundlePath.hasPrefix(Bundle.main.bundlePath)
   }
 
   private func isMoving(from first: UIViewController) -> Bool {

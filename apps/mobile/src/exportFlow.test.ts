@@ -48,6 +48,7 @@ const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
       shared.push(uri)
     },
     closeShare: () => undefined,
+    folderClears: () => 0,
     removeFile: async (uri) => void files.delete(uri),
     now: () => now,
     gate: openGate,

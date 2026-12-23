@@ -1468,6 +1468,21 @@ describe('Try again after a wipe that failed', () => {
     await expectEmptyPhone('signOut')
   })
 
+  it('an export still being prepared when a wipe runs writes no file and opens no sheet (RF-138)', async () => {
+    await openAsOwner()
+    const { held, release } = hold((request) => request.includes('/export-data'))
+    networkHold = held
+    const written = jest.spyOn(mockFiles, 'set')
+    const work = startExport()
+    await settleUntil(() => held.wasReached)
+    await signOutFlow('signOut', () => undefined).start()
+    release()
+    expect(await work).toBe('failed')
+    expect(written).not.toHaveBeenCalled()
+    expect(mockShare).not.toHaveBeenCalled()
+    written.mockRestore()
+  })
+
   it.each(cases)('%s that failed at "%s" once finishes', async (_name, step, { mode, openPhone, startFlow }) => {
     await openPhone()
     const restarted = watchRestarts()
