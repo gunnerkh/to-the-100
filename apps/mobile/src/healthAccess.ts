@@ -19,6 +19,13 @@ export const connectionAfterRequest = (platform: HealthPlatform, result: HealthP
 // not connected, but stays saved: past days still wait for Health (RF-113).
 export const healthLinkFor = (platform: HealthPlatform, saved: HealthConnection | null, status: HealthPermissionStatus | null): HealthLink => {
   if ((status?.state ?? saved) === 'unsupported') return 'unsupported'
-  if (saved !== 'connected' && saved !== 'requested') return 'notConnected'
-  return platform === 'android' && status !== null && !isSomethingAllowed(platform, status) ? 'notConnected' : 'connected'
+  const isAsked = saved === 'connected' || saved === 'requested'
+  // Saved `denied` and allowed since: about to be saved as `connected`.
+  if (platform === 'android' && status !== null) return (isAsked || saved === 'denied') && isSomethingAllowed(platform, status) ? 'connected' : 'notConnected'
+  return isAsked ? 'connected' : 'notConnected'
 }
+
+export const connectHealthLabelKeys = {
+  ios: 'onboarding.consent.connectAppleHealth',
+  android: 'onboarding.consent.connectHealthConnect',
+} as const

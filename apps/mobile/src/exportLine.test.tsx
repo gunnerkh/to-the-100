@@ -32,7 +32,7 @@ const identityConfirmed = async () => true
 type Parts = { onOpenExport: () => void; onClose: () => void; deleteData: jest.Mock }
 
 const healthScreen = ({ onOpenExport, onClose, deleteData }: Parts) => (
-  <DeleteHealthScreen onOpenExport={onOpenExport} confirmIdentity={identityConfirmed} deleteHealthData={deleteData} isHealthOn isSignedIn={false} onClose={onClose} />
+  <DeleteHealthScreen onOpenExport={onOpenExport} confirmIdentity={identityConfirmed} deleteHealthData={deleteData} clearPhotoFiles={() => true} isHealthOn isSignedIn={false} onClose={onClose} />
 )
 
 const accountScreen = ({ onOpenExport, onClose, deleteData }: Parts) => (

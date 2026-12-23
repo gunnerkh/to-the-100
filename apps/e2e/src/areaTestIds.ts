@@ -41,6 +41,7 @@ export const areaDetailTestIds: readonly string[] = [
   'area.detail.nextStep.addReading',
   'area.detail.nextStep.allPoints',
   'area.detail.nextStep.checkSettings',
+  'area.detail.nextStep.connectHealth',
   'area.detail.nextStep.isFocus',
   'area.detail.nextStep.makeFocus',
   'area.detail.nextStep.openQuit',

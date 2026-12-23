@@ -12,14 +12,16 @@ import { HealthConsentScreen } from '../SnapScreen'
 
 export type CountryScreenProps = {
   gate: AiConsentGate
-  // Back to Me: after Back, a change with nothing to answer, or the new country's agreement, answered or closed.
+  // A "yes" to the new country's agreement was stored and counts.
+  onAgreed: () => void
+  // Back to Me: after Back, a change with nothing to answer, or the new country's agreement answered with "no" or closed.
   onDone: () => void
 }
 
 // Me → Privacy and data → "Your country" (RF-130; other-screens "Your country"): which health agreement counts. A tap
 // saves at once, or asks first when the score would be paused until the new agreement is answered. That agreement takes
 // this screen's place, so Back from it leads to Me, not to the list.
-export const CountryScreen = ({ gate, onDone }: CountryScreenProps) => {
+export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -31,7 +33,7 @@ export const CountryScreen = ({ gate, onDone }: CountryScreenProps) => {
   // The read is local and usually instant: no spinner that only flashes.
   const showsLoading = useDelayedFlag(setting.status === 'loading', deletingLineDelayMs)
 
-  if (isAsking) return <HealthConsentScreen gate={gate} onAgreed={close} onDone={close} />
+  if (isAsking) return <HealthConsentScreen gate={gate} onAgreed={() => leave(onAgreed)} onDone={close} />
 
   const isReady = setting.status === 'ready'
   return (

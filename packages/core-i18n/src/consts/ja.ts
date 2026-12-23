@@ -1770,6 +1770,15 @@ export const ja: TranslationResource = {
       'このスマートフォンに現在、画面ロックが設定されていないため、アプリのロックはオフになっています。画面ロックを設定したあと、マイページから、またオンにできます。',
   },
   me: {
+    // RF-154 (permissions 7.1): the step that connects Apple Health or Health Connect after setup.
+    // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
+    connectHealth: {
+      title: '歩数と睡眠のデータを取り込む',
+      body: 'スコアと提案をつくるために、{healthApp}から歩数と睡眠のデータを読み込みます。{healthApp}のデータを変更することはありません。',
+      next: 'このあと、共有するデータを選ぶ画面がスマートフォンに表示されることがあります。',
+      connected:
+        '{healthApp}から歩数と睡眠のデータが共有されると、ホームに表示されます。何も表示されない場合は、{healthApp}を開いて、To-the-100が許可されているか確認してください。',
+    },
     privacy: {
       title: 'プライバシーとデータ',
       // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 rows 9-10, LEGAL).
@@ -1836,6 +1845,9 @@ export const ja: TranslationResource = {
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'スコアに使う健康情報',
       healthDataHelper: 'スコアと提案をつくるためだけに使います。',
+      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
+      // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
+      connectHealthHelper: '歩数と睡眠のデータを取り込みます。',
       healthOff: {
         title: '健康情報の利用をオフにしますか？',
         body: 'スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。',
@@ -1922,6 +1934,8 @@ export const ja: TranslationResource = {
         // another phone before it is deleted from our servers is deleted too.
         doneServerPending:
           '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+        // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
+        donePhotoLeft: 'AIによる読み取りに使った写真を、まだこのスマートフォンから削除できていません。次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、写真は削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
@@ -2231,6 +2245,15 @@ export const ja: TranslationResource = {
       // Back-translation: "Whichever setting, notifications stay low-key in content. Things about your health aren't
       // shown on the lock screen."
       detailsHelper: 'どちらの設定でも、通知の内容は控えめなままです。健康に関することは、ロック画面に表示されません。',
+    },
+  },
+  // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
+  // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
+  permissions: {
+    hc: {
+      cancelledTwiceTitle: 'ヘルスコネクトでアクセスを許可する',
+      cancelledTwiceBody: '歩数と睡眠のデータを取り込むには、ヘルスコネクトを開いて、To-the-100を許可してください。',
+      open: 'ヘルスコネクトを開く',
     },
   },
   // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings

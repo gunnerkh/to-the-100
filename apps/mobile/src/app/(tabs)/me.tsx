@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
+import { connectStepHref, noConnectStepReturn, takeConnectStepShown } from '../../connectStepReturn'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
@@ -26,7 +27,7 @@ const MeScreen = () => {
   // Read the AI reading row again whenever Me comes back into view (after the consent screen).
   const [reloadKey, setReloadKey] = useState(0)
   // And when it changes while Me is open (a sync brings a new required version, or another phone's answer).
-  const { healthConsent } = useOnboarding()
+  const { healthConsent, healthLink } = useOnboarding()
   useEffect(() => setReloadKey((value) => value + 1), [healthConsent])
   // The delete screens' export link lands here with the Export row in view and focused (other-screens "Export my data").
   const { scrollRef, focusExportRequest, onScreenFocus, scrollTo } = useExportRowFocus()
@@ -36,6 +37,8 @@ const MeScreen = () => {
   // However the country screen was left (Back, a swipe, an answered agreement), its row gets focus.
   const isCountryOpen = useRef(false)
   const [focusCountryRequest, setFocusCountryRequest] = useState(0)
+  // After the Connect step (permissions 7.1): its row, or the health row when that is gone.
+  const [connectStepReturn, setConnectStepReturn] = useState(noConnectStepReturn)
   const openCountry = () => {
     isCountryOpen.current = true
     router.push('/country')
@@ -45,6 +48,8 @@ const MeScreen = () => {
       setReloadKey((value) => value + 1)
       onScreenFocus()
       if (takeKeptToastRequest()) setShowsKeptToast(true)
+      const openedFrom = takeConnectStepShown()
+      if (openedFrom && !isCountryOpen.current) setConnectStepReturn(({ count }) => ({ count: count + 1, openedFrom }))
       if (isCountryOpen.current) setFocusCountryRequest((value) => value + 1)
       isCountryOpen.current = false
     }, [onScreenFocus]),
@@ -102,6 +107,9 @@ const MeScreen = () => {
           onTurnOnHealthData={() => router.push('/health-consent')}
           onOpenCountry={openCountry}
           focusCountryRequest={focusCountryRequest}
+          healthLink={healthLink}
+          onConnectHealth={() => router.push(connectStepHref)}
+          connectStepReturn={connectStepReturn}
           reloadKey={reloadKey}
           onDeleteHealth={() => router.push('/delete-health')}
           onDeleteAccount={() => router.push('/delete-account')}

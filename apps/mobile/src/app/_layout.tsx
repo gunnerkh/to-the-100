@@ -45,6 +45,7 @@ import {
   resetAppServices,
 } from '../onboardingServices'
 import { appPendingDeleteReminder } from '../pendingDeleteReminder'
+import { clearPhotoFiles } from '../photoFiles'
 import { alwaysOpenRoutes, mismatchRoutes, personalRoutes } from '../routeGate'
 import { appScreenLinks } from '../screenLinks'
 
@@ -73,8 +74,11 @@ const RootLayout = () => {
   // open a fresh database (architecture 5.3.3).
   const [servicesGeneration, setServicesGeneration] = useState(0)
   // F15 plan 4, E14: an export file left behind when the app was killed during sharing goes on the next start.
+  // RF-158: the same for meal photo files. Not once per run: Android can close the screen under the open camera and keep
+  // the app running, and then the photo's own clean-up never comes.
   useEffect(() => {
     void clearExportFolder()
+    clearPhotoFiles()
   }, [])
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
