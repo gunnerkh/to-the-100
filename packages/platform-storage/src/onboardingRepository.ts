@@ -10,6 +10,7 @@ import {
   type WithdrawHealthConsentInput,
 } from './consents'
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
+import { isHealthErasedSince } from './healthErase'
 import { saveOnboardingProfileIn } from './profileRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -25,7 +26,8 @@ type OnboardingStateRow = {
 
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
-  saveState: (state: OnboardingState) => Promise<void>
+  // With `unlessHealthErasedSince` (RF-134): nothing is written after a health erase since that count.
+  saveState: (state: OnboardingState, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
   // Appends a decision; earlier decisions stay in the table as history. The row and its outbox entry (an insert
   // into the server's `consents`) commit together, so a decision always reaches the server with the next sync.
   // Decision 44: throws StorageError 'healthConsentRequired' (nothing stored) for an AI-logging grant without a
@@ -74,13 +76,16 @@ export const createOnboardingRepository = (
     }
   },
 
-  saveState: (state) =>
-    db.run(
-      `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET current_step = excluded.current_step, answers = excluded.answers,
-         completed_at = excluded.completed_at, updated_at = excluded.updated_at`,
-      [state.currentStep, state.answers, state.completedAt, state.updatedAt],
-    ),
+  saveState: (state, { unlessHealthErasedSince } = {}) =>
+    db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
+      await transaction.run(
+        `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET current_step = excluded.current_step, answers = excluded.answers,
+           completed_at = excluded.completed_at, updated_at = excluded.updated_at`,
+        [state.currentStep, state.answers, state.completedAt, state.updatedAt],
+      )
+    }),
 
   recordConsent: (consent) => recordConsentIn(db, consent, isHealthConsentOn),
 

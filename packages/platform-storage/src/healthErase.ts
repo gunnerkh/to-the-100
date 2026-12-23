@@ -2,6 +2,7 @@ import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './healthEmptyLoads'
+import { StorageError } from './StorageError'
 import type { SqlDatabase } from './types'
 
 /**
@@ -106,7 +107,25 @@ export const healthEraseStateKeys = {
    * the erase commits, with or without an account.
    */
   eraseCount: 'healthEraseCount',
+  /**
+   * Set when this database gets its owner (`bindAccount`), until the account's erase state is stored: the health data here
+   * is from before the account, so an earlier erase of the account is taken over, not followed (RF-134).
+   */
+  takeOverPending: 'healthTakeOverPending',
 } as const
+
+/**
+ * A daily score reads up to 30 days of Apple Health or Health Connect, its own day included. So scores up to this many
+ * days after an erase can hold Health data from before it, or from the erase day, which the import floor skips (RF-134).
+ */
+const scoreDaysAfterErase = 29
+
+/** The phone's local day of an ISO time, `days` later, as "YYYY-MM-DD": the import floor's day rule. */
+const localDayOf = (iso: string, days = 0): string => {
+  const time = new Date(iso)
+  const day = new Date(time.getFullYear(), time.getMonth(), time.getDate() + days)
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
 
 // Which rows of a health table the erase deletes, when not all of them: a WHERE clause. The typical day lives in `weekly_review_state` under `typicalDay` when no
 // profile row exists (weeklyReviewStateRepository.ts); it is profile data, and `kept.profile` promises it stays
@@ -226,6 +245,44 @@ export const readHealthEraseCount = async (db: SqlDatabase): Promise<number> => 
 export const isHealthErasedSince = async (transaction: SqlDatabase, healthEraseCount: number | undefined): Promise<boolean> =>
   healthEraseCount !== undefined && (await readHealthEraseCount(transaction)) !== healthEraseCount
 
+/** For a guarded write whose caller must know that nothing was written (`isHealthErasedError`). */
+export const healthErasedError = () => new StorageError('healthErased', 'The health data was erased since it was read; nothing was written.')
+
+// Rows of a health table and their queued changes, together. Not tombstones: these rows never left the phone.
+const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots', where: string, params: readonly string[]) => {
+  await transaction.run(`DELETE FROM sync_outbox WHERE table_name = '${table}' AND record_id IN (SELECT id FROM ${table} WHERE ${where})`, [...params])
+  await transaction.run(`DELETE FROM ${table} WHERE ${where}`, [...params])
+}
+
+/**
+ * The account's health erase on a database that never belonged to it before (RF-134; Dr. Fatima, 22 Dec 2026), in one
+ * transaction: stores the server's epoch and erase time and clears the mark. What the person entered stays, whatever its
+ * date. What was worked out from Health data the import floor no longer allows goes: automatic focus days up to the
+ * erase day, and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
+ * so a score being worked out now is not stored either.
+ *
+ * Does nothing without the mark, and while an erase of this phone waits: that one is sent first. True when the account
+ * has an erase and it was taken over, so the screens must read again.
+ */
+export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch: number; erasedAt: string | null }): Promise<boolean> => {
+  let isTakenOver = false
+  await db.transaction(async (transaction) => {
+    if ((await readState(transaction, healthEraseStateKeys.takeOverPending)) === null) return
+    if ((await readState(transaction, healthEraseStateKeys.serverErasePending)) !== null) return
+    await transaction.run('DELETE FROM sync_state WHERE key = ?', [healthEraseStateKeys.takeOverPending])
+    await writeState(transaction, healthEraseStateKeys.epoch, String(Math.max(await readEpoch(transaction), state.healthEpoch)))
+    if (state.erasedAt === null) return
+    isTakenOver = true
+    await keepLaterImportSince(transaction, state.erasedAt)
+    await removeUnsentRows(transaction, 'focus_days', "source = 'automatic' AND day <= ?", [localDayOf(state.erasedAt)])
+    await removeUnsentRows(transaction, 'score_snapshots', 'day <= ?', [localDayOf(state.erasedAt, scoreDaysAfterErase)])
+    await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)
+    await writeState(transaction, healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))
+  })
+  if (isTakenOver) await runPendingVacuum(db)
+  return isTakenOver
+}
+
 /** Compacts the database after an erase (outside any transaction). Call on app start too. */
 export const runPendingVacuum = async (db: SqlDatabase): Promise<void> => {
   const pending = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.vacuumPending])
@@ -298,6 +355,9 @@ export const createHealthEraseStore = (db: SqlDatabase, newId: () => string) => 
     erase: (options: Omit<EraseHealthDataOptions, 'requestId'>) =>
       eraseHealthData(db, options.serverErasePending ? { ...options, requestId: newId() } : options),
     getState: (): Promise<HealthEraseState> => readHealthEraseState(db),
+    /** This database got its owner and the account's erase state is not stored yet (RF-134). */
+    isTakeOverPending: async (): Promise<boolean> => (await readState(db, healthEraseStateKeys.takeOverPending)) !== null,
+    takeOverErase: (state: { healthEpoch: number; erasedAt: string | null }): Promise<boolean> => takeOverHealthErase(db, state),
     /** The pending erase, with its id made if it has none yet; null when nothing is pending. */
     pendingRequest: async (): Promise<PendingHealthErase | null> => {
       let request: PendingHealthErase | null = null

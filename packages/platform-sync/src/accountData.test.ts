@@ -22,8 +22,10 @@ const now = new Date('2026-12-01T09:00:00.000Z')
 const serverTime = '2026-12-01T09:00:00.500Z'
 
 // The phone's erase state, as platform-storage's createHealthEraseStore keeps it.
-const fakeLocal = (initial: Partial<{ healthEpoch: number; serverErasePending: boolean; healthImportSince: string | null; requestedAt: string | null; isCarried: boolean }> = {}) => {
-  const { requestedAt: initialRequestedAt = null, isCarried = false, ...initialState } = initial
+const fakeLocal = (initial: Partial<{ healthEpoch: number; serverErasePending: boolean; healthImportSince: string | null; requestedAt: string | null; isCarried: boolean; isNewToAccount: boolean }> = {}) => {
+  const { requestedAt: initialRequestedAt = null, isCarried = false, isNewToAccount = false, ...initialState } = initial
+  let isTakeOverPending = isNewToAccount
+  const takenOver: { healthEpoch: number; erasedAt: string | null }[] = []
   const state = { healthEpoch: 0, serverErasePending: false, healthImportSince: null as string | null, ...initialState }
   let requestedAt = initialRequestedAt
   let requests = 0
@@ -53,8 +55,16 @@ const fakeLocal = (initial: Partial<{ healthEpoch: number; serverErasePending: b
       state.serverErasePending = false
       requestId = null
     },
+    isTakeOverPending: async () => isTakeOverPending,
+    takeOverErase: async (taken) => {
+      if (!isTakeOverPending || state.serverErasePending) return
+      isTakeOverPending = false
+      takenOver.push(taken)
+      state.healthEpoch = Math.max(state.healthEpoch, taken.healthEpoch)
+      state.healthImportSince = later(state.healthImportSince, taken.erasedAt)
+    },
   }
-  return { local, state, erases }
+  return { local, state, erases, takenOver }
 }
 
 const fakeServer = (options: { offline?: boolean; epoch?: number; erasedAt?: string | null } = {}) => {
@@ -437,6 +447,83 @@ describe('readHealthImportFloor (decision 53; Dr. Fatima R3/R4)', () => {
     expect(await readHealthImportFloor(deps(fakeLocal().local, fakeServer().server))).toEqual({ canReadHealth: true, healthImportSince: null })
     const { local } = fakeLocal({ healthImportSince: '2026-11-01T00:00:00.000Z' })
     expect(await readHealthImportFloor(deps(local, null))).toEqual({ canReadHealth: true, healthImportSince: '2026-11-01T00:00:00.000Z' })
+  })
+})
+
+// RF-134: this phone's database never belonged to the account before the sign-in.
+describe('a phone new to the account takes an earlier erase over', () => {
+  const erasedAt = '2026-01-15T10:00:00.000Z'
+  const complete = { status: 'complete' } as SyncRunResult
+
+  it('before the first sync: nothing is erased, and the pass starts with the server epoch', async () => {
+    const { local, state, erases, takenOver } = fakeLocal({ isNewToAccount: true })
+    const epochAtStart: number[] = []
+    const client: SyncClient = {
+      sync: vi.fn(async () => {
+        epochAtStart.push(state.healthEpoch)
+        return complete
+      }),
+    }
+    const sync = createHealthEraseAwareSync(client, deps(local, fakeServer({ epoch: 3, erasedAt }).server))
+    expect(await sync.sync()).toBe(complete)
+    expect(await sync.sync()).toBe(complete)
+    expect(epochAtStart).toEqual([3, 3])
+    expect(takenOver).toEqual([{ healthEpoch: 3, erasedAt }])
+    expect(erases).toEqual([])
+  })
+
+  it('before the first Health read: the same, and the server erase time is the floor', async () => {
+    const { local, state, erases } = fakeLocal({ isNewToAccount: true })
+    const { server } = fakeServer({ epoch: 3, erasedAt })
+    expect(await readHealthImportFloor(deps(local, server))).toEqual({ canReadHealth: true, healthImportSince: erasedAt })
+    expect(state.healthEpoch).toBe(3)
+    expect(erases).toEqual([])
+  })
+
+  it('the status can’t be read: nothing syncs and Health is not read, until it can', async () => {
+    const { local, takenOver } = fakeLocal({ isNewToAccount: true })
+    const { server, goOnline } = fakeServer({ offline: true, epoch: 3, erasedAt })
+    const client: SyncClient = { sync: vi.fn(async () => complete) }
+    const sync = createHealthEraseAwareSync(client, deps(local, server))
+    expect(await sync.sync()).toEqual({ status: 'blocked', reason: 'healthErasePending' })
+    expect(await readHealthImportFloor(deps(local, server))).toEqual({ canReadHealth: false, reason: 'offline' })
+    expect(client.sync).not.toHaveBeenCalled()
+    expect(takenOver).toEqual([])
+    goOnline()
+    expect(await sync.sync()).toBe(complete)
+    expect(takenOver).toHaveLength(1)
+  })
+
+  it('a waiting erase of its own is sent first', async () => {
+    const { local, erases, takenOver } = fakeLocal({ isNewToAccount: true, serverErasePending: true, isCarried: true })
+    const { server, requestIds } = fakeServer({ epoch: 3, erasedAt })
+    await createHealthEraseAwareSync({ sync: async () => complete }, deps(local, server)).sync()
+    expect(requestIds).toEqual(['request-0'])
+    expect(takenOver).toEqual([{ healthEpoch: 4, erasedAt: serverTime }])
+    expect(erases).toEqual([])
+  })
+
+  it('an erase tapped here during the status call: no Health yet, and that erase is sent first', async () => {
+    const { local, takenOver } = fakeLocal({ isNewToAccount: true })
+    const { server } = fakeServer({ epoch: 3, erasedAt })
+    const tapping: HealthEraseServer = {
+      ...server,
+      status: async () => {
+        await local.erase({ at: now.toISOString(), serverErasePending: true })
+        return server.status()
+      },
+    }
+    expect(await readHealthImportFloor(deps(local, tapping))).toEqual({ canReadHealth: false, reason: 'offline' })
+    expect(takenOver).toEqual([])
+    await readHealthImportFloor(deps(local, server))
+    expect(takenOver).toEqual([{ healthEpoch: 4, erasedAt: serverTime }])
+  })
+
+  it('an erase on another phone after that is followed', async () => {
+    const { local, erases } = fakeLocal({ isNewToAccount: true })
+    await readHealthImportFloor(deps(local, fakeServer({ epoch: 3, erasedAt }).server))
+    await readHealthImportFloor(deps(local, fakeServer({ epoch: 4, erasedAt: serverTime }).server))
+    expect(erases).toEqual([{ at: now.toISOString(), serverErasePending: false }])
   })
 })
 

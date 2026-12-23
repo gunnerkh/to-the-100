@@ -1,3 +1,4 @@
+import { healthEraseStateKeys } from './healthErase'
 import type { SqlDatabase } from './types'
 
 // The account this database belongs to (architecture 5.3.3), and how that account signed in (other-screens 3, the
@@ -54,6 +55,8 @@ const clearOtherAccountSeen = async (db: SqlDatabase): Promise<void> => {
  * an unknown provider) stores nothing, and the mismatch screen then shows no hint. The method is written only at
  * adoption (Dr. Fatima, condition 1): a phone bound before this shipped keeps no method until its next wipe.
  * `otherAccount` sets `otherAccountSeen`; the owner's own sign-in removes it (RF-126).
+ * Adoption also marks the health data here as entered before the account (RF-134): the account's earlier health erase is
+ * then taken over (`takeOverErase`), not followed. A database that already had an owner never gets the mark.
  */
 export const bindAccount = async (db: SqlDatabase, userId: string, signInMethod: unknown): Promise<AccountBindingResult> => {
   const result = await bindOwner(db, userId, signInMethod)
@@ -75,6 +78,7 @@ const bindOwner = async (db: SqlDatabase, userId: string, signInMethod: unknown)
       return
     }
     await write(transaction, syncedUserIdKey, userId)
+    await write(transaction, healthEraseStateKeys.takeOverPending, '1')
     if (isSignInMethod(signInMethod)) await write(transaction, syncedProviderKey, signInMethod)
     else await transaction.run('DELETE FROM sync_state WHERE key = ?', [syncedProviderKey])
   })

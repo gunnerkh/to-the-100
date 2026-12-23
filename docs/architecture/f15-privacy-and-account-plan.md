@@ -192,6 +192,13 @@ Gunduz, one migration (about 2 days with pgTAP):
   - **Consent:** asked before every try of every call, except for `user_settings` and `consents`. A "no" ends the pass; queued records stay on the phone.
   - **Health reads:** nothing raw is stored. Score rows and automatic focus days are worked out from them, so they take the erase count from before the read and are not stored after an erase.
 
+- **A phone new to the account takes an earlier erase over (RF-134, Dr. Fatima and Hirao, 22 Dec).** Its database starts at epoch 0, so following the erase would delete what the person entered before signing in.
+  - **The mark:** `bindAccount` sets `healthTakeOverPending` in the transaction that gives the database its owner. A database that already had an owner never gets it, so a phone that missed the delete follows it as above. A delete on another phone after this phone's sign-in, but before its first answer from `health_erase_status`, is also taken over: the entries here stay.
+  - **When:** after any erase of this phone that still waits, and before the first sync (full or consents-only) or Health read, the phone reads `health_erase_status`. If that fails, nothing syncs, Health is not read and the entries stay. It is asked again on the next try.
+  - **One transaction (`takeOverHealthErase`):** stores the epoch and the import floor, clears the mark, and removes with their queue entries: automatic focus days up to the erase day, and daily scores up to 29 days after it (a score reads up to 30 days of Health and the row doesn't say whether it did). Days are the phone's local days. Everything the person entered or marked stays, whatever its date. It raises the phone's erase count, so a score being worked out is not stored. With no erase on the account only the mark goes.
+  - **After it** Home reads Health again under the floor and rebuilds the last 7 days. Older removed scores stay missing: no row, so "no data", never zero.
+- **Screen 8's mood and drinks (RF-134).** Writing them as day 1's check-in and clearing the onboarding copy take the erase count read with the onboarding answers. After an erase neither is stored. After a takeover, which keeps the copy, the check-in loads again once the answers are read again, so they are not lost.
+
 Why an epoch, not only tombstones: a second phone that was offline can hold new, unpushed health rows from before the deletion (new ids). Tombstones don't stop those; the epoch does. Deletion is a privacy action and has to stick (5.3.1, decision 3).
 
 ## 6. Delete my account
@@ -239,7 +246,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
 | E17 | Health off at the time of deletion, turned on a week later | Only the days after the deletion are read (decision 53) |
 | E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |
-| E19 | Health deleted on phone A; user signs in on a new phone B (or reinstalls on A) | B fetches `health_import_since()` before its first Health read; only days after the erase are imported (decision 53) |
+| E19 | Health deleted on phone A; user signs in on a new phone B (or reinstalls on A) | B fetches `health_import_since()` before its first Health read; only days after the erase are imported (decision 53). What was entered on B before sign-in stays (RF-134) |
 | E20 | Same as E19, but B is offline at first start | No Health read until the check succeeds; Home shows "no data yet" |
 | E21 | Account deletion: the answer is lost, "Try again" more than an hour later (token expired, auth user gone) | The stored receipt is checked with `account-deletion-status`: `deleted`, so the phone wipes and shows Welcome. No sign-in needed (architecture 5.4.1) |
 | E22 | Account deletion: the answer is lost, the app is force-quit, reopened later | The start check finds the receipt; online and `deleted`: wipe, then Welcome. Offline or `not_found`: the app starts as normal and nothing is deleted without a tap |
