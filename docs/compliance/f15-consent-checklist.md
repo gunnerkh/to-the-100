@@ -35,7 +35,7 @@ Every item is a **must** unless it says "should". IDs are stable so Malik can ma
 | H-S2 | Buddy view empty for the deleted data in the same transaction | Server |
 | H-S3 | Other phones: the health epoch makes them erase locally and drop unpushed health rows; nothing comes back (E4) | Server and phones |
 | H-S4 | Backups expire within **30 days**, and a restore replays erasures (`health_epochs.erased_at`) before restored data is used | Server operations |
-| H-S5 | Offline: `healthErasePending` blocks every sync pass until the server erase succeeds; only consent answers and the country are still sent (RF-136) | Phone |
+| H-S5 | Offline, or the server erase keeps failing: `healthErasePending` holds back every sync pass until the server erase succeeds. Until then only consent answers and the country are sent, and nothing is fetched (RF-136). The same applies while a phone that has just signed in can't ask whether an earlier delete exists (RF-134) | Phone |
 | H-S6 | Processors hold no health content: crash logs strip input and screen content; the AI vendor keeps nothing (DPA) | Configuration, checked once per release |
 
 ### 2.2 What it must keep (and say so on step 1)
