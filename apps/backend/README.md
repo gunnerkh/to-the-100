@@ -228,7 +228,8 @@ migration). They only feed the Drinks card's "From your logs" line on the phone 
 log, and the Alcohol answer itself syncs in `checkins.drinks` once the user confirms it. Syncing
 them would need a sum across phones that a last-write-wins record cannot give. A pulled record
 keeps the local values; a pulled record that replaces a local one for the same day takes them
-over. Known limit: two phones that both log meals on the same day before syncing keep the groups
+over. The phone also marks a day on which another phone logged (`logged_on_other_phone`, RF-157); that
+mark never leaves it either. Known limit: two phones that both log meals on the same day before syncing keep the groups
 of the last phone to push (whole-record last write wins); the check-in answer, which scoring
 prefers, is unaffected.
 

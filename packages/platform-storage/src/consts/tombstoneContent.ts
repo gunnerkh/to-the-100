@@ -138,6 +138,14 @@ const scoreSnapshotsContent: ContentColumns = {
   },
 }
 
+// Migration 19, frozen: food_days gains `logged_on_other_phone`, which only this phone has (its triggers are re-created).
+const foodDayMarkContent: ContentColumns = {
+  food_days: {
+    ...migration10Content.food_days,
+    logged_on_other_phone: '0',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -147,6 +155,7 @@ export const tombstoneContent: ContentColumns = {
   ...migration13Content,
   ...healthNumbersContent,
   ...scoreSnapshotsContent,
+  ...foodDayMarkContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -435,4 +444,13 @@ export const healthNumbersSavedAtStatements = (): string[] => [
   'ALTER TABLE health_numbers_rebuild RENAME TO health_numbers',
   'CREATE INDEX health_numbers_type_day_live ON health_numbers (number_type, measured_on) WHERE deleted = 0',
   ...tombstoneContentStatements({ health_numbers: healthNumbersContent.health_numbers ?? {} }),
+]
+
+// RF-157: every live day stored before this counts as logged on another phone, because nobody knows any more.
+export const foodDayMarkStatements = (): string[] => [
+  'ALTER TABLE food_days ADD COLUMN logged_on_other_phone INTEGER NOT NULL DEFAULT 0 CHECK (logged_on_other_phone IN (0, 1))',
+  'DROP TRIGGER food_days_tombstone_clear_update',
+  'DROP TRIGGER food_days_tombstone_clear_insert',
+  ...tombstoneContentStatements(foodDayMarkContent),
+  'UPDATE food_days SET logged_on_other_phone = 1 WHERE deleted = 0',
 ]

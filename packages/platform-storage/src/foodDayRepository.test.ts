@@ -37,6 +37,7 @@ describe('food day repository', () => {
       source: 'photo',
       alcoholGrams: 0,
       logCount: 1,
+      loggedOnOtherPhone: false,
       updatedAt: '2026-11-30T12:00:00.000Z',
     })
   })

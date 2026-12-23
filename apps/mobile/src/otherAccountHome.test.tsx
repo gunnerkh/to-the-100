@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 // First: expo-router's testing library replaces expo-linking with a stub without events, unless it is loaded already.
 import 'expo-linking'
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { Linking, AppState, BackHandler, Text, type AppStateStatus, Platform } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
@@ -66,6 +66,7 @@ const mockOwnerRead = { mode: 'answers' as 'answers' | 'fails' | 'waits', waitin
 // Deleting the database file: works, fails, or waits until `letDeleteGo`. `asked` counts the calls.
 const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0, waiting: [] as (() => void)[] }
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
+const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
 // What the server says is the lowest version it accepts per country; null: no usable answer.
@@ -165,6 +166,13 @@ jest.mock('expo-sqlite', () => {
     },
   }
 })
+
+// The phone's own prompt waits until the test unlocks it.
+jest.mock('expo-local-authentication', () => ({
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: async () => 3,
+  authenticateAsync: () => new Promise((resolve) => (mockDeviceLock.unlock = () => resolve({ success: true }))),
+}))
 
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
@@ -816,7 +824,7 @@ describe('the cover (RF-126)', () => {
     mockStoreSession(session('user-a'))
     mockOwnerRead.mode = 'waits'
     await startApp()
-    expect(cover()).toHaveTextContent('To-the-100')
+    expect(within(cover()!).getAllByText(/./).map((text) => text.props.children)).toEqual(['To-the-100'])
     expect(screen.queryByTestId('me.accountGate.content')).toBeNull()
     await pass(1_000)
     expect(screen.getByTestId('me.accountChecking.loading')).toHaveTextContent('Loading…')
@@ -843,6 +851,123 @@ describe('the cover (RF-126)', () => {
     await letOwnerReadsGo()
     expect(cover()).toBeNull()
     expect(screen).toHavePathname(path)
+  })
+
+  describe('Need help? while the check is slow (RF-135)', () => {
+    const startSlowly = async (user = 'user-a', initialUrl = '/') => {
+      await seedPhoneOfUserA()
+      mockStoreSession(session(user))
+      mockOwnerRead.mode = 'waits'
+      await startApp(initialUrl)
+    }
+
+    it.each([['user-a', '/'], ['user-b', '/account-mismatch']])('comes with "Loading…"; the answer for %s does not close it, and closing it leads to %s', async (user, pathname) => {
+      await startSlowly(user)
+      expect(screen.queryByTestId('me.accountChecking.needHelp')).toBeNull()
+      await pass(1_000)
+      expect(screen.getByTestId('me.accountChecking.loading')).toBeOnTheScreen()
+      await press('me.accountChecking.needHelp')
+      expect(cover()).toBeNull()
+      await letOwnerReadsGo()
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      expect(screen.queryByTestId('me.accountGate.content')).toBeNull()
+      await press('needHelp.close')
+      await settle()
+      expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+      expect(screen).toHavePathname(pathname)
+    })
+
+    it('closed before the answer: the cover with the link at once, and "can\'t open right now" after 10 s all the same', async () => {
+      await startSlowly()
+      await pass(1_000)
+      await press('me.accountChecking.needHelp')
+      await press('needHelp.close')
+      expect(screen.getByTestId('me.accountChecking.needHelp')).toBeOnTheScreen()
+      await press('me.accountChecking.needHelp')
+      await pass(9_000)
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      await press('needHelp.close')
+      expect(screen.getByTestId('me.accountUnreadable.needHelp')).toBeOnTheScreen()
+    })
+
+    it('over an open screen: another account is found meanwhile; it stays, and closing it shows the mismatch screen', async () => {
+      await startAsOwner()
+      await openLink('tothe100:///check-in')
+      await settle()
+      mockOwnerRead.mode = 'waits'
+      await reportUser('user-b')
+      await pass(1_000)
+      await press('me.accountChecking.needHelp')
+      await letOwnerReadsGo()
+      await pass(closeScreensMs)
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      await press('needHelp.close')
+      await expectMismatchScreen()
+    })
+
+    it('a link that starts the app opens it without waiting for the answer, and only once', async () => {
+      await startSlowly('user-a', '/need-help')
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      expect(appAccountGate().state()).toBe('checking')
+      await letOwnerReadsGo()
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      await press('needHelp.close')
+      await settle()
+      expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+      expect(screen).toHavePathname('/')
+      expect(readScreens()).toEqual(['(tabs)'])
+    })
+
+    it('a link during the check opens it at once; another link keeps waiting', async () => {
+      await startSlowly()
+      await openLink('tothe100:///check-in')
+      expect(cover()).toBeOnTheScreen()
+      await openLink('tothe100:///need-help')
+      expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+      await openLink('tothe100:///need-help')
+      await press('needHelp.close')
+      expect(cover()).toBeOnTheScreen()
+    })
+
+    it('a link while the app runs and Need help is open on the cover: no second one behind it', async () => {
+      await startAsOwner()
+      mockOwnerRead.mode = 'waits'
+      await reportUser('user-b')
+      await pass(1_000)
+      await press('me.accountChecking.needHelp')
+      await openLink('tothe100:///need-help')
+      await press('needHelp.close')
+      await settle()
+      expect(screen.queryByTestId('needHelp.screen', { includeHiddenElements: true })).toBeNull()
+      expect(cover()).toBeOnTheScreen()
+      expect(readScreens()).toEqual(['(tabs)'])
+    })
+
+    it.each([['user-a', '/'], ['user-b', '/account-mismatch']])('a link that starts the app with app lock on, %s: the lock first, Need help after the unlock, then %s', async (user, pathname) => {
+      mockSecureItems.set('tothe100.app-lock.v1', 'on')
+      await startSlowly(user, '/need-help')
+      expect(screen.getByTestId('lock.screen')).toBeOnTheScreen()
+      expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+      await act(async () => mockDeviceLock.unlock())
+      await settle()
+      expect(screen.queryByTestId('lock.screen')).toBeNull()
+      expect(screen.getAllByTestId('needHelp.screen')).toHaveLength(1)
+      await letOwnerReadsGo()
+      expect(screen.getAllByTestId('needHelp.screen')).toHaveLength(1)
+      await press('needHelp.close')
+      await settle()
+      expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+      expect(screen).toHavePathname(pathname)
+    })
+
+    it('Android Back closes it to the cover', async () => {
+      const addListener = jest.spyOn(BackHandler, 'addEventListener')
+      await startSlowly()
+      await pass(1_000)
+      await press('me.accountChecking.needHelp')
+      await act(async () => void addListener.mock.calls.at(-1)?.[1]({} as never))
+      expect(screen.getByTestId('me.accountChecking.needHelp')).toBeOnTheScreen()
+    })
   })
 
   it('a normal return to the front shows no cover', async () => {
@@ -1890,18 +2015,21 @@ describe('the owner loses nothing, and another person changes nothing (RF-126)',
     expect(mockPushes).toEqual([])
   }, 30_000)
 
-  it('a Need help link before the first answer is kept, and opens once this phone can say whose information it is', async () => {
+  it('a Need help link over "can\'t open right now" before the first answer opens at once; the app starts when it is closed', async () => {
     await seedPhoneOfUserA()
     mockStoreSession(session('user-a'))
     mockOwnerRead.mode = 'fails'
     await startApp()
     await openLink('tothe100:///need-help')
-    expect(screen.getByTestId('me.accountUnreadable')).toBeOnTheScreen()
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
     mockOwnerRead.mode = 'answers'
-    await press('me.accountUnreadable.tryAgain')
-    await settle()
+    await comeToFront()
     await settle()
     expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+    await press('needHelp.close')
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(readScreens()).toEqual(['(tabs)'])
   })
 
   describe('the self-harm sheet over the real Snap or say', () => {

@@ -356,6 +356,55 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect((await phoneA.sync.foodDays.loadDay(day))?.alcoholGrams).toBeCloseTo(13.02)
   })
 
+  // RF-157: the grams of alcohol never leave a phone, so each phone must know that the other one logged that day too.
+  it.each([
+    ['first', '2026-11-10', '2026-11-11'],
+    ['second', '2026-11-12', '2026-11-13'],
+  ] as const)('RF-157: both phones log food on the same day offline, the beer on the phone that sends %s: both mark the day', async (beerOn, day, ownDay) => {
+    const first = await openPhone('First', email)
+    const second = await openPhone('Second', email)
+    const lunch = { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' } as const
+    const beer = { goodGroups: [], limitGroups: [], alcoholGrams: 13, source: 'voice' } as const
+    const options = (phone: Phone) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phone.sync.deviceId })
+    const firstLogs = { alcoholGrams: beerOn === 'first' ? 13 : 0, logCount: 1 }
+    const secondLogs = { alcoholGrams: beerOn === 'second' ? 13 : 0, logCount: 1 }
+
+    // "None" is the answer on both phones before anything is logged.
+    await first.checkIns.saveAnswers(day, { drinks: 0 })
+    await syncOk(first)
+    await syncUntil(second, async () => (await second.sync.checkIns.loadDay(day))?.drinks === 0)
+
+    await first.sync.foodDays.addLog(day, beerOn === 'first' ? beer : lunch, options(first))
+    await first.sync.foodDays.addLog(ownDay, lunch, options(first))
+    await second.sync.foodDays.addLog(day, beerOn === 'second' ? beer : lunch, options(second))
+    await syncOk(first)
+    expect((await syncOk(second)).rekeyed).toHaveLength(1)
+
+    const { data, error } = await step('read the server food days', admin().from('food_days').select('*').eq('user_id', userId).eq('day', day))
+    if (error) throw new Error('Could not read the server food days')
+    expect(data).toHaveLength(1)
+    expect(data[0]).toMatchObject({ deleted: false })
+    for (const column of ['alcohol_grams', 'log_count', 'logged_on_other_phone']) expect(data[0]).not.toHaveProperty(column)
+
+    // The second phone knows in the pass that meets the first phone's row, not only after the settle window.
+    const marked = { id: data[0].id, loggedOnOtherPhone: true }
+    expect(await second.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...secondLogs })
+    await syncUntil(first, async () => (await first.sync.foodDays.loadDay(day))?.loggedOnOtherPhone === true)
+    await syncUntil(second, async () => (await second.sync.foodDays.loadDay(ownDay)) !== null)
+
+    // Nothing changes once every row is past the settle window and has come back to both phones.
+    await waitForSettleWindow()
+    for (const phone of [first, second]) {
+      await syncOk(phone)
+      expect((await phone.sync.checkIns.loadDay(day))?.drinks).toBe(0)
+    }
+    expect(await first.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...firstLogs })
+    expect(await second.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...secondLogs })
+    // A day only one phone logged: known there, not on the other one.
+    expect(await first.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: false, logCount: 1 })
+    expect(await second.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: true, logCount: 0 })
+  })
+
   it('syncs the weekly review (answers, typed weight, focus) to the other phone, then a deleted focus', async () => {
     const phoneA = await openPhone('A', email)
     const phoneB = await openPhone('B', email)
