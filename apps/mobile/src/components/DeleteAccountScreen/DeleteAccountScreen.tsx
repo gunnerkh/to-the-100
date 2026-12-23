@@ -100,7 +100,22 @@ export const DeleteAccountScreen = ({
     [deleteAccountOnServer, wipePhone, keepAccount, confirmIdentity, t],
   )
   const blockLinks = useBlockLinks()
-  const confirm = () => void blockLinks(flow.confirm)
+  // One request at a time (RF-148): a delete and "Keep my account" never run together. A ref, because a second tap can
+  // come before the buttons are drawn as disabled, and while the device asks who it is.
+  const isSending = useRef(false)
+  const send = async (work: () => Promise<void>) => {
+    if (isSending.current) return
+    isSending.current = true
+    try {
+      await blockLinks(work)
+    } finally {
+      isSending.current = false
+    }
+  }
+  const confirm = () => void send(flow.confirm)
+  const leaveUnknown = () => {
+    if (!isSending.current) onClose()
+  }
   const flowRef = useRef(flow)
   flowRef.current = flow
   const titleRef = useRef<ViewInstance | null>(null)
@@ -159,14 +174,16 @@ export const DeleteAccountScreen = ({
   const announcedKey = isSigningIn ? undefined : announcedKeys[phase.kind]
   useAnnounceOnShow(titleRef, announcedKey ? t(`me.privacy.deleteAccount.${announcedKey}`) : null, phase)
 
-  const keep = async () => {
-    if (isKeeping) return
-    setIsKeeping(true)
-    const outcome = await flow.keepAccount()
-    setIsKeeping(false)
-    if (outcome === 'kept') onKept?.()
-    if (outcome === 'deleted') onDeletedElsewhere?.()
-  }
+  // It wipes the phone if the account is already gone, and "kept" closes the top screen: no link may open one (RF-140).
+  const keep = () =>
+    send(async () => {
+      setIsKeeping(true)
+      const outcome = await flow.keepAccount()
+      // After "kept" and "deleted" this screen closes; until it is gone, "Try again" must not delete the kept account.
+      if (outcome === 'unknown') setIsKeeping(false)
+      if (outcome === 'kept') onKept?.()
+      if (outcome === 'deleted') onDeletedElsewhere?.()
+    })
 
   const finishSignIn = async () => {
     setIsSigningIn(false)
@@ -177,7 +194,7 @@ export const DeleteAccountScreen = ({
       onClose()
       return
     }
-    await blockLinks(() => flow.signedIn(account))
+    await send(() => flow.signedIn(account))
   }
 
   const openMail = () => {
@@ -376,7 +393,8 @@ export const DeleteAccountScreen = ({
     const isStacked = fontScale >= largeTextFontScale
     return (
       <DeletionFrame
-        onBack={onClose}
+        onBack={leaveUnknown}
+        isBusy={isKeeping}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
         footer={
@@ -384,22 +402,28 @@ export const DeleteAccountScreen = ({
             <>
               <View style={[styles.equalButtons, isStacked ? styles.stacked : null]}>
                 <View style={isStacked ? null : styles.equalButton}>
-                  <SecondaryButton label={t('me.privacy.deleteAccount.retry')} onPress={confirm} testID="me.deleteAccount.unknown.retry" />
+                  <SecondaryButton
+                    label={t('me.privacy.deleteAccount.retry')}
+                    onPress={confirm}
+                    isBusy={isKeeping}
+                    testID="me.deleteAccount.unknown.retry"
+                  />
                 </View>
                 <View style={isStacked ? null : styles.equalButton}>
                   <SecondaryButton
                     label={t('me.privacy.deleteAccount.keepAccount')}
                     onPress={() => void keep()}
+                    isBusy={isKeeping}
                     testID="me.deleteAccount.unknown.keepAccount"
                   />
                 </View>
               </View>
-              <TextLink label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
+              <TextLink label={t('me.privacy.deleteAccount.notNow')} onPress={leaveUnknown} isBusy={isKeeping} testID="me.deleteAccount.unknown.notNow" />
             </>
           ) : (
             <>
               <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={confirm} testID="me.deleteAccount.unknown.retry" />
-              <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
+              <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={leaveUnknown} testID="me.deleteAccount.unknown.notNow" />
             </>
           )
         }

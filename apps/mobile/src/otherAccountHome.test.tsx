@@ -1254,7 +1254,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     expect(screen).toHavePathname(pathname)
   }
 
-  const expectFreshStartWithLinks = async () => {
+  const expectFreshStart = async () => {
     await settle()
     await pass(closeScreensMs)
     await settle()
@@ -1263,6 +1263,10 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     expect(screen).toHavePathname('/onboarding/welcome')
     expect(readScreens()).toEqual(['onboarding'])
     expect(mockLastTap.response).toBeNull()
+  }
+
+  const expectFreshStartWithLinks = async () => {
+    await expectFreshStart()
     await openLink('tothe100:///sign-in')
     await settle()
     expect(screen).toHavePathname('/sign-in')
@@ -1423,6 +1427,49 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     expect(appScreenLinks.isBlocked()).toBe(false)
     await serverAnswers('offline')
     expect(appScreenLinks.isBlocked()).toBe(false)
+  })
+
+  // "Keep my account" on a pending delete whose account is already gone: the real wipe, held until `go`.
+  const keepDeletedAccount = async () => {
+    realWipeScreens.isOn = true
+    await startAsOwner()
+    const sync = await openAppSync()
+    jest.spyOn(sync, 'hasPendingAccountDeletion').mockResolvedValue(true)
+    jest.spyOn(sync, 'pendingAccountDeletion').mockResolvedValue('settled')
+    let go = () => undefined as void
+    jest.spyOn(sync, 'keepAccount').mockImplementation(async () => {
+      await new Promise<void>((resolve) => (go = resolve))
+      await sync.wipe('deleteAccount')
+      return 'deleted'
+    })
+    await openLink('tothe100:///delete-account')
+    await settle()
+    await press('me.deleteAccount.unknown.keepAccount')
+    await settle()
+    return async () => {
+      await act(async () => go())
+      await settle()
+    }
+  }
+
+  it('"Keep my account" when it is already deleted: only Need help opens meanwhile, and Welcome says it is deleted (RF-148)', async () => {
+    const letItAnswer = await keepDeletedAccount()
+    await expectOnlyNeedHelpOpens()
+    await letItAnswer()
+    await expectFreshStart()
+    expect(screen.getByText('Your account is deleted.')).toBeOnTheScreen()
+    expect(screen.queryByText(/stop reminding you/)).toBeNull()
+  })
+
+  it('"Keep my account" when it is already deleted and the wipe fails: no other screen is on top, and nothing says it was kept', async () => {
+    const letItAnswer = await keepDeletedAccount()
+    mockFileDelete.mode = 'fails'
+    await expectOnlyNeedHelpOpens()
+    await letItAnswer()
+    expect(readScreens().at(-1)).toBe('delete-account')
+    expect(screen.getByTestId('me.deleteAccount.state.unknown')).toBeOnTheScreen()
+    expect(screen.queryByText(/stop reminding you/)).toBeNull()
+    await expectOnlyNeedHelpOpens()
   })
 
   it('a deletion that never began blocks nothing', async () => {
