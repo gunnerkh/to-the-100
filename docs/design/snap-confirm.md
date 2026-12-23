@@ -378,7 +378,7 @@ Why a separate consent: sending a meal photo, a voice clip or a lab report to an
 
 A bottom sheet at full height (it opens on top of the Snap or say screen, so it isn't a second sheet on a sheet). Order: close ✕ (same place as on the confirm screen, 48 x 48 pt, label "Close"), title, intro, five short paragraphs with bold lead words, "Read more", then the **end of the page**: the agreement line, primary button, secondary button. Nothing is pre-ticked.
 
-The agreement line is directly above "Agree and continue" at every text size and scrolls with it (15.7).
+The agreement line is directly above "Agree and continue" at every text size and scrolls with it (15.7). Where this line plus the button counts as explicit consent, and what a lawyer must still confirm, is in the table in [consent ruling 2](../compliance/consent-ruling-2026-11-30.md#2-is-statement--agree-and-continue-explicit-consent).
 
 **Checkbox variant (per-market setting, on for Azerbaijan until counsel answers [AZ question 7](../compliance/lawyer-questions-azerbaijan.md)):** the onboarding T4 pattern. The agreement line becomes the label of **one unticked checkbox** in the same place. "Agree and continue" looks the same and is **never disabled**; tapping it unticked shows "Tick the box to continue." (the onboarding string) and moves focus to the box. A ticked box followed by the secondary action (or close) counts as declined, exactly as in 15.3. The setting is per market, not per app language, so an Azerbaijani-language user elsewhere and an English-language user in Azerbaijan follow the market (Sulaman, ruling change 3). Everywhere else there is no checkbox.
 
