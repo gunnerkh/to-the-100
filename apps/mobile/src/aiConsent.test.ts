@@ -37,6 +37,7 @@ const fakeServer = () => {
   let isDown = false
   const rpc: RpcCaller = async (fn, args) => {
     if (isDown) throw new Error('offline')
+    if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as Push
       pushes.push(push)

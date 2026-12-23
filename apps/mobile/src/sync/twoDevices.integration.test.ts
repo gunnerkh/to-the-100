@@ -814,6 +814,39 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     }
   })
 
+  // RF-134, on the real `health_erase_status`: the entries from before the sign-in stay, and only a later erase removes them.
+  it('a new phone after an earlier erase keeps and sends its entries, and follows the next erase', async () => {
+    const newPhoneEmail = `two-phones-new-${randomUUID()}@example.test`
+    const newPhoneUserId = await createTestUser(newPhoneEmail)
+    try {
+      const phoneA = await openPhone('A', newPhoneEmail)
+      await phoneA.checkIns.saveAnswers('2026-12-02', { mood: 3 })
+      await syncOk(phoneA)
+      expect(await step('A: delete my health information', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'erased' })
+      const erasedOn = await phoneA.sync.healthImportFloor()
+
+      const options = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID })
+      const phoneB = await openPhone('B', newPhoneEmail, {
+        beforeFirstSync: async (sync) => {
+          await sync.checkIns.saveAnswers('2026-12-05', { mood: 5 }, options())
+          await sync.scoreSnapshots.saveScoreSnapshot('2026-12-05', { score: 61, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 0.5 } }, options())
+        },
+      })
+      expect(await serverRows(newPhoneUserId)).toMatchObject([{ day: '2026-12-05', mood: 5, deleted: false }])
+      expect(await serverCount('score_snapshots', newPhoneUserId)).toBe(0)
+      expect(await phoneB.sync.checkIns.loadDay('2026-12-05')).toMatchObject({ mood: 5 })
+      expect(await localCount(phoneB, 'score_snapshots')).toBe(0)
+      expect(await phoneB.sync.healthImportFloor()).toEqual(erasedOn)
+
+      expect(await step('A: delete again', phoneA.sync.deleteHealthData())).toMatchObject({ server: 'erased' })
+      await syncOk(phoneB)
+      expect(await localCount(phoneB, 'checkins')).toBe(0)
+      expect(await serverCount('checkins', newPhoneUserId)).toBe(0)
+    } finally {
+      await step('delete the new-phone test user', admin().auth.admin.deleteUser(newPhoneUserId))
+    }
+  })
+
   // RF-129, on the real function: one request deletes once, and a late one deletes all health data on the server.
   it('an erase whose answer is lost is not run again: what phone B added since stays on the server and both phones', async () => {
     const lostEmail = `two-phones-lost-${randomUUID()}@example.test`

@@ -40,6 +40,7 @@ const fakeServer = (tobaccoPages: Record<string, unknown>[][] = []) => {
   const pages = [...tobaccoPages]
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (fn === 'health_consent_floors') return { data: [], error: null }
+    if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       pushes.push(push)
@@ -275,6 +276,7 @@ const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
   const tobaccoPushes: PushArgs['p_records'] = []
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (fn === 'health_consent_floors') return { data: [], error: null }
+    if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     if (fn === 'sync_push') {
       const push = args as unknown as PushArgs
       if (push.p_table !== 'tobacco') {
