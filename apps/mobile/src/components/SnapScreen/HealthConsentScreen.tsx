@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AiConsentGate } from '../../aiConsent'
+import type { AiConsentGate, FailedHealthAnswer } from '../../aiConsent'
 import { useHealthText, useLeaveOnce } from '../../hooks'
 import { HealthConsentView } from './HealthConsentView'
 
@@ -18,15 +18,22 @@ export const HealthConsentScreen = ({ gate, onAgreed, onDone }: HealthConsentScr
   const { i18n } = useTranslation()
   const { text, reload } = useHealthText(gate)
   const [isSaving, setIsSaving] = useState(false)
-  const [hasSaveError, setHasSaveError] = useState(false)
+  const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
   const leave = useLeaveOnce()
 
   if (text === null) return null
   const { market, needsAppUpdate, isCountryChanged, isTextChanged } = text
 
+  const onFailed = (answer: FailedHealthAnswer) => {
+    setIsSaving(false)
+    setFailedAnswer(answer)
+    // Another market may have been saved meanwhile: its text is shown then, with an empty box.
+    reload()
+  }
+
   const agree = async () => {
     setIsSaving(true)
-    setHasSaveError(false)
+    setFailedAnswer(null)
     try {
       await gate.answerHealth({ granted: true, market, language: i18n.language })
       const isOn = await gate.hasHealthConsent()
@@ -38,18 +45,19 @@ export const HealthConsentScreen = ({ gate, onAgreed, onDone }: HealthConsentScr
       setIsSaving(false)
       reload()
     } catch {
-      setIsSaving(false)
-      setHasSaveError(true)
-      // Another market may have been saved meanwhile: its text is shown then, with an empty box.
-      reload()
+      onFailed('yes')
     }
   }
 
-  // A "no" that could not be stored changes nothing: the consent is off either way.
+  // A "no" that could not be stored keeps the screen open: an old "yes" may only be paused, and changing the country back
+  // would turn health on again (RF-130).
   const decline = () => {
     setIsSaving(true)
-    const close = () => leave(onDone)
-    gate.answerHealth({ granted: false, market, language: i18n.language }).then(close, close)
+    setFailedAnswer(null)
+    gate.answerHealth({ granted: false, market, language: i18n.language }).then(
+      () => leave(onDone),
+      () => onFailed('no'),
+    )
   }
 
   return (
@@ -60,7 +68,7 @@ export const HealthConsentScreen = ({ gate, onAgreed, onDone }: HealthConsentScr
       isCountryChanged={isCountryChanged}
       isTextChanged={isTextChanged}
       isSaving={isSaving}
-      hasSaveError={hasSaveError}
+      failedAnswer={failedAnswer}
       onAgree={() => void agree()}
       onDecline={decline}
       onClose={() => leave(onDone)}

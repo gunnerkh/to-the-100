@@ -169,7 +169,7 @@ Six rows, not a list of countries, because these are all the agreements there ar
 | Home (**RF-156**, its own PR after RF-130 part 2) | "Your score is paused · See why" (`home.score.paused`), not "Your score is off". Screen reader: "To-the-100 score is paused. See why" (`home.score.a11y.paused`). "See why" opens the agreement |
 | Area pages (**RF-156**) | Title "Your score is paused", text "You'll see your level, points and next step for this area when your score is on again.", link "See why", which opens the agreement. Never answered, or a "no": the "off" texts stay, here and on Home |
 | Family, What I share (with F10) | [family.md 7.4](family.md#74-when-sharing-is-off-or-paused); or 3.5 when Family is closed there |
-| Another phone of the same person | The same, after its next sync. A phone that is paused or off doesn't fetch the change or the answer, so the person may have to answer there too. The agreement doesn't open by itself |
+| Another phone of the same person | The same, after its next sync. A phone where health information is paused fetches the new country and the answer by itself: after the person agrees on one phone, the other turns on again after its next sync. A phone where the last answer is "no" doesn't fetch them, so the person has to answer there too. The agreement doesn't open by itself |
 
 The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
 

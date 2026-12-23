@@ -6,6 +6,7 @@ import { AccessibilityInfo, ScrollView } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SignOutScreen } from './components'
 import { AiConsentView } from './components/SnapScreen/AiConsentView'
+import { HealthConsentUpdateView } from './components/SnapScreen/HealthConsentUpdateView'
 import { HealthConsentView } from './components/SnapScreen/HealthConsentView'
 import type { SignOutSync } from './signOutFlow'
 
@@ -121,10 +122,10 @@ describe('a new step of the mismatch screen', () => {
 // Dr. Fatima and Halimat, 23 Dec 2026 (RF-130): what scrolls, ✕ never, and nothing but the error line between box and button.
 describe('the health agreement', () => {
   const doNothing = jest.fn()
-  const show = async (fontScale: number, props: { isCountryChanged?: boolean; isTextChanged?: boolean; hasSaveError?: boolean } = {}) => {
+  const show = async (fontScale: number, props: { isCountryChanged?: boolean; isTextChanged?: boolean; failedAnswer?: 'yes' | 'no' } = {}) => {
     mockFontScale = fontScale
     const view = (more: typeof props) => (
-      <HealthConsentView market="uk" needsAppUpdate={false} isCountryChanged={false} isTextChanged={false} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
+      <HealthConsentView market="uk" needsAppUpdate={false} isCountryChanged={false} isTextChanged={false} isSaving={false} failedAnswer={null} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
     )
     const { rerender } = await renderInApp(view({}))
     return (more: typeof props) => rerender(view(more))
@@ -186,10 +187,18 @@ describe('the health agreement', () => {
     expect(scrollTo).toBeDefined()
   })
 
-  it('an answer that could not be saved: the line is not between the box and "Agree", and is scrolled into view', async () => {
+  it.each([1.5, 2])('at %s text "Update the app" scrolls, but ✕, the only button without a store page, never does', async (fontScale) => {
+    mockFontScale = fontScale
+    await renderInApp(<HealthConsentUpdateView onClose={doNothing} />)
+    expect(inScroll('snap.healthConsent.updateApp.title', 'snap.healthConsent.updateApp')).toBe(true)
+    expect(inScroll('snap.healthConsent.updateApp.close', 'snap.healthConsent.updateApp')).toBe(false)
+    expect(screen.getAllByTestId('snap.healthConsent.updateApp.close')).toHaveLength(1)
+  })
+
+  it.each(['yes', 'no'] as const)('a "%s" that could not be saved: the line is not between the box and "Agree", and is scrolled into view', async (failedAnswer) => {
     const update = await show(2)
     scrollToEnd.mockClear()
-    await update({ hasSaveError: true })
+    await update({ failedAnswer })
     await act(async () => fireEvent(screen.getByTestId('snap.healthConsent.scroll'), 'contentSizeChange', 360, 1000))
     expect(scrollToEnd).toHaveBeenCalledTimes(1)
     const found = positions(['snap.healthConsent.checkbox', 'snap.healthConsent.agree', 'snap.healthConsent.saveError'])

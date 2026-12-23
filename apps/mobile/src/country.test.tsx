@@ -267,6 +267,118 @@ describe('the agreement of the new country', () => {
   })
 })
 
+describe('a "no" that cannot be saved', () => {
+  const failRecording = ({ repository }: OpenPhone) => {
+    const record = repository.recordHealthDecision
+    repository.recordHealthDecision = async () => {
+      throw new Error('disk full')
+    }
+    return () => {
+      repository.recordHealthDecision = record
+    }
+  }
+  const changeBack = async (phone: OpenPhone) => {
+    await screen.unmount()
+    const onDone = await openCountry(phone)
+    await pick('uk')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+  }
+
+  it.each([
+    ['the health agreement', HealthConsentScreen],
+    ['"turn on AI reading"', AiConsentScreen],
+  ])('%s stays open and says so, without "nothing was connected"; the next try stores it, and changing back keeps it off', async (_name, Screen) => {
+    const phone = createPhone()
+    phone.repository.market = 'eu'
+    const repair = failRecording(phone)
+    const onDone = jest.fn()
+    await render(<Screen gate={phone.gate} onAgreed={jest.fn()} onDone={onDone} />)
+    await press('snap.healthConsent.decline')
+    expect(await screen.findByTestId('snap.healthConsent.saveError')).toHaveTextContent(/That wasn't saved\. Try again\.$/)
+    expect(onDone).not.toHaveBeenCalled()
+
+    repair()
+    await press('snap.healthConsent.decline')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    await changeBack(phone)
+    expect(await phone.gate.healthSetting()).toMatchObject({ state: 'declined', country: 'uk' })
+  })
+
+  it('closed with ✕ instead: nothing is stored, so changing back makes the old "yes" count, and Me says On', async () => {
+    const phone = createPhone()
+    const repair = failRecording(phone)
+    const onDone = await openCountry(phone)
+    await change('eu')
+    await press('snap.healthConsent.decline')
+    await screen.findByTestId('snap.healthConsent.saveError')
+    await press('snap.healthConsent.close')
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect((await phone.gate.healthSetting()).state).toBe('askAgain')
+    repair()
+    await changeBack(phone)
+    expect((await phone.gate.healthSetting()).state).toBe('granted')
+  })
+
+  it.each([
+    ['the health agreement', HealthConsentScreen],
+    ['"turn on AI reading"', AiConsentScreen],
+  ])('%s: the country changed while it was open: the new agreement is shown, with an empty box', async (_name, Screen) => {
+    const phone = createPhone({ answers: [] })
+    await render(<Screen gate={phone.gate} onAgreed={jest.fn()} onDone={jest.fn()} />)
+    await press('snap.healthConsent.checkbox')
+    phone.repository.market = 'eu'
+    await press('snap.healthConsent.decline')
+    expect(await screen.findByTestId('snap.healthConsent.saveError')).toBeOnTheScreen()
+    await waitFor(() => expect(screen.getByTestId('snap.healthConsent.checkbox')).not.toBeChecked())
+    await press('snap.healthConsent.decline')
+    await waitFor(() => expect(answersOf(phone)).toEqual([{ purpose: healthConsentPurpose, version: '0.1-eu', granted: false }]))
+  })
+
+  it('a new tap clears the line, and a failed "yes" keeps its own', async () => {
+    const phone = createPhone({ answers: [] })
+    failRecording(phone)
+    await render(<HealthConsentScreen gate={phone.gate} onAgreed={jest.fn()} onDone={jest.fn()} />)
+    await press('snap.healthConsent.decline')
+    await screen.findByTestId('snap.healthConsent.saveError')
+    await press('snap.healthConsent.agree')
+    expect(screen.queryByTestId('snap.healthConsent.saveError')).toBeNull()
+    expect(screen.getByTestId('snap.healthConsent.tickBoxError')).toBeOnTheScreen()
+    await press('snap.healthConsent.checkbox')
+    await press('snap.healthConsent.agree')
+    expect(await screen.findByTestId('snap.healthConsent.saveError')).toHaveTextContent(/nothing was connected/)
+  })
+})
+
+describe('"turn on AI reading" while health information is paused', () => {
+  const agree = async (phone: OpenPhone) => {
+    const onDone = jest.fn()
+    await render(<AiConsentScreen gate={phone.gate} onDone={onDone} />)
+    await press('snap.healthConsent.checkbox')
+    await press('snap.healthConsent.agree')
+    return onDone
+  }
+
+  it('the AI "yes" counts again with the health agreement: nothing more is asked', async () => {
+    const phone = createPhone({ hasAi: true })
+    phone.repository.market = 'eu'
+    const onDone = await agree(phone)
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+    expect(await phone.gate.status()).toBe('granted')
+  })
+
+  it('it cannot be read: the AI screen is shown', async () => {
+    const phone = createPhone({ hasAi: true })
+    phone.repository.market = 'eu'
+    phone.gate.status = async () => {
+      throw new Error('locked')
+    }
+    const onDone = await agree(phone)
+    expect(await screen.findByTestId('snap.aiConsent')).toBeOnTheScreen()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+})
+
 describe('changing back: the latest answer decides', () => {
   const changeAnd = async (phone: OpenPhone, button: 'agree' | 'decline' | 'close') => {
     await openCountry(phone)
