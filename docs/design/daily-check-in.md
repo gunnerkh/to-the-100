@@ -250,7 +250,7 @@ Everything on this screen works offline: all answers are saved and scored on the
 Applies at iOS AX1 and up and Android font scale 1.5 and up.
 
 - **Header (RF-167):** only "Close" stays fixed at the top, in its own row. The title, the date and the edit hint scroll with the cards, at full width. Done and the answered line stay fixed.
-- **Keyboard open (RF-167):** the sheet ends above the keyboard. The number field of the weekly review question can always be brought fully into view, and Done stays visible.
+- **Keyboard open (RF-167):** the sheet ends above the keyboard. The number field of the weekly review question comes fully into view by itself, at every text size ([design README 5](README.md#5-accessibility), RF-176), and Done stays visible.
 - **Mood and rested faces** become a vertical list of full-width answer buttons (face, then label), each at least 56 pt tall.
 - **Alcohol answers** become a 2 x 2 grid (None · 1 / 2 · 3 or more) at 150%, and a vertical list at 200%.
 - **Yes / No and Yes / I slipped** stack, full width, at 200%.
