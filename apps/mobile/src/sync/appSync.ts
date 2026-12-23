@@ -727,17 +727,30 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // after every erase here, whose server time may not be stored yet (RF-131).
   let importFloorCheckedFor: string | null = null
   let erasesHere = 0
+  const reloadAfterErase = () => {
+    // First the import floor, which the reloads read.
+    importFloorCheckedFor = null
+    erasesHere += 1
+    healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
+    healthErasedListeners.forEach((listener) => listener())
+  }
   const eraseLocal: HealthEraseLocal = {
     ...eraseStore,
     erase: async (options) => {
       try {
         await eraseStore.erase(options)
       } finally {
-        // Also when only the compacting failed: the data is gone by then. First the import floor, which the reloads read.
-        importFloorCheckedFor = null
-        erasesHere += 1
-        healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
-        healthErasedListeners.forEach((listener) => listener())
+        // Also when only the compacting failed: the data is gone by then.
+        reloadAfterErase()
+      }
+    },
+    // RF-134: scores and automatic focus days may be gone and the import floor moved, so Home reads Health again.
+    takeOverErase: async (state) => {
+      let mayHaveChanged = true
+      try {
+        mayHaveChanged = await eraseStore.takeOverErase(state)
+      } finally {
+        if (mayHaveChanged) reloadAfterErase()
       }
     },
   }
