@@ -90,7 +90,7 @@ Title "Add a reading" (`pillar.healthNumbers.addReading`, exists). Three full-wi
 
 - **"Next" is enabled once the required fields have a value** (BP: both numbers; sugar and cholesterol: test type, value, unit; all: a date). While disabled, a line under it says why, for the first missing field: "Fill in the top number to continue." and so on (`healthNumbers.needField.<field>` **H**, one fixed sentence per field, section 11; changed by Dr. Fatima 12 Dec 2026, ruling 11.5 note 1), read with the button.
 - **The pad opens on the first empty field** when the screen appears (BP: the top number; sugar and cholesterol: only after the test type is chosen, so the pad doesn't cover the chips).
-- H and I sit above the pad (`KeyboardAvoidingView`) at default text; from 150% they are reached by scrolling, and scrolling closes the pad (`keyboardDismissMode="on-drag"`).
+- H and I sit above the pad (`KeyboardAvoidingView`) at default text; from 150% they are reached by scrolling, and scrolling closes the pad (`keyboardDismissMode="on-drag"`). Only a scroll by the person's finger closes it; the app's own scroll to the field ([design README 5](README.md#5-accessibility), RF-176) doesn't.
 
 ### 4.4 Value fields
 
