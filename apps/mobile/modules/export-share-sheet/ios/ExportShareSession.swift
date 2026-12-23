@@ -5,10 +5,19 @@ import UIKit
 @MainActor
 internal final class ExportShareSession {
   private static let retryNanoseconds: UInt64 = 100_000_000
-  private static let maxTries = 50
+  // Five seconds, and once more from the moment a late sheet does open.
+  private static let maxLooks = 50
+  // Half a second with nothing left: an app chosen in the sheet can open its own screen a moment after the sheet is gone.
+  private static let quietLooksNeeded = 5
+  private static let openingLimitNanoseconds: UInt64 = 10_000_000_000
 
   private(set) var isOver = false
   private var isClosing = false
+  // UIKit can put this sheet on screen well after `present`: 0.4 s on the simulator. Until then "no sheet" means "not yet".
+  private var hasOpened = false
+  private var isLooking = false
+  private var looksLeft = 0
+  private var quietLooks = 0
   private var promise: Promise?
   private weak var presenter: UIViewController?
   private let item: ExportShareItem
@@ -33,7 +42,14 @@ internal final class ExportShareSession {
     }
     // In a wide window the sheet is a popover, which throws without an anchor.
     SceneGeometry.anchorPopover(of: sheet, to: presenter.view)
-    presenter.present(sheet, animated: true)
+    // Holds the session on purpose: a sheet that opens after everyone stopped waiting for it is still closed.
+    presenter.present(sheet, animated: true) {
+      self.sheetDidOpen()
+    }
+    Task { @MainActor [weak self] in
+      try? await Task.sleep(nanoseconds: Self.openingLimitNanoseconds)
+      self?.giveUpIfNeverOpened()
+    }
   }
 
   // The waiting export ends at once; the sheet may need a moment more.
@@ -44,10 +60,28 @@ internal final class ExportShareSession {
     isClosing = true
     item.withdraw()
     finishPromise()
-    closeWhatIsLeft(triesLeft: Self.maxTries)
+    startLooking()
+  }
+
+  private func sheetDidOpen() {
+    hasOpened = true
+    if isClosing {
+      startLooking()
+    }
+  }
+
+  // Without this an export whose sheet UIKit refused would wait for good, and block every later one.
+  private func giveUpIfNeverOpened() {
+    guard !hasOpened, !isOver, !isClosing, sheet.presentingViewController == nil else {
+      return
+    }
+    promise?.reject(ShareSheetNoScreenException())
+    promise = nil
+    close()
   }
 
   private func sheetDidClose() {
+    hasOpened = true
     finishPromise()
     if !isClosing {
       isOver = true
@@ -59,28 +93,48 @@ internal final class ExportShareSession {
     promise = nil
   }
 
-  // UIKit ignores a dismissal while a screen is still opening or closing, and an app chosen in the sheet can open its
-  // own screen a moment later. So this looks again until nothing of the sheet is left. Dismissing from the presenter
-  // takes the sheet and everything above it in one go.
-  private func closeWhatIsLeft(triesLeft: Int) {
-    guard let presenter, let first = presenter.presentedViewController,
-      first === sheet || Self.isSystemScreen(first)
-    else {
-      isOver = true
+  private func startLooking() {
+    isOver = false
+    looksLeft = Self.maxLooks
+    quietLooks = 0
+    guard !isLooking else {
       return
     }
-    guard triesLeft > 0 else {
-      presenter.dismiss(animated: false)
+    isLooking = true
+    closeWhatIsLeft()
+  }
+
+  // UIKit ignores a dismissal while a screen is still opening or closing, so this looks again until the sheet has been
+  // on screen and nothing of it is left. Dismissing from the presenter takes the sheet and everything above it in one go.
+  private func closeWhatIsLeft() {
+    looksLeft -= 1
+    let isLastLook = looksLeft <= 0
+    if let first = whatIsLeft() {
+      quietLooks = 0
+      if isLastLook || !isMoving(from: first) {
+        presenter?.dismiss(animated: false)
+      }
+    } else {
+      quietLooks += 1
+    }
+    if isLastLook || (hasOpened && quietLooks >= Self.quietLooksNeeded) {
+      isLooking = false
       isOver = true
       return
-    }
-    if !isMoving(from: first) {
-      presenter.dismiss(animated: false)
     }
     Task { @MainActor [weak self] in
       try? await Task.sleep(nanoseconds: Self.retryNanoseconds)
-      self?.closeWhatIsLeft(triesLeft: triesLeft - 1)
+      self?.closeWhatIsLeft()
     }
+  }
+
+  // The sheet, or a screen of iOS that came from it; nil for one of our own screens. Before the sheet has opened, a
+  // screen of iOS can't have come from it.
+  private func whatIsLeft() -> UIViewController? {
+    guard let first = presenter?.presentedViewController else {
+      return nil
+    }
+    return first === sheet || (hasOpened && Self.isSystemScreen(first)) ? first : nil
   }
 
   // A screen of iOS, such as "Save to Files", never one of ours: those come from inside the app.

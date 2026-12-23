@@ -267,6 +267,44 @@ describe('createExportMyData', () => {
     expect(await second).toBe('shared')
   })
 
+  it.each(['before', 'after'] as const)('the account changes in the moment the sheet is asked for (%s the call): the sheet is closed last (RF-138)', async (moment) => {
+    let state: ReturnType<ExportMyDataDeps['gate']['state']> = 'open'
+    let tellGate: () => void = () => undefined
+    let closeSheet: () => void = () => undefined
+    const steps: string[] = []
+    const change = () => {
+      state = 'otherAccount'
+      tellGate()
+    }
+    const deps = fakeDeps({
+      gate: {
+        ...openGate,
+        state: () => state,
+        onChange: (listener) => {
+          tellGate = listener
+          return () => undefined
+        },
+      },
+      share: () => {
+        if (moment === 'before') change()
+        steps.push('ask for the sheet')
+        const closed = new Promise<void>((resolve) => (closeSheet = resolve))
+        if (moment === 'after') change()
+        return closed
+      },
+      closeShare: () => {
+        steps.push('close the sheet')
+        closeSheet()
+      },
+      removeFile: async () => void steps.push('delete the file'),
+    })
+    expect(await run(deps)).toBe('shared')
+    const closedAt = steps.indexOf('close the sheet')
+    expect(closedAt).toBeGreaterThan(steps.indexOf('ask for the sheet'))
+    expect(closedAt).toBeGreaterThan(steps.indexOf('delete the file'))
+    expect(steps.filter((step) => step === 'close the sheet')).toHaveLength(1)
+  })
+
   it('RF-126: the file is ready but the data is closed by then: deleted, not shared', async () => {
     const deps = fakeDeps({ gate: { ...openGate, state: () => 'switching' } })
     expect(await run(deps)).toBe('failed')
