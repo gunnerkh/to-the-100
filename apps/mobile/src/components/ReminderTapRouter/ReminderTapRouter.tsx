@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useOnboarding } from '../../hooks'
+import type { AccountGateState } from '../../accountGate'
 import type { ReminderKind, ReminderTaps } from '../../notificationServices'
 import { canCalculateScore } from '../../onboardingFlow'
 
 export type ReminderTapRouterProps = {
   taps: ReminderTaps
+  /** The account gate (RF-126): a tap waits until it is `open`, and is dropped on `otherAccount`. */
+  accountState: AccountGateState
   /** Opens the check-in (NT1) or the weekly review (NT2). */
   onOpen: (kind: ReminderKind) => void
 }
@@ -15,7 +18,7 @@ export type ReminderTapRouterProps = {
  * the weekly review only with the health-data consent: without it the app stays on Home. App lock asks first; its
  * screen covers the stack, so the screen opened here is shown after unlock (PD5).
  */
-export const ReminderTapRouter = ({ taps, onOpen }: ReminderTapRouterProps) => {
+export const ReminderTapRouter = ({ taps, accountState, onOpen }: ReminderTapRouterProps) => {
   const { status, completed, healthConsent } = useOnboarding()
   const [pending, setPending] = useState<ReminderKind | null>(null)
 
@@ -29,12 +32,15 @@ export const ReminderTapRouter = ({ taps, onOpen }: ReminderTapRouterProps) => {
   }, [taps])
 
   useEffect(() => {
-    if (!pending || status !== 'ready') return
+    if (!pending) return
+    // Another person's tap: it must not open the owner's check-in once the owner is back.
+    if (accountState === 'otherAccount') setPending(null)
+    if (accountState !== 'open' || status !== 'ready') return
     setPending(null)
     if (!completed) return
     if (pending === 'weeklyReview' && !canCalculateScore(healthConsent)) return
     onOpen(pending)
-  }, [pending, status, completed, healthConsent, onOpen])
+  }, [pending, accountState, status, completed, healthConsent, onOpen])
 
   return null
 }

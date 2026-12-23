@@ -275,6 +275,9 @@ export const smsUrl = (number: string, body: string | null, platform: 'ios' | 'a
   return `${base}${platform === 'ios' ? '&' : '?'}body=${encodeURIComponent(body)}`
 }
 
+// Messages with the text filled in and nobody chosen (need-help.md 3 item 5): iOS only, where the share sheet can't be used.
+export const messageUrl = (body: string): string => `sms:&body=${encodeURIComponent(body)}`
+
 // Screen readers read numbers digit by digit ("Call 1 1 2, button"; need-help.md 5.1 and 6).
 export const spokenDigits = (number: string): string => dialDigits(number).split('').join(' ')
 

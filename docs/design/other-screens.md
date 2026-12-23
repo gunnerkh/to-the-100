@@ -769,7 +769,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - The screen names no account (no email, no name): the phone knows the earlier account's user id and, for accounts bound after this ships, its sign-in method only.
 - **Method hint state rule** (Dr. Fatima's conditions, 4 Dec): shown on the **ask state only**, directly after the body, same 17 pt body style, no icon, no colour. Shown **only when `sync_state.syncedProvider` is known** (`apple`, `google` or `email`, saved when the phone is bound to an account); when it is missing (phones bound before this ships) the line is not rendered at all, no gap, no placeholder, and the rest of the copy is unchanged. Only the method is ever shown: never an email, masked email, Apple relay address, name or avatar, and none of those is stored. `syncedProvider` is stored on the phone only: never sent to the server, never in an analytics event or log; every wipe removes it (sign-out, mismatch delete, account delete). Wording never says "you" (on a shared phone the holder may not be the earlier person). Not shown on confirm delete, unsynced, failed or wipe-failed.
 
-**RF-126 additions (Halimat, 22 Dec 2026; design, not built).** They go with the [account gate](../architecture/architecture.md#rf-126-account-gate). **All new English below: Dr. Fatima, 22 Dec 2026.** `deleteBodySignedOut` is LEGAL until counsel, like the other deletion lines (W10). Seima can translate.
+**RF-126 additions (Halimat, 22 Dec 2026; built 22 Dec).** They go with the [account gate](../architecture/architecture.md#rf-126-account-gate). **All new English below: Dr. Fatima, 22 Dec 2026.** `deleteBodySignedOut` is LEGAL until counsel, like the other deletion lines (W10). Seima can translate.
 
 **Signed out on a phone with an earlier account's information.** Same screen, buttons and steps as above. These texts replace the usual ones when nobody is signed in:
 
@@ -788,7 +788,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - It shows on ask, confirm delete, unsynced, failed and wipe-failed. It is hidden while checking and working.
 - It opens `/need-help`. Closing that returns to the same step.
 
-**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. It never shows a name, an account or anything saved.
+**When the app can't read whose information this is (`unreadable`).** Shown in place of the app at start, or over it after a sign-in or a failed check for another user. If the answer comes late, the app opens by itself, without a tap. **Exception:** if Need help? is open inside this view, it stays open, and the app opens when the person closes it. It never shows a name, an account or anything saved.
 
 | Part | Key | English |
 |---|---|---|
@@ -812,7 +812,15 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **200% text:** two short lines, centred; they wrap and are never cut.
 - **Checking again (`rechecking`):** sign-in or sync reported another user while the app was open. The same cover shows **at once**, over everything, open dialogs and sheets too; "Loading…" after 1 second. **Exception:** an open Need help or self-harm sheet is not covered. The cover comes when it closes, if the check hasn't ended ([the account gate](../architecture/architecture.md#rf-126-account-gate)).
 
-**While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. **PR 2 builds this.** Today the Apple and Google buttons have no busy state, and the email form only ignores a second tap without showing anything. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
+**Need help? on both screens (RF-135, designed 22 Dec, not built yet):** a text link, `help.link`, at least 48 pt high, centred and fixed at the bottom above the safe area, at every text size. Same place and size on both screens, so it doesn't move when one follows the other or when "Loading…" shows. On `unreadable` the rest scrolls above it and is never covered by it. This replaces "nothing is sticky" for this link only.
+- **On the checking cover** it appears together with "Loading…", after 1 second. Its space and the space for "Loading…" are kept free from the start, so the app name doesn't move. The same on `rechecking`.
+- **While Need help? is open** it stays open, whatever the check answers. Closing it shows what is true then: the cover, "can't open right now", the mismatch screen or the app. The 10-second limit keeps running.
+- **Screen reader:** on the cover: app name, "Loading…", Need help?. Only "Loading…" is announced. On `unreadable` the order doesn't change: title, body, Try again, "Loading…" when shown, Need help?. After closing, focus returns to the link if that screen is still there; otherwise it goes where the new screen puts it.
+- **App lock** comes first: while locked, only the lock screen's own Need help? shows.
+- Test ID: `me.accountChecking.needHelp`.
+- **When it is built, update:** "No buttons" on the cover, "Nothing is sticky" on `unreadable`, and the "Need help? is open" exception, which must also name the cover.
+
+**While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
 - **After 300 ms:** a spinner and "Loading…" (`common.loading`) directly above the buttons; in the email form, directly under its button. No new text. Apple's and Google's own sheets open on top as usual.
 - **Ends:** signed in: the next screen. Cancelled: the buttons work again, no message. Not ready or failed: the existing line for that screen, and the buttons work again. Another account's information on this phone: the mismatch screen. Can't be read: the `unreadable` screen.
@@ -822,7 +830,14 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 
 #### 4. Accessibility and languages
 
-17 pt body, 20 pt title, 48 pt buttons; at 200% the body scrolls and the footer grows, nothing truncates, primary first in the footer. The unsynced state has three buttons stacked full width at every size. AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800; the footer must not cover the last line. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
+17 pt body, 20 pt title, 48 pt buttons; nothing truncates, primary first in the footer. The unsynced state has three buttons stacked full width at every size.
+
+**Large text:**
+- **Sign out:** at 200% the body scrolls and the footer grows. The footer must not cover the last line.
+- **Mismatch screen, every state (Halimat, 22 Dec 2026):** from 150% text size nothing is sticky. The title (with ✕ when shown), Need help?, the text and the buttons scroll together, in that order, and each new state starts at the top. Below 150% the title and the buttons stay fixed. Why: at 200% on a small phone a fixed title and footer leave only about 2 lines for the text that says what is deleted.
+- **Other screens that use `SnapFrame`** don't change; the AI consent sheet keeps its sticky footer.
+
+AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
 
 #### 5. Test IDs
 

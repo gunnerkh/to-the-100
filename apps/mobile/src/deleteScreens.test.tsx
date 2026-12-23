@@ -1,5 +1,5 @@
 import { act, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, Linking } from 'react-native'
+import { AccessibilityInfo, BackHandler, Linking } from 'react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -603,6 +603,7 @@ describe('Delete my account: the receipt states', () => {
   const signedInPending: DeleteAccountContext = { isSignedIn: true, storePlan: null, hasPendingDelete: true }
 
   type ReceiptOptions = {
+    sendCode?: () => Promise<'sent'>
     server?: DeleteAccountOnServerResult[]
     context?: DeleteAccountContext
     keep?: KeepAccountOutcome
@@ -620,6 +621,7 @@ describe('Delete my account: the receipt states', () => {
     deletionPageUrl = null,
     openedFromReminder = false,
     settled = true,
+    sendCode = jest.fn(async () => 'sent' as const),
   }: ReceiptOptions = {}) => {
     const props = {
       deleteAccountOnServer: jest.fn(async () => server.shift() ?? 'deleted'),
@@ -648,7 +650,7 @@ describe('Delete my account: the receipt states', () => {
         onDeletedElsewhere={props.onDeletedElsewhere}
         onUnknownShown={props.onUnknownShown}
         openedFromReminder={openedFromReminder}
-        signIn={{ emailSignIn: { sendCode: jest.fn(async () => 'sent' as const), verifyCode: jest.fn(async () => 'signedIn' as const) }, signedInAccount: props.signedInAccount }}
+        signIn={{ emailSignIn: { sendCode, verifyCode: jest.fn(async () => 'signedIn' as const) }, signedInAccount: props.signedInAccount }}
         supportEmail="help@example.test"
         deletionPageUrl={deletionPageUrl}
       />,
@@ -729,6 +731,18 @@ describe('Delete my account: the receipt states', () => {
     await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.email.verify'))
     expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
     expect(wipePhone).toHaveBeenCalledTimes(1)
+  })
+
+  it('sign-in needed: while the code is sent, Back, Cancel and Android Back do nothing (RF-126)', async () => {
+    const addListener = jest.spyOn(BackHandler, 'addEventListener')
+    await renderReceiptScreen({ server: ['signInNeeded'], sendCode: () => new Promise(() => undefined) })
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.retry'))
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.signInNeeded.signIn'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.email.sendCode'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.back'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.cancel'))
+    await act(async () => void addListener.mock.calls.at(-1)?.[1]({} as never))
+    expect(screen.getByTestId('me.deleteAccount.signInNeeded.email')).toBeOnTheScreen()
   })
 
   it('sign-in needed, cancel the sign-in: back to the same state, nothing changed', async () => {

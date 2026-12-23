@@ -8,6 +8,8 @@ import type { PendingDeleteReminder as ReminderState } from '../../pendingDelete
 
 export type PendingDeleteReminderProps = {
   reminder: ReminderState
+  /** False while the account gate isn't open (RF-126): the reminder waits. */
+  isAccountOpen: boolean
   /** Not shown yet this check-in day (any showing of the unknown state counts, DR-F6). */
   isDue: () => Promise<boolean>
   /** The foreground check (`AppSync.checkPendingAccountDeletion`). */
@@ -26,7 +28,7 @@ export type PendingDeleteReminderProps = {
  * typing (only on a tab's first screen). The foreground check runs at most once in 10 minutes, never on the delete
  * screen (it owns the flow) and skipped offline (in AppSync).
  */
-export const PendingDeleteReminder = ({ reminder, isDue, checkOnForeground, onDeletedElsewhere, onOpen, now = Date.now }: PendingDeleteReminderProps) => {
+export const PendingDeleteReminder = ({ reminder, isAccountOpen, isDue, checkOnForeground, onDeletedElsewhere, onOpen, now = Date.now }: PendingDeleteReminderProps) => {
   const pathname = usePathname()
   const appLock = useOptionalAppLock()
   // Until app lock knows its setting, it counts as locked: the reminder never opens before an unlock.
@@ -79,10 +81,10 @@ export const PendingDeleteReminder = ({ reminder, isDue, checkOnForeground, onDe
   }, [reminder, checkOnForeground, onDeletedElsewhere, now])
 
   useEffect(() => {
-    if (!isWaiting || !canOpenPendingReminder({ pathname, isLocked, isKeyboardVisible })) return
+    if (!isWaiting || !isAccountOpen || !canOpenPendingReminder({ pathname, isLocked, isKeyboardVisible })) return
     setIsWaiting(false)
     onOpen()
-  }, [isWaiting, pathname, isLocked, isKeyboardVisible, onOpen])
+  }, [isWaiting, isAccountOpen, pathname, isLocked, isKeyboardVisible, onOpen])
 
   return null
 }

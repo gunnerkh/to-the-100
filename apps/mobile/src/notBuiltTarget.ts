@@ -6,6 +6,9 @@ export const notBuiltTargets = ['areasToAdd', 'connectedData', 'paywall'] as con
 
 export type NotBuiltTarget = (typeof notBuiltTargets)[number]
 
+/** The stub's route name, only for the list of gated screens (`routeGate.ts`). To open it, use `notBuiltHref`. */
+export const notBuiltRouteName = 'not-built'
+
 export const notBuiltHref = (target: NotBuiltTarget) => ({ pathname: '/not-built', params: { target } }) as const
 
 // The Home link that opened the "not built yet" stub, as a test ID (docs/qa/e2e.md, "Home and Need help test IDs"):

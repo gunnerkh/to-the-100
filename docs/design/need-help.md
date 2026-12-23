@@ -27,8 +27,8 @@
 | Daily check-in, Mood card | Link on the same row as "What's affecting it?", always visible, never depends on the face chosen | "Need help?" |
 | Weekly review, WHO-5 steps | Small link under the question, the same on every answer | "Need help?" |
 | App-lock screen | Text link under the unlock button, so a locked-out user can still reach it. It opens the screen without unlocking; the screen holds no personal data | "Need help?" |
-| [Account mismatch screen](other-screens.md#3-this-phone-has-information-from-another-account-mismatch) (RF-126, not built) | Text link directly under the title, in every state except checking and working. The app's other screens are closed then, so this is the only way in | "Need help?" |
-| "To-the-100 can't open right now" (RF-126, not built; title: Dr. Fatima, 22 Dec 2026) | Text link under Try again, as on the lock screen. Works without the database | "Need help?" |
+| [Account mismatch screen](other-screens.md#3-this-phone-has-information-from-another-account-mismatch) (RF-126) | Text link directly under the title, in every state except checking and working. The app's other screens are closed then, so this is the only way in | "Need help?" |
+| "To-the-100 can't open right now" (RF-126; title: Dr. Fatima, 22 Dec 2026) | Text link under Try again, as on the lock screen. Works without the database | "Need help?" |
 | Automatically | Section 4 | — |
 
 The label is always "Need help?" in English, "Kömək lazımdır?" in Azerbaijani and 「困ったときは」 in Japanese (G44; all proposed). Never "Crisis", "SOS" or "Emergency" as the entry label.
@@ -49,6 +49,12 @@ A pushed screen (from a link) or a full-height sheet (automatic, section 4). One
    - Buttons: "Call" (secondary, 48 pt) and, where the service offers it, "Text" or "Chat online". The phone number is shown as text on the card too, so it can be read out or copied.
 5. **Talk to someone you trust** (string 366):
    - Secondary button: "Message someone you trust". It opens the phone's share sheet with an editable message, "Can you call me when you have a moment?". The app sends nothing; the user picks the person and the app.
+   - **Exception, iPhone only: Need help? opened inside the app lock or inside "To-the-100 can't open right now" (and the checking cover, RF-135).** The share sheet would open behind the cover, so the button opens Messages with the same editable text and no recipient. The label doesn't change. The app sends nothing. Coming back from Messages, Need help? is still open at the same place.
+     - **If Messages can't open:** one line, "Messages didn't open. Try calling someone you trust, or use another messaging app." (signed by Dr. Fatima, 22 Dec), directly under the button, in the same block. 17 pt body text, no icon, no red, no pop-up. If it would be below the screen edge, the screen scrolls just enough to show it.
+     - **How long:** no timer. It stays until the button is tapped again or Need help? closes. A new tap removes it; if that fails too, it comes back.
+     - **Screen reader:** announced once each time it appears. Focus stays on the button, and the line is next in reading order.
+     - **Nothing else changes:** the Call buttons stay, also when the phone can't open Messages. On a device that can't call, the button still tries Messages.
+     - Test ID: `needHelp.trust.failed`.
    - Wording note: this is not limited to buddies, because someone may have no buddies in the app (string 367 changes from "Message a buddy" to this).
 6. **Small text** (15 pt, never smaller): "To-the-100 is not a medical or emergency service." (string 368)
 

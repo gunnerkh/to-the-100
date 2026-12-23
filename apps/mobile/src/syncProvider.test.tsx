@@ -29,12 +29,8 @@ const changeAppState = async (state: AppStateStatus) => {
 }
 
 const fakeSync = () => {
-  const stopMismatch = jest.fn()
-  const sync = {
-    request: jest.fn(),
-    onAccountMismatch: jest.fn(() => stopMismatch),
-  }
-  return { sync, asAppSync: sync as unknown as AppSync, stopMismatch }
+  const sync = { request: jest.fn() }
+  return { sync, asAppSync: sync as unknown as AppSync }
 }
 
 // An open that settles when the test says so.
@@ -46,7 +42,7 @@ const deferredOpen = () => {
   return { promise, settle: () => settle }
 }
 
-const renderProvider = async (openSync: () => Promise<AppSync>, handlers: { onForeground?: () => void; onAccountMismatch?: () => void } = {}) =>
+const renderProvider = async (openSync: () => Promise<AppSync>, handlers: { onForeground?: () => void } = {}) =>
   render(
     <SyncProvider openSync={openSync} {...handlers}>
       <Text>app</Text>
@@ -54,16 +50,14 @@ const renderProvider = async (openSync: () => Promise<AppSync>, handlers: { onFo
   )
 
 describe('SyncProvider (RF-32)', () => {
-  it('start: opens sync once and asks for an app-start pass; listens for an account mismatch', async () => {
+  it('start: opens sync once and asks for an app-start pass', async () => {
     const { sync, asAppSync } = fakeSync()
     const openSync = jest.fn(async () => asAppSync)
-    const onAccountMismatch = jest.fn()
     const onForeground = jest.fn()
-    await renderProvider(openSync, { onAccountMismatch, onForeground })
+    await renderProvider(openSync, { onForeground })
 
     expect(openSync).toHaveBeenCalledTimes(1)
     expect(sync.request).toHaveBeenCalledWith('appStart')
-    expect(sync.onAccountMismatch).toHaveBeenCalledWith(onAccountMismatch)
     expect(onForeground).toHaveBeenCalledTimes(1)
   })
 
@@ -84,15 +78,13 @@ describe('SyncProvider (RF-32)', () => {
   it('a failed open is tried again on the next foreground, then sync runs', async () => {
     const { sync, asAppSync } = fakeSync()
     const openSync = jest.fn().mockRejectedValueOnce(new Error('keychain not ready')).mockResolvedValue(asAppSync)
-    const onAccountMismatch = jest.fn()
-    await renderProvider(openSync, { onAccountMismatch })
+    await renderProvider(openSync)
     expect(sync.request).not.toHaveBeenCalled()
 
     await changeAppState('active')
 
     expect(openSync).toHaveBeenCalledTimes(2)
     expect(sync.request).toHaveBeenCalledWith('foreground')
-    expect(sync.onAccountMismatch).toHaveBeenCalledTimes(1)
   })
 
   it('an open still running is not started again by a foreground', async () => {
@@ -111,20 +103,19 @@ describe('SyncProvider (RF-32)', () => {
     expect(sync.request).toHaveBeenCalledWith('appStart')
   })
 
-  it('unmount: stops listening for app state and for an account mismatch', async () => {
-    const { asAppSync, stopMismatch } = fakeSync()
-    const view = await renderProvider(async () => asAppSync, { onAccountMismatch: jest.fn() })
+  it('unmount: stops listening for app state', async () => {
+    const { asAppSync } = fakeSync()
+    const view = await renderProvider(async () => asAppSync)
 
     await view.unmount()
 
     expect(removeListener).toHaveBeenCalledTimes(1)
-    expect(stopMismatch).toHaveBeenCalledTimes(1)
   })
 
   it('unmount before the open finishes: the late sync is not used', async () => {
     const { sync, asAppSync } = fakeSync()
     const pending = deferredOpen()
-    const view = await renderProvider(() => pending.promise, { onAccountMismatch: jest.fn() })
+    const view = await renderProvider(() => pending.promise)
 
     await view.unmount()
     await act(async () => {
@@ -132,6 +123,5 @@ describe('SyncProvider (RF-32)', () => {
     })
 
     expect(sync.request).not.toHaveBeenCalled()
-    expect(sync.onAccountMismatch).not.toHaveBeenCalled()
   })
 })

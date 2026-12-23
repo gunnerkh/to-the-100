@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
@@ -12,6 +12,7 @@ import {
   countryFromRegion,
   helpContentFor,
   isCrisisCountry,
+  messageUrl,
   spokenDigits,
   telUrl,
   unbreakable,
@@ -36,6 +37,8 @@ export type NeedHelpScreenProps = {
   // Back arrow ('pushed', the route opened from a link) or close ✕ ('sheet': the automatic sheet and the lock screen's
   // overlay). Default 'sheet' (need-help.md 3 item 1, RF-55).
   presentation?: NeedHelpPresentation
+  // Inside a `WindowCover` (app lock, "can't open right now"): on iOS a share sheet would open under it.
+  isInsideCover?: boolean
 }
 
 const autoTextKeys = {
@@ -59,6 +62,10 @@ type HelpActions = {
   dial: (url: string) => void
   openUrl: (url: string) => void
   share: (message: string) => void
+  // Messages could not open: the line under the trusted-person button, until the next tap.
+  hasMessagesFailed: boolean
+  messagesFailedRef: RefObject<ViewInstance | null>
+  showMessagesFailed: () => void
   // "Copy number" on a phone that can't call. `target` is the tapped button's test ID: after a successful copy
   // "Number copied" shows under it. A failed copy changes nothing on screen; the number stays as selectable text.
   copy: (number: string, target: string) => void
@@ -166,13 +173,19 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
 
 type SectionProps = { actions: HelpActions }
 
-// "Talk to someone you trust" (string 366): the share sheet with an editable message. The app sends nothing.
+// "Talk to someone you trust" (string 366): the share sheet with an editable message, or Messages with the same text
+// inside a cover on iOS (need-help.md 3 item 5). The app sends nothing.
 const TrustSection = ({ actions }: SectionProps) => {
   const { t } = useTranslation()
   return (
     <View style={styles.block} testID="needHelp.trust">
       <AppText variant="question">{t('help.trust.heading')}</AppText>
       <SecondaryButton label={t('help.trust.button')} onPress={() => actions.share(t('help.trust.message'))} testID="needHelp.trust.message" />
+      {actions.hasMessagesFailed ? (
+        <View ref={actions.messagesFailedRef} collapsable={false} onLayout={actions.showMessagesFailed}>
+          <AppText testID="needHelp.trust.failed">{t('help.trust.messagesNotOpened')}</AppText>
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -343,7 +356,7 @@ const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksP
 // Need help? (docs/design/need-help.md 0.4). One job: connect the person with another human. No mood question,
 // no score, no tips. Works offline; nothing is sent anywhere and nothing is recorded about opening it.
 // Opened by a tap, or as the automatic sheet on explicit self-harm language (section 4, `AutoHelpSheet`).
-export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog, autoKind = 'log', presentation = 'sheet' }: NeedHelpScreenProps) => {
+export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog, autoKind = 'log', presentation = 'sheet', isInsideCover = false }: NeedHelpScreenProps) => {
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
@@ -357,6 +370,21 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
   const [canCall, setCanCall] = useState(true)
   // The "Copy number" button whose copy last succeeded; "Number copied" shows under it until the next copy.
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
+
+  const [hasMessagesFailed, setHasMessagesFailed] = useState(false)
+  const scrollRef = useRef<ScrollViewInstance | null>(null)
+  const viewportRef = useRef<ViewInstance | null>(null)
+  const scrollOffset = useRef(0)
+  const messagesFailedRef = useRef<ViewInstance | null>(null)
+  // Scrolls just far enough to show the line.
+  const showMessagesFailed = () => {
+    viewportRef.current?.measureInWindow((_x, top, _width, height) => {
+      messagesFailedRef.current?.measureInWindow((_lineX, lineTop, _lineWidth, lineHeight) => {
+        const hidden = lineTop + lineHeight + spacing.item - (top + height)
+        if (hidden > 0) scrollRef.current?.scrollTo({ y: scrollOffset.current + hidden, animated: false })
+      })
+    })
+  }
 
   // Memory didn't have it (the synchronous read failed): read it now only to fill memory for the next open. The
   // answer never changes this open. The screen and its Call button are drawn at once; only screen-reader focus waits
@@ -386,10 +414,24 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
     },
     [services],
   )
+  // Not `dial`: a phone that can't open Messages may still call, so the Call buttons stay.
+  const openMessages = (message: string) => {
+    setHasMessagesFailed(false)
+    services.openUrl(messageUrl(message)).catch(() => {
+      setHasMessagesFailed(true)
+      AccessibilityInfo.announceForAccessibility(t('help.trust.messagesNotOpened'))
+    })
+  }
   const actions: HelpActions = {
     dial,
     openUrl: (url) => void services.openUrl(url).catch(() => undefined),
-    share: (message) => void services.share(message).catch(() => undefined),
+    share: (message) => {
+      if (isInsideCover && services.platform === 'ios') openMessages(message)
+      else void services.share(message).catch(() => undefined)
+    },
+    hasMessagesFailed,
+    messagesFailedRef,
+    showMessagesFailed,
     copy: (number, target) =>
       void services.copyText(number).then(
         () => {
@@ -435,41 +477,50 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
           <Ionicons name={isPushed ? 'arrow-back' : 'close'} size={28} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
-        {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
-        {onBackToLog ? (
-          <View ref={autoLineRef} accessible testID="needHelp.auto.lineGroup">
-            <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText>
+      <View ref={viewportRef} collapsable={false} style={styles.viewport}>
+        <ScrollView
+          ref={scrollRef}
+          onScroll={(event) => {
+            scrollOffset.current = event.nativeEvent.contentOffset.y
+          }}
+          scrollEventThrottle={16}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
+        >
+          {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
+          {onBackToLog ? (
+            <View ref={autoLineRef} accessible testID="needHelp.auto.lineGroup">
+              <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText>
+            </View>
+          ) : null}
+          <View ref={titleRef} accessible accessibilityRole="header">
+            <AppText variant="title" testID="needHelp.title">
+              {t('help.title')}
+            </AppText>
           </View>
-        ) : null}
-        <View ref={titleRef} accessible accessibilityRole="header">
-          <AppText variant="title" testID="needHelp.title">
-            {t('help.title')}
-          </AppText>
-        </View>
-        {isPickingCountry ? (
-          <CountryList region={services.region} onPick={pickCountry} />
-        ) : (
-          <HelpBody
-            content={content}
-            canCall={canCall}
-            isOffline={isOffline}
-            clock={clock}
-            actions={actions}
-            otherCountryLinks={
-              isOtherCountry ? (
-                <OtherCountryLinks region={services.region} onUseRegion={() => pickCountry({ kind: 'phoneRegion' })} onChange={() => setIsPickingCountry(true)} />
-              ) : undefined
-            }
-          />
-        )}
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
-          {t('help.footer')}
-        </Text>
-        {isPickingCountry || isOtherCountry ? null : (
-          <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
-        )}
-      </ScrollView>
+          {isPickingCountry ? (
+            <CountryList region={services.region} onPick={pickCountry} />
+          ) : (
+            <HelpBody
+              content={content}
+              canCall={canCall}
+              isOffline={isOffline}
+              clock={clock}
+              actions={actions}
+              otherCountryLinks={
+                isOtherCountry ? (
+                  <OtherCountryLinks region={services.region} onUseRegion={() => pickCountry({ kind: 'phoneRegion' })} onChange={() => setIsPickingCountry(true)} />
+                ) : undefined
+              }
+            />
+          )}
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
+            {t('help.footer')}
+          </Text>
+          {isPickingCountry || isOtherCountry ? null : (
+            <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
+          )}
+        </ScrollView>
+      </View>
       {onBackToLog ? (
         <View style={[styles.autoFooter, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>
           <SecondaryButton label={autoText(t, i18n.language, autoKind, 'back')} onPress={onBackToLog} testID="needHelp.auto.back" />
@@ -481,6 +532,9 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  viewport: {
     flex: 1,
   },
   topBar: {

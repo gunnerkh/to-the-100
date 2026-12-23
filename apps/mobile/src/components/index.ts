@@ -1,3 +1,5 @@
+export { AccountGateScreens, AccountUnreadableView } from './AccountGateScreens'
+export type { AccountGateScreensProps, AccountUnreadableViewProps } from './AccountGateScreens'
 export { AccountSignInScreen } from './AccountSignInScreen'
 export type { AccountSignInScreenProps } from './AccountSignInScreen'
 export { AppLockProvider } from './AppLockProvider'

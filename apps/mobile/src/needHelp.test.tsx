@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { I18nextProvider } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
@@ -39,15 +39,15 @@ const fakeServices = (change: Partial<NeedHelpServices> = {}): NeedHelpServices 
   ...change,
 })
 
-type RenderOptions = Partial<NeedHelpServices> & { language?: string; showUnverified?: boolean; presentation?: 'pushed' | 'sheet' }
+type RenderOptions = Partial<NeedHelpServices> & { language?: string; showUnverified?: boolean; presentation?: 'pushed' | 'sheet'; isInsideCover?: boolean }
 
-const renderHelp = async ({ language = 'en', showUnverified = true, presentation, ...change }: RenderOptions = {}) => {
+const renderHelp = async ({ language = 'en', showUnverified = true, presentation, isInsideCover, ...change }: RenderOptions = {}) => {
   const services = fakeServices(change)
   const onClose = jest.fn()
   await render(
     <SafeAreaProvider initialMetrics={safeAreaMetrics}>
       <I18nextProvider i18n={createI18n({ language })}>
-        <NeedHelpScreen services={services} onClose={onClose} showUnverified={showUnverified} presentation={presentation} />
+        <NeedHelpScreen services={services} onClose={onClose} showUnverified={showUnverified} presentation={presentation} isInsideCover={isInsideCover} />
       </I18nextProvider>
     </SafeAreaProvider>,
   )
@@ -280,6 +280,54 @@ describe('Need help screen', () => {
     const { services } = await renderHelp()
     await fireEvent.press(screen.getByTestId('needHelp.trust.message'))
     expect(services.share).toHaveBeenCalledWith('Can you call me when you have a moment?')
+  })
+
+  describe('inside a cover (need-help.md 3 item 5, RF-133)', () => {
+    const tapMessage = async () => {
+      await fireEvent.press(screen.getByTestId('needHelp.trust.message'))
+      await act(async () => undefined)
+    }
+
+    it.each(['en', 'az', 'ja'] as const)('%s, iPhone: Messages opens with exactly the share text and no recipient', async (language) => {
+      const { services } = await renderHelp({ language, isInsideCover: true })
+      await tapMessage()
+      expect(services.share).not.toHaveBeenCalled()
+      const url = jest.mocked(services.openUrl).mock.calls[0]![0]
+      expect(url).toMatch(/^sms:&body=[\x21-\x7e]+$/)
+      expect(decodeURIComponent(url.replace('sms:&body=', ''))).toBe(createI18n({ language }).t('help.trust.message'))
+      expect(screen.queryByTestId('needHelp.trust.failed')).toBeNull()
+    })
+
+    it('Android keeps the share sheet: it opens above the cover', async () => {
+      const { services } = await renderHelp({ platform: 'android', isInsideCover: true })
+      await tapMessage()
+      expect(services.share).toHaveBeenCalledTimes(1)
+      expect(services.openUrl).not.toHaveBeenCalled()
+    })
+
+    it('Messages can not open: one line that is read out, and the Call buttons stay; the next tap removes it', async () => {
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+      const text = "Messages didn't open. Try calling someone you trust, or use another messaging app."
+      const openUrl = jest.fn(async () => undefined).mockRejectedValueOnce(new Error('no app')).mockRejectedValueOnce(new Error('no app'))
+      await renderHelp({ openUrl, isInsideCover: true })
+      await tapMessage()
+      expect(screen.getByTestId('needHelp.trust.failed')).toHaveTextContent(text)
+      expect(within(screen.getByTestId('needHelp.trust')).getByTestId('needHelp.trust.failed')).toBeOnTheScreen()
+      expect(screen.getByTestId('needHelp.emergency.call')).toBeOnTheScreen()
+      expect(screen.getByTestId('needHelp.line.0.call')).toBeOnTheScreen()
+      await tapMessage()
+      expect(announce.mock.calls.filter(([said]) => said === text)).toHaveLength(2)
+      await tapMessage()
+      expect(screen.queryByTestId('needHelp.trust.failed')).toBeNull()
+      announce.mockRestore()
+    })
+
+    it('a device that can not call still tries Messages', async () => {
+      const { services } = await renderHelp({ canMakeCalls: jest.fn(async () => false), isInsideCover: true })
+      await screen.findByTestId('needHelp.noCalls')
+      await tapMessage()
+      expect(services.openUrl).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('shows the numbers as text instead of Call buttons on a device that cannot call', async () => {

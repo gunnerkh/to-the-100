@@ -1,11 +1,11 @@
 import type { ReactNode, RefObject } from 'react'
 import type { ScrollViewInstance } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { AppText } from './AppText'
@@ -54,6 +54,8 @@ export type OnboardingFrameProps = {
   progress?: ProgressBarProps
   onBack?: () => void
   onSkip?: () => void
+  // A sign-in is running: Back, Skip and Android Back do nothing.
+  isBusy?: boolean
 }
 
 export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onBack' | 'onSkip'> & { step: OnboardingStep }
@@ -89,13 +91,19 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
 
 // Shared layout: progress, Back and Skip (48 pt targets), scrolling content, footer with the one primary
 // button. Everything scrolls at 200% text, so nothing is clipped.
-export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, progress, onBack, onSkip }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
   const { saveError } = useOnboarding()
   const isFooterPinned = fontScale < largeTextFontScale
+
+  useEffect(() => {
+    if (!isBusy) return undefined
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true)
+    return () => subscription.remove()
+  }, [isBusy])
 
   const footerView = (
     <View
@@ -112,8 +120,8 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, pr
   return (
     <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" /> : null}</View>
-        <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} /> : null}</View>
+        <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
+        <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
       </View>
       {progress ? <ProgressBar {...progress} /> : null}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled">

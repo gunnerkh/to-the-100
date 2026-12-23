@@ -1164,6 +1164,8 @@ export const ja: TranslationResource = {
       heading: '信頼できる人に話す',
       button: '信頼できる人にメッセージを送る',
       message: '時間があるときに、電話してもらえますか？',
+      // Seima, 22 Dec 2026; checked by Dr. Fatima the same day; needs native review.
+      messagesNotOpened: '「メッセージ」アプリを開けませんでした。信頼できる人に電話をかけるか、ほかのメッセージアプリを使ってみてください。',
     },
     footer: 'To-the-100は、医療サービスや緊急通報サービスではありません。',
     fallback: {
