@@ -152,7 +152,6 @@ export const useOnboardingState = (
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
-  const eraseCountRef = useRef<number | undefined>(undefined)
   // A change outside onboarding, heard during the first load and not read yet.
   const hasMissedChange = useRef(false)
 
@@ -187,7 +186,6 @@ export const useOnboardingState = (
         setNeedsAppUpdate(storedNeedsUpdate)
         setCompletedAt(storedCompletedAt)
         setAnswersHealthEraseCount(healthEraseCount)
-        eraseCountRef.current = healthEraseCount
         setStatus('ready')
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
