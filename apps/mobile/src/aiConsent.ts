@@ -16,10 +16,10 @@ import {
   hasNewerHealthGrant,
   hasOldDefaultDecision,
   healthConsentStateOf,
-  isAskedForChangedText,
-  isAskedForNewCountry,
   needsAppUpdate,
+  pauseReasonFor,
   pausesHealthIn,
+  type PauseReason,
 } from './healthConsent'
 import type { HealthConsentState } from './onboardingAnswers'
 
@@ -34,9 +34,8 @@ import type { HealthConsentState } from './onboardingAnswers'
 export type AiConsentStatus = 'granted' | 'needed' | 'changed'
 
 // The health-data text to show (RF-130): its market, or "Update the app" instead when this build's text is too old.
-// `isCountryChanged`: it is asked again because the country changed, and the screen says so. `isTextChanged`: for any other
-// reason (RF-156). Never both.
-export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean; isCountryChanged: boolean; isTextChanged: boolean }
+// `reason`: why it is asked again, and the screen says so; null when it is not (RF-156).
+export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean; reason: PauseReason | null }
 
 // Which answer to the health agreement could not be saved. Each has its own line: after a failed "no" an old "yes" is still
 // stored, so nothing may sound as if it was turned off (Dr. Fatima, 23 Dec 2026).
@@ -156,12 +155,11 @@ export const createAiConsentGate = ({
     return {
       market: consentMarketToShow(facts, region),
       needsAppUpdate: needsAppUpdate(facts, region),
-      isCountryChanged: isAskedForNewCountry(facts),
-      isTextChanged: isAskedForChangedText(facts),
+      reason: pauseReasonFor(facts),
     }
   }
   return {
-    healthText: () => readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false, isCountryChanged: false, isTextChanged: false })),
+    healthText: () => readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false, reason: null })),
 
     healthSetting: async () => {
       const consents = await openConsents()

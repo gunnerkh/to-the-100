@@ -8,6 +8,7 @@ import { SignOutScreen } from './components'
 import { AiConsentView } from './components/SnapScreen/AiConsentView'
 import { HealthConsentUpdateView } from './components/SnapScreen/HealthConsentUpdateView'
 import { HealthConsentView } from './components/SnapScreen/HealthConsentView'
+import type { PauseReason } from './healthConsent'
 import type { SignOutSync } from './signOutFlow'
 
 // The test renderer has no native views, so here findNodeHandle answers whether there is a view to give focus to.
@@ -122,10 +123,10 @@ describe('a new step of the mismatch screen', () => {
 // Dr. Fatima and Halimat, 23 Dec 2026 (RF-130): what scrolls, ✕ never, and nothing but the error line between box and button.
 describe('the health agreement', () => {
   const doNothing = jest.fn()
-  const show = async (fontScale: number, props: { isCountryChanged?: boolean; isTextChanged?: boolean; failedAnswer?: 'yes' | 'no' } = {}) => {
+  const show = async (fontScale: number, props: { reason?: PauseReason; failedAnswer?: 'yes' | 'no' } = {}) => {
     mockFontScale = fontScale
     const view = (more: typeof props) => (
-      <HealthConsentView market="uk" needsAppUpdate={false} isCountryChanged={false} isTextChanged={false} isSaving={false} failedAnswer={null} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
+      <HealthConsentView market="uk" needsAppUpdate={false} reason={null} isSaving={false} failedAnswer={null} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} {...props} {...more} />
     )
     const { rerender } = await renderInApp(view({}))
     return (more: typeof props) => rerender(view(more))
@@ -144,7 +145,7 @@ describe('the health agreement', () => {
     { fontScale: 1, isCountryChanged: true },
     { fontScale: 2, isCountryChanged: true },
   ])('at $fontScale text, country changed: $isCountryChanged: everything scrolls but ✕', async ({ fontScale, isCountryChanged }) => {
-    await show(fontScale, { isCountryChanged })
+    await show(fontScale, isCountryChanged ? { reason: 'countryChanged' } : {})
     expect(scrolling()).toEqual(partIds)
     expect(screen.getAllByTestId('snap.healthConsent.close')).toHaveLength(1)
     expect(inScroll('snap.healthConsent.close', 'snap.healthConsent')).toBe(false)
@@ -157,7 +158,7 @@ describe('the health agreement', () => {
   })
 
   it('RF-156: the text changed: the reason comes first, and at normal text the box and buttons stay fixed', async () => {
-    await show(1, { isTextChanged: true })
+    await show(1, { reason: 'textChanged' })
     expect(scrolling()).toEqual(['snap.healthConsent.readMore'])
     const found = positions(['title', 'changed', 'readMore'].map((name) => `snap.healthConsent.${name}`))
     expect(found).toEqual([...found].sort((a, b) => a - b))
@@ -166,7 +167,7 @@ describe('the health agreement', () => {
   })
 
   it('after a change of country: the reason and the note come before the agreement', async () => {
-    await show(1, { isCountryChanged: true })
+    await show(1, { reason: 'countryChanged' })
     const found = positions(['title', 'countryChanged', 'countryDeclineNote', 'readMore', 'checkbox', 'agree', 'decline'].map((name) => `snap.healthConsent.${name}`))
     expect(found).toEqual([...found].sort((a, b) => a - b))
     expect(found[0]).toBeGreaterThan(0)

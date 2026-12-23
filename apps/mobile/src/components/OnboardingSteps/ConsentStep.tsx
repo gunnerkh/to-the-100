@@ -21,12 +21,18 @@ import {
   UpdateAppButton,
 } from '../OnboardingParts'
 
+// Asked again while a stored "yes" waits (RF-156): the same line as on the health agreement screen.
+const reasonLines = {
+  countryChanged: { testID: 'onboarding.consent.countryChanged', key: 'healthConsent.countryChanged' },
+  textChanged: { testID: 'onboarding.consent.changed', key: 'healthConsent.changed' },
+} as const
+
 // Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
 // "Connect" with the box ticked gives consent; "Continue without agreeing" (RF-102) always stores a decline, ticked
 // box or not (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
   const { t, i18n } = useTranslation()
-  const { healthConsent, consentMarket: market, needsAppUpdate, services, recordHealthConsent, goToStep } = useOnboarding()
+  const { healthConsent, consentMarket: market, needsAppUpdate, pauseReason, services, recordHealthConsent, goToStep } = useOnboarding()
   const { goNextWith, goTo } = useOnboardingNavigation('consent')
   const router = useRouter()
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
@@ -189,6 +195,11 @@ export const ConsentStep = () => {
         </>
       }
     >
+      {pauseReason ? (
+        <View accessibilityLiveRegion="polite">
+          <AppText testID={reasonLines[pauseReason].testID}>{t(reasonLines[pauseReason].key)}</AppText>
+        </View>
+      ) : null}
       <HealthConsentPoints />
       <View style={styles.consent}>
         <ConsentCheckbox

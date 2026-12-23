@@ -143,7 +143,7 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, isHealthPaused, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
   const onboardingRef = useRef({ answers, healthConsent, completedAt })
   onboardingRef.current = { answers, healthConsent, completedAt }
@@ -425,7 +425,7 @@ export const useCheckInState = (
   // `scoreUnder` scores the same records under another config, every input derived under it too (row 6, Hirao #472).
   const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
-    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: isHealthPaused }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     if (status !== 'ready' || isQuitPlanUnread) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
@@ -443,7 +443,7 @@ export const useCheckInState = (
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, isHealthPaused, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:

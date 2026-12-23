@@ -39,34 +39,25 @@ export const chosenConsentMarket = (facts: HealthConsentFacts): ConsentMarket | 
 export const consentMarketToShow = (facts: HealthConsentFacts, region: string | null): ConsentMarket =>
   chosenConsentMarket(facts) ?? consentMarketFor(region)
 
+/** Why a stored "yes" no longer counts. The screens that ask again say it (RF-156). */
+export type PauseReason = 'countryChanged' | 'textChanged'
+
 /**
- * The agreement is asked again because the country changed, here or on another phone (RF-130). Not without a saved
- * country: then the person changed nothing.
+ * Null: health is not paused, so it is on, or it is off after a "no" or with no answer. `countryChanged`: here or on another
+ * phone (RF-130), and only with a saved country, because without one the person changed nothing. `textChanged`: everything
+ * else, so also this app being too old for the new text, and an old answer without a saved country (Dr. Fatima, 23 Dec 2026:
+ * only team phones have one).
  */
-export const isAskedForNewCountry = (facts: HealthConsentFacts, text?: HealthConsentText): boolean => {
+export const pauseReasonFor = (facts: HealthConsentFacts, text?: HealthConsentText): PauseReason | null => {
   const status = healthConsentStatusOf(facts, text)
-  return facts.market !== null && status.status === 'askAgain' && status.reason === 'marketChanged'
+  if (status.status !== 'askAgain' && status.status !== 'updateApp') return null
+  const isCountryChanged = facts.market !== null && status.status === 'askAgain' && status.reason === 'marketChanged'
+  return isCountryChanged ? 'countryChanged' : 'textChanged'
 }
-
-/**
- * A stored "yes" no longer counts and waits: the country or the text changed, or this app is too old for the new text
- * (RF-156). The screens then say "paused", not "off". Never after a "no" or with no answer.
- */
-export const isHealthPaused = (facts: HealthConsentFacts, text?: HealthConsentText): boolean => {
-  const { status } = healthConsentStatusOf(facts, text)
-  return status === 'askAgain' || status === 'updateApp'
-}
-
-/**
- * Paused for any other reason than a new country: "This agreement has changed". Also for an old answer without a saved
- * country (Dr. Fatima, 23 Dec 2026: only team phones have one).
- */
-export const isAskedForChangedText = (facts: HealthConsentFacts, text?: HealthConsentText): boolean =>
-  isHealthPaused(facts, text) && !isAskedForNewCountry(facts, text)
 
 /** With this country saved, a stored "yes" waits for an answer. Never after a "no" or with no answer: health is off then. */
 export const pausesHealthIn = (facts: HealthConsentFacts, market: ConsentMarket, text?: HealthConsentText): boolean =>
-  isHealthPaused({ ...facts, market }, text)
+  pauseReasonFor({ ...facts, market }, text) !== null
 
 /** Whether the server accepts a "yes" to this build's text for the market. Such a "yes" is never stored when it doesn't. */
 export const acceptsHealthText = (facts: HealthConsentFacts, market: ConsentMarket, text?: HealthConsentText): boolean =>

@@ -126,7 +126,7 @@ describe('the country screen', () => {
     expect(answersOf(phone)).toEqual(before)
     expect(screen.queryByTestId('snap.healthConsent')).toBeNull()
     // Turning it on later shows the new country's agreement, with no line about the change.
-    expect(await phone.gate.healthText()).toEqual({ market: 'eu', needsAppUpdate: false, isCountryChanged: false, isTextChanged: false })
+    expect(await phone.gate.healthText()).toEqual({ market: 'eu', needsAppUpdate: false, reason: null })
   })
 
   it('no country saved yet: none is selected', async () => {
@@ -466,7 +466,7 @@ it('`ww` from the old `-default` answer is no choice until an agreement is answe
   expect(screen.getByTestId('me.country.option.ww').props.accessibilityState).toEqual({ selected: false })
   await change('ww')
   // The region's agreement: the UK.
-  expect(await phone.gate.healthText()).toMatchObject({ market: 'uk', isCountryChanged: false, isTextChanged: true })
+  expect(await phone.gate.healthText()).toMatchObject({ market: 'uk', reason: 'textChanged' })
   await fireEvent.press(label())
   await press('snap.healthConsent.agree')
   await waitFor(() => expect(answersOf(phone).at(-1)).toMatchObject({ version: '0.1-uk', granted: true }))
@@ -474,7 +474,7 @@ it('`ww` from the old `-default` answer is no choice until an agreement is answe
 
   await openCountry(phone)
   await change('ww')
-  expect(await phone.gate.healthText()).toMatchObject({ market: 'ww', isCountryChanged: true, isTextChanged: false })
+  expect(await phone.gate.healthText()).toMatchObject({ market: 'ww', reason: 'countryChanged' })
   await fireEvent.press(label())
   await press('snap.healthConsent.agree')
   await waitFor(() => expect(answersOf(phone).at(-1)).toMatchObject({ version: '0.1-ww', granted: true }))

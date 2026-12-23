@@ -703,7 +703,7 @@ describe('health-data consent first (decision 44)', () => {
 
   it('RF-130: the country changed: the health-data screen says why', async () => {
     const consent = noHealth()
-    consent.isCountryChanged = true
+    consent.reason = 'countryChanged'
     await renderSnap({ consent })
     await takePhoto()
     expect(await screen.findByTestId('snap.healthConsent.countryChanged')).toBeTruthy()
@@ -711,7 +711,7 @@ describe('health-data consent first (decision 44)', () => {
 
   it('RF-156: the agreement changed: the health-data screen says so', async () => {
     const consent = noHealth()
-    consent.isTextChanged = true
+    consent.reason = 'textChanged'
     await renderSnap({ consent })
     await takePhoto()
     expect(await screen.findByTestId('snap.healthConsent.changed')).toBeTruthy()
@@ -833,7 +833,7 @@ describe('health-data consent first (decision 44)', () => {
     await renderSnap({ consent })
     await takePhoto()
     await screen.findByTestId('snap.healthConsent')
-    consent.isCountryChanged = true
+    consent.reason = 'countryChanged'
     await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
     expect(await screen.findByTestId('snap.healthConsent.countryChanged')).toBeTruthy()
   })

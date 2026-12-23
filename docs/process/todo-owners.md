@@ -45,7 +45,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
 | `apps/mobile/src/consts/weeklyReview.ts:132` | Sulaman | `canOfferAlcoholFreeDayFor` (the idea). TODO(Sulaman): our own three drinking questions join both once they are built. |
 | `apps/mobile/src/exportServices.ts:16` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
-| `apps/mobile/src/hooks/useCheckIn.ts:76` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
+| `apps/mobile/src/hooks/useCheckIn.ts:77` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/hooks/useMealLogs.ts:102` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:42` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:49` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |

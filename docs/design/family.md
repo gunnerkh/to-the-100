@@ -408,7 +408,7 @@ Full text and rules: [other-screens, health-off dialog](other-screens.md#1-the-h
 12.3 is **PR 8b**, except:
 - the two `ConsentStep.tsx` fixes below: **PR H**;
 - the "update the app" screen: **RF-130**, in both places (the health agreement screen and onboarding screen 3);
-- the "changed" line on the health agreement screen: **RF-156**, before F10 (23 Dec). On onboarding screen 3 it stays in PR 8b.
+- the "changed" line, in both places: **RF-156**, before F10 (23 Dec). After a change of country both show the "You changed your country" line instead.
 
 Only for `askAgain`, on the health consent screen and on onboarding screen 3 (two lines differ there, see below). A bordered box above the consent text and under the "changed" line, so it is seen before the tick box. It is not part of the consent text and isn't in the stored version.
 
@@ -714,7 +714,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | Dialogs | `family.removeDialog.title`, `.body`, `.confirm`, `.cancel`; `family.blockDialog.title`, `.body`, `.confirm`, `.cancel` |
 | Your name | `family.myName.title`, `.field`, `.fieldError`, `.save`, `.removeName`, `.error` |
 | Home card | `home.familyCard`, `home.familyCard.update.0`, `home.familyCard.update.0.cheer`, `.seeBuddies`, `.invite`, `.waiting.0` |
-| Onboarding screen 3, updated agreement (12.3) | `onboarding.consent.changed`, `.whatsNew`, `.sharing`, `.declineNote`. The tick box and buttons keep their IDs |
+| Onboarding screen 3, updated agreement (12.3) | `onboarding.consent.changed` (after a change of country `.countryChanged` instead), `.whatsNew`, `.sharing`, `.declineNote`. The tick box and buttons keep their IDs |
 | Onboarding screen 3, app too old (12.3) | `onboarding.consent.state.updateApp`, `onboarding.consent.state.updateApp.title`, `.body`, `.open`. "Continue" keeps `onboarding.consent.continue` |
 | Other screens | `me.privacy.sharing`; `snap.healthConsent.changed`, `.whatsNew`, `.sharing`, `.declineNote`; `snap.healthConsent.updateApp`, `snap.healthConsent.updateApp.title`, `.body`, `.open`; `me.signOut.buddiesLine`, `me.signOut.buddyLine.0`. The health-off and delete IDs don't change |
 
@@ -728,7 +728,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | 7 | 5, 6 (not 6.3), 10 |
 | 8a | 7 (7.4: only the "Off" row), 12.2, and in 12.4 the Me row, the delete screen line and the sign-out lines |
 | RF-156 | Before F10: the "changed" line (12.3) on the health agreement screen, and the paused texts on Home and area pages ([your country, part 6](other-screens.md#your-country-22-dec-2026-halimat)) |
-| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H, the "update the app" screen in RF-130 and the "changed" line in RF-156: the agreement box, and on onboarding screen 3 also the "changed" line. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
+| 8b | The two paused rows of 7.4, and 12.3 without the two fixes in H, the "update the app" screen in RF-130 and the "changed" line in RF-156: the agreement box, in both places. Also the small read after sign-in on a new phone, without which the box never shows there (plan 10). Needs 8a and H |
 | 9 | 8 |
 | 10 | RF-110 |
 | 11 | 12.1; flag on |

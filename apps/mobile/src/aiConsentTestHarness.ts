@@ -15,8 +15,7 @@ export type MemoryAiConsentGate = AiConsentGate & {
   // Set: the health row's state while health doesn't count ('askAgain', 'updateApp'). An answer clears it.
   paused: HealthSetting['state']
   needsAppUpdate: HealthText['needsAppUpdate']
-  isCountryChanged: HealthText['isCountryChanged']
-  isTextChanged: HealthText['isTextChanged']
+  reason: HealthText['reason']
   // The next decide(), answerHealth() or withdrawHealth() rejects once (a storage error).
   failNextDecide: () => void
 }
@@ -40,12 +39,11 @@ export const createMemoryAiConsentGate = (
     throw new Error('storage failed')
   }
   const gate: MemoryAiConsentGate = {
-    healthText: async () => ({ market, needsAppUpdate: gate.needsAppUpdate, isCountryChanged: gate.isCountryChanged, isTextChanged: gate.isTextChanged }),
+    healthText: async () => ({ market, needsAppUpdate: gate.needsAppUpdate, reason: gate.reason }),
     healthSetting: async () => ({ state: gate.hasHealth ? 'granted' : gate.paused, hasAiGrant: gate.current !== 'needed', country: market }),
     paused: null,
     needsAppUpdate: false,
-    isCountryChanged: false,
-    isTextChanged: false,
+    reason: null,
     decisions: [],
     healthDecisions: [],
     healthAnswers: [],

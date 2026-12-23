@@ -671,7 +671,7 @@ describe('"Delete my health information" (RF-126)', () => {
   })
 
   it.each([
-    ['a raised floor', '/health_consent_floors', () => [{ market: 'eu', required_major: 1 }], 'updateApp', 'eu'],
+    ['a raised floor', '/health_consent_floors', () => [{ market: 'eu', required_major: 1 }], 'updateApp', 'eu', 'textChanged'],
     [
       'a new country',
       '/sync_pull',
@@ -682,8 +682,9 @@ describe('"Delete my health information" (RF-126)', () => {
       }),
       'askAgain',
       'uk',
+      'countryChanged',
     ],
-  ] as const)('RF-127: %s tells the screens, which then read health as off', async (_name, path, body, healthConsent, consentMarket) => {
+  ] as const)('RF-127: %s tells the screens, which then read health as off', async (_name, path, body, healthConsent, consentMarket, pauseReason) => {
     await openAsOwner()
     const store = await app.services.openAppOnboardingStore()
     const listener = jest.fn()
@@ -696,7 +697,7 @@ describe('"Delete my health information" (RF-126)', () => {
     ;(await app.services.openAppSync()).request('foreground')
     await settle(200)
     expect(listener).toHaveBeenCalled()
-    expect(await store.loadHealthAgreement()).toEqual({ healthConsent, consentMarket, needsAppUpdate: healthConsent === 'updateApp' })
+    expect(await store.loadHealthAgreement()).toEqual({ healthConsent, consentMarket, needsAppUpdate: healthConsent === 'updateApp', pauseReason })
   })
 
   // RF-131: the owner's pass, with a downloaded day on its way back to the phone until `release`.

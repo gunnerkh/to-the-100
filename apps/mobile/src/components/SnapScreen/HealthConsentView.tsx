@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ViewInstance } from 'react-native'
 import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, type ConsentMarket } from '../../consts'
+import type { PauseReason } from '../../healthConsent'
 import { useAnnounceOnShow } from '../../hooks'
 import { AppText, ConsentCheckbox, HealthConsentDetails, HealthConsentPoints, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { HealthConsentUpdateView } from './HealthConsentUpdateView'
@@ -13,10 +14,9 @@ export type HealthConsentViewProps = {
   market: ConsentMarket
   // This app is too old for the text: "Update the app" is shown in its place, with ✕ only (RF-130).
   needsAppUpdate: boolean
-  // It is asked again because the country changed (RF-130): the screen says why, and what "Continue without agreeing" does.
-  isCountryChanged: boolean
-  // It is asked again for another reason (RF-156), and the screen says why.
-  isTextChanged: boolean
+  // Why it is asked again, null when it is not: the screen says so (RF-156). After a change of country it also says what
+  // "Continue without agreeing" does (RF-130).
+  reason: PauseReason | null
   // While the decision is being stored; taps are ignored meanwhile.
   isSaving: boolean
   failedAnswer: FailedHealthAnswer
@@ -34,8 +34,9 @@ export type HealthConsentViewProps = {
 // after a change of country, they scroll with the text instead, and only ✕ stays (Dr. Fatima, 23 Dec 2026). Only the
 // "Tick the box" line comes between the box and the button. The button is never disabled: tapping it unticked shows
 // "Tick the box to continue."
-export const HealthConsentView = ({ market, needsAppUpdate, isCountryChanged, isTextChanged, isSaving, failedAnswer, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
+export const HealthConsentView = ({ market, needsAppUpdate, reason, isSaving, failedAnswer, onAgree, onDecline, onClose }: HealthConsentViewProps) => {
   const { t } = useTranslation()
+  const isCountryChanged = reason === 'countryChanged'
   // Never pre-ticked.
   const [isTicked, setIsTicked] = useState(false)
   const [showTickError, setShowTickError] = useState(false)
@@ -101,7 +102,7 @@ export const HealthConsentView = ({ market, needsAppUpdate, isCountryChanged, is
         </>
       ) : null}
       {/* A new major version adds its own "What's new:" sentence directly under this line (family.md 12.3). */}
-      {isTextChanged ? <AppText testID="snap.healthConsent.changed">{t('healthConsent.changed')}</AppText> : null}
+      {reason === 'textChanged' ? <AppText testID="snap.healthConsent.changed">{t('healthConsent.changed')}</AppText> : null}
       <HealthConsentPoints />
       <HealthConsentDetails testID="snap.healthConsent.readMore" />
     </SnapFrame>
