@@ -780,6 +780,30 @@ describe('Delete my account: the receipt states', () => {
     expect(props.keepAccount).toHaveBeenCalledTimes(1)
   })
 
+  describe('two quick taps, before the buttons are drawn as disabled (RF-148)', () => {
+    const keepId = 'me.deleteAccount.unknown.keepAccount'
+    const retryId = 'me.deleteAccount.unknown.retry'
+
+    it.each([
+      ['Keep my account, then Try again', keepId, retryId, false, [1, 0]],
+      ['Keep my account, then Try again, app lock on', keepId, retryId, true, [1, 0]],
+      ['Try again, then Keep my account', retryId, keepId, false, [0, 1]],
+      ['Try again, then Keep my account, app lock on', retryId, keepId, true, [0, 1]],
+    ] as const)('%s: only the first is sent', async (_name, first, second, isLockOn, sent) => {
+      let confirmed = (_isOwner: boolean) => undefined as void
+      const { keepAccount, deleteAccountOnServer } = await renderReceiptScreen({
+        keep: () => new Promise(() => undefined),
+        ...(isLockOn ? { confirmIdentity: () => new Promise<boolean>((resolve) => (confirmed = resolve)) } : {}),
+      })
+      deleteAccountOnServer.mockImplementation(() => new Promise(() => undefined))
+      await screen.findByTestId(keepId)
+      const buttons = [first, second].map((id) => screen.getByTestId(id))
+      await act(async () => buttons.forEach((button) => void fireEvent.press(button)))
+      await act(async () => confirmed(true))
+      expect([keepAccount.mock.calls.length, deleteAccountOnServer.mock.calls.length]).toEqual(sent)
+    })
+  })
+
   it('Keep my account with no answer: stays at unknown with the offline line', async () => {
     const { onKept } = await renderReceiptScreen({ keep: 'unknown' })
     await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))

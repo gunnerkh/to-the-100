@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, BackHandler, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
+import { ActivityIndicator, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { deletingLineDelayMs, spacing } from '../../consts'
-import { useAnnounceOnShow, useBlockLinks, useDelayedFlag, useThemeColors } from '../../hooks'
+import { useAndroidBack, useAnnounceOnShow, useBlockLinks, useDelayedFlag, useThemeColors } from '../../hooks'
 import { createSignOutFlow, type SignInMethod, type SignOutFlowServices, type SignOutPhase } from '../../signOutFlow'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { SnapFrame } from '../SnapScreen/SnapFrame'
@@ -72,13 +72,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
     return phase.kind === 'ask' ? null : flow.back
   })()
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeAction?.()
-      return true
-    })
-    return () => subscription.remove()
-  }, [closeAction])
+  useAndroidBack(() => closeAction?.())
 
   const title = ((): string => {
     if (phase.kind === 'confirmDelete') return t('account.mismatch.deleteTitle')

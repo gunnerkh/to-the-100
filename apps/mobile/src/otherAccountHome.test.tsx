@@ -1430,7 +1430,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
   })
 
   // "Keep my account" on a pending delete, opened from Me and held until `go`. An account already gone gets the real wipe.
-  const tapKeepMyAccount = async (answer: 'deleted' | 'cancelled') => {
+  const tapKeepMyAccount = async (answer: 'deleted' | 'cancelled' | 'unknown') => {
     realWipeScreens.isOn = true
     await startAsOwner('/me')
     const sync = await openAppSync()
@@ -1481,6 +1481,88 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await press('needHelp.back')
     await settle()
     await expectKeptOnMe()
+  })
+
+  describe('Android Back on Need help, opened over a delete or sign-out that then redraws (RF-148)', () => {
+    // Android asks the newest listener first, until one says it took the press.
+    const watchAndroidBack = () => {
+      const listeners: (() => boolean | null | undefined)[] = []
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+        const entry = listener as (typeof listeners)[number]
+        listeners.push(entry)
+        return { remove: () => void listeners.splice(listeners.lastIndexOf(entry), 1) }
+      })
+      return async () => {
+        await act(async () => void [...listeners].reverse().some((listener) => listener()))
+        await settle()
+      }
+    }
+    const openNeedHelp = async () => {
+      await openLink('tothe100:///need-help')
+      await settle()
+      expect(screen).toHavePathname('/need-help')
+    }
+
+    it('before "Keep my account" is answered: one press closes Need help', async () => {
+      const pressAndroidBack = watchAndroidBack()
+      const letItAnswer = await tapKeepMyAccount('cancelled')
+      await openNeedHelp()
+      await pressAndroidBack()
+      expect(screen).toHavePathname('/delete-account')
+      await letItAnswer()
+      await expectKeptOnMe()
+    })
+
+    it('after "kept": one press closes Need help and then the delete screen', async () => {
+      const pressAndroidBack = watchAndroidBack()
+      const letItAnswer = await tapKeepMyAccount('cancelled')
+      await openNeedHelp()
+      await letItAnswer()
+      await pressAndroidBack()
+      await expectKeptOnMe()
+    })
+
+    it('after "Keep my account" got no answer: one press closes only Need help', async () => {
+      const pressAndroidBack = watchAndroidBack()
+      const letItAnswer = await tapKeepMyAccount('unknown')
+      await openNeedHelp()
+      await letItAnswer()
+      await pressAndroidBack()
+      expect(screen).toHavePathname('/delete-account')
+      expect(screen.getByTestId('me.deleteAccount.state.unknown')).toBeOnTheScreen()
+    })
+
+    it.each([
+      ['deleted', 'done'],
+      ['unknown', 'unknown'],
+    ] as const)('after a deletion answered "%s": one press closes only Need help', async (result, state) => {
+      const pressAndroidBack = watchAndroidBack()
+      await confirmDeletion()
+      await openNeedHelp()
+      await serverAnswers(result)
+      await pressAndroidBack()
+      expect(screen).toHavePathname('/delete-account')
+      expect(screen.getByTestId(`me.deleteAccount.state.${state}`)).toBeOnTheScreen()
+    })
+
+    it('after a sign-out asks about unsent changes: one press closes only Need help', async () => {
+      const pressAndroidBack = watchAndroidBack()
+      realWipeScreens.isOn = true
+      await openWipeScreen('sign-out')
+      let answer = () => undefined as void
+      const asked = new Promise<void>((resolve) => (answer = resolve))
+      jest.spyOn(await openAppSync(), 'signOut').mockImplementation(async () => {
+        await asked
+        return { pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false }
+      })
+      await press('me.signOut.confirm')
+      await openNeedHelp()
+      await act(async () => answer())
+      await settle()
+      await pressAndroidBack()
+      expect(screen).toHavePathname('/sign-out')
+      expect(screen.getByTestId('me.signOut.anyway')).toBeOnTheScreen()
+    })
   })
 
   it('"Keep my account" when it is already deleted: only Need help opens meanwhile, and Welcome says it is deleted (RF-148)', async () => {
