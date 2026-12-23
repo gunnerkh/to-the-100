@@ -239,7 +239,7 @@ describe('migrations 9 and 10: tombstones already stored', () => {
     )
     const before = await createSyncOutboxRepository(old).peek(100)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone'] })
     db = old
     await expectEmptied('checkins', 'c-gone')
     await expectEmptied('food_days', 'f-gone')

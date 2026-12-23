@@ -58,16 +58,23 @@ export const hasRecentStepsFor = (health: HealthCoverageReport | null, today: st
   return (health?.days ?? []).some((day) => day.date >= from && day.date <= today && day.steps !== null)
 }
 
-/** What one check-in day counts as in the alcohol safety rule. 'unknown' is never read as a day without drinks. */
-export type DrinkDay = 'drinks' | 'noDrinks' | 'unknown'
+/** Whether alcohol was logged on a day. 'otherPhone': not here, but another phone logged food or drink. null: not known. */
+export type LoggedAlcohol = boolean | 'otherPhone' | null
+
+/**
+ * What one check-in day counts as in the alcohol safety rule. 'unknown' and 'otherPhone' are never read as a day without
+ * drinks: the grams logged on another phone never get here (RF-157).
+ */
+export type DrinkDay = 'drinks' | 'noDrinks' | 'otherPhone' | 'unknown'
 
 /**
  * Dr. Fatima's rule for one day (RF-147), for the offer and the safety note only: the score and the person's answer
  * don't use it. An answer above 0 or any logged alcohol is a day with drinks. `hasLoggedAlcohol` null: the logs are
  * loading or can't be read, so an answer of 0 can't be trusted either.
  */
-export const drinkDayOf = (drinksAnswer: number | null, hasLoggedAlcohol: boolean | null): DrinkDay => {
+export const drinkDayOf = (drinksAnswer: number | null, hasLoggedAlcohol: LoggedAlcohol): DrinkDay => {
   if ((drinksAnswer ?? 0) > 0 || hasLoggedAlcohol === true) return 'drinks'
+  if (hasLoggedAlcohol === 'otherPhone') return 'otherPhone'
   return drinksAnswer === 0 && hasLoggedAlcohol === false ? 'noDrinks' : 'unknown'
 }
 
@@ -88,15 +95,16 @@ export const needsAlcoholCautionFor = (drinkDayFor: DrinkDayFor, today: string):
 
 /**
  * Whether "An alcohol-free day" may be offered (Dr. Fatima, RF-146 and RF-147): the person said they drink, none of the
- * 7 days of the window is unknown, fewer than 6 of them have drinks, and the safety note's condition isn't met. The
- * window ends today once today is known, else yesterday. Stopping suddenly can be dangerous for someone who drinks
- * every day, so an unknown day means no.
+ * 7 days of the window is unknown or has logs from another phone (RF-157), fewer than 6 of them have drinks, and the
+ * safety note's condition isn't met. The window ends yesterday only while nothing at all is known about today. Stopping
+ * suddenly can be dangerous for someone who drinks every day, so an unknown day means no.
  */
 export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, drinkDayFor: DrinkDayFor, today: string): boolean => {
   const days = drinkDaysUpTo(drinkDayFor, drinkDayFor(today) === 'unknown' ? addDays(today, -1) : today)
   return (
     drinksAlcohol &&
     !days.includes('unknown') &&
+    !days.includes('otherPhone') &&
     countDrinks(days) < alcoholCaution.minDrinkDays &&
     !needsAlcoholCautionFor(drinkDayFor, today)
   )

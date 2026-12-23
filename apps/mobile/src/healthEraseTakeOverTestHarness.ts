@@ -1,8 +1,8 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import type { RpcCaller } from '@tothe100/platform-sync'
 
-// Test helper only: nothing in the app imports this file. The account of the RF-134 and RF-161 tests: its session on this phone and
-// its server, with the real one's rules for an erase.
+// Test helper only: nothing in the app imports this file. The account of the RF-134, RF-157 and RF-161 tests: its session on this
+// phone and its server, with the real one's rules for an erase and for one day on two phones.
 
 export const createSwitchableAuth = (initial: string | null = null): AuthService & { signIn: (userId: string) => void } => {
   let userId = initial
@@ -23,6 +23,9 @@ export const createSwitchableAuth = (initial: string | null = null): AuthService
 }
 
 type ServerRow = Record<string, unknown> & { id: string }
+
+// One live row for each day (the server's natural key).
+const dayTables = ['checkins', 'food_days']
 
 const notHealth = ['user_settings', 'consents', 'events', 'profile']
 
@@ -62,10 +65,19 @@ export const createAccountServer = ({ erasedAt = null as string | null } = {}) =
       return { data: null, error: { code: 'PT409', message: 'health_erased', details: String(epoch) }, status: 409 }
     }
     if (fn === 'sync_push') {
-      const accepted = (args.p_records as { record: ServerRow }[]).map(({ record }) => ({ ...record, updated_at: '2026-12-12T10:00:01.000000+00:00' }))
-      received.push(...accepted.map((record) => ({ ...record, table })))
-      write(table, accepted)
-      return { data: { accepted }, error: null }
+      const pushed: ServerRow[] = (args.p_records as { record: ServerRow }[]).map(({ record }) => ({ ...record, updated_at: '2026-12-12T10:00:01.000000+00:00' }))
+      received.push(...pushed.map((record) => ({ ...record, table })))
+      // A day another phone already has: the server writes the pushed values, the phone's name included, onto that row.
+      const accepted: ServerRow[] = []
+      const rekeyed: { from_id: string; record: ServerRow }[] = []
+      for (const record of pushed) {
+        const sameDay = dayTables.includes(table) ? tables.get(table)?.find((row) => row.day === record.day && row.id !== record.id && !row.deleted) : undefined
+        const stored = sameDay ? { ...record, id: sameDay.id } : record
+        write(table, [stored])
+        if (sameDay) rekeyed.push({ from_id: record.id, record: stored })
+        else accepted.push(stored)
+      }
+      return { data: { accepted, rekeyed }, error: null }
     }
     const seen = Number(String(args.p_cursor ?? 'cursor-0').replace('cursor-', ''))
     const records = (tables.get(table) ?? []).filter(({ id }) => (writtenAt.get(id) ?? 0) > seen)

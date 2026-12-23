@@ -11,6 +11,7 @@ type FoodDayRow = {
   source: FoodDayRecord['source'] | null
   alcohol_grams: number
   log_count: number
+  logged_on_other_phone: 0 | 1
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
@@ -39,18 +40,21 @@ export type FoodDayRepository = {
   addLog: (day: string, log: FoodDayLog, options: SaveFoodDayOptions) => Promise<FoodDayRecord>
 
   // For the sync store (platform-sync SyncStore), like the check-in repository. Records in the wire format
-  // (day, groups, source), tombstones included. `alcohol_grams` and `log_count` are local only and never leave.
+  // (day, groups, source), tombstones included. `alcohol_grams`, `log_count` and `logged_on_other_phone` never leave.
   getSyncRecords: (ids: readonly string[]) => Promise<Map<string, FoodDaySyncRecord>>
   // Writes records as given (the merge already happened); local-only columns are kept. A live record for a day
   // that already has another live record locally: skipped if that one has unpushed changes, otherwise the local
-  // one becomes a tombstone and its local-only columns move to the incoming record (they are this phone's logs).
+  // one becomes a tombstone and its grams and log count move to the incoming record (they are this phone's logs).
+  // Marks the day as logged on another phone (RF-157): a record that is new here or comes back, or that names another
+  // phone than the row here. The mark stays until the row is deleted.
   putSyncRecords: (records: readonly FoodDaySyncRecord[]) => Promise<void>
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
   // Hard-deletes records the server never had under these ids (a rekeyed insert); their local-only columns are
   // carried over to the next record written for the same day, or to the tombstone of that day which a sync write
   // revives. With `mergeInto` (the server's record for the day, already on the phone) and that record live, they go
-  // onto it now, but only when it has no meal logs on this phone (log_count 0); one that has is never replaced. An
+  // onto it now, but only when it has no meal logs on this phone (log_count 0); one that has is never replaced. The
+  // mark of another phone's logs always goes onto it (RF-157). An
   // older carry for the day is used when the removed record has no logs. A tombstone target holds no local-only
   // values (the tombstone trigger), so they are carried until its revival. Nothing is queued: these columns never
   // sync (RF-114).
@@ -73,6 +77,7 @@ const toRecord = (row: LiveFoodDayRow): FoodDayRecord => ({
   source: row.source,
   alcoholGrams: row.alcohol_grams,
   logCount: row.log_count,
+  loggedOnOtherPhone: row.logged_on_other_phone === 1,
   updatedAt: row.updated_at,
 })
 
@@ -93,7 +98,7 @@ const union = (current: readonly string[], added: readonly string[]): string[] =
 // Grams are kept unrounded (snap-confirm 5.1), only bounded so one wrong value cannot break the CHECK.
 const maxAlcoholGrams = 2000
 
-const selectColumns = 'id, day, good_groups, limit_groups, source, alcohol_grams, log_count, updated_at, deleted, device_id'
+const selectColumns = 'id, day, good_groups, limit_groups, source, alcohol_grams, log_count, logged_on_other_phone, updated_at, deleted, device_id'
 
 const placeholders = (count: number) => Array.from({ length: count }, () => '?').join(', ')
 
@@ -112,6 +117,8 @@ const queueRow = async (db: SqlDatabase, id: string, operation: SyncOperation) =
 const isPending = async (db: SqlDatabase, id: string) =>
   (await db.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [foodDaySyncTable, id])) !== null
 
+const markOtherPhone = (db: SqlDatabase, id: string) => db.run('UPDATE food_days SET logged_on_other_phone = 1 WHERE id = ?', [id])
+
 const takeCarried = async (db: SqlDatabase, day: string): Promise<LocalOnlyColumns | null> => {
   const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   if (!row) return null
@@ -119,12 +126,14 @@ const takeCarried = async (db: SqlDatabase, day: string): Promise<LocalOnlyColum
   return JSON.parse(row.value) as LocalOnlyColumns
 }
 
-const upsertSyncRecord = (db: SqlDatabase, record: FoodDaySyncRecord, carried: LocalOnlyColumns | null) =>
+type LocalColumns = { carried: LocalOnlyColumns | null; isFromOtherPhone: boolean }
+
+const upsertSyncRecord = (db: SqlDatabase, record: FoodDaySyncRecord, { carried, isFromOtherPhone }: LocalColumns) =>
   db.run(
-    `INSERT INTO food_days (id, day, good_groups, limit_groups, source, alcohol_grams, log_count, updated_at, deleted, device_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO food_days (id, day, good_groups, limit_groups, source, alcohol_grams, log_count, logged_on_other_phone, updated_at, deleted, device_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET day = excluded.day, good_groups = excluded.good_groups, limit_groups = excluded.limit_groups,
-       source = excluded.source, updated_at = excluded.updated_at, deleted = excluded.deleted, device_id = excluded.device_id`,
+       source = excluded.source, logged_on_other_phone = max(logged_on_other_phone, excluded.logged_on_other_phone), updated_at = excluded.updated_at, deleted = excluded.deleted, device_id = excluded.device_id`,
     [
       record.id,
       record.day,
@@ -133,6 +142,7 @@ const upsertSyncRecord = (db: SqlDatabase, record: FoodDaySyncRecord, carried: L
       record.source,
       carried?.alcohol_grams ?? 0,
       carried?.log_count ?? 0,
+      isFromOtherPhone ? 1 : 0,
       record.updatedAt,
       record.deleted ? 1 : 0,
       record.deviceId,
@@ -160,14 +170,20 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
     if (!record.deleted) {
       const other = await liveRow(transaction, record.day)
       if (other && other.id !== record.id) {
-        if (await isPending(transaction, other.id)) return
+        if (await isPending(transaction, other.id)) {
+          await markOtherPhone(transaction, other.id)
+          return
+        }
         await transaction.run('UPDATE food_days SET deleted = 1 WHERE id = ?', [other.id])
         // A replaced row with no logs gives nothing, so the day's carry is still taken below.
         carried = takesLocal && other.log_count > 0 ? { alcohol_grams: other.alcohol_grams, log_count: other.log_count } : null
       }
     }
     if (takesLocal && !carried) carried = await takeCarried(transaction, record.day)
-    await upsertSyncRecord(transaction, record, carried)
+    // Also when this phone's own logs move onto the record and it names this phone: when both phones logged the day, the
+    // server writes this phone's name onto the other phone's row.
+    const isFromOtherPhone = takesLocal || record.deviceId === null || record.deviceId !== existing.device_id
+    await upsertSyncRecord(transaction, record, { carried, isFromOtherPhone })
     if (revives && carried) {
       await transaction.run('UPDATE food_days SET alcohol_grams = ?, log_count = ? WHERE id = ? AND log_count = 0', [
         carried.alcohol_grams,
@@ -188,8 +204,8 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
           const id = newId()
           const carried = await takeCarried(transaction, day)
           await transaction.run(
-            `INSERT INTO food_days (id, day, good_groups, limit_groups, source, alcohol_grams, log_count, updated_at, device_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO food_days (id, day, good_groups, limit_groups, source, alcohol_grams, log_count, logged_on_other_phone, updated_at, device_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               id,
               day,
@@ -198,6 +214,8 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
               log.source,
               Math.min(maxAlcoholGrams, (carried?.alcohol_grams ?? 0) + log.alcoholGrams),
               (carried?.log_count ?? 0) + 1,
+              // Values are carried only for a day the server has from another phone.
+              carried ? 1 : 0,
               updatedAt,
               deviceId ?? null,
             ],
@@ -264,6 +282,7 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
                 target.id,
               ])
             }
+            if (row.logged_on_other_phone === 1) await markOtherPhone(transaction, target.id)
             await transaction.run('DELETE FROM food_days WHERE id = ?', [id])
             continue
           }

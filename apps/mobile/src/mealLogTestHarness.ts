@@ -33,6 +33,7 @@ export const createMemoryMealLogStore = (): MemoryMealLogStore => {
         source: log.source,
         alcoholGrams: (current?.alcoholGrams ?? 0) + log.alcoholGrams,
         logCount: (current?.logCount ?? 0) + 1,
+        loggedOnOtherPhone: current?.loggedOnOtherPhone ?? false,
         updatedAt: 't',
       }
       store.records = [...store.records.filter((record) => record.day !== day), next]
