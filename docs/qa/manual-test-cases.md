@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 136 cases: 60 P0, 69 P1, 7 P2. 126 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 10 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 140 cases: 63 P0, 70 P1, 7 P2. 126 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1920,6 +1920,65 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 6 | At 200% in the same three languages, look at the health row on Me | The line wraps, and there is no empty gap where the link would be | |
 | 7 | With TalkBack, and VoiceOver when there is an iPhone build: open the screen, then close it with ✕ | Focus goes to the screen's title, and ✕ can be reached. After a country change, closing it puts focus on the "Your country" row | |
 
+#### MT-BE-11 · A meal photo that can't be deleted from the phone · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158 (Dr. Fatima, 23 Dec); other-screens 2 and 3, sign-out, mismatch; onboarding.md screen 1; snap-confirm 3 | A build with Snap (MT-BE-08) in which deleting the photo file is **forced to fail**: open `tothe100://debug/photo-fake?photoDelete=fail` (needs a development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; off by default, and a store build can't turn it on). It stays on after a restart and after a wipe. For the mismatch delete in step 4, open it before the other account signs in: debug links are closed on that screen. Steps 2 to 4 also need a signed-in backend build. 360 x 800 screen | AZ, JA, 200%, TalkBack | No (unit tests: `deleteScreens.test.tsx`, `onboarding.test.tsx`, `photoFiles.test.tsx`, `photoFake.test.tsx`) |
+
+The **photo line** is "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it." (`deleteHealth.donePhotoLeft`).
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Take a photo of a meal and wait for "Your meal" | The thumbnail without "Photo deleted after reading." (`snap.photoDeleted`); it looks normal, with no odd gap | |
+| 2 | Delete my health information in airplane mode | "Your health information is deleted", then the photo line, then the server line (`doneServerPending`), then `doneBody`. At 200% everything can be read and "Done" can be reached. TalkBack reads the photo line right after the title | |
+| 3 | Sign out; when it says "Signing out didn't finish…" (`account.signOut.wipeFailed`), tap "Try again", then close the app and open it again | "Try again" ends in the same text, and TalkBack reads it again. After the restart, onboarding screen 1 has the photo line above the title, after "You're signed out." if that shows. TalkBack reads the notice as one element. At 200% "Continue" can be reached | |
+| 4 | Repeat step 3 with "Delete my account", and with the account mismatch delete | Their own "still on this phone" texts (`deleteAccount.wipeFailedBody`, `account.mismatch.wipeFailed`). After the restart: the photo line, after "Your account is deleted." if that shows; **never** "The earlier account's information is deleted from this phone." | |
+| 5 | Open `tothe100://debug/photo-fake?photoDelete=work`, then close the app and open it again | No photo line on onboarding screen 1 | |
+
+#### MT-BE-12 · A photo whose hidden data can't be removed isn't sent · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158 (Dr. Fatima, 23 Dec); architecture 7.1 | A build with Snap (MT-BE-08) in which removing the photo's hidden data (such as the place it was taken) is **forced to fail**: open `tothe100://debug/photo-fake?photoClean=fail` (needs a development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; off by default, and a store build can't turn it on). At the end open `tothe100://debug/photo-fake?photoClean=work` | AZ, JA | No (unit tests: `jpegMetadata.test.ts`, `photoFiles.test.tsx`, `photoFake.test.tsx`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Take a photo of a meal | "Couldn't read this photo. Try again in better light, or choose the foods instead." (`ai.read.couldNotRead`). The photo isn't sent: no request in the network log or on the server | |
+| 2 | Tap "Choose foods" (`snap.chooseFoods`) | The check-in opens at the Food card; foods can be chosen and saved by hand | |
+| 3 | Take a photo again. On the same message tap "Try again" (`common.tryAgain`) | The camera opens for a new photo. The first one isn't sent | |
+
+#### MT-BE-13 · Real phones: no photo file stays, and no place is sent · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158 (Dr. Fatima, 23 Dec: **must pass before the first build outside the team**); architecture 7.1 | A real Android phone and a real iPhone, each with a **debug build** (its files can't be read in a release build). For steps 6 and 7 the build uses a test server on a computer with `AI_VENDOR=fake`, over plain `http` on the same Wi-Fi. On the computer: `adb`, Xcode, `mitmproxy` and `exiftool`. Location is on for the phone's camera app. Photograph food or an object, never a person or a document | Android, iPhone; camera, photo picker | No (unit tests: `photoFiles.test.tsx`, `jpegMetadata.test.ts`) |
+
+**How to list the app's cache.** Android: `adb shell run-as com.tothe100.app find cache -type f`. iPhone: Xcode → Window → Devices and Simulators → the phone → To-the-100 → Download Container; in Finder, Show Package Contents → `AppData/Library/Caches`.
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Android only, to prove that the check works: `adb shell "run-as com.tothe100.app sh -c 'mkdir -p cache/ImagePicker cache/ImageManipulator; echo x > cache/ImagePicker/a.jpg; echo x > cache/ImageManipulator/b.jpg'"`. List the cache, then force-stop the app, open it and list again | The first list has both files, the second has neither | |
+| 2 | Take a photo with the camera. Leave "Your meal" open and list the cache | `ImagePicker` and `ImageManipulator` are empty or missing, and there is no new `.jpg`, `.jpeg`, `.png` or `.heic` file anywhere else in the cache | |
+| 3 | Do the same with a photo from the picker. The picker is offered when camera access is off for the app | As step 2. The original is still in the phone's gallery | |
+| 4 | Open the camera from the app, take the picture but don't confirm it, and force-stop the app. Open it again and list the cache | As step 2 | |
+| 5 | Android only: turn on Developer options → "Don't keep activities". Open the camera from the app, take the picture and confirm it. When the app is back, list the cache without restarting it. Then tap "Take a photo" again. At the end turn the option off | The app may be back on its first screen, without the photo; that is fine. The cache is as step 2. If "Take a photo" then does nothing until the app restarts: Fail, known RF-163 | |
+| 6 | In the phone's camera app take a photo and check that the gallery shows its place on a map. Set the phone's Wi-Fi proxy to `mitmproxy` on the computer. In the app choose that photo with the picker. In `mitmproxy` open the `ai-extract` request, copy `image.data` to `sent.txt`, run `base64 -d < sent.txt > sent.jpg` and `exiftool sent.jpg` | `sent.jpg` opens as the same meal. `exiftool` shows **no** line with GPS, Make, Model, Software or Date/Time Original. The lines about the file itself (name, size, file dates) don't count | |
+| 7 | Do step 6 with a photo taken inside the app, once with the phone upright and once sideways (Hirao: turning is done by the phone's own image code, so it needs a real Android phone) | The same, and both pictures are the right way up in `sent.jpg` and in "Your meal" | |
+| 8 | Turn the Wi-Fi proxy off and delete `sent.txt` and `sent.jpg` | Done | |
+
+#### MT-BE-14 · Real phones: no small picture in an image cache, no copy in the gallery · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-158; Gunduz's list, 23 Dec | A real Android phone with a debug build; for step 3 at least two Android brands (such as Samsung and Pixel), because each has its own camera app. Step 3 also on an iPhone | Android brands, iPhone | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open "Snap or say a meal" and save the list: `adb shell run-as com.tothe100.app find cache files -type f > before.txt`. Take a photo, wait for "Your meal" with the small picture, and save the list again as `after.txt`. Compare them with `diff before.txt after.txt` | No new file in an image cache folder (a name such as `image_cache` or `image_manager_disk_cache`) | |
+| 2 | For any other new file you can't explain: `adb exec-out run-as com.tothe100.app cat <file> > check.bin`, then `file check.bin` | Not a picture (JPEG, PNG or WebP). Delete `check.bin` | |
+| 3 | Note the newest picture in the phone's gallery, all albums. Take a photo in the app, save the meal and look again after a minute | No new picture. If there is one, write down the phone and its camera app: the phone saved it, but our text says that no copy is kept, so it goes to Dr. Fatima | |
+
 ---
 
 ## 17. Findings from writing these cases
@@ -1967,8 +2026,8 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
-| MT-BE | 5 | 5 | 0 | 10 |
-| **All** | **60** | **69** | **7** | **136** |
+| MT-BE | 8 | 6 | 0 | 14 |
+| **All** | **63** | **70** | **7** | **140** |
 
 ### 18.2 Stories and areas to cases
 
@@ -1979,7 +2038,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F1 Onboarding | MT-ONB-01 to 20 (19 Blocked, not built), MT-SAFE-01 to 04 |
 | PRD F2 Home | MT-HOME-01 to 07 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
-| PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI) |
+| PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 09, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
 | PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) |
@@ -1990,7 +2049,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 09, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09, 10 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09 to 14 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |

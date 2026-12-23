@@ -219,7 +219,12 @@ Why an epoch, not only tombstones: a second phone that was offline can hold new,
    3. Apple: exchange the code at `appleid.apple.com/auth/token` and call `/auth/revoke` (the signing key is a Supabase secret);
    4. `auth.admin.deleteUser(uid)`.
    Each step is idempotent and skipped when already done. The function answers 200 once step 1 is done, because the user's data is gone at that point. A scheduled job retries unfinished rows every hour, and a row is removed 30 days after `auth_deleted_at`. The row holds only the id and times.
-4. The phone runs the existing wipe (`AppSync.wipe`, 5.3.3: marker, stop the scheduler, close and delete the database and key, the session, notifications), also removes the app lock setting and the export folder, and starts again at onboarding screen 1.
+4. The phone runs the existing wipe (`AppSync.wipe`, 5.3.3: marker, stop the scheduler, close and delete the database and key, the session, notifications), also removes the app lock setting, the export folder and the meal photo files, and starts again at onboarding screen 1.
+
+**Meal photo files (RF-158, Dr. Fatima, 23 Dec).** Every wipe and "Delete my health information" delete the photo files in the app's cache ([architecture 7.1](architecture.md#71-food-photos)). A file that can't be deleted doesn't stop them: the wipe finishes and clears its marker, because a marker that stayed could delete new information at a later start. The app never says that everything is gone while a photo may still be there:
+- **Account deletion, sign-out, mismatch delete:** the screen checks after the wipe (`wipeWithPhotos`) and shows its `wipeFailed` text. "Try again" then only tries the photo.
+- **A wipe finished at the app start or by the check at the front:** onboarding screen 1 shows `me.privacy.deleteHealth.donePhotoLeft`, with the notice that is shown there. It replaces "The earlier account's information is deleted from this phone.", which would not be true.
+- **"Delete my health information":** the same line, right after the title.
 
 If the server call fails, nothing on the phone is deleted, and the user can try again. If the wipe is interrupted, the wipe marker finishes it on the next start (already built).
 
@@ -247,7 +252,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E12 | App lock on, background sync or the health-off cascade | Runs as normal: the database key isn't bound to biometrics |
 | E13 | Export with the health consent off, or below the version floor | Allowed |
 | E14 | Export file left behind (app killed during sharing) | Export folder emptied on the next start |
-| E15 | Sign-out or account mismatch wipe | Also removes the app lock setting and the export folder (add both to the wipe list in 5.3.3) |
+| E15 | Sign-out or account mismatch wipe | Also removes the app lock setting and the export folder (add both to the wipe list in 5.3.3), and the meal photo files (RF-158) |
 | E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
 | E17 | Health off at the time of deletion, turned on a week later | Only the days after the deletion are read (decision 53) |
 | E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |

@@ -1896,6 +1896,8 @@ export const ja: TranslationResource = {
         // then" is written out ("before this phone goes online"): 「それまでに」 would point to the 30 days.
         doneServerPending:
           '健康情報をこのスマートフォンから削除しました。次にこのスマートフォンがインターネットにつながったときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。このスマートフォンがインターネットにつながる前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+        // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
+        donePhotoLeft: 'AIによる読み取りに使った写真を、まだこのスマートフォンから削除できていません。次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、写真は削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
