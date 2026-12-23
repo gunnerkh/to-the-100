@@ -412,6 +412,8 @@ export const en = {
       trendDown: '{count} lower than last week',
       seeWhy: 'See why',
       off: 'Your score is off · Turn it on',
+      // While a "yes" waits for a new answer or an app update (RF-156). Signed by Dr. Fatima, 23 Dec 2026.
+      paused: 'Your score is paused · See why',
       areas: '{count} of {total} areas · How it works',
       howItWorks: 'How it works',
       loadingA11yLabel: 'Loading your score',
@@ -431,6 +433,7 @@ export const en = {
         building:
           'To-the-100 score not shown yet. {count} of {total} areas measured. Add {missing, plural, one {# more area} other {# more areas}} to see your score.',
         off: 'To-the-100 score is off. Turn it on',
+        paused: 'To-the-100 score is paused. See why',
       },
     },
     review: {
@@ -765,6 +768,10 @@ export const en = {
       scoreOffTitle: 'Your score is off',
       scoreOffBody: 'Turn it on to see your level, points and next step for this area.',
       scoreOffTurnOn: 'Turn it on',
+      // While a "yes" waits for a new answer or an app update (RF-156). Signed by Dr. Fatima, 23 Dec 2026.
+      scorePausedTitle: 'Your score is paused',
+      scorePausedBody: "You'll see your level, points and next step for this area when your score is on again.",
+      scorePausedSeeWhy: 'See why',
       whatCounts: 'What counts',
       addPart: 'Add',
       addPartA11y: 'Add {part}',
@@ -1295,7 +1302,7 @@ export const en = {
       noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
       tickBoxError: 'Tick the box to connect Health.',
       // new, RF-102: screen 3 secondary button, main state only (signed by Dr. Fatima 13 Dec 2026, inventory row 83a).
-      // `common.notNow` stays everywhere else.
+      // Also the health agreement screen's "no" (RF-130; Dr. Fatima, 23 Dec 2026). `common.notNow` stays everywhere else.
       notNow: 'Continue without agreeing',
       // new: the consent decision could not be stored, so nothing was connected
       saveError: "We couldn't save your choice, so nothing was connected. Try again.",
@@ -1672,6 +1679,13 @@ export const en = {
       body: "The health agreement has changed, and this version of the app can't show the new one. Until you update, your score is paused. What you've already saved is kept.",
       open: 'Open {store}',
     },
+    // The other reasons to ask again (RF-156). For counsel. All after the first clause is word for word `countryChanged`.
+    changed: "This agreement has changed, so we're asking you again. Until you agree, your score is paused.",
+    // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
+    countryChanged:
+      "You changed your country, so we're asking you again. Until you agree, your score is paused.",
+    countryDeclineNote:
+      "“Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen.",
   },
   // AI reading consent (docs/design/snap-confirm.md section 15, Dr. Fatima, 30 Nov 2026): English final pending
   // counsel (LEGAL on every line). Each paragraph's bold lead words are their own `lead` key. The {AI_…} and
@@ -1770,8 +1784,8 @@ export const en = {
       // F10: under the "What I share" row (`family.share.title`; family.md 12.4).
       shareHelper: 'Choose what each buddy sees.',
       // RF-130, "Your country" (Halimat, other-screens; signed by Dr. Fatima, 22 Dec 2026). Ships before F10. The dialog
-      // (`confirmTitle`, `confirmBody`, `confirmBodyWithBuddies`, `confirmBodyFamily`) and `healthConsent.countryChanged`
-      // and `countryDeclineNote` wait for counsel. `ww` has the same words as `help.country.other`.
+      // (`confirmTitle`, `confirmBody`) and `healthConsent.countryChanged` and `countryDeclineNote` wait for counsel;
+      // `confirmBodyWithBuddies` and `confirmBodyFamily` come with F10. `ww` has the same words as `help.country.other`.
       country: {
         row: 'Your country',
         body: "This decides which health agreement you see. At first it comes from your phone's region setting, never from your location. Need help has its own country setting.",
@@ -1784,10 +1798,15 @@ export const en = {
         change: 'Change country',
         readAgreement: 'Read the agreement',
         cancel: 'Cancel',
+        confirmTitle: 'Change your country?',
+        confirmBody:
+          "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused.",
       },
       // RF-130: the health row while an agreement is unanswered, in place of On or Off, and the line under it.
       paused: 'Paused',
       healthPaused: 'Your score is paused until you answer the health agreement.',
+      // This app is too old for the agreement (RF-130; signed by Dr. Fatima, 23 Dec 2026).
+      healthPausedUpdate: 'Your score is paused. Update the app first, then answer the health agreement.',
       // F15 app lock row. The spec's `me.privacy.appLock` (row) is `me.privacy.appLock.row` here: one key can't be
       // both a string and the parent of `.helper`. "1 minute" follows `appLockGraceSeconds` (decision 52).
       appLock: {
@@ -1842,6 +1861,9 @@ export const en = {
         // Fatima's wording on #233, 6 Dec 2026. Like the account-delete `…SignedIn` keys, not for anyone outside the
         // team before G3.
         introSignedIn: "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.",
+        // RF-162: when the other phones follow. Only when signed in, and only together with `confirmBodySignedIn` (Dr.
+        // Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
+        otherPhonesSignedIn: "On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first.",
         deletedTitle: "What's deleted",
         deleted: {
           answers: 'Your answers from check-ins, weekly reviews and other questions',
@@ -1873,16 +1895,16 @@ export const en = {
         cancel: 'Cancel',
         confirmTitle: 'Delete your health information now?',
         confirmBody: "It's deleted from this phone straight away. This can't be undone.",
-        // RF-08: compliance 3.3 item 8.
-        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
+        // RF-08: compliance 3.3 item 8. RF-162: names this phone and our servers only (Dr. Fatima, 23 Dec 2026; LEGAL).
+        confirmBodySignedIn: "It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: 'Delete',
         keep: 'Keep it',
         working: 'Deleting your health information…',
         doneTitle: 'Your health information is deleted',
         doneBody: 'Your account and settings are still here. You can start adding again whenever you like.',
-        // RF-08: signed in and offline, the server part is still to come (E2). Dr. Fatima's wording on #233, 6 Dec 2026.
-        // Last sentence: RF-129, Dr. Fatima, 22 Dec 2026 (signed for team builds, LEGAL until counsel).
-        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that. Health information you add on another phone before this phone is next online will be deleted too.",
+        // RF-08: signed in and offline, the server part is still to come (E2). RF-162: it needs the app open and signed
+        // in, not only a connection (Dr. Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
+        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
         // Only while health information is off.
         doneOffLine: 'Your score stays off. You can turn it back on in Me.',
         done: 'Done',

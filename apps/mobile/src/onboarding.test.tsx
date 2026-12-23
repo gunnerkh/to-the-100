@@ -1,4 +1,5 @@
 import { createI18n } from '@tothe100/core-i18n'
+import type { HealthPermissionStatus } from '@tothe100/platform-health'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { focusIdeaById } from './consts'
@@ -343,6 +344,88 @@ describe('consent and Health (compliance 3.3)', () => {
 
     await screen.findByTestId('onboarding.profile')
     expect(storedAnswers(repository).healthConnection).toBe('requested')
+  })
+
+  describe('an answer from the phone that comes late (RF-155)', () => {
+    const openPrompt = async (step: OnboardingStep = 'consent') => {
+      const adapter = createFakeHealthAdapter()
+      let answer: (status: HealthPermissionStatus) => void = () => undefined
+      jest.mocked(adapter.requestPermissions).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+      const opened = await start({ step, services: { healthAdapter: adapter } })
+      if (step === 'mainFocus') {
+        await press('onboarding.focus.continue')
+        await screen.findByTestId('onboarding.consent')
+      }
+      await press('onboarding.consent.healthDataCheckbox')
+      await press('onboarding.consent.connectHealth')
+      await waitFor(() => expect(adapter.requestPermissions).toHaveBeenCalledTimes(1))
+      const sayYes = () => act(async () => answer({ state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] }))
+      return { ...opened, sayYes }
+    }
+
+    it('after "Continue without agreeing": no screen opens and nothing is saved', async () => {
+      const { repository, view, sayYes } = await openPrompt()
+      await press('onboarding.consent.notNow')
+      await screen.findByTestId('onboarding.consent.state.noConsent')
+
+      await sayYes()
+
+      expect(view.getPathname()).toBe('/onboarding/consent')
+      expect(screen.getByTestId('onboarding.consent.state.noConsent')).toBeOnTheScreen()
+      expect(storedAnswers(repository).healthConnection).toBeNull()
+    })
+
+    it('"Continue without agreeing" while the "yes" is still being stored: the phone is never asked', async () => {
+      const adapter = createFakeHealthAdapter()
+      const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
+      const store = repository.recordHealthDecision
+      let letStore: () => void = () => undefined
+      const held = new Promise<void>((resolve) => (letStore = resolve))
+      repository.recordHealthDecision = async (input) => {
+        if (input.granted) await held
+        return store(input)
+      }
+      await press('onboarding.consent.healthDataCheckbox')
+      await press('onboarding.consent.connectHealth')
+      await press('onboarding.consent.notNow')
+      await act(async () => letStore())
+
+      await screen.findByTestId('onboarding.consent.state.noConsent')
+      expect(adapter.requestPermissions).not.toHaveBeenCalled()
+      expect(repository.consents.at(-1)).toMatchObject({ granted: false })
+    })
+
+    it('after Back: saved, and no screen opens', async () => {
+      const { repository, view, sayYes } = await openPrompt('mainFocus')
+      await act(async () => router.back())
+      await screen.findByTestId('onboarding.focus')
+
+      await sayYes()
+
+      await waitFor(() => expect(storedAnswers(repository).healthConnection).toBe('connected'))
+      expect(view.getPathname()).toBe('/onboarding/focus')
+    })
+  })
+
+  it('an error shows the denied text and saves nothing (RF-155)', async () => {
+    const adapter = createFakeHealthAdapter()
+    jest.mocked(adapter.requestPermissions).mockRejectedValue(new Error('prompt failed'))
+    const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    expect(await screen.findByTestId('onboarding.consent.state.denied')).toBeOnTheScreen()
+    expect(storedAnswers(repository).healthConnection).toBeNull()
+  })
+
+  it.each(['steps', 'sleep'] as const)('Android, only %s allowed: goes on, connected (RF-155)', async (allowed) => {
+    const adapter = createFakeHealthAdapter('android', undefined, { state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [allowed] })
+    const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    await screen.findByTestId('onboarding.profile')
+    expect(storedAnswers(repository).healthConnection).toBe('connected')
   })
 })
 
@@ -695,7 +778,8 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     await press('onboarding.consent.connectHealth')
 
     expect(await screen.findByTestId('onboarding.consent.tickBoxError')).toBeOnTheScreen()
-    expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
+    expect(adapter.requestPermissions).not.toHaveBeenCalled()
+    expect(storedAnswers(repository).healthConnection).toBeNull()
     expect(repository.consents).toHaveLength(1)
   })
 
@@ -749,8 +833,13 @@ describe('write failures', () => {
 
     await press('onboarding.consent.notNow')
 
-    expect(await screen.findByTestId('onboarding.consent.saveError')).toBeOnTheScreen()
+    // Not "so nothing was connected", as after a failed "yes": an old "yes" may still be stored (RF-130).
+    expect(await screen.findByTestId('onboarding.consent.saveError')).toHaveTextContent(/That wasn't saved\. Try again\.$/)
     expect(screen.queryByTestId('onboarding.consent.state.noConsent')).toBeNull()
+
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+    expect(await screen.findByTestId('onboarding.consent.saveError')).toHaveTextContent(/nothing was connected/)
   })
 
   it('does not finish onboarding when the profile cannot be stored', async () => {

@@ -136,10 +136,12 @@ const openPhoneSync = (db: SqlDatabase, backend: AppSyncDependencies['backend'])
 
 export type Phone = { db: SqlDatabase; sync: AppSync; healthAdapter: HealthAdapter }
 
+const allAllowed = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
+
 type PhoneOptions = { backend?: AppSyncDependencies['backend']; healthAdapter?: HealthAdapter }
 
 /** A new phone: an empty, migrated database and the app's sync on it, without a backend unless a test gives one. */
-export const openPhone = async ({ backend = null, healthAdapter = createFakeHealthAdapter() }: PhoneOptions = {}): Promise<Phone> => {
+export const openPhone = async ({ backend = null, healthAdapter = createFakeHealthAdapter('android', allAllowed) }: PhoneOptions = {}): Promise<Phone> => {
   const db = await openPhoneDatabase()
   return { db, sync: await openPhoneSync(db, backend), healthAdapter }
 }

@@ -66,6 +66,16 @@ describe('createHealthConnectAdapter permissions', () => {
     expect(healthConnect.initialize).toHaveBeenCalledTimes(2)
   })
 
+  it('tries again after a start that failed with an error, instead of failing until the app restarts', async () => {
+    healthConnect.initialize.mockRejectedValueOnce(new Error('Service not available'))
+    const adapter = createHealthConnectAdapter()
+
+    await expect(adapter.requestPermissions()).rejects.toThrow('Service not available')
+    healthConnect.requestPermission.mockResolvedValue([readSteps, readSleep])
+    await expect(adapter.requestPermissions()).resolves.toMatchObject({ state: 'granted' })
+    expect(healthConnect.initialize).toHaveBeenCalledTimes(2)
+  })
+
   it('requests read access for steps and sleep only (no write, background or history access)', async () => {
     healthConnect.requestPermission.mockResolvedValue([readSteps])
 
@@ -151,6 +161,24 @@ describe('createHealthConnectAdapter reads', () => {
       steps: [{ id: 'com.google.android.apps.fitness', name: 'Google Fit', isBuiltInDevice: false }],
       sleep: [{ id: 'com.mi.health', name: 'Mi Fitness', isBuiltInDevice: false }],
     })
+  })
+})
+
+describe('data sources with only one type allowed (RF-155)', () => {
+  it.each(['steps', 'sleep'] as const)('only %s: the other is not read', async (allowed) => {
+    healthConnect.aggregateRecord.mockImplementation(async () => {
+      if (allowed !== 'steps') throw new Error('SecurityException')
+      return { COUNT_TOTAL: 9000, dataOrigins: ['com.google.android.apps.fitness'] }
+    })
+    healthConnect.readRecords.mockImplementation(async () => {
+      if (allowed !== 'sleep') throw new Error('SecurityException')
+      return { records: [{ startTime: '2026-11-02T22:00:00Z', endTime: '2026-11-03T06:00:00Z', metadata: { dataOrigin: 'com.mi.health' } }] }
+    })
+
+    const sources = await createHealthConnectAdapter().readDataSources(range, [allowed])
+
+    expect(sources.steps).toHaveLength(allowed === 'steps' ? 1 : 0)
+    expect(sources.sleep).toHaveLength(allowed === 'sleep' ? 1 : 0)
   })
 })
 

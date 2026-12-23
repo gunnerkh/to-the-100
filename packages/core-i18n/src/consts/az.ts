@@ -411,6 +411,9 @@ export const az: TranslationResource = {
       trendDown: 'Keçən həftədən {count}\u00A0bal\u00A0az',
       seeWhy: 'Səbəbinə baxın',
       off: 'Balınız söndürülüb · Açın',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
+      // stopped · See the reason"
+      paused: 'Balınız müvəqqəti dayandırılıb · Səbəbinə baxın',
       areas: 'Sahələr: {count}/{total} · Necə işləyir',
       howItWorks: 'Necə işləyir',
       loadingA11yLabel: 'Balınız yüklənir',
@@ -430,6 +433,9 @@ export const az: TranslationResource = {
         building:
           'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
         off: 'To-the-100 balı söndürülüb. Açın',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
+        // temporarily stopped. See the reason"
+        paused: 'To-the-100 balı müvəqqəti dayandırılıb. Səbəbinə baxın',
       },
     },
     review: {
@@ -762,6 +768,14 @@ export const az: TranslationResource = {
       scoreOffTitle: 'Balınız söndürülüb',
       scoreOffBody: 'Bu sahənin səviyyəsini, xallarını və növbəti addımını görmək üçün balı açın.',
       scoreOffTurnOn: 'Açın',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
+      // stopped"
+      scorePausedTitle: 'Balınız müvəqqəti dayandırılıb',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "When your score is turned
+      // on again, you'll see your level, your points and your next step for this area."
+      scorePausedBody: 'Balınız yenidən açılanda bu sahə üzrə səviyyənizi, xallarınızı və növbəti addımınızı görəcəksiniz.',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "See the reason"
+      scorePausedSeeWhy: 'Səbəbinə baxın',
       whatCounts: 'Nələr sayılır',
       addPart: 'Əlavə edin',
       addPartA11y: 'Əlavə edin: {part}',
@@ -1649,6 +1663,20 @@ export const az: TranslationResource = {
       body: 'Sağlamlıq məlumatları üzrə razılıq mətni dəyişib və tətbiqin bu versiyası yeni mətni göstərə bilmir. Tətbiqi yeniləyənə qədər balınız müvəqqəti dayandırılıb. Artıq saxladıqlarınız qalır.',
       open: '{store} mağazasını açın',
     },
+    // The other reasons to ask again (RF-156). For counsel. All after the first clause is word for word `countryChanged`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "This consent text has
+    // changed, so we're asking you again whether you agree. Until you agree, your score is temporarily stopped."
+    changed: 'Bu razılıq mətni dəyişib, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər balınız müvəqqəti dayandırılıb.',
+    // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "You changed your country,
+    // so we're asking you again whether you agree. Until you agree, your score is temporarily stopped."
+    countryChanged:
+      'Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər balınız müvəqqəti dayandırılıb.',
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "If you tap the Continue
+    // without giving consent button, the use of your health information will be turned off. If AI reading is on, it will
+    // be turned off too. If you want to give your answer later, close this screen."
+    countryDeclineNote:
+      '“Razılıq vermədən davam edin” düyməsinə toxunsanız, sağlamlıq məlumatlarınızdan istifadə söndürüləcək. Süni intellektlə oxuma açıqdırsa, o da söndürüləcək. Cavabı sonra vermək istəyirsinizsə, bu ekranı bağlayın.',
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
@@ -1766,11 +1794,22 @@ export const az: TranslationResource = {
         change: 'Ölkəni dəyişin',
         readAgreement: 'Razılıq mətnini oxuyun',
         cancel: 'Ləğv edin',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Should your country be
+        // changed?"
+        confirmTitle: 'Ölkəniz dəyişdirilsin?',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "In the country you
+        // chose, the consent text about health information may be different, so we'll ask you again whether you agree.
+        // Until you agree, your score will be temporarily stopped."
+        confirmBody:
+          'Seçdiyiniz ölkədə sağlamlıq məlumatları üzrə razılıq mətni fərqli ola bilər, ona görə razı olub-olmadığınızı yenidən soruşacağıq. Razılıq verənə qədər balınız müvəqqəti dayandırılacaq.',
       },
       paused: 'Müvəqqəti dayandırılıb',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
       // consent text about health information, your score is temporarily stopped."
       healthPaused: 'Sağlamlıq məlumatları üzrə razılıq mətninə cavab verənə qədər balınız müvəqqəti dayandırılıb.',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
+      // stopped. First update the app, then answer the consent text about health information."
+      healthPausedUpdate: 'Balınız müvəqqəti dayandırılıb. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). "ən azı 1 dəqiqə": it locks at 60 s.
       appLock: {
         row: 'Tətbiq kilidi',
@@ -1826,6 +1865,12 @@ export const az: TranslationResource = {
         // reader. "digər telefonlarınızdan" stays only while the health erase reaches other phones (F15 checklist 9).
         introSignedIn:
           'Bu, sağlamlıq məlumatlarınızı bu telefondan, digər telefonlarınızdan və serverlərimizdən silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // On your other phones, your health information will be deleted the next time you open the app on that phone.
+        // For this, you must be signed in to your account on that phone and the phone must be connected to the
+        // internet. If you are giving one of your phones to someone else, first delete the app from that phone.
+        otherPhonesSignedIn:
+          'Digər telefonlarınızda sağlamlıq məlumatlarınız tətbiqi həmin telefonda növbəti dəfə açanda silinəcək. Bunun üçün həmin telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Telefonlarınızdan birini başqasına verirsinizsə, əvvəlcə tətbiqi həmin telefondan silin.',
         deletedTitle: 'Nələr silinir',
         deleted: {
           answers: 'Gündəlik qeydlərdə, həftəlik icmallarda və digər suallarda verdiyiniz cavablar',
@@ -1857,20 +1902,24 @@ export const az: TranslationResource = {
         cancel: 'Ləğv edin',
         confirmTitle: 'Sağlamlıq məlumatlarınız indi silinsin?',
         confirmBody: 'Məlumatlar bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
-        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's wording in compliance 3.3 item 8. Needs her AZ check, then a
-        // native and legal reader. "Ehtiyat nüsxələr" as in `deleteAccount.doneBodySignedIn`.
-        confirmBodySignedIn: 'Məlumatlar dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // The information will be deleted from this phone and from our servers straight away. Backup copies will be
+        // deleted within 30 days. This can't be undone.
+        confirmBodySignedIn:
+          'Məlumatlar bu telefondan və serverlərimizdən dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
         confirm: 'Silin',
         keep: 'Silməyin',
         working: 'Sağlamlıq məlumatlarınız silinir…',
         doneTitle: 'Sağlamlıq məlumatlarınız silindi',
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
-        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's signed EN (#233). Needs her AZ check, then a native and legal
-        // reader.
-        // Last sentence: RF-129 (Seima, 22 Dec 2026; batch 16 row 6), NEEDS NATIVE REVIEW, LEGAL until counsel. "Before
-        // then" is written out ("until this phone goes online"): "o vaxta qədər" would point to the 30 days.
+        // Signed in added 23 Dec 2026 (RF-162; Dr. Fatima approved the English and checked the AZ). NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. Back-translation: Your health information was deleted from this phone. The
+        // next time the app is open on this phone, the information will be deleted from our servers. For this, you
+        // must be signed in to your account on this phone and the phone must be connected to the internet. Within 30
+        // days after it is deleted from our servers, the information will be deleted from backup copies too. Health
+        // information you add on another phone until it is deleted from our servers will be deleted too.
         doneServerPending:
-          'Sağlamlıq məlumatlarınız bu telefondan silindi. Bu telefon növbəti dəfə internetə qoşulanda serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək. Bu telefon internetə qoşulana qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
+          'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq olanda məlumatlar serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',

@@ -71,6 +71,9 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted, recordedAt, language })
       return { aiWithdrawn: false }
     },
+    saveConsentMarket: async (market) => {
+      repository.market = market
+    },
     withdrawHealthConsent: async ({ version, language, recordedAt, newId }) => {
       const ai = await repository.latestConsent('aiLogging')
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt, language })
@@ -96,15 +99,22 @@ export const createFakeHealthAdapter = (
   platform: HealthPlatform = 'android',
   permission: HealthPermissionStatus = deniedOrUnknown,
   afterRequest: HealthPermissionStatus = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] },
-): HealthAdapter => ({
-  platform,
-  getPermissionStatus: jest.fn(async () => permission),
-  requestPermissions: jest.fn(async () => afterRequest),
-  readDailySteps: jest.fn(async (range) => range.dateKeys.map((date) => ({ date, steps: 9000 }))),
-  readSleepSegments: jest.fn(async () => []),
-  readDataSources: jest.fn(async () => ({ steps: [], sleep: [] })),
-  openSettings: jest.fn(async () => undefined),
-})
+): HealthAdapter => {
+  // As on a phone: the status is the answer once the prompt was answered.
+  let current = permission
+  return {
+    platform,
+    getPermissionStatus: jest.fn(async () => current),
+    requestPermissions: jest.fn(async () => {
+      current = afterRequest
+      return afterRequest
+    }),
+    readDailySteps: jest.fn(async (range) => range.dateKeys.map((date) => ({ date, steps: 9000 }))),
+    readSleepSegments: jest.fn(async () => []),
+    readDataSources: jest.fn(async () => ({ steps: [], sleep: [] })),
+    openSettings: jest.fn(async () => undefined),
+  }
+}
 
 export const fixedNow = new Date(2026, 10, 29, 10, 0, 0)
 

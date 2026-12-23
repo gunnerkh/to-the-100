@@ -65,8 +65,10 @@ describe('HealthDebugScreen', () => {
   it('asks for access when it can, then reads again', async () => {
     const adapter = createFakeAdapter({ state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [] })
     await renderScreen(adapter)
+    const connect = await screen.findByRole('button', { name: 'Connect health data' })
+    jest.mocked(adapter.getPermissionStatus).mockResolvedValue(granted)
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Connect health data' }))
+    await fireEvent.press(connect)
 
     expect(adapter.requestPermissions).toHaveBeenCalledTimes(1)
     await screen.findByText('Days with any steps: 30 of 30 (100%)')

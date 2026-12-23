@@ -1,8 +1,9 @@
 import { healthConnectInstallUrl } from '@tothe100/platform-health'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
+import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, spacing } from '../../consts'
 import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
@@ -20,12 +21,20 @@ import {
   UpdateAppButton,
 } from '../OnboardingParts'
 
+// Asked again while a stored "yes" waits (RF-156): the same line as on the health agreement screen.
+// A new major version adds its own "What's new:" sentence directly under `textChanged` (family.md 12.3), and also there
+// (HealthConsentView.tsx).
+const reasonLines = {
+  countryChanged: { testID: 'onboarding.consent.countryChanged', key: 'healthConsent.countryChanged' },
+  textChanged: { testID: 'onboarding.consent.changed', key: 'healthConsent.changed' },
+} as const
+
 // Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
 // "Connect" with the box ticked gives consent; "Continue without agreeing" (RF-102) always stores a decline, ticked
 // box or not (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
   const { t, i18n } = useTranslation()
-  const { healthConsent, consentMarket: market, needsAppUpdate, services, recordHealthConsent, goToStep } = useOnboarding()
+  const { healthConsent, consentMarket: market, needsAppUpdate, pauseReason, services, recordHealthConsent, goToStep } = useOnboarding()
   const { goNextWith, goTo } = useOnboardingNavigation('consent')
   const router = useRouter()
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
@@ -45,12 +54,19 @@ export const ConsentStep = () => {
     if (router.canGoBack()) router.back()
     else router.replace(stepPaths[target])
   }
-  const { phase, connect } = useHealthConnection()
+  const { phase, connect, stopWaiting } = useHealthConnection()
+  // Goes up on each Connect, on a "no" and on leaving the screen: a "yes" still being stored then asks the phone nothing.
+  const latestTap = useRef(0)
+  const stopConnecting = useCallback(() => {
+    latestTap.current += 1
+    stopWaiting()
+  }, [stopWaiting])
+  useFocusEffect(useCallback(() => stopConnecting, [stopConnecting]))
   // Never pre-ticked; it shows ticked only if the user gave consent before, came back, and that "yes" still counts.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const [showTickError, setShowTickError] = useState(false)
   const [showNoConsent, setShowNoConsent] = useState(false)
-  const [showSaveError, setShowSaveError] = useState(false)
+  const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
   const isIos = services.healthAdapter.platform === 'ios'
 
   // A "yes" that stops counting while the screen is open, or a text for another market, empties the box (RF-127).
@@ -68,13 +84,13 @@ export const ConsentStep = () => {
   // Stores the decision (nothing new for the same answer to the same text) and answers where the consent stands then.
   // 'failed' when the write failed.
   const storeDecision = async (granted: boolean): Promise<HealthConsentState | null | 'failed'> => {
+    setShowTickError(false)
+    setFailedAnswer(null)
     try {
-      const consent = await recordHealthConsent(granted, i18n.language)
-      setShowSaveError(false)
-      return consent
+      return await recordHealthConsent(granted, i18n.language)
     } catch {
       // Not logged: the error can carry stored details. The user stays here and can try again.
-      setShowSaveError(true)
+      setFailedAnswer(granted ? 'yes' : 'no')
       return 'failed'
     }
   }
@@ -84,10 +100,12 @@ export const ConsentStep = () => {
     // The button is never disabled; tapping it unticked explains why (wireframes recommendation 9).
     if (!isTicked) {
       setShowTickError(true)
+      setFailedAnswer(null)
       return
     }
+    const tap = (latestTap.current += 1)
     const consent = await storeDecision(true)
-    if (consent === 'failed') return
+    if (consent === 'failed' || tap !== latestTap.current) return
     // The server no longer accepts this text: nothing was stored, and "Update the app" is on the screen now.
     if (consent !== 'granted') return
     // The same can happen while the Health permission is open.
@@ -95,6 +113,7 @@ export const ConsentStep = () => {
   }
 
   const onNotNow = async () => {
+    stopConnecting()
     if ((await storeDecision(false)) !== 'failed') setShowNoConsent(true)
   }
 
@@ -187,6 +206,11 @@ export const ConsentStep = () => {
         </>
       }
     >
+      {pauseReason ? (
+        <View accessibilityLiveRegion="polite">
+          <AppText testID={reasonLines[pauseReason].testID}>{t(reasonLines[pauseReason].key)}</AppText>
+        </View>
+      ) : null}
       <HealthConsentPoints />
       <View style={styles.consent}>
         <ConsentCheckbox
@@ -201,8 +225,8 @@ export const ConsentStep = () => {
         {showTickError ? (
           <StatusMessage text={t('onboarding.consent.tickBoxError')} testID="onboarding.consent.tickBoxError" />
         ) : null}
-        {showSaveError ? (
-          <StatusMessage text={t('onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
+        {failedAnswer ? (
+          <StatusMessage text={t(failedAnswer === 'no' ? 'common.saveError' : 'onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
         ) : null}
         <HealthConsentDetails testID="onboarding.consent.readMore" />
       </View>

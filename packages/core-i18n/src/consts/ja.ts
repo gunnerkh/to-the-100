@@ -411,6 +411,9 @@ export const ja: TranslationResource = {
       trendDown: '先週より{count}点ダウン',
       seeWhy: '理由を見る',
       off: 'スコアはオフです・オンにする',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The score is paused · See
+      // the reason"
+      paused: 'スコアは一時停止しています・理由を見る',
       areas: '{total}項目中{count}項目・スコアのしくみ',
       howItWorks: 'スコアのしくみ',
       loadingA11yLabel: 'スコアを読み込んでいます',
@@ -430,6 +433,9 @@ export const ja: TranslationResource = {
         building:
           'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
         off: 'To-the-100スコアはオフです。オンにする',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
+        // paused. See the reason"
+        paused: 'To-the-100スコアは一時停止しています。理由を見る',
       },
     },
     review: {
@@ -764,6 +770,13 @@ export const ja: TranslationResource = {
       scoreOffTitle: 'スコアはオフです',
       scoreOffBody: 'オンにすると、この項目のレベル、点数、次の一歩が表示されます。',
       scoreOffTurnOn: 'オンにする',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The score is paused"
+      scorePausedTitle: 'スコアは一時停止しています',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "When the score resumes,
+      // the level, points and next step for this area are shown."
+      scorePausedBody: 'スコアが再開すると、この項目のレベル、点数、次の一歩が表示されます。',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "See the reason"
+      scorePausedSeeWhy: '理由を見る',
       whatCounts: 'スコアに入るもの',
       addPart: '追加',
       addPartA11y: '{part}を追加',
@@ -1656,6 +1669,20 @@ export const ja: TranslationResource = {
       body: '健康情報の同意文が変わりましたが、このバージョンのアプリでは新しい同意文を表示できません。アプリを更新するまで、スコアは一時停止しています。すでに保存した記録はそのまま残ります。',
       open: '{store}を開く',
     },
+    // The other reasons to ask again (RF-156). For counsel. All after the first clause is word for word `countryChanged`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Because this consent text
+    // has changed, we're asking you again whether you agree. Until you agree, the score is paused."
+    changed: 'この同意文が変わったため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、スコアは一時停止しています。',
+    // After a country change (RF-130). For counsel. The words in quotes are the button, `onboarding.consent.notNow`.
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Because you changed the
+    // country you live in, we're asking you again whether you agree. Until you agree, the score is paused."
+    countryChanged:
+      'お住まいの国を変更したため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、スコアは一時停止しています。',
+    // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "If you tap Continue without
+    // agreeing, the use of health information is turned off. If AI reading is on, it is turned off too. If you won't
+    // answer now and will answer another time, close this screen."
+    countryDeclineNote:
+      '「同意せずに続ける」をタップすると、健康情報の利用はオフになります。AIによる読み取りがオンの場合は、それもオフになります。今は答えず、別のときに答える場合は、この画面を閉じてください。',
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
@@ -1772,11 +1799,22 @@ export const ja: TranslationResource = {
         change: '国を変更する',
         readAgreement: '同意文を読む',
         cancel: 'キャンセル',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Change the country you
+        // live in?"
+        confirmTitle: 'お住まいの国を変更しますか？',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "The consent text about
+        // health information may be different in the country you chose, so we'll ask you again whether you agree. Until
+        // you agree, the score is paused."
+        confirmBody:
+          '選んだ国では健康情報の同意文が異なる場合があるため、同意するかどうかをあらためておたずねします。ご同意いただくまで、スコアは一時停止します。',
       },
       paused: '一時停止中',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
       // consent text about health information, the score is paused."
       healthPaused: '健康情報の同意文にお答えいただくまで、スコアは一時停止しています。',
+      // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "The score is paused.
+      // Update the app first, then answer the consent text about health information."
+      healthPausedUpdate: 'スコアは一時停止しています。先にアプリを更新してから、健康情報の同意文にお答えください。',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). 「1分以上」: it locks at 60 s.
       appLock: {
         row: 'アプリのロック',
@@ -1831,6 +1869,12 @@ export const ja: TranslationResource = {
         // reader. 「お使いのほかのスマートフォン」 stays only while the health erase reaches other phones (F15 checklist 9).
         introSignedIn:
           'この操作で、健康情報がこのスマートフォン、お使いのほかのスマートフォン、当社のサーバーから削除されます。アカウントは残るので、アプリは引き続きお使いいただけます。',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // On the other phones you use, your health information is deleted when you next open the app while signed in
+        // and connected to the internet. If you are giving a phone to someone, first delete the app from the phone
+        // you are giving away.
+        otherPhonesSignedIn:
+          'お使いのほかのスマートフォンでは、ログインした状態で、インターネットにつながっているときに、次にアプリを開くと、健康情報が削除されます。スマートフォンを人に譲る場合は、先に、譲るほうのスマートフォンからアプリを削除してください。',
         deletedTitle: '削除されるもの',
         deleted: {
           answers: '今日のチェック、週のふりかえり、その他の質問への回答',
@@ -1861,20 +1905,23 @@ export const ja: TranslationResource = {
         cancel: 'キャンセル',
         confirmTitle: '健康情報を今すぐ削除しますか？',
         confirmBody: 'このスマートフォンからすぐに削除されます。この操作は取り消せません。',
-        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's wording in compliance 3.3 item 8. Needs her JA check, then a
-        // native and legal reader. 「バックアップからも」 as in `deleteAccount.confirmBodySignedIn`.
-        confirmBodySignedIn: 'すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-162). NEEDS NATIVE REVIEW, LEGAL until counsel. Back-translation:
+        // It is deleted from this phone and our servers straight away. It is also deleted from backups within 30
+        // days. This action can't be undone.
+        confirmBodySignedIn:
+          'このスマートフォンと当社のサーバーから、すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
         confirm: '削除する',
         keep: '残しておく',
         working: '健康情報を削除しています…',
         doneTitle: '健康情報を削除しました',
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
-        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's signed EN (#233). Needs her JA check, then a native and legal
-        // reader.
-        // Last sentence: RF-129 (Seima, 22 Dec 2026; batch 16 row 6), NEEDS NATIVE REVIEW, LEGAL until counsel. "Before
-        // then" is written out ("before this phone goes online"): 「それまでに」 would point to the 30 days.
+        // Signed in added 23 Dec 2026 (RF-162; Dr. Fatima approved the English and checked the JA). NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. Back-translation: Your health information has been deleted from this phone.
+        // When the app is next open on this phone while signed in, and it is connected to the internet, it is deleted
+        // from our servers. Within 30 days after that, it is also deleted from backups. Health information you add on
+        // another phone before it is deleted from our servers is deleted too.
         doneServerPending:
-          '健康情報をこのスマートフォンから削除しました。次にこのスマートフォンがインターネットにつながったときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。このスマートフォンがインターネットにつながる前に、ほかのスマートフォンで追加した健康情報も削除されます。',
+          '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',

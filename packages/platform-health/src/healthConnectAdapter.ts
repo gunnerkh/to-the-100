@@ -11,7 +11,7 @@ import {
   SleepStageType,
 } from 'react-native-health-connect'
 import type { Permission, ReadRecordsOptions, RecordResult } from 'react-native-health-connect'
-import { healthConnectRecordTypes } from './consts'
+import { healthConnectRecordTypes, requiredDataTypes } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthConnectSource, uniqueSources } from './dataSources'
 import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
@@ -82,7 +82,12 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
   // initialize() must run once before any other call except getSdkStatus.
   const ensureInitialized = async () => {
     initialized ??= initialize()
-    if (!(await initialized)) {
+    // A failed start is not kept, so the next Connect or read tries again.
+    const isReady = await initialized.catch((error: unknown) => {
+      initialized = undefined
+      throw error
+    })
+    if (!isReady) {
       initialized = undefined
       throw new Error('Health Connect could not be initialised')
     }
@@ -145,15 +150,17 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
 
   const readSleepSegments = async (range: LocalDayRange) => (await readSleepRecords(range)).flatMap(sleepRecordToSegments)
 
-  const readDataSources = async (range: LocalDayRange) => {
+  const readDataSources = async (range: LocalDayRange, dataTypes: readonly HealthDataType[] = requiredDataTypes) => {
     await ensureInitialized()
-    const [stepsAggregate, sleepRecords] = await Promise.all([
-      aggregateRecord({ recordType: healthConnectRecordTypes.steps, timeRangeFilter: between(range.start, range.end) }),
-      readSleepRecords(range),
+    const [stepsOrigins, sleepRecords] = await Promise.all([
+      dataTypes.includes('steps')
+        ? aggregateRecord({ recordType: healthConnectRecordTypes.steps, timeRangeFilter: between(range.start, range.end) }).then(({ dataOrigins }) => dataOrigins)
+        : [],
+      dataTypes.includes('sleep') ? readSleepRecords(range) : [],
     ])
     const sleepOrigins = sleepRecords.flatMap((record) => (record.metadata?.dataOrigin ? [record.metadata.dataOrigin] : []))
     return {
-      steps: uniqueSources(stepsAggregate.dataOrigins.map(healthConnectSource)),
+      steps: uniqueSources(stepsOrigins.map(healthConnectSource)),
       sleep: uniqueSources(sleepOrigins.map(healthConnectSource)),
     }
   }

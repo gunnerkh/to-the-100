@@ -20,7 +20,7 @@
 3. **Kind, never judging.** "higher" and "lower", never "lost", "dropped", "fell", "worse", "missed". No minus or plus signs.
 4. **No colour and no icons**, except the grey trend arrow (the same one as Home, hidden from screen readers). No red, no green, no up and down arrows on the area lines, no bars, no chart.
 5. **One thing at a time.** No primary button. Each area line opens that area's detail.
-6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens.
+6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once.
 
 ## 2. Layout
 
@@ -111,6 +111,7 @@ Never an empty heading. Never "unknown", "no reason" or an error look.
 | State | Shows | Hidden |
 |---|---|---|
 | Score consent off (H1) | Title; "Your score is off · Turn it on" (link, `home.score.off`, opens the health-data consent screen and returns here, decision 55); parts 7 and 8 | Everything else. No numbers, no areas |
+| Score paused (H1, RF-156) | As "Score consent off", with "Your score is paused · See why" (link, `home.score.paused`, test ID `progress.why.seeWhy`), which opens the health agreement screen with the reason | Everything else. No numbers, no areas |
 | Fewer than 6 areas (H3, rows 2 and 2b) | Title; the Home building line "Building your score · add 1 more area" (`home.score.building`); line "When your score shows a number, you'll see here what moved it." (`progress.moved.noNumber`, **N**); part 3 if it has items (a paused area is often why the number went away); parts 7 and 8 | Summary numbers, part 4, part 6 |
 | Baseline days 1-7 (H4, rows 3 and 4) | Title; the Home baseline line "Building your baseline · day 4 of 7" (`home.score.baseline`); line "After your first review day, you'll see here what moved your score." (`progress.moved.notYet`, **N**; the weekly row is saved on the review day even if no review is saved, Hirao); part 3 with a scoring update only (no weekly row to compare areas with); parts 7 and 8 | Summary numbers, part 4, part 6 |
 | Day 8+, no weekly score yet (H5, row 4b), **or the weekly row couldn't be read** | As baseline, with the Home waiting line "First comparison after your review on Sunday" (`home.score.waiting.*`) instead of the baseline line. A failed read looks the same as on Home; there is no error state | As baseline |
@@ -126,6 +127,7 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 
 - **Summary label:** "Your score now, 66. On your review day, Sunday 13 December, 68. 2 lower than last week." (`progress.moved.summaryA11y`, **N**, `{now}` and `{then}` are the scores, `{trend}` from `home.score.a11y.trendDown` and siblings). The arrow is hidden.
 - **Area line label:** "Activity, 2 points higher. Button." / "Sleep, 1 point lower. Button." (`progress.moved.higherA11y`, `progress.moved.lowerA11y`, **N**, ICU plural on `count`). The "·" is never read.
+- **Score off and paused (RF-156):** the line reads with Home's label, then "link": "To-the-100 score is off. Turn it on, link" (`home.score.a11y.off`), "To-the-100 score is paused. See why, link" (`home.score.a11y.paused`). The "·" is never read.
 - Part 3 items read as written, each "…, button" when it opens an area.
 - Coming back with Back from an area detail returns focus to the line that was opened.
 

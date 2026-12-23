@@ -16,12 +16,14 @@ import {
 } from '@tothe100/platform-storage'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import * as nativeIntent from './app/+native-intent'
+import * as accessibilityFocus from './accessibilityFocus'
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
 import { closeScreensMs } from './consts'
 import NeedHelpRoute from './app/need-help'
@@ -33,7 +35,7 @@ import SignOutRoute from './app/sign-out'
 import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
 import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
-import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { needHelpFromCoverPath, personalRoutes } from './routeGate'
@@ -231,13 +233,14 @@ const session = (id: string): MockSession => ({ access_token: `token-${id}`, use
 let appStateListeners: ((state: AppStateStatus) => void)[] = []
 
 // A phone whose information belongs to user-a, with onboarding finished or waiting on its last step.
+const seededAnswers = { value: '{}' }
 const seedPhoneOfUserA = async ({ completed = true, currentStep = 'save' }: { completed?: boolean; currentStep?: 'save' | 'welcome' } = {}) => {
   const { db } = await openEncryptedDatabase()
   await bindAccount(db, 'user-a', 'email')
   const onboarding = createOnboardingRepository(db)
   const at = new Date().toISOString()
   await storeHealthDecision(db, { recordedAt: at })
-  await onboarding.saveState({ currentStep, answers: '{}', completedAt: completed ? at : null, updatedAt: at })
+  await onboarding.saveState({ currentStep, answers: seededAnswers.value, completedAt: completed ? at : null, updatedAt: at })
 }
 
 // Stand-ins for the other personal screens: `personal` on screen means that one of them was drawn.
@@ -263,6 +266,7 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  country: CountryRoute,
   snap: SnapOrStandIn,
   'sign-out': SignOutOrStandIn,
   'delete-account': DeleteAccountOrStandIn,
@@ -389,6 +393,7 @@ beforeEach(async () => {
   mockSecureItems.clear()
   mockTaps.clear()
   mockLastTap.response = null
+  seededAnswers.value = '{}'
   realSnap.isOn = false
   realWipeScreens.isOn = false
   mockFileDelete.mode = 'works'
@@ -1297,6 +1302,20 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await expectFreshStartWithLinks()
   })
 
+  // Dr. Fatima, 23 Dec (RF-155): the next person must tap Connect.
+  it.each(everyWipe)('%s ends the connection to Apple Health or Health Connect', async (_name, wipe) => {
+    seededAnswers.value = serializeAnswers({ ...emptyAnswers, healthConnection: 'connected' })
+    realWipeScreens.isOn = true
+    await wipe.start()
+    await settle()
+    await wipe.finish()
+    await expectFreshStart()
+
+    const { db } = await openEncryptedDatabase()
+    const state = await createOnboardingRepository(db).loadState()
+    expect(parseAnswers(state?.answers).healthConnection).toBeNull()
+  })
+
   it.each(everyWipe)('after %s failed: only Need help opens, until Try again works', async (_name, wipe) => {
     await startWipe(wipe, 'fails')
     await expectOnlyNeedHelpOpens()
@@ -1898,4 +1917,35 @@ it('RF-130: Me is open when the server starts to require a newer agreement: the 
 
   expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
   expect(screen).toHavePathname('/me')
+})
+
+it('RF-130: the country is changed in Me: ✕ on its agreement goes back to Me, paused, with nothing else changed', async () => {
+  await startAsOwner('/me')
+  await pass(3_000)
+  await settle()
+  const stored = new Map(mockSecureItems)
+  mockPushes.length = 0
+  expect(screen.getByTestId('me.privacy.country').props.accessibilityValue).toEqual({ text: 'United Kingdom' })
+  await press('me.privacy.country')
+  await settle()
+  expect(screen).toHavePathname('/country')
+  await press('me.country.option.jp')
+  await settle()
+  await press('me.countryDialog.confirm')
+  await settle()
+  expect(screen.getByTestId('snap.healthConsent.countryChanged')).toBeOnTheScreen()
+  const focusOn = jest.spyOn(accessibilityFocus, 'focusOn')
+  await press('snap.healthConsent.close')
+  await settle()
+
+  expect(screen).toHavePathname('/me')
+  // A screen reader goes back to the "Your country" row.
+  expect(focusOn).toHaveBeenCalledTimes(1)
+  expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
+  expect(screen.getByTestId('me.privacy.country').props.accessibilityValue).toEqual({ text: 'Japan' })
+  await pass(3_000)
+  await settle()
+  expect(mockPushes.map(({ table, records }) => [table, records[0]?.record.consent_market])).toEqual([['user_settings', 'jp']])
+  // The Need help country, the reminders and the other phone settings live here.
+  expect(mockSecureItems).toEqual(stored)
 })

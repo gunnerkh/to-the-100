@@ -39,6 +39,61 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
+describe('RF-156: onboarding screen 3 asks again', () => {
+  const open = async (stored: Stored, language = 'en') => {
+    const repository = createStored({ floors: {}, ...stored })
+    const changes = createHealthConsentChanges()
+    await renderRouter(createRouteMap(repository, createFakeServices({ region: 'GB' }), language, { onHealthConsentChanged: changes.subscribe }), { initialUrl: '/onboarding' })
+    await screen.findByTestId('onboarding.consent')
+    return { repository, changes }
+  }
+  const lines = () => ['countryChanged', 'changed'].filter((id) => screen.queryByTestId(`onboarding.consent.${id}`) !== null)
+
+  it('the country changed: it says so before the agreement, and not that the agreement changed', async () => {
+    const { repository } = await open({ version: '0.1-eu' })
+    expect(await screen.findByTestId('onboarding.consent.countryChanged')).toHaveTextContent(
+      "You changed your country, so we're asking you again. Until you agree, your score is paused.",
+    )
+    expect(lines()).toEqual(['countryChanged'])
+    expect(screen.getByTestId('onboarding.consent.healthDataCheckbox')).not.toBeChecked()
+    const tree = JSON.stringify(screen.toJSON())
+    expect(tree.indexOf('onboarding.consent.countryChanged')).toBeLessThan(tree.indexOf('onboarding.consent.healthDataCheckbox'))
+
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+    expect(lines()).toEqual([])
+    expect(repository.consents.at(-1)).toMatchObject({ version: '0.1-uk', granted: false })
+  })
+
+  it('the agreement changed: it says that', async () => {
+    jest.replaceProperty(healthConsentText, 'uk', { major: 1, minor: 0 })
+    await open({ version: '0.1-uk' })
+    expect(await screen.findByTestId('onboarding.consent.changed')).toHaveTextContent(
+      "This agreement has changed, so we're asking you again. Until you agree, your score is paused.",
+    )
+    expect(lines()).toEqual(['changed'])
+  })
+
+  it('the country change arrives while the screen is open', async () => {
+    const { repository, changes } = await open({ version: '0.1-uk' })
+    expect(lines()).toEqual([])
+    repository.market = 'jp'
+    await act(async () => changes.notify())
+    await waitFor(() => expect(lines()).toEqual(['countryChanged']))
+  })
+
+  it.each<[string, Stored]>([
+    ['no answer', {}],
+    ['a "no"', { version: '0.1-uk', granted: false }],
+    ['a "no" for another country', { version: '0.1-eu', granted: false }],
+    ['a "yes" that counts', { version: '0.1-uk' }],
+  ])('with %s: no line', async (_name, stored) => {
+    await open(stored)
+    expect(await screen.findByTestId('onboarding.consent.healthDataCheckbox')).toBeOnTheScreen()
+    expect(lines()).toEqual([])
+  })
+})
+
 describe('onboarding screen 3', () => {
   const open = async (stored: Stored = {}, step = 'consent') => {
     const repository = createStored(stored, step)
@@ -336,6 +391,7 @@ describe('the health row in Me while an agreement waits', () => {
         onTurnOnHealthData={onTurnOnHealthData}
         reloadKey={0}
         exportMyData={jest.fn()}
+        onOpenCountry={jest.fn()}
         onDeleteHealth={jest.fn()}
         onDeleteAccount={jest.fn()}
       />,
@@ -344,10 +400,10 @@ describe('the health row in Me while an agreement waits', () => {
     return { repository, onTurnOnHealthData }
   }
 
-  const expectPaused = () => {
+  const expectPaused = (line = 'Your score is paused until you answer the health agreement.') => {
     expect(screen.getByTestId('me.privacy.healthData.paused')).toHaveTextContent('Paused')
     expect(screen.getByTestId('me.privacy.healthData').props.accessibilityValue).toEqual({ text: 'Paused' })
-    expect(screen.getByTestId('me.privacy.healthData.pausedLine')).toHaveTextContent('Your score is paused until you answer the health agreement.')
+    expect(screen.getByTestId('me.privacy.healthData.pausedLine')).toHaveTextContent(line)
   }
 
   it('a "yes" for another country: "Paused"; the row and "Read the agreement" both open it', async () => {
@@ -361,10 +417,8 @@ describe('the health row in Me while an agreement waits', () => {
   })
 
   it('this app is too old: "Paused", and the row still turns health information off, with AI reading', async () => {
-    const { repository, onTurnOnHealthData } = await openMe({ version: '0.1-uk', hasAi: true })
-    expectPaused()
-    await press('me.privacy.healthData.readAgreement')
-    expect(onTurnOnHealthData).toHaveBeenCalledTimes(1)
+    const { repository } = await openMe({ version: '0.1-uk', hasAi: true })
+    expectPaused('Your score is paused. Update the app first, then answer the health agreement.')
 
     await press('me.privacy.healthData')
     expect(await screen.findByTestId('me.healthOff.aiLine')).toBeOnTheScreen()

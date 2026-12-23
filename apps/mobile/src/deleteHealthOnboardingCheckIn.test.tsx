@@ -85,6 +85,24 @@ const deleteAndRestart = async (phone: Phone) => {
   expect(screen.queryByText('2 questions left')).toBeNull()
 }
 
+describe('"Delete my health information" and Health Connect (RF-155, Dr. Fatima)', () => {
+  it('stays connected, and the steps from before the delete never come back, also after a restart', async () => {
+    const phone = await startDrinker()
+    const connection = async () => parseAnswers((await createOnboardingRepository(phone.db).loadState())?.answers).healthConnection
+    await eventually(() => expect(screen.getByTestId('home.today.stepsRow')).toHaveTextContent(/9,000/))
+    expect(await connection()).toBe('connected')
+
+    await deleteHealthInformation()
+    await settle()
+    await act(async () => restartApp())
+    await eventually(() => screen.getByTestId('home.today'))
+    await settle()
+
+    expect(await connection()).toBe('connected')
+    expect(screen.getByTestId('home.today')).not.toHaveTextContent(/9,000/)
+  })
+})
+
 describe('MF-15: "Delete my health information" on day 1 does not bring screen 8\'s answers back', () => {
   it('straight after the delete and after a restart', async () => {
     const phone = await startDrinker()

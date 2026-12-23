@@ -46,10 +46,11 @@ export { historyDayCount } from '../checkInScore'
 export type CheckInStatus = 'loading' | 'error' | 'ready'
 
 // Without the score consent nothing is scored (compliance 3.3); the answers stay on the phone only.
+// `isPaused`: a stored "yes" waits for a new answer or an app update, so the screens say "paused", not "off" (RF-156).
 // `input` is what the result was calculated from (area detail quotes it); optional so tests can pass a result alone.
 export type CheckInScoreState =
   | { status: 'loading' }
-  | { status: 'noConsent' }
+  | { status: 'noConsent'; isPaused: boolean }
   | { status: 'ready'; result: ScoreResult; input?: ScoringInput }
 
 // The last stored daily score (build spec 3.4): Home shows it at once on a cold start, while today's score is still
@@ -142,7 +143,7 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
   const onboardingRef = useRef({ answers, healthConsent, completedAt, answersHealthEraseCount })
   onboardingRef.current = { answers, healthConsent, completedAt, answersHealthEraseCount }
@@ -335,7 +336,7 @@ export const useCheckInState = (
       isActive = false
       unsubscribeErase?.()
     }
-  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today, update])
+  }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setAll, today, update])
 
   // RF-134: screen 8's answers were refused because the onboarding answers were read before an erase. An erase taken over
   // at sign-in keeps them, so load again once the answers are read again, or day 1's check-in would miss them.
@@ -439,7 +440,7 @@ export const useCheckInState = (
   // `scoreUnder` scores the same records under another config, every input derived under it too (row 6, Hirao #472).
   const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
-    if (!hasScoreConsent) return { state: { status: 'noConsent' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     if (status !== 'ready' || isQuitPlanUnread) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
@@ -457,7 +458,7 @@ export const useCheckInState = (
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:

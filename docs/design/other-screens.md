@@ -152,10 +152,11 @@ Six rows, not a list of countries, because these are all the agreements there ar
 **5. After "Change country":**
 - The country is saved, first on this phone. If it can't be saved, the dialog stays with the existing `common.saveError` and nothing has changed. Offline it is sent later; with F10, only when the app knows that nothing is shared.
 - **With F10, when something is shared or the app can't tell** (Dr. Fatima and Hirao, 22 Dec): the new country is sent first, and the server turns every sharing item off. The phone saves it only once the server has accepted it. Meanwhile "Change country" shows "Loading…" and ignores taps. If it fails, nothing changes: the dialog stays with `family.actionError` ("That didn't go through. Check your internet connection, then try again.").
-- The new country's agreement opens at once: the existing health consent screen (`HealthConsentView`), box unticked. In place of the "This agreement has changed" and "What's new" lines ([family.md 12.3](family.md#123-the-updated-health-agreement)) it shows "You changed your country, so we're asking you again. Until you agree, your score is paused." and the "Not now" line below. With F10: no sharing box, because every item is already off.
-- **When the "Not now" line shows, nothing on this screen is sticky** (Dr. Fatima, 22 Dec): the tick box, "Agree and continue" and "Not now" come at the end of the scroll, as with the sharing box in [family.md 12.3](family.md#123-the-updated-health-agreement). Order: title, "You changed" line, "Not now" line, agreement text, "Read more", tick box, its error line, the two buttons.
+- The new country's agreement opens at once: the existing health consent screen (`HealthConsentView`), box unticked. In place of the "This agreement has changed" and "What's new" lines ([family.md 12.3](family.md#123-the-updated-health-agreement)) it shows "You changed your country, so we're asking you again. Until you agree, your score is paused." and the "Continue without agreeing" line below. With F10: no sharing box, because every item is already off. An old answer without a saved country never shows "You changed your country"; it shows "This agreement has changed…" (`healthConsent.changed`, RF-156).
+- **When the "Continue without agreeing" line shows, the tick box and buttons are not sticky, at any text size** (Dr. Fatima, 22 Dec): the tick box, "Agree and continue" and "Continue without agreeing" come at the end of the scroll, as with the sharing box in [family.md 12.3](family.md#123-the-updated-health-agreement). Order: title, "You changed" line, "Continue without agreeing" line, agreement text, "Read more", tick box, its error line, the two buttons.
 - **Agree:** a "yes" for the new country is stored. Back to Me; the score is on. With RF-154: only if this phone isn't connected, the connect step comes first ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)). With F10: sharing stays off.
-- **"Not now":** a "no". Health information and AI reading turn off, as in the health-off dialog. Back to Me.
+- **Large text, every time this screen opens** (Dr. Fatima, 23 Dec): from 150% the title, tick box and buttons scroll with the agreement text. The tick box is never pre-ticked and stays directly above "Agree and continue", with only its error line between them. ✕ is always visible: it stays at the top while the rest scrolls. The AI reading screen doesn't change.
+- **"Continue without agreeing"** (`onboarding.consent.notNow`; "Not now" until 23 Dec, changed with Dr. Fatima's agreement in all three languages, because 「あとで」 means "later"): a "no". Health information and AI reading turn off, as in the health-off dialog. Back to Me.
 - **✕ or Back:** stores no answer. Back to Me, paused.
 - **This app is too old for that country's agreement:** the "Update the app to keep using your score" screen (texts in 12.3), which RF-130 builds. The country stays saved.
 - Saved information is always kept.
@@ -165,13 +166,14 @@ Six rows, not a list of countries, because these are all the agreements there ar
 | Where | What shows |
 |---|---|
 | Me, "Health information for your score" | "Paused" in place of On or Off. Under the row: "Your score is paused until you answer the health agreement." and the text link "Read the agreement". The row and the link both open it. No app start or reminder opens it by itself |
-| Home and area pages | Their existing "score off" state. "Turn it on" opens the agreement |
+| Home (**RF-156**, its own PR after RF-130 part 2) | "Your score is paused · See why" (`home.score.paused`), not "Your score is off". Screen reader: "To-the-100 score is paused. See why" (`home.score.a11y.paused`). "See why" opens the agreement |
+| Area pages (**RF-156**) | Title "Your score is paused", text "You'll see your level, points and next step for this area when your score is on again.", link "See why", which opens the agreement. Never answered, or a "no": the "off" texts stay, here and on Home |
 | Family, What I share (with F10) | [family.md 7.4](family.md#74-when-sharing-is-off-or-paused); or 3.5 when Family is closed there |
-| Another phone of the same person | The same, after its next sync. A phone that is paused or off doesn't fetch the change or the answer, so the person may have to answer there too. The agreement doesn't open by itself |
+| Another phone of the same person | The same, after its next sync. A phone where health information is paused fetches the new country and the answer by itself: after the person agrees on one phone, the other turns on again after its next sync. A phone where the last answer is "no" doesn't fetch them, so the person has to answer there too. The agreement doesn't open by itself |
 
 The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
 
-**As built (RF-130 part 1, Sulaman; confirmed by Halimat, 23 Dec 2026):** when this app is too old for the agreement (`updateApp`), the row opens the health-off dialog, because the "Update the app" screen has no "no" and turning health information off in Me must still work ([family.md 12.3](family.md#123-the-updated-health-agreement)). "Read the agreement" opens the "Update the app" screen. Before a build leaves the team, the line and link for this case change to `me.privacy.healthPausedUpdate` and "Open {store}". In every other paused case the row and the link both open the agreement.
+**As built (RF-130 part 1, Sulaman; confirmed by Halimat, 23 Dec 2026):** when this app is too old for the agreement (`updateApp`), the row opens the health-off dialog, because the "Update the app" screen has no "no" and turning health information off in Me must still work ([family.md 12.3](family.md#123-the-updated-health-agreement)). "Read the agreement" opens the "Update the app" screen. Before a build leaves the team, the line and link for this case change to `me.privacy.healthPausedUpdate` and "Open {store}". Without a store link, as in team builds, the line stands alone, with no link beside it. In every other paused case the row and the link both open the agreement.
 
 **7. Texts.**
 
@@ -188,9 +190,10 @@ The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
 | `me.privacy.country.confirmBodyFamily` | Buddies aren't available in every country. If they aren't available there, sharing stops both ways and won't start again by itself. | **Dr. Fatima, for counsel. With F10**, not in the first version. When it shows: 3 |
 | `me.privacy.country.change` | Change country | Signed. Dialog button; with F10 also the link on Family's closed text |
 | `healthConsent.countryChanged` | You changed your country, so we're asking you again. Until you agree, your score is paused. | Wording approved, for counsel |
-| `healthConsent.countryDeclineNote` | “Not now” turns off your health information, and AI reading if it's on. To answer later, close this screen. | Wording approved, for counsel. The quoted words must match the button in each language |
+| `healthConsent.countryDeclineNote` | “Continue without agreeing” turns off your health information, and AI reading if it's on. To answer later, close this screen. | Wording approved, for counsel. The quoted words must match `onboarding.consent.notNow` in each language |
 | `me.privacy.paused` | Paused | Signed |
 | `me.privacy.healthPaused` | Your score is paused until you answer the health agreement. | Signed |
+| `me.privacy.healthPausedUpdate` | Your score is paused. Update the app first, then answer the health agreement. | **New** (Halimat, 23 Dec). **Signed by Dr. Fatima, 23 Dec**; AZ and JA checked for meaning, native review open. In place of `healthPaused` when this app is too old. Link: `healthConsent.updateApp.open`; no link without a store link |
 | `me.privacy.country.readAgreement` | Read the agreement | Signed. New key, same words as `family.share.readAgreement` (F10) |
 | `me.privacy.country.cancel` | Cancel | Signed. New key, existing word |
 
@@ -200,11 +203,11 @@ Existing: `common.saveError`; with F10, `snap.offline.button` ("Needs internet")
 
 **9. Test IDs.** `me.privacy.country`; `me.country.title`, `me.country.option.az` (and `.jp`, `.uk`, `.us`, `.eu`, `.ww`); `me.countryDialog.title`, `.body`, `.confirm`, `.cancel`, `.saveError`; `me.privacy.healthData.paused`, `me.privacy.healthData.pausedLine`, `me.privacy.healthData.readAgreement`; `snap.healthConsent.countryChanged`, `snap.healthConsent.countryDeclineNote`.
 
-**10. Checks for Malik.** Closing the agreement stores no answer; the way back is in Me, also after a restart. Changing back before answering brings the score back without a new question; after any answer in between, it asks again (after a "yes") or stays off (after a "no"). "Not now" turns off health information and AI reading. Saved check-ins are still there in every case. A new phone region or a new Need help country changes nothing here, and the other way round. With F10: a buddy sees no shared value after the change has reached the server, and sharing stays off after changing back; offline with an item on, the country can't be changed.
+**10. Checks for Malik.** Closing the agreement stores no answer; the way back is in Me, also after a restart. Changing back before answering brings the score back without a new question; after any answer in between, it asks again (after a "yes") or stays off (after a "no"). "Continue without agreeing" turns off health information and AI reading. At 200% on 360 x 800, in EN, AZ and JA: ✕ stays visible while scrolling, the tick box is empty and directly above "Agree and continue", and no label is cut. Saved check-ins are still there in every case. A new phone region or a new Need help country changes nothing here, and the other way round. With F10: a buddy sees no shared value after the change has reached the server, and sharing stays off after changing back; offline with an item on, the country can't be changed.
 
 **Needs** PR H (agreement status and versions). RF-130 also builds the scroll view in `ConfirmDialog` and the "update the app" screen, moved from F10. With F10 the server turns the sharing items off when the country changes ([plan, PR 2a](../architecture/f10-family-plan.md#10-build-plan)), and PR 8a adds "Needs internet".
 
-**For counsel** (Dr. Fatima, 22 Dec), with the rows marked in 7: is "Not now" a good enough label for a "no" when an agreement is asked again?
+**For counsel** (Dr. Fatima, 22 Dec), with the rows marked in 7: is "Continue without agreeing" (it was "Not now" until 23 Dec) a good enough label for a "no" when an agreement is asked again?
 
 ### App lock (decision 52, 1 Dec 2026)
 
@@ -396,7 +399,9 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Part | Key | English | Shown |
 |---|---|---|---|
 | Title | `me.privacy.deleteHealth.title` (new) | Delete your health information? | Always |
-| Intro | `me.privacy.deleteHealth.intro` (new) | This deletes your health information from this phone. Your account stays, so you can keep using the app. | Always |
+| Intro | `me.privacy.deleteHealth.intro` | This deletes your health information from this phone. Your account stays, so you can keep using the app. | Phone only (not signed in) |
+| Intro | `me.privacy.deleteHealth.introSignedIn` | This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app. | Signed in, in place of `intro` |
+| Note | `me.privacy.deleteHealth.otherPhonesSignedIn` (**new**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | On your other phones, your health information is deleted the next time you open the app there, signed in and with an internet connection. If you're giving a phone away, delete the app from it first. | When this phone's data belongs to an account, also if the person is signed out. Directly after `introSignedIn`, before "What's deleted" |
 | Heading | `me.privacy.deleteHealth.deletedTitle` (new) | What's deleted | Always |
 | Item | `me.privacy.deleteHealth.deleted.answers` (new) | Your answers from check-ins, weekly reviews and other questions | Always |
 | Item | `me.privacy.deleteHealth.deleted.logs` (new) | Meals, activities and extras you logged | Always |
@@ -419,16 +424,25 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Primary | `me.privacy.deleteHealth.continue` (new) | Continue | Always |
 | Secondary | `me.privacy.deleteHealth.cancel` (new) | Cancel | Always. Goes back to Privacy and data; nothing changes |
 
+**The note about other phones (Halimat, 23 Dec 2026, RF-162).** Someone giving an old phone away must notice it, so it is a note, not one more paragraph.
+- **Place:** directly after `introSignedIn`, which names the other phones; the note says when they follow. Not at the end with the other lines: few people read that far.
+- **Look:** the full width of the text, `surface` background, a 4 pt bar in the `accent` colour on the left, 16 pt padding (`spacing.card`), 16 pt of space above and below. Text: normal body, 17 pt, `text` colour, not bold. No border and no rounded card, so it doesn't look like a row to tap. No icon, no heading, no red, no word like "Warning".
+- It can't be tapped or closed, and it always shows when signed in: the app doesn't know whether the person has another phone.
+- **At normal text on 360 x 800** the title, intro and whole note must be visible without scrolling, in EN, AZ and JA.
+- **At 200%** the note is below the first view and is reached by scrolling. It wraps, is never cut, and has no fixed height. The footer stays sticky, as for the rest of this screen.
+
 **Step 2: confirm dialog** (the same `ConfirmDialog` as "Turn off use of your health information?"). Focus moves to the title.
 
 | Key | English |
 |---|---|
 | `me.privacy.deleteHealth.confirmTitle` (new) | Delete your health information now? |
-| `me.privacy.deleteHealth.confirmBody` (new) | It's deleted from this phone straight away. This can't be undone. |
+| `me.privacy.deleteHealth.confirmBody` (phone only) | It's deleted from this phone straight away. This can't be undone. |
+| `me.privacy.deleteHealth.confirmBodySignedIn` (signed in; **changed**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | It's deleted from this phone and our servers straight away. Backup copies are removed within 30 days. This can't be undone. |
 | `me.privacy.deleteHealth.confirm` (new, primary) | Delete |
 | `me.privacy.deleteHealth.keep` (new, secondary) | Keep it |
 
 - "Keep it" and closing the dialog return to step 1 with nothing changed. Back from step 1 returns to Privacy and data.
+- At 200% on 360 x 800 the signed-in dialog can be taller than the screen, so it needs the scrolling `ConfirmDialog` from RF-130, buttons last.
 
 **Working, done and failed** (on the step 1 screen; the content is replaced, the screen stays):
 
@@ -436,6 +450,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 |---|---|---|---|
 | Working | `me.privacy.deleteHealth.working` (new) | Deleting your health information… | None; Back disabled. Usually under a second; show the line only after 300 ms so it doesn't flash |
 | Done: title | `me.privacy.deleteHealth.doneTitle` (new) | Your health information is deleted | — |
+| Done: server line | `me.privacy.deleteHealth.doneServerPending` (**changed**, Dr. Fatima, 23 Dec 2026, RF-162; for counsel) | Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too. | Only when signed in and the server hasn't deleted its copy yet. Normal text, above `doneBody` |
 | Done: body | `me.privacy.deleteHealth.doneBody` (new) | Your account and settings are still here. You can start adding again whenever you like. | — |
 | Done: extra line | `me.privacy.deleteHealth.doneOffLine` (new) | Your score stays off. You can turn it back on in Me. | Only while health information is **off** |
 | Done: button | `me.privacy.deleteHealth.done` (new) | Done | Primary. Back to Privacy and data |
@@ -462,12 +477,13 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 - **Buddies:** sharing choices stay, so buddies see none of the deleted data, and new values are shared as before; they're never told anything was deleted. The screen says the choices stay (`kept.settingsAndSharing`, with F10).
 - ~~**The profile question (Dr. Fatima to rule):** height, sex and wheelchair use are in `profile`, are used for scoring, and could count as health information. I keep them, because they're shown and editable in Me → Profile and the screen says so (`kept.profile`). If she rules they must go, move them to the deleted list and the copy changes.~~ **Ruled (Dr. Fatima, 1 Dec 2026):** birth year, sex, height and typical day stay (ordinary personal data; height alone reveals no health status, and the waist and weight that would make it one are deleted). **Wheelchair use is deleted**: it reveals a disability, which is health data (GDPR Art. 4(15), 9; APPI special-care-required information, verify). The main focus and the "stay healthy for" answers are deleted too ("Quit smoking", "Drink less" and free text can reveal health facts). Copy: `deleted.wheelchair`, `deleted.focusAndWhy`, `kept.profile` above.
 - **Before any hosted backend:** server copies are deleted at once, hard delete, on this action, whatever counsel says on Q28 (Dr. Fatima, compliance 3.3 ruling of 1 Dec 2026; Hirao's F15 plan 5.3). Then `intro` and `confirmBody` change from "from this phone" to the wording in that ruling. "From this phone" is deliberate until then.
-- **"Other phones" in the signed-in health delete (Dr. Fatima, 6 Dec 2026; RF-08, #233):** the signed-in wording may name the person's other phones only once **H-S3** passes (the health epoch makes other phones erase too; [F15 checklist 9.2 rule 3](../compliance/f15-consent-checklist.md)). It does not wait for A13, which is the account-delete rule in section 3 below.
+- **"Other phones" in the signed-in health delete (Dr. Fatima, 6 Dec 2026; RF-08, #233):** the signed-in wording (`introSignedIn` and `otherPhonesSignedIn`) may name the person's other phones only once **H-S3** passes (the health epoch makes other phones erase too; [F15 checklist 9.2 rule 3](../compliance/f15-consent-checklist.md)). It does not wait for A13, which is the account-delete rule in section 3 below.
 
 **Accessibility and languages:**
 - All text 17 pt body, headings 20 pt; 200% text scrolls the body, the footer grows; no text truncates.
 - AZ runs about 40% longer than English; the lists wrap, which is fine. JA: each list item is a noun phrase with no full stop, like the English.
-- Screen reader order: title, intro, "What's deleted" heading, 8 items, "What stays" heading, 5 items, conditional lines, "This can't be undone.", Continue, Cancel.
+- Screen reader order, step 1: Back, title, intro, **the note about other phones (signed in only)**, "What's deleted" heading, 8 items, "What stays" heading, 5 items, conditional lines, "This can't be undone.", Continue, Cancel.
+- The note is read as one element, both sentences together, as plain text: no role, no hint, no added word such as "Note". The bar is not read. It isn't announced when the screen opens; it comes third in the normal order, after the title and intro.
 
 **Test IDs** ([e2e 3](../qa/e2e.md#3-test-id-convention), 2 to 5 segments; dialog roots follow `me.healthOff`; no ID equals a translation key):
 
@@ -475,14 +491,16 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 |---|---|
 | Row in Privacy and data | `me.privacy.deleteHealth` |
 | Step 1 screen root | `me.deleteHealth` |
-| Step 1 parts | `me.deleteHealth.back`, `.title`, `.intro`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine`, `.undoLine`, `.continue`, `.cancel` |
+| Step 1 parts | `me.deleteHealth.back`, `.title`, `.intro`, `.otherPhones`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine`, `.undoLine`, `.continue`, `.cancel` |
 | Step 2 dialog root | `me.deleteHealthConfirm` |
 | Step 2 parts | `me.deleteHealthConfirm.title`, `.body`, `.confirm`, `.keep` |
 | States (one container each) | `me.deleteHealth.state.working`, `me.deleteHealth.state.done`, `me.deleteHealth.state.failed` |
-| Done parts | `me.deleteHealth.done.title`, `me.deleteHealth.done.body`, `me.deleteHealth.done.offLine`, `me.deleteHealth.done.close` |
+| Done parts | `me.deleteHealth.done.title`, `me.deleteHealth.done.serverPending`, `me.deleteHealth.done.body`, `me.deleteHealth.done.offLine`, `me.deleteHealth.done.close` |
 | Failed parts | `me.deleteHealth.failed.title`, `me.deleteHealth.failed.body`, `me.deleteHealth.failed.retry`, `me.deleteHealth.failed.notNow` |
 
 **For Malik (device run, F15):** after Delete, with health on and with health off: every table in the deleted list is empty for the user; the kept list is unchanged (count the `consents` rows before and after); Apple Health / Health Connect still hold their data; Home shows the right state (H1 or H3 and "—"); force-quitting during "Deleting…" leaves all data in place; a forced failure shows the failed state and "Try again" works; AZ and JA at 200% on a 360 x 800 screen, no truncation.
+
+**The note about other phones (for Malik):** signed in, it shows directly after the intro, with health on and off; not signed in, it never shows. In EN, AZ and JA on 360 x 800: at normal text it is fully visible without scrolling; at 200% it wraps and nothing is cut, in step 1, the dialog and the done screen. VoiceOver and TalkBack read it once, between the intro and "What's deleted".
 
 #### 3. "Delete my account" (F15)
 

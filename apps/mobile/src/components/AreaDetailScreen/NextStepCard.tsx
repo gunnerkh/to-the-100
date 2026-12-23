@@ -45,6 +45,12 @@ export const linkForAction = (action: AreaAction, pillar: PillarId, number: Heal
   }
 }
 
+const titleKeyFor = (kind: NextStep['kind']): TranslationKey => {
+  if (kind === 'scoreOff') return 'pillar.detail.scoreOffTitle'
+  if (kind === 'scorePaused') return 'pillar.detail.scorePausedTitle'
+  return 'pillar.detail.nextStepTitle'
+}
+
 export type NextStepCardProps = {
   step: NextStep
   pillar: PillarId
@@ -76,6 +82,13 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }
           <>
             <AppText>{t('pillar.detail.scoreOffBody')}</AppText>
             <TextLink label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
+          </>
+        )
+      case 'scorePaused':
+        return (
+          <>
+            <AppText>{t('pillar.detail.scorePausedBody')}</AppText>
+            <TextLink label={t('pillar.detail.scorePausedSeeWhy')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.seeWhy" />
           </>
         )
       case 'add': {
@@ -151,7 +164,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }
 
   return (
     <View testID="area.detail.nextStep" style={[styles.card, { borderColor: themeColors.border }]}>
-      <AppText variant="question">{t(step.kind === 'scoreOff' ? 'pillar.detail.scoreOffTitle' : 'pillar.detail.nextStepTitle')}</AppText>
+      <AppText variant="question">{t(titleKeyFor(step.kind))}</AppText>
       {body}
     </View>
   )

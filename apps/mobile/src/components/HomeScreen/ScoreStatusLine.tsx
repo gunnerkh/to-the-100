@@ -27,6 +27,9 @@ export const useStatusLineHeight = (): { lineHeight: number; iconSize: number } 
 
 export type ScoreStatusLineProps = {
   text: string
+  // The end of `text` that looks like a link ("See why"), when the whole card is the button (RF-156). Look only: it has
+  // no press of its own. A text that doesn't end with it is shown plain.
+  linkPart?: string
   icon: TrendIconName | null
   testID: string
   iconTestID: string
@@ -34,9 +37,10 @@ export type ScoreStatusLineProps = {
 
 // The score card's one status line (score display rules decision table): the trend arrow, then the text, which wraps
 // whole at large text (never cut to one line). Home's score card, weekly review step 1 and Why your score moved use it.
-export const ScoreStatusLine = ({ text, icon, testID, iconTestID }: ScoreStatusLineProps) => {
+export const ScoreStatusLine = ({ text, linkPart, icon, testID, iconTestID }: ScoreStatusLineProps) => {
   const themeColors = useThemeColors()
   const { lineHeight, iconSize } = useStatusLineHeight()
+  const link = linkPart && text.endsWith(linkPart) ? linkPart : null
   return (
     <View style={styles.statusRow}>
       {icon ? (
@@ -52,7 +56,14 @@ export const ScoreStatusLine = ({ text, icon, testID, iconTestID }: ScoreStatusL
         />
       ) : null}
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID={testID} style={[styles.status, { color: themeColors.text }]}>
-        {text}
+        {link ? (
+          <>
+            {text.slice(0, -link.length)}
+            <Text style={[styles.link, { color: themeColors.accent }]}>{link}</Text>
+          </>
+        ) : (
+          text
+        )}
       </Text>
     </View>
   )
@@ -68,5 +79,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: typography.body,
     lineHeight: statusLineHeight,
+  },
+  // As TextLink's label.
+  link: {
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 })

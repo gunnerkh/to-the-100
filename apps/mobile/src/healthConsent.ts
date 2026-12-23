@@ -25,14 +25,39 @@ const isOldDefaultVersion = (version: string | undefined): boolean => version?.e
 export const hasOldDefaultDecision = (facts: HealthConsentFacts): boolean => isOldDefaultVersion(facts.latest?.version)
 
 /**
- * The market whose text is shown, and saved with the answer: the saved one. Without one, the phone's region is the
- * default (onboarding screen 3), and so it is after an old `-default` decision, whose migrated `ww` nobody chose
- * (Dr. Fatima's ruling, 22 Dec 2026). A market saved since then by an answer, or on another phone, is kept.
+ * The saved market, or null when nobody chose one. After an old `-default` decision that is so for `ww`, which a migration
+ * wrote (Dr. Fatima's ruling, 22 Dec 2026). "Another country" picked in Me then counts only once an agreement is answered
+ * (Hirao, RF-130): the phone keeps no mark of the choice.
  */
-export const consentMarketToShow = (facts: HealthConsentFacts, region: string | null): ConsentMarket => {
-  const wasNeverChosen = facts.market === null || (facts.market === 'ww' && hasOldDefaultDecision(facts))
-  return wasNeverChosen || facts.market === null ? consentMarketFor(region) : facts.market
+export const chosenConsentMarket = (facts: HealthConsentFacts): ConsentMarket | null =>
+  facts.market === 'ww' && hasOldDefaultDecision(facts) ? null : facts.market
+
+/**
+ * The market whose text is shown, and saved with the answer: the chosen one. Without one, the phone's region is the
+ * default (onboarding screen 3).
+ */
+export const consentMarketToShow = (facts: HealthConsentFacts, region: string | null): ConsentMarket =>
+  chosenConsentMarket(facts) ?? consentMarketFor(region)
+
+/** Why a stored "yes" no longer counts. The screens that ask again say it (RF-156). */
+export type PauseReason = 'countryChanged' | 'textChanged'
+
+/**
+ * Null: health is not paused, so it is on, or it is off after a "no" or with no answer. `countryChanged`: here or on another
+ * phone (RF-130), and only with a saved country, because without one the person changed nothing. `textChanged`: everything
+ * else, so also this app being too old for the new text, and an old answer without a saved country (Dr. Fatima, 23 Dec 2026:
+ * only team phones have one).
+ */
+export const pauseReasonFor = (facts: HealthConsentFacts, text?: HealthConsentText): PauseReason | null => {
+  const status = healthConsentStatusOf(facts, text)
+  if (status.status !== 'askAgain' && status.status !== 'updateApp') return null
+  const isCountryChanged = facts.market !== null && status.status === 'askAgain' && status.reason === 'marketChanged'
+  return isCountryChanged ? 'countryChanged' : 'textChanged'
 }
+
+/** With this country saved, a stored "yes" waits for an answer. Never after a "no" or with no answer: health is off then. */
+export const pausesHealthIn = (facts: HealthConsentFacts, market: ConsentMarket, text?: HealthConsentText): boolean =>
+  pauseReasonFor({ ...facts, market }, text) !== null
 
 /** Whether the server accepts a "yes" to this build's text for the market. Such a "yes" is never stored when it doesn't. */
 export const acceptsHealthText = (facts: HealthConsentFacts, market: ConsentMarket, text?: HealthConsentText): boolean =>

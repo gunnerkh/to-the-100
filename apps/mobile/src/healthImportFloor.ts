@@ -51,14 +51,14 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
         .filter((segment) => segment.end.getTime() > since.getTime())
         .map((segment): SleepSegment => (segment.start.getTime() < since.getTime() ? { ...segment, start: since } : segment))
     },
-    readDataSources: async (range) => {
+    readDataSources: async (range, dataTypes) => {
       const current = await floor()
       if (!current.canReadHealth) return noSources
       const since = sinceOf(current)
-      if (!since || since.getTime() <= range.start.getTime()) return adapter.readDataSources(range)
+      if (!since || since.getTime() <= range.start.getTime()) return adapter.readDataSources(range, dataTypes)
       if (since.getTime() >= range.end.getTime()) return noSources
       const fromFloor: LocalDayRange = { ...range, start: since }
-      return adapter.readDataSources(fromFloor)
+      return adapter.readDataSources(fromFloor, dataTypes)
     },
   }
 }
