@@ -99,6 +99,10 @@ internal final class ExportShareSession {
     if sheet.completionWithItemsHandler == nil {
       listenForReport()
     }
+    // The sheet stayed open after a report, such as a cancelled "Save to Files": wait the full half second again.
+    if let first = whatIsLeft(), !isMoving(from: first) {
+      hasReported = false
+    }
     quietLooks = isSheetGone() && !item.isChosen ? quietLooks + 1 : 0
     // After a report one look is enough, or "cancel and at once export again" would be ignored.
     if quietLooks >= (hasReported ? 1 : Self.quietLooksNeeded) {
