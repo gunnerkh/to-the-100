@@ -229,13 +229,15 @@ export const useOnboardingState = (
       const isDone = () => {
         unsavedChanges.current = unsavedChanges.current.filter((other) => other !== unsaved)
       }
+      // Setup finished since this change was made: the save must not undo that.
+      const keepDone = (snapshot: OnboardingSnapshot) => (snapshotRef.current.completed ? { ...snapshot, completed: true } : snapshot)
       return enqueue(async (store) => {
         try {
-          await store.save(next, savedFrom)
+          await store.save(keepDone(next), savedFrom)
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
           const stored = await readAfterErase(store)
-          if (!guard) await store.save(change(stored), { unlessHealthErasedSince: eraseCountRef.current })
+          if (!guard) await store.save(keepDone(change(stored)), { unlessHealthErasedSince: eraseCountRef.current })
         } finally {
           isDone()
         }
@@ -286,10 +288,10 @@ export const useOnboardingState = (
       const guard = { unlessHealthErasedSince: eraseCountRef.current }
       await store.saveProfile(snapshotRef.current.answers, guard)
       const synced = await readSyncedProfile(store)
-      const finished = { ...snapshotRef.current, answers: withSyncedProfile(snapshotRef.current.answers, synced, true), completed: true }
-      await store.save(finished, guard)
-      snapshotRef.current = finished
-      setSnapshot(finished)
+      const asFinished = (current: OnboardingSnapshot) => ({ ...current, answers: withSyncedProfile(current.answers, synced, true), completed: true })
+      await store.save(asFinished(snapshotRef.current), guard)
+      snapshotRef.current = asFinished(snapshotRef.current)
+      setSnapshot(snapshotRef.current)
     }
     await enqueueStrict(async (store) => {
       try {

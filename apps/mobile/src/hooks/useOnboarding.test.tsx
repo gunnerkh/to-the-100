@@ -126,3 +126,33 @@ describe('saves after a health erase (RF-160)', () => {
     expect(stored.answers).toEqual(emptyAnswers)
   })
 })
+
+describe('an answer given while "finish" runs (Hirao, RF-160 review)', () => {
+  const answerDuringFinish = async (when: 'atTheStart' | 'whileTheFinishedStateIsWritten') => {
+    const { stored, store, result } = await openHook(old)
+    const answer = () => result.current.update((current) => ({ ...current, alcohol: 'noOrRarely' }))
+    const { save } = store
+    let isAnswered = false
+    store.save = async (snapshot, guard) => {
+      if (snapshot.completed && when === 'whileTheFinishedStateIsWritten' && !isAnswered) {
+        isAnswered = true
+        answer()
+      }
+      await save(snapshot, guard)
+    }
+    await act(async () => {
+      const finished = result.current.complete()
+      if (when === 'atTheStart') answer()
+      await finished
+    })
+    await waitFor(() => expect(stored.answers.alcohol).toBe('noOrRarely'))
+    return { stored, result }
+  }
+
+  it.each(['atTheStart', 'whileTheFinishedStateIsWritten'] as const)('%s: setup stays finished and the new answer is kept', async (when) => {
+    const { stored, result } = await answerDuringFinish(when)
+    const expected = { completed: true, answers: { ...old, alcohol: 'noOrRarely' } }
+    expect(stored).toMatchObject(expected)
+    expect(result.current).toMatchObject(expected)
+  })
+})
