@@ -36,7 +36,7 @@ const renderRouter = async (taps: ReminderTaps, setup: CheckInSetup = {}) => {
   const { Providers } = setUpCheckIn(setup)
   await render(
     <Providers>
-      <ReminderTapRouter taps={taps} accountState="open" onOpen={onOpen} />
+      <ReminderTapRouter taps={taps} accountState="open" isWiping={() => false} onOpen={onOpen} />
     </Providers>,
   )
   return onOpen
@@ -90,7 +90,7 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     const { Providers } = setUpCheckIn({})
     const router = (accountState: AccountGateState) => (
       <Providers>
-        <ReminderTapRouter taps={taps} accountState={accountState} onOpen={onOpen} />
+        <ReminderTapRouter taps={taps} accountState={accountState} isWiping={() => false} onOpen={onOpen} />
       </Providers>
     )
     const view = await render(router('rechecking'))
@@ -107,13 +107,36 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
+  it('from the start of a wipe a tap is dropped and forgotten, also by the system (RF-140)', async () => {
+    const { taps, tapNow } = fakeTaps()
+    const onOpen = jest.fn()
+    const { Providers } = setUpCheckIn({})
+    const wipe = { isRunning: false }
+    await render(
+      <Providers>
+        <ReminderTapRouter taps={taps} accountState="open" isWiping={() => wipe.isRunning} onOpen={onOpen} />
+      </Providers>,
+    )
+    await tapNow('checkIn')
+    await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1))
+    expect(taps.clearLast).not.toHaveBeenCalled()
+    wipe.isRunning = true
+    await tapNow('weeklyReview')
+    await act(async () => undefined)
+    expect(taps.clearLast).toHaveBeenCalledTimes(1)
+    wipe.isRunning = false
+    await tapNow('checkIn')
+    await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(2))
+    expect(onOpen).not.toHaveBeenCalledWith('weeklyReview')
+  })
+
   it('before onboarding is finished nothing opens', async () => {
     const { taps } = fakeTaps('checkIn')
     const repository = createMemoryRepository({ currentStep: 'rhythm', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't' })
     const onOpen = jest.fn()
     await render(
       <OnboardingTestProviders repository={repository} services={createFakeServices()}>
-        <ReminderTapRouter taps={taps} accountState="open" onOpen={onOpen} />
+        <ReminderTapRouter taps={taps} accountState="open" isWiping={() => false} onOpen={onOpen} />
       </OnboardingTestProviders>,
     )
     await waitFor(() => expect(taps.clearLast).toHaveBeenCalled())

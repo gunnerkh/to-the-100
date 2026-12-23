@@ -91,6 +91,17 @@ describe('account deletion wipe (wipe-failed, then the next start)', () => {
     },
   )
 
+  it('says that it starts before anything is written or deleted; the start-up finish does not (RF-140)', async () => {
+    const { steps, done, marker } = fakeSteps()
+    const seen: unknown[] = []
+    const watched = { ...steps, onStart: () => void seen.push([...done], marker.size) }
+    await runLocalDataWipe({ ...watched, stopSync: async () => undefined }, 'deleteAccount')
+    expect(seen).toEqual([[], 0])
+    marker.set(wipePendingKey, 'deleteAccount')
+    await finishPendingWipe(watched)
+    expect(seen).toHaveLength(2)
+  })
+
   it('a wipe that finishes at once (the done state) sets no notice', async () => {
     const { steps, marker } = fakeSteps()
     await runLocalDataWipe({ ...steps, stopSync: async () => undefined }, 'deleteAccount')

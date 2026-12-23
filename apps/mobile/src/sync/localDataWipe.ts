@@ -65,6 +65,8 @@ export type WipeMarkerStore = {
 
 /** The steps that do not need the open app. Each one must be safe to run again after an interrupted wipe. */
 export type PendingWipeSteps = {
+  /** Called before the first step of a wipe while the app runs. The start-up finish has no open screens and skips it. */
+  onStart?: () => void
   marker: WipeMarkerStore
   /** Signs out on this phone only. Must work offline. */
   signOut: () => Promise<void>
@@ -114,6 +116,7 @@ const finish = async (steps: PendingWipeSteps, mode: WipeMode) => {
 
 /** Runs the whole wipe in the order of architecture 5.3.3. A failure leaves the marker, so the next start retries. */
 export const runLocalDataWipe = async (steps: LocalDataWipeSteps, mode: WipeMode = 'signOut'): Promise<void> => {
+  steps.onStart?.()
   await steps.marker.setItem(wipePendingKey, mode)
   await steps.stopSync()
   await finish(steps, mode)
