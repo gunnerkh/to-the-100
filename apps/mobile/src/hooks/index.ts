@@ -24,6 +24,8 @@ export type { ExternallyChangedStore, ExternalReloadOptions } from './useExterna
 export { useHeldFocus } from './useHeldFocus'
 export { useIsOffline } from './useIsOffline'
 export { useLeaveOnce } from './useLeaveOnce'
+export { TypedNumbersContext, useTypedNumber, useTypedNumbers } from './useTypedNumbers'
+export type { TypedNumber, TypedNumbers } from './useTypedNumbers'
 export { MealLogContext, useMealLogs, useMealLogState } from './useMealLogs'
 export type { MealLogContextValue, MealLogStatus } from './useMealLogs'
 export { useHealthText } from './useHealthText'

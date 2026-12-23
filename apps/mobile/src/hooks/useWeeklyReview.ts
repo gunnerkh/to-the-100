@@ -20,8 +20,8 @@ export type WeeklyReviewContextValue = {
   data: WeeklyReviewSnapshot
   // True after a write failed, until the next one succeeds.
   saveError: boolean
-  // One answer at once (rule 2: every answer saves the moment it is given).
-  answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>) => void
+  // One answer at once (rule 2: every answer saves the moment it is given). Resolves false when it could not be saved.
+  answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>) => Promise<boolean>
   savePeriodic: (answer: PeriodicAnswer) => void
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
@@ -191,7 +191,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const answerWeek = useCallback(
     (weekStart: string, change: Partial<WeeklyAnswers>) => {
       const now = nowIso()
-      void commit({
+      return commit({
         apply: (current) => {
           const saved = weekChangeFor(current.weeks, weekStart, change)
           return saved ? { ...current, weeks: mergeWeek(current.weeks, weekStart, saved, now) } : current
@@ -200,7 +200,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           const saved = weekChangeFor(before.weeks, weekStart, change)
           if (saved) await store.saveWeeklyAnswers(weekStart, saved, guard)
         },
-      }).catch(() => undefined)
+      }).catch(() => false)
     },
     [commit, nowIso],
   )

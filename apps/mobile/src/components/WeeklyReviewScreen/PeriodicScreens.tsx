@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
 import {
@@ -13,7 +13,7 @@ import {
   who5AnswerOptions,
   who5StatementKeys,
 } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useThemeColors, useTypedNumber } from '../../hooks'
 import { AppText, TextLink } from '../OnboardingParts'
 import { AnswerList } from './AnswerList'
 
@@ -109,20 +109,24 @@ export type MeasureQuestionProps = {
   showIntro: boolean
   // Called with the typed number (in the shown unit) when the field is left.
   onCommit: (value: number) => void
-  // The screen hands its commit to the footer's Continue.
-  registerCommit: (commit: () => void) => void
 }
 
 // 6.2 weight and 7 waist: a number pad, no last value, no comparison, no BMI.
-export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro, onCommit, registerCommit }: MeasureQuestionProps) => {
+export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro, onCommit }: MeasureQuestionProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [typed, setTyped] = useState('')
+  // The phone can still send `onBlur` while a skipped screen closes.
+  const isDropped = useRef(false)
   const commit = () => {
+    if (isDropped.current) return
     const number = Number(typed.replace(',', '.'))
     if (typed.trim() !== '' && Number.isFinite(number) && number > 0) onCommit(number)
   }
-  registerCommit(commit)
+  const drop = () => {
+    isDropped.current = true
+  }
+  useTypedNumber({ save: commit, drop })
   const title = t(kind === 'weight' ? 'weeklyReview.weight.title' : 'weeklyReview.waist.title')
   return (
     <>
