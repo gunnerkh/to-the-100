@@ -36,6 +36,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'how-score-works' },
   // Why your score moved: pushed like How your score works (why-score-moved 2).
   { name: 'why-score-moved' },
+  // The country for the health agreement (RF-130): pushed, Back and the edge swipe go to Me.
+  { name: 'country' },
   // F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a delete runs.
   { name: 'delete-health', options: noSwipe },
   { name: 'delete-account', options: noSwipe },

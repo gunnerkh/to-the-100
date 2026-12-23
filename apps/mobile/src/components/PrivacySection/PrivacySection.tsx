@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { focusOn } from '../../accessibilityFocus'
 import type { AiConsentGate } from '../../aiConsent'
 import type { ExportMyData } from '../../exportFlow'
-import { aiConsentPlaceholders, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { aiConsentPlaceholders, countryOptions, maxFontSizeMultiplier, minTapTarget, radius, spacing, storeNameKeys, typography } from '../../consts'
 import { useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { appStoreUrl, AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ExportRow } from './ExportRow'
 
 export type PrivacySectionProps = {
@@ -16,6 +17,10 @@ export type PrivacySectionProps = {
   onTurnOnAiReading: () => void
   // Turning the health-data consent on opens its consent screen; it never turns AI reading back on.
   onTurnOnHealthData: () => void
+  // "Your country" (RF-130): which health agreement counts.
+  onOpenCountry: () => void
+  // Above 0 and changed: the person comes back from the country screen, so its row gets focus.
+  focusCountryRequest?: number
   // Changes when Me comes back into view, so the rows show what the consent screens stored.
   reloadKey: number
   // F15: the two delete rows, last and in this order (other-screens, Me tab 5). Each opens its step 1 screen.
@@ -122,19 +127,31 @@ const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
 type LinkRowProps = {
   label: string
   helper?: string
+  // The saved choice, under the label. A screen reader reads it as the row's value.
+  value?: string
   onPress: () => void
-  testID: 'me.privacy.deleteHealth' | 'me.privacy.deleteAccount'
+  focusRequest?: number
+  testID: 'me.privacy.country' | 'me.privacy.deleteHealth' | 'me.privacy.deleteAccount'
 }
 
 // A plain row with a chevron, the same style as the setting rows. No red and no bin icon (other-screens, Delete my
 // health information, entry row).
-const LinkRow = ({ label, helper, onPress, testID }: LinkRowProps) => {
+const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID }: LinkRowProps) => {
   const themeColors = useThemeColors()
+  const rowRef = useRef<ViewInstance>(null)
+  useEffect(() => {
+    if (focusRequest === 0) return undefined
+    const frame = focusOn(rowRef)
+    return () => cancelAnimationFrame(frame)
+  }, [focusRequest])
+  const line = value ?? helper
   return (
     <Pressable
+      ref={rowRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={helper}
+      accessibilityValue={value ? { text: value } : undefined}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
@@ -145,9 +162,9 @@ const LinkRow = ({ label, helper, onPress, testID }: LinkRowProps) => {
         </Text>
         <Ionicons name="chevron-forward" size={22} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
       </View>
-      {helper ? (
+      {line ? (
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
-          {helper}
+          {line}
         </Text>
       ) : null}
     </Pressable>
@@ -171,6 +188,8 @@ export const PrivacySection = ({
   gate,
   onTurnOnAiReading,
   onTurnOnHealthData,
+  onOpenCountry,
+  focusCountryRequest = 0,
   reloadKey,
   onDeleteHealth,
   onDeleteAccount,
@@ -188,6 +207,9 @@ export const PrivacySection = ({
   const ai = useAiReadingSetting({ gate, language: i18n.language, onTurnOn: onTurnOnAiReading, reloadKey: reloadKey + cascadeCount })
   const isLoading = health.setting.status === 'loading' || ai.setting.status === 'loading'
   const hasError = health.setting.status === 'error' || ai.setting.status === 'error'
+  const savedMarket = health.setting.status === 'ready' ? health.setting.country : null
+  const country = countryOptions.find(({ market }) => market === savedMarket)
+  const storeUrl = appStoreUrl()
   // Where the section starts in Me's scroll view, so the Export row can be scrolled into view.
   const sectionTop = useRef(0)
   const onLayout = (event: LayoutChangeEvent) => {
@@ -222,7 +244,21 @@ export const PrivacySection = ({
             onPress={health.press}
             testID="me.privacy.healthData"
           />
-          {health.setting.state === 'paused' || health.setting.state === 'updateApp' ? (
+          {health.setting.state === 'updateApp' ? (
+            <View>
+              <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPausedUpdate')}</AppText>
+              {/* Team builds have no store page: the line stands alone. */}
+              {storeUrl ? (
+                <TextLink
+                  role="link"
+                  label={t('healthConsent.updateApp.open', { store: t(storeNameKeys[Platform.OS === 'ios' ? 'ios' : 'android']) })}
+                  onPress={() => void Linking.openURL(storeUrl).catch(() => undefined)}
+                  testID="me.privacy.healthData.openStore"
+                />
+              ) : null}
+            </View>
+          ) : null}
+          {health.setting.state === 'paused' ? (
             <View>
               <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPaused')}</AppText>
               <TextLink label={t('me.privacy.country.readAgreement')} onPress={onTurnOnHealthData} testID="me.privacy.healthData.readAgreement" />
@@ -237,6 +273,13 @@ export const PrivacySection = ({
               testID="me.privacy.aiReading"
             />
           ) : null}
+          <LinkRow
+            label={t('me.privacy.country.row')}
+            value={country ? t(country.labelKey) : undefined}
+            onPress={onOpenCountry}
+            focusRequest={focusCountryRequest}
+            testID="me.privacy.country"
+          />
           <ConfirmDialog visible={health.setting.isConfirmingOff} onCancel={health.cancelOff} testID="me.healthOff">
             <AppText variant="question" testID="me.healthOff.title">
               {t('me.privacy.healthOff.title')}

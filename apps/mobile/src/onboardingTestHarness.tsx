@@ -71,6 +71,9 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted, recordedAt, language })
       return { aiWithdrawn: false }
     },
+    saveConsentMarket: async (market) => {
+      repository.market = market
+    },
     withdrawHealthConsent: async ({ version, language, recordedAt, newId }) => {
       const ai = await repository.latestConsent('aiLogging')
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt, language })

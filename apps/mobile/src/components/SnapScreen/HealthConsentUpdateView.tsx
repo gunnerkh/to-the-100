@@ -19,6 +19,7 @@ export const HealthConsentUpdateView = ({ onClose }: { onClose: () => void }) =>
       onClose={onClose}
       testID="snap.healthConsent.updateApp"
       largeTextStep="updateApp"
+      keepsCloseVisible
       footer={appStoreUrl() ? <UpdateAppButton testID="snap.healthConsent.updateApp.open" /> : undefined}
     >
       <View accessibilityLiveRegion="polite">

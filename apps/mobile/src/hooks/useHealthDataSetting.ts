@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AiConsentGate, HealthSetting } from '../aiConsent'
+import type { ConsentMarket } from '../consts'
 
 // 'paused': a "yes" that waits for the updated agreement; 'updateApp': the same, and this app is too old to show it.
 export type HealthRowState = 'on' | 'off' | 'paused' | 'updateApp'
@@ -9,11 +10,11 @@ const rowStateOf = (state: HealthSetting['state']): HealthRowState =>
   state === 'granted' ? 'on' : state === 'askAgain' ? 'paused' : state === 'updateApp' ? 'updateApp' : 'off'
 
 // The "Health information for your score" row in Me → Privacy and data (consent ruling 3). `isAiOn` decides whether
-// the turn-off dialog adds "AI reading of photos and text will turn off too."
+// the turn-off dialog adds "AI reading of photos and text will turn off too." `country`: the "Your country" row (RF-130).
 export type HealthDataSetting =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; state: HealthRowState; isAiOn: boolean; isConfirmingOff: boolean; isSaving: boolean; hasSaveError: boolean }
+  | { status: 'ready'; state: HealthRowState; country: ConsentMarket | null; isAiOn: boolean; isConfirmingOff: boolean; isSaving: boolean; hasSaveError: boolean }
 
 export type HealthDataSettingControls = {
   setting: HealthDataSetting
@@ -52,10 +53,10 @@ export const useHealthDataSetting = ({
   useEffect(() => {
     let isCurrent = true
     Promise.all([gate.healthSetting(), gate.status()]).then(
-      ([{ state, hasAiGrant }, aiStatus]) => {
+      ([{ state, hasAiGrant, country }, aiStatus]) => {
         if (!isCurrent) return
         const rowState = rowStateOf(state)
-        setSetting({ status: 'ready', state: rowState, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus !== 'needed', isConfirmingOff: false, isSaving: false, hasSaveError: false })
+        setSetting({ status: 'ready', state: rowState, country, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus !== 'needed', isConfirmingOff: false, isSaving: false, hasSaveError: false })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })
@@ -84,7 +85,7 @@ export const useHealthDataSetting = ({
     gate.withdrawHealth(i18n.language).then(
       () => {
         if (!isMounted.current) return
-        setSetting({ status: 'ready', state: 'off', isAiOn: false, isConfirmingOff: false, isSaving: false, hasSaveError: false })
+        setSetting({ ...before, state: 'off', isAiOn: false, isConfirmingOff: false, isSaving: false, hasSaveError: false })
         onTurnedOff?.()
       },
       () => {
