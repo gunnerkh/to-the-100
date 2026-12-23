@@ -6,7 +6,7 @@
 -- second time. The phone half (B erases its own copy and drops its queue) is platform-sync twoPhoneHealthErase.test.ts.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(24);
 
 insert into auth.users (id, email) values ('44444444-4444-4444-4444-444444444444', 'd@example.test');
 
@@ -134,6 +134,16 @@ insert into pushes values ('b_epoch_2', public.sync_push('checkins', $$[{"op": "
   "id": "d0000000-0000-0000-0000-0000000000b5", "day": "2026-12-02", "mood": 4, "device_id": "phone-b"}}]$$::jsonb, 2));
 select is((select jsonb_array_length(result -> 'accepted') from pushes where name = 'b_epoch_2'), 1,
   'with epoch 2, B''s new data is accepted');
+
+-- RF-161: a phone with health information off learns of the erase only here.
+reset role;
+insert into public.consents (user_id, purpose, item, consent_version, language, granted, decided_at) values
+  ('44444444-4444-4444-4444-444444444444', 'health_processing', null, '1.0-eu', 'en', false, now());
+select set_config('request.jwt.claims',
+  '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}', true);
+set local role authenticated;
+select results_eq($$ select public.health_consent_ok(), epoch from public.health_erase_status() $$, $$ values (false, 2) $$,
+  'health_erase_status is answered when the latest health answer is "no"');
 
 reset role;
 select results_eq(

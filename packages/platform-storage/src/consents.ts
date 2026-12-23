@@ -248,8 +248,10 @@ export const recordHealthDecisionIn = async (
 /**
  * Whether AI logging may run (decision 44): the latest AI-logging decision is a grant, the health-data consent is
  * granted now, and it was granted when that AI grant was made (an AI grant saved before decision 44 without a
- * health-data consent never counts). The version check (major) stays with the caller. A health "yes" that stopped
- * counting and is given again brings AI logging back with it: that "yes" was never withdrawn (C7).
+ * health-data consent never counts), with no health "no" since. That "no" may come from another phone that didn't know
+ * the AI grant yet, so without an AI "no"; a later health "yes" doesn't bring AI logging back (RF-152). The version check
+ * (major) stays with the caller. A health "yes" that stopped counting and is given again brings AI logging back with it:
+ * that "yes" was never withdrawn (C7).
  */
 export const aiLoggingConsentIn = async (
   db: SqlDatabase,
@@ -258,7 +260,11 @@ export const aiLoggingConsentIn = async (
   const ai = await latestConsentIn(db, aiLoggingConsentPurpose)
   if (!ai?.granted) return ai
   const healthThen = await latestConsentIn(db, healthConsentPurpose, ai.recordedAt)
-  return (await isHealthConsentOn(db)) && isGranted(healthThen) ? ai : { ...ai, granted: false }
+  const withdrawnSince = await db.getFirst(
+    'SELECT 1 AS withdrawn FROM consents WHERE purpose = ? AND granted = 0 AND deleted = 0 AND recorded_at > ? LIMIT 1',
+    [healthConsentPurpose, ai.recordedAt],
+  )
+  return withdrawnSince === null && isGranted(healthThen) && (await isHealthConsentOn(db)) ? ai : { ...ai, granted: false }
 }
 
 export type ConsentSyncRepository = {

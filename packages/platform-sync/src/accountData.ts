@@ -279,6 +279,36 @@ export const readHealthImportFloor = async (deps: HealthEraseDeps): Promise<Heal
 /** `blocked`: an erase of this phone has not reached the server, or an erase to take over could not be read (RF-134). */
 export type HealthEraseAwareSyncResult = SyncRunResult | { status: 'blocked'; reason: 'healthErasePending' }
 
+type EraseAnswer = { status: 'known' } | { status: 'unanswered'; error: unknown } | { status: 'blocked' }
+
+/**
+ * Asks whether the account's health data was erased on another phone, and follows that erase (RF-161). For a pass without
+ * health tables, which the server never answers with `health_erased`. After any erase of this phone. A phone new to the
+ * account takes the erase over instead (RF-134).
+ */
+const learnOfErase = async (deps: HealthEraseDeps): Promise<EraseAnswer> => {
+  const { local, server } = deps
+  if (!server) return { status: 'known' }
+  let status: { healthEpoch: number; erasedAt: string | null }
+  try {
+    status = await server.status()
+  } catch (error) {
+    return { status: 'unanswered', error }
+  }
+  if (await local.isTakeOverPending()) {
+    await local.takeOverErase(status)
+    // Another erase of this phone came in between, and it is sent first.
+    return { status: (await local.isTakeOverPending()) ? 'blocked' : 'known' }
+  }
+  return { status: (await followHealthErase(deps, status.healthEpoch)) ? 'known' : 'blocked' }
+}
+
+/** What waits here goes up, but nothing is fetched: a newer "yes" could turn health on over the old copy (Dr. Fatima, RF-161). */
+const sendWithoutFetching = async (sendOnly: SyncClient, error: unknown): Promise<SyncRunResult> => {
+  const sent = await sendOnly.sync()
+  return sent.status === 'failed' ? sent : { ...sent, status: 'failed', phase: 'pull', table: 'user_settings', error }
+}
+
 // A pass runs again at most this often because of an erase; the next pass goes on from there.
 const maxEraseFollowUps = 2
 
@@ -287,19 +317,24 @@ const maxEraseFollowUps = 2
  * until it succeeds, and so does an erase to take over (RF-134). The pass runs again, at most twice, after a `health_erased` answer (this phone erases first) and
  * when an erase on this phone stopped it: `isErasedDuringPass` tells that error of the client's storage (RF-131). Give
  * the client `beforeRun`, and the transport the health epoch saved there.
+ *
+ * With `sendOnly`, for a client without health tables: every run first asks for another phone's erase (RF-161). Without
+ * an answer only `sendOnly`, the same client with nothing to pull, runs, and the pass counts as failed, so it is tried
+ * again.
  */
 export const createHealthEraseAwareSync = (
   client: SyncClient,
   deps: HealthEraseDeps,
-  { isErasedDuringPass = () => false }: { isErasedDuringPass?: (error: unknown) => boolean } = {},
+  { isErasedDuringPass = () => false, sendOnly }: { isErasedDuringPass?: (error: unknown) => boolean; sendOnly?: SyncClient } = {},
 ) => ({
   sync: async (): Promise<HealthEraseAwareSyncResult> => {
     for (let followUps = 0; ; followUps += 1) {
       if ((await completePendingHealthErase(deps)) === 'failed') return { status: 'blocked', reason: 'healthErasePending' }
-      if (!(await takeOverEarlierErase(deps))) return { status: 'blocked', reason: 'healthErasePending' }
+      const erase: EraseAnswer = sendOnly ? await learnOfErase(deps) : { status: (await takeOverEarlierErase(deps)) ? 'known' : 'blocked' }
+      if (erase.status === 'blocked') return { status: 'blocked', reason: 'healthErasePending' }
       let result: SyncRunResult
       try {
-        result = await client.sync()
+        result = sendOnly && erase.status === 'unanswered' ? await sendWithoutFetching(sendOnly, erase.error) : await client.sync()
       } catch (error) {
         if (followUps === maxEraseFollowUps || !isErasedDuringPass(error)) throw error
         continue
