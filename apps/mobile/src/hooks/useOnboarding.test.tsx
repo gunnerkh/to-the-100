@@ -16,6 +16,7 @@ const createErasableStore = (answers: OnboardingAnswers) => {
     healthConsent: 'granted',
     consentMarket: 'uk',
     needsAppUpdate: false,
+    pauseReason: null,
     completedAt: null,
     healthEraseCount: 0,
   }
@@ -29,7 +30,7 @@ const createErasableStore = (answers: OnboardingAnswers) => {
       return () => undefined
     },
     load: async () => ({ ...stored }),
-    loadHealthAgreement: async () => ({ healthConsent: stored.healthConsent, consentMarket: 'uk', needsAppUpdate: false }),
+    loadHealthAgreement: async () => ({ healthConsent: stored.healthConsent, consentMarket: 'uk', needsAppUpdate: false, pauseReason: null }),
     save: jest.fn(async (snapshot, guard) => {
       refuse(guard)
       Object.assign(stored, snapshot)
