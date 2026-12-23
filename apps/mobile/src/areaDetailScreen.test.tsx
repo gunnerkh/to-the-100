@@ -1,9 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { PillarId } from '@tothe100/core-scoring'
+import { createFocusRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { AreaDetailScreen, ScoreInfoScreen, WhyMattersScreen } from './components'
+import { useCheckIn } from './hooks'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // Monday 30 November 2026, 15:00 (the harness clock).
 const today = '2026-11-30'
@@ -145,6 +148,83 @@ describe('Area detail: measured', () => {
     await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
     await screen.findByTestId('area.detail.title')
     expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
+  })
+
+  // One entry for each check-in day, the oldest first and today last.
+  it.each<[string, (number | null)[], string, boolean]>([
+    ['only 6 days answered', [3, 0, 0, 3, 0, 3], 'Choose a smaller glass', false],
+    ['test 2, 7 days answered, drinks on 5', [3, 3, 0, 3, 0, 3, 3], 'An alcohol-free day', false],
+    ['test 3, 7 days answered, drinks on 6', [3, 3, 0, 3, 3, 3, 3], 'Choose a smaller glass', true],
+    ['test 4, one day missing, drinks on 3', [9, 9, null, 0, 0, 0, 9], 'Choose a smaller glass', false],
+    ['test 5, today unanswered, drinks on 3 of the 7 days before', [9, 0, 9, 0, 0, 9, 0, null], 'An alcohol-free day', false],
+    ['test 6, today unanswered, drinks on all 6 days before', [0, 3, 3, 3, 3, 3, 3, null], 'Choose a smaller glass', true],
+  ])('RF-146, %s: the next step in Alcohol and the note', async (_name, drinksAnswers, idea, showsNote) => {
+    const records = drinksAnswers.map((drinks, index) => checkInRecord(addDays(today, index - drinksAnswers.length + 1), { drinks }))
+    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    const button = await screen.findByTestId('area.detail.nextStep.makeFocus')
+    expect(button.props.accessibilityLabel).toBe(`Make it my focus: ${idea}`)
+    expect(screen.queryByTestId('area.detail.alcoholCaution') !== null).toBe(showsNote)
+  })
+
+  it('RF-146, test 1, day 1: Alcohol has no idea yet and no note', async () => {
+    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records: [checkInRecord(today, { drinks: 9 })] })
+    await screen.findByTestId('area.detail.state.building')
+    expect(screen.queryByTestId('area.detail.nextStep.makeFocus')).toBeNull()
+    expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
+  })
+
+  it.each(['noOrRarely', null] as const)('RF-146, test 8, setup answer %s: no Alcohol idea and no note', async (alcohol) => {
+    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol } })
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full|notAdded)$/)
+    expect(screen.queryByTestId('area.detail.nextStep.makeFocus')).toBeNull()
+    expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
+  })
+
+  it('RF-146: "No or rarely" in setup but drinks logged on 6 of 7 days: the note, and no Alcohol idea', async () => {
+    const records = [3, 3, 3, 0, 3, 3, 3].map((drinks, index) => checkInRecord(addDays(today, index - 6), { drinks }))
+    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'noOrRarely' }, records })
+    expect(await screen.findByTestId('area.detail.alcoholCaution')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.nextStep.makeFocus')).toBeNull()
+  })
+
+  it.each([
+    ['still offered', 0, 'alcohol.oneMoreFreeDay'],
+    ['not offered any more', 3, 'activity.walkAfterLunch'],
+  ] as const)('RF-146, the idea is %s when the change is confirmed', async (_name, drinksToday, savedAction) => {
+    const now = new Date(2026, 11, 2, 14, 0)
+    const day = '2026-12-02'
+    const records = [0, 3, 3, 3, 3, 3, 0].map((drinks, index) => checkInRecord(addDays(day, index - 6), { drinks }))
+    const harness = await setUpWeeklyReview({
+      now,
+      onboarding: { ...neverSmoker, alcohol: 'yes' },
+      records,
+      seed: (db) =>
+        createFocusRepository(db).saveFocus(
+          { weekStart: '2026-11-30', pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] },
+          { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'seed-1' },
+        ),
+    })
+    const checkIn = { answer: (() => undefined) as ReturnType<typeof useCheckIn>['answer'] }
+    const Probe = () => {
+      checkIn.answer = useCheckIn().answer
+      return null
+    }
+    await render(
+      <harness.Providers>
+        <Probe />
+        <AreaDetailScreen pillar="alcohol" onOpen={jest.fn()} onBack={jest.fn()} />
+      </harness.Providers>,
+    )
+    const button = await screen.findByTestId('area.detail.nextStep.makeFocus')
+    expect(button.props.accessibilityLabel).toBe('Make it my focus: An alcohol-free day')
+    await fireEvent.press(button)
+    await screen.findByTestId('area.changeFocus.confirm')
+    await act(async () => checkIn.answer(day, { drinks: drinksToday }))
+    await fireEvent.press(screen.getByTestId('area.changeFocus.confirm'))
+    await waitFor(() => expect(screen.queryByTestId('area.changeFocus')).toBeNull())
+    await act(async () => undefined)
+    const rows = await harness.db.getAll<{ action: string }>("SELECT action FROM focus WHERE week_start = '2026-11-30'")
+    expect(rows.map(({ action }) => action)).toEqual([savedAction])
   })
 
   it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {

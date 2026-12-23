@@ -58,10 +58,36 @@ export const hasRecentStepsFor = (health: HealthCoverageReport | null, today: st
   return (health?.days ?? []).some((day) => day.date >= from && day.date <= today && day.steps !== null)
 }
 
-/** Dr. Fatima 5.4: drinks logged on 6 or 7 of the last 7 check-in days (draft condition, advisor item D4). */
-export const needsAlcoholCautionFor = (answersFor: (day: string) => Pick<CheckInAnswers, 'drinks'> | null, today: string): boolean => {
-  const days = Array.from({ length: alcoholCaution.windowDays }, (_, index) => addDays(today, -index))
-  return days.filter((day) => (answersFor(day)?.drinks ?? 0) > 0).length >= alcoholCaution.minDrinkDays
+type DrinksAnswersFor = (day: string) => Pick<CheckInAnswers, 'drinks'> | null
+
+// The drinks answers of the 7 check-in days up to `lastDay`. null: no answer that day, which is never read as 0 drinks.
+const drinksAnswersUpTo = (answersFor: DrinksAnswersFor, lastDay: string): (number | null)[] =>
+  Array.from({ length: alcoholCaution.windowDays }, (_, index) => answersFor(addDays(lastDay, -index))?.drinks ?? null)
+
+const drinkDaysIn = (drinksAnswers: readonly (number | null)[]): number => drinksAnswers.filter((drinks) => drinks !== null && drinks > 0).length
+
+/**
+ * The safety note on the Alcohol area page (Dr. Fatima 5.4): drinks logged on 6 or 7 of today and the 6 days before
+ * (draft condition, advisor item D4). Missing answers never show it.
+ */
+export const needsAlcoholCautionFor = (answersFor: DrinksAnswersFor, today: string): boolean =>
+  drinkDaysIn(drinksAnswersUpTo(answersFor, today)) >= alcoholCaution.minDrinkDays
+
+/**
+ * Whether "An alcohol-free day" may be offered (Dr. Fatima, RF-146): the person said they drink, all 7 days of the
+ * window have a drinks answer, fewer than 6 of them have drinks, and the safety note's condition isn't met. The window
+ * ends today once today is answered, else yesterday. Stopping suddenly can be dangerous for someone who drinks every
+ * day, so a missing answer means no.
+ */
+export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, answersFor: DrinksAnswersFor, today: string): boolean => {
+  const isTodayAnswered = (answersFor(today)?.drinks ?? null) !== null
+  const drinksAnswers = drinksAnswersUpTo(answersFor, isTodayAnswered ? today : addDays(today, -1))
+  return (
+    drinksAlcohol &&
+    !drinksAnswers.includes(null) &&
+    drinkDaysIn(drinksAnswers) < alcoholCaution.minDrinkDays &&
+    !needsAlcoholCautionFor(answersFor, today)
+  )
 }
 
 /**

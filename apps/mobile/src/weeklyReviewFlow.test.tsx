@@ -3,6 +3,8 @@ import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring
 import { en } from '@tothe100/core-i18n'
 import { createFocusDaysRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { AccessibilityInfo } from 'react-native'
+import { addDays } from './checkInAnswers'
+import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
@@ -657,6 +659,63 @@ describe('score and storage', () => {
     })
   })
 
+  // Dr. Fatima, RF-146.
+  describe('the Alcohol ideas in the review', () => {
+    // One entry for each check-in day, the oldest first and the review day last.
+    const reachFocusStep = async (alcohol: 'yes' | 'noOrRarely' | null, drinksAnswers: (number | null)[], currentAction?: string) => {
+      const harness = await renderReview({
+        ...known,
+        onboarding: { ...knownOnboarding, alcohol },
+        records: drinksAnswers.map((drinks, index) => checkInRecord(addDays('2026-11-29', index - drinksAnswers.length + 1), { drinks })),
+        seed: async (db) => {
+          await known.seed?.(db)
+          if (currentAction) await db.run(`INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-23', 'alcohol', '${currentAction}', 't')`)
+        },
+      })
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+      return harness
+    }
+    const freeDay = 'An alcohol-free day'
+
+    it.each<[string, (number | null)[], boolean]>([
+      ['test 2, 7 days answered, drinks on 5', [3, 3, 0, 3, 0, 3, 3], true],
+      ['test 3, 7 days answered, drinks on 6', [3, 3, 0, 3, 3, 3, 3], false],
+      ['test 4, one day missing', [3, 3, null, 0, 0, 0, 3], false],
+    ])('%s: the picker', async (_name, drinksAnswers, isOffered) => {
+      await reachFocusStep('yes', drinksAnswers)
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.alcohol'))
+      expect(await screen.findByText('Choose a smaller glass')).toBeTruthy()
+      expect(screen.getByText('A glass of water between drinks')).toBeTruthy()
+      expect(screen.queryByText(freeDay) !== null).toBe(isOffered)
+    })
+
+    it.each<[string, (number | null)[], boolean]>([
+      ['7 days answered, drinks on 5: "Keep" is there', [3, 3, 0, 3, 0, 3, 3], true],
+      ['test 7, answers missing: no "Keep", and nothing ticked copies nothing', [3, 3, null, 0, 0, 0, 3], false],
+    ])('already the focus, %s', async (_name, drinksAnswers, isKept) => {
+      const harness = await reachFocusStep('yes', drinksAnswers, 'alcohol.oneMoreFreeDay')
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends'))
+      await screen.findByText('Ideas for Family and friends')
+      expect(screen.queryByTestId('weeklyReview.focus.keep') !== null).toBe(isKept)
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toHaveLength(isKept ? 1 : 0)
+      // This week's focus is not touched.
+      expect(await harness.repositories.focus.listFocus('2026-11-23', '2026-11-29')).toMatchObject([{ action: 'alcohol.oneMoreFreeDay' }])
+    })
+
+    it.each(['noOrRarely', null] as const)('test 8, setup answer %s: Alcohol is not suggested and not an area to choose', async (alcohol) => {
+      await reachFocusStep(alcohol, [])
+      for (const label of [freeDay, 'Choose a smaller glass', 'A glass of water between drinks']) expect(screen.queryByText(label)).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      expect(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends')).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.areaPicker.area.alcohol')).toBeNull()
+    })
+  })
+
   // Compliance 6.3 and F3 (review finding RF-02): with a low BMI there is no Body focus on any path.
   describe('a Body focus this week', () => {
     const withBodyFocus = (weightKg: number | null, heightCm: number | null = 175): WeeklyReviewSetup => ({
@@ -733,7 +792,7 @@ describe('score and storage', () => {
         dismissed: [],
         fallbackPillar: null,
         typicalDay: null,
-        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi, tobaccoStatus: null, heldBackIdeas: [] },
+        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, drinksAlcohol: true, canOfferAlcoholFreeDay: true, lowBmi, tobaccoStatus: null, heldBackIdeas: [] },
         hasActiveQuitPlan: false,
       })
       const harness = await setUpWeeklyReview(known)

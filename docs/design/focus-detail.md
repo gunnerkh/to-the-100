@@ -51,7 +51,7 @@ One scrolling column, no sticky footer (the buttons sit next to the count they c
 | A. Top bar | Back | `common.back` | `focus.detail.back` |
 | B. Area line (secondary, 15 pt+) | "This week's focus · Activity" | `home.focus.title` (exists) | `focus.detail.area` |
 | C. Action (heading, 22 pt, wraps, never truncated) | "Walk 20 minutes after lunch" | `focusIdea.<pillar>.<id>` (exists) | `focus.detail.action` |
-| C2. Alcohol safety line (secondary, plain text; only for `alcohol.oneMoreFreeDay` when the person drinks on 6 or 7 of the last 7 days) | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." Under C, once. Never red, never an alert, no icon (Dr. Fatima, signed 12 Dec, rulings 5.5) | `focusDetail.alcoholCaution` (exists) | `focus.detail.alcoholCaution` |
+| C2. Alcohol safety line (secondary, plain text; only for `alcohol.oneMoreFreeDay`, whenever that idea would not be offered to this person now, missing drinks answers included: 10.2 row 9; RF-146) | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." Under C, once. Never red, never an alert, no icon (Dr. Fatima, signed 12 Dec, rulings 5.5) | `focusDetail.alcoholCaution` (exists) | `focus.detail.alcoholCaution` |
 | D. Progress bar | 8 pt bar, the same as Home's focus card: accent fill (`themeColors.accent`) on the light track (`ringTrack`). One colour in every state, never by value, no change when reached. Fill = `min(done, target) / target`. Hidden in S7. Contrast fill on track: 4.3:1 light, 5.4:1 dark (3:1 needed) | — | `focus.detail.bar` |
 | E. Progress line (body) | "3 of 5 days" · "0 of 5 days · starts today" · "5 of 5 days · done for this week" · "Starts tomorrow" | `home.focus.days`, `.startsToday`, `.reached`, `.startsTomorrow` (exist, ICU plurals on `target`) | `focus.detail.progress` |
 | F. Today block | One of: primary **"Done today"**; or the line "Counted for today" with a tick icon and the text link "Undo"; or "Counted for today from your steps" with a tick icon (no Undo). Rules in 5 | 9 | `focus.detail.doneToday`, `focus.detail.state.countedToday`, `focus.detail.undoToday`, `focus.detail.state.countedTodaySteps` |
@@ -217,7 +217,7 @@ All strings are in `en.ts` (signed 4 Dec, [rulings 5.2-5.4](../compliance/self-h
 | `weeklyReview.focus.changeHelper` | Your new focus starts today. Days already counted stay counted. | Same message as `pillar.changeFocus.body` without the action name |
 | `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Same as `pillar.changeFocus.bodyTomorrow` |
 | `focusIdea.activity.steps` | 7,000 steps or more in a day | Section 10.2 row 2 (WR12). Automatic, target 5. Signed (rulings 5.3). Plain string, number written per language (10.4) |
-| `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | Changed from "One more alcohol-free day this week" (10.2 row 9), target 2. Signed (rulings 5.4), with a guard: not offered to someone who drinks on 6 or 7 of the last 7 days; if already chosen, C2 shows |
+| `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | Changed from "One more alcohol-free day this week" (10.2 row 9), target 2. Signed (rulings 5.4), with a guard (changed 23 Dec 2026, RF-146): offered only as 10.2 row 9 says; if already chosen and it would not be offered now, C2 shows |
 
 Reused, unchanged (exist): `home.focus.title`, `.titleNone`, `.days`, `.startsToday`, `.reached`, `.startsTomorrow`, `.pick`, `.choose`, `pillar.detail.focusSavedToast`, `weeklyReview.focus.otherArea`, `.saveFocus`, `common.back`, `common.loading`, `common.tryAgain`.
 
@@ -225,7 +225,7 @@ Reused, unchanged (exist): `home.focus.title`, `.titleNone`, `.days`, `.startsTo
 
 ## 10. Focus library: check field and targets (settled 4 Dec 2026, round 26)
 
-**Status:** agreed by Halimat and Kataoka (story [WR12](../product/stories/weekly-review.md)). **Checked by Dr. Fatima on 4 Dec 2026** ([rulings 5.3, 5.4](../compliance/self-harm-sheet-rulings-2026-12-04.md)): rows 2 and 9 signed; row 9 is not offered to the daily-drinking group, and the safety line shows on focus detail (C2) and Alcohol area detail. Sulaman applies the table to `apps/mobile/src/consts/weeklyReview.ts` in round 26 with focus detail; strings go into `en.ts` only after the sign-off.
+**Status:** agreed by Halimat and Kataoka (story [WR12](../product/stories/weekly-review.md)). **Checked by Dr. Fatima on 4 Dec 2026** ([rulings 5.3, 5.4](../compliance/self-harm-sheet-rulings-2026-12-04.md)): rows 2 and 9 signed; row 9 is offered only as its row says (RF-146), and the safety line shows on focus detail (C2) and Alcohol area detail. Sulaman applies the table to `apps/mobile/src/consts/weeklyReview.ts` in round 26 with focus detail; strings go into `en.ts` only after the sign-off.
 
 ### 10.1 The check field
 
@@ -250,7 +250,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 | 6 | `familyFriends.callSomeone` | Call someone you care about | 2 | 2 | tap | Unchanged |
 | 7 | `familyFriends.meetSomeone` | Meet a friend or relative in person | 1 | **2** | tap | **Habit.** Doing it twice adds something; as a one-off it would also vanish for 4 weeks after one use (8.1) |
 | 8 | `familyFriends.trySomething` | Try a club, class or group | 1 | 1 | tap | **One-off** (trying is done once) |
-| 9 | `alcohol.oneMoreFreeDay` | **An alcohol-free day** (was "One more alcohol-free day this week") | 1 | **2** | tap | **Habit, new wording.** The old text named one day, which can't take a count of days. "An alcohol-free day" reads right with "Done today" and "0 of 2 days". 2, not more, on purpose: a small step for someone who drinks most days. Id kept (internal, avoids churn) |
+| 9 | `alcohol.oneMoreFreeDay` | **An alcohol-free day** (was "One more alcohol-free day this week") | 1 | **2** | tap | **Habit, new wording.** The old text named one day, which can't take a count of days. "An alcohol-free day" reads right with "Done today" and "0 of 2 days". 2, not more, on purpose: a small step for someone who drinks most days. Id kept (internal, avoids churn). **Who is offered it (Dr. Fatima, 23 Dec 2026, RF-146), "Keep" included, only when all are true:** (1) "Yes" to the alcohol question in setup; (2) a drinks answer, 0 included, on all 7 days of the window: today and the 6 days before, or the 7 days before today while today is unanswered; (3) drinks on fewer than 6 of them; (4) not drinks on 6 or 7 of today and the 6 days before (the area page's note). A missing answer is never read as 0. Without a "Yes" in setup no Alcohol idea is offered at all |
 | 10 | `alcohol.smallerGlass`, `.waterBetween` | as in `en.ts` | 3 | 3 | tap | Unchanged |
 | 11 | `purpose.enjoyTime`, `.helpSomeone` | as in `en.ts` | 3, 2 | same | tap | Unchanged |
 | 12 | `purpose.lookForward` | Plan one thing to look forward to | 1 | 1 | tap | **One-off** (one plan) |

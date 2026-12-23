@@ -119,6 +119,8 @@ All of section 9 is signed off as written, including `focusDetail.howSteps` ("Co
 
 **The wording is fine. Who gets offered the idea needs a guard.**
 
+> **Partly replaced 23 Dec 2026 (RF-146, [rulings of 23 Dec, 2](rulings-2026-12-23.md#2-rf-146-an-alcohol-free-day-and-the-safety-note)).** Item 1: the idea now also needs 7 answered days, and someone who drinks. Item 2: the note on the focus page also shows while answers are missing. Item 4: also covers people who didn't answer in setup, and all alcohol ideas. Item 3 and the wording stand.
+
 - **The wording** "An alcohol-free day" (target 2, "Done today") is neutral and supportive: no "should", no "bad", no labels. **Signed off.** For most drinkers, a few drink-free days a week is ordinary public-health advice (for example the UK Chief Medical Officers' low-risk drinking guidance).
 - **The risk.** For someone who is physically dependent on alcohol, a sudden full day without alcohol can bring on withdrawal. Withdrawal usually starts within 6-24 hours, and severe forms such as seizures can be dangerous. That is why compliance 6.4 already says alcohol-free challenges must carry a "get medical advice before stopping suddenly" note for heavy drinkers. An app cannot tell who is dependent, and must not try or say so (no diagnosis).
 - **Ruling:**
@@ -136,10 +138,12 @@ Sources for 5.3-5.4: Paluch AE et al., Daily steps and all-cause mortality: a me
 |---|---|
 | Asked by | Team decision T-SC4 (status check, 12 Dec 2026): D4 English signed by Tue 15 Dec 12:00, before Seima's RF-14 AZ/JA drafts |
 | Covers | `focusDetail.alcoholCaution` only, as shown on focus detail (5.4 item 2) and in Alcohol area detail (5.4 item 3). The condition (drinks on 6 or 7 of the last 7 days, or the heavy-day answer) is not part of this sign-off |
-| Checked against | 5.4 items 2-4, [compliance 2.3 and 6.4](compliance.md#64-alcohol-and-smoking), [focus detail 9](../design/focus-detail.md#9-english-copy-for-dr-fatimas-sign-off), current NHS advice on stopping drinking (below) |
+| Checked against | 5.4 items 2-4, [compliance 2.3 and 6.4](compliance.md#64-alcohol-and-smoking), [focus detail 9](../design/focus-detail.md#9-english-copy-signed-off-by-dr-fatima-4-dec-2026), current NHS advice on stopping drinking (below) |
 | Result | **Signed with changes, 12 Dec 2026** |
 
 This is guidance, not legal or medical advice.
+
+> **23 Dec 2026 (RF-146):** the signed wording stands. When the note shows has changed: see [rulings of 23 Dec, 2](rulings-2026-12-23.md#2-rf-146-an-alcohol-free-day-and-the-safety-note). It replaces the condition named under "Covers" for the focus page, and adds points for the physician to confirm (condition 1 below).
 
 | Key | Old (draft, 4 Dec) | Signed English (12 Dec) |
 |---|---|---|

@@ -908,12 +908,18 @@ Coverage: Done today and Undo, yesterday before and after 12:00, days counted, t
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| WR11; compliance 6.4 (alcohol caution) | A focus with a target of 1 day; then an Alcohol focus | AZ, JA | Candidate |
+| WR11; compliance 6.4 (alcohol caution); RF-146 | A focus with a target of 1 day; then an Alcohol focus: "Yes" to alcohol in setup, a drinks answer on each of the last 7 days, drinks on 5 of them, today "None" | AZ, JA | Candidate |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Count the one day | Home: "1 of 1 day · done for this week" (`home.focus.reached`); "1 of 1 day", not "1 of 1 days" | |
-| 2 | Make an Alcohol action the focus and open focus detail | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`; English D4, signed by Dr. Fatima 12 Dec, [rulings 5.5](../compliance/self-harm-sheet-rulings-2026-12-04.md#55-sign-off-the-alcohol-safety-note-english-d4-english-rf-14-12-dec-2026)). On `main` at 2a2867b `en.ts:670` still has the old line, so this step fails until RF-14's `en.ts` change lands. AZ and JA: Seima's drafts, marked `HW-UNCHECKED`, until Dr. Fatima checks them | |
+| 2 | Open the Alcohol area | The next step is "An alcohol-free day", with no safety note | |
+| 3 | Make it the focus and open focus detail | No safety note | |
+| 4 | Change today's drinks from "None" to 1 or more (now 6 of 7 days). Open focus detail, then the Alcohol area | Both show "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." The focus stays, and "Done today" still counts | |
+| 5 | In focus detail, tap Change focus, choose another area's idea and save. Then open the Alcohol area and the Alcohol ideas in Change focus | "An alcohol-free day" isn't offered. "Choose a smaller glass" and "A glass of water between drinks" are | |
+| 6 | On another phone or test account: "Yes" in setup, one of the last 7 days unanswered, drinks on fewer than 6 | "An alcohol-free day" isn't offered in the Alcohol area or either picker. The Alcohol area has no note | |
+| 7 | With "An alcohol-free day" already the focus, leave one full day unanswered. Open focus detail the next day, then the weekly review | Focus detail shows the note and the focus still counts. The review has no "Keep" for it | |
+| 8 | On a test account with "No or rarely" in setup, open the Alcohol area and both pickers | No Alcohol ideas | |
 
 #### MT-FOC-04 · Counting a day never changes the score · **P1**
 
