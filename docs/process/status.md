@@ -161,7 +161,7 @@ Last updated: 23 December 2026: #502-#508 merged: RF-126 part 2, RF-129, RF-131,
 - **#505 (Seima):** the texts for #504 and the Family tab, in EN, AZ and JA, without the ones that wait for counsel. Reviewed by Dr. Fatima. Merged (1425670).
 - **RF-129 and RF-132 (#506, Gunduz):** fixed. "Delete my health information" runs once on the server, and an old waiting deletion can't delete data added after a later one. Also a 60 s limit for `export-data` and `delete-account`. Reviewed by Hirao, Malik, Dr. Fatima. Merged (d235467).
 - **RF-131 (#507, Gunduz):** fixed. A sync that is running during a deletion can't bring deleted records back. Adds RF-134 and RF-136. Reviewed by Hirao, Malik. Merged (d42eba4).
-- **RF-126 part 2, RF-133 and RF-137 (#508, Sulaman):** fixed. Malik ran it twice on the iPhone simulator: nothing blocks it (results under Open follow-ups). Reviewed by Hirao, Halimat, Malik, Dr. Fatima. Merged (ID-508).
+- **RF-126 part 2, RF-133 and RF-137 (#508, Sulaman):** fixed. Malik ran it twice on the iPhone simulator: nothing blocks it (results under Open follow-ups). Reviewed by Hirao, Halimat, Malik, Dr. Fatima. Merged (39dee40).
   - RF-126: on a phone with another person's data, only the "other account" screen, sign-in and Need help open.
   - RF-133: on iPhone, app lock now covers an open check-in or dialog.
   - RF-137: no more black screen when the account was deleted on another phone.
@@ -174,7 +174,7 @@ Last updated: 23 December 2026: #502-#508 merged: RF-126 part 2, RF-129, RF-131,
 | ~~#508 merged~~ | Sulaman, Malik | Done |
 | **RF-127, PR H:** a new install can't sync health data | Gunduz | 3 days |
 | **RF-130:** change your country for the health agreement; after PR H | Sulaman, then Malik | 3 + 0.5 days |
-| **RF-140:** after an account deletion, a link into the app can show the deleted person's Home or answers until Done is tapped. Needed before a build with real personal data. Dr. Fatima confirms the priority (P1) | Sulaman, then Malik | 0.5 + 0.25 days |
+| **RF-140:** after an account deletion, a link into the app can show the deleted person's Home or answers until Done is tapped. Needed before a build with real personal data, and before anyone outside the team has the app. P1, confirmed by Dr. Fatima (23 Dec) | Sulaman, then Malik | 0.5 + 0.25 days |
 | **RF-138:** the iPhone share sheet with an export stays open when another account signs in. Needed before a build with real personal data | Sulaman, then Malik | 1.25 + 0.5 days |
 | **On a real iPhone:** call buttons show and work while the app is locked; Messages opens; VoiceOver; the oldest iPhone we support | Malik | Waits for founder items 1 and 3 |
 | **Full G1 run** | Malik | Waits for the founder's "go", item 2 |
