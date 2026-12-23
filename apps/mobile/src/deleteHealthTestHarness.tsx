@@ -266,6 +266,7 @@ const deleteHealthRouteFor = (sync: AppSync) => {
     <DeleteHealthScreenLoader
       hasServerCopy={hasServerCopy}
       deleteHealthData={deleteHealthData}
+      clearPhotoFiles={() => true}
       confirmIdentity={async () => true}
       isHealthOn
       onClose={() => router.back()}

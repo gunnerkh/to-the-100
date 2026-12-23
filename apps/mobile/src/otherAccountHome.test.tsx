@@ -26,6 +26,7 @@ import CheckInRoute from './app/check-in'
 import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
 import { closeScreensMs } from './consts'
+import { cacheUri, phoneFiles } from './fileSystemTestHarness'
 import NeedHelpRoute from './app/need-help'
 import OnboardingLayout from './app/onboarding/_layout'
 import SaveRoute from './app/onboarding/save'
@@ -431,6 +432,24 @@ beforeEach(async () => {
 })
 
 afterEach(() => jest.restoreAllMocks())
+
+describe('left-over meal photo files (RF-158)', () => {
+  const leftOver = `${cacheUri}ImagePicker/left-over.jpg`
+
+  it('go at the app start', async () => {
+    phoneFiles.contents.set(leftOver, 'x')
+    await startAsOwner()
+    expect(phoneFiles.contents.has(leftOver)).toBe(false)
+  })
+
+  it('go when Android closed the screen under the open camera and opens it again in the same run', async () => {
+    await startAsOwner()
+    await screen.unmount()
+    phoneFiles.contents.set(leftOver, 'x')
+    await startApp()
+    expect(phoneFiles.contents.has(leftOver)).toBe(false)
+  })
+})
 
 describe("another account on this phone's database is never left on Home (RF-125)", () => {
   it('cold start with the other account signed in', async () => {

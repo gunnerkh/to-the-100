@@ -1,7 +1,9 @@
 import { AccountDataError, deleteAccountOnServerResult, deleteHealthData } from '@tothe100/platform-sync'
 import type { DeleteAccountContext, DeleteAccountOnServer, KeepAccountOutcome, SignedInAccount } from './deleteAccountFlow'
 import type { DeleteHealthData } from './deleteHealthFlow'
-import type { AppSync } from './sync'
+import { clearPhotoFiles } from './photoFiles'
+import type { SignOutSync } from './signOutFlow'
+import type { AppSync, WipeMode } from './sync'
 
 // The app's wiring for the two F15 delete flows (Hirao's F15 plan sections 5 and 6) over Gunduz's platform-sync
 // functions. The screens only see these functions through their props.
@@ -88,13 +90,31 @@ export const createAppSignedInAccount =
     (await (await openSync()).accountBinding()) === 'bound' ? 'sameAccount' : 'otherAccount'
 
 /**
+ * A wipe the person waits for (RF-158; Dr. Fatima, 23 Dec 2026). The wipe finishes also when a meal photo can't be deleted.
+ * Then this rejects, so the screen shows its `wipeFailed` text and never says that everything is gone. "Try again" only
+ * tries the photo: the finished wipe answers at once.
+ */
+const wipeWithPhotos = async (sync: Pick<AppSync, 'wipe'>, mode?: WipeMode): Promise<void> => {
+  await sync.wipe(mode)
+  if (!clearPhotoFiles()) throw new Error('A meal photo is still on this phone')
+}
+
+/** For sign-out and the account mismatch delete: their sync, with the wipe above. */
+export const createAppOpenSignOutSync =
+  (openSync: () => Promise<SignOutSync>) =>
+  async (): Promise<SignOutSync> => {
+    const sync = await openSync()
+    return { signOut: sync.signOut, wipe: (mode) => wipeWithPhotos(sync, mode) }
+  }
+
+/**
  * The phone part of account deletion: the existing wipe (architecture 5.3.3), which also removes the Health import
- * floor and the erase state with the database, and the app lock setting from secure storage (F12, plan E15). The export
- * folder joins the wipe when Export my data writes one (`PendingWipeSteps.removeDeviceSettings`).
+ * floor and the erase state with the database, and the app lock setting from secure storage (F12, plan E15), with the
+ * export folder and the meal photo files. A photo that stays rejects, as in `wipeWithPhotos`.
  */
 export const createAppWipePhone = (openSync: () => Promise<DeletionSync>) => async (): Promise<void> => {
   // `deleteAccount`: the same steps as a sign-out; a start-up finish also shows `deletedNotice` once.
-  await (await openSync()).wipe('deleteAccount')
+  await wipeWithPhotos(await openSync(), 'deleteAccount')
 }
 
 /**

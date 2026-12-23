@@ -3,6 +3,7 @@ import { DeleteHealthScreenLoader } from '../components'
 import { useAppLock, useOnboarding } from '../hooks'
 import { openAppSync } from '../onboardingServices'
 import { requestExportRowFocus } from '../exportRowFocus'
+import { clearPhotoFiles } from '../photoFiles'
 import { createAppDeleteHealthData, createAppHasHealthServerCopy } from '../privacyDeletionServices'
 
 const appDeleteHealthData = createAppDeleteHealthData(openAppSync)
@@ -24,6 +25,7 @@ const DeleteHealthRoute = () => {
     <DeleteHealthScreenLoader
       hasServerCopy={appHasHealthServerCopy}
       deleteHealthData={appDeleteHealthData}
+      clearPhotoFiles={clearPhotoFiles}
       confirmIdentity={confirmIdentity}
       isHealthOn={healthConsent === 'granted'}
       onClose={close}
