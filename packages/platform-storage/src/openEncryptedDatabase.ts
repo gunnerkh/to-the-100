@@ -88,18 +88,35 @@ export type DeleteEncryptedDatabaseOptions = {
   db?: SqlDatabase | null
 }
 
+// Per database name, the connections a delete has not closed yet. One whose close failed stays here for the next try:
+// expo-sqlite refuses to delete a file while a connection to it is open, and a new handle would only share that one.
+const unclosed = new Map<string, (() => Promise<void>)[]>()
+
+const closeAll = async (closes: (() => Promise<void>)[]): Promise<void> => {
+  for (let close = closes[0]; close; close = closes[0]) {
+    await close()
+    closes.shift()
+  }
+}
+
 /**
  * Deletes the app database and then its key (sign-out and account deletion, architecture 5.3.3). The file goes first,
  * so a crash in between leaves a key without a file (a fresh database on the next open), never a file without its key.
  * Safe to run again after an interrupted wipe: expo-sqlite throws for a missing file, so the file is opened (which
  * creates an empty one if needed, and reads nothing, so no key is needed) and closed before the delete. The delete also
- * removes the `-wal`, `-shm` and `-journal` files.
+ * removes the `-wal`, `-shm` and `-journal` files. After a failure at any step, call it again with the same `db`: a
+ * connection that is closed already is left alone, and one that failed to close is closed before the file goes (RF-139).
  */
 export const deleteEncryptedDatabase = async (options: DeleteEncryptedDatabaseOptions = {}): Promise<void> => {
   const name = options.name ?? defaultDatabaseName
-  if (options.db) await options.db.close()
+  const closes = unclosed.get(name) ?? []
+  unclosed.set(name, closes)
+  const { db } = options
+  if (db) closes.push(() => db.close())
+  await closeAll(closes)
   const handle = await openDatabaseAsync(name)
-  await handle.closeAsync()
+  closes.push(() => handle.closeAsync())
+  await closeAll(closes)
   await deleteDatabaseAsync(name)
   await (options.keyStore ?? expoSecureKeyStore).removeItem(databaseKeyStorageKey)
 }

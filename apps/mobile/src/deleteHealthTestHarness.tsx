@@ -1,4 +1,5 @@
 import { createI18n } from '@tothe100/core-i18n'
+import type { HealthAdapter } from '@tothe100/platform-health'
 import {
   createExpoSqlDatabase,
   createWeeklyReviewStateRepository,
@@ -45,7 +46,7 @@ import { openOnboardingRepository } from './healthConsent'
 import { createFocusDaysStore } from './focusDaysStore'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createMealLogStore } from './mealLogStore'
-import { createOnboardingStore } from './onboardingStore'
+import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createAppDeleteHealthData, createAppHasHealthServerCopy } from './privacyDeletionServices'
 import { createQuitPlanStore } from './quitPlanStore'
@@ -58,6 +59,7 @@ import {
   quitPlanSyncTables,
   weeklyReviewSyncTables,
   type AppSync,
+  type AppSyncDependencies,
 } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
@@ -81,6 +83,7 @@ type SqlConnection = Parameters<typeof createExpoSqlDatabase>[0]
 const openPhoneDatabase = async (): Promise<SqlDatabase> => {
   const sqlJs = await initSqlJs()
   const database = new sqlJs.Database()
+  let isClosed = false
   const { setImmediate: nextTurn } = jest.requireActual<typeof Timers>('timers')
   const later = () => new Promise<void>((resolve) => nextTurn(resolve))
   const select = (sql: string, params: readonly unknown[] = []) => {
@@ -108,17 +111,22 @@ const openPhoneDatabase = async (): Promise<SqlDatabase> => {
       await later()
       return select(sql, params)[0] ?? null
     },
-    closeAsync: async () => database.close(),
+    // As on a phone: a second close throws (RF-139).
+    closeAsync: async () => {
+      if (isClosed) throw new Error("Calling the 'closeAsync' function has failed")
+      database.close()
+      isClosed = true
+    },
   } as unknown as SqlConnection
   const db = createExpoSqlDatabase(connection)
   await runMigrations(db, migrations)
   return db
 }
 
-const openPhoneSync = (db: SqlDatabase) =>
+const openPhoneSync = (db: SqlDatabase, backend: AppSyncDependencies['backend']) =>
   createAppSync({
     db,
-    backend: null,
+    backend,
     hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
     allowsProductEvents: async () => false,
     appVersion: '1.0.0',
@@ -132,12 +140,14 @@ const openPhoneSync = (db: SqlDatabase) =>
     },
   })
 
-export type Phone = { db: SqlDatabase; sync: AppSync }
+export type Phone = { db: SqlDatabase; sync: AppSync; healthAdapter: HealthAdapter }
 
-/** A new phone: an empty, migrated database and the app's sync on it. */
-export const openPhone = async (): Promise<Phone> => {
+type PhoneOptions = { backend?: AppSyncDependencies['backend']; healthAdapter?: HealthAdapter }
+
+/** A new phone: an empty, migrated database and the app's sync on it, without a backend unless a test gives one. */
+export const openPhone = async ({ backend = null, healthAdapter = createFakeHealthAdapter() }: PhoneOptions = {}): Promise<Phone> => {
   const db = await openPhoneDatabase()
-  return { db, sync: await openPhoneSync(db) }
+  return { db, sync: await openPhoneSync(db, backend), healthAdapter }
 }
 
 // A test may put a stand-in around the weekly review store (for example to hold its first load).
@@ -145,23 +155,25 @@ export type AppOptions = {
   wrapWeeklyReviewStore?: (store: WeeklyReviewStore) => WeeklyReviewStore
   // The same for the check-in store (for example to make its reads take longer, so a frame between them shows).
   wrapCheckInStore?: (store: CheckInStore) => CheckInStore
+  // The same for the onboarding store (for example to hold the read after an erase).
+  wrapOnboardingStore?: (store: OnboardingStore) => OnboardingStore
 }
 
 const asOpened = <Store,>(store: Store) => store
 
 // The root layout's providers, each store opened the way onboardingServices.ts opens it.
 // Health Connect: connected, 9,000 steps a day, read only from the Health import floor on (decision 53), as in the app.
-const servicesFor = (sync: AppSync) =>
-  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(createFakeHealthAdapter(), () => sync.healthImportFloor()) })
+const servicesFor = ({ sync, healthAdapter }: Phone) =>
+  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(healthAdapter, () => sync.healthImportFloor()) })
 
 type AppProvidersProps = { phone: Phone; options: AppOptions; children: ReactNode }
 
-const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened, wrapCheckInStore = asOpened }, children }: AppProvidersProps) => (
+const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened, wrapCheckInStore = asOpened, wrapOnboardingStore = asOpened }, children }: AppProvidersProps) => (
   <SafeAreaProvider initialMetrics={safeAreaMetrics}>
     <I18nextProvider i18n={createI18n({ language: 'en' })}>
       <OnboardingProvider
         openStore={async () =>
-          createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+          wrapOnboardingStore(createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
             now: () => now,
             newId,
             region: 'GB',
@@ -173,9 +185,9 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
             profile: sync.profile,
             onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
             readHealthEraseCount: () => readHealthEraseCount(db),
-          })
+          }))
         }
-        services={servicesFor(sync)}
+        services={servicesFor(phone)}
       >
         <WeeklyReviewProvider
           openStore={async () => {

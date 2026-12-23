@@ -120,8 +120,13 @@ jest.mock('expo-sqlite', () => {
       const sqlJs = await jest.requireActual('sql.js')()
       const database: MockSqlFile = files.get(name) ?? new sqlJs.Database()
       files.set(name, database)
-      const select = async (sql: string, params: readonly unknown[] = []) => {
+      let isClosed = false
+      const answerLater = async () => {
         await later()
+        if (isClosed) throw new Error('Access to closed resource')
+      }
+      const select = async (sql: string, params: readonly unknown[] = []) => {
+        await answerLater()
         if (sql.includes('sync_state') && params.includes('syncedUserId')) {
           if (mockOwnerRead.mode === 'fails') throw new Error('The database can not be read')
           if (mockOwnerRead.mode === 'waits') await new Promise<void>((resolve) => mockOwnerRead.waiting.push(resolve))
@@ -135,16 +140,20 @@ jest.mock('expo-sqlite', () => {
       }
       return {
         execAsync: async (sql: string) => {
-          await later()
+          await answerLater()
           database.exec(sql)
         },
         runAsync: async (sql: string, params: readonly unknown[] = []) => {
-          await later()
+          await answerLater()
           database.run(sql, params as never)
         },
         getAllAsync: select,
         getFirstAsync: async (sql: string, params?: readonly unknown[]) => (await select(sql, params))[0] ?? null,
-        closeAsync: async () => undefined,
+        // As on a phone: a closed connection refuses every call, a second close included (RF-139).
+        closeAsync: async () => {
+          if (isClosed) throw new Error("Calling the 'closeAsync' function has failed")
+          isClosed = true
+        },
       }
     },
     deleteDatabaseAsync: async (name: string) => {
@@ -213,6 +222,7 @@ jest.mock('@tothe100/platform-auth', () => {
       },
       rpc: (name: string, args: { p_cursor?: unknown; p_table?: string; p_records?: { record: Record<string, unknown> }[] }) => ({
         setHeader: async () => {
+          if (name === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null, status: 200 }
           if (name === 'health_consent_floors' && mockFloors.rows) return { data: mockFloors.rows, error: null, status: 200 }
           if (name === 'sync_push') {
             const records = args.p_records ?? []
@@ -1305,6 +1315,20 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await wipe.retry()
     await settle()
     await expectOnlyNeedHelpOpens()
+    mockFileDelete.mode = 'works'
+    await wipe.retry()
+    await settle()
+    await wipe.finish()
+    await expectFreshStartWithLinks()
+  })
+
+  it.each(everyWipe.filter(([, { retry }]) => retry !== comeToFront))('after %s failed, leaving the app and coming back keeps Try again on screen, and it works (RF-139)', async (_name, wipe) => {
+    await startWipe(wipe, 'fails')
+    const screens = readScreens()
+    await comeToFront()
+    await settle()
+    expect(readScreens()).toEqual(screens)
+    expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
     mockFileDelete.mode = 'works'
     await wipe.retry()
     await settle()
