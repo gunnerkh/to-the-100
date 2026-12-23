@@ -830,7 +830,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **Layout:** the plain cover: background and the app name in the centre. Nothing personal, and no buttons except Need help? after 1 second (RF-135, below). Usually too short to notice.
 - **After 1 second:** a spinner and "Loading…" under the name ([standard states](README.md#7-standard-states)). After 10 seconds at most it becomes the `unreadable` screen.
 - **Screen reader:** the app name can be read but isn't announced. "Loading…" is announced once, when it appears. The spinner is hidden. When the app opens, focus goes where that screen normally puts it.
-- **200% text:** two short lines, centred; they wrap and are never cut.
+- **200% text:** the app name, "Loading…" and Need help? are short and centred; they wrap and are never cut.
 - **Checking again (`rechecking`):** sign-in or sync reported another user while the app was open. The same cover shows **at once**, over everything, open dialogs and sheets too; "Loading…" after 1 second. **Exception:** an open Need help or self-harm sheet is not covered. The cover comes when it closes, if the check hasn't ended ([the account gate](../architecture/architecture.md#rf-126-account-gate)).
 
 **Need help? on both screens (RF-135, designed 22 Dec, built 23 Dec):** a text link, `help.link`, at least 48 pt high, centred and fixed at the bottom above the safe area, at every text size. Same place and size on both screens, so it doesn't move when one follows the other or when "Loading…" shows. On `unreadable` the rest scrolls above it and is never covered by it. This replaces "nothing is sticky" for this link only.
