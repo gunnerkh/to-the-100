@@ -29,6 +29,7 @@ export type MemoryConnectionOptions = {
 
 const connectionOn = (database: Database, requireKey: boolean): MemoryConnection => {
   let hasKey = false
+  let isClosed = false
 
   const guard = (sql: string): boolean => {
     if (keyPragmaPattern.test(sql)) {
@@ -59,8 +60,11 @@ const connectionOn = (database: Database, requireKey: boolean): MemoryConnection
     },
     getAllAsync: async <Row>(sql: string, params: readonly unknown[]) => select<Row>(sql, params),
     getFirstAsync: async <Row>(sql: string, params: readonly unknown[]) => select<Row>(sql, params)[0] ?? null,
+    // Like expo-sqlite, which throws on a second close; sql.js would not (RF-139).
     closeAsync: async () => {
+      if (isClosed) throw new Error("Calling the 'closeAsync' function has failed")
       database.close()
+      isClosed = true
     },
     withExclusiveTransactionAsync: async (task: (transaction: MemoryConnection) => Promise<void>) => {
       const second = connectionOn(database, requireKey)
