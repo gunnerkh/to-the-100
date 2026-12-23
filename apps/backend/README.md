@@ -608,7 +608,9 @@ rulings of 30 Nov and 1 Dec 2026): `health_consent_ok()` must be true (floor per
 setting; called with the user's token), and the caller's latest `ai_logging`
 decision (read as the user, so row-level security applies) must be a grant **and** its `consent_version`
 (`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
-`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). Otherwise 403
+`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1), with no health-data "no" at or after it: a
+later health "yes" doesn't bring AI reading back (RF-164, Dr. Fatima, 23 Dec 2026). If any of these
+questions fails, nothing is read (500). Otherwise 403
 `{"status": "consent_required", "purpose": "health_processing" | "ai_logging"}`, health first. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
 (`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
