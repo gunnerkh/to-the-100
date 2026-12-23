@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { carryKey } from './carriedColumns'
+import { createCheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { createFocusRepository } from './focusRepository'
 import {
@@ -14,6 +15,7 @@ import {
   syncStateMarkClasses,
 } from './healthErase'
 import { firstScoreMarkKey } from './firstScoreMark'
+import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 import type { SqlDatabase } from './types'
@@ -335,7 +337,7 @@ describe('the health erase count', () => {
     expect(await readHealthEraseCount(db)).toBe(2)
   })
 
-  it('a guarded write is skipped after an erase since its count was read; an unguarded one is saved', async () => {
+  it('a guarded write is refused after an erase since its count was read and says so; an unguarded one is saved', async () => {
     const before = await readHealthEraseCount(db)
     await eraseHealthData(db, { at, serverErasePending: false })
     let ids = 0
@@ -343,15 +345,29 @@ describe('the health erase count', () => {
     const focus = createFocusRepository(db)
     const weeks = createWeeklyAnswersRepository(db)
     const state = createWeeklyReviewStateRepository(db)
-    await focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, options)
-    await weeks.saveAnswers('2026-11-30', { strengthDays: 2 }, options)
-    await state.set('review', '{}', at, options)
-    expect([await count('focus'), await count('weekly_answers'), await count('weekly_review_state'), await count('sync_outbox')]).toEqual([0, 0, 0, 1])
+    const periodic = createPeriodicAnswersRepository(db)
+    const checkIns = createCheckInRepository(db)
+    const waist = { answerType: 'waist' as const, answeredOn: '2026-12-01', value: 90, itemAnswers: null }
+    const writes = [
+      () => focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, options),
+      () => weeks.saveAnswers('2026-11-30', { strengthDays: 2 }, options),
+      () => weeks.markCompleted('2026-11-30', at, options),
+      () => periodic.saveAnswer(waist, options),
+      () => checkIns.setDoneAt('2026-12-01', at, options),
+      () => state.set('review', '{}', at, options),
+    ]
+    for (const write of writes) await expect(write()).rejects.toMatchObject({ code: 'healthErased' })
+    const tables = ['focus', 'weekly_answers', 'periodic_answers', 'checkins', 'weekly_review_state', 'sync_outbox']
+    expect(await Promise.all(tables.map(count))).toEqual([0, 0, 0, 0, 0, 1])
 
     const after = await readHealthEraseCount(db)
     await focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, { ...options, unlessHealthErasedSince: after })
     await weeks.saveAnswers('2026-11-30', { strengthDays: 2 }, { updatedAt: at, newId: () => 'n9' })
+    await weeks.markCompleted('2026-11-30', at, { ...options, unlessHealthErasedSince: after })
+    await periodic.saveAnswer(waist, { ...options, unlessHealthErasedSince: after })
+    await checkIns.setDoneAt('2026-12-01', at, { ...options, unlessHealthErasedSince: after })
     await state.set('review', '{}', at)
+    expect([await count('periodic_answers'), await count('checkins')]).toEqual([1, 1])
     expect([await count('focus'), await count('weekly_answers'), await count('weekly_review_state')]).toEqual([1, 1, 1])
   })
 })

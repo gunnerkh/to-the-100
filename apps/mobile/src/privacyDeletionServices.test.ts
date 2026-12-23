@@ -240,6 +240,8 @@ describe('Delete my health information', () => {
 
   it('another phone erased (health_erased): this phone erases too, stores the epoch and syncs again', async () => {
     const server = fakeServer({ epoch: 2, erasedAt: '2026-11-29T08:00:00.000Z' })
+    // This phone already belongs to the account (a new one takes the erase over, RF-134).
+    await createSyncStateRepository(db).set('syncedUserId', 'user-1')
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 4)
     const healthErased = jest.fn()
@@ -256,6 +258,8 @@ describe('Delete my health information', () => {
   // its copy and drops the health rows it had not uploaded yet, so they never reach the server and nothing comes back.
   it('H-S3: another phone erased: this phone erases, drops its not-yet-uploaded health rows, and nothing comes back', async () => {
     const server = fakeServer({ epoch: 2, erasedAt: '2026-11-29T08:00:00.000Z' })
+    // This phone already belongs to the account (a new one takes the erase over, RF-134).
+    await createSyncStateRepository(db).set('syncedUserId', 'user-1')
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 4)
     expect(await sync.outbox.size()).toBeGreaterThan(0)
@@ -359,8 +363,20 @@ describe('Health import floor (decision 53)', () => {
     expect((await adapter.readDailySteps(rangeOf(30, readAt))).every((entry) => entry.steps === 8000)).toBe(true)
   })
 
-  it('a new phone or reinstall (epoch behind) follows the erase before its first read: no past day comes back (R3, R4)', async () => {
+  it('a new phone or reinstall takes the erase over before its first read: no day up to the erase comes back (R3, R4, RF-134)', async () => {
     const server = fakeServer({ epoch: 1, erasedAt: deletedAt.toISOString() })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, now: () => readAt })
+    const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)
+
+    const steps = await adapter.readDailySteps(rangeOf(30, readAt))
+
+    expect(steps.filter((entry) => entry.steps !== null)).toHaveLength(5)
+    expect(await healthState()).toMatchObject({ epoch: '1', importSince: deletedAt.toISOString() })
+  })
+
+  it('a phone that missed the erase (epoch behind) follows it before its first read: no past day comes back', async () => {
+    const server = fakeServer({ epoch: 1, erasedAt: deletedAt.toISOString() })
+    await createSyncStateRepository(db).set('syncedUserId', 'user-1')
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, now: () => readAt })
     const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)
 
@@ -372,6 +388,7 @@ describe('Health import floor (decision 53)', () => {
 
   it('signed in, same epoch: the server erase time becomes the floor, asked once per app start', async () => {
     const server = fakeServer({ epoch: 1, erasedAt: deletedAt.toISOString() })
+    await createSyncStateRepository(db).set('syncedUserId', 'user-1')
     await createSyncStateRepository(db).set('healthEpoch', '1')
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)

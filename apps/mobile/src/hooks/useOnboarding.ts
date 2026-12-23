@@ -1,6 +1,7 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import type { ScoringConfig } from '@tothe100/core-scoring'
+import { isHealthErasedError } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, type ConsentMarket } from '../consts'
@@ -105,7 +106,10 @@ export type OnboardingContextValue = {
   // True when the last write to the encrypted database failed; the next successful write clears it.
   saveError: boolean
   services: OnboardingServices
-  update: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => void
+  // After a health erase `change` runs again, on the answers read after it (RF-160), so it takes everything but the new
+  // answer from its argument. `guard`: for a change the person didn't make now; after an erase since that count it is
+  // dropped instead (RF-134).
+  update: (change: (answers: OnboardingAnswers) => OnboardingAnswers, guard?: EraseGuard) => void
   goToStep: (step: OnboardingStep) => void
   // Both reject when the write fails, so the screen can stay where it is and say so. `language` is the screen's. Answers
   // where the consent stands afterwards: a "yes" isn't stored when a newer text is required.
@@ -128,6 +132,9 @@ const initialSnapshot: OnboardingSnapshot = { answers: emptyAnswers, currentStep
 const readSyncedProfile = async (store: OnboardingStore | null): Promise<SyncedProfile | null> =>
   (await store?.loadProfile?.().catch(() => null)) ?? null
 
+type EraseGuard = { unlessHealthErasedSince?: number }
+type SnapshotChange = { change: (current: OnboardingSnapshot) => OnboardingSnapshot; guard?: EraseGuard }
+
 // Loads the saved answers once, keeps them in memory, and writes every change to the store in order.
 export const useOnboardingState = (
   openStore: () => Promise<OnboardingStore>,
@@ -145,8 +152,11 @@ export const useOnboardingState = (
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<OnboardingStore | null>(null)
   const snapshotRef = useRef<OnboardingSnapshot>(initialSnapshot)
-  const writeQueue = useRef<Promise<void>>(Promise.resolve())
+  // The health erase count of the answers in `snapshotRef`: every save from them carries it (RF-160).
   const eraseCountRef = useRef<number | undefined>(undefined)
+  // Changes in `snapshotRef` that are not stored yet, oldest first.
+  const unsavedChanges = useRef<SnapshotChange[]>([])
+  const writeQueue = useRef<Promise<void>>(Promise.resolve())
   // A change outside onboarding, heard during the first load and not read yet.
   const hasMissedChange = useRef(false)
 
@@ -173,6 +183,7 @@ export const useOnboardingState = (
         const { healthConsent: storedConsent, consentMarket: storedMarket, needsAppUpdate: storedNeedsUpdate, pauseReason: storedPauseReason, completedAt: storedCompletedAt, healthEraseCount, ...loaded } = read
         storeRef.current = store
         snapshotRef.current = loaded
+        eraseCountRef.current = healthEraseCount
         setSnapshot(loaded)
         setHealthConsent(storedConsent)
         setPauseReason(storedPauseReason)
@@ -180,7 +191,6 @@ export const useOnboardingState = (
         setNeedsAppUpdate(storedNeedsUpdate)
         setCompletedAt(storedCompletedAt)
         setAnswersHealthEraseCount(healthEraseCount)
-        eraseCountRef.current = healthEraseCount
         setStatus('ready')
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
@@ -213,19 +223,51 @@ export const useOnboardingState = (
     [enqueueStrict],
   )
 
+  // A save was refused: a health erase came after the answers in memory were read. Reads the stored ones and makes the
+  // changes that still wait on them, so no deleted answer is saved again (RF-160).
+  const readAfterErase = useCallback(async (store: OnboardingStore): Promise<OnboardingSnapshot> => {
+    const { answers, currentStep, completed, healthEraseCount } = await store.load()
+    const stored = { answers, currentStep, completed }
+    snapshotRef.current = unsavedChanges.current
+      .filter(({ guard }) => guard === undefined || guard.unlessHealthErasedSince === healthEraseCount)
+      .reduce((current, { change }) => change(current), stored)
+    eraseCountRef.current = healthEraseCount
+    setSnapshot(snapshotRef.current)
+    setAnswersHealthEraseCount(healthEraseCount)
+    return stored
+  }, [])
+
   const commit = useCallback(
-    (change: (current: OnboardingSnapshot) => OnboardingSnapshot): Promise<void> => {
+    (change: SnapshotChange['change'], guard?: EraseGuard): Promise<void> => {
+      const unsaved: SnapshotChange = { change, guard }
       const next = change(snapshotRef.current)
+      const savedFrom = guard ?? { unlessHealthErasedSince: eraseCountRef.current }
       snapshotRef.current = next
+      unsavedChanges.current = [...unsavedChanges.current, unsaved]
       setSnapshot(next)
-      return enqueue((store) => store.save(next))
+      const isDone = () => {
+        unsavedChanges.current = unsavedChanges.current.filter((other) => other !== unsaved)
+      }
+      // Setup finished since this change was made: the save must not undo that.
+      const keepDone = (snapshot: OnboardingSnapshot) => (snapshotRef.current.completed ? { ...snapshot, completed: true } : snapshot)
+      return enqueue(async (store) => {
+        try {
+          await store.save(keepDone(next), savedFrom)
+        } catch (error) {
+          if (!isHealthErasedError(error)) throw error
+          const stored = await readAfterErase(store)
+          if (!guard) await store.save(change(stored), { unlessHealthErasedSince: eraseCountRef.current })
+        } finally {
+          isDone()
+        }
+      })
     },
-    [enqueue],
+    [enqueue, readAfterErase],
   )
 
   const update = useCallback(
-    (change: (answers: OnboardingAnswers) => OnboardingAnswers) => {
-      void commit((current) => ({ ...current, answers: change(current.answers) }))
+    (change: (answers: OnboardingAnswers) => OnboardingAnswers, guard?: EraseGuard) => {
+      void commit((current) => ({ ...current, answers: change(current.answers) }), guard)
     },
     [commit],
   )
@@ -275,16 +317,28 @@ export const useOnboardingState = (
 
   // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
   // profile row is what the screens show (RF-89): it may have kept the account's values for what was left unanswered.
+  // After a refused save it finishes once more with the answers read after the erase (RF-160); refused again, it rejects.
   const complete = useCallback(async () => {
-    const answers = snapshotRef.current.answers
-    await enqueueStrict((store) => store.saveProfile(answers))
-    const synced = await readSyncedProfile(storeRef.current)
-    const finished = { ...snapshotRef.current, answers: withSyncedProfile(snapshotRef.current.answers, synced, true), completed: true }
-    await enqueueStrict((store) => store.save(finished))
-    snapshotRef.current = finished
-    setSnapshot(finished)
+    const finish = async (store: OnboardingStore) => {
+      const guard = { unlessHealthErasedSince: eraseCountRef.current }
+      await store.saveProfile(snapshotRef.current.answers, guard)
+      const synced = await readSyncedProfile(store)
+      const asFinished = (current: OnboardingSnapshot) => ({ ...current, answers: withSyncedProfile(current.answers, synced, true), completed: true })
+      await store.save(asFinished(snapshotRef.current), guard)
+      snapshotRef.current = asFinished(snapshotRef.current)
+      setSnapshot(snapshotRef.current)
+    }
+    await enqueueStrict(async (store) => {
+      try {
+        await finish(store)
+      } catch (error) {
+        if (!isHealthErasedError(error)) throw error
+        await readAfterErase(store)
+        await finish(store)
+      }
+    })
     setCompletedAt((current) => current ?? services.now().toISOString())
-  }, [enqueueStrict, services])
+  }, [enqueueStrict, readAfterErase, services])
 
   // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
   // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4). A pull

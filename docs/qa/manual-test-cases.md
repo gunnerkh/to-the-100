@@ -2116,12 +2116,11 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
-| PRD F13 Need help and safety | MT-HELP-01 to 09, MT-SAFE-01 to 04, MT-CHK-08 |
+| PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
 | PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, MT-PRIV-01 to 09, MT-BE-04 to 07, 09 to 14 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
-| MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **64** | **73** | **7** | **144** |
+| Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
 | T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |

@@ -1,4 +1,5 @@
 import { createI18n } from '@tothe100/core-i18n'
+import type { HealthAdapter } from '@tothe100/platform-health'
 import {
   createExpoSqlDatabase,
   createWeeklyReviewStateRepository,
@@ -9,13 +10,14 @@ import {
 } from '@tothe100/platform-storage'
 import { Stack, router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import initSqlJs from 'sql.js'
 import type * as Timers from 'timers'
 import HomeRoute from './app/(tabs)/index'
 import AreaRoute from './app/area/[pillar]/index'
+import CheckInSheetRoute from './app/check-in'
 import FocusRoute from './app/focus'
 import OnboardingLayout from './app/onboarding/_layout'
 import AlcoholRoute from './app/onboarding/alcohol'
@@ -31,6 +33,7 @@ import FirstScoreRoute from './app/onboarding/score'
 import SignInRoute from './app/onboarding/sign-in'
 import TobaccoRoute from './app/onboarding/tobacco'
 import WelcomeRoute from './app/onboarding/welcome'
+import WeeklyReviewRoute from './app/weekly-review'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import {
   CheckInProvider,
@@ -44,8 +47,9 @@ import {
 import { openOnboardingRepository } from './healthConsent'
 import { createFocusDaysStore } from './focusDaysStore'
 import { createFlooredHealthAdapter } from './healthImportFloor'
+import type { CheckInSettings } from './hooks'
 import { createMealLogStore } from './mealLogStore'
-import { createOnboardingStore } from './onboardingStore'
+import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createAppDeleteHealthData, createAppHasHealthServerCopy } from './privacyDeletionServices'
 import { createQuitPlanStore } from './quitPlanStore'
@@ -58,6 +62,7 @@ import {
   quitPlanSyncTables,
   weeklyReviewSyncTables,
   type AppSync,
+  type AppSyncDependencies,
 } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
@@ -121,10 +126,10 @@ const openPhoneDatabase = async (): Promise<SqlDatabase> => {
   return db
 }
 
-const openPhoneSync = (db: SqlDatabase) =>
+const openPhoneSync = (db: SqlDatabase, backend: AppSyncDependencies['backend']) =>
   createAppSync({
     db,
-    backend: null,
+    backend,
     hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
     allowsProductEvents: async () => false,
     appVersion: '1.0.0',
@@ -138,12 +143,16 @@ const openPhoneSync = (db: SqlDatabase) =>
     },
   })
 
-export type Phone = { db: SqlDatabase; sync: AppSync }
+export type Phone = { db: SqlDatabase; sync: AppSync; healthAdapter: HealthAdapter }
 
-/** A new phone: an empty, migrated database and the app's sync on it. */
-export const openPhone = async (): Promise<Phone> => {
+const allAllowed = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
+
+type PhoneOptions = { backend?: AppSyncDependencies['backend']; healthAdapter?: HealthAdapter }
+
+/** A new phone: an empty, migrated database and the app's sync on it, without a backend unless a test gives one. */
+export const openPhone = async ({ backend = null, healthAdapter = createFakeHealthAdapter('android', allAllowed) }: PhoneOptions = {}): Promise<Phone> => {
   const db = await openPhoneDatabase()
-  return { db, sync: await openPhoneSync(db) }
+  return { db, sync: await openPhoneSync(db, backend), healthAdapter }
 }
 
 // A test may put a stand-in around the weekly review store (for example to hold its first load).
@@ -151,24 +160,28 @@ export type AppOptions = {
   wrapWeeklyReviewStore?: (store: WeeklyReviewStore) => WeeklyReviewStore
   // The same for the check-in store (for example to make its reads take longer, so a frame between them shows).
   wrapCheckInStore?: (store: CheckInStore) => CheckInStore
+  // The same for the onboarding store (for example to hold the read after an erase).
+  wrapOnboardingStore?: (store: OnboardingStore) => OnboardingStore
+  checkInSettings?: CheckInSettings
+  // Drawn beside the screens, inside the providers: a test reads or calls the app's hooks from it.
+  Probe?: ComponentType
 }
 
 const asOpened = <Store,>(store: Store) => store
 
 // The root layout's providers, each store opened the way onboardingServices.ts opens it.
 // Health Connect: connected, 9,000 steps a day, read only from the Health import floor on (decision 53), as in the app.
-const allAllowed = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
-const servicesFor = (sync: AppSync) =>
-  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(createFakeHealthAdapter('android', allAllowed), () => sync.healthImportFloor()) })
+const servicesFor = ({ sync, healthAdapter }: Phone) =>
+  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(healthAdapter, () => sync.healthImportFloor()) })
 
 type AppProvidersProps = { phone: Phone; options: AppOptions; children: ReactNode }
 
-const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened, wrapCheckInStore = asOpened }, children }: AppProvidersProps) => (
+const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened, wrapCheckInStore = asOpened, wrapOnboardingStore = asOpened, checkInSettings }, children }: AppProvidersProps) => (
   <SafeAreaProvider initialMetrics={safeAreaMetrics}>
     <I18nextProvider i18n={createI18n({ language: 'en' })}>
       <OnboardingProvider
         openStore={async () =>
-          createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+          wrapOnboardingStore(createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
             now: () => now,
             newId,
             region: 'GB',
@@ -180,9 +193,9 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
             profile: sync.profile,
             onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
             readHealthEraseCount: () => readHealthEraseCount(db),
-          })
+          }))
         }
-        services={servicesFor(sync)}
+        services={servicesFor(phone)}
       >
         <WeeklyReviewProvider
           openStore={async () => {
@@ -202,6 +215,7 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
                   onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
                   onHealthErased: sync.onHealthErased,
                   healthEraseCount,
+                  readHealthEraseCount: () => readHealthEraseCount(db),
                 },
               ),
             )
@@ -213,10 +227,12 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
             }
           >
             <CheckInProvider
+              settings={checkInSettings}
               openStore={async () => {
                 const healthEraseCount = await readHealthEraseCount(db)
                 return wrapCheckInStore(createCheckInStore(sync.checkIns, {
                   healthEraseCount,
+                  readHealthEraseCount: () => readHealthEraseCount(db),
                   now: () => now,
                   newId,
                   deviceId: sync.deviceId,
@@ -239,7 +255,7 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
                 openStore={async () => createFocusDaysStore(sync.focusDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, ['focus_days']) })}
               >
                 <MealLogProvider
-                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })}
+                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), readHealthEraseCount: () => readHealthEraseCount(db) })}
                 >
                   {children}
                 </MealLogProvider>
@@ -285,6 +301,7 @@ export const startApp = (phone: Phone, initialUrl: string, options: AppOptions =
     return (
       <AppProviders key={launch} phone={phone} options={options}>
         <Stack screenOptions={{ headerShown: false }} />
+        {options.Probe ? <options.Probe /> : null}
       </AppProviders>
     )
   }
@@ -293,6 +310,8 @@ export const startApp = (phone: Phone, initialUrl: string, options: AppOptions =
       _layout: RootLayout,
       index: HomeRoute,
       'area/[pillar]/index': AreaRoute,
+      'check-in': CheckInSheetRoute,
+      'weekly-review': WeeklyReviewRoute,
       focus: FocusRoute,
       'delete-health': deleteHealthRouteFor(phone.sync),
       'onboarding/_layout': OnboardingLayout,

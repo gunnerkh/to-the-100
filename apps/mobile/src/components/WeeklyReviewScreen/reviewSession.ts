@@ -53,7 +53,7 @@ export type ReviewSessionInput = {
 export type ReviewSession = {
   screens: ScreenId[]
   // Saved so "Change answers" shows the same screens, and so the quarterly count restarts (section 7).
-  nextState: ReviewLocalState
+  openedState: Partial<ReviewLocalState>
   startIndex: number
   otherDays: string[]
   weekView: WeekStepView
@@ -145,17 +145,16 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
       ? focusProgress(focusWeekFor(currentFocus, data.focus, answers.rhythm.reviewDay, focusIdea), input.focusDays).done
       : 0
 
-  const nextState: ReviewLocalState = {
-    ...data.state,
+  const openedState: Partial<ReviewLocalState> = {
     plan: { weekStart: week.weekStart, screens: planned },
-    reached: mode === 'review' ? { weekStart: week.weekStart, screen: reached ?? 'week' } : data.state.reached,
-    lastQuarterlyOn: showsQuarterly ? week.reviewDay : data.state.lastQuarterlyOn,
-    teaserShownMonth: showsTeaser ? month : data.state.teaserShownMonth,
+    ...(mode === 'review' ? { reached: { weekStart: week.weekStart, screen: reached ?? 'week' } } : {}),
+    ...(showsQuarterly ? { lastQuarterlyOn: week.reviewDay } : {}),
+    ...(showsTeaser ? { teaserShownMonth: month } : {}),
   }
 
   return {
     screens,
-    nextState,
+    openedState,
     startIndex,
     otherDays,
     weekView: {

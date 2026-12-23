@@ -229,6 +229,9 @@ const openPhone = (backend: Backend, name: string, clock: { now: Date }) => {
       eraseState.serverErasePending = false
       requestId = null
     },
+    // Phones that already belong to the account. A new one is in apps/mobile (healthEraseTakeOver.test.ts, RF-134).
+    isTakeOverPending: async () => false,
+    takeOverErase: async () => undefined,
   }
 
   const send = backend.rpcFor(name, () => online)

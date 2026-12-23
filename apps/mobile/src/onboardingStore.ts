@@ -38,12 +38,13 @@ export type OnboardingStore = {
   // The health-data decision or the synced profile changed outside onboarding (Me, Snap or say, a pull from another
   // phone, a health erase). Returns an unsubscribe function. Absent when nothing outside onboarding can change them.
   onExternalChange?: (listener: () => void) => () => void
-  save: (snapshot: OnboardingSnapshot) => Promise<void>
+  // `guard`: after a health erase since that count nothing is stored, and it rejects with `healthErased` (RF-134, RF-160).
+  save: (snapshot: OnboardingSnapshot, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
   // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
   // longer counts. A "yes" to a text the server no longer accepts, or over a "yes" to a newer text, is not stored
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
   recordHealthDecision: (decision: HealthDecision) => Promise<void>
-  saveProfile: (answers: OnboardingAnswers) => Promise<void>
+  saveProfile: (answers: OnboardingAnswers, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
 }
 
 export type OnboardingStoreDependencies = {
@@ -151,15 +152,18 @@ export const createOnboardingStore = (
 
     onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged]),
 
-    save: async ({ answers, currentStep, completed }) => {
+    save: async ({ answers, currentStep, completed }, guard) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
-      await repository.saveState({
-        currentStep,
-        answers: serializeAnswers(answers),
-        completedAt: nextCompletedAt,
-        updatedAt: timestamp,
-      })
+      await repository.saveState(
+        {
+          currentStep,
+          answers: serializeAnswers(answers),
+          completedAt: nextCompletedAt,
+          updatedAt: timestamp,
+        },
+        guard,
+      )
       completedAt = nextCompletedAt
     },
 
@@ -184,7 +188,7 @@ export const createOnboardingStore = (
     // left unanswered: finishing onboarding never blanks the account's profile.
     // Onboarding only: it fills blanks and can never clear a field. A future Me edit screen must not reuse this merge,
     // or a field the person deliberately clears would be refilled from the account (Kataoka, #273).
-    saveProfile: async (answers) => {
+    saveProfile: async (answers, guard) => {
       const { profile } = withSyncedProfile(answers, await loadProfile?.(), false)
       await repository.saveProfile(
         {
@@ -198,6 +202,7 @@ export const createOnboardingStore = (
           hideWeight: profile.hideWeight,
         },
         now().toISOString(),
+        guard,
       )
     },
   }
