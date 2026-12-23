@@ -415,6 +415,24 @@ describe('an error (Hirao, 23 Dec)', () => {
     expect(again.answer).toBe(platform === 'ios' ? 'requested' : 'connected')
   })
 
+  it.each([
+    ['android', 'connected'],
+    ['ios', 'requested'],
+  ] as const)('%s: the status fails at start and works on return: steps are read without a restart, once', async (platform, saved) => {
+    const app = await startApp({ platform, saved, phone: { allowed: ['steps', 'sleep'], sdk: 'throws', fails: true } })
+    expect(health).toBeNull()
+
+    Object.assign(app.phone, { sdk: 'ready', fails: false })
+    await comeBack()
+    await settle()
+    expect(daysWithSteps()).toBe(30)
+
+    const reads = jest.mocked(app.adapter.readDailySteps).mock.calls.length
+    await comeBack()
+    await settle()
+    expect(app.adapter.readDailySteps).toHaveBeenCalledTimes(reads)
+  })
+
   it('the status can not be read: the saved answer decides', async () => {
     const app = await startApp({ saved: 'connected', phone: { sdk: 'throws' } })
     expect(onboarding.healthLink).toBe('connected')

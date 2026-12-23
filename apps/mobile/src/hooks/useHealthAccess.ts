@@ -99,7 +99,10 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
       if (isAllowedSince && (await saveIfStillOn({ connection: 'connected', status: next }, asked))) return
       if (read === statusRead.current) showStatus(next)
     } catch {
-      if (read === statusRead.current) setStatus(null)
+      if (read !== statusRead.current) return
+      // Health could not be read either, so the next status that can be read reads it again.
+      knownTypes.current = 'unread'
+      setStatus(null)
     }
   }, [adapter, eraseCount, saveIfStillOn, showStatus])
 
