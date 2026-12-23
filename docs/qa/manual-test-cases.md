@@ -1791,7 +1791,7 @@ The **photo line** is "A photo used for AI reading couldn't be deleted from this
 | 3 | Do the same with a photo from the picker. The picker is offered when camera access is off for the app | As step 2. The original is still in the phone's gallery | |
 | 4 | Open the camera from the app, take the picture but don't confirm it, and force-stop the app. Open it again and list the cache | As step 2 | |
 | 5 | In the phone's camera app take a photo and check that the gallery shows its place on a map. Set the phone's Wi-Fi proxy to `mitmproxy` on the computer. In the app choose that photo with the picker. In `mitmproxy` open the `ai-extract` request, copy `image.data` to `sent.txt`, run `base64 -d < sent.txt > sent.jpg` and `exiftool sent.jpg` | `sent.jpg` opens as the same meal. `exiftool` shows **no** line with GPS, Make, Model, Software or Date/Time Original. The lines about the file itself (name, size, file dates) don't count | |
-| 6 | Do step 5 with a photo taken inside the app | The same | |
+| 6 | Do step 5 with a photo taken inside the app, once with the phone upright and once sideways (Hirao: turning is done by the phone's own image code, so it needs a real Android phone) | The same, and both pictures are the right way up in `sent.jpg` and in "Your meal" | |
 | 7 | Turn the Wi-Fi proxy off and delete `sent.txt` and `sent.jpg` | Done | |
 
 #### MT-BE-14 · Real phones: no small picture in an image cache, no copy in the gallery · **P1**

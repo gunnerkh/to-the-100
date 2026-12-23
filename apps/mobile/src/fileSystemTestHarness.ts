@@ -41,7 +41,8 @@ class FakeFile {
       phoneFiles.failingDeletes.set(this.uri, failures - 1)
       throw new Error('The file can’t be deleted')
     }
-    phoneFiles.contents.delete(this.uri)
+    // As on a phone: deleting a file that isn't there is an error.
+    if (!phoneFiles.contents.delete(this.uri)) throw new Error('The file doesn’t exist')
   }
 }
 
