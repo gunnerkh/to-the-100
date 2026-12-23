@@ -95,13 +95,16 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 **Added 14 Dec 2026 (product events).**
 
 33. **A local mark stored before consent (ePrivacy Directive Art. 5(3); UK PECR regulation 6).** Some people see their first score before they create an account. When that happens, the app writes one small mark into its own encrypted database on the phone: "first score seen" plus the day. It holds no score, answer or time of day. Nobody reads it off the phone, and it is not sent anywhere. After the user creates an account, the app sends one product event (`first_score_seen`, a name and a time) to our own database, but only if the user has given both the product-improvement consent (a separate toggle, off by default) and the health-data consent. The mark is deleted when the event is sent, when the user says no, when the user deletes their health information or account, or 7 days after that day, whichever comes first. We think the risk is low, but the mark is stored before any product-improvement consent and is not strictly necessary for the service. (a) Does storing it need prior consent under Art. 5(3) and PECR regulation 6, given the EDPB's broad reading of "storage" in Guidelines 2/2023 **(verify the adopted version)**? (b) If yes, is our later product-improvement consent enough, or must nothing be written before that consent? (c) Does the 7-day limit change your answer?
+**Added 23 Dec 2026 (Switzerland, RF-127).**
+
+34. **Switzerland.** We show people in Switzerland the same health agreement as people in the EU. (a) Is that text enough under the Swiss Federal Act on Data Protection, or does Switzerland need its own text and version? (b) What must the privacy policy add for Switzerland, for example the countries where data is stored or sent? (c) Do we need a representative in Switzerland?
 
 ---
 
 ## 6. What we need back
 
 1. **A short written opinion** per market, with the provisions and guidance you rely on, and where practice differs from the text.
-2. **Priority answers first:** who the trader is (1, 15, 20) and the order button and withdrawal function (5, 10), because the paywall is being built now. Then the DMCC Act regime (16), because of its January 2027 start. Then the consent questions (27-31), because they decide the consent screens and the withdrawal dialog before our first beta with real users.
+2. **Priority answers first:** who the trader is (1, 15, 20) and the order button and withdrawal function (5, 10), because the paywall is being built now. Then the DMCC Act regime (16), because of its January 2027 start. Then the consent questions (27-31, and 34 before the EU text is final), because they decide the consent screens and the withdrawal dialog before our first beta with real users.
 3. **Exact wording** you would accept for: the button, the summary line, the terms block, the withdrawal notice (if needed), the after-purchase line and the reminder, in English.
 4. **A list of documents** we need (terms of use, privacy policy, consumer health data policy, withdrawal notice).
 5. **Timeline and a fixed or capped fee**, per market.
