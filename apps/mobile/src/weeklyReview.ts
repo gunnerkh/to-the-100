@@ -470,8 +470,10 @@ export type IdeaOffer = {
   smokeAtHome: boolean | null
   // 10.3: the step idea only with a Health step total on one of the last 7 check-in days.
   hasRecentSteps: boolean
-  // Dr. Fatima 5.4: drinks on 6-7 of the last 7 days. "An alcohol-free day" is left out, so cutting-down ideas come first.
-  alcoholCaution: boolean
+  // RF-146: "Yes" to the alcohol question in setup. Without it no Alcohol idea at all (compliance 6.4).
+  drinksAlcohol: boolean
+  // RF-146 (`canOfferAlcoholFreeDayFor`). When false "An alcohol-free day" is left out, so cutting-down ideas come first.
+  canOfferAlcoholFreeDay: boolean
   // Compliance 6.3, F3: BMI in a band the config scores lower for being low (`isLowBmiForIdeas`). No Body idea at all.
   lowBmi: boolean
   // Weekly review 8.2 (Dr. Fatima, 18 Dec 2026): the scoring tobacco status. `smokeFree.cravingPlan` only for vape-only
@@ -510,7 +512,8 @@ export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
   if (offer.wheelchair && entry.usesSteps) return false
   if (entry.id === 'smokeFree.smokeFreeHome' && offer.smokeAtHome !== true) return false
   if (entry.check.type === 'automatic' && entry.check.measure.kind === 'steps' && !offer.hasRecentSteps) return false
-  if (entry.id === alcoholCaution.freeDayIdeaId && offer.alcoholCaution) return false
+  if (entry.pillar === 'alcohol' && !offer.drinksAlcohol) return false
+  if (entry.id === alcoholCaution.freeDayIdeaId && !offer.canOfferAlcoholFreeDay) return false
   if (offer.lowBmi && entry.pillar === 'body') return false
   if (entry.id === cravingPlanIdeaId && !usesOrUsedNicotine(offer.tobaccoStatus)) return false
   if (offer.heldBackIdeas.includes(entry.id)) return false
@@ -556,7 +559,7 @@ export type FocusChoice ={ kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | 
 
 // This week's focus may be kept or copied forward, except a Smoke-free focus while a quit plan is active: it finishes
 // its week and is never carried on (section 8; scoring spec 9). Nor an idea no longer offered to the person (Dr. Fatima
-// 5.4: "An alcohol-free day" for the daily-drinking group is not kept), when `offer` is given. Nor any Body focus with a
+// RF-146: "An alcohol-free day" is kept only while it may be offered), when `offer` is given. Nor any Body focus with a
 // low BMI (compliance 6.3, F3), whatever its idea.
 export const canCarryFocusForward = (current: FocusRecord | null, hasActiveQuitPlan = false, offer?: IdeaOffer): current is FocusRecord => {
   if (!current || (hasActiveQuitPlan && current.pillar === 'smokeFree')) return false

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, BackHandler, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
+import { ActivityIndicator, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { deletingLineDelayMs, spacing } from '../../consts'
-import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
+import { useAndroidBack, useAnnounceOnShow, useBlockLinks, useDelayedFlag, useThemeColors } from '../../hooks'
 import { createSignOutFlow, type SignInMethod, type SignOutFlowServices, type SignOutPhase } from '../../signOutFlow'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { SnapFrame } from '../SnapScreen/SnapFrame'
@@ -45,6 +45,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
     () => createSignOutFlow({ openSync, onWiped, wipeMode: isMismatch ? 'keepSession' : 'signOut' }, setPhase),
     [openSync, onWiped, isMismatch],
   )
+  const blockLinks = useBlockLinks()
   const testID = isMismatch ? 'me.accountMismatch' : 'me.signOut'
   const isBusy = phase.kind === 'checking' || phase.kind === 'working'
   const showsBusyLine = useDelayedFlag(isBusy, deletingLineDelayMs)
@@ -71,13 +72,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
     return phase.kind === 'ask' ? null : flow.back
   })()
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeAction?.()
-      return true
-    })
-    return () => subscription.remove()
-  }, [closeAction])
+  useAndroidBack(() => closeAction?.())
 
   const title = ((): string => {
     if (phase.kind === 'confirmDelete') return t('account.mismatch.deleteTitle')
@@ -152,14 +147,14 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           </>
         ) : (
           <>
-            <PrimaryButton label={t('account.signOut.confirm')} onPress={() => void flow.check()} testID="me.signOut.confirm" />
+            <PrimaryButton label={t('account.signOut.confirm')} onPress={() => void blockLinks(flow.check)} testID="me.signOut.confirm" />
             <SecondaryButton label={t('account.signOut.cancel')} onPress={onClose} testID="me.signOut.cancel" />
           </>
         )
       case 'confirmDelete':
         return (
           <>
-            <PrimaryButton label={t('account.mismatch.deleteConfirm')} onPress={() => void flow.check()} testID="me.accountMismatch.deleteConfirm" />
+            <PrimaryButton label={t('account.mismatch.deleteConfirm')} onPress={() => void blockLinks(flow.check)} testID="me.accountMismatch.deleteConfirm" />
             <SecondaryButton label={t('account.signOut.cancel')} onPress={flow.back} testID="me.accountMismatch.deleteCancel" />
           </>
         )
@@ -167,10 +162,10 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
         // Same buttons as the unsynced warning: Try again runs the pass (and the erase) again.
         return (
           <>
-            <PrimaryButton label={t('account.unsynced.retry')} onPress={() => void flow.check()} testID="me.signOut.erasePending.retry" />
+            <PrimaryButton label={t('account.unsynced.retry')} onPress={() => void blockLinks(flow.check)} testID="me.signOut.erasePending.retry" />
             <SecondaryButton
               label={t('account.unsynced.confirm')}
-              onPress={() => void flow.signOutWithErasePending()}
+              onPress={() => void blockLinks(flow.signOutWithErasePending)}
               testID="me.signOut.erasePending.anyway"
             />
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.signOut.erasePending.cancel" />
@@ -181,32 +176,32 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           // A retry can't push to the earlier account while the new one is signed in: signing in with it is the way.
           <>
             <PrimaryButton label={t('account.mismatch.signInEarlier')} onPress={signInEarlier} testID="me.accountMismatch.unsyncedSignIn" />
-            <SecondaryButton label={t('account.mismatch.deleteUnsyncedConfirm')} onPress={() => void flow.wipe()} testID="me.accountMismatch.anyway" />
+            <SecondaryButton label={t('account.mismatch.deleteUnsyncedConfirm')} onPress={() => void blockLinks(flow.wipe)} testID="me.accountMismatch.anyway" />
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.accountMismatch.unsyncedCancel" />
           </>
         ) : phase.pending > 0 ? (
           <>
-            <PrimaryButton label={t('account.unsynced.retry')} onPress={() => void flow.check()} testID="me.signOut.retry" />
-            <SecondaryButton label={t('account.unsynced.confirm')} onPress={() => void flow.wipe()} testID="me.signOut.anyway" />
+            <PrimaryButton label={t('account.unsynced.retry')} onPress={() => void blockLinks(flow.check)} testID="me.signOut.retry" />
+            <SecondaryButton label={t('account.unsynced.confirm')} onPress={() => void blockLinks(flow.wipe)} testID="me.signOut.anyway" />
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.signOut.unsyncedCancel" />
           </>
         ) : (
           // Stuck or held only: retrying can't help, so no Try again; "Sign out anyway" is the primary, in its normal style.
           <>
-            <PrimaryButton label={t('account.unsynced.confirm')} onPress={() => void flow.wipe()} testID="me.signOut.anyway" />
+            <PrimaryButton label={t('account.unsynced.confirm')} onPress={() => void blockLinks(flow.wipe)} testID="me.signOut.anyway" />
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.signOut.unsyncedCancel" />
           </>
         )
       case 'failed':
         return (
           <>
-            <PrimaryButton label={t('account.signOut.retry')} onPress={() => void flow.check()} testID={`${testID}.failedRetry`} />
+            <PrimaryButton label={t('account.signOut.retry')} onPress={() => void blockLinks(flow.check)} testID={`${testID}.failedRetry`} />
             <SecondaryButton label={t('account.signOut.cancel')} onPress={isMismatch ? flow.back : onClose} testID={`${testID}.failedCancel`} />
           </>
         )
       case 'wipeFailed':
         // Try again finishes the wipe that started (same mode), never the check: the database is half deleted.
-        return <PrimaryButton label={t('account.signOut.retry')} onPress={() => void flow.wipe()} testID={`${testID}.wipeFailedRetry`} />
+        return <PrimaryButton label={t('account.signOut.retry')} onPress={() => void blockLinks(flow.wipe)} testID={`${testID}.wipeFailedRetry`} />
       default:
         return null
     }

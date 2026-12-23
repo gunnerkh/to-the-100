@@ -62,6 +62,7 @@ import { appNotifier, requestReminderPermission } from './notificationServices'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
+import { appScreenLinks } from './screenLinks'
 import {
   boundRpc,
   createAppSync,
@@ -415,7 +416,8 @@ export const openAppSync = (): Promise<AppSync> => {
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
       newId: randomUUID,
       now: () => new Date(),
-      localData: wipeSteps(db),
+      // Every wipe of the running app goes through this sync, so links and reminder taps are blocked here (RF-140).
+      localData: { ...wipeSteps(db), onStart: appScreenLinks.startWipe },
     })
     // A refused pass of an account that is known already is not news.
     sync.onAccountMismatch(() => {
@@ -445,6 +447,7 @@ const openPersonalSync = async (): Promise<AppSync> => {
 export const resetAppServices = (): void => {
   openingDatabase = null
   openingSync = null
+  appScreenLinks.finishWipe()
   // After the mismatch delete the old answer would refuse the new, empty database: work waits for the new one instead.
   void (accountGate?.state() === 'otherAccount' ? accountGate.recheck() : accountGate?.refresh())
   resetListeners.forEach((listener) => listener())

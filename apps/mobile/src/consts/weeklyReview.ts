@@ -127,9 +127,9 @@ const idea = (pillar: PillarId, name: string, targetDays: number, { check = tapC
 // number as plain text, checked by a content test.
 export const focusStepsAtLeast = 7000
 
-// Dr. Fatima's alcohol guard (self-harm sheet rulings 5.4, compliance 6.4; line signed 12 Dec 2026, rulings 5.5, D4): drinks
-// logged on 6 or 7 of the last 7 check-in days. "An alcohol-free day" is then not offered, and a focus already on it
-// shows the talk-to-a-doctor line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built.
+// Dr. Fatima's alcohol guard (self-harm sheet rulings 5.4, compliance 6.4; line signed 12 Dec 2026, rulings 5.5, D4; RF-146):
+// drinks logged on 6 or 7 of 7 check-in days. The rules are in focusDays.ts: `needsAlcoholCautionFor` (the note) and
+// `canOfferAlcoholFreeDayFor` (the idea). TODO(Sulaman): our own three drinking questions join both once they are built.
 export const alcoholCaution = { windowDays: 7, minDrinkDays: 6, freeDayIdeaId: 'alcohol.oneMoreFreeDay' } as const
 
 // The one-off ideas (target 1, tap): weekly review 8.1 as changed by focus-detail 10.2. The content test fails the build
@@ -162,7 +162,8 @@ export const focusLibrary: readonly FocusIdea[] = [
   idea('familyFriends', 'callSomeone', 2),
   idea('familyFriends', 'meetSomeone', 2),
   idea('familyFriends', 'trySomething', 1),
-  // "An alcohol-free day", target 2 (10.2 row 9). Never offered to the daily-drinking group (Dr. Fatima 5.4): `ideasFor`.
+  // "An alcohol-free day", target 2 (10.2 row 9). Offered only while `canOfferAlcoholFreeDay`; no Alcohol idea
+  // for someone who didn't say they drink (RF-146): `isOfferedIdea`.
   idea('alcohol', 'oneMoreFreeDay', 2),
   idea('alcohol', 'smallerGlass', 3),
   idea('alcohol', 'waterBetween', 3),

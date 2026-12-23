@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createFocusDaysRepository, createFocusRepository, eraseHealthData, type FocusInput, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, Text } from 'react-native'
+import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { FocusDetailScreen, FocusPickerScreen, HomeScreen } from './components'
 import { createMemoryFocusDaysStore } from './focusDaysStore'
+import { useFocusDays } from './hooks'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
@@ -247,8 +249,47 @@ describe('focus detail: other states', () => {
     expect(screen.getAllByText(/talk to a doctor/)).toHaveLength(1)
   })
 
-  it('no caution line with drinks on 5 of 7 days', async () => {
-    const records = ['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'].map((day) => checkInRecord(day, { drinks: 3 }))
+  it('RF-146, test 7: a focus already on it stays and counts while drinks answers are missing, with the talk-to-a-doctor line', async () => {
+    await renderDetail({ focus: [focusRow('alcohol.oneMoreFreeDay')], action: 'alcohol.oneMoreFreeDay', records: [checkInRecord('2026-12-01', { drinks: 0 })] })
+    expect(await screen.findByTestId('focus.detail.action')).toHaveTextContent('An alcohol-free day')
+    expect(await screen.findByTestId('focus.detail.alcoholCaution')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('focus.detail.doneToday'))
+    expect(await screen.findByTestId('focus.detail.state.countedToday')).toBeTruthy()
+  })
+
+  it('RF-146: while the check-ins load, the skeleton and no "Done today"; then the note and the button together', async () => {
+    const harness = await setUpWeeklyReview({
+      now: at(14),
+      onboarding: known,
+      seed: seedWith({ focus: [focusRow('alcohol.oneMoreFreeDay')], action: 'alcohol.oneMoreFreeDay' }),
+    })
+    const loadDays = harness.checkInStore.loadDays
+    let letCheckInsLoad = () => undefined as void
+    const held = new Promise<void>((resolve) => (letCheckInsLoad = resolve))
+    harness.checkInStore.loadDays = async (days) => {
+      await held
+      return loadDays(days)
+    }
+    const Probe = () => <Text testID="probe">{useFocusDays().status}</Text>
+    await render(
+      <harness.Providers>
+        <Probe />
+        <FocusDetailScreen onBack={jest.fn()} onChange={jest.fn()} onChoose={jest.fn()} onClose={jest.fn()} />
+      </harness.Providers>,
+    )
+    // The focus itself has loaded: only the check-ins are missing.
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('ready'))
+    expect(screen.getByTestId('focus.detail.state.loading')).toBeOnTheScreen()
+    expect(screen.queryByTestId('focus.detail.doneToday')).toBeNull()
+    await act(async () => letCheckInsLoad())
+    await waitFor(() => expect(screen.queryByTestId('focus.detail.state.loading')).toBeNull())
+    expect(screen.getByTestId('focus.detail.doneToday')).toBeOnTheScreen()
+    expect(screen.getByTestId('focus.detail.alcoholCaution')).toBeOnTheScreen()
+  })
+
+  it('no caution line with 7 answered days and drinks on 5', async () => {
+    const days = ['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02']
+    const records = days.map((day, index) => checkInRecord(day, { drinks: index < 2 ? 0 : 3 }))
     await renderDetail({ focus: [focusRow('alcohol.oneMoreFreeDay')], action: 'alcohol.oneMoreFreeDay', records })
     expect(await screen.findByTestId('focus.detail.doneToday')).toBeTruthy()
     expect(screen.queryByTestId('focus.detail.alcoholCaution')).toBeNull()
@@ -322,6 +363,25 @@ describe('focus picker on its own', () => {
     expect(rows[0]).toMatchObject({ weekStart: '2026-11-30', countsFrom: '2026-12-02' })
     // The old focus's day stays stored.
     expect(await storedDays(harness)).toEqual(['2026-11-30:tap'])
+  })
+
+  it.each<[string, (number | null)[], boolean]>([
+    ['7 days answered, drinks on 5', [3, 3, 0, 3, 0, 3, 3], true],
+    ['only 6 days answered', [3, 3, null, 0, 0, 0, 3], false],
+  ])('RF-146, %s: the Alcohol ideas in Change focus', async (_name, drinksAnswers, isOffered) => {
+    const records = drinksAnswers.map((drinks, index) => checkInRecord(addDays('2026-12-02', index - 6), { drinks }))
+    const harness = await setUpWeeklyReview({ now: at(14), onboarding: known, records, seed: seedWith({}) })
+    await render(
+      <harness.Providers>
+        <DetailWithPicker />
+      </harness.Providers>,
+    )
+    await fireEvent.press(await screen.findByTestId('focus.detail.changeFocus'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.otherArea'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.alcohol'))
+    expect(await screen.findByText('Choose a smaller glass')).toBeOnTheScreen()
+    expect(screen.getByText('A glass of water between drinks')).toBeOnTheScreen()
+    expect(screen.queryByText('An alcohol-free day') !== null).toBe(isOffered)
   })
 
   it('case 31: Save with nothing ticked closes with nothing changed and no toast', async () => {

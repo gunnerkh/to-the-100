@@ -167,7 +167,12 @@ jest.mock('@tothe100/platform-auth', () => {
   }
 })
 
-jest.mock('expo-router', () => ({ useRouter: () => ({}), useLocalSearchParams: () => ({}) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({}),
+  useLocalSearchParams: () => ({}),
+  // The screen under test is always in front here.
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}))
 jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }) }))
 jest.mock('./components', () => ({
   DeleteAccountScreen: (props: { signIn: { emailSignIn: EmailSignIn } | null }) => {

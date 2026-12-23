@@ -102,8 +102,9 @@ export type NextStepContext = {
   typicalDay: TypicalDay | null
   // focus-detail 10.3: a Health step total in the last 7 check-in days (the steps idea needs one).
   hasRecentSteps: boolean
-  // Dr. Fatima 5.4: drinks on 6 or 7 of the last 7 days. "An alcohol-free day" is not offered.
-  alcoholCaution: boolean
+  // RF-146, as in `IdeaOffer`.
+  drinksAlcohol: boolean
+  canOfferAlcoholFreeDay: boolean
   // Weekly review 8.1: one-off ideas counted in this focus week or the 4 before it are not offered again yet.
   heldBackIdeas: readonly string[]
   focus: CurrentFocus | null
@@ -184,11 +185,12 @@ const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   return null
 }
 
-const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution, heldBackIdeas, input, ageYears }: NextStepContext): IdeaOffer => ({
+const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, drinksAlcohol, canOfferAlcoholFreeDay, heldBackIdeas, input, ageYears }: NextStepContext): IdeaOffer => ({
   wheelchair,
   smokeAtHome,
   hasRecentSteps,
-  alcoholCaution,
+  drinksAlcohol,
+  canOfferAlcoholFreeDay,
   lowBmi: isLowBmiForIdeas(input?.body?.bmi, ageYears),
   tobaccoStatus: input?.tobacco?.status ?? null,
   heldBackIdeas,

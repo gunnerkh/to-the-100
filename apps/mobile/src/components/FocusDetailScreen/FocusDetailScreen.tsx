@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { addDays } from '../../checkInAnswers'
 import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
-import { useFocusDays, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
+import { useCheckIn, useFocusDays, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { TopBar } from '../AreaDetailScreen'
 import { Toast } from '../HomeScreen'
@@ -39,6 +39,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const { healthConsent, services } = useOnboarding()
   const focusDays = useFocusDays()
   const offer = useFocusOffer()
+  const { status: checkInStatus } = useCheckIn()
   // Goes up by one for each failed save, so a second failure moves focus to the line again; 0 = no error (S13).
   const [saveErrors, setSaveErrors] = useState(0)
   const announcement = useRef<Announcement | null>(null)
@@ -132,7 +133,9 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
     )
   }
 
-  if (status === 'loading') return frame('focus.detail.state.loading', <LoadingSkeleton />)
+  // RF-146: the note needs the drinks answers; if it came later, it would push "Done today" down under a finger.
+  const isWaitingForDrinks = shown?.idea.id === alcoholCaution.freeDayIdeaId && checkInStatus === 'loading'
+  if (status === 'loading' || isWaitingForDrinks) return frame('focus.detail.state.loading', <LoadingSkeleton />)
 
   if (!shown) {
     return frame(
@@ -157,7 +160,8 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const undoable = view?.undoableDays ?? []
   const counted = view?.countedDays ?? []
   const countsFrom = week ? (week.countsFrom ?? week.weekStart) : today
-  const showsCaution = idea.id === alcoholCaution.freeDayIdeaId && offer.alcoholCaution
+  // RF-146: whenever the idea would not be offered to this person now, missing drinks answers included.
+  const showsCaution = idea.id === alcoholCaution.freeDayIdeaId && !offer.canOfferAlcoholFreeDay
   const daysLine = !isStartsTomorrow && view ? daysCountedLineFor(t, view.countedDays, locale) : null
   const fill = week && view ? Math.min(view.done, week.targetDays) / week.targetDays : 0
 

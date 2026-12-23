@@ -152,7 +152,7 @@ describe('first step and a low BMI (compliance 6.3, F3; RF-02, Malik B1; RF-33)'
   const firstStepFor = (change: OnboardingAnswers) => {
     const input = toScoringInput(change, context)
     const result = calculateScore(input)
-    const offer = { wheelchair: false, smokeAtHome: false, hasRecentSteps: false, alcoholCaution: false, tobaccoStatus: null, heldBackIdeas: [], typicalDay: null, excludeAction: null }
+    const offer = { wheelchair: false, smokeAtHome: false, hasRecentSteps: false, drinksAlcohol: true, canOfferAlcoholFreeDay: true, tobaccoStatus: null, heldBackIdeas: [], typicalDay: null, excludeAction: null }
     const idea = firstStepIdeaFor(result, { ...offer, lowBmi: isLowBmiForIdeas(input.body?.bmi, input.ageYears) })
     return { result, idea, firstStep: idea?.pillar ?? null }
   }

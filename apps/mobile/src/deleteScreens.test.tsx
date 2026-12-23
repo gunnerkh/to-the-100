@@ -15,6 +15,7 @@ import {
   type KeepAccountOutcome,
   type SignedInAccount,
 } from './deleteAccountFlow'
+import { appScreenLinks } from './screenLinks'
 
 // The export line's link isn't tapped in these tests; exportLine.test.tsx covers it.
 const openExportNotUsed = () => undefined
@@ -606,7 +607,8 @@ describe('Delete my account: the receipt states', () => {
     sendCode?: () => Promise<'sent'>
     server?: DeleteAccountOnServerResult[]
     context?: DeleteAccountContext
-    keep?: KeepAccountOutcome
+    keep?: KeepAccountOutcome | (() => Promise<KeepAccountOutcome>)
+    confirmIdentity?: () => Promise<boolean>
     signedInAccount?: SignedInAccount
     deletionPageUrl?: string | null
     openedFromReminder?: boolean
@@ -622,11 +624,12 @@ describe('Delete my account: the receipt states', () => {
     openedFromReminder = false,
     settled = true,
     sendCode = jest.fn(async () => 'sent' as const),
+    confirmIdentity = identityConfirmed,
   }: ReceiptOptions = {}) => {
     const props = {
       deleteAccountOnServer: jest.fn(async () => server.shift() ?? 'deleted'),
       wipePhone: jest.fn(async () => undefined),
-      keepAccount: jest.fn(async () => keep),
+      keepAccount: jest.fn(async () => (typeof keep === 'function' ? keep() : keep)),
       isDeletionSettled: jest.fn(async () => settled),
       onKept: jest.fn(),
       onDeletedElsewhere: jest.fn(),
@@ -638,7 +641,7 @@ describe('Delete my account: the receipt states', () => {
     await render(
       <DeleteAccountScreen
         onOpenExport={openExportNotUsed}
-        confirmIdentity={identityConfirmed}
+        confirmIdentity={confirmIdentity}
         deleteAccountOnServer={props.deleteAccountOnServer}
         wipePhone={props.wipePhone}
         keepAccount={props.keepAccount}
@@ -703,6 +706,102 @@ describe('Delete my account: the receipt states', () => {
     await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
     await waitFor(() => expect(onDeletedElsewhere).toHaveBeenCalled())
     expect(onKept).not.toHaveBeenCalled()
+  })
+
+  describe('while "Keep my account" waits (RF-148)', () => {
+    const waitingButtons = ['me.deleteAccount.unknown.retry', 'me.deleteAccount.unknown.notNow', 'me.deleteAccount.back']
+
+    const tapKeepAndHold = async () => {
+      const addListener = jest.spyOn(BackHandler, 'addEventListener')
+      let answer = (_outcome: KeepAccountOutcome) => undefined as void
+      const props = await renderReceiptScreen({ keep: () => new Promise((resolve) => (answer = resolve)) })
+      const keepButton = await screen.findByTestId('me.deleteAccount.unknown.keepAccount')
+      expect(appScreenLinks.isBlocked()).toBe(false)
+      await fireEvent.press(keepButton)
+      const pressAndroidBack = () => act(async () => void addListener.mock.calls.at(-1)?.[1]({} as never))
+      return { ...props, pressAndroidBack, answer: (outcome: KeepAccountOutcome) => act(async () => answer(outcome)) }
+    }
+
+    it.each(['kept', 'unknown', 'deleted'] as const)('links are blocked until it answers "%s" (RF-140)', async (outcome) => {
+      const { answer } = await tapKeepAndHold()
+      expect(appScreenLinks.isBlocked()).toBe(true)
+      await answer(outcome)
+      expect(appScreenLinks.isBlocked()).toBe(false)
+    })
+
+    it('Try again, Not now, Back and Android Back do nothing and say they are disabled; after "unknown" they work', async () => {
+      const { answer, pressAndroidBack, deleteAccountOnServer, keepAccount, onClose } = await tapKeepAndHold()
+      await pressAndroidBack()
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.back'))
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.notNow'))
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.keepAccount'))
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+      expect([deleteAccountOnServer.mock.calls.length, onClose.mock.calls.length]).toEqual([0, 0])
+      for (const id of [...waitingButtons, 'me.deleteAccount.unknown.keepAccount']) expect(screen.getByTestId(id)).toBeDisabled()
+      expect(keepAccount).toHaveBeenCalledTimes(1)
+
+      await answer('unknown')
+      for (const id of waitingButtons) expect(screen.getByTestId(id)).toBeEnabled()
+      await pressAndroidBack()
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.back'))
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.notNow'))
+      expect(onClose).toHaveBeenCalledTimes(3)
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+      expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
+    })
+
+    it('after "kept", while the screen closes, Try again still deletes nothing', async () => {
+      const { answer, deleteAccountOnServer, onKept } = await tapKeepAndHold()
+      await answer('kept')
+      expect(onKept).toHaveBeenCalledTimes(1)
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+      expect(deleteAccountOnServer).not.toHaveBeenCalled()
+    })
+  })
+
+  it('while a deletion is sent, "Keep my account" can not start, the device check before it included (RF-148)', async () => {
+    let confirmed = (_isOwner: boolean) => undefined as void
+    let answer = (_result: DeleteAccountOnServerResult) => undefined as void
+    const props = await renderReceiptScreen({ confirmIdentity: () => new Promise((resolve) => (confirmed = resolve)) })
+    props.deleteAccountOnServer.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    const keepButton = await screen.findByTestId('me.deleteAccount.unknown.keepAccount')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+    await fireEvent.press(keepButton)
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.notNow'))
+    expect(props.keepAccount).not.toHaveBeenCalled()
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    await act(async () => confirmed(true))
+    expect(props.deleteAccountOnServer).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('me.deleteAccount.unknown.keepAccount')).toBeNull()
+    expect(screen.queryByTestId('me.deleteAccount.back')).toBeNull()
+    await act(async () => answer('unknown'))
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
+    expect(props.keepAccount).toHaveBeenCalledTimes(1)
+  })
+
+  describe('two quick taps, before the buttons are drawn as disabled (RF-148)', () => {
+    const keepId = 'me.deleteAccount.unknown.keepAccount'
+    const retryId = 'me.deleteAccount.unknown.retry'
+
+    it.each([
+      ['Keep my account, then Try again', keepId, retryId, false, [1, 0]],
+      ['Keep my account, then Try again, app lock on', keepId, retryId, true, [1, 0]],
+      ['Try again, then Keep my account', retryId, keepId, false, [0, 1]],
+      ['Try again, then Keep my account, app lock on', retryId, keepId, true, [0, 1]],
+    ] as const)('%s: only the first is sent', async (_name, first, second, isLockOn, sent) => {
+      let confirmed = (_isOwner: boolean) => undefined as void
+      const { keepAccount, deleteAccountOnServer } = await renderReceiptScreen({
+        keep: () => new Promise(() => undefined),
+        ...(isLockOn ? { confirmIdentity: () => new Promise<boolean>((resolve) => (confirmed = resolve)) } : {}),
+      })
+      deleteAccountOnServer.mockImplementation(() => new Promise(() => undefined))
+      await screen.findByTestId(keepId)
+      const buttons = [first, second].map((id) => screen.getByTestId(id))
+      await act(async () => buttons.forEach((button) => void fireEvent.press(button)))
+      await act(async () => confirmed(true))
+      expect([keepAccount.mock.calls.length, deleteAccountOnServer.mock.calls.length]).toEqual(sent)
+    })
   })
 
   it('Keep my account with no answer: stays at unknown with the offline line', async () => {

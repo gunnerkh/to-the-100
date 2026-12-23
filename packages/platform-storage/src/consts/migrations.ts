@@ -467,7 +467,7 @@ export const migrations: readonly Migration[] = [
     // score for the Home trend, What changed and Past weekly reviews. Health data (class `health`): the health erase
     // deletes it, the export has its live rows, every wipe deletes it with the database. Nothing is queued (the table is
     // new; the writer comes with RF-23 PR C). Rollback: none on the phone (migrations only move forward); an older build
-    // fails the version check and wipes, as for every migration.
+    // refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: scoreSnapshotsStatements(),
   },
   {
@@ -476,7 +476,8 @@ export const migrations: readonly Migration[] = [
     // RF-72: a live reading needs its save time (the export's "date saved", ruling 6), as on the server
     // (20261231100000). health_numbers is rebuilt with CHECK (deleted = 1 OR saved_at IS NOT NULL); a live row without
     // one gets its updated_at (the server backfills the same way). Nothing is queued. Rollback: none on the phone
-    // (migrations only move forward); an older build fails the version check and wipes, as for every migration.
+    // (migrations only move forward); an older build refuses to open the newer
+    // database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: healthNumbersSavedAtStatements(),
   },
   {
@@ -485,7 +486,8 @@ export const migrations: readonly Migration[] = [
     // RF-127 (architecture 13.4, C4): the language of the screen a health-data decision was made on, as on the server
     // (20261208100000). Rows stored before this keep null: a missing language is never guessed (Dr. Fatima, 22 Dec 2026),
     // and the server only needs one from major 1. Nothing is queued. Rollback: none on the phone (migrations only move
-    // forward); an older build fails the version check and wipes, as for every migration.
+    // forward); an older build refuses to open the newer
+    // database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: ["ALTER TABLE consents ADD COLUMN language TEXT CHECK (language IN ('en', 'az', 'ja'))"],
   },
 ]

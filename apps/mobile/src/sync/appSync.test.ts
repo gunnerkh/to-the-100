@@ -1470,6 +1470,27 @@ describe('a health delete that has not reached the server at sign-out', () => {
     expect(new Set(server.requestIds).size).toBe(1)
   })
 
+  it.each([true, false])('says that a wipe starts before its first step, also when keeping the pending delete fails (works: %s, RF-140)', async (works) => {
+    const marker = memoryMarker()
+    const steps: string[] = []
+    const watched = {
+      ...marker,
+      setItem: async (key: string, value: string) => {
+        steps.push(key)
+        if (!works && key === carriedHealthEraseKey) throw new Error('Secure storage failed')
+        await marker.setItem(key, value)
+      },
+    }
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: eraseServer().rpc },
+      localData: { ...wipeSteps(marker), marker: watched, onStart: () => void steps.push('start') },
+    })
+    await sync.deleteHealthData()
+    const wipe = sync.wipe()
+    await (works ? wipe : expect(wipe).rejects.toThrow('Secure storage failed'))
+    expect(steps).toEqual(works ? ['start', carriedHealthEraseKey, wipePendingKey] : ['start', carriedHealthEraseKey])
+  })
+
   it('one older than a year still deletes the server copy, with its own id (Dr. Fatima, 22 Dec 2026)', async () => {
     const marker = memoryMarker()
     marker.items.set(carriedHealthEraseKey, JSON.stringify([{ owner: 'user-1', at: '2025-06-01T10:00:00.000Z', requestId: 'carried' }]))
