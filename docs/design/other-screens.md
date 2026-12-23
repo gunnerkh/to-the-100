@@ -171,6 +171,8 @@ Six rows, not a list of countries, because these are all the agreements there ar
 
 The "Paused" row is also right for an ordinary updated agreement (`askAgain`).
 
+**As built (RF-130 part 1, Sulaman; confirmed by Halimat, 23 Dec 2026):** when this app is too old for the agreement (`updateApp`), the row opens the health-off dialog, because the "Update the app" screen has no "no" and turning health information off in Me must still work ([family.md 12.3](family.md#123-the-updated-health-agreement)). "Read the agreement" opens the "Update the app" screen. Before a build leaves the team, the line and link for this case change to `me.privacy.healthPausedUpdate` and "Open {store}". In every other paused case the row and the link both open the agreement.
+
 **7. Texts.**
 
 | Key | English | State |

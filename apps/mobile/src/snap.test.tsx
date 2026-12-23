@@ -701,6 +701,19 @@ describe('health-data consent first (decision 44)', () => {
     expect(quota).not.toHaveBeenCalled()
   })
 
+  it('RF-130: this app is too old for the agreement: "Update the app" instead; ✕ stores nothing and goes back', async () => {
+    const consent = noHealth()
+    consent.needsAppUpdate = true
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.healthConsent.updateApp')).toBeTruthy()
+    expect(screen.queryByTestId('snap.healthConsent.agree')).toBeNull()
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.updateApp.close'))
+    expect(await screen.findByTestId('snap.screen.takePhoto')).toBeTruthy()
+    expect(consent.healthDecisions).toEqual([])
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+  })
+
   it('agreeing (box ticked) stores the health-data grant, then shows the AI screen; agreeing there opens the camera', async () => {
     const consent = noHealth()
     const { capture } = await renderSnap({ consent })

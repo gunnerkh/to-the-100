@@ -35,20 +35,24 @@ export type PrivacySectionProps = {
 type SettingRowProps = {
   label: string
   helper: string
-  isOn: boolean
+  state: 'on' | 'off' | 'paused'
   onPress: () => void
-  // Literal, so the e2e ID check sees it; the state text gets `.on` or `.off`.
+  // Literal, so the e2e ID check sees it, as the endings are; the state text gets `.on`, `.off` or `.paused`.
   testID: 'me.privacy.aiReading' | 'me.privacy.healthData' | 'me.privacy.appLock'
 }
 
+const stateKeys = { on: 'me.privacy.on', off: 'me.privacy.off', paused: 'me.privacy.paused' } as const
+
 // A row, not a Switch: turning a consent on must go through its consent screen, never flip by itself.
-const SettingRow = ({ label, helper, isOn, onPress, testID }: SettingRowProps) => {
+const SettingRow = ({ label, helper, state, onPress, testID }: SettingRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
     <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isOn }}
+      // Paused is neither on nor off, so it is read as a value.
+      {...(state === 'paused'
+        ? { accessibilityRole: 'button', accessibilityValue: { text: t(stateKeys.paused) } }
+        : { accessibilityRole: 'switch', accessibilityState: { checked: state === 'on' } })}
       accessibilityLabel={label}
       accessibilityHint={helper}
       onPress={onPress}
@@ -60,8 +64,8 @@ const SettingRow = ({ label, helper, isOn, onPress, testID }: SettingRowProps) =
           {label}
         </Text>
         {/* The state in words, not only in colour. */}
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowState, { color: themeColors.accent }]} testID={`${testID}.${isOn ? 'on' : 'off'}`}>
-          {t(isOn ? 'me.privacy.on' : 'me.privacy.off')}
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowState, { color: themeColors.accent }]} testID={state === 'paused' ? `${testID}.paused` : `${testID}.${state === 'on' ? 'on' : 'off'}`}>
+          {t(stateKeys[state])}
         </Text>
       </View>
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
@@ -101,7 +105,7 @@ const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
       <SettingRow
         label={t('me.privacy.appLock.row')}
         helper={t('me.privacy.appLock.helper')}
-        isOn={isOn}
+        state={isOn ? 'on' : 'off'}
         onPress={() => void press()}
         testID="me.privacy.appLock"
       />
@@ -214,15 +218,21 @@ export const PrivacySection = ({
           <SettingRow
             label={t('me.privacy.healthData')}
             helper={t('me.privacy.healthDataHelper')}
-            isOn={health.setting.isOn}
+            state={health.setting.state === 'updateApp' ? 'paused' : health.setting.state}
             onPress={health.press}
             testID="me.privacy.healthData"
           />
+          {health.setting.state === 'paused' || health.setting.state === 'updateApp' ? (
+            <View>
+              <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPaused')}</AppText>
+              <TextLink label={t('me.privacy.country.readAgreement')} onPress={onTurnOnHealthData} testID="me.privacy.healthData.readAgreement" />
+            </View>
+          ) : null}
           {isAiAvailable ? (
             <SettingRow
               label={t('me.privacy.aiReading')}
               helper={t('me.privacy.aiReadingHelper', aiConsentPlaceholders)}
-              isOn={ai.setting.isOn}
+              state={ai.setting.isOn ? 'on' : 'off'}
               onPress={ai.press}
               testID="me.privacy.aiReading"
             />
@@ -304,6 +314,7 @@ const styles = StyleSheet.create({
     lineHeight: typography.body * 1.4,
   },
   rowState: {
+    flexShrink: 1,
     fontSize: typography.body,
     fontWeight: '600',
   },

@@ -1,6 +1,6 @@
 import type { OnboardingRepository, ProfileFields } from '@tothe100/platform-storage'
 import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
-import { consentMarketToShow, healthConsentStateOf } from './healthConsent'
+import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate } from './healthConsent'
 import { parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { isOnboardingStep, type OnboardingStep } from './onboardingFlow'
 
@@ -16,7 +16,9 @@ export type OnboardingSnapshot = {
 // `consentMarket` is the market whose health-data text is shown (healthConsent.ts).
 export type LoadedOnboarding = OnboardingSnapshot & HealthAgreement & { completedAt: string | null; healthEraseCount?: number }
 
-export type HealthAgreement = { healthConsent: HealthConsentState | null; consentMarket: ConsentMarket }
+// `needsAppUpdate`: this build's text is too old to ask with (RF-130). `healthConsent` is then 'updateApp' also for someone
+// who never answered, so onboarding goes on as without consent and a restart keeps to that.
+export type HealthAgreement = { healthConsent: HealthConsentState | null; consentMarket: ConsentMarket; needsAppUpdate: boolean }
 
 // An answer to the health-data text: the market and the language it was shown in are stored with it.
 export type HealthDecision = {
@@ -37,7 +39,8 @@ export type OnboardingStore = {
   onExternalChange?: (listener: () => void) => () => void
   save: (snapshot: OnboardingSnapshot) => Promise<void>
   // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
-  // longer counts. Rejects when it could not be written: callers must not act on a decision that is not stored.
+  // longer counts. A "yes" to a text the server no longer accepts, or over a "yes" to a newer text, is not stored
+  // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
   recordHealthDecision: (decision: HealthDecision) => Promise<void>
   saveProfile: (answers: OnboardingAnswers) => Promise<void>
 }
@@ -114,7 +117,12 @@ export const createOnboardingStore = (
 
   const loadHealthAgreement = async (): Promise<HealthAgreement> => {
     const facts = await repository.healthConsentFacts()
-    return { healthConsent: healthConsentStateOf(facts, text), consentMarket: consentMarketToShow(facts, region) }
+    const needsUpdate = needsAppUpdate(facts, region, text)
+    return {
+      healthConsent: healthConsentStateOf(facts, text) ?? (needsUpdate ? 'updateApp' : null),
+      consentMarket: consentMarketToShow(facts, region),
+      needsAppUpdate: needsUpdate,
+    }
   }
 
   const loadProfile = syncedProfile ? () => syncedProfile.load() : undefined
@@ -154,6 +162,10 @@ export const createOnboardingStore = (
     },
 
     recordHealthDecision: async ({ granted, market, language: shownIn }) => {
+      if (granted) {
+        const facts = await repository.healthConsentFacts()
+        if (hasNewerHealthGrant(facts, market, text) || !acceptsHealthText(facts, market, text)) return
+      }
       await repository.recordHealthDecision({
         granted,
         market,
