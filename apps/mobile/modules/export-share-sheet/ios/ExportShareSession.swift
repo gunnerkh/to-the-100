@@ -67,6 +67,26 @@ internal final class ExportShareSession {
     hasOpened = true
     if isClosing {
       startLooking()
+    } else {
+      watchOpenSheet()
+    }
+  }
+
+  // The navigation library takes the sheet away when a Need help link opens, and UIKit may not report that. Without this
+  // the export would wait for good. While the sheet or anything from it is there, or an app was chosen, nothing ends.
+  private func watchOpenSheet() {
+    guard !isOver, !isClosing else {
+      return
+    }
+    let isGone = whatIsLeft() == nil && sheet.presentingViewController == nil && !item.isChosen
+    quietLooks = isGone ? quietLooks + 1 : 0
+    if quietLooks >= Self.quietLooksNeeded {
+      sheetDidClose()
+      return
+    }
+    Task { @MainActor [weak self] in
+      try? await Task.sleep(nanoseconds: Self.retryNanoseconds)
+      self?.watchOpenSheet()
     }
   }
 
@@ -122,19 +142,23 @@ internal final class ExportShareSession {
       isOver = true
       return
     }
-    Task { @MainActor [weak self] in
+    // Holds the session: for a sheet that opened very late, nothing else may. The looking always ends.
+    Task { @MainActor in
       try? await Task.sleep(nanoseconds: Self.retryNanoseconds)
-      self?.closeWhatIsLeft()
+      self.closeWhatIsLeft()
     }
   }
 
-  // The sheet, or a screen of iOS that came from it; nil for one of our own screens. Before the sheet has opened, a
-  // screen of iOS can't have come from it.
+  // The sheet, or a screen of iOS that came from it; nil for one of our own screens and for a newer export's sheet.
+  // Before the sheet has opened, a screen of iOS can't have come from it.
   private func whatIsLeft() -> UIViewController? {
     guard let first = presenter?.presentedViewController else {
       return nil
     }
-    return first === sheet || (hasOpened && Self.isSystemScreen(first)) ? first : nil
+    if first === sheet {
+      return first
+    }
+    return hasOpened && Self.isSystemScreen(first) && !(first is UIActivityViewController) ? first : nil
   }
 
   // A screen of iOS, such as "Save to Files", never one of ours: those come from inside the app.

@@ -6,6 +6,8 @@ internal final class ExportShareItem: NSObject, UIActivityItemSource {
   private let url: URL
   private let title: String
   private var isWithdrawn = false
+  // An app was chosen in the sheet. UIKit reports when it has finished.
+  private(set) var isChosen = false
 
   init(url: URL, title: String) {
     self.url = url
@@ -27,6 +29,9 @@ internal final class ExportShareItem: NSObject, UIActivityItemSource {
     _ activityViewController: UIActivityViewController,
     itemForActivityType activityType: UIActivity.ActivityType?
   ) -> Any? {
+    if activityType != nil {
+      isChosen = true
+    }
     return isWithdrawn ? nil : url
   }
 
