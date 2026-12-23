@@ -9,7 +9,6 @@ import {
   BackHandler,
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -484,7 +483,7 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
   return (
     <KeyboardAvoidingView
       testID="healthNumbers.add"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
     >
       <ScrollView

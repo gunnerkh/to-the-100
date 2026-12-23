@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { largeTextFontScale, minTapTarget, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -34,7 +34,7 @@ export type SnapFrameProps = {
 }
 
 // The Snap or say sheet: full height, so 200% text never truncates (snap-confirm 8). Everything scrolls except the
-// footer.
+// footer. It ends above the keyboard, as `OnboardingFrame` does (RF-167).
 export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null }: SnapFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -100,7 +100,7 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
   ) : null
 
   return (
-    <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       {isCloseFixed ? <View style={styles.closeRow}>{closeButton}</View> : null}
       {scrollsWhole ? null : header}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" onContentSizeChange={onContentSizeChange} testID={`${testID}.scroll`}>
@@ -109,7 +109,7 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
         {scrollsWhole ? footerView : null}
       </ScrollView>
       {scrollsWhole ? null : footerView}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

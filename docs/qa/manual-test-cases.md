@@ -855,7 +855,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open the review | "Monthly questions · 1 of N" (`weeklyReview.step.monthly`); "Your weight" (`weeklyReview.weight.title`) with a number pad and Skip; no WHO-5 statements | |
-| 2 | Enter 71 and continue | Saved; the Body area uses it | |
+| 2 | Enter 71 and continue | Saved; the Body area uses it. With the keyboard open, also at 200%, the field and the button can be reached (RF-167) | |
 | 3 | Fresh install, seed `monthlyReviewDueHideWeight` (Persona C), repeat steps 1-2 | After entering, only "Saved" shows; no weight number on screen | |
 | 4 | Fresh install, seed `reviewDay` (a first review) | No monthly block | |
 
