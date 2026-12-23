@@ -32,8 +32,9 @@ Maestro flows live in `apps/e2e`; run them with `pnpm e2e --platform ios|android
 
 ```
 app.config.ts        App config (bundle ID, targets, plugins)
-eas.json             EAS Build profiles: development, development-simulator, preview, production
-release/             Bundle ID rules (appIdentity.ts) and the release-safety check (pnpm release:check)
+eas.json             EAS Build profiles: development, development-simulator, team, preview, production
+release/             Bundle ID rules (appIdentity.ts), the release-safety check (pnpm release:check) and the
+                     agreement copies (pnpm agreements:refresh after changing a draft agreement text)
 src/app/             Expo Router routes (default exports are required here)
   _layout.tsx        Root: i18n provider, status bar
   (tabs)/            Home (index), Progress, Family, Me

@@ -1,6 +1,6 @@
 import type { SupportedLanguage, TranslationTree } from '@tothe100/core-i18n'
 import { consentMajor, consentMarket } from '@tothe100/platform-sync'
-import { aiConsentPlaceholders, consentCheckboxKeys, healthConsentText, healthConsentVersionFor, type HealthConsentText } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, consentCheckboxKeys, healthConsentText, healthConsentVersionFor, type HealthConsentText } from '../src/consts'
 import type { AppVariant } from './appIdentity'
 
 type AiPlaceholders = Readonly<Record<keyof typeof aiConsentPlaceholders, string>>
@@ -60,8 +60,29 @@ const optionalPlaceholders: readonly string[] = ['TRANSFER_LINE_IF_NEEDED', 'MAR
 export const aiVendorReleaseProblem = (variant: AppVariant, isHosted: boolean, placeholders: AiPlaceholders = aiConsentPlaceholders): string | null => {
   if (!isHosted || variant === 'local' || variant === 'development') return null
   const unfilled = Object.entries(placeholders)
-    .filter(([name, value]) => value.includes(`{${name}}`) || (value.trim() === '' && !optionalPlaceholders.includes(name)))
+    .filter(([name, value]) => /[{}]/.test(value) || (value.trim() === '' && !optionalPlaceholders.includes(name)))
     .map(([name]) => name)
   if (unfilled.length === 0) return null
   return `A ${variant} build with a backend has AI reading on, but its agreement still has no value for ${unfilled.join(', ')} (aiConsentPlaceholders in apps/mobile/src/consts/aiConsent.ts). Fill them in from the signed vendor contract, or build without EXPO_PUBLIC_SUPABASE_URL.`
+}
+
+/**
+ * Nobody outside the team agrees to a test text (Hirao and Dr. Fatima, 23 Dec 2026). A preview or production build may
+ * leave the team, so it refuses while any country's health agreement is below 1.0, also without a backend: the app lets a
+ * person choose any country. With a backend AI reading is on, so the AI agreement counts too. Null: no problem.
+ */
+export const testAgreementReleaseProblem = (
+  variant: AppVariant,
+  isHosted: boolean,
+  healthText: HealthConsentText = healthConsentText,
+  aiText: { major: number; minor: number } = aiConsentText,
+): string | null => {
+  if (variant === 'local' || variant === 'development') return null
+  const markets = Object.keys(healthText) as (keyof HealthConsentText)[]
+  const tests = [
+    ...markets.filter((market) => healthText[market].major < 1).map((market) => `health ${healthConsentVersionFor(market, healthText)}`),
+    ...(isHosted && aiText.major < 1 ? [`AI reading ${aiText.major}.${aiText.minor}`] : []),
+  ]
+  if (tests.length === 0) return null
+  return `A ${variant} build may reach people outside the team, but these agreements are still test texts: ${tests.join(', ')}. They need the text counsel cleared, as 1.0 or higher. For the team, build the "team" profile.`
 }
