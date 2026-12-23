@@ -302,7 +302,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens | |
+| 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens. With the keyboard open, also at 200%, the field and "Continue" can be scrolled into view (RF-141) | |
 | 2 | Type the reason and tap Continue | Screen 2 opens. No Need help sheet | |
 | 3 | Go Back | Screen 1 with "Something else" selected and the text kept | |
 
@@ -1665,7 +1665,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
-| 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." | |
+| 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the field and the button can be scrolled into view, for the email and for the code (RF-141) | |
 
 #### MT-BE-02 · A second phone or a reinstall gets the profile back · **P0**
 
