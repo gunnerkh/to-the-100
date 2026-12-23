@@ -251,7 +251,7 @@ export const useOnboardingState = (
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
           const stored = await readAfterErase(store)
-          if (!guard) await store.save(keepDone(change(stored)), { unlessHealthErasedSince: eraseCountRef.current })
+          if (!guard) await store.save(change(stored), { unlessHealthErasedSince: eraseCountRef.current })
         } finally {
           isDone()
         }
