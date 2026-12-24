@@ -951,8 +951,8 @@ describe('an export and a health erase (RF-178)', () => {
   describe('while the server still has to delete (RF-181)', () => {
     const eraseAt = () => requests.findIndex(({ path }) => path.endsWith('/erase_my_health_data'))
     const exportAt = () => requests.findIndex(({ path }) => path.endsWith('/export-data'))
-    const deleteOffline = async () => {
-      await openWithMood()
+    const deleteOffline = async (open = openWithMood) => {
+      await open()
       isOffline = true
       const deleting = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppDeleteHealthData(app.services.openAppSync)()
       expect(await deleting).toBe('pending')
@@ -961,14 +961,22 @@ describe('an export and a health erase (RF-178)', () => {
       requests.length = 0
     }
 
-    it('an export sends the waiting delete first, and then has the server’s part', async () => {
-      await deleteOffline()
+    const serveServerCopy = (ready = Promise.resolve()) => {
       const account = { email: null, createdAt: null, lastSignInAt: null, providers: [] }
       const serverCopy = { format: 'tothe100-server-export', formatVersion: 1, exportedAt: '', userId: '', account, healthErase: { erasedAt: null }, tables: {} }
       serveWith(async (input, init) => {
         const usual = await network(input, init)
-        return String(input).endsWith('/export-data') ? answer(serverCopy) : usual
+        if (!String(input).endsWith('/export-data')) return usual
+        await ready
+        return answer(serverCopy)
       })
+    }
+
+    it.each([false, true])('an export sends the waiting delete first, and then has the server’s part; an export before it: %s', async (hasEarlierExport) => {
+      await openWithMood()
+      serveServerCopy()
+      if (hasEarlierExport) expect(await startExport()).toBe('shared')
+      await deleteOffline(async () => undefined)
       const written = jest.spyOn(mockFiles, 'set')
       expect(await startExport()).toBe('shared')
       const contents = written.mock.calls.map(([, text]) => text).join('')
@@ -988,6 +996,7 @@ describe('an export and a health erase (RF-178)', () => {
 
     it('the server doesn’t answer: the export goes on after 5 seconds, and the answer that comes later ends it', async () => {
       await deleteOffline()
+      serveServerCopy()
       const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
       networkHold = held
       const filesAtClose = openSheet()
@@ -1004,6 +1013,41 @@ describe('an export and a health erase (RF-178)', () => {
       expect(filesAtClose).toEqual([0])
       expect(await work).toBe('shared')
       expect(serverHealthEpoch).toBe(1)
+    })
+
+    it('the answer comes while the export still reads the server’s part: it makes no file', async () => {
+      await deleteOffline()
+      let sendCopy = () => undefined as void
+      serveServerCopy(new Promise<void>((resolve) => (sendCopy = resolve)))
+      const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
+      networkHold = held
+      const work = startExport()
+      await settleUntil(() => held.wasReached)
+      jest.advanceTimersByTime(5_000)
+      await settleUntil(() => exportAt() !== -1)
+      release()
+      await settleUntil(() => serverHealthEpoch === 1)
+      await settle()
+      sendCopy()
+      expect(await work).toBe('failed')
+      expect(mockFiles.size).toBe(0)
+      expect(mockShare).not.toHaveBeenCalled()
+    })
+
+    it('a file made offline has no server part: the answer that comes later leaves it and its sheet alone', async () => {
+      await deleteOffline()
+      isOffline = true
+      const filesAtClose = openSheet()
+      const work = startExport()
+      await settleUntil(() => mockShare.mock.calls.length === 1)
+      isOffline = false
+      await (await app.services.openAppSync()).syncNow()
+      await settle()
+      expect(serverHealthEpoch).toBe(1)
+      expect(mockFiles.size).toBe(1)
+      expect(filesAtClose).toEqual([])
+      mockCloseShare()
+      expect(await work).toBe('shared')
     })
 
     it('the server refuses: the export goes on with what it has', async () => {
