@@ -1,7 +1,7 @@
 import { createI18n } from '@tothe100/core-i18n'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -38,7 +38,29 @@ const openSetup = async () => {
   return repository
 }
 
-// Answers what makes the next save fail and shows it.
+// Like the real screens: a tap on a button clears the last failure, and the save fails when the test says so.
+type Answer = 'yes' | 'no'
+type ViewProps = { failure: Answer | null; onAgree: () => void; onDecline: () => void }
+const openView = async (View: (props: ViewProps) => ReactElement) => {
+  let fail: () => void = doNothing
+  const Screen = () => {
+    const [failure, setFailure] = useState<Answer | null>(null)
+    const save = (answer: Answer) => () => {
+      setFailure(null)
+      fail = () => setFailure(answer)
+    }
+    return <View failure={failure} onAgree={save('yes')} onDecline={save('no')} />
+  }
+  await render(inApp(<Screen />))
+  return async () => act(async () => fail())
+}
+const openAi = (usesCheckbox: boolean) => () =>
+  openView(({ failure, ...taps }) => (
+    <AiConsentView isChanged={false} usesCheckbox={usesCheckbox} decline="notNow" isSaving={false} hasSaveError={failure !== null} onClose={doNothing} {...taps} />
+  ))
+const aiIds = { box: 'snap.aiConsent.checkbox', agree: 'snap.aiConsent.agree', decline: 'snap.aiConsent.decline', message: 'snap.aiConsent.tickBoxError', tickText: i18n.t('aiConsent.tickBoxError'), saveError: 'snap.aiConsent.saveError' }
+
+// `open` answers what makes the next save fail.
 const agreements = {
   setup: {
     ids: { box: 'onboarding.consent.healthDataCheckbox', agree: 'onboarding.consent.connectHealth', decline: 'onboarding.consent.notNow', message: 'onboarding.consent.tickBoxError', tickText: i18n.t('onboarding.consent.tickBoxError'), saveError: 'onboarding.consent.saveError' },
@@ -51,28 +73,17 @@ const agreements = {
   },
   'health agreement in Me': {
     ids: { box: 'snap.healthConsent.checkbox', agree: 'snap.healthConsent.agree', decline: 'snap.healthConsent.decline', message: 'snap.healthConsent.tickBoxError', tickText: i18n.t('healthConsent.tickBoxError'), saveError: 'snap.healthConsent.saveError' },
-    open: async () => {
-      const view = (failedAnswer: 'yes' | null) =>
-        inApp(<HealthConsentView market="az" needsAppUpdate={false} reason={null} isSaving={false} failedAnswer={failedAnswer} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />)
-      const { rerender } = await render(view(null))
-      return async () => rerender(view('yes'))
-    },
+    open: () =>
+      openView(({ failure, ...taps }) => <HealthConsentView market="az" needsAppUpdate={false} reason={null} isSaving={false} failedAnswer={failure} onClose={doNothing} {...taps} />),
   },
-  'AI agreement in Me': {
-    ids: { box: 'snap.aiConsent.checkbox', agree: 'snap.aiConsent.agree', decline: 'snap.aiConsent.decline', message: 'snap.aiConsent.tickBoxError', tickText: i18n.t('aiConsent.tickBoxError'), saveError: 'snap.aiConsent.saveError' },
-    open: async () => {
-      const view = (hasSaveError: boolean) =>
-        inApp(<AiConsentView isChanged={false} usesCheckbox decline="notNow" isSaving={false} hasSaveError={hasSaveError} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />)
-      const { rerender } = await render(view(false))
-      return async () => rerender(view(true))
-    },
-  },
+  'AI agreement in Me': { ids: aiIds, open: openAi(true) },
 }
 
 // 'message': seen and read. 'room': only its space, not seen, and not read on iPhone or Android.
-const tickMessage = ({ message, tickText }: { message: string; tickText: string }) => {
-  if (screen.queryByTestId(message)) return 'message'
-  const found = screen.queryByText(tickText, { includeHiddenElements: true }) as unknown as Node | null
+const tickMessage = ({ message, tickText }: { message: string; tickText: string }) => messageOrRoom(message, tickText)
+const messageOrRoom = (testID: string, text: string) => {
+  if (screen.queryByTestId(testID)) return 'message'
+  const found = screen.queryByText(text, { includeHiddenElements: true }) as unknown as Node | null
   if (!found) return 'nothing'
   const around: Node[] = []
   for (let node: Node | null = found; node; node = node.parent) around.push(node)
@@ -127,6 +138,43 @@ describe.each(Object.entries(agreements))('nothing moves on a tick: %s (RF-179)'
   })
 })
 
+describe.each([...Object.entries(agreements), ['AI agreement without a tick box', { ids: aiIds, open: openAi(false) }] as const])(
+  'a save error keeps its space while the person tries again: %s (RF-179)',
+  (name, { ids, open }) => {
+    it.each(['agree', 'decline'] as const)('"%s"', async (button) => {
+      const isAi = ids === aiIds
+      const text = i18n.t(isAi ? 'aiConsent.saveError' : button === 'agree' ? 'onboarding.consent.saveError' : 'common.saveError')
+      const failToSave = await open()
+      if (button === 'agree' && name !== 'AI agreement without a tick box') await press(ids.box)
+      await press(ids[button])
+      expect(messageOrRoom(ids.saveError, text)).toBe('nothing')
+      await failToSave()
+      for (const _again of [1, 2]) {
+        const before = screen.getByTestId(ids.saveError)
+        await press(ids[button])
+        expect(messageOrRoom(ids.saveError, text)).toBe('room')
+        await failToSave()
+        // A new view, so a screen reader reads it again.
+        expect(screen.getByTestId(ids.saveError)).not.toBe(before)
+      }
+    })
+  },
+)
+
+describe('"Tick the box" after a save error (RF-179)', () => {
+  it.each(Object.entries(agreements))('%s: takes its space', async (_name, { ids, open }) => {
+    const failToSave = await open()
+    await press(ids.box)
+    await press(ids.agree)
+    await failToSave()
+    await press(ids.agree)
+    await press(ids.box)
+    await press(ids.agree)
+    expect(tickMessage(ids)).toBe('message')
+    expect(screen.queryByTestId(ids.saveError)).toBeNull()
+  })
+})
+
 describe('the message given again into its kept space, at 200% (RF-179)', () => {
   beforeEach(() => void jest.useFakeTimers())
   afterEach(() => void jest.useRealTimers())
@@ -146,6 +194,24 @@ describe('the message given again into its kept space, at 200% (RF-179)', () => 
     expect(scrollToEnd).toHaveBeenCalledTimes(1)
     // "Read more" opening later must not scroll.
     await act(async () => fireEvent(scroll, 'contentSizeChange', 375, 1500))
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a save error given again into its kept space, at 200% (RF-179)', () => {
+  beforeEach(() => void jest.useFakeTimers())
+  afterEach(() => void jest.useRealTimers())
+
+  it('comes into view, though the page keeps its height', async () => {
+    mockFontScale = 2
+    const failToSave = await openAi(false)()
+    await press(aiIds.agree)
+    await failToSave()
+    await act(async () => fireEvent(screen.getByTestId('snap.aiConsent.scroll'), 'contentSizeChange', 375, 1000))
+    scrollToEnd.mockClear()
+    await press(aiIds.agree)
+    await failToSave()
+    await act(async () => void jest.advanceTimersByTime(50))
     expect(scrollToEnd).toHaveBeenCalledTimes(1)
   })
 })
@@ -172,6 +238,24 @@ describe('one message when saving fails in setup (RF-180)', () => {
     await press(ids.agree)
     expect(tickMessage(ids)).toBe('message')
     expect(screen.queryByText(generalMessage)).toBeNull()
+  })
+
+  it.each([false, true])('a slow "no" that fails after "Connect" without a tick: the save error wins (box tapped since: %s)', async (isBoxTapped) => {
+    const failToSave = await agreements.setup.open()
+    const saveErrorText = i18n.t('common.saveError')
+    await press(ids.decline)
+    await press(ids.agree)
+    expect(tickMessage(ids)).toBe('message')
+    if (isBoxTapped) await press(ids.box)
+    await failToSave()
+    expect(tickMessage(ids)).toBe('nothing')
+    expect(messageOrRoom(ids.saveError, saveErrorText)).toBe('message')
+    // Its space is kept on the next try, not the one of "Tick the box".
+    await press(ids.decline)
+    expect(tickMessage(ids)).toBe('nothing')
+    expect(messageOrRoom(ids.saveError, saveErrorText)).toBe('room')
+    await failToSave()
+    expect(messageOrRoom(ids.saveError, saveErrorText)).toBe('message')
   })
 
   it('an error from the screen before stays until the first tap on a button', async () => {

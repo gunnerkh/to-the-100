@@ -31,7 +31,7 @@ export type SnapFrameProps = {
   // A line that appears in the footer after a tap, null while there is none. A footer that scrolls comes fully into view
   // then, so the line is never off the screen.
   footerMessage?: string | null
-  // Only the empty space of that line is there (RF-179).
+  // Only the empty space of an earlier line is there (RF-179).
   hasFooterMessageRoom?: boolean
 }
 

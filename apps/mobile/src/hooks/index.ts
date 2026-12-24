@@ -57,7 +57,7 @@ export { emptySnapshot, useOptionalWeeklyReview, useWeeklyReview, useWeeklyRevie
 export type { WeeklyReviewContextValue, WeeklyReviewStatus } from './useWeeklyReview'
 export { agreementMessageOffset, useShowAgreementMessage } from './useShowAgreementMessage'
 export type { AgreementMessage, ShowAgreementMessageInput, Span } from './useShowAgreementMessage'
-export { useTickBoxMessage } from './useTickBoxMessage'
+export { useAgreementMessages } from './useAgreementMessages'
 export { useReviewToday } from './useReviewToday'
 export type { ReviewToday } from './useReviewToday'
 export { useAndroidBack } from './useAndroidBack'

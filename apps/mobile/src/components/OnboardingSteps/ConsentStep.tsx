@@ -6,7 +6,7 @@ import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-
 import type { FailedHealthAnswer } from '../../aiConsent'
 import { consentCheckboxKeys, spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
-import { useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation, useShowAgreementMessage, useTickBoxMessage } from '../../hooks'
+import { useAgreementMessages, useAnnounceOnShow, useHealthConnection, useOnboarding, useOnboardingNavigation, useShowAgreementMessage } from '../../hooks'
 import type { HealthConsentState } from '../../onboardingAnswers'
 import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
 import {
@@ -32,6 +32,8 @@ const reasonLines = {
   countryChanged: { testID: 'onboarding.consent.countryChanged', key: 'healthConsent.countryChanged' },
   textChanged: { testID: 'onboarding.consent.changed', key: 'healthConsent.changed' },
 } as const
+
+const messageKeys = { tickBox: 'onboarding.consent.tickBoxError', yes: 'onboarding.consent.saveError', no: 'common.saveError' } as const
 
 // Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
 // "Connect" with the box ticked gives consent; "Continue without agreeing" (RF-102) always stores a decline, ticked
@@ -74,10 +76,10 @@ export const ConsentStep = () => {
   const agreementMessage = useShowAgreementMessage({ squareReach: checkboxSquareReach(fontScale), doesButtonScroll: doesFooterScroll(fontScale) })
   const [showNoConsent, setShowNoConsent] = useState(false)
   const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
-  const tickMessage = useTickBoxMessage(failedAnswer !== null)
+  const messages = useAgreementMessages(failedAnswer)
   // From the first tap on a button only the message under the box speaks, until the person comes back to this screen (RF-180).
   const [hasTappedButton, setHasTappedButton] = useState(false)
-  const { dropSpace } = tickMessage
+  const { dropSpace } = messages
   useFocusEffect(
     useCallback(() => {
       dropSpace()
@@ -100,12 +102,14 @@ export const ConsentStep = () => {
   // Stores the decision (nothing new for the same answer to the same text) and answers where the consent stands then.
   // 'failed' when the write failed.
   const storeDecision = async (granted: boolean): Promise<HealthConsentState | null | 'failed'> => {
-    tickMessage.onAnswer()
+    messages.onAnswer()
     setFailedAnswer(null)
     try {
       return await recordHealthConsent(granted, i18n.language)
     } catch {
       // Not logged: the error can carry stored details. The user stays here and can try again.
+      // "Tick the box" may have come up while this was being saved: the failed answer matters more.
+      messages.onAnswer()
       setFailedAnswer(granted ? 'yes' : 'no')
       agreementMessage.show('saveError')
       return 'failed'
@@ -117,7 +121,7 @@ export const ConsentStep = () => {
     setHasTappedButton(true)
     // The button is never disabled; tapping it unticked explains why (wireframes recommendation 9).
     if (!isTicked) {
-      tickMessage.show()
+      messages.showTickBox()
       setFailedAnswer(null)
       agreementMessage.show('tickBox')
       return
@@ -216,7 +220,7 @@ export const ConsentStep = () => {
         testID="onboarding.consent"
       title={t('onboarding.consent.title')}
       {...agreementMessage.frame}
-      hidesSaveError={hasTappedButton || tickMessage.isShown || failedAnswer !== null}
+      hidesSaveError={hasTappedButton || messages.isTickBoxShown || failedAnswer !== null}
       footer={
         <>
           <View ref={agreementMessage.buttonRef} collapsable={false}>
@@ -244,20 +248,20 @@ export const ConsentStep = () => {
             testID="onboarding.consent.healthDataCheckbox"
             onToggle={() => {
               setIsTicked((ticked) => !ticked)
-              tickMessage.onBoxTap()
+              messages.onBoxTap()
             }}
           />
         </View>
         {/* Different keys: `place` waits for the first layout of a new view. */}
-        {tickMessage.isShown ? (
+        {messages.isTickBoxShown ? (
           <View key="tickBox" {...agreementMessage.place('tickBox')} collapsable={false} testID="onboarding.consent.tickBoxError.place">
-            <StatusMessage text={t('onboarding.consent.tickBoxError')} testID="onboarding.consent.tickBoxError" />
+            <StatusMessage text={t(messageKeys.tickBox)} testID="onboarding.consent.tickBoxError" />
           </View>
         ) : null}
-        {tickMessage.hasRoom ? <StatusMessageRoom key="tickBoxRoom" text={t('onboarding.consent.tickBoxError')} /> : null}
-        {tickMessage.showsSaveError ? (
-          <View {...agreementMessage.place('saveError')} collapsable={false} testID="onboarding.consent.saveError.place">
-            <StatusMessage text={t(failedAnswer === 'no' ? 'common.saveError' : 'onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
+        {messages.room ? <StatusMessageRoom key="room" text={t(messageKeys[messages.room])} /> : null}
+        {messages.shownFailure ? (
+          <View key="saveError" {...agreementMessage.place('saveError')} collapsable={false} testID="onboarding.consent.saveError.place">
+            <StatusMessage text={t(messageKeys[messages.shownFailure])} testID="onboarding.consent.saveError" />
           </View>
         ) : null}
         <HealthConsentDetails testID="onboarding.consent.readMore" />

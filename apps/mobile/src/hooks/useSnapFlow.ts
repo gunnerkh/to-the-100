@@ -373,7 +373,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
 
   const declineAi = useCallback(async () => {
     if (phase.name !== 'consent' || phase.isSaving) return false
-    const asked: SnapPhase = { ...phase, isSaving: true }
+    const asked: SnapPhase = { ...phase, isSaving: true, hasSaveError: false }
     setPhase(asked)
     // The tap route opens even if the "no" could not be stored: nothing is sent either way.
     await services.consent.decide(false, locale).catch(() => undefined)
