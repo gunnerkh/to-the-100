@@ -211,12 +211,15 @@ describe('signing in on a new phone after an earlier delete (RF-134)', () => {
   // RF-178: scores and automatic focus days go in a takeover, and a file made before still holds them.
   it('an export from before the takeover ends, once; without a delete on the account it goes on', async () => {
     const endExport = jest.fn(async () => undefined)
-    const sync = await openApp(createAccountServer({ erasedAt: tenDaysAgo }), { endExport })
+    const clearPhotoFiles = jest.fn()
+    const sync = await openApp(createAccountServer({ erasedAt: tenDaysAgo }), { endExport, clearPhotoFiles })
     await enter(sync, week)
     auth.signIn('user-1')
     await sync.syncNow()
     await sync.syncNow()
     expect(endExport).toHaveBeenCalledTimes(1)
+    // RF-182: what the person entered here stays, and so do the photos.
+    expect(clearPhotoFiles).not.toHaveBeenCalled()
 
     db = await openTestDatabase()
     const quiet = await openApp(createAccountServer(), { endExport })

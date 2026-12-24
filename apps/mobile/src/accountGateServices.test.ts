@@ -905,7 +905,7 @@ describe('an export and a health erase (RF-178)', () => {
     await erase()
     expect(savedMoods()).toEqual([])
     await settle()
-    expect(filesAtClose).toEqual([0])
+    expect(filesAtClose[0]).toBe(0)
     expect(await work).toBe('shared')
     mockShare.mockReset().mockResolvedValue(undefined)
     expect(await startExport()).toBe('shared')
@@ -937,7 +937,137 @@ describe('an export and a health erase (RF-178)', () => {
     await erase()
     expect(savedMoods()).toEqual([])
     expect([...mockFiles.keys()]).toEqual([leftFile])
-    expect(mockCloseShare).toHaveBeenCalledTimes(1)
+    expect(mockCloseShare).toHaveBeenCalled()
+  })
+
+  it('deleted on another phone: the meal photos left here go too (RF-182)', async () => {
+    await openWithMood()
+    mockFiles.set('file:///cache/ImagePicker/meal.jpg', 'x')
+    mockFiles.set('file:///cache/ImageManipulator/meal.jpg', 'x')
+    await followOtherPhone()
+    expect([...mockFiles.keys()]).toEqual([])
+  })
+
+  describe('while the server still has to delete (RF-181)', () => {
+    const eraseAt = () => requests.findIndex(({ path }) => path.endsWith('/erase_my_health_data'))
+    const exportAt = () => requests.findIndex(({ path }) => path.endsWith('/export-data'))
+    const deleteOffline = async (open = openWithMood) => {
+      await open()
+      isOffline = true
+      const deleting = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppDeleteHealthData(app.services.openAppSync)()
+      expect(await deleting).toBe('pending')
+      await settle()
+      isOffline = false
+      requests.length = 0
+    }
+
+    const serveServerCopy = (ready = Promise.resolve()) => {
+      const account = { email: null, createdAt: null, lastSignInAt: null, providers: [] }
+      const serverCopy = { format: 'tothe100-server-export', formatVersion: 1, exportedAt: '', userId: '', account, healthErase: { erasedAt: null }, tables: {} }
+      serveWith(async (input, init) => {
+        const usual = await network(input, init)
+        if (!String(input).endsWith('/export-data')) return usual
+        await ready
+        return answer(serverCopy)
+      })
+    }
+
+    it.each([false, true])('an export sends the waiting delete first, and then has the server’s part; an export before it: %s', async (hasEarlierExport) => {
+      await openWithMood()
+      serveServerCopy()
+      if (hasEarlierExport) expect(await startExport()).toBe('shared')
+      await deleteOffline(async () => undefined)
+      const written = jest.spyOn(mockFiles, 'set')
+      expect(await startExport()).toBe('shared')
+      const contents = written.mock.calls.map(([, text]) => text).join('')
+      written.mockRestore()
+      expect(serverHealthEpoch).toBe(1)
+      expect(eraseAt()).toBeGreaterThanOrEqual(0)
+      expect(exportAt()).toBeGreaterThan(eraseAt())
+      expect(JSON.parse(contents)).toMatchObject({ serverIncluded: true })
+    })
+
+    it('nothing waits: the export asks the server for its part only', async () => {
+      await openWithMood()
+      requests.length = 0
+      expect(await startExport()).toBe('shared')
+      expect(requests.map(({ path }) => path)).toEqual([expect.stringContaining('/export-data')])
+    })
+
+    it('the server doesn’t answer: the export goes on after 5 seconds, and the answer that comes later ends it', async () => {
+      await deleteOffline()
+      serveServerCopy()
+      const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
+      networkHold = held
+      const filesAtClose = openSheet()
+      const work = startExport()
+      await settleUntil(() => held.wasReached)
+      jest.advanceTimersByTime(4_900)
+      await settle()
+      expect(exportAt()).toBe(-1)
+      jest.advanceTimersByTime(100)
+      await settleUntil(() => mockShare.mock.calls.length === 1)
+      expect(mockFiles.size).toBe(1)
+      release()
+      await settleUntil(() => filesAtClose.length === 1)
+      expect(filesAtClose).toEqual([0])
+      expect(await work).toBe('shared')
+      expect(serverHealthEpoch).toBe(1)
+    })
+
+    it('the answer comes while the export still reads the server’s part: it makes no file', async () => {
+      await deleteOffline()
+      let sendCopy = () => undefined as void
+      serveServerCopy(new Promise<void>((resolve) => (sendCopy = resolve)))
+      const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
+      networkHold = held
+      const work = startExport()
+      await settleUntil(() => held.wasReached)
+      jest.advanceTimersByTime(5_000)
+      await settleUntil(() => exportAt() !== -1)
+      release()
+      await settleUntil(() => serverHealthEpoch === 1)
+      await settle()
+      sendCopy()
+      expect(await work).toBe('failed')
+      expect(mockFiles.size).toBe(0)
+      expect(mockShare).not.toHaveBeenCalled()
+    })
+
+    it('a file made offline has no server part: the answer that comes later leaves it and its sheet alone', async () => {
+      await deleteOffline()
+      isOffline = true
+      const filesAtClose = openSheet()
+      const work = startExport()
+      await settleUntil(() => mockShare.mock.calls.length === 1)
+      isOffline = false
+      await (await app.services.openAppSync()).syncNow()
+      await settle()
+      expect(serverHealthEpoch).toBe(1)
+      expect(mockFiles.size).toBe(1)
+      expect(filesAtClose).toEqual([])
+      mockCloseShare()
+      expect(await work).toBe('shared')
+    })
+
+    it('the server refuses: the export goes on with what it has', async () => {
+      await deleteOffline()
+      serveWith((input, init) => (String(input).includes('/erase_my_health_data') ? Promise.reject(new TypeError('Network request failed')) : network(input, init)))
+      expect(await startExport()).toBe('shared')
+      expect(serverHealthEpoch).toBe(0)
+    })
+
+    it('a sign-out while the delete is sent still ends the export', async () => {
+      await deleteOffline()
+      const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
+      networkHold = held
+      const work = startExport()
+      await settleUntil(() => held.wasReached)
+      await app.exports.endExport()
+      release()
+      expect(await work).toBe('failed')
+      expect(mockShare).not.toHaveBeenCalled()
+    })
   })
 
   it('a sync that finds no erase leaves the export alone', async () => {

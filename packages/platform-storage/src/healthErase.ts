@@ -175,7 +175,7 @@ export type EraseHealthDataOptions = {
 
 /**
  * Deletes the phone's health data in ONE transaction: all or nothing (E3). Then compacts the file so deleted pages
- * don't stay on disk; if the app is killed before that, `runPendingVacuum` finishes it on the next start.
+ * don't stay on disk; if the app is killed before that, or it fails (RF-184), `runPendingVacuum` finishes it on the next start.
  */
 export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataOptions): Promise<void> => {
   let isFollowed = false
@@ -227,7 +227,7 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     await write(healthEraseStateKeys.vacuumPending, options.at)
     await write(healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))
   })
-  if (!isFollowed) await runPendingVacuum(db)
+  if (!isFollowed) await compactNowOrAtNextStart(db)
 }
 
 /** This phone's health erase count (`healthEraseStateKeys.eraseCount`): 0 before the first erase. */
@@ -279,9 +279,13 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
     await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)
     await writeState(transaction, healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))
   })
-  if (isTakenOver) await runPendingVacuum(db)
+  if (isTakenOver) await compactNowOrAtNextStart(db)
   return isTakenOver
 }
+
+// RF-184: the rows are gone by now, so a compacting that fails (a full disk) must not make the erase look failed. The flag
+// stays, and the next app start tries again.
+const compactNowOrAtNextStart = (db: SqlDatabase): Promise<void> => runPendingVacuum(db).catch(() => undefined)
 
 /** Compacts the database after an erase (outside any transaction). Call on app start too. */
 export const runPendingVacuum = async (db: SqlDatabase): Promise<void> => {

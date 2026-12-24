@@ -4,11 +4,12 @@ import { bindAccount } from './accountBinding'
 import { createCheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { createFocusDaysRepository } from './focusDaysRepository'
-import { createHealthEraseStore, readHealthEraseCount } from './healthErase'
+import { createHealthEraseStore, healthEraseStateKeys, readHealthEraseCount } from './healthErase'
 import { isHealthErasedError } from './healthEraseGuard'
 import { createOnboardingRepository } from './onboardingRepository'
 import { runMigrations } from './runMigrations'
 import { createScoreSnapshotRepository, type ScoreSnapshotInput } from './scoreSnapshotRepository'
+import { createSyncStateRepository } from './syncStateRepository'
 import type { FocusDayInput, SqlDatabase } from './types'
 
 // RF-134: a phone new to the account takes over the account's earlier "Delete my health information".
@@ -134,6 +135,17 @@ describe('taking the erase over', () => {
     await db.execute('DROP TRIGGER no_delete')
     expect(await store().takeOverErase(erase)).toBe(true)
     expect(await daysIn('score_snapshots')).toEqual([])
+  })
+
+  // RF-184
+  it('counts as taken over when only the compacting fails, and leaves the flag for the next start', async () => {
+    await saveScore('2026-11-09')
+    await bindAccount(db, 'user-1', 'email')
+    const { run } = db
+    db.run = async (sql, params) => (sql === 'VACUUM' ? Promise.reject(new Error('disk full')) : run(sql, params))
+    expect(await store().takeOverErase(erase)).toBe(true)
+    expect(await daysIn('score_snapshots')).toEqual([])
+    expect(await createSyncStateRepository(db).get(healthEraseStateKeys.vacuumPending)).not.toBeNull()
   })
 
   it('a score worked out before it is not stored after it', async () => {
