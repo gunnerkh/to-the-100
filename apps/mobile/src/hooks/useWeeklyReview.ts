@@ -10,6 +10,7 @@ import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, wee
 import type { HealthEraseGuard, WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
+import type { Notice } from './useReadOnShow'
 import { useStoredAnswers } from './useStoredAnswers'
 import { logStorageFailure } from '../storageFailureLog'
 
@@ -20,6 +21,8 @@ export type WeeklyReviewContextValue = {
   data: WeeklyReviewSnapshot
   // True after a write failed, until the next one succeeds.
   saveError: boolean
+  // The last failed save: a new one each time an answer isn't saved.
+  saveErrorNotice: Notice | null
   // One answer at once (rule 2: every answer saves the moment it is given). Resolves false when it could not be saved.
   // `typedAtEraseCount`: for a typed number, the health erase count from when its field opened. It is dropped after an
   // erase since then, which is no failed save (RF-168); a tap is a new answer and is saved (RF-165).
@@ -96,6 +99,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     storeRef,
     localWrites,
     saveError,
+    saveErrorNotice,
     commit,
     readStored,
     setStored,
@@ -290,6 +294,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         },
         save: (store, before, guard) => store.saveState(update(before.state), guard),
         dropAfterErase: isAppMade,
+        isBookkeeping: true,
       }).catch(() => undefined)
     },
     [commit, dataRef],
@@ -309,7 +314,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, data, saveError, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
-    [status, data, saveError, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
+    () => ({ status, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
+    [status, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
   )
 }

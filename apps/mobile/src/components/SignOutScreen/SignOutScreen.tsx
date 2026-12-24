@@ -208,7 +208,8 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           <TextLink label={t('help.link')} onPress={onNeedHelp} testID="me.accountMismatch.needHelp" />
         </View>
       ) : null}
-      {statusLine ? <StatusMessage text={statusLine.text} testID={statusLine.testID} /> : null}
+      {/* Read by `useAnnounceOnShow` above. */}
+      {statusLine ? <StatusMessage isSilent text={statusLine.text} testID={statusLine.testID} /> : null}
       {lines.map((line) => (
         <AppText key={line.testID} testID={line.testID}>
           {line.text}

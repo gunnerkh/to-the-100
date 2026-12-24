@@ -101,6 +101,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
 - Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
+- Short state messages ("That wasn't saved", "Tick the box…") are read out when they appear, and again when the same thing happens again. The focus stays on the button that was tapped. Two messages about the same failure are read once (RF-186, 24 Dec 2026, Halimat).
 - Respect reduced motion: no animated score counting or confetti when it is on.
 - Voice input always has a tap alternative, and tap always has a voice alternative where logging is involved.
 

@@ -6,7 +6,7 @@ import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { TypedNumbersContext, useCheckIn, useLeaveOnce, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers } from '../../hooks'
+import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveOnce, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { Toast } from '../HomeScreen'
@@ -79,12 +79,12 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const typedNumbers = useTypedNumbers()
   const leaveOnce = useLeaveOnce()
   const runningCatchUpSaves = useRef(new Set<Promise<boolean>>())
-  const [isCatchUpUnsaved, setIsCatchUpUnsaved] = useState(false)
+  const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
   const onCatchUpSaving = (saving: Promise<boolean>) => {
     runningCatchUpSaves.current.add(saving)
     void saving.then((isSaved) => {
       runningCatchUpSaves.current.delete(saving)
-      setIsCatchUpUnsaved(!isSaved)
+      setCatchUpError(isSaved ? null : newNotice())
     })
   }
 
@@ -153,7 +153,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
     // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
     if ((await Promise.all(runningCatchUpSaves.current)).includes(false)) {
       // Also when the second of two numbers was saved after the first one failed.
-      setIsCatchUpUnsaved(true)
+      setCatchUpError((current) => current ?? newNotice())
       return
     }
     try {
@@ -246,7 +246,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}
       >
-        {checkIn.saveError || isCatchUpUnsaved ? <StatusMessage text={t('checkIn.saveError')} testID="checkIn.footer.saveError" /> : null}
+        {checkIn.saveError || catchUpError ? (
+          <StatusMessage text={t('checkIn.saveError')} notice={unreadNotice(checkIn.saveErrorNotice, catchUpError)} testID="checkIn.footer.saveError" />
+        ) : null}
         <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
           {showsNothingAnswered && answered === 0 ? (

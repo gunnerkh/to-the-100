@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Version | 0.3 (18 Dec 2026, F7 part 1 and RF-84). **Rows 1-49 and R1 applied as drafts (R1 on 18 Dec). Dr. Fatima's AZ/JA check done (14 Dec, #331); rows 23-30 still wait for the physician** |
-| What to send | **Send now:** rows 1-22, 31-49 and R1. **Hold:** rows 23-30 (the physician hasn't signed the English) and section 6 (not in the app yet). Reviewers: skip those rows |
+| What to send | **Send now:** rows 1-22, 31-49 and R1. **Hold:** rows 23-30 (the physician hasn't signed the English) and section 6 (not in the app yet). Reviewers: skip those rows, and question 2 in section 4 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 18 December 2026 |
 | Strings | **49 rows + 1.** Rows 1-49: every F7 part 1 key in `en.ts` that had an English placeholder in `az.ts` / `ja.ts` (all of `healthNumbers.*` except `healthNumbers.entry.sugar.hba1c`, which reads "HbA1c" in every language, plus `settings.notifications.detailsHelper`). Row R1 (section 5): the new `pillar.smokeFree.why` (RF-84), **in `az.ts` / `ja.ts` as a draft since 18 Dec** |
@@ -133,7 +133,7 @@ Note on row 49 (new): JA 「中立的」 would sound like taking no side in a de
 ## 4. Strings that most need the native reviewer
 
 1. **Rows 3-4, 21, 31-32, AZ:** "üst rəqəm" / "alt rəqəm" for the two blood pressure numbers. Is it natural, or do people say "böyük/kiçik təzyiq"? We can't use "yuxarı/aşağı təzyiq". **JA:** 「上の血圧」「下の血圧」 with 「（収縮期）」「（拡張期）」. Natural on an entry form?
-2. **Rows 27-28, both:** the urgent line and call button. **JA: 「119番」?** For now we keep the bare `{emergencyNumber}`, as in Need help. If you prefer 「{emergencyNumber}番」, Need help (`help.emergency.*`) and rows 27-28 change together in one PR, and the change goes back to Dr. Fatima.
+2. **On hold with rows 23-30, skip for now.** **Rows 27-28, both:** the urgent line and call button. **JA: 「119番」?** For now we keep the bare `{emergencyNumber}`, as in Need help. If you prefer 「{emergencyNumber}番」, Need help (`help.emergency.*`) and rows 27-28 change together in one PR, and the change goes back to Dr. Fatima.
 3. **Rows 7-8, AZ:** "acqarına qan şəkəri" and "acqarına verilən analiz". Is this how a clinic says "fasting blood sugar"?
 4. **Rows 11-13, AZ:** "LDL xolesterin", "qeyri-HDL xolesterin", "ümumi xolesterin". Is this what Azerbaijani lab reports print? **JA:** do reports print 「non-HDLコレステロール」 in Latin letters?
 5. **Rows 40-44, both:** how units are said aloud. AZ "bölü" (divided by) vs "millimol litrə"; JA 毎 vs 「ミリグラム・パー・デシリットル」, and 「水銀柱ミリメートル」 vs 「ミリエイチジー」.

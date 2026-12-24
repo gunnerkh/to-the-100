@@ -322,7 +322,7 @@ export const PrivacySection = ({
             </AppText>
             {/* Its own paragraph, only while AI reading is on (consent ruling 3). */}
             {health.setting.isAiOn ? <AppText testID="me.healthOff.aiLine">{t('me.privacy.healthOff.aiLine')}</AppText> : null}
-            {health.setting.hasSaveError ? <StatusMessage text={t('common.saveError')} testID="me.healthOff.saveError" /> : null}
+            {health.setting.saveErrorNotice ? <StatusMessage text={t('common.saveError')} notice={health.setting.saveErrorNotice} testID="me.healthOff.saveError" /> : null}
             <PrimaryButton label={t('me.privacy.healthOff.confirm')} onPress={health.confirmOff} testID="me.healthOff.confirm" />
             <SecondaryButton label={t('me.privacy.healthOff.cancel')} onPress={health.cancelOff} testID="me.healthOff.cancel" />
           </ConfirmDialog>
@@ -331,7 +331,7 @@ export const PrivacySection = ({
               {t('me.privacy.aiOff.title')}
             </AppText>
             <AppText>{t('me.privacy.aiOff.body')}</AppText>
-            {ai.setting.hasSaveError ? <StatusMessage text={t('aiConsent.saveError')} testID="me.aiOff.saveError" /> : null}
+            {ai.setting.saveErrorNotice ? <StatusMessage text={t('aiConsent.saveError')} notice={ai.setting.saveErrorNotice} testID="me.aiOff.saveError" /> : null}
             <PrimaryButton label={t('me.privacy.aiOff.confirm')} onPress={ai.confirmOff} testID="me.aiOff.confirm" />
             <SecondaryButton label={t('me.privacy.aiOff.cancel')} onPress={ai.cancelOff} testID="me.aiOff.cancel" />
           </ConfirmDialog>

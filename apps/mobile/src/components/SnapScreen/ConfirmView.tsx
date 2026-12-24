@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Image, StyleSheet, useWindowDimensions, View, type Pressable, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
 import { largeTextFontScale, radius, spacing } from '../../consts'
+import { newNotice, type Notice } from '../../hooks'
 import type { CapturedPhoto } from '../../snapCapture'
 import {
   itemsToCheck,
@@ -77,7 +78,7 @@ export const ConfirmView = ({
   const [view, setView] = useState<SubView>(startsAdding ? { name: 'add' } : { name: 'list' })
   const [hasEdits, setHasEdits] = useState(false)
   const [showsDiscard, setShowsDiscard] = useState(false)
-  const [saveFailed, setSaveFailed] = useState(false)
+  const [saveError, setSaveError] = useState<Notice | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [lastRemovedId, setLastRemovedId] = useState<string | null>(null)
   const undoRef = useRef<ViewInstance | null>(null)
@@ -93,7 +94,7 @@ export const ConfirmView = ({
   const change = (next: SnapItem[]) => {
     setItems(next)
     setHasEdits(true)
-    setSaveFailed(false)
+    setSaveError(null)
   }
 
   const close = () => {
@@ -113,7 +114,7 @@ export const ConfirmView = ({
     try {
       await onLooksRight(items)
     } catch {
-      setSaveFailed(true)
+      setSaveError(newNotice())
       setIsSaving(false)
     }
   }
@@ -205,7 +206,7 @@ export const ConfirmView = ({
           <DiscardDialog source={source} onKeep={() => setShowsDiscard(false)} onDiscard={onDiscard} />
         ) : (
           <>
-            {saveFailed ? <StatusMessage text={t('snap.error.saveFailed')} testID="snap.confirm.saveError" /> : null}
+            {saveError ? <StatusMessage text={t('snap.error.saveFailed')} notice={saveError} testID="snap.confirm.saveError" /> : null}
             <PrimaryButton label={t('common.looksRight')} onPress={() => void looksRight()} testID="snap.confirm.looksRight" />
             <SecondaryButton
               label={t(source === 'photo' ? 'snap.retake' : 'snap.sayAgain')}
