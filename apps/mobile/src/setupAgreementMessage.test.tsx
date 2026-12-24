@@ -277,6 +277,73 @@ describe('"Connect" ignores taps for a second after a message (RF-179)', () => {
   })
 })
 
+describe('"Connect" while a "no" is being saved (RF-179)', () => {
+  const notNow = id('notNow')
+  // Each save waits for the test: `finish` ends the oldest one.
+  const openSlow = async () => {
+    const repository = await open(phones['200%'], 2)
+    const store = repository.recordHealthDecision
+    const answers: boolean[] = []
+    const waiting: ((works: boolean) => void)[] = []
+    repository.recordHealthDecision = async (decision) => {
+      answers.push(decision.granted)
+      const works = await new Promise<boolean>((resolve) => waiting.push(resolve))
+      if (!works) throw new Error('disk')
+      return store(decision)
+    }
+    return { answers, finish: async (works: boolean) => act(async () => waiting.shift()?.(works)) }
+  }
+
+  it('with the box ticked: only the "no" is stored', async () => {
+    const { answers, finish } = await openSlow()
+    await press(parts.box)
+    await press(notNow)
+    await press(parts.button)
+    expect(answers).toEqual([false])
+    await finish(true)
+    expect(answers).toEqual([false])
+    expect(await screen.findByTestId('onboarding.consent.state.noConsent')).toBeOnTheScreen()
+  })
+
+  it('the "no" fails: its message shows, and "Connect" works again after the pause', async () => {
+    const { answers, finish } = await openSlow()
+    await press(parts.box)
+    await press(notNow)
+    await press(parts.button)
+    await finish(false)
+    expect(screen.getByTestId(saveErrorPlace)).toBeOnTheScreen()
+    await waitASecond()
+    // Saves run one after another, so an earlier tap would have come through here.
+    expect(answers).toEqual([false])
+    await press(parts.button)
+    expect(answers).toEqual([false, true])
+  })
+
+  it('two quick "no" taps: "Connect" waits for both', async () => {
+    const { answers, finish } = await openSlow()
+    await press(parts.box)
+    await press(notNow)
+    await press(notNow)
+    await finish(false)
+    await waitASecond()
+    await press(parts.button)
+    expect(answers).toEqual([false, false])
+    await finish(false)
+    await waitASecond()
+    expect(answers).toEqual([false, false])
+    await press(parts.button)
+    expect(answers).toEqual([false, false, true])
+  })
+
+  it('without a tick "Tick the box" still shows', async () => {
+    const { answers } = await openSlow()
+    await press(notNow)
+    await press(parts.button)
+    expect(screen.getByTestId(parts.message)).toBeOnTheScreen()
+    expect(answers).toEqual([false])
+  })
+})
+
 describe('agreementMessageOffset', () => {
   const content = { top: 0, bottom: 900 }
 
