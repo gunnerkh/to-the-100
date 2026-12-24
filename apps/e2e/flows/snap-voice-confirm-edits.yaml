@@ -141,7 +141,7 @@ env:
     id: snap.add.suggestion.0
     text: 'Porridge\. Counts as: Whole grains'
 - takeScreenshot: snap-edit-03-add-${LANGUAGE}
-- hideKeyboard
+- runFlow: subflows/add-hide-keyboard.yaml
 - tapOn:
     id: snap.add.suggestion.0
 - extendedWaitUntil:

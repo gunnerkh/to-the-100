@@ -83,7 +83,7 @@ env:
 - assertVisible:
     id: snap.add.suggestion.0
     text: 'Salad\. Counts as: Vegetables'
-- hideKeyboard
+- runFlow: subflows/add-hide-keyboard.yaml
 - tapOn:
     id: snap.add.suggestion.0
 - extendedWaitUntil:

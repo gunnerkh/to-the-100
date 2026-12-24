@@ -16,6 +16,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: me.privacy.aiReading
+    timeout: 60000
+    speed: 25
 - runFlow:
     when:
       visible:
@@ -32,8 +34,15 @@ appId: com.tothe100.app
             visible:
               id: snap.healthConsent
           commands:
+            # At 200% text on a small phone both are below the screen edge.
+            - scrollUntilVisible:
+                element:
+                  id: snap.healthConsent.checkbox
             - tapOn:
                 id: snap.healthConsent.checkbox
+            - scrollUntilVisible:
+                element:
+                  id: snap.healthConsent.agree
             - tapOn:
                 id: snap.healthConsent.agree
             - extendedWaitUntil:
@@ -44,13 +53,17 @@ appId: com.tothe100.app
       - scrollUntilVisible:
           element:
             id: snap.aiConsent.decline
+          timeout: 60000
+          speed: 25
       - runFlow:
           when:
             visible:
               id: snap.aiConsent.checkbox
           commands:
+            # Near its end, not the middle: in Azerbaijani at 200% the box is taller than a small screen.
             - tapOn:
                 id: snap.aiConsent.checkbox
+                point: 60%,92%
       - tapOn:
           id: snap.aiConsent.agree
       - extendedWaitUntil:

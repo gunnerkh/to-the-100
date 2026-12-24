@@ -2,10 +2,10 @@ import { exportLocalData, expoSecureKeyStore, readFirstScoreMark, readLastAppOpe
 import { serverExportSection } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
-import { shareAsync } from 'expo-sharing'
 import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
 import type { ExportSources } from './sync'
 
@@ -18,14 +18,26 @@ import type { ExportSources } from './sync'
 // too; it waits for the Apple developer account (separate PR, Hirao's #147 review).
 const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
 
-/** Empties the export folder: on every app start (E14) and in the sign-out and account wipe (E15). Never throws. */
+let folderClears = 0
+
+/** Empties the export folder: on every app start (E14), and in `endExport`. A running export then makes no file. Never throws. */
 export const clearExportFolder = async (): Promise<void> => {
+  folderClears += 1
   try {
     const folder = exportFolder()
     if (folder.exists) folder.delete()
   } catch {
     // Nothing to tell the person; the next start tries again.
   }
+}
+
+/**
+ * For when what an export holds must go: every wipe (E15) and every health erase (RF-178). The file goes first, so a sheet
+ * that stays open has nothing to give, and then the sheet (RF-138), which nobody waits for. Never throws.
+ */
+export const endExport = async (): Promise<void> => {
+  await clearExportFolder()
+  closeExportShareSheet()
 }
 
 const writeExportFile = async (name: string, contents: string): Promise<string> => {
@@ -42,8 +54,6 @@ const removeExportFile = async (uri: string): Promise<void> => {
   const file = new File(uri)
   if (file.exists) file.delete()
 }
-
-const shareExportFile = (uri: string): Promise<void> => shareAsync(uri, { mimeType: 'application/json', UTI: 'public.json' })
 
 const appVersion = (): string => {
   const version = Constants.expoConfig?.version ?? '0.0.0'
@@ -87,6 +97,9 @@ export const createAppExportMyData = (
     buildDocument: createBuildExportDocument(openSources),
     writeFile: writeExportFile,
     share: shareExportFile,
+    closeShare: closeExportShareSheet,
+    endAbandonedShare: endAbandonedExportShare,
+    folderClears: () => folderClears,
     removeFile: removeExportFile,
     now: () => new Date(),
   })

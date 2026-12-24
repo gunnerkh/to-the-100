@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Redirect, Tabs } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Platform } from 'react-native'
-import { OnboardingLoadingView, OnboardingStorageErrorView, TabBarLabel } from '../../components'
+import { Platform, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { OnboardingLoadingView, OnboardingStorageErrorView, tabBarHeightFor, TabBarLabel } from '../../components'
 import { tabs } from '../../consts'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { resumeStep, stepPaths } from '../../onboardingFlow'
@@ -11,6 +12,8 @@ import { tabAccessibilityLabel } from '../../tabAccessibility'
 const TabLayout = () => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const { bottom: bottomInset } = useSafeAreaInsets()
+  const { fontScale } = useWindowDimensions()
   const { status, completed, currentStep, healthConsent } = useOnboarding()
 
   if (status === 'loading') return <OnboardingLoadingView />
@@ -18,17 +21,19 @@ const TabLayout = () => {
   // First run, or onboarding not finished: resume on the screen the user left.
   if (!completed) return <Redirect href={stepPaths[resumeStep(currentStep, healthConsent)]} />
 
+  const barHeight = tabBarHeightFor({ bottomInset, fontScale })
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: themeColors.accent,
         tabBarInactiveTintColor: themeColors.secondaryText,
-        tabBarStyle: { backgroundColor: themeColors.background },
+        tabBarStyle: { backgroundColor: themeColors.background, ...(barHeight !== null && { height: barHeight }) },
       }}
     >
       {tabs.map((tab, index) => (
-        // RF-109: our own one-line label, capped at 1.2x. The bar keeps its fixed height. React Navigation still takes
+        // RF-109: our own one-line label, capped at 1.2x. React Navigation still takes
         // the long-press large-content title from `title`, and the spoken label is set below.
         <Tabs.Screen
           key={tab.name}

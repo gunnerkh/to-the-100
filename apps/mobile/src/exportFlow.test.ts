@@ -47,6 +47,9 @@ const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
       expect(files.has(uri)).toBe(true)
       shared.push(uri)
     },
+    closeShare: () => undefined,
+    endAbandonedShare: async () => false,
+    folderClears: () => 0,
     removeFile: async (uri) => void files.delete(uri),
     now: () => now,
     gate: openGate,
@@ -171,6 +174,87 @@ describe('createExportMyData', () => {
     expect(await second).toBe('shared')
   })
 
+  describe('a tap while the last export still waits for its sheet (RF-138)', () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const startWaiting = async (overrides: Partial<ExportMyDataDeps> = {}) => {
+      const steps: string[] = []
+      const closers: (() => void)[] = []
+      const deps = fakeDeps({
+        writeFile: async (name) => {
+          steps.push('write')
+          return `file:///cache/export/${name}`
+        },
+        removeFile: async () => {
+          await settle()
+          steps.push('delete')
+        },
+        share: () => {
+          steps.push('share')
+          return new Promise<void>((resolve) => void closers.push(resolve))
+        },
+        endAbandonedShare: async () => {
+          closers.shift()?.()
+          return true
+        },
+        ...overrides,
+      })
+      const exportMyData = createExportMyData(deps)
+      const phases: string[] = []
+      const tap = () => exportMyData((phase) => void phases.push(phase.kind))
+      const first = tap()
+      await settle()
+      return { steps, closers, phases, tap, first }
+    }
+
+    it('the sheet is gone: the old file is deleted before the new one is written', async () => {
+      const { steps, closers, tap, first } = await startWaiting()
+      expect(steps).toEqual(['write', 'share'])
+      const second = tap()
+      expect(await first).toBe('shared')
+      await settle()
+      expect(steps).toEqual(['write', 'share', 'delete', 'write', 'share'])
+      closers.shift()?.()
+      expect(await second).toBe('shared')
+      expect(steps.at(-1)).toBe('delete')
+    })
+
+    it('two quick taps start one export', async () => {
+      const { steps, closers, tap } = await startWaiting()
+      const taps = [tap(), tap()]
+      await settle()
+      await settle()
+      await settle()
+      expect(steps.filter((step) => step === 'share')).toHaveLength(2)
+      closers.forEach((close) => close())
+      expect((await Promise.all(taps)).sort()).toEqual(['failed', 'shared'])
+    })
+
+    it.each<[string, () => Promise<boolean>]>([
+      ['says no', async () => false],
+      ['fails', async () => Promise.reject(new Error('no module'))],
+    ])('the phone %s: nothing changes, and the row shows nothing new', async (_name, endAbandonedShare) => {
+      const { steps, closers, phases, tap, first } = await startWaiting({ endAbandonedShare })
+      expect(await tap()).toBe('failed')
+      expect(steps).toEqual(['write', 'share'])
+      expect(phases).toEqual(['preparing', 'sharing'])
+      closers.shift()?.()
+      expect(await first).toBe('shared')
+    })
+
+    it('while the file is being prepared the phone isn’t even asked', async () => {
+      const endAbandonedShare = jest.fn(async () => true)
+      let build: () => void = () => undefined
+      const { tap, first, closers, phases } = await startWaiting({ endAbandonedShare, buildDocument: () => new Promise((resolve) => (build = () => resolve(phoneDocument()))) })
+      expect(await tap()).toBe('failed')
+      expect(endAbandonedShare).not.toHaveBeenCalled()
+      expect(phases).toEqual(['preparing'])
+      build()
+      await settle()
+      closers.shift()?.()
+      expect(await first).toBe('shared')
+    })
+  })
+
   it.each(['buildDocument', 'writeFile'] as const)('RF-126: a sign-in cuts it off during %s: nothing shared, no file left', async (step) => {
     const cutOff = new AbortController()
     const deps = fakeDeps({ gate: { ...openGate, run: (work) => work(cutOff.signal) } })
@@ -212,6 +296,95 @@ describe('createExportMyData', () => {
     expect(await run(deps)).toBe('shared')
     expect(deps.files.size).toBe(0)
     expect(listeners.size).toBe(0)
+  })
+
+  it.each([
+    ['otherAccount', false],
+    ['otherAccount', true],
+    ['rechecking', false],
+    ['unreadable', false],
+  ] as const)('the account changes to %s while the share sheet is open (the file can’t be deleted: %s): what the sheet does (RF-138)', async (nextState, isStuck) => {
+    let state: ReturnType<ExportMyDataDeps['gate']['state']> = 'open'
+    let tellGate: () => void = () => undefined
+    let closeSheet: () => void = () => undefined
+    const steps: string[] = []
+    const deps = fakeDeps({
+      gate: {
+        ...openGate,
+        state: () => state,
+        onChange: (listener) => {
+          tellGate = listener
+          return () => undefined
+        },
+      },
+      share: () => new Promise<void>((resolve) => (closeSheet = resolve)),
+      closeShare: () => {
+        steps.push('close the sheet')
+        closeSheet()
+      },
+      removeFile: async () => {
+        steps.push('delete the file')
+        if (isStuck) throw new Error('disk')
+      },
+    })
+    const exportMyData = createExportMyData(deps)
+    const first = exportMyData(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    state = nextState
+    tellGate()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    if (nextState !== 'otherAccount') {
+      expect(steps).toEqual([])
+      closeSheet()
+      await first
+      return
+    }
+    expect(steps.slice(0, 2)).toEqual(['delete the file', 'close the sheet'])
+    expect(await first).toBe('shared')
+    // The waiting export has ended, so the next one isn't blocked.
+    state = 'open'
+    const second = exportMyData(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    closeSheet()
+    expect(await second).toBe('shared')
+  })
+
+  it.each(['before', 'after'] as const)('the account changes in the moment the sheet is asked for (%s the call): the sheet is closed last (RF-138)', async (moment) => {
+    let state: ReturnType<ExportMyDataDeps['gate']['state']> = 'open'
+    let tellGate: () => void = () => undefined
+    let closeSheet: () => void = () => undefined
+    const steps: string[] = []
+    const change = () => {
+      state = 'otherAccount'
+      tellGate()
+    }
+    const deps = fakeDeps({
+      gate: {
+        ...openGate,
+        state: () => state,
+        onChange: (listener) => {
+          tellGate = listener
+          return () => undefined
+        },
+      },
+      share: () => {
+        if (moment === 'before') change()
+        steps.push('ask for the sheet')
+        const closed = new Promise<void>((resolve) => (closeSheet = resolve))
+        if (moment === 'after') change()
+        return closed
+      },
+      closeShare: () => {
+        steps.push('close the sheet')
+        closeSheet()
+      },
+      removeFile: async () => void steps.push('delete the file'),
+    })
+    expect(await run(deps)).toBe('shared')
+    const closedAt = steps.indexOf('close the sheet')
+    expect(closedAt).toBeGreaterThan(steps.indexOf('ask for the sheet'))
+    expect(closedAt).toBeGreaterThan(steps.indexOf('delete the file'))
+    expect(steps.filter((step) => step === 'close the sheet')).toHaveLength(1)
   })
 
   it('RF-126: the file is ready but the data is closed by then: deleted, not shared', async () => {

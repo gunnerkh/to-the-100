@@ -48,7 +48,7 @@ import {
   createAppDeletionReceiptStore,
   createRefreshSession,
 } from './deletionReceipts'
-import { clearExportFolder } from './exportServices'
+import { endExport } from './exportServices'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
@@ -369,7 +369,7 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
   cancelNotifications: cancelScheduledNotifications,
   removeDeviceSettings: async () => {
-    await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
+    await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
     forgetNeedHelpCountry()
     // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithPhotos`), or Welcome (RF-158).
     clearPhotoFiles()
@@ -468,6 +468,7 @@ export const openAppSync = (): Promise<AppSync> => {
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
       newId: randomUUID,
       now: () => new Date(),
+      endExport,
       // Every wipe of the running app goes through this sync, so links and reminder taps are blocked here (RF-140), and
       // the root layout hears here how it ended (RF-145).
       localData: {

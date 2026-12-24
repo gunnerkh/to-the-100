@@ -20,6 +20,20 @@ export const tabLabelTargetSize = (fontScale: number): number =>
 export const tabLabelMinimumFontScale = (fontScale: number): number =>
   1 / Math.max(1, Math.min(fontScale, tabLabelMaxFontSizeMultiplier))
 
+// React Navigation's bar: 49 pt plus the bottom inset; 5 pt above the 28 pt icon, and the label under it.
+const defaultBarHeight = 49
+const barPadding = 5
+const iconHeight = 28
+// Room for the tallest line, Japanese; English and Azerbaijani need about 1.2.
+const labelLineHeightRatio = 1.5
+
+// RF-173: the label needs more than 49 pt. With a home bar the rest falls in the space above the edge of the screen; on
+// a phone without one it was cut there. Null where React Navigation's own height is enough.
+export const tabBarHeightFor = ({ bottomInset, fontScale }: { bottomInset: number; fontScale: number }): number | null => {
+  const needed = Math.ceil(barPadding + iconHeight + tabLabelTargetSize(fontScale) * labelLineHeightRatio + barPadding)
+  return needed > defaultBarHeight + bottomInset ? needed : null
+}
+
 type FitInput = {
   target: number
   // Width the label may use, and the label's own width when drawn at 14 pt; null until measured.

@@ -1,0 +1,37 @@
+diff --git a/apps/mobile/src/exportServices.ts b/apps/mobile/src/exportServices.ts
+index 6cc7d542..d312242a 100644
+--- a/apps/mobile/src/exportServices.ts
++++ b/apps/mobile/src/exportServices.ts
+@@ -6,6 +6,7 @@ import type { AccountGate } from './accountGate'
+ import { readAppLockSetting } from './appLock'
+ import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+ import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
++import { log as logForced, onForcedShare } from './forcedStates'
+ import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
+ import type { ExportSources } from './sync'
+ 
+@@ -36,6 +37,7 @@ export const clearExportFolder = async (): Promise<void> => {
+  * that stays open has nothing to give, and then the sheet (RF-138), which nobody waits for. Never throws.
+  */
+ export const endExport = async (): Promise<void> => {
++  logForced('close sheet asked, export ended by a deletion')
+   await clearExportFolder()
+   closeExportShareSheet()
+ }
+@@ -96,8 +98,14 @@ export const createAppExportMyData = (
+     confirmIdentity,
+     buildDocument: createBuildExportDocument(openSources),
+     writeFile: writeExportFile,
+-    share: shareExportFile,
+-    closeShare: closeExportShareSheet,
++    share: (uri) => {
++      onForcedShare()
++      return shareExportFile(uri)
++    },
++    closeShare: () => {
++      logForced('close sheet asked')
++      closeExportShareSheet()
++    },
+     endAbandonedShare: endAbandonedExportShare,
+     folderClears: () => folderClears,
+     removeFile: removeExportFile,

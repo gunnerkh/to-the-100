@@ -592,6 +592,47 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 
 ## 7. Device run results
 
+### 24 December 2026, run 4 (Malik): iPhone SE simulator, the changed steps
+
+Maestro 2.6.0, iOS 26.4, 790c4832 (not merged). Record: [run 4](manual-run-2026-12-24-run-4.md).
+
+| Flow | As it is in the repo | With trial changes in the tester's copy |
+|---|---|---|
+| `snap-large-text.yaml` (AZ, 200%) | **Pass**, first try, with AI reading off before. Both changed shared steps ran | Not needed |
+| `snap-voice-confirm-edits.yaml` (EN) | **Fail** in `subflows/snap-say.yaml`: "Hide Keyboard" | Pass |
+| `snap-voice-not-understood.yaml` (EN) | **Fail** at the same step | Pass |
+
+**Open: four faults in the flows, none in the app.** The trial changes aren't in the repo yet:
+
+- **`subflows/snap-say.yaml`:** "Say it" doesn't close its keyboard on a swipe, so `hideKeyboard` fails on iPhone. "Continue" stays in view above the keyboard: use `hideKeyboard` on Android only.
+- **`snap-voice-confirm-edits.yaml`, "Add an item":** the button counts as visible while it lies behind the fixed buttons, so the tap lands on "Looks right". Add `centerElement: true` to the scroll.
+- **The same flow, last check:** "Healthy oils" is below the screen on a small iPhone. Scroll to it first.
+- **Both flows, "Saved to today.":** on iPhone the test ID and the text aren't on the same element. Check the text alone. `snap-offline.yaml`, `journey-main.yaml` and `snap-photo-gallery.yaml` have the same check and weren't run.
+
+### 24 December 2026, run 3 (Malik): iPhone SE simulator, `snap-large-text`
+
+Maestro 2.6.0, iOS 26.4, 703ba912 (not merged). Record: [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md).
+
+**`snap-large-text.yaml` (AZ, 200%): Pass on the second try**, with AI reading turned on by hand first. The earlier failure was a fault in the flow: on iPhone Maestro's "Hide Keyboard" swipes over the middle of the screen, and on a small one at 200% that is on the "Add" button.
+
+| Changed afterwards | Has it run? |
+|---|---|
+| `subflows/add-hide-keyboard.yaml`: on iPhone two short swipes higher up, on Android still `hideKeyboard`. Used in `snap-large-text.yaml`, `snap-voice-confirm-edits.yaml` and `snap-voice-not-understood.yaml` | The same steps ran in `snap-large-text`, written directly in the flow. The subflow itself ran in run 4 |
+| `subflows/ai-consent-agree.yaml`: taps near the end of the AI reading box, not on its middle. At 200% in Azerbaijani the box is taller than the screen, and the middle is out of view | Not in run 3; passed in run 4 |
+
+### 24 December 2026 (Malik): iPhone SE simulator, two Snap or say flows
+
+Maestro 2.6.0, iOS 26.4, `main` at bd0ebf7a plus RF-138 (5553096f, not merged). Full record: [manual-run-2026-12-24.md](manual-run-2026-12-24.md). The other flows were not run.
+
+| Flow | Result |
+|---|---|
+| `snap-ai-consent.yaml` (EN, 100%) | **Pass**, after a fix in the flow. It still expected "Not now"; the app says "Continue without agreeing", as Dr. Fatima decided on 23 Dec. On iOS the message's text is one level below its ID, so the flow now checks the ID and the text separately |
+| `snap-large-text.yaml` (AZ, 200%) | **Fail** at `Tap on id: snap.add.suggestion.0` |
+
+**Fixed in `subflows/ai-consent-agree.yaml`:** at 200% on this small phone the tick box and the button of the health agreement are below the edge, so the flow now scrolls to them, and it scrolls more slowly and for longer.
+
+**`snap-large-text.yaml` (explained and corrected in run 3, above).** The flow finds `snap.add.suggestion.0` and runs "Hide Keyboard". When it then tries to tap the suggestion, the drink editor is open ("İçkini dəyişin", with "Başqa içki" chosen) instead of the list, so the suggestion isn't there.
+
 ### 1 December 2026 (Malik): Android, 14 of 37 pass
 
 Full record: [e2e-run-2026-12-01.md](e2e-run-2026-12-01.md). A1 is fixed. New app bugs: A2 (plural strings unformatted on
