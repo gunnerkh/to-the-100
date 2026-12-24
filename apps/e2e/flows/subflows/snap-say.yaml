@@ -13,8 +13,13 @@ appId: com.tothe100.app
     id: snap.voice.field
 - eraseText: 200
 - inputText: ${TRANSCRIPT}
-# Close the keyboard first, so Continue doesn't move while it is tapped.
-- hideKeyboard
+# Android: close the keyboard first, so Continue doesn't move while it is tapped. On iPhone "Say it" doesn't close
+# its keyboard on a swipe, so "hideKeyboard" fails there; Continue stays in view above it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: snap.voice.continue
 # The fake client answers after about 1.2 s; the app gives up after 15 s.

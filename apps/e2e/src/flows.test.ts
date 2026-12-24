@@ -77,6 +77,19 @@ describe('Maestro flows', () => {
     expect(missing).toEqual([])
   })
 
+  // On iPhone "hideKeyboard" swipes over the middle of the screen (it can press a button there) or fails where the
+  // keyboard stays (docs/qa/e2e.md, section 7, 24 Dec 2026). So it is allowed only in a step for Android.
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s hides the keyboard only on Android', (_name, flow) => {
+    const androidSteps = /^( *)- runFlow:\n +when:\n +platform: Android\n +commands:\n(?:\1 {2,}.*\n?)+/gm
+    expect(flow.text.replace(androidSteps, '')).not.toMatch(/^\s*- hideKeyboard/m)
+  })
+
+  // On iPhone a toast's test ID is on the box and its words are on the text inside, so a check for both at once fails.
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s checks the ID and the words of a toast apart', (_name, flow) => {
+    expect(flow.text).not.toMatch(/^( *)id: \S*\btoast\b.*\n\1text:/m)
+    expect(flow.text).not.toMatch(/^( *)text: .*\n\1id: \S*\btoast\b/m)
+  })
+
   // T-RS4 (RF-41): a flow whose screen is on main is not `pending`. The tag is allowed only on the named list.
   it('are pending only when they are on the still-pending list, each with a reason', () => {
     const pending = flows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
