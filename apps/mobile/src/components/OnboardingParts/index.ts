@@ -6,7 +6,7 @@ export { PrimaryButton, SecondaryButton, TextLink, TextLinkRoom } from './Button
 export type { ButtonProps, PrimaryButtonProps, TextLinkProps, TextLinkRoomProps } from './Buttons'
 export { MultiChoice, SingleChoice } from './ChoiceGroup'
 export type { ChoiceItem, MultiChoiceProps, SingleChoiceProps } from './ChoiceGroup'
-export { Disclosure, StatusMessage } from './Disclosure'
+export { Disclosure, StatusMessage, StatusMessageRoom } from './Disclosure'
 export type { DisclosureProps, StatusMessageProps } from './Disclosure'
 export { HealthConsentDetails, HealthConsentPoints } from './HealthConsentText'
 export { LoadingLine, LoadingLineRoom } from './LoadingLine'

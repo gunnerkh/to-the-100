@@ -81,6 +81,21 @@ describe('the button without a tick, on an iPhone SE in Azerbaijani (RF-177)', (
     expect(scrollTo.mock.calls[1]).toEqual(scrollTo.mock.calls[0])
   })
 
+  it('ticked, unticked and tapped again: the new message is laid out and comes into view again (RF-179)', async () => {
+    await open(phones['200%'], 2)
+    await press(parts.button)
+    await layOutMessage()
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
+    const first = screen.getByTestId(parts.message)
+    await press(parts.box)
+    expect(screen.queryByTestId(parts.message, { includeHiddenElements: true })).toBeNull()
+    await press(parts.box)
+    await press(parts.button)
+    expect(screen.getByTestId(parts.message)).not.toBe(first)
+    await layOutMessage()
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2))
+  })
+
   it('jumps with reduced motion', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true)
     await open(phones['100%'], 1)

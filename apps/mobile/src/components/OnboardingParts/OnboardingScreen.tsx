@@ -52,6 +52,8 @@ export type OnboardingFrameProps = {
   // The content from the start of the scroll, for measuring against it.
   contentRef?: RefObject<ViewInstance | null>
   onScrollLayout?: (event: LayoutChangeEvent) => void
+  // The screen says itself that saving failed, so "Your last answer wasn't saved" stays away (RF-180).
+  hidesSaveError?: boolean
   // Root test ID, `onboarding.<screen>` (docs/qa/e2e.md 4). Skip becomes `<testID>.skip`.
   testID: string
   progress?: ProgressBarProps
@@ -97,7 +99,7 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
 // button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
 // included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
 // under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
-export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef, onScrollLayout, testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -118,7 +120,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef
         { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface, backgroundColor: themeColors.background },
       ]}
     >
-      {saveError ? <StatusMessage text={t('onboarding.saveError')} /> : null}
+      {saveError && !hidesSaveError ? <StatusMessage text={t('onboarding.saveError')} /> : null}
       {footer}
     </View>
   )

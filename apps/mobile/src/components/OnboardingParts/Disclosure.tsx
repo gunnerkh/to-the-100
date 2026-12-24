@@ -64,6 +64,16 @@ export const StatusMessage = ({ text, testID }: StatusMessageProps) => {
   )
 }
 
+// The space the message takes, so that nothing moves when it goes (RF-179). Not seen and not read.
+export const StatusMessageRoom = ({ text }: Pick<StatusMessageProps, 'text'>) => (
+  <View style={[styles.status, styles.hidden]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Ionicons name="information-circle" size={24} />
+    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={styles.statusText}>
+      {text}
+    </Text>
+  </View>
+)
+
 const styles = StyleSheet.create({
   container: {
     gap: spacing.item,
@@ -96,5 +106,8 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.body,
     lineHeight: typography.body * 1.4,
+  },
+  hidden: {
+    opacity: 0,
   },
 })
