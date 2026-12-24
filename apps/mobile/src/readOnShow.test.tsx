@@ -213,6 +213,22 @@ describe('setup', () => {
     expect(timesRead(texts.setupSave)).toBe(2)
   })
 
+  it('a new answer that fails together with the page change before it: read again', async () => {
+    const repository = await openSetup('tobacco', 'tobacco', (opened) => {
+      opened.saveState = failing
+    })
+    await press('onboarding.tobacco.answer.never')
+    expect(timesRead(texts.setupSave)).toBe(1)
+    let fail: () => void = () => undefined
+    const held = new Promise<void>((_resolve, reject) => (fail = () => reject(new Error('disk full'))))
+    repository.saveState = () => held
+    await press('onboarding.tobacco.continue')
+    await press('onboarding.alcohol.answer.noOrRarely')
+    expect(timesRead(texts.setupSave)).toBe(1)
+    await act(async () => fail())
+    expect(timesRead(texts.setupSave)).toBe(2)
+  })
+
   it('finishing fails: only its own message, at each tap', async () => {
     await openSetup(
       'save',

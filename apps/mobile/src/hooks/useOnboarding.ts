@@ -161,7 +161,7 @@ export const useOnboardingState = (
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
-  const waitingWrites = useRef(0)
+  const waitingAnswers = useRef(0)
   // A change outside onboarding, heard during the first load and not read yet.
   const hasMissedChange = useRef(false)
 
@@ -211,20 +211,20 @@ export const useOnboardingState = (
   }, [openStore, attempt])
 
   // Writes run one after another. The returned promise rejects if this write fails; the queue goes on.
-  // `isStepOnly`: only the page changed. That failure, or one together with another, isn't read out again (RF-186).
+  // `isStepOnly`: only the page changed. That failure, or that of an answer while another answer waits, isn't read out again (RF-186).
   const enqueueStrict = useCallback((write: (store: OnboardingStore) => Promise<void>, isStepOnly = false): Promise<void> => {
     const store = storeRef.current
     if (!store) return Promise.reject(new Error('Onboarding store is not open'))
-    const isSameFailure = isStepOnly || waitingWrites.current > 0
-    waitingWrites.current += 1
+    const isSameFailure = isStepOnly || waitingAnswers.current > 0
+    if (!isStepOnly) waitingAnswers.current += 1
     const next = writeQueue.current.then(() => write(store))
     writeQueue.current = next.then(
       () => {
-        waitingWrites.current -= 1
+        if (!isStepOnly) waitingAnswers.current -= 1
         setSaveErrorNotice(null)
       },
       () => {
-        waitingWrites.current -= 1
+        if (!isStepOnly) waitingAnswers.current -= 1
         setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
       },
     )
