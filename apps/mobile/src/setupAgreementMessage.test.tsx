@@ -26,22 +26,35 @@ const phones = {
   '200%, "Read more" open': { scale: 2, view: 593, reach: 64, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 2900, bottom: 2998 }, showsButton: false },
 } satisfies Record<string, Places & { scale: number; showsButton: boolean }>
 
+type Answer = (...frame: number[]) => void
 const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }
 const press = async (testID: string) => {
   await fireEvent.press(screen.getByTestId(testID))
 }
 
+// After a message "Connect" ignores taps for a second.
+const waitASecond = async () => {
+  await act(async () => void jest.advanceTimersByTime(1000))
+}
+
 type Measured = { props: { testID?: string; children?: { props?: { testID?: string } } } }
-// The page is already scrolled by 40, so the content starts above the screen's edge.
-const contentTop = 74 - 40
+const viewTop = 74
+// How far the page is scrolled: at first by 40, so the content starts above the screen's edge.
+let scrolled = 40
 
 const open = async (places: Places, scale: number) => {
   mockFontScale = scale
-  jest.spyOn(View.prototype as unknown as { measureInWindow: (answer: (...frame: number[]) => void) => void }, 'measureInWindow').mockImplementation(function (this: unknown, answer) {
+  scrolled = 40
+  // The test stand-ins for `View` and `ScrollView` share this function.
+  jest.spyOn(View.prototype as unknown as { measureInWindow: (answer: Answer) => void }, 'measureInWindow').mockImplementation(function (this: unknown, answer) {
     const { props } = this as Measured
+    if (props.testID === id('scroll')) {
+      answer(0, viewTop, 375, places.view)
+      return
+    }
     const name = (Object.keys(parts) as (keyof typeof parts)[]).find((part) => [props.testID, props.children?.props?.testID].includes(parts[part])) ?? (props.testID === saveErrorPlace ? 'message' : undefined)
     const span = name ? places[name] : { top: 0, bottom: 5000 }
-    answer(0, contentTop + span.top, 343, span.bottom - span.top)
+    answer(0, viewTop - scrolled + span.top, 343, span.bottom - span.top)
   })
   const repository = createMemoryRepository({ currentStep: 'consent', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't0' })
   await renderRouter(createRouteMap(repository, createFakeServices({ region: 'AZ' }), 'az'), { initialUrl: '/onboarding' })
@@ -76,6 +89,7 @@ describe('the button without a tick, on an iPhone SE in Azerbaijani (RF-177)', (
     await press(parts.button)
     await layOutMessage()
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
+    await waitASecond()
     await press(parts.button)
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2))
     expect(scrollTo.mock.calls[1]).toEqual(scrollTo.mock.calls[0])
@@ -90,6 +104,7 @@ describe('the button without a tick, on an iPhone SE in Azerbaijani (RF-177)', (
     await press(parts.box)
     expect(screen.queryByTestId(parts.message, { includeHiddenElements: true })).toBeNull()
     await press(parts.box)
+    await waitASecond()
     await press(parts.button)
     expect(screen.getByTestId(parts.message)).not.toBe(first)
     await layOutMessage()
@@ -140,6 +155,7 @@ describe('a choice that could not be saved, on an iPhone SE in Azerbaijani (RF-1
     if (scale >= 1.5) expect(y + places.view >= places.button.bottom).toBe(showsButton)
 
     // It fails again: shown again, wherever the person scrolled to meanwhile.
+    await waitASecond()
     await press(answer === 'yes' ? parts.button : id('notNow'))
     await act(async () => failToSave())
     await layOutMessage(saveErrorPlace)
@@ -155,12 +171,109 @@ describe('a choice that could not be saved, on an iPhone SE in Azerbaijani (RF-1
     await layOutMessage(saveErrorPlace)
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
     await press(parts.box)
+    await waitASecond()
     await press(parts.button)
     await act(async () => undefined)
     expect(scrollTo).toHaveBeenCalledTimes(1)
     await layOutMessage()
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2))
     expect(screen.queryByTestId(saveErrorPlace)).toBeNull()
+  })
+})
+
+// Simulator run 3 (24 Dec): the second failure moved the page by 118 pt, and "Connect" landed where "Continue without
+// agreeing" had been.
+describe('what is in view already stays still, at 200% (RF-179)', () => {
+  const places = phones['200%']
+  const { box, message, reach, view } = places
+  const settle = async () => act(async () => void jest.advanceTimersByTime(100))
+
+  it.each([
+    ['just fits at the top', message.top, 0],
+    ['just fits at the bottom', message.bottom - view, 0],
+    ['is cut at the top', message.top + 1, 1],
+    ['is cut at the bottom', message.bottom - view - 1, 1],
+  ])('a second failure while the message %s', async (_name, scrolledTo, scrolls) => {
+    const repository = await open(places, 2)
+    repository.recordHealthDecision = async () => Promise.reject(new Error('disk'))
+    await press(parts.box)
+    await press(parts.button)
+    await layOutMessage(saveErrorPlace)
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
+    scrollTo.mockClear()
+    scrolled = scrolledTo
+    await waitASecond()
+    await press(parts.button)
+    await layOutMessage(saveErrorPlace)
+    await settle()
+    expect(scrollTo).toHaveBeenCalledTimes(scrolls)
+  })
+
+  // `reach` is rounded.
+  it.each([
+    ['the square and the message are in view', box.bottom - reach - 1, 0],
+    ['only the message is in view', box.bottom - reach + 1, 1],
+  ])('"Tick the box" while %s', async (_name, scrolledTo, scrolls) => {
+    await open(places, 2)
+    scrolled = scrolledTo
+    await press(parts.button)
+    await layOutMessage()
+    await settle()
+    expect(scrollTo).toHaveBeenCalledTimes(scrolls)
+  })
+})
+
+describe('"Connect" ignores taps for a second after a message (RF-179)', () => {
+  const notNow = id('notNow')
+  const openFailing = async (scale: number) => {
+    const repository = await open(phones[scale === 1 ? '100%' : '200%'], scale)
+    const save = jest.fn(async (_decision: { granted: boolean }) => Promise.reject(new Error('disk')))
+    repository.recordHealthDecision = save
+    return { answers: () => save.mock.calls.map(([{ granted }]) => granted) }
+  }
+  const pass = async (ms: number) => act(async () => void jest.advanceTimersByTime(ms))
+
+  it.each([1, 2])('at %s text a "no" that failed, then a quick tap on "Connect" with the box ticked: no "yes"', async (scale) => {
+    const { answers } = await openFailing(scale)
+    await press(parts.box)
+    await press(notNow)
+    expect(screen.getByTestId(saveErrorPlace)).toBeOnTheScreen()
+    await press(parts.button)
+    await pass(900)
+    await press(parts.button)
+    expect(answers()).toEqual([false])
+    // Nothing shows that it waits, and the box stays ticked.
+    expect(screen.getByTestId(parts.button)).toBeEnabled()
+    expect(screen.getByTestId(parts.box)).toBeChecked()
+    expect(screen.getByTestId(saveErrorPlace)).toBeOnTheScreen()
+    await pass(100)
+    await press(parts.button)
+    expect(answers()).toEqual([false, true])
+  })
+
+  it('a second starts again with each message, also "Tick the box"', async () => {
+    const { answers } = await openFailing(1)
+    await press(parts.button)
+    await press(parts.box)
+    await press(parts.button)
+    expect(answers()).toEqual([])
+    await pass(1000)
+    await press(parts.button)
+    await press(parts.button)
+    expect(answers()).toEqual([true])
+    await pass(1000)
+    await press(parts.button)
+    expect(answers()).toEqual([true, true])
+  })
+
+  it('"Continue without agreeing" works at once after either message', async () => {
+    const { answers } = await openFailing(1)
+    await press(parts.button)
+    expect(screen.getByTestId(parts.message)).toBeOnTheScreen()
+    await press(notNow)
+    expect(answers()).toEqual([false])
+    await press(notNow)
+    expect(answers()).toEqual([false, false])
   })
 })
 

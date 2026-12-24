@@ -117,7 +117,7 @@ export const ConsentStep = () => {
   }
 
   const onConnect = async () => {
-    if (phase === 'connecting') return
+    if (phase === 'connecting' || agreementMessage.isConnectPaused()) return
     setHasTappedButton(true)
     // The button is never disabled; tapping it unticked explains why (wireframes recommendation 9).
     if (!isTicked) {
