@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
-import { useThemeColors, type Notice } from '../../hooks'
+import { useThemeColors, type Notice, type SecondQuestionPage } from '../../hooks'
 import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
@@ -17,6 +17,9 @@ export type ReviewFrameProps = {
   stepLineA11yLabel?: string
   stepLineRef?: RefObject<ViewInstance | null>
   scrollRef?: RefObject<ScrollViewInstance | null>
+  // Each page starts at its top.
+  pageKey?: string
+  secondQuestionPage?: SecondQuestionPage
   hint?: string | null
   isLarge: boolean
   onBack: () => void
@@ -42,6 +45,8 @@ export const ReviewFrame = ({
   stepLineA11yLabel,
   stepLineRef,
   scrollRef,
+  pageKey,
+  secondQuestionPage,
   hint,
   isLarge,
   onBack,
@@ -58,17 +63,23 @@ export const ReviewFrame = ({
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const [overflows, setOverflows] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const [scrolledPage, setScrolledPage] = useState<{ key: string | undefined } | null>(null)
   const [viewHeight, setViewHeight] = useState(0)
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    secondQuestionPage?.onMove()
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent
-    if (contentOffset.y + layoutMeasurement.height >= contentSize.height - spacing.item) setScrolled(true)
+    if (contentOffset.y + layoutMeasurement.height >= contentSize.height - spacing.item) setScrolledPage({ key: pageKey })
   }
-  const showsMoreBelow = answerCount !== undefined && overflows && !scrolled
+  const showsMoreBelow = answerCount !== undefined && overflows && !(scrolledPage && scrolledPage.key === pageKey)
 
   return (
-    <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      testID={testID}
+      onTouchStart={secondQuestionPage?.onTouchStart}
+      style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
+    >
       <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
@@ -126,10 +137,18 @@ export const ReviewFrame = ({
         </View>
       ) : null}
       <FieldScrollView
+        key={pageKey}
         scrollRef={scrollRef}
+        testID="weeklyReview.scroll"
         contentContainerStyle={styles.content}
-        onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
-        onContentSizeChange={(_, height) => setOverflows(viewHeight > 0 && height > viewHeight + spacing.item)}
+        onLayout={(event) => {
+          setViewHeight(event.nativeEvent.layout.height)
+          secondQuestionPage?.onLayout()
+        }}
+        onContentSizeChange={(_, height) => {
+          setOverflows(viewHeight > 0 && height > viewHeight + spacing.item)
+          secondQuestionPage?.onMove()
+        }}
         onScroll={onScroll}
         scrollEventThrottle={100}
       >

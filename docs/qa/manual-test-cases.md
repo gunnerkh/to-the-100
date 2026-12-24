@@ -887,7 +887,7 @@ Always tap the button **straight away**, without closing the keyboard first.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there. On the question about real conversations, "Continue" first shows "Mostly in person, or by phone or video?" on the same page, in view; the next "Continue" moves on, also without an answer | |
+| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there. On the question about real conversations, "Continue" first shows "Mostly in person, or by phone or video?" on the same page, at the top or as far up as the page can scroll (RF-175), and it stays there when the keyboard has closed; the next "Continue" moves on, also without an answer | |
 | 2 | Repeat step 1 with Back, with Close and on Android with Back. On Android, the first Back can close only the keyboard; then press it again | 5 is there each time the question is opened again | |
 | 3 | Save 3. Then type 40 and leave with "Continue", Back and Close | 3 is still there. Without an earlier answer: "—". 40 doesn't become 7 | |
 | 4 | Type 40 and tap an empty place on the same page | 7 shows, without an error message | |
@@ -895,7 +895,10 @@ Always tap the button **straight away**, without closing the keyboard first.
 | 6 | Type 5, then tap Skip. Again with "Clear" (it shows only when an answer is saved), and with "Same as last week" | Skip: nothing new, an earlier answer stays. "Clear": "—". "Same as last week": last week's number. Nothing changes a moment later | |
 | 7 | Weight and waist: type an allowed number, then tap "Continue", Back and Close. Again with Skip | Saved after the first three. Not saved after Skip. The field always opens empty, so check in the Body area or the export file | |
 | 8 | Two open numbers on one page (sitting and TV): type both and leave | Both are saved | |
-| 9 | At 200%: type sitting hours and tap "Continue" | The hours are saved, and the TV question still comes | |
+| 9 | At 200%: type sitting hours and tap "Continue" | The hours are saved, and the TV question comes alone, at the top. The next "Continue" moves on | |
+| 10 | RF-175, from the build with it. At 200%, also in Azerbaijani and Japanese and on an iPhone SE: on the question about real conversations, and again on sitting, tap plus. Don't scroll. If the last line of the second question can't be seen, tap "Continue", then "Continue" again | Plus moves nothing. The first "Continue" brings the second question to the top (or as far up as the page can scroll), and VoiceOver reads it. The second one moves on, and the next page starts at its top. Going back, the second question is still without an answer: no 0 | |
+| 11 | As step 10, but scroll until the last line of the second question has been in view, then scroll back up; again with an answer to the second question | One "Continue" is enough both times | |
+| 12 | "Change answers", with one of these two pages as the last one: as step 10 with "Done" | The first "Done" shows the second question, the next one closes | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (EN, 100%). Steps 4 and 8 ran as written. Step 1 without the second "Continue"; step 2 without Android; step 3 without an earlier answer only for "Continue"; step 5 without 40 and Close; step 6 with Skip only without an earlier answer; step 7 only weight with Skip and "Continue". Not run: step 9, waist, AZ at 200%, VoiceOver, Android.
 

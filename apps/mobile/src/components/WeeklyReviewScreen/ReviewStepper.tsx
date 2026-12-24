@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, TextInput, View, type Text } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reviewSteppers, spacing, typography, type ReviewStepperId } from '../../consts'
 import { useOptionalWeeklyReview, useThemeColors, useTypedNumber } from '../../hooks'
 import { AppText, Stepper, TextLink } from '../OnboardingParts'
@@ -17,6 +17,8 @@ export type ReviewStepperProps = {
   lastWeek: number | null
   // Overrides the configured first-tap value (cigarettes: last answer, else onboarding count).
   start?: number
+  questionRef?: RefObject<ComponentRef<typeof Text> | null>
+  onLayout?: () => void
   testID: string
 }
 
@@ -30,7 +32,7 @@ const numberFrom = (typed: string): number | null => {
 // Section 5.7: starts at "—"; the first tap jumps to `start`; tapping the value opens the number pad; "Same as last
 // week" and "Clear" under it. Out of range, the nearest allowed value is used, with no error message; on leaving the
 // screen it is not saved, because the person would not see the changed value (RF-168).
-export const ReviewStepper = ({ id, question, helper, value, onChange, format, lastWeek, start, testID }: ReviewStepperProps) => {
+export const ReviewStepper = ({ id, question, helper, value, onChange, format, lastWeek, start, questionRef, onLayout, testID }: ReviewStepperProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const config = reviewSteppers[id]
@@ -75,10 +77,12 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
   useTypedNumber({ save: saveOnLeaving, drop: closeField })
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={onLayout} testID={`${testID}.group`}>
       <View style={styles.questionRow}>
         <View style={styles.question}>
-          <AppText variant="question">{question}</AppText>
+          <AppText variant="question" ref={questionRef}>
+            {question}
+          </AppText>
         </View>
         {value !== null ? (
           <TextLink
