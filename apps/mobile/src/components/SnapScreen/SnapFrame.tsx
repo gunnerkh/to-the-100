@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { largeTextFontScale, minTapTarget, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { FieldScrollView } from '../FieldScrollView'
 import { AppText } from '../OnboardingParts'
 
 export type SnapFrameProps = {
@@ -115,11 +116,11 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
     <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       {isCloseFixed ? <View style={styles.closeRow}>{closeButton}</View> : null}
       {scrollsWhole ? null : header}
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" onContentSizeChange={bringMessageIntoView} testID={`${testID}.scroll`}>
+      <FieldScrollView scrollRef={scrollRef} onContentSizeChange={bringMessageIntoView} testID={`${testID}.scroll`}>
         {scrollsWhole ? header : null}
         <View style={styles.content}>{children}</View>
         {scrollsWhole ? footerView : null}
-      </ScrollView>
+      </FieldScrollView>
       {scrollsWhole ? null : footerView}
     </KeyboardAvoidingView>
   )

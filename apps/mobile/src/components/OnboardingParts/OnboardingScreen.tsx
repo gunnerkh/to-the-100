@@ -1,13 +1,14 @@
 import type { ReactNode, RefObject } from 'react'
 import type { LayoutChangeEvent, ScrollViewInstance, ViewInstance } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef } from 'react'
 import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
+import { FieldScrollView } from '../FieldScrollView'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
@@ -136,13 +137,13 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef
         <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
       </View>
       {progress ? <ProgressBar {...progress} /> : null}
-      <ScrollView ref={scrollRef} onLayout={onScrollLayout} keyboardShouldPersistTaps="handled" testID={`${testID}.scroll`}>
+      <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
         <View ref={contentRef} collapsable={false} style={styles.content}>
           {title ? <AppText variant="title">{title}</AppText> : null}
           {children}
         </View>
         {isFooterPinned ? null : footerView}
-      </ScrollView>
+      </FieldScrollView>
       {isFooterPinned ? footerView : null}
     </KeyboardAvoidingView>
   )

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { minTapTarget, spacing } from '../../consts'
 import { useAndroidBack, useThemeColors } from '../../hooks'
+import { FieldScrollView } from '../FieldScrollView'
 
 export type DeletionFrameProps = {
   // Null while a delete runs: no back arrow, and Android back does nothing (other-screens, "Working": Back disabled).
@@ -47,7 +48,7 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
           </Pressable>
         ) : null}
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} testID={`${testID}.scroll`}>{children}</ScrollView>
+      <FieldScrollView contentContainerStyle={styles.content} testID={`${testID}.scroll`}>{children}</FieldScrollView>
       {footer ? (
         <View style={[styles.footer, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
       ) : null}
