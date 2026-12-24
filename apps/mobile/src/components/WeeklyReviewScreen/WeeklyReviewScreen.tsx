@@ -540,6 +540,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       stepLineRef={stepLineRef}
       scrollRef={scrollRef}
       pageKey={screen}
+      listKey={screen === 'focus' ? focusMode : undefined}
       secondQuestionPage={secondQuestion.page}
       hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
       isLarge={isLarge}

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,6 +19,8 @@ export type ReviewFrameProps = {
   scrollRef?: RefObject<ScrollViewInstance | null>
   // Each page starts at its top.
   pageKey?: string
+  // Two lists on one page (ideas and areas): each opens at its top. A new `pageKey` would lose what was picked.
+  listKey?: string
   secondQuestionPage?: SecondQuestionPage
   hint?: string | null
   isLarge: boolean
@@ -46,6 +48,7 @@ export const ReviewFrame = ({
   stepLineRef,
   scrollRef,
   pageKey,
+  listKey,
   secondQuestionPage,
   hint,
   isLarge,
@@ -62,16 +65,34 @@ export const ReviewFrame = ({
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const [overflows, setOverflows] = useState(false)
-  const [scrolledPage, setScrolledPage] = useState<{ key: string | undefined } | null>(null)
+  const [contentHeight, setContentHeight] = useState(0)
+  const [scrolled, setScrolled] = useState(false)
+  const [shownPage, setShownPage] = useState(pageKey)
   const [viewHeight, setViewHeight] = useState(0)
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     secondQuestionPage?.onMove()
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent
-    if (contentOffset.y + layoutMeasurement.height >= contentSize.height - spacing.item) setScrolledPage({ key: pageKey })
+    if (contentOffset.y + layoutMeasurement.height >= contentSize.height - spacing.item) setScrolled(true)
   }
-  const showsMoreBelow = answerCount !== undefined && overflows && !(scrolledPage && scrolledPage.key === pageKey)
+  const overflows = viewHeight > 0 && contentHeight > viewHeight + spacing.item
+  const showsMoreBelow = answerCount !== undefined && overflows && !scrolled
+
+  // Each visit counts, also a second one to the same page.
+  if (shownPage !== pageKey) {
+    setShownPage(pageKey)
+    setScrolled(false)
+    setContentHeight(0)
+  }
+
+  const ownScrollRef = useRef<ScrollViewInstance | null>(null)
+  const pageScrollRef = scrollRef ?? ownScrollRef
+  const shownList = useRef(listKey)
+  useLayoutEffect(() => {
+    if (shownList.current === listKey) return
+    shownList.current = listKey
+    pageScrollRef.current?.scrollTo({ y: 0, animated: false })
+  }, [listKey, pageScrollRef])
 
   return (
     <KeyboardAvoidingView
@@ -138,7 +159,7 @@ export const ReviewFrame = ({
       ) : null}
       <FieldScrollView
         key={pageKey}
-        scrollRef={scrollRef}
+        scrollRef={pageScrollRef}
         testID="weeklyReview.scroll"
         contentContainerStyle={styles.content}
         onLayout={(event) => {
@@ -146,11 +167,14 @@ export const ReviewFrame = ({
           secondQuestionPage?.onLayout()
         }}
         onContentSizeChange={(_, height) => {
-          setOverflows(viewHeight > 0 && height > viewHeight + spacing.item)
+          setContentHeight(height)
           secondQuestionPage?.onMove()
         }}
         onScroll={onScroll}
         scrollEventThrottle={100}
+        // Where the scroll stops can fall between two events.
+        onScrollEndDrag={onScroll}
+        onMomentumScrollEnd={onScroll}
       >
         {children}
       </FieldScrollView>

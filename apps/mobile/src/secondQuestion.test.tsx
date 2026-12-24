@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, ScrollView, TextInput, type HostInstance, type ScrollViewInstance } from 'react-native'
-import { WeeklyReviewScreen } from './components'
+import { FocusPickerScreen, WeeklyReviewScreen } from './components'
 import { spacing, typography } from './consts'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
@@ -84,14 +84,16 @@ afterEach(() => jest.restoreAllMocks())
 const weekStart = '2026-11-23'
 type Row = Record<string, number | string>
 
+const onboarding = {
+  tobacco: { ...emptyTobacco, status: 'never' as const, smokeAtHome: false },
+  alcohol: 'noOrRarely' as const,
+  profile: { birthYear: 1965, sex: 'male' as const, heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+  baseline: { ...emptyBaseline, closePeople: '3-5' as const },
+}
+
 const renderReview = async (page: ScreenId, week: Row = {}, mode: 'review' | 'edit' = 'review', pages: ScreenId[] = ['week', page, 'strength', 'focus']) => {
   const harness = await setUpWeeklyReview({
-    onboarding: {
-      tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
-      alcohol: 'noOrRarely',
-      profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
-      baseline: { ...emptyBaseline, closePeople: '3-5' },
-    },
+    onboarding,
     seed: async (db) => {
       await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typicalDay', 'mostlySitting', 't')")
       const state = { plan: { weekStart, screens: pages }, reached: { weekStart, screen: page } }
@@ -132,14 +134,14 @@ const layOutQuestion = async (testID: string) => {
   await fireEvent(screen.getByTestId(testID), 'layout', layout)
   await settle()
 }
-const layOutPage = async () => {
-  await fireEvent(screen.getByTestId('weeklyReview.scroll'), 'layout', layout)
+const layOutPage = async (height = 400) => {
+  await fireEvent(screen.getByTestId('weeklyReview.scroll'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height } } })
   await settle()
 }
-const scrollBy = async (scrolled: number) => {
+const scrollBy = async (scrolled: number, event: 'scroll' | 'scrollEndDrag' | 'momentumScrollEnd' = 'scroll') => {
   phone.scrolled = scrolled
   const nativeEvent = { contentOffset: { x: 0, y: scrolled }, layoutMeasurement: { width: 375, height: 400 }, contentSize: { width: 375, height: phone.contentHeight } }
-  await fireEvent(screen.getByTestId('weeklyReview.scroll'), 'scroll', { nativeEvent })
+  await fireEvent(screen.getByTestId('weeklyReview.scroll'), event, { nativeEvent })
   await settle()
 }
 const isOnNextPage = () => screen.queryByTestId('weeklyReview.strength') !== null
@@ -234,6 +236,13 @@ describe.each(both)('$page: what counts as seen', ({ page, second, firstColumn }
     expect(isOnNextPage()).toBe(true)
   })
 
+  it.each(['scrollEndDrag', 'momentumScrollEnd'] as const)('comes into view just as the scroll stops (%s): one Continue is enough', async (event) => {
+    await renderReview(page, { [firstColumn]: 3 })
+    await scrollBy(300, event)
+    await pressContinue()
+    expect(isOnNextPage()).toBe(true)
+  })
+
   it('seen after the page got more room', async () => {
     await renderReview(page, { [firstColumn]: 3 })
     phone.bottom = 800
@@ -278,6 +287,19 @@ describe('one stop per visit', () => {
     expect(setFocus).toHaveBeenCalledTimes(1)
     await pressContinue()
     expect(isOnNextPage()).toBe(true)
+  })
+
+  it('at 200%, TV answered but sitting not: TV comes alone with its answer, and the next Continue moves on', async () => {
+    mockFontScale = 2
+    const harness = await renderReview('sitting', { tv_hours: 2 })
+    expect(screen.queryByTestId('weeklyReview.sitting.tv.value')).toBeNull()
+    await pressContinue()
+    expect(screen.queryByTestId(`${sitting.first}.value`)).toBeNull()
+    expect(screen.getByTestId('weeklyReview.sitting.tv.value').props.accessibilityValue).toEqual({ text: '2\u00A0hours' })
+    await layOutQuestion(sitting.second)
+    await pressContinue()
+    expect(isOnNextPage()).toBe(true)
+    expect(await loadWeek(harness)).toMatchObject({ sittingHours: null, tvHours: 2 })
   })
 
   it('at 200%, TV seen under sitting, then sitting cleared: TV does not come again', async () => {
@@ -387,17 +409,102 @@ it('the next page has a scroll view of its own, so it starts at its top', async 
   expect(screen.getByTestId('weeklyReview.scroll')).toBeOnTheScreen()
 })
 
-it('"More answers below" shows again on the next page after the last one was scrolled', async () => {
-  await renderReview('who5.0', {}, 'review', ['week', 'who5.0', 'who5.1', 'focus'])
+describe('a long list of answers', () => {
+  const hint = () => screen.queryByTestId('weeklyReview.who5.moreBelow')
+  const openLongList = () => renderReview('who5.0', {}, 'review', ['week', 'who5.0', 'who5.1', 'focus'])
   const overflow = async () => {
     await layOutPage()
     await fireEvent(screen.getByTestId('weeklyReview.scroll'), 'contentSizeChange', 375, 3000)
   }
-  await overflow()
-  expect(screen.getByTestId('weeklyReview.who5.moreBelow')).toBeOnTheScreen()
-  await scrollBy(2600)
-  expect(screen.queryByTestId('weeklyReview.who5.moreBelow')).toBeNull()
-  await press('weeklyReview.skip')
-  await overflow()
-  expect(screen.getByTestId('weeklyReview.who5.moreBelow')).toBeOnTheScreen()
+
+  it('"More answers below" shows again on the next page after the last one was scrolled', async () => {
+    await openLongList()
+    await overflow()
+    expect(hint()).toBeOnTheScreen()
+    await scrollBy(2600)
+    expect(hint()).toBeNull()
+    await press('weeklyReview.skip')
+    await overflow()
+    expect(hint()).toBeOnTheScreen()
+  })
+
+  it('the end reached just as the scroll stops: the hint goes', async () => {
+    await openLongList()
+    await overflow()
+    await scrollBy(2600, 'scrollEndDrag')
+    expect(hint()).toBeNull()
+  })
+
+  it('no hint when everything fits, whichever height the phone gives first', async () => {
+    await openLongList()
+    await layOutPage(300)
+    await press('weeklyReview.skip')
+    await fireEvent(screen.getByTestId('weeklyReview.scroll'), 'contentSizeChange', 375, 450)
+    await layOutPage(500)
+    expect(hint()).toBeNull()
+    await layOutPage(300)
+    expect(hint()).toBeOnTheScreen()
+  })
+
+  it('on and then Back: opens at the top, the answer is still selected and the hint shows again', async () => {
+    await openLongList()
+    await overflow()
+    await scrollBy(2600)
+    const firstVisit = screen.getByTestId('weeklyReview.scroll')
+    await fireEvent.press(screen.getByTestId('weeklyReview.who5.answer.3'))
+    expect(await screen.findByTestId('weeklyReview.who5.statement2')).toBeOnTheScreen()
+    await press('weeklyReview.back')
+    expect(screen.getByTestId('weeklyReview.who5.statement1')).toBeOnTheScreen()
+    // A scroll view of its own starts at its top.
+    expect(firstVisit).not.toBeOnTheScreen()
+    expect(screen.getByTestId('weeklyReview.who5.answer.3')).toBeSelected()
+    await overflow()
+    expect(hint()).toBeOnTheScreen()
+  })
+})
+
+describe('the focus step: ideas and areas each open at their top', () => {
+  const scrollDown = () => {
+    phone.scrolled = 300
+    scrollTo.mockClear()
+  }
+  const isAtTheTop = () => {
+    expect(scrollTo.mock.calls).toEqual([[{ y: 0, animated: false }]])
+    expect(phone.scrolled).toBe(0)
+  }
+
+  const openPicker = async () => {
+    const harness = await setUpWeeklyReview({ onboarding })
+    await render(
+      <harness.Providers>
+        <FocusPickerScreen onClose={jest.fn()} />
+      </harness.Providers>,
+    )
+    await screen.findByTestId('weeklyReview.focus.otherArea')
+    await settle()
+  }
+
+  it.each([
+    { name: 'the review', open: () => renderReview('focus', {}, 'review', ['week', 'focus']) },
+    { name: '"Choose a focus"', open: openPicker },
+  ])('$name: in both directions, and what is ticked stays', async ({ open }) => {
+    await open()
+    await press('weeklyReview.focus.idea0')
+    scrollDown()
+    await press('weeklyReview.focus.otherArea')
+    expect(screen.getByTestId('weeklyReview.areaPicker')).toBeOnTheScreen()
+    isAtTheTop()
+
+    scrollDown()
+    await press('weeklyReview.back')
+    expect(screen.getByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    isAtTheTop()
+    expect(screen.getByTestId('weeklyReview.focus.idea0')).toBeSelected()
+
+    await press('weeklyReview.focus.otherArea')
+    scrollDown()
+    await press('weeklyReview.areaPicker.area.familyFriends')
+    expect(screen.getByText('Ideas for Family and friends')).toBeOnTheScreen()
+    isAtTheTop()
+  })
 })
