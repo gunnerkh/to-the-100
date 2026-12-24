@@ -204,6 +204,18 @@ describe('eraseHealthData', () => {
     expect(await state(healthEraseStateKeys.vacuumPending)).toBeNull()
   })
 
+  // RF-184: the rows are gone, so this is not a failed erase.
+  it('succeeds when compacting fails, and leaves the flag for the next start', async () => {
+    const { run } = db
+    db.run = async (sql, params) => (sql === 'VACUUM' ? Promise.reject(new Error('disk full')) : run(sql, params))
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await count('checkins')).toBe(0)
+    expect(await state(healthEraseStateKeys.vacuumPending)).toBe(at)
+    db.run = run
+    await runPendingVacuum(db)
+    expect(await state(healthEraseStateKeys.vacuumPending)).toBeNull()
+  })
+
   it('is all or nothing: a failure inside the transaction deletes nothing (E3)', async () => {
     await db.run('DROP TABLE weekly_review_state')
     await expect(eraseHealthData(db, { at, serverErasePending: true })).rejects.toThrow()

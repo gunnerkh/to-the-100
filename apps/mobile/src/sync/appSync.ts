@@ -54,6 +54,7 @@ import {
   type WeeklyAnswersRepository,
 } from '@tothe100/platform-storage'
 import {
+  completePendingHealthErase,
   countUnsyncedChanges,
   createHealthEraseAwareSync,
   createSupabaseAccountServer,
@@ -282,8 +283,14 @@ export type AppSyncDependencies = {
   /**
    * Ends a running export: its file, and then its open sheet. Called after every health erase that changed this phone, its
    * own or one learned from the server (RF-178), because the file holds what was just deleted. A failure is ignored.
+   * `serverErased`: the server confirmed this phone's own erase, so a file with the server's copy from before is old (RF-181).
    */
-  endExport?: () => Promise<void>
+  endExport?: (cause?: 'serverErased') => Promise<void>
+  /**
+   * Deletes the meal photo files left on this phone. Called when it follows an erase from another phone (RF-182): there is
+   * no screen for that. This phone's own erase does it on its screen, which says when a photo stays. Never throws.
+   */
+  clearPhotoFiles?: () => void
   /** How long the last pass before a sign-out may take. Default 15 seconds. */
   signOutSyncLimitMs?: number
   /** Given whenever a backend is configured; without it "Delete my account" keeps the phone-only path. */
@@ -317,7 +324,12 @@ export type SignOutCheck = UnsyncedChanges & {
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
  * Another account's export is refused (`OtherAccountError`), not written without the server's copy (RF-126).
  */
-export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null }
+export type ExportSources = {
+  db: SqlDatabase
+  invoke: EdgeFunctionCaller | null
+  /** Sends a health erase that still waits for the server, also one carried over a sign-out (RF-181). Can take long offline. */
+  sendWaitingErase: () => Promise<unknown>
+}
 
 /**
  * The server side of "Delete my account" for platform-sync's `deleteAccountOnServerResult`. `server` is built for the
@@ -632,7 +644,7 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
 const staysClosedSignedOut = (db: SqlDatabase): Promise<boolean> => readOtherAccountSeen(db)
 
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
-  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData, endExport } = dependencies
+  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData, endExport, clearPhotoFiles } = dependencies
   const isOnline = dependencies.isOnline ?? (async () => true)
   const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
@@ -664,8 +676,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   await unparkAfterUpdate(state, outbox, appVersion)
-  // An erase that committed but was killed before its VACUUM finishes it now (F15 5.2).
-  await runPendingVacuum(db)
+  // An erase that committed but whose VACUUM didn't run or failed finishes it now (F15 5.2).
+  // When it fails again (a full disk) the app opens all the same, and the next start tries again (RF-184).
+  await runPendingVacuum(db).catch(() => undefined)
   await expireFirstScoreMark()
 
   // What a sync pass writes through (RF-131): after a health erase nothing it read before is written. Each client gets its
@@ -751,30 +764,36 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // The count goes up in the erase's own transaction, so it tells whether data went, also when a later step failed.
   const eraseCount = () => readHealthEraseCount(db).catch(() => null)
   // RF-178: an export file made before the erase holds what the erase removed. When the count can't be read, the export
-  // ends too: better one export too few. It never changes how the erase ended.
-  const endingExport = async (erase: () => Promise<void>): Promise<void> => {
+  // ends too: better one export too few. It never changes how the erase ended. `clearMore`: other files that go with it.
+  const clearingFiles = async (erase: () => Promise<void>, clearMore?: () => void): Promise<void> => {
     const countBefore = await eraseCount()
     try {
       await erase()
     } finally {
-      if (countBefore === null || (await eraseCount()) !== countBefore) await endExport?.().catch(() => undefined)
+      if (countBefore === null || (await eraseCount()) !== countBefore) {
+        await endExport?.().catch(() => undefined)
+        clearMore?.()
+      }
     }
   }
   const eraseLocal: HealthEraseLocal = {
     ...eraseStore,
     erase: (options) =>
-      endingExport(async () => {
-        try {
-          await eraseStore.erase(options)
-        } finally {
-          // Also when only the compacting failed: the data is gone by then.
-          reloadAfterErase()
-        }
-      }),
+      clearingFiles(
+        async () => {
+          try {
+            await eraseStore.erase(options)
+          } finally {
+            reloadAfterErase()
+          }
+        },
+        options.followedEpoch === undefined ? undefined : clearPhotoFiles,
+      ),
     // RF-134: scores and automatic focus days may be gone and the import floor moved, so Home reads Health again.
-    // An export made before holds those scores and days, so it ends as well; with nothing to take over it goes on.
+    // An export made before holds those scores and days, so it ends as well; with nothing to take over it goes on. The
+    // photo files stay, like everything the person entered (RF-182).
     takeOverErase: (state) =>
-      endingExport(async () => {
+      clearingFiles(async () => {
         let mayHaveChanged = true
         try {
           mayHaveChanged = await eraseStore.takeOverErase(state)
@@ -782,6 +801,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
           if (mayHaveChanged) reloadAfterErase()
         }
       }),
+    recordServerState: async (confirmed) => {
+      try {
+        await eraseStore.recordServerState(confirmed)
+      } finally {
+        if (confirmed.requestId !== undefined) await endExport?.('serverErased').catch(() => undefined)
+      }
+    },
   }
 
   // `erase_my_health_data` and `health_erase_status` go through the bound caller: only the database's own account.
@@ -908,7 +934,11 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     // Never another person's data in a file (RF-126). The stored session decides, so offline with an expired token too.
     if ((await accountState()).state === 'otherAccount') throw new OtherAccountError()
     const isOwner = binding === 'adopted' || binding === 'bound'
-    return { db, invoke: isOwner && backend?.invoke ? boundInvoke({ invoke: backend.invoke }, backend.auth, state) : null }
+    return {
+      db,
+      invoke: isOwner && backend?.invoke ? boundInvoke({ invoke: backend.invoke }, backend.auth, state) : null,
+      sendWaitingErase: async () => completePendingHealthErase(await healthEraseDeps()),
+    }
   }
 
   const healthImportFloor = async (): Promise<HealthImportFloor> => {
