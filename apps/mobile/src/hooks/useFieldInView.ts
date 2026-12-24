@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
-import { Keyboard, TextInput, useWindowDimensions, type ScrollViewInstance } from 'react-native'
+import { Keyboard, TextInput, useWindowDimensions, type GestureResponderEvent, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native'
 import { spacing, typography } from '../consts'
 import { measureSpan, type Span } from '../measureSpan'
 import { useReducedMotion } from './useReducedMotion'
@@ -24,8 +24,16 @@ export const fieldOffset = ({ view, content, field }: FieldPlace, labelReach: nu
   return Math.max(0, view.top - content.top + distance)
 }
 
+const lineHeightAt = (fontScale: number) => typography.body * 1.3 * fontScale
+
 // Two lines of body text: labels stand above their field, and long ones wrap.
-const labelReachAt = (fontScale: number) => 2 * typography.body * 1.3 * fontScale + spacing.item
+const labelReachAt = (fontScale: number) => 2 * lineHeightAt(fontScale) + spacing.item
+
+// A line around the tapped place. Near the end it reaches the end of the field.
+const tappedLine = (field: Span, tappedAt: number, fontScale: number): Span => ({
+  top: Math.max(field.top, field.top + tappedAt - lineHeightAt(fontScale)),
+  bottom: Math.min(field.bottom, field.top + tappedAt + lineHeightAt(fontScale)),
+})
 
 /**
  * Keeps the field being typed in in view (RF-176): on focus, again when the keyboard has opened, and while the field
@@ -38,6 +46,11 @@ export const useFieldInView = (scrollRef: RefObject<ScrollViewInstance | null>) 
   // Infinity: not measured yet, so nothing counts as grown.
   const fieldHeight = useRef(Infinity)
   const hasScrolledAway = useRef(false)
+  // The last touch, and where in the focused field it was: null when the field opened without a tap.
+  const lastTouch = useRef<{ target: unknown; y: number } | null>(null)
+  const tappedAt = useRef<number | null>(null)
+  const tappedBefore = useRef<number | null>(null)
+  const viewHeight = useRef(Infinity)
 
   const bringIntoView = async (reason: 'opened' | 'grew') => {
     const field = focused.current
@@ -53,7 +66,12 @@ export const useFieldInView = (scrollRef: RefObject<ScrollViewInstance | null>) 
     fieldHeight.current = heightOf(fieldSpan)
     // An end that was out of view: the person is correcting the middle of a long text.
     if (reason === 'grew' && !(hasGrown && endBefore > viewSpan.top && endBefore <= viewSpan.bottom)) return
-    const y = fieldOffset({ view: viewSpan, content: contentSpan, field: fieldSpan }, labelReachAt(fontScale))
+    if (reason === 'grew') tappedAt.current = null
+    const isTall = heightOf(fieldSpan) > heightOf(viewSpan)
+    const y =
+      isTall && tappedAt.current !== null
+        ? fieldOffset({ view: viewSpan, content: contentSpan, field: tappedLine(fieldSpan, tappedAt.current, fontScale) }, 0)
+        : fieldOffset({ view: viewSpan, content: contentSpan, field: fieldSpan }, labelReachAt(fontScale))
     if (y !== null) scrollRef.current?.scrollTo({ y, animated: !isReducedMotion })
   }
   const latest = useRef(bringIntoView)
@@ -71,16 +89,31 @@ export const useFieldInView = (scrollRef: RefObject<ScrollViewInstance | null>) 
     // Comes up from any field inside.
     onFocus: useCallback(() => {
       focused.current = TextInput.State.currentlyFocusedInput()
+      tappedAt.current = lastTouch.current?.target === focused.current ? (lastTouch.current?.y ?? null) : null
+      lastTouch.current = null
       fieldHeight.current = Infinity
       hasScrolledAway.current = false
       void latest.current('opened')
     }, []),
     onScrollBeginDrag: useCallback(() => {
       hasScrolledAway.current = true
+      // The finger came to scroll, not to tap.
+      tappedAt.current = tappedBefore.current
+      lastTouch.current = null
     }, []),
-    // On Android the screen makes room only after `keyboardDidShow`.
-    onLayout: useCallback(() => {
-      if (!hasScrolledAway.current) void latest.current('opened')
+    onTouchStart: useCallback((event: GestureResponderEvent) => {
+      const touch = { target: event.target, y: event.nativeEvent.locationY }
+      lastTouch.current = touch
+      tappedBefore.current = tappedAt.current
+      // Another place in the field that is open already.
+      if (focused.current && touch.target === TextInput.State.currentlyFocusedInput()) tappedAt.current = touch.y
+    }, []),
+    // On Android the screen makes room only after `keyboardDidShow`. More room moves nothing.
+    onLayout: useCallback((event: LayoutChangeEvent) => {
+      const { height } = event.nativeEvent.layout
+      const isSmaller = height < viewHeight.current
+      viewHeight.current = height
+      if (isSmaller && !hasScrolledAway.current) void latest.current('opened')
     }, []),
     onContentSizeChange: useCallback(() => void latest.current('grew'), []),
   }

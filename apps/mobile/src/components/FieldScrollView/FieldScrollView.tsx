@@ -2,7 +2,7 @@ import { useRef, type RefObject } from 'react'
 import { ScrollView, type ScrollViewInstance, type ScrollViewProps } from 'react-native'
 import { useFieldInView } from '../../hooks'
 
-export type FieldScrollViewProps = Omit<ScrollViewProps, 'ref' | 'onFocus' | 'onScrollBeginDrag'> & {
+export type FieldScrollViewProps = Omit<ScrollViewProps, 'ref' | 'onFocus' | 'onScrollBeginDrag' | 'onTouchStart'> & {
   scrollRef?: RefObject<ScrollViewInstance | null>
 }
 
@@ -18,10 +18,11 @@ export const FieldScrollView = ({ scrollRef, onLayout, onContentSizeChange, ...p
       {...props}
       ref={ref}
       onFocus={fieldInView.onFocus}
+      onTouchStart={fieldInView.onTouchStart}
       onScrollBeginDrag={fieldInView.onScrollBeginDrag}
       onLayout={(event) => {
         onLayout?.(event)
-        fieldInView.onLayout()
+        fieldInView.onLayout(event)
       }}
       onContentSizeChange={(width, height) => {
         onContentSizeChange?.(width, height)

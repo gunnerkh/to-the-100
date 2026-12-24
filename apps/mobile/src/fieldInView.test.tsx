@@ -60,6 +60,19 @@ const layOut = async () => {
 const keyboardIsOpen = async () => {
   await act(async () => void DeviceEventEmitter.emit('keyboardDidShow', { duration: 0, easing: 'keyboard', endCoordinates: { screenX: 0, screenY: 300, width: 375, height: 367 } }))
 }
+// A finger on a field, `y` below the field's own top.
+const touch = async (y: number, target: HostInstance = theField) => {
+  await fireEvent(screen.getByTestId('field'), 'touchStart', { target, nativeEvent: { locationY: y } })
+}
+const tapField = async (y: number) => {
+  await touch(y)
+  await focusField()
+}
+const keyboardTakesRoom = async (bottom: number) => {
+  phone.bottom = bottom
+  await layOut()
+  await keyboardIsOpen()
+}
 const contentChanges = async () => {
   await fireEvent(screen.getByTestId('scroll'), 'contentSizeChange', 375, 3000)
   await settle()
@@ -160,6 +173,105 @@ describe('the rule', () => {
     phone.fieldHeight += 24
     await contentChanges()
     expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('Android Back closes the keyboard and the field keeps the focus: more room moves nothing', async () => {
+    // Taller than the room above the keyboard, but not than the whole room.
+    Object.assign(phone, { fieldTop: 300, fieldHeight: 380 })
+    await openPlain()
+    await layOut()
+    await tapField(300)
+    await keyboardTakesRoom(250)
+    scrollTo.mockClear()
+    phone.bottom = 500
+    await layOut()
+    expect(isWhole()).toBe(false)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  describe('a field taller than the room', () => {
+    const lineHeight = 17 * 1.3
+    const openTall = async () => {
+      Object.assign(phone, { fieldTop: 50, fieldHeight: 700 })
+      await openPlain()
+      await layOut()
+    }
+
+    it('the tapped line is still visible once the keyboard is open: nothing moves', async () => {
+      await openTall()
+      await tapField(60)
+      await keyboardTakesRoom(250)
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it.each([1, 2])('the keyboard covers the tapped line: just far enough, with one line below it, at text size %s', async (fontScale) => {
+      mockFontScale = fontScale
+      await openTall()
+      await tapField(300)
+      expect(scrollTo).not.toHaveBeenCalled()
+      await keyboardTakesRoom(250)
+      const tapped = fieldOnScreen().top + 300
+      expect(tapped).toBeGreaterThan(phone.top)
+      expect(phone.bottom - tapped).toBeCloseTo(lineHeight * fontScale + 8)
+    })
+
+    it('the last line was tapped: the end shows', async () => {
+      await openTall()
+      phone.scrolled = 350
+      await tapField(690)
+      await keyboardTakesRoom(250)
+      expect(fieldOnScreen().bottom).toBeGreaterThan(phone.top)
+      expect(fieldOnScreen().bottom).toBeLessThanOrEqual(phone.bottom)
+    })
+
+    it('opened without a tap, or with a tap on something else such as "Next field": the end shows', async () => {
+      await openTall()
+      await focusField()
+      await keyboardTakesRoom(250)
+      expect(fieldOnScreen().bottom).toBe(phone.bottom)
+      phone.scrolled = 0
+      await touch(20, {} as HostInstance)
+      await focusField()
+      expect(fieldOnScreen().bottom).toBe(phone.bottom)
+    })
+
+    it('another line tapped while the field is open: that line counts when the room gets smaller', async () => {
+      await openTall()
+      await tapField(20)
+      await touch(300)
+      await keyboardTakesRoom(250)
+      expect(phone.bottom - (fieldOnScreen().top + 300)).toBeCloseTo(lineHeight + 8)
+    })
+
+    it('a finger that scrolls is not a tap', async () => {
+      await openTall()
+      await tapField(60)
+      await keyboardTakesRoom(250)
+      await touch(140)
+      await fireEvent(screen.getByTestId('scroll'), 'scrollBeginDrag')
+      phone.scrolled = 400
+      await keyboardTakesRoom(230)
+      const tapped = fieldOnScreen().top + 60
+      expect(tapped).toBeGreaterThan(phone.top)
+      expect(tapped - phone.top).toBeCloseTo(lineHeight)
+    })
+
+    it('after a tap in the middle, typing at the end follows the end again', async () => {
+      await openTall()
+      await tapField(300)
+      await keyboardTakesRoom(250)
+      // Scrolled by hand to the end.
+      await fireEvent(screen.getByTestId('scroll'), 'scrollBeginDrag')
+      phone.scrolled += fieldOnScreen().bottom - phone.bottom
+      for (let line = 0; line < 3; line += 1) {
+        phone.fieldHeight += 24
+        await contentChanges()
+        expect(fieldOnScreen().bottom).toBe(phone.bottom)
+      }
+      // The old tap no longer counts: the keyboard changes, for example to emoji.
+      await keyboardTakesRoom(230)
+      expect(fieldOnScreen().bottom).toBe(phone.bottom)
+    })
   })
 
   it('something else on the page grows: nothing moves', async () => {

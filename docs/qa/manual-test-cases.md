@@ -1981,7 +1981,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-176; design README 5, "Typing" | A build with RF-176, on the smallest phones: iPhone SE simulator **with the on-screen keyboard shown**, and Android 360 x 800. Step 3 needs the in-room build, step 7 a backend build, step 8 a real phone. In every step, don't scroll by hand unless it says so | 100% and 200%; AZ at 200% | No |
+| RF-176; design README 5, "Typing" | A build with RF-176, on the smallest phones: iPhone SE simulator **with the on-screen keyboard shown**, and Android 360 x 800. Steps 3 and 10 to 12 need the in-room build, step 7 a backend build, steps 8 and 17 a real phone. Run steps 1 to 6 and 9 to 16 on both phones; step 13 is Android only. In every step, don't scroll by hand unless it says so | 100% and 200%; AZ at 200% | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1994,6 +1994,14 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 7 | Email sign-in, in setup and in "Delete my account": the email, then the code | The whole field shows | |
 | 8 | Add a blood pressure reading. At 200%, type the top number and tap "Next field" | The second box comes into view and the number pad **stays open**. A scroll by finger still closes it | |
 | 9 | Reduced motion on: repeat step 1 | The page jumps instead of gliding | |
+| 10 | "Say it" with a text taller than the space (from step 3), keyboard closed. Scroll to its beginning, tap a word there, then type a letter | Nothing moves: the word was still visible once the keyboard was open. The letter lands there | |
+| 11 | The same text, keyboard closed. Tap a word in the lower part of the screen, where the keyboard will come, then type a letter | The page scrolls just far enough: that line is in view with about one line below it. The letter lands there | |
+| 12 | The same text, keyboard closed. Scroll to its end, tap the last line, then type a letter, then more lines | The end of the text is in view and stays in view | |
+| 13 | Android: with a field open, also in the tall text of step 11, press Back once | The keyboard closes and nothing else moves | |
+| 14 | Check-in, the question from the weekly review with its number open (step 5): tap an answer in another card | The answer is taken, the page goes on as usual and doesn't come back to the number | |
+| 15 | While typing in a field near the bottom, switch to the emoji keyboard and back, then to a keyboard for another language. Then scroll by hand and switch once more | The line being typed stays in view. No jump to another place in the text | |
+| 16 | Repeat step 1 and watch closely while the keyboard opens (screen recording) | One movement, not two, and none back and forth | |
+| 17 | Real phones, VoiceOver and TalkBack: open the field of step 1 and the tall text by double tap | The field opens, the focus stays on it, and it is in view | |
 
 ---
 
