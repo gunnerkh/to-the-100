@@ -5,7 +5,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
-import { closeExportShareSheet, shareExportFile } from './exportShareSheet'
+import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
 import type { ExportSources } from './sync'
 
@@ -89,6 +89,7 @@ export const createAppExportMyData = (
     writeFile: writeExportFile,
     share: shareExportFile,
     closeShare: closeExportShareSheet,
+    endAbandonedShare: endAbandonedExportShare,
     folderClears: () => folderClears,
     removeFile: removeExportFile,
     now: () => new Date(),

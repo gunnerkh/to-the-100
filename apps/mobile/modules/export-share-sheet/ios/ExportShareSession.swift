@@ -67,6 +67,15 @@ internal final class ExportShareSession {
     startLooking()
   }
 
+  // A new tap on Export, half a second or more after the sheet and all its screens are gone.
+  func endIfAbandoned() -> Bool {
+    guard !isOver, !isClosing, isNothingOnScreen(), abandonedLooks >= Self.quietLooksNeeded else {
+      return false
+    }
+    end()
+    return true
+  }
+
   private func sheetDidOpen() {
     hasOpened = true
     if isClosing {
