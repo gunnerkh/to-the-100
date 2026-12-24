@@ -21,7 +21,7 @@ These are the lines someone sees when they sign in from Profile (Me) instead of 
 | 1 | ~~AZ/JA check of rows 1-7 with the back-translations below~~ **Done:** rows 1-5 on 13 Dec, approved, JA row 2 changed; rows 6-7 approved on #296, 12 Dec. Her JA row 2 text is applied; it uses the purpose form like EN and AZ, because the old 「ログインすると、…保存され」 promised a result that isn't true with the health-data consent off (RF-89 `heldLine`) | Dr. Fatima | Sending |
 | 2 | ~~`en.ts` takes the changed `account.signIn.body`~~ **Done:** `en.ts` has the changed line | Sulaman | Row 2 matching the English in the app |
 | 3 | Founder sends the batch with batches 5-7 | Founder | Answers |
-| 4 | Open, not blocking: `en.ts` still has `TODO(Halimat)` on `account.erasePending` ("polish the wording if needed"). If Halimat changes the English, rows 4-5 go back to Dr. Fatima before sending | Halimat | Rows 4-5 final English |
+| 4 | ~~`en.ts` has a `TODO(Halimat)` on `account.erasePending`~~ **Closed:** the note is no longer in `en.ts` (checked 25 Dec) | Halimat | Done |
 
 ## 2. Brief for the reviewers
 
