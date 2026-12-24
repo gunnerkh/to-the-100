@@ -1996,7 +1996,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 12 | The same text, keyboard closed. Scroll to its end, tap the last line, then type a letter, then more lines | The end of the text is in view and stays in view | |
 | 13 | Android: with a field open, also in the tall text of step 11, press Back once | The keyboard closes and nothing else moves | |
 | 14 | Check-in, the question from the weekly review with its number open (step 5): tap an answer in another card | The answer is taken, the page goes on as usual and doesn't come back to the number | |
-| 15 | While typing in a field near the bottom, switch to the emoji keyboard and back, then to a keyboard for another language | The line being typed stays in view. No jump to another place in the text | |
+| 15 | While typing in a field near the bottom, switch to the emoji keyboard and back, then to a keyboard for another language. Then scroll by hand and switch once more | The line being typed stays in view. No jump to another place in the text | |
 | 16 | Repeat step 1 and watch closely while the keyboard opens (screen recording) | One movement, not two, and none back and forth | |
 | 17 | Real phones, VoiceOver and TalkBack: open the field of step 1 and the tall text by double tap | The field opens, the focus stays on it, and it is in view | |
 

@@ -243,6 +243,19 @@ describe('the rule', () => {
       expect(phone.bottom - (fieldOnScreen().top + 300)).toBeCloseTo(lineHeight + 8)
     })
 
+    it('a finger that scrolls is not a tap', async () => {
+      await openTall()
+      await tapField(60)
+      await keyboardTakesRoom(250)
+      await touch(140)
+      await fireEvent(screen.getByTestId('scroll'), 'scrollBeginDrag')
+      phone.scrolled = 400
+      await keyboardTakesRoom(230)
+      const tapped = fieldOnScreen().top + 60
+      expect(tapped).toBeGreaterThan(phone.top)
+      expect(tapped - phone.top).toBeCloseTo(lineHeight)
+    })
+
     it('after a tap in the middle, typing at the end follows the end again', async () => {
       await openTall()
       await tapField(300)

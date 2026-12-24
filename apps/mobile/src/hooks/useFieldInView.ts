@@ -49,6 +49,7 @@ export const useFieldInView = (scrollRef: RefObject<ScrollViewInstance | null>) 
   // The last touch, and where in the focused field it was: null when the field opened without a tap.
   const lastTouch = useRef<{ target: unknown; y: number } | null>(null)
   const tappedAt = useRef<number | null>(null)
+  const tappedBefore = useRef<number | null>(null)
   const viewHeight = useRef(Infinity)
 
   const bringIntoView = async (reason: 'opened' | 'grew') => {
@@ -96,10 +97,14 @@ export const useFieldInView = (scrollRef: RefObject<ScrollViewInstance | null>) 
     }, []),
     onScrollBeginDrag: useCallback(() => {
       hasScrolledAway.current = true
+      // The finger came to scroll, not to tap.
+      tappedAt.current = tappedBefore.current
+      lastTouch.current = null
     }, []),
     onTouchStart: useCallback((event: GestureResponderEvent) => {
       const touch = { target: event.target, y: event.nativeEvent.locationY }
       lastTouch.current = touch
+      tappedBefore.current = tappedAt.current
       // Another place in the field that is open already.
       if (focused.current && touch.target === TextInput.State.currentlyFocusedInput()) tappedAt.current = touch.y
     }, []),
