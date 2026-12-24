@@ -51,8 +51,8 @@ env:
     visible:
       id: home.toast.focusSaved
     timeout: 3000
+# The text alone: on iPhone the test ID is on the box around it (e2e.md, section 7).
 - assertVisible:
-    id: home.toast.focusSaved
     text: "This week's focus: .+"
 - assertVisible:
     id: area.detail.nextStep.isFocus

@@ -195,20 +195,21 @@ export const completePendingHealthErase = async (deps: HealthEraseDeps): Promise
 
 /**
  * "Delete my health information" (two-step screen, then this). Erases the phone first, in one transaction, then the
- * server. Works with the health consent on or off. Does not touch the account, settings or consent records.
+ * server. Works with the health consent on or off. Does not touch the account, settings or consent records. Rejects only
+ * when the phone erased nothing: what fails after that leaves the server part `pending` (RF-184).
  */
 export const deleteHealthData = async (deps: HealthEraseDeps): Promise<DeleteHealthDataResult> => {
   const at = deps.now().toISOString()
   await deps.local.erase({ at, serverErasePending: deps.server !== null })
   // `nothingPending` with an account: a sync pass sent it first. `failed` without a server: the database got its owner
   // while the erase waited for a sign-in, and the next pass sends it.
-  const outcome = await completePendingHealthErase(deps)
-  const state = await deps.local.getState()
+  const outcome = await completePendingHealthErase(deps).catch(() => (deps.server === null ? 'nothingPending' : 'failed'))
+  const state = await deps.local.getState().catch(() => null)
   return {
     status: 'erased',
     server: outcome === 'failed' ? 'pending' : deps.server === null ? 'noAccount' : 'erased',
-    healthImportSince: state.healthImportSince ?? at,
-    healthEpoch: state.healthEpoch,
+    healthImportSince: state?.healthImportSince ?? at,
+    healthEpoch: state?.healthEpoch ?? 0,
   }
 }
 

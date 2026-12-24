@@ -124,6 +124,23 @@ describe('deleteHealthData', () => {
     expect(state.serverErasePending).toBe(false)
   })
 
+  // RF-184: only an erase that deleted nothing may look failed.
+  it('the phone is erased but the server’s answer can’t be stored: erased, with the server part still pending', async () => {
+    const { local, state } = fakeLocal()
+    const { server } = fakeServer()
+    const full = async () => Promise.reject(new Error('disk full'))
+    expect(await deleteHealthData(deps({ ...local, recordServerState: full }, server))).toMatchObject({ status: 'erased', server: 'pending' })
+    expect(state.serverErasePending).toBe(true)
+    expect(await deleteHealthData(deps({ ...local, getState: full }, null))).toMatchObject({ status: 'erased', server: 'noAccount' })
+  })
+
+  it('rejects when the phone erase itself fails, and asks the server nothing', async () => {
+    const { server, sent } = fakeServer()
+    const local = { ...fakeLocal().local, erase: async () => Promise.reject(new Error('disk full')) }
+    await expect(deleteHealthData(deps(local, server))).rejects.toThrow('disk full')
+    expect(sent).toEqual([])
+  })
+
   it('offline: the phone erase stands, the server erase stays pending and blocks sync (E2)', async () => {
     const { local, state } = fakeLocal()
     const { server, goOnline } = fakeServer({ offline: true })

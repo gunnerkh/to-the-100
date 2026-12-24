@@ -3,14 +3,14 @@
 | | |
 |---|---|
 | Owner | Malik (QA), 24 Dec 2026 |
-| Files | [forced-delete-failure.patch](forced-delete-failure.patch) and [forced-share-sheet.patch](forced-share-sheet.patch). Both apply to 703ba912, the branch with RF-138 and RF-178; the second goes on after the first |
+| Files | [forced-delete-failure.patch](forced-delete-failure.patch) and [forced-share-sheet.patch](forced-share-sheet.patch). Both apply to `main` at 6ff2490d; the second goes on after the first |
 | Used in | [Simulator run, 24 Dec 2026](manual-run-2026-12-24.md) and [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) and [run 4](manual-run-2026-12-24-run-4.md) |
 
 **Never merge these patches into the app, and never commit the changed app files.** They can make a deletion fail and fake a signed-in account. They work only in a development build bundled with `EXPO_PUBLIC_FORCED_STATES=1`.
 
 **Two checks stop an accidental merge. Leave both failing:**
 - `apps/mobile/release/releaseSafety.test.ts`, "the app reads no EXPO_PUBLIC_* value this test does not know". It fails on `EXPO_PUBLIC_FORCED_STATES` and `EXPO_PUBLIC_MALIK_VERSION`. **Nobody may add these names to its lists.** In the same file, "only the seed links move the clock…" fails too, because `forcedStates.ts` moves the test clock.
-- `eslint`, with 6 errors in `forcedStates.ts`.
+- `eslint`, with errors in `forcedStates.ts` (10 with both patches).
 
 The patches hold no personal data, keys or codes. `user-a` and `user-b` are made-up names.
 
@@ -38,6 +38,10 @@ The patches hold no personal data, keys or codes. `user-a` and `user-b` are made
 | An account deletion, or a health deletion here or from another phone, while the export sheet is open (second patch) | `share=wipe`, `share=erase`, `share=remote`, each with `&shareMs=500` |
 | Everything back to normal | `reset=1` |
 
+**Data for MT-FOC-05 (drinks):** also set `EXPO_PUBLIC_E2E_SEED=1`, then open the app's own test link, `tothe100://debug/seed-home?scenario=malikDrinks5`. It gives 1 drink on 5 of the last 7 days, and "None" yesterday and today. `malikDrinks3` gives 3 of 7.
+
+**Was it "yes" or "no"?** With the switches on, the dev server's log has a line for each answer given: `health answer: yes` or `no` (health agreement in setup) and `AI answer: yes` or `no`. It shows what was tapped, also when saving is forced to fail; `facts=1` shows what is stored. These lines never show anything else about the answer. Keep it that way.
+
 ## Good to know
 
 - The switches stay on over a restart and over a deletion. Use `reset=1` between cases.
@@ -45,4 +49,4 @@ The patches hold no personal data, keys or codes. `user-a` and `user-b` are made
 - App lock isn't part of these patches. Its simulated unlock is already in the app: `tothe100://debug/app-lock-fake` ([app lock test plan](app-lock-test-plan.md)).
 - `share=...` works once and must be set before the tap on "Export my data".
 - `erase=remote` and `share=remote` run the app's own `followHealthErase` with a made-up server number. They don't test the server's answer or the sync that reads it.
-- If a patch no longer applies, update it here. Checked on 24 Dec on 703ba912: both apply in this order, and the type check passes with both in place. The 2 release tests above are expected to fail.
+- If a patch no longer applies, update it here. Checked on 25 Dec on 6ff2490d: both apply in this order, the type check passes with both in place, and the 2 release tests above fail, as they should. The two drinks data sets alone don't make them fail: like the app's other test data, they work only in a development build with `EXPO_PUBLIC_E2E_SEED=1`.

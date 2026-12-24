@@ -256,6 +256,15 @@ describe('the rule', () => {
       expect(tapped - phone.top).toBeCloseTo(lineHeight)
     })
 
+    it('one touch that opens the field and then scrolls: the place it opened at counts', async () => {
+      await openTall()
+      await tapField(60)
+      await fireEvent(screen.getByTestId('scroll'), 'scrollBeginDrag')
+      phone.scrolled = 400
+      await keyboardTakesRoom(250)
+      expect(fieldOnScreen().top + 60 - phone.top).toBeCloseTo(lineHeight)
+    })
+
     it('after a tap in the middle, typing at the end follows the end again', async () => {
       await openTall()
       await tapField(300)

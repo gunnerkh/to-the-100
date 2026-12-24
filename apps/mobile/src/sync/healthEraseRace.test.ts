@@ -4,6 +4,7 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import { createHealthEraseStore, createOnboardingRepository, createSyncStateRepository, readHealthEraseCount, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { createDeleteHealthFlow, type DeleteHealthPhase } from '../deleteHealthFlow'
 import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -464,8 +465,9 @@ describe('an erase at every point of a pass (RF-131)', () => {
     // This phone's clock is a day slow, so the server's erase time is the later one.
     const slow = () => new Date(now().getTime() - 24 * 60 * 60 * 1000)
     const closed = await open(server.rpc, { now: slow })
-    onVacuum(async () => Promise.reject(new Error('closed')))
-    await expect(closed.healthImportFloor()).rejects.toThrow('closed')
+    const isClosed = new Promise<void>((resolve) => onVacuum(() => new Promise<void>(() => resolve())))
+    void closed.healthImportFloor()
+    await isClosed
     expect(await closed.storedHealthImportSince()).toBe(slow().toISOString())
 
     const sync = await open(server.rpc, { now: slow })
@@ -781,7 +783,7 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
     db.run = async (sql, params) => (sql === 'VACUUM' ? Promise.reject(new Error('disk full')) : run(sql, params))
     const reload = jest.fn()
     sync.onHealthErased(reload)
-    await expect(sync.syncNow()).rejects.toThrow('disk full')
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
     // The data is gone, so the screens must not keep showing it.
     expect(reload).toHaveBeenCalledTimes(1)
     await sync.checkIns.saveAnswers(day, { mood: 5 }, at())
@@ -793,7 +795,7 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
 
   // RF-178: an export file made before the erase holds the erased data.
   describe('the export ends when the data is gone, and only then', () => {
-    const openWithExport = async (server: ReturnType<typeof createServer>, endExport = jest.fn(async () => undefined)) => ({
+    const openWithExport = async (server: ReturnType<typeof createServer>, endExport = jest.fn(async (_cause?: 'serverErased') => undefined)) => ({
       sync: await open(server.rpc, { endExport }),
       endExport,
     })
@@ -809,7 +811,18 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
     it('deleted here: once', async () => {
       const { sync, endExport } = await openWithExport(createServer())
       await sync.deleteHealthData()
-      expect(endExport).toHaveBeenCalledTimes(1)
+      // Once for the phone, once when the server confirmed it (RF-181).
+      expect(endExport.mock.calls).toEqual([[], ['serverErased']])
+    })
+
+    it('deleted offline: again when the server confirms it later, and not for a try that failed', async () => {
+      const server = createServer()
+      const { sync, endExport } = await openWithExport(server)
+      server.failNext('erase_my_health_data', async () => undefined)
+      expect(await sync.deleteHealthData()).toMatchObject({ server: 'pending' })
+      expect(endExport.mock.calls).toEqual([[]])
+      await sync.syncNow()
+      expect(endExport.mock.calls).toEqual([[], ['serverErased']])
     })
 
     it('a delete that failed and changed nothing: the export goes on', async () => {
@@ -825,9 +838,9 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
       const { sync, endExport } = await openWithExport(createServer())
       await sync.checkIns.saveAnswers(day, { mood: 4 }, at())
       breakSql((sql) => sql === 'VACUUM')
-      await expect(sync.deleteHealthData()).rejects.toThrow('disk full')
+      await sync.deleteHealthData()
       expect(await liveDays()).toEqual([])
-      expect(endExport).toHaveBeenCalledTimes(1)
+      expect(endExport).toHaveBeenCalledWith()
     })
 
     it('the erase count can’t be read: the export ends, and the delete still works', async () => {
@@ -844,13 +857,13 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
         return getFirst(sql, params)
       }
       await sync.deleteHealthData()
-      expect(endExport).toHaveBeenCalledTimes(1)
+      expect(endExport).toHaveBeenCalledWith()
     })
 
     it('ending the export fails: the delete still works', async () => {
-      const { sync, endExport } = await openWithExport(createServer(), jest.fn(async () => Promise.reject(new Error('files'))))
+      const { sync, endExport } = await openWithExport(createServer(), jest.fn(async (_cause?: 'serverErased') => Promise.reject(new Error('files'))))
       expect(await sync.deleteHealthData()).toMatchObject({ server: 'erased' })
-      expect(endExport).toHaveBeenCalledTimes(1)
+      expect(endExport).toHaveBeenCalledTimes(2)
     })
 
     it('another phone’s delete, found by a Health read and followed by a pass: once', async () => {
@@ -861,6 +874,53 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
       await sync.syncNow()
       expect(endExport).toHaveBeenCalledTimes(1)
     })
+  })
+
+  describe('the meal photo files left on this phone (RF-182)', () => {
+    it('go when it follows another phone’s delete, once', async () => {
+      const server = createServer()
+      const clearPhotoFiles = jest.fn()
+      const sync = await open(server.rpc, { clearPhotoFiles })
+      await sync.syncNow()
+      expect(clearPhotoFiles).not.toHaveBeenCalled()
+      server.eraseFromAnotherPhone()
+      await sync.syncNow()
+      await sync.healthImportFloor()
+      expect(clearPhotoFiles).toHaveBeenCalledTimes(1)
+    })
+
+    it('are left to the screen after a delete here: it says when one stays', async () => {
+      const clearPhotoFiles = jest.fn()
+      const sync = await open(createServer().rpc, { clearPhotoFiles })
+      await sync.deleteHealthData()
+      expect(clearPhotoFiles).not.toHaveBeenCalled()
+    })
+  })
+
+  // RF-184 with the screen's own flow: a full disk lets the delete through, but not the compacting.
+  it('deleted here, compacting fails: done, the photos go, the server deletes in the same try, and the next starts compact', async () => {
+    const server = createServer()
+    const sync = await open(server.rpc)
+    await sync.checkIns.saveAnswers(day, { mood: 4 }, at())
+    const { run } = db
+    db.run = async (sql, params) => (sql === 'VACUUM' ? Promise.reject(new Error('disk full')) : run(sql, params))
+    const phases: DeleteHealthPhase[] = []
+    const clearPhotoFiles = jest.fn(() => true)
+    const deleteHere = async () => (await sync.deleteHealthData()).server
+    await createDeleteHealthFlow(deleteHere, clearPhotoFiles, (phase) => phases.push(phase)).confirm()
+    expect(phases).toEqual([{ kind: 'working' }, { kind: 'done', server: 'erased', isPhotoLeft: false }])
+    expect(clearPhotoFiles).toHaveBeenCalledTimes(1)
+    expect(await liveDays()).toEqual([])
+    expect(server.calls).toContain('erase_my_health_data')
+    const vacuumPending = () => createSyncStateRepository(db).get('healthVacuumPending')
+    expect(await vacuumPending()).not.toBeNull()
+
+    // Still no room: the app opens all the same.
+    await (await open(server.rpc)).syncNow()
+    expect(await vacuumPending()).not.toBeNull()
+    db.run = run
+    await open(server.rpc)
+    expect(await vacuumPending()).toBeNull()
   })
 
   it('deleted offline after Health was confirmed: no Health read until the server has the erase, then again, asked for once', async () => {

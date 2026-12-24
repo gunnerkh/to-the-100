@@ -90,6 +90,7 @@ export const useFieldInView = (scrollRef: RefObject<ScrollViewInstance | null>) 
     onFocus: useCallback(() => {
       focused.current = TextInput.State.currentlyFocusedInput()
       tappedAt.current = lastTouch.current?.target === focused.current ? (lastTouch.current?.y ?? null) : null
+      tappedBefore.current = tappedAt.current
       lastTouch.current = null
       fieldHeight.current = Infinity
       hasScrolledAway.current = false

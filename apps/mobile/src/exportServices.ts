@@ -31,11 +31,18 @@ export const clearExportFolder = async (): Promise<void> => {
   }
 }
 
+// The export that runs or was made last can have the server's copy in it: it is being read, or it is in the file.
+let mayHoldServerCopy = false
+
 /**
  * For when what an export holds must go: every wipe (E15) and every health erase (RF-178). The file goes first, so a sheet
  * that stays open has nothing to give, and then the sheet (RF-138), which nobody waits for. Never throws.
+ *
+ * `serverErased`: the server took this phone's own erase, so a server copy read before is old (RF-181). An export without
+ * one goes on: it has just sent that erase itself and has read nothing yet, or its file has no server part.
  */
-export const endExport = async (): Promise<void> => {
+export const endExport = async (cause?: 'serverErased'): Promise<void> => {
+  if (cause === 'serverErased' && !mayHoldServerCopy) return
   await clearExportFolder()
   closeExportShareSheet()
 }
@@ -61,6 +68,23 @@ const appVersion = (): string => {
   return build === undefined ? version : `${version} (${build})`
 }
 
+const eraseSendLimitMs = 5_000
+
+// RF-181: what the server still holds of a deleted health record must not get into the file, so the erase goes first. When
+// that fails or takes too long, the server's part stays as it is until counsel has answered L16 (b). An answer that comes
+// later ends the export (`endExport`), because its server part may be from before.
+const sendErasePromptly = async (sendWaitingErase: () => Promise<unknown>): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, eraseSendLimitMs)
+  })
+  try {
+    await Promise.race([sendWaitingErase().catch(() => undefined), limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, check-in time; architecture
  * 5.4.2 section 8a), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53) and the server section (allowed with health off,
@@ -69,7 +93,9 @@ const appVersion = (): string => {
 export const createBuildExportDocument =
   (openSources: () => Promise<ExportSources>, secureStore: Pick<NeedHelpCountryStore, 'getItem'> = expoSecureKeyStore) =>
   async (): Promise<ExportDocument> => {
-    const { db, invoke } = await openSources()
+    const { db, invoke, sendWaitingErase } = await openSources()
+    await sendErasePromptly(sendWaitingErase)
+    mayHoldServerCopy = invoke !== null
     const [tables, serverSection, appLock, needHelpCountry, firstScoreSeenDay, lastOpenDay] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
@@ -78,6 +104,7 @@ export const createBuildExportDocument =
       readFirstScoreMark(db),
       readLastAppOpenDay(db),
     ])
+    mayHoldServerCopy = serverSection.serverIncluded
     const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables) }
     return buildExportDocument({ tables, serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
@@ -93,7 +120,11 @@ export const createAppExportMyData = (
 ): ExportMyData =>
   createExportMyData({
     gate,
-    confirmIdentity,
+    // A new export: what the last one held no longer counts.
+    confirmIdentity: () => {
+      mayHoldServerCopy = false
+      return confirmIdentity()
+    },
     buildDocument: createBuildExportDocument(openSources),
     writeFile: writeExportFile,
     share: shareExportFile,
