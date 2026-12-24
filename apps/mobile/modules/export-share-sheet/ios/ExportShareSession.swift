@@ -9,6 +9,8 @@ internal final class ExportShareSession {
   private static let maxLooks = 50
   // Half a second with nothing left: an app chosen in the sheet can open its own screen a moment after the sheet is gone.
   private static let quietLooksNeeded = 5
+  // Ten seconds with nothing on screen and the app in front end the export whatever else says it is still going on.
+  private static let abandonedLooksNeeded = 100
   private static let openingLimitNanoseconds: UInt64 = 10_000_000_000
 
   private(set) var isOver = false
@@ -21,6 +23,7 @@ internal final class ExportShareSession {
   private var isLooking = false
   private var looksLeft = 0
   private var quietLooks = 0
+  private var abandonedLooks = 0
   private var promise: Promise?
   private weak var presenter: UIViewController?
   private let item: ExportShareItem
@@ -88,8 +91,8 @@ internal final class ExportShareSession {
   }
 
   // Ends the export once nothing of the sheet is left, also without a report: the navigation library takes the sheet away
-  // when a Need help link opens, and UIKit may not report that. While the sheet or anything from it is there, or an app
-  // was chosen, nothing ends.
+  // when a Need help link opens, and UIKit may not report that. While the sheet or anything from it is there, nothing
+  // ends. A chosen app gets ten seconds more: iOS may ask for the file without a choice, and then no report ever comes.
   private func watchOpenSheet() {
     guard !isOver, !isClosing else {
       isWatching = false
@@ -104,8 +107,9 @@ internal final class ExportShareSession {
       hasReported = false
     }
     quietLooks = isSheetGone() && !item.isChosen ? quietLooks + 1 : 0
+    abandonedLooks = isNothingOnScreen() ? abandonedLooks + (isAppInFront() ? 1 : 0) : 0
     // After a report one look is enough, or "cancel and at once export again" would be ignored.
-    if quietLooks >= (hasReported ? 1 : Self.quietLooksNeeded) {
+    if quietLooks >= (hasReported ? 1 : Self.quietLooksNeeded) || abandonedLooks >= Self.abandonedLooksNeeded {
       isWatching = false
       end()
       return
@@ -118,7 +122,12 @@ internal final class ExportShareSession {
 
   // Without this an export whose sheet UIKit refused would wait for good, and block every later one.
   private func giveUpIfNeverOpened() {
-    guard !hasOpened, !isOver, !isClosing, sheet.presentingViewController == nil else {
+    guard !hasOpened, !isOver, !isClosing else {
+      return
+    }
+    // It is there, only UIKit never said so.
+    guard isNothingOnScreen() else {
+      sheetDidOpen()
       return
     }
     promise?.reject(ShareSheetNoScreenException())
@@ -147,6 +156,16 @@ internal final class ExportShareSession {
 
   private func isSheetGone() -> Bool {
     whatIsLeft() == nil && sheet.presentingViewController == nil
+  }
+
+  // Asks the screen itself: `presentingViewController` and a choice in the sheet can outlive a sheet that was taken away.
+  private func isNothingOnScreen() -> Bool {
+    whatIsLeft() == nil && sheet.viewIfLoaded?.window == nil
+  }
+
+  // Behind another app, which may be the chosen one still reading the file, the time doesn't count.
+  private func isAppInFront() -> Bool {
+    UIApplication.shared.applicationState == .active
   }
 
   private func finishPromise() {
