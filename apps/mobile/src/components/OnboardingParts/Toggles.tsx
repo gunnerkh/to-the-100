@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
@@ -10,9 +10,21 @@ export type ConsentCheckboxProps = {
   testID?: string
 }
 
-// Starts unticked; never pre-ticked (compliance 3.3). The whole row is the 48 pt target.
+const squareSize = 30
+const labelLineHeight = typography.body * 1.4
+
+const borderWidth = 1
+
+const lastLineHeight = (fontScale: number): number => labelLineHeight * Math.min(fontScale, maxFontSizeMultiplier)
+
+// From the top of the square, or of the last line where that is taller, to the bottom of the box.
+export const checkboxSquareReach = (fontScale: number): number => Math.max(squareSize, lastLineHeight(fontScale)) + spacing.card + borderWidth
+
+// Starts unticked; never pre-ticked (compliance 3.3). The whole row is the 48 pt target. The square stands beside the
+// last line, near the button: large text can be taller than the screen (RF-174).
 export const ConsentCheckbox = ({ label, isChecked, onToggle, testID }: ConsentCheckboxProps) => {
   const themeColors = useThemeColors()
+  const { fontScale } = useWindowDimensions()
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -23,8 +35,9 @@ export const ConsentCheckbox = ({ label, isChecked, onToggle, testID }: ConsentC
     >
       <Ionicons
         name={isChecked ? 'checkbox' : 'square-outline'}
-        size={30}
+        size={squareSize}
         color={themeColors.accent}
+        style={{ marginBottom: Math.max(0, (lastLineHeight(fontScale) - squareSize) / 2) }}
         accessibilityElementsHidden
         importantForAccessibility="no"
       />
@@ -64,9 +77,9 @@ const styles = StyleSheet.create({
   checkboxRow: {
     minHeight: minTapTarget,
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'flex-end',
     gap: spacing.card,
-    borderWidth: 1,
+    borderWidth,
     borderRadius: radius.card,
     padding: spacing.card,
   },
@@ -81,6 +94,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 160,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: labelLineHeight,
   },
 })

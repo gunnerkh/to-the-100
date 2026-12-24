@@ -3,8 +3,9 @@ import { render } from '@testing-library/react-native'
 import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import { Dimensions, Platform, StyleSheet, Text } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import TabLayout from './app/(tabs)/_layout'
-import { fittedTabLabelSize, TabBarLabel, tabLabelMinimumFontScale, tabLabelTargetSize } from './components'
+import { fittedTabLabelSize, tabBarHeightFor, TabBarLabel, tabLabelMinimumFontScale, tabLabelTargetSize } from './components'
 import { tabs, typography } from './consts'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
 
@@ -16,12 +17,14 @@ const tabLabelCap = 1.2
 
 const completed = { currentStep: 'save', answers: '', completedAt: '2026-11-29T10:00:00.000Z', updatedAt: 't' }
 
-const renderTabs = async (language: string) => {
+const renderTabs = async (language: string, bottomInset = 0) => {
   const repository = createMemoryRepository(completed)
   const services = createFakeServices()
   const RootLayout = () => (
     <OnboardingTestProviders repository={repository} services={services} language={language}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: bottomInset } }}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </SafeAreaProvider>
     </OnboardingTestProviders>
   )
   const StandIn = () => <Text>tab content</Text>
@@ -72,6 +75,38 @@ describe.each(supportedLanguages)('tab bar labels in %s (RF-109)', (language) =>
     // iOS (the test platform): our translated label, which starts with the full title.
     expect(button.props.accessibilityLabel).toBe(t('tabs.a11y.label', { label: title, position: tabs.indexOf(tab) + 1, count: tabs.length }))
     expect(button.props.accessibilityLabel.startsWith(title)).toBe(true)
+  })
+})
+
+// 24 Dec, iPhone SE simulator: the bottoms of "g" and "y" were cut by the edge of the screen. The bar is 49 pt plus the
+// phone's bottom inset, and the label needs more than 49 pt.
+describe('tab bar height (RF-173)', () => {
+  const barStyle = () => {
+    let node = screen.getByTestId('tabs.bar.home').parent
+    while (node && StyleSheet.flatten(node.props.style)?.height === undefined) node = node.parent
+    return StyleSheet.flatten(node?.props.style)
+  }
+  // Above the label: 5 pt padding and the 28 pt icon. The label at its largest: 14 pt x 1.2, in a line of up to 1.5x.
+  const labelBottom = 5 + 28 + 14 * tabLabelCap * 1.5
+
+  it.each([0, 4])('with a bottom inset of %s pt the whole label fits above the edge of the screen', async (inset) => {
+    await renderTabs('en', inset)
+    expect(barStyle().height).toBeGreaterThanOrEqual(labelBottom + 5)
+  })
+
+  it.each([
+    ['an iPhone with a home bar', 34],
+    ['Android gesture navigation', 24],
+    ['Android buttons', 48],
+  ])('%s keeps the height it had', async (_phone, inset) => {
+    await renderTabs('en', inset)
+    expect(barStyle().height).toBe(49 + inset)
+    expect(barStyle().paddingBottom).toBe(inset)
+  })
+
+  it('takes less room at normal text than at large text, and stops growing with the label', () => {
+    const heights = [1, 1.2, 3.1].map((fontScale) => tabBarHeightFor({ bottomInset: 0, fontScale }))
+    expect(heights).toEqual([59, 64, 64])
   })
 })
 

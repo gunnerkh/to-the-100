@@ -200,7 +200,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Leave the box unticked and tap "Connect to Health Connect" | "Tick the box to connect Health." (`onboarding.consent.tickBoxError`). The button is never greyed out. No Health Connect sheet opens and nothing is stored | |
+| 1 | Leave the box unticked and tap "Connect to Health Connect" | "Tick the box to connect Health." (`onboarding.consent.tickBoxError`). The square and the message scroll fully into view (RF-177; also at 135% and 200%, and with "Read more" open). In a test build where saving is forced to fail, "Your choice wasn't saved…" (`onboarding.consent.saveError`) scrolls into view too, after "Connect" and after "Continue without agreeing". The button is never greyed out. No Health Connect sheet opens and nothing is stored | |
 | 2 | With TalkBack on, repeat | The message is announced | |
 | 3 | Tick the box and connect | Proceeds as MT-ONB-01 step 4 | |
 
