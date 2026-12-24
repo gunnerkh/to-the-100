@@ -208,6 +208,23 @@ describe('signing in on a new phone after an earlier delete (RF-134)', () => {
     expect(server.receivedDays('score_snapshots')).toEqual(['2026-12-10', '2026-12-11'])
   })
 
+  // RF-178: scores and automatic focus days go in a takeover, and a file made before still holds them.
+  it('an export from before the takeover ends, once; without a delete on the account it goes on', async () => {
+    const endExport = jest.fn(async () => undefined)
+    const sync = await openApp(createAccountServer({ erasedAt: tenDaysAgo }), { endExport })
+    await enter(sync, week)
+    auth.signIn('user-1')
+    await sync.syncNow()
+    await sync.syncNow()
+    expect(endExport).toHaveBeenCalledTimes(1)
+
+    db = await openTestDatabase()
+    const quiet = await openApp(createAccountServer(), { endExport })
+    await quiet.syncNow()
+    expect(await createSyncStateRepository(db).get('healthTakeOverPending')).toBeNull()
+    expect(endExport).toHaveBeenCalledTimes(1)
+  })
+
   it('tells the screens once, and Health is read from the delete on; without a delete nothing reloads', async () => {
     const server = createAccountServer({ erasedAt: tenDaysAgo })
     const sync = await openApp(server)
