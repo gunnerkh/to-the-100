@@ -791,6 +791,78 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
     expect(await readHealthEraseCount(db)).toBe(1)
   })
 
+  // RF-178: an export file made before the erase holds the erased data.
+  describe('the export ends when the data is gone, and only then', () => {
+    const openWithExport = async (server: ReturnType<typeof createServer>, endExport = jest.fn(async () => undefined)) => ({
+      sync: await open(server.rpc, { endExport }),
+      endExport,
+    })
+    // `isBroken`: which statement fails, as on a full disk.
+    const breakSql = (isBroken: (sql: string) => boolean) => {
+      const { transaction, run } = db
+      const failing = (original: SqlDatabase['run']): SqlDatabase['run'] => async (sql, params) =>
+        isBroken(sql) ? Promise.reject(new Error('disk full')) : original(sql, params)
+      db.run = failing(run)
+      db.transaction = (work) => transaction((inside) => work({ ...inside, run: failing(inside.run) }))
+    }
+
+    it('deleted here: once', async () => {
+      const { sync, endExport } = await openWithExport(createServer())
+      await sync.deleteHealthData()
+      expect(endExport).toHaveBeenCalledTimes(1)
+    })
+
+    it('a delete that failed and changed nothing: the export goes on', async () => {
+      const { sync, endExport } = await openWithExport(createServer())
+      await sync.checkIns.saveAnswers(day, { mood: 4 }, at())
+      breakSql((sql) => sql.startsWith('DELETE FROM "checkins"'))
+      await expect(sync.deleteHealthData()).rejects.toThrow('disk full')
+      expect(await liveDays()).toEqual([day])
+      expect(endExport).not.toHaveBeenCalled()
+    })
+
+    it('the data is gone but compacting failed: the export ends', async () => {
+      const { sync, endExport } = await openWithExport(createServer())
+      await sync.checkIns.saveAnswers(day, { mood: 4 }, at())
+      breakSql((sql) => sql === 'VACUUM')
+      await expect(sync.deleteHealthData()).rejects.toThrow('disk full')
+      expect(await liveDays()).toEqual([])
+      expect(endExport).toHaveBeenCalledTimes(1)
+    })
+
+    it('the erase count can’t be read: the export ends, and the delete still works', async () => {
+      const { sync, endExport } = await openWithExport(createServer())
+      const { getFirst, transaction } = db
+      // Inside the erase's own transaction it still can be.
+      let isInside = false
+      db.transaction = (work) => transaction((inside) => {
+        isInside = true
+        return work(inside).finally(() => (isInside = false))
+      })
+      db.getFirst = async (sql, params) => {
+        if (!isInside && params?.includes('healthEraseCount')) throw new Error('disk')
+        return getFirst(sql, params)
+      }
+      await sync.deleteHealthData()
+      expect(endExport).toHaveBeenCalledTimes(1)
+    })
+
+    it('ending the export fails: the delete still works', async () => {
+      const { sync, endExport } = await openWithExport(createServer(), jest.fn(async () => Promise.reject(new Error('files'))))
+      expect(await sync.deleteHealthData()).toMatchObject({ server: 'erased' })
+      expect(endExport).toHaveBeenCalledTimes(1)
+    })
+
+    it('another phone’s delete, found by a Health read and followed by a pass: once', async () => {
+      const server = createServer()
+      const { sync, endExport } = await openWithExport(server)
+      server.eraseFromAnotherPhone()
+      await sync.healthImportFloor()
+      await sync.syncNow()
+      expect(endExport).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('deleted offline after Health was confirmed: no Health read until the server has the erase, then again, asked for once', async () => {
     const server = createServer()
     const sync = await open(server.rpc)

@@ -159,6 +159,8 @@ export type ExportMyDataDeps = {
   share: (uri: string) => Promise<void>
   /** Closes the open sheet, where the phone allows it (RF-138); `share` then resolves. Never throws. */
   closeShare: () => void
+  /** Ends a share whose sheet is gone although it never reported back; true when it did. The file may go then. */
+  endAbandonedShare: () => Promise<boolean>
   /** How often the export folder was cleared. A change means a wipe ran: the export makes no file and shares nothing. */
   folderClears: () => number
   removeFile: (uri: string) => Promise<void>
@@ -170,13 +172,18 @@ export type ExportMyDataDeps = {
   gate: Pick<AccountGate, 'run' | 'state' | 'onChange'>
 }
 
-/** Runs one export, telling each phase. A second call while one runs answers `failed` without doing anything. */
+/**
+ * Runs one export, telling each phase. A second call while one runs answers `failed` without a phase, so the row shows
+ * nothing, unless the first only waits for a sheet that is gone: then that one ends, its file goes, and a new one starts.
+ */
 export type ExportMyData = (onPhase: (phase: ExportPhase) => void) => Promise<ExportOutcome>
 
 export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
   let isRunning = false
-  return async (onPhase) => {
-    if (isRunning) return 'failed'
+  let isSharing = false
+  let running: Promise<ExportOutcome> | null = null
+
+  const runExport: ExportMyData = async (onPhase) => {
     isRunning = true
     const clearsAtStart = deps.folderClears()
     try {
@@ -216,12 +223,14 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
           .then(deps.closeShare)
       }
       const stopWatching = deps.gate.onChange(stopForOtherAccount)
+      isSharing = true
       try {
         await deps.share(uri)
       } catch {
         onPhase({ kind: 'failed' })
         return 'failed'
       } finally {
+        isSharing = false
         stopWatching()
         // The file leaves the phone only through the sheet; it isn't kept afterwards (F15 plan 4, E14 for a kill).
         await deps.removeFile(uri).catch(() => undefined)
@@ -231,5 +240,17 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
     } finally {
       isRunning = false
     }
+  }
+
+  return async (onPhase) => {
+    if (isRunning) {
+      if (!isSharing || !(await deps.endAbandonedShare().catch(() => false))) return 'failed'
+      // Its file has the same name, so it must be deleted before the new one is written.
+      await running
+      // Another tap was first.
+      if (isRunning) return 'failed'
+    }
+    running = runExport(onPhase)
+    return running
   }
 }

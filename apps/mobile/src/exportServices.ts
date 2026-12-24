@@ -5,7 +5,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
-import { closeExportShareSheet, shareExportFile } from './exportShareSheet'
+import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
 import type { ExportSources } from './sync'
 
@@ -20,7 +20,7 @@ const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
 
 let folderClears = 0
 
-/** Empties the export folder: on every app start (E14) and in the sign-out and account wipe (E15). Never throws. */
+/** Empties the export folder: on every app start (E14), and in `endExport`. A running export then makes no file. Never throws. */
 export const clearExportFolder = async (): Promise<void> => {
   folderClears += 1
   try {
@@ -29,6 +29,15 @@ export const clearExportFolder = async (): Promise<void> => {
   } catch {
     // Nothing to tell the person; the next start tries again.
   }
+}
+
+/**
+ * For when what an export holds must go: every wipe (E15) and every health erase (RF-178). The file goes first, so a sheet
+ * that stays open has nothing to give, and then the sheet (RF-138), which nobody waits for. Never throws.
+ */
+export const endExport = async (): Promise<void> => {
+  await clearExportFolder()
+  closeExportShareSheet()
 }
 
 const writeExportFile = async (name: string, contents: string): Promise<string> => {
@@ -89,6 +98,7 @@ export const createAppExportMyData = (
     writeFile: writeExportFile,
     share: shareExportFile,
     closeShare: closeExportShareSheet,
+    endAbandonedShare: endAbandonedExportShare,
     folderClears: () => folderClears,
     removeFile: removeExportFile,
     now: () => new Date(),

@@ -20,7 +20,7 @@ internal final class ShareSheetNoScreenException: Exception, @unchecked Sendable
 }
 
 // The share sheet for "Export my data" (RF-138). expo-sharing can neither close its sheet nor hide the file's preview.
-// Both functions run on the main queue, in the order JavaScript called them.
+// All functions run on the main queue, in the order JavaScript called them.
 public final class ExportShareSheetModule: Module {
   // Only touched on the main queue.
   private var session: ExportShareSession?
@@ -40,6 +40,14 @@ public final class ExportShareSheetModule: Module {
     AsyncFunction("dismiss") {
       MainActor.assumeIsolated {
         self.closeSession()
+      }
+    }
+    .runOnQueue(.main)
+
+    // Ends a waiting `share` whose sheet is gone without a report. False when there is none, or its sheet may still be used.
+    AsyncFunction("endAbandoned") { () -> Bool in
+      MainActor.assumeIsolated {
+        self.session?.endIfAbandoned() ?? false
       }
     }
     .runOnQueue(.main)
