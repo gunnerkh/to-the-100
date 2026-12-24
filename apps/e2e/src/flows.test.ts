@@ -86,8 +86,8 @@ describe('Maestro flows', () => {
 
   // On iPhone a toast's test ID is on the box and its words are on the text inside, so a check for both at once fails.
   it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s checks the ID and the words of a toast apart', (_name, flow) => {
-    expect(flow.text).not.toMatch(/^( *)id: \S*\btoast\b.*\n\1text:/m)
-    expect(flow.text).not.toMatch(/^( *)text: .*\n\1id: \S*\btoast\b/m)
+    expect(flow.text).not.toMatch(/^( *)id: \S*toast\b.*\n(?:\1\S.*\n)*\1text:/im)
+    expect(flow.text).not.toMatch(/^( *)text: .*\n(?:\1\S.*\n)*\1id: \S*toast\b/im)
   })
 
   // T-RS4 (RF-41): a flow whose screen is on main is not `pending`. The tag is allowed only on the named list.

@@ -616,7 +616,7 @@ Two tests in `apps/e2e/src/flows.test.ts` keep the faults out: `hideKeyboard` on
 1. `snap-voice-confirm-edits`, `snap-voice-not-understood`, then `snap-large-text` (Azerbaijani, 200%).
 2. RF-175 (weekly review, 200%, Azerbaijani and Japanese) and RF-176 (the field is in view while typing, 100% and 200%), as in the [register](../process/review-findings-2026-12-05.md).
 3. `area-health-off` and `onboarding-consent-declined`. Both tap on the health agreement without scrolling and may stop there on a small phone. If the first does, `health-off-promise`, `privacy-delete-health-off` and `privacy-health-off-dialog` probably do too.
-4. `weeklyreview-questions` (is Enter enough with the number keyboard?), `snap-fake-scenarios`, `snap-photo-gallery`.
+4. `weeklyreview-questions` (is Enter enough with the number keyboard? If not, tap the question text on iPhone instead: that should end the typing and save the number, not tried yet), `snap-fake-scenarios`, `snap-photo-gallery`.
 5. `area-focus`, `weeklyreview-starts-tomorrow`, `journey-main`.
 6. If time is left: `snap-voice-drinks`, `snap-discard`, `snap-free-limit`, `snap-paid-ceiling-24h`, `snap-upgrade-same-day`.
 
