@@ -45,6 +45,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const quitPhase = quitPlan?.phase ?? null
   // The plan's first read failed: no number can be scored without it (architecture 6.3 section 3; RF-123).
   const isQuitPlanFailed = quitPlan?.status === 'error' && !quitPlan.isRead
+  const isScoreFailed = status === 'error' || isQuitPlanFailed
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
 
@@ -62,12 +63,12 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
         <ScoreCard
           card={home.scoreCard}
           layout={home.layout}
-          failed={status === 'error' || isQuitPlanFailed}
+          failed={isScoreFailed}
           onRetry={isQuitPlanFailed ? quitPlan.retry : undefined}
           onOpen={onOpen}
         />
         {isLarge ? null : review}
-        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} />
+        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={isScoreFailed} />
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}

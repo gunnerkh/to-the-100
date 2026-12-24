@@ -81,7 +81,7 @@ export const HealthConsentView = ({ market, needsAppUpdate, reason, isSaving, fa
               messages.onBoxTap()
             }}
           />
-          {messages.isTickBoxShown ? <StatusMessage key="tickBox" text={t(messageKeys.tickBox)} testID="snap.healthConsent.tickBoxError" /> : null}
+          {messages.isTickBoxShown ? <StatusMessage key="tickBox" text={t(messageKeys.tickBox)} notice={messages.tickBoxNotice} testID="snap.healthConsent.tickBoxError" /> : null}
           {messages.room === 'tickBox' ? <StatusMessageRoom key="tickBoxRoom" text={t(messageKeys.tickBox)} /> : null}
           {/* The same words as the AI screen's button: "Agree and continue". */}
           <PrimaryButton label={t('healthConsent.agree')} onPress={agree} testID="snap.healthConsent.agree" />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AiConsentGate, HealthSetting } from '../aiConsent'
 import type { ConsentMarket } from '../consts'
+import { newNotice, type Notice } from './useReadOnShow'
 
 // 'paused': a "yes" that waits for the updated agreement; 'updateApp': the same, and this app is too old to show it.
 export type HealthRowState = 'on' | 'off' | 'paused' | 'updateApp'
@@ -14,7 +15,7 @@ const rowStateOf = (state: HealthSetting['state']): HealthRowState =>
 export type HealthDataSetting =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; state: HealthRowState; country: ConsentMarket | null; isAiOn: boolean; isConfirmingOff: boolean; isSaving: boolean; hasSaveError: boolean }
+  | { status: 'ready'; state: HealthRowState; country: ConsentMarket | null; isAiOn: boolean; isConfirmingOff: boolean; isSaving: boolean; saveErrorNotice: Notice | null }
 
 export type HealthDataSettingControls = {
   setting: HealthDataSetting
@@ -56,7 +57,7 @@ export const useHealthDataSetting = ({
       ([{ state, hasAiGrant, country }, aiStatus]) => {
         if (!isCurrent) return
         const rowState = rowStateOf(state)
-        setSetting({ status: 'ready', state: rowState, country, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus !== 'needed', isConfirmingOff: false, isSaving: false, hasSaveError: false })
+        setSetting({ status: 'ready', state: rowState, country, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus !== 'needed', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })
@@ -69,7 +70,7 @@ export const useHealthDataSetting = ({
 
   const press = useCallback(() => {
     if (setting.status !== 'ready' || setting.isSaving) return
-    if (setting.state === 'on' || setting.state === 'updateApp') setSetting({ ...setting, isConfirmingOff: true, hasSaveError: false })
+    if (setting.state === 'on' || setting.state === 'updateApp') setSetting({ ...setting, isConfirmingOff: true, saveErrorNotice: null })
     else onTurnOn()
   }, [onTurnOn, setting])
 
@@ -85,11 +86,11 @@ export const useHealthDataSetting = ({
     gate.withdrawHealth(i18n.language).then(
       () => {
         if (!isMounted.current) return
-        setSetting({ ...before, state: 'off', isAiOn: false, isConfirmingOff: false, isSaving: false, hasSaveError: false })
+        setSetting({ ...before, state: 'off', isAiOn: false, isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
         onTurnedOff?.()
       },
       () => {
-        if (isMounted.current) setSetting({ ...before, isSaving: false, hasSaveError: true })
+        if (isMounted.current) setSetting({ ...before, isSaving: false, saveErrorNotice: newNotice() })
       },
     )
   }, [gate, i18n, onTurnedOff, setting])

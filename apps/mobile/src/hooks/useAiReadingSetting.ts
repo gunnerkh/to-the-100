@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AiConsentGate } from '../aiConsent'
+import { newNotice, type Notice } from './useReadOnShow'
 
 // The "AI reading of photos and text" row in Me → Privacy and data (snap-confirm 15.4). On only while the latest
 // decision is a grant at the current text's major; an older grant shows as Off (turning on asks again).
 export type AiReadingSetting =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; isOn: boolean; isConfirmingOff: boolean; isSaving: boolean; hasSaveError: boolean }
+  | { status: 'ready'; isOn: boolean; isConfirmingOff: boolean; isSaving: boolean; saveErrorNotice: Notice | null }
 
 export type AiReadingSettingControls = {
   setting: AiReadingSetting
@@ -44,7 +45,7 @@ export const useAiReadingSetting = ({
     let isCurrent = true
     gate.status().then(
       (status) => {
-        if (isCurrent) setSetting({ status: 'ready', isOn: status === 'granted', isConfirmingOff: false, isSaving: false, hasSaveError: false })
+        if (isCurrent) setSetting({ status: 'ready', isOn: status === 'granted', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })
@@ -57,7 +58,7 @@ export const useAiReadingSetting = ({
 
   const press = useCallback(() => {
     if (setting.status !== 'ready' || setting.isSaving) return
-    if (setting.isOn) setSetting({ ...setting, isConfirmingOff: true, hasSaveError: false })
+    if (setting.isOn) setSetting({ ...setting, isConfirmingOff: true, saveErrorNotice: null })
     else onTurnOn()
   }, [onTurnOn, setting])
 
@@ -72,10 +73,10 @@ export const useAiReadingSetting = ({
     setSetting({ ...before, isSaving: true })
     gate.decide(false, language).then(
       () => {
-        if (isMounted.current) setSetting({ status: 'ready', isOn: false, isConfirmingOff: false, isSaving: false, hasSaveError: false })
+        if (isMounted.current) setSetting({ status: 'ready', isOn: false, isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
-        if (isMounted.current) setSetting({ ...before, isSaving: false, hasSaveError: true })
+        if (isMounted.current) setSetting({ ...before, isSaving: false, saveErrorNotice: newNotice() })
       },
     )
   }, [gate, language, setting])

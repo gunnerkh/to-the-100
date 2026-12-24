@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { CheckInContext, useAnnounceOnShow, useOnboarding, useQuitPlan, useThemeColors, type QuitPlanWriteResult } from '../../hooks'
+import { CheckInContext, newNotice, useAnnounceOnShow, useOnboarding, useQuitPlan, useReadOnShow, useThemeColors, type Notice, type QuitPlanWriteResult } from '../../hooks'
 import { daysBetween, quitDateLabel, quitDateOptionsFor, type QuitDateOptions } from '../../quitPlan'
 import { TopBar } from '../AreaDetailScreen'
 import { localeFor } from '../../locale'
@@ -61,10 +61,11 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const [selection, setSelection] = useState(() => initialChoice(options, isChange ? quitPlan.activeQuitDate : null))
   // When "Choose a day first." last showed: each tap with nothing chosen announces it and moves focus there again.
   const [chooseFirstAt, setChooseFirstAt] = useState<number | null>(null)
-  const [saveError, setSaveError] = useState(false)
+  const [saveError, setSaveError] = useState<Notice | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const chooseFirstRef = useRef<ViewInstance | null>(null)
   useAnnounceOnShow(chooseFirstRef, chooseFirstAt === null ? null : t('quitPlan.setup.chooseFirst'), chooseFirstAt)
+  useReadOnShow(saveError ? t('quitPlan.setup.saveError') : null, { notice: saveError })
   // RF-105: the dates follow the phone's region (a GB phone gets "Tuesday 1 December"), as on Home (RF-103).
   const locale = localeFor(i18n.language, services.region)
   const product = quitPlan.product ?? 'smoke'
@@ -78,7 +79,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const choose = (next: { choice: Choice; later: string | null }) => {
     setSelection(next)
     setChooseFirstAt(null)
-    setSaveError(false)
+    setSaveError(null)
     if (next.choice === 'anotherDay' && selection.choice !== 'anotherDay') {
       AccessibilityInfo.announceForAccessibility(t('quitPlan.setup.datesA11y', { count: options.later.length }))
     }
@@ -95,7 +96,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
       const result = await quitPlan.setQuitDate(chosenDate)
       onDone(result)
     } catch {
-      setSaveError(true)
+      setSaveError(newNotice())
     } finally {
       setIsSaving(false)
     }
