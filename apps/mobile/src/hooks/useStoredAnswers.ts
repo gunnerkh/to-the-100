@@ -102,8 +102,8 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
       // The answers on screen are already from after the erase this change must not outlive.
       if (typeof dropSince === 'number' && savedFrom !== undefined && savedFrom > dropSince) return Promise.resolve(false)
       const entry: Unsaved<Store, Answers> = { change, dropSince, before, savedFrom, isMadeAgain: false }
-      // Saves of one tap that fail together are one failure.
-      const isSameFailure = change.isBookkeeping || unsaved.current.length > 0
+      // Answers of one tap that fail together are one failure.
+      const isSameFailure = change.isBookkeeping || unsaved.current.some((other) => !other.change.isBookkeeping)
       unsaved.current = [...unsaved.current, entry]
       show(change.apply(before))
 
