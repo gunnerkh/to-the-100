@@ -92,7 +92,7 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
  * start-up finish included. The wipe's own notice is set after this.
  */
 export const removeDeviceSettingsFrom =
-  (secureStore: Pick<WipeMarkerStore, 'removeItem'>, clearExportFolder: () => Promise<void> = async () => undefined) =>
+  (secureStore: Pick<WipeMarkerStore, 'removeItem'>, endExport: () => Promise<void> = async () => undefined) =>
   async (): Promise<void> => {
     await secureStore.removeItem(deletedNoticeKey)
     await secureStore.removeItem(welcomeNoticeKey)
@@ -100,7 +100,7 @@ export const removeDeviceSettingsFrom =
     await secureStore.removeItem(needHelpCountryKey)
     await secureStore.removeItem(deletionReceiptStorageKey)
     await secureStore.removeItem(deletePendingShownKey)
-    await clearExportFolder()
+    await endExport()
   }
 
 const finishBeforeMarker = async ({ signOut, deleteDatabase, cancelNotifications, removeDeviceSettings }: PendingWipeSteps, mode: WipeMode) => {
