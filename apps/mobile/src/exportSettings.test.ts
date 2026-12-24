@@ -69,7 +69,7 @@ describe('createBuildExportDocument (the app wiring)', () => {
   }
 
   const buildWith = (entries: Array<[string, string]>) =>
-    createBuildExportDocument(async () => ({ db, invoke: null }), fakeSecureStore(entries))()
+    createBuildExportDocument(async () => ({ db, invoke: null, sendWaitingErase: async () => undefined }), fakeSecureStore(entries))()
 
   it('reads the saved country and app lock from secure storage, and the check-in time from the onboarding answers', async () => {
     await db.run('INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)', [
@@ -111,7 +111,7 @@ describe('the first score seen mark in the export (RF-100)', () => {
     db = await openTestDatabase()
   })
 
-  const build = () => createBuildExportDocument(async () => ({ db, invoke: null }), { getItem: async () => null })()
+  const build = () => createBuildExportDocument(async () => ({ db, invoke: null, sendWaitingErase: async () => undefined }), { getItem: async () => null })()
 
   it('is in the file while the mark exists: the check-in day and what it is', async () => {
     await storeFirstScoreMark(db, '2026-12-15')
@@ -156,7 +156,7 @@ describe('the last app-open day in the export (RF-53)', () => {
     db = await openTestDatabase()
   })
 
-  const build = () => createBuildExportDocument(async () => ({ db, invoke: null }), { getItem: async () => null })()
+  const build = () => createBuildExportDocument(async () => ({ db, invoke: null, sendWaitingErase: async () => undefined }), { getItem: async () => null })()
 
   it('is in the file while it is stored: the check-in day and what it is', async () => {
     await storeLastAppOpenDay(db, '2026-12-16')

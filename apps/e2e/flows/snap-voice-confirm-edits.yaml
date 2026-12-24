@@ -118,9 +118,11 @@ env:
     id: snap.confirm.checkLine
 
 # Add from the dish list: no AI call, so it works the same on any plan and offline.
+# Centred: behind the fixed buttons it already counts as visible, and the tap would land on "Looks right".
 - scrollUntilVisible:
     element:
       id: snap.confirm.add
+    centerElement: true
 - tapOn:
     id: snap.confirm.add
 - extendedWaitUntil:
@@ -215,8 +217,8 @@ env:
     visible:
       id: home.toast.snapSaved
     timeout: 5000
+# The text alone: on iPhone the test ID is on the box around it (e2e.md, section 7).
 - assertVisible:
-    id: home.toast.snapSaved
     text: 'Saved to today\.'
 
 # Only the kept items were saved: Whole grains on; Lentil soup and the salad were removed, so no Beans or soy and no
@@ -231,6 +233,9 @@ env:
 - assertVisible:
     id: checkIn.food.option.beansSoy
     selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.healthyOils
 - assertVisible:
     id: checkIn.food.option.healthyOils
     selected: false

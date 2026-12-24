@@ -13,7 +13,7 @@ apps/e2e/
     language-ja.yaml             ... in Japanese
     onboarding-happy-path.yaml                    Answers on every screen, consent and Health allowed, Back keeps answers
     onboarding-skip-all.yaml                      Consent given, everything else skipped: "Building your score"
-    onboarding-consent-declined.yaml              PENDING: "Continue without agreeing" (also ticked) gives no consent, no screens 5-7, no score
+    onboarding-consent-declined.yaml              "Continue without agreeing" (also ticked) gives no consent, no screens 5-7, no score
     onboarding-consent-given-health-skipped.yaml  Consent given, Health denied or not installed: score from answers only
     onboarding-resume.yaml                        Restarts on screens 3, 4, 8b and 9b open where the user left
     onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
@@ -28,9 +28,9 @@ apps/e2e/
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
     needhelp-change-country.yaml "Change country": Azerbaijan, Japan (119 and 110); T14 (a)-(c): Japan and "Another country" kept on reopen (Me, Mood card) and restart, then "Use my phone's region"
     needhelp-large-text.yaml     200% text, Azerbaijani: Me row and Call 112 visible without scrolling; screenshots of the long "Another country" strings (T14 M1)
-    lock-*.yaml                  PENDING: app lock (F15, decision 52) through the app-lock-fake link; docs/qa/app-lock-test-plan.md
-    quitplan-*.yaml              PENDING (+ SEED): quit plan for vapers (ruling tests 13-18, no "smoke-free days"), the first anniversary (decision 61), no buddy prompt (62); docs/qa/quit-plan-test-plan.md
-    export-*.yaml                PENDING, SEED: Export my data (PD4): share and cancel, app lock first, failure, the link on both deletes; docs/qa/export-test-plan.md
+    lock-*.yaml                  SEED: app lock (F15, decision 52) through the app-lock-fake link; docs/qa/app-lock-test-plan.md
+    quitplan-*.yaml              SEED (not -vaper-setup): quit plan for vapers (ruling tests 13-18, no "smoke-free days"), the first anniversary (decision 61), no buddy prompt (62); docs/qa/quit-plan-test-plan.md
+    export-*.yaml                SEED (export-failure also PENDING): Export my data (PD4): share and cancel, app lock first, failure, the link on both deletes; docs/qa/export-test-plan.md
     snap-photo-gallery.yaml        Photo from the gallery (camera denied): confirm screen, Looks right, toast, check-in Food filled
     snap-voice-confirm-edits.yaml  Not sure first, remove and Undo, Change, add from the dish list, everything removed, save
     snap-discard.yaml              Close without edits: no dialog; back arrow is not an edit; after an edit "Discard this log?"
@@ -50,17 +50,18 @@ apps/e2e/
     weeklyreview-starts-tomorrow.yaml SEED: focus step, Save my week, toast, review card gone, focus card "Starts tomorrow" after a restart
     weeklyreview-trend.yaml           SEED: step 1 "2 lower than last week" (Home's trend) and See why to Why your score moved, Back to step 1
     weeklyreview-trend-area-added.yaml  SEED: step 1 with Mood added since last week, See why to How your score works at What changed, Back
-    area-entry-points.yaml       PENDING, SEED: every Home area row and the Today Sleep and Steps rows open their area; Back keeps the scroll
-    area-building.yaml           PENDING, SEED: "Building · 2 of 4 nights" (#95 progress), "Start check-in" from Food returns to Food
-    area-smoke-free.yaml         PENDING: smoker sees no points (K5, Dr. Fatima's #94 wording), quit plan from area detail (K6)
-    area-health-off.yaml         PENDING, SEED: health off: score-off card, no data; Turn it on brings the same data back (decision 51)
-    area-focus.yaml              PENDING, SEED: Make it my focus, the change sheet, normal target from today (K2)
-    area-large-text-az.yaml, -ja.yaml  PENDING: 200% text, next step button on the first screen, screenshots
-    scoreinfo-screen.yaml        PENDING, SEED: How your score works (K3, K4, K5, F1, F2), Purpose Not added, pop back, deep links
-    privacy-delete-health-on.yaml      PENDING, SEED: F15 delete my health information with health on: two steps, restart line, Home builds again, still empty after a restart
-    privacy-delete-health-off.yaml     PENDING, SEED: health off (bodyWithDelete), delete, "stays off" line, Home "Turn it on" opens the health consent (decision 55), score from nothing
-    privacy-delete-health-cancel.yaml  PENDING, SEED: Cancel, back arrow and "Keep it" change nothing; Home keeps its number after a restart
-    privacy-delete-account.yaml        PENDING, SEED: F15 delete my account (phone-only beta): cancel at both steps, then Welcome, still Welcome after a restart
+    area-entry-points.yaml       SEED: every Home area row and the Today Sleep and Steps rows open their area; Back keeps the scroll
+    area-building.yaml           SEED: "Building · 2 of 4 nights" (#95 progress), "Start check-in" from Food returns to Food
+    area-smoke-free.yaml         smoker sees no points (K5, Dr. Fatima's #94 wording), quit plan from area detail (K6)
+    area-health-off.yaml         SEED: health off: score-off card, no data; Turn it on brings the same data back (decision 51)
+    area-focus.yaml              SEED: Make it my focus, the change sheet, normal target from today (K2)
+    area-large-text-az.yaml, -ja.yaml  200% text, next step button on the first screen, screenshots
+    scoreinfo-screen.yaml        SEED: How your score works (K3, K4, K5, F1, F2), Purpose Not added, pop back, deep links
+    privacy-delete-health-on.yaml      SEED: F15 delete my health information with health on: two steps, restart line, Home builds again, still empty after a restart
+    privacy-delete-health-off.yaml     SEED: health off (bodyWithDelete), delete, "stays off" line, Home "Turn it on" opens the health consent (decision 55), score from nothing
+    privacy-delete-health-cancel.yaml  SEED: Cancel, back arrow and "Keep it" change nothing; Home keeps its number after a restart
+    privacy-delete-account.yaml        SEED: F15 delete my account (phone-only beta): cancel at both steps, then Welcome, still Welcome after a restart
+    privacy-delete-account-keep, -reminder, -sign-in, -cap, -start-check, -offline-start.yaml  PENDING, SEED: receipt states that need a link the app doesn't have yet (table below)
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch), then keeps the dev menu's "Tools button" (gear) off Skip: Android turns the switch off and closes the menu with Back; iOS adds `__expo_disable_fab=1&__expo_disable_onboarding=1&__expo_disable_auto_launch=1` to the link and closes the menu with "Close", or a swipe down, if it still opens (RF-118)
@@ -468,7 +469,7 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 **Asks for Sulaman** (found while writing the flows; none blocks the runnable flows):
 1. **Done (Malik, 30 Nov 2026, with the founder's approval):** `tothe100://debug/snap-fake` (section 2, "Snap or say scenario link"). The ask was: **a development-only scenario link** for the fake client, gated like the seed link (`__DEV__` and `EXPO_PUBLIC_E2E_SEED=1`, a no-op redirect to Home otherwise, a unit test for the release path): `tothe100://debug/snap-fake?scenario=notFound|couldNotRead|connectionLost|hang|auto`, `&plan=plus` and `&counted=N` (N counted reads today). It must act on the one client that `createAppSnapServices` uses (`appClient` in `snapServices.ts`), so the fake also needs a plan setter and a way to add counted reads. Then `snap-fake-scenarios.yaml` and `snap-fair-use.yaml` lose `pending`.
 2. **"Saved to today." on the check-in path.** Done (Sulaman, 30 Nov 2026): from the Food card or the Drinks microphone the toast is drawn on the check-in sheet, above its footer (`checkIn.toast.snapSaved`), and not on Home under it. `snap-voice-drinks.yaml` asserts it.
-3. **"Say it": Continue can sit under the keyboard.** `SnapFrame` has no `KeyboardAvoidingView` and the field is multiline (Return adds a line), so on a phone the footer button may be hidden while typing or dictating, with no obvious way to close the keyboard on iOS. The flows use `hideKeyboard`; please check on a device (iPhone SE size, 200% text).
+3. **"Say it": Continue could sit under the keyboard.** Fixed in RF-167: the button stays above the keyboard. The flows use `hideKeyboard` on Android only (section 7).
 4. **"Type it" after "Didn't catch that"** opens "Add an item" empty, not with the words that were said, and Back from there shows an empty confirm list under the label "AI read this. Check it looks right." although the AI read nothing. Halimat to confirm the wording for a typed-only list (a question, not a test failure).
 5. **A drink added by hand from the dish list** ("Pivə", "Beer") has no size, uses the local default, and is not marked "Not sure" (snap-confirm 4.3 and 5.2 say a drink whose size wasn't seen or said is marked; that rule is written for the AI, so this may be intended). Halimat or Dr. Fatima to confirm.
 
@@ -592,6 +593,35 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 
 ## 7. Device run results
 
+### 25 December 2026 (Malik): flows corrected after run 4, not run again as they are now
+
+The four faults from run 4 are corrected, and the same faults in other flows. **No flow in this table has run in its present form.** "Trial" means that the same change passed in the tester's copy in run 4 (iPhone SE, 100%, English).
+
+| Flow | Corrected | On the simulator |
+|---|---|---|
+| `snap-voice-confirm-edits.yaml` | Keyboard, "Add an item", "Healthy oils", saved message | Trial passed |
+| `snap-voice-not-understood.yaml` | Keyboard, saved message | Trial passed |
+| `snap-large-text.yaml` | Through `subflows/snap-say.yaml` only: the keyboard now stays open on iPhone | Passed in run 4 with the old step. **To run again at 200%** |
+| `snap-fake-scenarios.yaml` | Keyboard, directly and through `snap-say.yaml` | Not run |
+| `snap-voice-drinks.yaml`, `snap-discard.yaml`, `snap-free-limit.yaml`, `snap-paid-ceiling-24h.yaml`, `snap-upgrade-same-day.yaml` | Keyboard, through `snap-say.yaml` | Not run |
+| `journey-main.yaml` | Keyboard through `snap-say.yaml`; saved messages of the meal and of the week | Not run |
+| `snap-photo-gallery.yaml`, `area-focus.yaml`, `weeklyreview-starts-tomorrow.yaml` | Saved message | Not run |
+| `weeklyreview-questions.yaml` | Keyboard: on iPhone only Enter ends the typing | Not run. Unsure whether Enter is enough with the number keyboard |
+| `snap-offline.yaml` (Android only) | Keyboard step unchanged on Android; saved message | Not run |
+
+Two tests in `apps/e2e/src/flows.test.ts` keep the faults out: `hideKeyboard` only in a step for Android, and never a toast's test ID and words in one check. In `onboarding-consent-declined.yaml` and `home-consent-off.yaml` only comments changed ("Continue without agreeing").
+
+**Next simulator run (list only; the founder says yes to each run separately).** iPhone SE, a plain build without test switches, after RF-175 and RF-176 are in. Most important first:
+
+1. `snap-voice-confirm-edits`, `snap-voice-not-understood`, then `snap-large-text` (Azerbaijani, 200%).
+2. RF-175 (weekly review, 200%, Azerbaijani and Japanese) and RF-176 (the field is in view while typing, 100% and 200%), as in the [register](../process/review-findings-2026-12-05.md).
+3. `area-health-off` and `onboarding-consent-declined`. Both tap on the health agreement without scrolling and may stop there on a small phone. If the first does, `health-off-promise`, `privacy-delete-health-off` and `privacy-health-off-dialog` probably do too.
+4. `weeklyreview-questions` (is Enter enough with the number keyboard? If not, tap the question text on iPhone instead: that should end the typing and save the number, not tried yet), `snap-fake-scenarios`, `snap-photo-gallery`.
+5. `area-focus`, `weeklyreview-starts-tomorrow`, `journey-main`.
+6. If time is left: `snap-voice-drinks`, `snap-discard`, `snap-free-limit`, `snap-paid-ceiling-24h`, `snap-upgrade-same-day`.
+
+Not in this run: `snap-offline` and RF-176 on a small Android phone (emulator), and RF-186, which needs VoiceOver on a real iPhone.
+
 ### 24 December 2026, run 4 (Malik): iPhone SE simulator, the changed steps
 
 Maestro 2.6.0, iOS 26.4, 790c4832 (not merged). Record: [run 4](manual-run-2026-12-24-run-4.md).
@@ -602,12 +632,12 @@ Maestro 2.6.0, iOS 26.4, 790c4832 (not merged). Record: [run 4](manual-run-2026-
 | `snap-voice-confirm-edits.yaml` (EN) | **Fail** in `subflows/snap-say.yaml`: "Hide Keyboard" | Pass |
 | `snap-voice-not-understood.yaml` (EN) | **Fail** at the same step | Pass |
 
-**Open: four faults in the flows, none in the app.** The trial changes aren't in the repo yet:
+**Four faults in the flows, none in the app.** Corrected on 25 December (above):
 
 - **`subflows/snap-say.yaml`:** "Say it" doesn't close its keyboard on a swipe, so `hideKeyboard` fails on iPhone. "Continue" stays in view above the keyboard: use `hideKeyboard` on Android only.
 - **`snap-voice-confirm-edits.yaml`, "Add an item":** the button counts as visible while it lies behind the fixed buttons, so the tap lands on "Looks right". Add `centerElement: true` to the scroll.
 - **The same flow, last check:** "Healthy oils" is below the screen on a small iPhone. Scroll to it first.
-- **Both flows, "Saved to today.":** on iPhone the test ID and the text aren't on the same element. Check the text alone. `snap-offline.yaml`, `journey-main.yaml` and `snap-photo-gallery.yaml` have the same check and weren't run.
+- **Both flows, "Saved to today.":** on iPhone the test ID and the text aren't on the same element. Check the text alone.
 
 ### 24 December 2026, run 3 (Malik): iPhone SE simulator, `snap-large-text`
 

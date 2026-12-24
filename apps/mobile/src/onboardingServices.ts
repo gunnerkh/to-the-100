@@ -469,6 +469,7 @@ export const openAppSync = (): Promise<AppSync> => {
       newId: randomUUID,
       now: () => new Date(),
       endExport,
+      clearPhotoFiles,
       // Every wipe of the running app goes through this sync, so links and reminder taps are blocked here (RF-140), and
       // the root layout hears here how it ended (RF-145).
       localData: {

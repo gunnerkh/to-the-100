@@ -1,6 +1,6 @@
 import type * as PhotoFiles from './photoFiles'
 import { en } from '@tothe100/core-i18n'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { ImageManipulator } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
@@ -213,6 +213,63 @@ describe('the capture', () => {
     picker.launchImageLibraryAsync.mockImplementation(async () => pickedPhoto(inPhotoLibrary))
     expect(await capture.choosePhoto()).toMatchObject({ status: 'ok', photo: { isFileLeft: false } })
     expect(filesLeft()).toEqual(alwaysThere)
+  })
+})
+
+// RF-182: a health delete from another phone clears both folders, also while a photo is taken.
+describe('the folders are cleared while a photo is taken', () => {
+  const cleared = <Result,>(result: Result): Result => {
+    clearPhotoFiles()
+    return result
+  }
+  const clearAt = {
+    'before the camera has written it': () => picker.launchCameraAsync.mockImplementation(async () => pickedPhoto(cleared(fullPhoto))),
+    'before the app has read it': () => {
+      picker.launchCameraAsync.mockImplementation(async () => cleared(pickedPhoto()))
+      // As both libraries do: a file that isn't there can't be read.
+      jest.mocked(ImageManipulator.manipulate).mockImplementation((source) => {
+        const context = {
+          resize: () => context,
+          renderAsync: async () => {
+            if (!phoneFiles.contents.has(String(source))) throw new Error('The file doesn’t exist')
+          },
+          release: release.context,
+        }
+        return context as never
+      })
+    },
+  }
+
+  it('before the camera has written it: the photo is read as usual', async () => {
+    clearAt['before the camera has written it']()
+    await renderSnap()
+    await fireEvent.press(screen.getByTestId('snap.screen.takePhoto'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(filesLeft()).toEqual(alwaysThere)
+  })
+
+  it('before the app has read it: only that photo is lost, nothing is sent, and the next one works', async () => {
+    clearAt['before the app has read it']()
+    const { sent } = await renderSnap()
+    await fireEvent.press(screen.getByTestId('snap.screen.takePhoto'))
+    await waitFor(() => expect(release.context).toHaveBeenCalledTimes(1))
+    expect(sent).toEqual([])
+    expect(screen.queryByTestId('snap.confirm')).toBeNull()
+    expect(filesLeft()).toEqual(alwaysThere)
+    stubImageLibrary()
+    picker.launchCameraAsync.mockImplementation(async () => pickedPhoto())
+    await fireEvent.press(await screen.findByTestId('snap.failed.tryAgain'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(sent).toHaveLength(1)
+  })
+
+  it('once it is read: it is in memory, so the reading and the page to confirm go on', async () => {
+    const { sent } = await renderSnap('hang')
+    await fireEvent.press(screen.getByTestId('snap.screen.takePhoto'))
+    await screen.findByTestId('snap.reading.line')
+    clearPhotoFiles()
+    expect(sent).toHaveLength(1)
+    expect(screen.getByLabelText(en.snap.photoA11yLabel).props.source).toEqual({ uri: thumbnailUri })
   })
 })
 

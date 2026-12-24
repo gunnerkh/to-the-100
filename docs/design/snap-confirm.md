@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.5, 30 Nov 2026 (Kataoka): section 15 matches decision 44 and Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md): health-data consent first, then AI consent (15.1); test versions `0.1-{lang}`, agreement line in the sticky footer, Azerbaijan checkbox, health-off cascade (15.2); test 12 rewritten as 12a-12h (15.7). Draft 0.4, 30 Nov 2026: founder decision 40 applied (user-facing count wording is "AI logs", never "AI reads": section 6 limit sheet and 15.2 "How long"). Section 15 (AI reading consent: when, exact text, versioning, "No", withdrawal, AZ/JA drafts) added by Dr. Fatima. Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day; 30 Nov: founder decisions 37 and 39 add the paid 60-in-24-hours ceiling, no reset on upgrade and the "up to 30" limit-sheet wording). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
+| Status | Draft 0.5, 30 Nov 2026 (Kataoka): section 15 matches decision 44 and Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md): health-data consent first, then AI consent (15.1); test versions `0.1-{lang}`, agreement line in the sticky footer, Azerbaijan checkbox, health-off cascade (15.2); test 12 rewritten as 12a-12h (15.7). Draft 0.4, 30 Nov 2026: founder decision 40 applied (user-facing count wording is "AI logs", never "AI reads": section 6 limit sheet and 15.2 "How long"). Section 15 (AI reading consent: when, exact text, versioning, "No", withdrawal, AZ/JA drafts) added by Dr. Fatima. Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day; 30 Nov: founder decisions 37 and 39 add the paid 60-in-24-hours ceiling, no reset on upgrade and the "up to 30" limit-sheet wording). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#11-snap-or-say) |
 | Goal | The user checks what the AI read, fixes it in a tap or two, and saves. Nothing is saved until they say it looks right |
 | Related | [PRD F3, F4, F14](../product/prd.md), [scoring spec 6.2 and 6.8](../scoring/scoring-spec.md), [AI labelling guide](../ai/labelling-guide.md), [glossary 7 and 8](../process/glossary.md#7-logging-and-ai), [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), [permissions](permissions.md), [Need help](need-help.md), [wireframes](wireframes/snap-confirm.html) |
 | Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5; AI consent, section 15, written by her), counsel (section 15 items marked verify), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
@@ -37,7 +37,7 @@ Drinks card microphone     ─┘                                               
 
 ### 2.2 Snap or say screen
 
-Unchanged from [daily check-in](daily-check-in.md#snap-or-say): two large buttons, "Take a photo" and "Say it", and the line "We'll pick out the foods. You check them." Add a third, text-style button under them: "Choose foods instead" (opens the check-in Food card chips). It is always there, so the tap route is never hidden behind the AI.
+Unchanged from [daily check-in](daily-check-in.md#11-snap-or-say): two large buttons, "Take a photo" and "Say it", and the line "We'll pick out the foods. You check them." Add a third, text-style button under them: "Choose foods instead" (opens the check-in Food card chips). It is always there, so the tap route is never hidden behind the AI.
 
 ### 2.3 Reading
 
@@ -145,14 +145,14 @@ If every item is removed, the list shows "Nothing left to save. Add an item, or 
 
 ### 5.1 Drink count
 
-- 1 drink = 10 g of pure alcohol ([glossary G52](../process/glossary.md#8-food-and-drink), [daily check-in card C](daily-check-in.md#card-c-drinks-drinkers-only)). The app computes grams = ml × ABV × 0.789 from the **fixed strength table** in code (the AI never converts; [labelling guide 3.3](../ai/labelling-guide.md#33-drinks)).
+- 1 drink = 10 g of pure alcohol ([glossary G52](../process/glossary.md#8-food-and-drink), [daily check-in card C](daily-check-in.md#card-c-alcohol-drinkers-only)). The app computes grams = ml × ABV × 0.789 from the **fixed strength table** in code (the AI never converts; [labelling guide 3.3](../ai/labelling-guide.md#33-drinks)).
 - Display: "about" + grams ÷ 10 rounded to one decimal, half up. If that is within 0.1 of a whole number, show the whole number ("about 2 drinks", "about 1.3 drinks"). This keeps the "1 drink" picture sizes, which are 9.5-9.9 g by the formula, showing as "about 1", and matches the check-in table (sake 1 gō 約2). AZ uses a decimal comma ("təxminən 1,3"), JA 「約1.3ドリンク」.
 - The app stores grams, not the rounded count, so rounding never adds up wrongly over a week.
 - The count is information, not a judgement: no "that's a lot", no limit line, no comparison with the weekly limit on this screen.
 
 ### 5.2 Default sizes when the size isn't known
 
-When the photo or voice gives the kind but not the size ("two beers"), the chip uses the local default container below and is marked "Not sure · check this". All sizes and strengths **(verify, Dr. Fatima)**; they match the [check-in drinks table](daily-check-in.md#card-c-drinks-drinkers-only).
+When the photo or voice gives the kind but not the size ("two beers"), the chip uses the local default container below and is marked "Not sure · check this". All sizes and strengths **(verify, Dr. Fatima)**; they match the [check-in drinks table](daily-check-in.md#card-c-alcohol-drinkers-only).
 
 | Kind | EN default | AZ default | JA default |
 |---|---|---|---|
