@@ -36,73 +36,12 @@ index 14b0b8ce..45bc3926 100644
    const gate = appAccountGate()
    const isNeedHelp = canOpenLink(path, false)
    if (isNeedHelp && initial && gate.state() !== 'open' && gate.state() !== 'otherAccount') {
-diff --git a/apps/mobile/src/onboardingServices.ts b/apps/mobile/src/onboardingServices.ts
-index c68142d6..1ffaf6e9 100644
---- a/apps/mobile/src/onboardingServices.ts
-+++ b/apps/mobile/src/onboardingServices.ts
-@@ -41,6 +41,7 @@ import { getNetworkStateAsync } from 'expo-network'
- import { Linking } from 'react-native'
- import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
- import { createCheckInStore, type CheckInStore } from './checkInStore'
-+import { forcedDatabaseDelete, forcedEmailSignIn, forcedGateAnswers, forcedMarker, watchGate } from './forcedStates'
- import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
- import {
-   checkDeletionReceiptOnStart,
-@@ -198,13 +199,15 @@ let stopFollowingAuth: () => void = () => undefined
- /** The app's account gate (RF-126): one for the whole app. */
- export const appAccountGate = (): AccountGate => {
-   if (accountGate) return accountGate
-+  const forced = forcedGateAnswers()
-   const gate = createAccountGate({
--    hasBackend: backendConfig !== null,
--    readUserAtStart,
--    readStoredUser: () => readStoredUserId(storedSession),
--    openSync: openAppSync,
-+    hasBackend: forced?.hasBackend ?? backendConfig !== null,
-+    readUserAtStart: forced?.readUserAtStart ?? readUserAtStart,
-+    readStoredUser: forced?.readStoredUser ?? (() => readStoredUserId(storedSession)),
-+    openSync: forced ? async () => forced.wrapSync(await openAppSync()) : openAppSync,
-     door: requestDoor,
-   })
-+  watchGate(gate)
-   accountGate = gate
-   stopFollowingAuth = followAuthUser(gate)
-   return gate
-@@ -302,7 +305,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
-       const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
-       return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
-     },
--    emailSignIn: createAppEmailSignIn(),
-+    emailSignIn: forcedEmailSignIn(createAppEmailSignIn()),
-     hasBackend: auth !== null,
-     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
-     isSignedIn: async () => appAccountGate().isSignedIn(),
-@@ -365,8 +368,8 @@ export const cancelScheduledNotifications = (): Promise<void> => cancelAllRemind
- 
- // The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
- const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
--  marker: expoSecureKeyStore,
--  deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
-+  marker: forcedMarker(expoSecureKeyStore),
-+  deleteDatabase: () => forcedDatabaseDelete(db, () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db })),
-   cancelNotifications: cancelScheduledNotifications,
-   removeDeviceSettings: async () => {
-     await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
-@@ -382,7 +385,7 @@ let databaseAtStart: SqlDatabase | null = null
- 
- // The start failed: only an unfinished wipe has its own screen (RF-145). The marker is still there exactly when one is.
- const reportFailedStart = async (): Promise<void> => {
--  const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
-+  const failed = await readPendingWipe(forcedMarker(expoSecureKeyStore)).catch(() => 'unknown' as const)
-   if (failed !== null) {
-     appScreenLinks.startWipe()
-     appWipeState.failAtStart(failed)
 diff --git a/apps/mobile/src/forcedStates.ts b/apps/mobile/src/forcedStates.ts
 new file mode 100644
-index 00000000..0121049c
+index 00000000..3eac5273
 --- /dev/null
 +++ b/apps/mobile/src/forcedStates.ts
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,243 @@
 +import { SQLiteStorage } from 'expo-sqlite/kv-store'
 +import { getLocales } from 'expo-localization'
 +import { Linking } from 'react-native'
@@ -120,10 +59,14 @@ index 00000000..0121049c
 +//   go=recheck|refresh       asks the gate now (`recheck` = auth reported user-b)
 +//   (share and helpMs need RF-138 and docs/qa/forced-share-sheet.patch)
 +//   share=other|recheck|unreadable|wipe  shareMs=N   happens N ms after the export sheet was asked for, once
++//   share=erase|remote       the same, with a health deletion made here, or one followed from another phone (RF-178)
++//   erase=here|remote        that deletion at once
 +//   helpMs=N                 a real Need help link N ms after that, once
 +//   silent=MS                a deletion the app starts by itself after MS (like the check that finds the account gone)
 +//   mode=signOut|keepSession  what kind of wipe `silent` is (default: deleteAccount)
 +//   ai=fail                  the next AI reading answer can't be saved
++//   health=fail              the next answer to the health agreement in setup can't be saved
++//   healthMs=N               that answer takes N ms to save, once
 +//   mail=1                   the email sign-in form is there; sending works, every code is refused; nothing is sent
 +//   clock=DAYS               the app's own test clock goes DAYS further; clockReset=1
 +//   floor=uk.9  facts=1      a required agreement version, stored with the app's own function
@@ -158,13 +101,14 @@ index 00000000..0121049c
 +    log('link', link)
 +    return false
 +  }
-+  const { reset, go, silent, clock, clockReset, floor, facts, ...kept } = Object.fromEntries(
++  const { reset, go, erase, silent, clock, clockReset, floor, facts, ...kept } = Object.fromEntries(
 +    (link.split('?')[1] ?? '').split('&').map((pair) => pair.split('=')),
 +  ) as Record<string, string>
 +  if (reset) kv().clearSync()
 +  Object.entries(kept).forEach(([key, value]) => set(key, value))
 +  log('forced', link.split('?')[1])
 +  if (go) void askGate(go)
++  if (erase) void eraseHealth(erase)
 +  if (silent) void silentDelete(Number(silent))
 +  if (clock || clockReset) moveClock(clockReset ? null : Number(clock))
 +  if (floor || facts) void storeFloorAndLog(floor)
@@ -185,6 +129,27 @@ index 00000000..0121049c
 +    log('silent deletion done')
 +  } catch (error) {
 +    log('silent deletion failed', String(error))
++  }
++}
++
++// RF-178. `remote` runs the app's own `followHealthErase`, as a sync pass does after the server said that another phone
++// deleted the health data; only that answer of the server is made up. Anything else is the app's own delete, without its screens.
++const eraseHealth = async (from: string) => {
++  log('health deletion starts', from)
++  try {
++    const sync = await services().openAppSync()
++    if (from === 'remote') {
++      const { followHealthErase } = require('@tothe100/platform-sync') as typeof import('@tothe100/platform-sync')
++      const deps = await sync.healthEraseDeps()
++      const epoch = (await deps.local.getState()).healthEpoch + 1
++      const status = async () => ({ healthEpoch: epoch, erasedAt: new Date().toISOString() })
++      log('health deletion followed', await followHealthErase({ ...deps, server: { erase: async () => epoch, status } }, epoch))
++    } else {
++      const { createAppDeleteHealthData } = require('./privacyDeletionServices') as typeof import('./privacyDeletionServices')
++      log('health deletion done, server', await createAppDeleteHealthData(services().openAppSync)())
++    }
++  } catch (error) {
++    log('health deletion failed', String(error))
 +  }
 +}
 +
@@ -265,7 +230,8 @@ index 00000000..0121049c
 +      set('acc', 'error')
 +      set('accMs', '0')
 +      void askGate('recheck')
-+    } else if (what === 'wipe') void silentDelete(0)
++    } else if (what === 'erase' || what === 'remote') void eraseHealth(what)
++    else if (what === 'wipe') void silentDelete(0)
 +    if (help === null) return
 +    await wait(Number(help))
 +    log('Need help link')
@@ -289,6 +255,20 @@ index 00000000..0121049c
 +        },
 +      }
 +
++/** health=fail: the next answer to the health agreement in setup can't be saved. */
++export const forcedHealthDecision = <T extends { recordHealthDecision: (...args: never[]) => Promise<unknown> }>(store: T): T =>
++  !isForcedOn
++    ? store
++    : {
++        ...store,
++        recordHealthDecision: async (...args: never[]) => {
++          log('health answer')
++          await wait(Number(take('healthMs') ?? 0))
++          if (take('health') === 'fail') throw new Error('Forced: the health answer is not saved')
++          return store.recordHealthDecision(...args)
++        },
++      }
++
 +const storeFloorAndLog = async (floor: string | undefined): Promise<void> => {
 +  try {
 +    const { openPersonalDatabase, appHealthConsentChanges } = services()
@@ -305,3 +285,73 @@ index 00000000..0121049c
 +    log('facts failed', String(error))
 +  }
 +}
+diff --git a/apps/mobile/src/onboardingServices.ts b/apps/mobile/src/onboardingServices.ts
+index 3fc1cee4..b7754a3f 100644
+--- a/apps/mobile/src/onboardingServices.ts
++++ b/apps/mobile/src/onboardingServices.ts
+@@ -41,6 +41,7 @@ import { getNetworkStateAsync } from 'expo-network'
+ import { Linking } from 'react-native'
+ import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
+ import { createCheckInStore, type CheckInStore } from './checkInStore'
++import { forcedDatabaseDelete, forcedEmailSignIn, forcedGateAnswers, forcedHealthDecision, forcedMarker, watchGate } from './forcedStates'
+ import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+ import {
+   checkDeletionReceiptOnStart,
+@@ -198,13 +199,15 @@ let stopFollowingAuth: () => void = () => undefined
+ /** The app's account gate (RF-126): one for the whole app. */
+ export const appAccountGate = (): AccountGate => {
+   if (accountGate) return accountGate
++  const forced = forcedGateAnswers()
+   const gate = createAccountGate({
+-    hasBackend: backendConfig !== null,
+-    readUserAtStart,
+-    readStoredUser: () => readStoredUserId(storedSession),
+-    openSync: openAppSync,
++    hasBackend: forced?.hasBackend ?? backendConfig !== null,
++    readUserAtStart: forced?.readUserAtStart ?? readUserAtStart,
++    readStoredUser: forced?.readStoredUser ?? (() => readStoredUserId(storedSession)),
++    openSync: forced ? async () => forced.wrapSync(await openAppSync()) : openAppSync,
+     door: requestDoor,
+   })
++  watchGate(gate)
+   accountGate = gate
+   stopFollowingAuth = followAuthUser(gate)
+   return gate
+@@ -302,7 +305,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
+       const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
+       return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
+     },
+-    emailSignIn: createAppEmailSignIn(),
++    emailSignIn: forcedEmailSignIn(createAppEmailSignIn()),
+     hasBackend: auth !== null,
+     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
+     isSignedIn: async () => appAccountGate().isSignedIn(),
+@@ -365,8 +368,8 @@ export const cancelScheduledNotifications = (): Promise<void> => cancelAllRemind
+ 
+ // The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
+ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
+-  marker: expoSecureKeyStore,
+-  deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
++  marker: forcedMarker(expoSecureKeyStore),
++  deleteDatabase: () => forcedDatabaseDelete(db, () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db })),
+   cancelNotifications: cancelScheduledNotifications,
+   removeDeviceSettings: async () => {
+     await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
+@@ -382,7 +385,7 @@ let databaseAtStart: SqlDatabase | null = null
+ 
+ // The start failed: only an unfinished wipe has its own screen (RF-145). The marker is still there exactly when one is.
+ const reportFailedStart = async (): Promise<void> => {
+-  const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
++  const failed = await readPendingWipe(forcedMarker(expoSecureKeyStore)).catch(() => 'unknown' as const)
+   if (failed !== null) {
+     appScreenLinks.startWipe()
+     appWipeState.failAtStart(failed)
+@@ -742,7 +745,7 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
+ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
+   const sync = await openPersonalSync()
+   const db = await openPersonalDatabase()
+-  return createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
++  return createOnboardingStore(forcedHealthDecision(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged })), {
+     now: () => new Date(),
+     newId: randomUUID,
+     region: deviceRegion(),

@@ -592,6 +592,17 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 
 ## 7. Device run results
 
+### 24 December 2026, run 3 (Malik): iPhone SE simulator, `snap-large-text`
+
+Maestro 2.6.0, iOS 26.4, 703ba912 (not merged). Record: [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md).
+
+**`snap-large-text.yaml` (AZ, 200%): Pass on the second try**, with AI reading turned on by hand first. The earlier failure was a fault in the flow: on iPhone Maestro's "Hide Keyboard" swipes over the middle of the screen, and on a small one at 200% that is on the "Add" button.
+
+| Changed afterwards | Has it run? |
+|---|---|
+| `subflows/add-hide-keyboard.yaml`: on iPhone two short swipes higher up, on Android still `hideKeyboard`. Used in `snap-large-text.yaml`, `snap-voice-confirm-edits.yaml` and `snap-voice-not-understood.yaml` | The same steps ran in `snap-large-text`, written directly in the flow. **Not run:** the subflow itself, and the two voice flows with it |
+| `subflows/ai-consent-agree.yaml`: taps near the end of the AI reading box, not on its middle. At 200% in Azerbaijani the box is taller than the screen, and the middle is out of view | **Not run.** Only a tap on the visible text by hand worked |
+
 ### 24 December 2026 (Malik): iPhone SE simulator, two Snap or say flows
 
 Maestro 2.6.0, iOS 26.4, `main` at bd0ebf7a plus RF-138 (5553096f, not merged). Full record: [manual-run-2026-12-24.md](manual-run-2026-12-24.md). The other flows were not run.
@@ -603,7 +614,7 @@ Maestro 2.6.0, iOS 26.4, `main` at bd0ebf7a plus RF-138 (5553096f, not merged). 
 
 **Fixed in `subflows/ai-consent-agree.yaml`:** at 200% on this small phone the tick box and the button of the health agreement are below the edge, so the flow now scrolls to them, and it scrolls more slowly and for longer.
 
-**Open: `snap-large-text.yaml`.** The flow finds `snap.add.suggestion.0` and runs "Hide Keyboard". When it then tries to tap the suggestion, the drink editor is open ("İçkini dəyişin", with "Başqa içki" chosen) instead of the list, so the suggestion isn't there. **The cause isn't proven:** it can be the flow or the app. The flow is unchanged at this step and will fail there again. Next: do these steps by hand on a small iPhone in AZ at 200%, and watch what "Hide Keyboard" taps.
+**`snap-large-text.yaml` (explained and corrected in run 3, above).** The flow finds `snap.add.suggestion.0` and runs "Hide Keyboard". When it then tries to tap the suggestion, the drink editor is open ("İçkini dəyişin", with "Başqa içki" chosen) instead of the list, so the suggestion isn't there.
 
 ### 1 December 2026 (Malik): Android, 14 of 37 pass
 
