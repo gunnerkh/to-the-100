@@ -33,7 +33,7 @@ English, 100%. A known word was put on the clipboard before each case.
 
 In all four exports iOS again asked for the file by itself, as `CopyToPasteboard`, before the sheet showed. It didn't put it on the clipboard.
 
-**For Dr. Fatima:** after "Copy", the health data stays on the clipboard until something else is copied, as with any copied text. Our app doesn't clear it.
+**For Dr. Fatima:** after "Copy", the health data stays on the clipboard until something else is copied, as with any copied text. Our app doesn't clear it. **Her ruling (24 Dec):** accepted for the beta; before launch "Copy" leaves our share sheet (RF-187).
 
 ## RF-177, RF-179, RF-180: the agreement in setup
 
