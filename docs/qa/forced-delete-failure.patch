@@ -36,12 +36,40 @@ index 14b0b8ce..45bc3926 100644
    const gate = appAccountGate()
    const isNeedHelp = canOpenLink(path, false)
    if (isNeedHelp && initial && gate.state() !== 'open' && gate.state() !== 'otherAccount') {
+diff --git a/apps/mobile/src/debugSeed.ts b/apps/mobile/src/debugSeed.ts
+index f0822817..56ab85b9 100644
+--- a/apps/mobile/src/debugSeed.ts
++++ b/apps/mobile/src/debugSeed.ts
+@@ -103,6 +103,13 @@ const lastFourDays = [3, 2, 1, 0]
+ // The same 4 areas, but a drinker: the weekly review's "Fill in other days" then asks Alcohol too.
+ const fourAreasDrinker: Partial<OnboardingAnswers> = { ...fourAreas, alcohol: 'yes' }
+ 
++// TEMPORARY, only from docs/qa/forced-delete-failure.patch (Malik): MT-FOC-05. 1 drink on the given days, else "None".
++const malikDrinks = (drinkDays: number[]): SeedScenario => ({
++  onboarding: fourAreasDrinker,
++  healthConsent: true,
++  days: [6, 5, 4, 3, 2, 1, 0].map((daysAgo) => ({ daysAgo, sleep: true, answers: { ...foodAnswers, drinks: drinkDays.includes(daysAgo) ? 1 : 0 }, done: false })),
++})
++
+ const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
+   onboarding: { ...fourAreas, profile: { ...fourAreasProfile, hideWeight } },
+   healthConsent: true,
+@@ -229,6 +236,9 @@ export const seedScenarios = {
+     ...reviewTrendDays,
+     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
+   },
++  // Drinks on 5 of 7 days, and on 3 of 7; yesterday and today are "None".
++  malikDrinks5: malikDrinks([6, 5, 4, 3, 2]),
++  malikDrinks3: malikDrinks([6, 4, 2]),
+ } satisfies Record<string, SeedScenario>
+ 
+ export type SeedScenarioName = keyof typeof seedScenarios
 diff --git a/apps/mobile/src/forcedStates.ts b/apps/mobile/src/forcedStates.ts
 new file mode 100644
-index 00000000..3eac5273
+index 00000000..267e61cb
 --- /dev/null
 +++ b/apps/mobile/src/forcedStates.ts
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,245 @@
 +import { SQLiteStorage } from 'expo-sqlite/kv-store'
 +import { getLocales } from 'expo-localization'
 +import { Linking } from 'react-native'
@@ -90,6 +118,8 @@ index 00000000..3eac5273
 +  if (isForcedOn) console.log('MALIK', new Date().toISOString().slice(11, 23), ...args)
 +}
 +export const log = logForced
++// Only ever the word "yes" or "no": never the stored record, its text or its version.
++const yesOrNo = (args: unknown[]): 'yes' | 'no' => ((args[0] as { granted?: unknown } | undefined)?.granted === true ? 'yes' : 'no')
 +if (isForcedOn) log('VERSION', process.env.EXPO_PUBLIC_MALIK_VERSION, 'region', getLocales()[0]?.regionCode, 'language', getLocales()[0]?.languageTag)
 +
 +// Read late: onboardingServices imports this file.
@@ -249,7 +279,7 @@ index 00000000..3eac5273
 +    : {
 +        ...consents,
 +        recordConsent: async (...args: never[]) => {
-+          log('AI answer', JSON.stringify((args as { granted?: boolean }[])[0]?.granted))
++          log('AI answer:', yesOrNo(args))
 +          if (take('ai') === 'fail') throw new Error('Forced: the AI answer is not saved')
 +          return consents.recordConsent(...args)
 +        },
@@ -262,7 +292,7 @@ index 00000000..3eac5273
 +    : {
 +        ...store,
 +        recordHealthDecision: async (...args: never[]) => {
-+          log('health answer')
++          log('health answer:', yesOrNo(args))
 +          await wait(Number(take('healthMs') ?? 0))
 +          if (take('health') === 'fail') throw new Error('Forced: the health answer is not saved')
 +          return store.recordHealthDecision(...args)

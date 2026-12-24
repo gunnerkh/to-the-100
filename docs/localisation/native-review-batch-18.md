@@ -53,7 +53,7 @@ Flags: **HW** gated until Dr. Fatima checks it; **LEN** check length at 200% tex
 
 ## 4. Not in this batch (for counsel)
 
-`me.privacy.country.confirmTitle`, `confirmBody`, `confirmBodyWithBuddies`, `confirmBodyFamily`; `healthConsent.countryChanged`, `healthConsent.countryDeclineNote`. Not added in any language.
+`me.privacy.country.confirmTitle`, `confirmBody`, `confirmBodyWithBuddies`, `confirmBodyFamily`; `healthConsent.countryChanged`, `healthConsent.countryDeclineNote`. **Update, 25 Dec 2026:** `confirmTitle`, `confirmBody`, `countryChanged` and `countryDeclineNote` are in the app now and are reviewed in [batch 21](native-review-batch-21.md) rows 1-3 and 6. `confirmBodyWithBuddies` and `confirmBodyFamily` still have no AZ or JA; they wait for counsel.
 
 ## 5. Strings that most need the native reviewer
 

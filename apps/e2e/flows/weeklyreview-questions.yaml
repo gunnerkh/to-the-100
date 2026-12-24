@@ -177,8 +177,13 @@ env:
     timeout: 3000
 - eraseText: 10
 - inputText: '6.5'
+# Enter ends the typing. On iPhone "hideKeyboard" would swipe or fail (e2e.md, section 7).
 - pressKey: Enter
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - extendedWaitUntil:
     visible:
       id: weeklyReview.sitting.sitting.value

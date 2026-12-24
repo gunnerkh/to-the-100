@@ -159,7 +159,12 @@ env:
 - tapOn:
     id: snap.voice.field
 - inputText: Two beers with friends
-- hideKeyboard
+# As in subflows/snap-say.yaml: on iPhone the keyboard stays, and Continue is in view above it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: snap.voice.continue
 - extendedWaitUntil:

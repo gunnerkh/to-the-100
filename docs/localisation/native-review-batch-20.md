@@ -7,7 +7,7 @@
 | Last updated | 23 December 2026 |
 | Strings | **10 rows.** Rows 1-8: connecting Apple Health or Health Connect after setup (RF-154). Rows 9-10: the name of the AI reading setting, and the line about it when health information is turned off, **moved here from [batch 11](native-review-batch-11.md) rows 9 and 11** |
 | English | Rows 1-8: signed by Dr. Fatima, 23 Dec 2026 ([permissions 7.1](../design/permissions.md#71-connecting-after-setup-rf-154)). Rows 9-10: Dr. Fatima's English on #302, 12 Dec 2026 |
-| Status | Rows 1-8: texts in permissions 7.1, part 7; not in the app yet, Sulaman adds the keys with RF-154. Rows 9-10: in `az.ts` / `ja.ts`, same text. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | All 10 rows are in `az.ts` / `ja.ts` as drafts, same text (rows 1-8 since RF-154, #527; compared 25 Dec 2026, Kataoka). **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Replaces | Rows 6-8 replace [batch 2](native-review-batch-2.md#73-health-connect-states) rows 249-251 |
 
 ## 1. Before this batch is sent
