@@ -838,6 +838,8 @@ describe('write failures', () => {
     expect(screen.queryByTestId('onboarding.consent.state.noConsent')).toBeNull()
 
     await press('onboarding.consent.healthDataCheckbox')
+    // "Connect" ignores taps for a second after a message (RF-179).
+    await act(async () => void jest.advanceTimersByTime(1000))
     await press('onboarding.consent.connectHealth')
     expect(await screen.findByTestId('onboarding.consent.saveError')).toHaveTextContent(/nothing was connected/)
   })

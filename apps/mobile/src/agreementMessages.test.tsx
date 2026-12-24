@@ -19,7 +19,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }))
 
 type Node = { props: Record<string, unknown>; parent: Node | null }
+// `renderRouter` turns fake timers on. After a message "Connect" in setup ignores taps for a second (setupAgreementMessage.test.tsx).
 const press = async (testID: string) => {
+  if ('clock' in setTimeout) await act(async () => void jest.advanceTimersByTime(1000))
   await fireEvent.press(screen.getByTestId(testID))
 }
 const doNothing = () => undefined

@@ -65,6 +65,8 @@ export const ConsentStep = () => {
   const phase = connectPhase === 'deniedAgain' ? 'denied' : connectPhase
   // Goes up on each Connect, on a "no" and on leaving the screen: a "yes" still being stored then asks the phone nothing.
   const latestTap = useRef(0)
+  // How many "no" answers are being saved: two quick taps can both be waiting.
+  const savingNo = useRef(0)
   const stopConnecting = useCallback(() => {
     latestTap.current += 1
     stopWaiting()
@@ -117,7 +119,7 @@ export const ConsentStep = () => {
   }
 
   const onConnect = async () => {
-    if (phase === 'connecting') return
+    if (phase === 'connecting' || agreementMessage.isConnectPaused()) return
     setHasTappedButton(true)
     // The button is never disabled; tapping it unticked explains why (wireframes recommendation 9).
     if (!isTicked) {
@@ -126,6 +128,8 @@ export const ConsentStep = () => {
       agreementMessage.show('tickBox')
       return
     }
+    // A "no" is being saved: it stands, and this tap must not store a "yes" after it.
+    if (savingNo.current > 0) return
     const tap = (latestTap.current += 1)
     const consent = await storeDecision(true)
     if (consent === 'failed' || tap !== latestTap.current) return
@@ -138,7 +142,11 @@ export const ConsentStep = () => {
   const onNotNow = async () => {
     setHasTappedButton(true)
     stopConnecting()
-    if ((await storeDecision(false)) !== 'failed') setShowNoConsent(true)
+    savingNo.current += 1
+    // Never throws, so the count always goes back.
+    const consent = await storeDecision(false)
+    savingNo.current -= 1
+    if (consent !== 'failed') setShowNoConsent(true)
   }
 
   const continueButton = (
