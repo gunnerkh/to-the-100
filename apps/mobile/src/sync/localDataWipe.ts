@@ -86,7 +86,7 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
 
 /**
  * The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app) and the
- * export folder (`clearExportFolder` from exportServices.ts in the app), with the Need help country. It also removes
+ * export (`endExport` from exportServices.ts in the app: its file, then its open sheet), with the Need help country. It also removes
  * the deletion receipt and the reminder's day (architecture 5.4.2 section 5), and a notice of an earlier wipe that Welcome
  * never showed, or a sign-out would say "Your account is deleted." (RF-143): one line covers every wipe path, the
  * start-up finish included. The wipe's own notice is set after this.

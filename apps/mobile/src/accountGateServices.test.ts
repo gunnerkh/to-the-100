@@ -862,6 +862,97 @@ describe('"Delete my health information" (RF-126)', () => {
   })
 })
 
+describe('an export and a health erase (RF-178)', () => {
+  const leftFile = 'file:///cache/export/tothe100-export-2026-12-23.json'
+  const deleteHere = async () => {
+    expect(await jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppDeleteHealthData(app.services.openAppSync)()).toBe('erased')
+  }
+  const followOtherPhone = async () => {
+    serverHealthEpoch += 1
+    expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
+  }
+  const ways = [['here', deleteHere], ['on another phone', followOtherPhone]] as const
+
+  const openWithMood = async () => {
+    await openAsOwner()
+    await (await app.services.openAppCheckInStore()).saveAnswers(dayKey, { mood: 3 })
+    await settle()
+  }
+  // As on an iPhone: the sheet stays until it is closed. Tells how many files there were at that moment.
+  const openSheet = () => {
+    const filesAtClose: number[] = []
+    mockShare.mockImplementation(() => new Promise<void>((resolve) => mockCloseShare.mockImplementation(() => {
+      filesAtClose.push(mockFiles.size)
+      resolve()
+    })))
+    return filesAtClose
+  }
+
+  it.each(ways)('deleted %s: a file left behind goes', async (_where, erase) => {
+    await openWithMood()
+    mockFiles.set(leftFile, '{"mood":3}')
+    await erase()
+    expect(savedMoods()).toEqual([])
+    expect([...mockFiles.keys()]).toEqual([])
+  })
+
+  it.each(ways)('deleted %s with the share sheet open: the file goes first, then the sheet, and the next export works', async (_where, erase) => {
+    await openWithMood()
+    const filesAtClose = openSheet()
+    const work = startExport()
+    await settleUntil(() => mockShare.mock.calls.length === 1)
+    expect(mockFiles.size).toBe(1)
+    await erase()
+    expect(savedMoods()).toEqual([])
+    await settle()
+    expect(filesAtClose).toEqual([0])
+    expect(await work).toBe('shared')
+    mockShare.mockReset().mockResolvedValue(undefined)
+    expect(await startExport()).toBe('shared')
+    expect(mockShare).toHaveBeenCalledTimes(1)
+    expect(mockFiles.size).toBe(0)
+  })
+
+  it.each(ways)('deleted %s while an export is prepared: it writes no file and opens no sheet', async (_where, erase) => {
+    await openWithMood()
+    const { held, release } = hold((request) => request.includes('/export-data'))
+    networkHold = held
+    const written = jest.spyOn(mockFiles, 'set')
+    const work = startExport()
+    await settleUntil(() => held.wasReached)
+    await erase()
+    expect(savedMoods()).toEqual([])
+    release()
+    const outcome = await work
+    const writes = written.mock.calls.length
+    written.mockRestore()
+    expect([outcome, writes]).toEqual(['failed', 0])
+    expect(mockShare).not.toHaveBeenCalled()
+  })
+
+  it.each(ways)('deleted %s with a file that can’t be removed: the delete succeeds all the same, and the sheet closes', async (_where, erase) => {
+    await openWithMood()
+    mockFiles.set(leftFile, '{"mood":3}')
+    mockStuckFiles.add(leftFile)
+    await erase()
+    expect(savedMoods()).toEqual([])
+    expect([...mockFiles.keys()]).toEqual([leftFile])
+    expect(mockCloseShare).toHaveBeenCalledTimes(1)
+  })
+
+  it('a sync that finds no erase leaves the export alone', async () => {
+    await openWithMood()
+    openSheet()
+    const work = startExport()
+    await settleUntil(() => mockShare.mock.calls.length === 1)
+    expect(await (await app.services.openAppSync()).syncNow()).toMatchObject({ status: 'complete' })
+    expect(mockFiles.size).toBe(1)
+    expect(mockCloseShare).not.toHaveBeenCalled()
+    mockCloseShare()
+    await work
+  })
+})
+
 describe('the result of a sign-in is not trusted (step 6)', () => {
   const answerInstead = (result: 'failed' | 'signedIn') => {
     const { auth } = backend()

@@ -108,7 +108,7 @@ export type PrivacyActions = { deleteHealthData: DeleteHealthData; deleteAccount
 
 **Flow.** Me → Privacy and data → Export my data → device authentication when app lock is on → "Preparing…" → the system share sheet. Allowed with the health consent off: the right of access doesn't depend on that consent, and building the file isn't scoring.
 
-**File handling.** Written to `cacheDirectory/export/` (not backed up on iOS; Android backups are off), with iOS file protection `complete`. Deleted when the share sheet closes, and the folder is emptied on every app start, in case the app was killed in between. The sheet says once that the file isn't encrypted once it leaves the app (Halimat's copy).
+**File handling.** Written to `cacheDirectory/export/` (not backed up on iOS; Android backups are off), with iOS file protection `complete`. Deleted when the share sheet closes, and the folder is emptied on every app start, in case the app was killed in between, in every wipe (E15) and after every health erase (E24). The sheet says once that the file isn't encrypted once it leaves the app (Halimat's copy).
 
 **Server.** `export-data`: user JWT only, calls `export_user_data(auth.uid())` with the service role, answers `application/json`. Gunduz: about 1 day with tests.
 
@@ -149,7 +149,7 @@ Dr. Fatima ruled the list on 1 Dec 2026 (compliance 3.3, item 3).
    - **The profile is not queued (RF-89, `platform-storage` `healthErase.ts:117-119`).** The erase only removes `wheelchair` from a profile change already waiting in `sync_outbox`, and queues nothing new. The server's erase (`erase_my_health_data`) sets the answer to null and stamps `updated_at`, so every phone pulls the result. A new update from this phone would carry its other profile fields with a fresh server `updated_at` and could overwrite newer edits made on another phone (last write wins). A phone that has not seen the erase cannot bring the answer back: the server's `keep_erased_wheelchair` trigger keeps it null (#249, pgTAP 29).
 5. Set `sync_state` `healthImportSince` = now (see below) and, when the database is bound to an account (5.3.3), `healthErasePending` = the request time and `healthEraseRequestId` = a new UUID (RF-129, 5.3). When F7 keeps lab files, also `labFilesErasePending`.
 
-After commit: lab files deleted (the flag is cleared only when every file is gone, retried on each start), then `PRAGMA wal_checkpoint(TRUNCATE)` and `VACUUM` outside the transaction queue, so deleted pages don't stay in the file. If the app is killed before that, a `vacuumPending` flag runs it on the next start. The app then resets its in-memory stores (check-in, meal log, weekly review, Home), reschedules notifications (focus nudges point at a deleted focus), and Home shows its "no data yet" state.
+After commit: lab files deleted (the flag is cleared only when every file is gone, retried on each start), then `PRAGMA wal_checkpoint(TRUNCATE)` and `VACUUM` outside the transaction queue, so deleted pages don't stay in the file. If the app is killed before that, a `vacuumPending` flag runs it on the next start. The app then ends a running export (E24), resets its in-memory stores (check-in, meal log, weekly review, Home), reschedules notifications (focus nudges point at a deleted focus), and Home shows its "no data yet" state.
 
 The transaction makes a crash safe: either nothing was deleted (the user sees the data and can try again) or all of it was, with the pending flag set.
 
@@ -271,6 +271,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E21 | Account deletion: the answer is lost, "Try again" more than an hour later (token expired, auth user gone) | The stored receipt is checked with `account-deletion-status`: `deleted`, so the phone wipes and shows Welcome. No sign-in needed (architecture 5.4.1) |
 | E22 | Account deletion: the answer is lost, the app is force-quit, reopened later | The start check finds the receipt; online and `deleted`: wipe, then Welcome. Offline or `not_found`: the app starts as normal and nothing is deleted without a tap |
 | E23 | Account deletion: the session was dropped (refresh refused) but the database belongs to an account | Never treated as "no account". With a receipt, the status check decides; without one, `failed` (true: nothing was sent). A receipt for a different account is dropped without a call |
+| E24 | Health erase while an export runs, its share sheet is open, or its file was left behind (RF-178) | Ended as in a wipe: no file is written, the export folder is emptied, then the sheet is closed (iPhone; Android RF-166). The same for an erase followed from another phone and one taken over by a new phone (RF-134). Not when the erase changed nothing on the phone. A file that can't be removed doesn't make the erase fail; the next start tries again |
 
 ## 8. Test strategy
 

@@ -27,6 +27,7 @@ import {
   localHealthTables,
   markOtherAccountSeen,
   readFirstScoreMark,
+  readHealthEraseCount,
   readHealthConsentFacts,
   storeConsentFloors,
   readOtherAccountSeen,
@@ -278,6 +279,11 @@ export type AppSyncDependencies = {
     onFinish?: () => void
     onFail?: () => void
   }
+  /**
+   * Ends a running export: its file, and then its open sheet. Called after every health erase that changed this phone, its
+   * own or one learned from the server (RF-178), because the file holds what was just deleted. A failure is ignored.
+   */
+  endExport?: () => Promise<void>
   /** How long the last pass before a sign-out may take. Default 15 seconds. */
   signOutSyncLimitMs?: number
   /** Given whenever a backend is configured; without it "Delete my account" keeps the phone-only path. */
@@ -626,7 +632,7 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
 const staysClosedSignedOut = (db: SqlDatabase): Promise<boolean> => readOtherAccountSeen(db)
 
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
-  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData } = dependencies
+  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData, endExport } = dependencies
   const isOnline = dependencies.isOnline ?? (async () => true)
   const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
@@ -742,25 +748,40 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
     healthErasedListeners.forEach((listener) => listener())
   }
+  // The count goes up in the erase's own transaction, so it tells whether data went, also when a later step failed.
+  const eraseCount = () => readHealthEraseCount(db).catch(() => null)
+  // RF-178: an export file made before the erase holds what the erase removed. When the count can't be read, the export
+  // ends too: better one export too few. It never changes how the erase ended.
+  const endingExport = async (erase: () => Promise<void>): Promise<void> => {
+    const countBefore = await eraseCount()
+    try {
+      await erase()
+    } finally {
+      if (countBefore === null || (await eraseCount()) !== countBefore) await endExport?.().catch(() => undefined)
+    }
+  }
   const eraseLocal: HealthEraseLocal = {
     ...eraseStore,
-    erase: async (options) => {
-      try {
-        await eraseStore.erase(options)
-      } finally {
-        // Also when only the compacting failed: the data is gone by then.
-        reloadAfterErase()
-      }
-    },
+    erase: (options) =>
+      endingExport(async () => {
+        try {
+          await eraseStore.erase(options)
+        } finally {
+          // Also when only the compacting failed: the data is gone by then.
+          reloadAfterErase()
+        }
+      }),
     // RF-134: scores and automatic focus days may be gone and the import floor moved, so Home reads Health again.
-    takeOverErase: async (state) => {
-      let mayHaveChanged = true
-      try {
-        mayHaveChanged = await eraseStore.takeOverErase(state)
-      } finally {
-        if (mayHaveChanged) reloadAfterErase()
-      }
-    },
+    // An export made before holds those scores and days, so it ends as well; with nothing to take over it goes on.
+    takeOverErase: (state) =>
+      endingExport(async () => {
+        let mayHaveChanged = true
+        try {
+          mayHaveChanged = await eraseStore.takeOverErase(state)
+        } finally {
+          if (mayHaveChanged) reloadAfterErase()
+        }
+      }),
   }
 
   // `erase_my_health_data` and `health_erase_status` go through the bound caller: only the database's own account.
