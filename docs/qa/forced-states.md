@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Owner | Malik (QA), 24 Dec 2026 |
-| Files | [forced-delete-failure.patch](forced-delete-failure.patch) (applies to `main` at bd0ebf7a) and [forced-share-sheet.patch](forced-share-sheet.patch) (**needs RF-138**, which isn't on `main` yet) |
-| Used in | [Simulator run, 24 Dec 2026](manual-run-2026-12-24.md) |
+| Files | [forced-delete-failure.patch](forced-delete-failure.patch) and [forced-share-sheet.patch](forced-share-sheet.patch). Both apply to 703ba912, the branch with RF-138 and RF-178; the second goes on after the first |
+| Used in | [Simulator run, 24 Dec 2026](manual-run-2026-12-24.md) and [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) and [run 4](manual-run-2026-12-24-run-4.md) |
 
 **Never merge these patches into the app, and never commit the changed app files.** They can make a deletion fail and fake a signed-in account. They work only in a development build bundled with `EXPO_PUBLIC_FORCED_STATES=1`.
 
@@ -17,7 +17,7 @@ The patches hold no personal data, keys or codes. `user-a` and `user-b` are made
 ## Use
 
 1. Work in your own copy of the project, on a simulator or emulator with made-up data. A forced deletion really deletes all app data.
-2. From the repo root: `git apply docs/qa/forced-delete-failure.patch`. Only if the copy has RF-138, then also: `git apply docs/qa/forced-share-sheet.patch`.
+2. From the repo root: `git apply docs/qa/forced-delete-failure.patch`. For the `share` switches also: `git apply docs/qa/forced-share-sheet.patch`.
 3. Start the dev server from `apps/mobile` with `EXPO_PUBLIC_FORCED_STATES=1`. Add `EXPO_PUBLIC_E2E_SEED=1` if you also need the app's own test links.
 4. Open a link such as `tothe100:///forced?fail=2&at=after`. The comment at the top of `forcedStates.ts` lists every switch.
 5. Afterwards, take the patches out in the opposite order with `git apply -R`, and delete the app from the simulator.
@@ -31,7 +31,11 @@ The patches hold no personal data, keys or codes. `user-a` and `user-b` are made
 | The next AI reading answer isn't saved | `ai=fail` |
 | The email form, without sending anything; every code is refused | `mail=1` |
 | A signed-in owner from the next start; then a slow account check | `gate=1`, `acc=owner&accMs=8000` |
-| Another account while the export sheet is open (RF-138 only) | `gate=1` first, then `share=other&shareMs=300` |
+| The next answer to the health agreement in setup isn't saved; it takes 6 seconds | `health=fail`; `health=fail&healthMs=6000` |
+| "Delete my health information" on this phone without its screens; the same deletion coming from another phone | `erase=here`, `erase=remote` |
+| Another account while the export sheet is open (second patch) | `gate=1` first, then `share=other&shareMs=300` |
+| Need help takes the export sheet away after 1.5 seconds (second patch) | `share=none&shareMs=1500&helpMs=0` |
+| An account deletion, or a health deletion here or from another phone, while the export sheet is open (second patch) | `share=wipe`, `share=erase`, `share=remote`, each with `&shareMs=500` |
 | Everything back to normal | `reset=1` |
 
 ## Good to know
@@ -39,4 +43,6 @@ The patches hold no personal data, keys or codes. `user-a` and `user-b` are made
 - The switches stay on over a restart and over a deletion. Use `reset=1` between cases.
 - With `gate=1`, setup shows no email button. Use `reset=1` and a full restart before a new setup.
 - App lock isn't part of these patches. Its simulated unlock is already in the app: `tothe100://debug/app-lock-fake` ([app lock test plan](app-lock-test-plan.md)).
-- If a patch no longer applies, update it here. Checked on 24 Dec: the first patch applies to bd0ebf7a and to 5553096f (with RF-138); with it in place the type check passes, and so do 252 tests of the account gate, setup and the AI agreement. The 2 release tests above are expected to fail, and they do (180 others in that file pass). The second applies only to 5553096f, after the first.
+- `share=...` works once and must be set before the tap on "Export my data".
+- `erase=remote` and `share=remote` run the app's own `followHealthErase` with a made-up server number. They don't test the server's answer or the sync that reads it.
+- If a patch no longer applies, update it here. Checked on 24 Dec on 703ba912: both apply in this order, and the type check passes with both in place. The 2 release tests above are expected to fail.

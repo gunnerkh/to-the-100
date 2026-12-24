@@ -145,7 +145,7 @@ env:
     visible:
       id: snap.add.suggestion.0
     timeout: 3000
-- hideKeyboard
+- runFlow: subflows/add-hide-keyboard.yaml
 - takeScreenshot: snap-large-08-add-${LANGUAGE}
 - tapOn:
     id: snap.add.suggestion.0

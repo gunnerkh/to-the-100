@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
 import { aiConsentPlaceholders } from '../../consts'
-import { AppText, ConsentCheckbox, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { useAgreementMessages } from '../../hooks'
+import { AppText, ConsentCheckbox, PrimaryButton, SecondaryButton, StatusMessage, StatusMessageRoom, TextLink } from '../OnboardingParts'
 import { SnapFrame } from './SnapFrame'
 
 // Which secondary button the screen shows (snap-confirm 15.2): "Choose foods instead" from Snap or say and the
@@ -51,19 +52,24 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
   const { t } = useTranslation()
   const [showsMore, setShowsMore] = useState(false)
   const [isTicked, setIsTicked] = useState(false)
-  const [showTickError, setShowTickError] = useState(false)
+  const messages = useAgreementMessages(hasSaveError ? 'saveError' : null)
   const whenIdle = (action: () => void) => () => {
     if (!isSaving) action()
   }
   const agree = () => {
     if (usesCheckbox && !isTicked) {
-      setShowTickError(true)
+      messages.showTickBox()
       return
     }
+    messages.onAnswer()
     onAgree()
   }
+  const declineAnswer = () => {
+    messages.onAnswer()
+    onDecline()
+  }
 
-  const footerMessage = showTickError ? 'tickBox' : hasSaveError ? 'saveError' : null
+  const footerMessage = messages.isTickBoxShown ? 'tickBox' : messages.shownFailure
 
   // The two pages have their own `key`, or one would open where the other was scrolled to.
   if (showsMore) {
@@ -97,6 +103,7 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
       scrollsAtEverySize
       keepsCloseVisible
       footerMessage={footerMessage}
+      hasFooterMessageRoom={messages.room !== null}
       footer={
         <>
           {usesCheckbox ? (
@@ -106,16 +113,17 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
               testID="snap.aiConsent.checkbox"
               onToggle={() => {
                 setIsTicked((ticked) => !ticked)
-                setShowTickError(false)
+                messages.onBoxTap()
               }}
             />
           ) : (
             <AppText testID="snap.aiConsent.statement">{t('aiConsent.statement', aiConsentPlaceholders)}</AppText>
           )}
-          {footerMessage === 'tickBox' ? <StatusMessage text={t('aiConsent.tickBoxError')} testID="snap.aiConsent.tickBoxError" /> : null}
-          {footerMessage === 'saveError' ? <StatusMessage text={t('aiConsent.saveError')} testID="snap.aiConsent.saveError" /> : null}
+          {footerMessage === 'tickBox' ? <StatusMessage key="tickBox" text={t('aiConsent.tickBoxError')} testID="snap.aiConsent.tickBoxError" /> : null}
+          {messages.room ? <StatusMessageRoom key="room" text={t(messages.room === 'tickBox' ? 'aiConsent.tickBoxError' : 'aiConsent.saveError')} /> : null}
+          {footerMessage === 'saveError' ? <StatusMessage key="saveError" text={t('aiConsent.saveError')} testID="snap.aiConsent.saveError" /> : null}
           <PrimaryButton label={t('aiConsent.agree')} onPress={whenIdle(agree)} testID="snap.aiConsent.agree" />
-          <SecondaryButton label={t(declineLabelKey[decline])} onPress={whenIdle(onDecline)} testID="snap.aiConsent.decline" />
+          <SecondaryButton label={t(declineLabelKey[decline])} onPress={whenIdle(declineAnswer)} testID="snap.aiConsent.decline" />
         </>
       }
     >

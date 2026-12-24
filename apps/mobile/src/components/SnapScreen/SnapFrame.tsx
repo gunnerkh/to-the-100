@@ -31,11 +31,13 @@ export type SnapFrameProps = {
   // A line that appears in the footer after a tap, null while there is none. A footer that scrolls comes fully into view
   // then, so the line is never off the screen.
   footerMessage?: string | null
+  // Only the empty space of an earlier line is there (RF-179).
+  hasFooterMessageRoom?: boolean
 }
 
 // The Snap or say sheet: full height, so 200% text never truncates (snap-confirm 8). Everything scrolls except the
 // footer. It ends above the keyboard, as `OnboardingFrame` does (RF-167).
-export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null }: SnapFrameProps) => {
+export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null, hasFooterMessageRoom = false }: SnapFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -50,16 +52,26 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
 
   const seenFooterMessage = useRef(footerMessage)
   const isMessageHidden = useRef(false)
-  useEffect(() => {
-    if (footerMessage !== null && footerMessage !== seenFooterMessage.current) isMessageHidden.current = true
-    seenFooterMessage.current = footerMessage
-  }, [footerMessage])
-  // The line has been laid out by then.
-  const onContentSizeChange = () => {
+  const hadMessageRoom = useRef(hasFooterMessageRoom)
+  // Called once the line has been laid out: at the content's new size, or a frame later in a room.
+  const bringMessageIntoView = () => {
     if (!isMessageHidden.current) return
     isMessageHidden.current = false
     if (scrollsWhole) scrollRef.current?.scrollToEnd({ animated: false })
   }
+  const bringMessageIntoViewRef = useRef(bringMessageIntoView)
+  bringMessageIntoViewRef.current = bringMessageIntoView
+  useEffect(() => {
+    const isNew = footerMessage !== null && footerMessage !== seenFooterMessage.current
+    // In a space of the same height the content keeps its size, so `onContentSizeChange` may never come.
+    const isInRoom = isNew && hadMessageRoom.current
+    if (isNew) isMessageHidden.current = true
+    seenFooterMessage.current = footerMessage
+    hadMessageRoom.current = hasFooterMessageRoom
+    if (!isInRoom) return undefined
+    const frame = requestAnimationFrame(() => bringMessageIntoViewRef.current())
+    return () => cancelAnimationFrame(frame)
+  }, [footerMessage, hasFooterMessageRoom])
 
   const closeButton = onClose ? (
     <Pressable
@@ -103,7 +115,7 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
     <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       {isCloseFixed ? <View style={styles.closeRow}>{closeButton}</View> : null}
       {scrollsWhole ? null : header}
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" onContentSizeChange={onContentSizeChange} testID={`${testID}.scroll`}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" onContentSizeChange={bringMessageIntoView} testID={`${testID}.scroll`}>
         {scrollsWhole ? header : null}
         <View style={styles.content}>{children}</View>
         {scrollsWhole ? footerView : null}

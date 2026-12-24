@@ -34,6 +34,9 @@ const measure = (ref: RefObject<ViewInstance | null>): Promise<Span | null> =>
 // "Tick the box" and "Your choice wasn't saved": only one of them shows at a time.
 export type AgreementMessage = 'tickBox' | 'saveError'
 
+// A message can move the buttons, and a quick second tap must not land on another one (RF-179).
+const connectPauseMs = 1000
+
 export type ShowAgreementMessageInput = {
   // From the top of the square's line to the bottom of the box.
   squareReach: number
@@ -42,7 +45,8 @@ export type ShowAgreementMessageInput = {
 
 /**
  * Setup's health agreement (RF-177): brings its messages into view, "Tick the box" together with the square. The button
- * can be fixed while the box is far below or above, so a tap would otherwise seem to do nothing.
+ * can be fixed while the box is far below or above, so a tap would otherwise seem to do nothing. What is in view already
+ * doesn't move.
  */
 export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowAgreementMessageInput) => {
   const isReducedMotion = useReducedMotion()
@@ -54,12 +58,15 @@ export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowA
   const buttonRef = useRef<ViewInstance | null>(null)
   const viewHeight = useRef(0)
   const waitingFor = useRef<AgreementMessage | null>(null)
+  const appearedAt = useRef(-Infinity)
   const messageRefs = { tickBox: tickBoxRef, saveError: saveErrorRef }
 
   const scroll = async (kind: AgreementMessage) => {
-    const [content, box, message, button] = await Promise.all([contentRef, boxRef, messageRefs[kind], buttonRef].map(measure))
+    const [view, content, box, message, button] = await Promise.all([scrollRef, contentRef, boxRef, messageRefs[kind], buttonRef].map(measure))
     if (!content || !box || !message) return
     const first = kind === 'tickBox' ? { top: box.bottom - squareReach, bottom: box.bottom } : message
+    // Already in view: a page that moves brings one button to where the other was (RF-179).
+    if (view && first.top >= view.top && message.bottom <= view.bottom) return
     const y = agreementMessageOffset({ viewHeight: viewHeight.current, content, first, message, button: doesButtonScroll ? (button ?? null) : null })
     scrollRef.current?.scrollTo({ y, animated: !isReducedMotion })
   }
@@ -74,12 +81,15 @@ export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowA
         viewHeight.current = event.nativeEvent.layout.height
       },
     },
+    // For "Connect" only: a "no" always works at once (Dr. Fatima, 24 Dec).
+    isConnectPaused: () => performance.now() - appearedAt.current < connectPauseMs,
     // For the view around each message.
     place: (kind: AgreementMessage) => ({
       ref: messageRefs[kind],
       onLayout: () => {
         if (waitingFor.current !== kind) return
         waitingFor.current = null
+        appearedAt.current = performance.now()
         void scroll(kind)
       },
     }),
@@ -87,6 +97,7 @@ export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowA
     show: (kind: AgreementMessage) => {
       const isShown = messageRefs[kind].current !== null
       waitingFor.current = isShown ? null : kind
+      appearedAt.current = performance.now()
       if (isShown) void scroll(kind)
     },
   }
