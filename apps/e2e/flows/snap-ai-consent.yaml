@@ -2,9 +2,9 @@
 # 30 Nov 2026), with the fake AI client. A fresh install that declined the health-data consent in onboarding, so
 # neither consent is on.
 # Expected:
-# - 12 (decision 44): the first tap of "Say it" opens the health-data consent before the AI one. "Not now" goes back
-#   to the Snap or say screen with no AI screen. Unticked, "Agree and continue" shows "Tick the box to continue.";
-#   ticked, it opens the AI consent screen.
+# - 12 (decision 44): the first tap of "Say it" opens the health-data consent before the AI one. "Continue
+#   without agreeing" goes back to the Snap or say screen with no AI screen. Unticked,
+#   "Agree and continue" shows "Tick the box to continue."; ticked, it opens the AI consent screen.
 # - 1: the first tap of "Say it" opens the consent screen before anything else; the placeholders show raw in this
 #   build ({AI_VENDOR_NAME}); "Read more" opens the longer text and its back arrow returns.
 # - 3: ✕ stores nothing and goes back to the Snap or say screen; "Say it" asks again.
@@ -36,7 +36,8 @@ env:
     env:
       AI_CONSENT: ask
 
-# 12: first tap, without the health-data consent: that screen first. "Not now" goes back, no AI screen.
+# 12: first tap, without the health-data consent: that screen first. "Continue without agreeing" goes back, no AI
+# screen.
 - tapOn:
     id: snap.screen.sayIt
 - extendedWaitUntil:
@@ -47,7 +48,7 @@ env:
     id: snap.aiConsent
 - assertVisible:
     id: snap.healthConsent.decline
-    text: 'Not now'
+    text: 'Continue without agreeing'
 - takeScreenshot: snap-consent-00-health-${LANGUAGE}
 - tapOn:
     id: snap.healthConsent.decline
@@ -68,8 +69,10 @@ env:
     timeout: 5000
 - tapOn:
     id: snap.healthConsent.agree
+# On iOS the ID is on the message's box and the text one level below it.
 - assertVisible:
     id: snap.healthConsent.tickBoxError
+- assertVisible:
     text: 'Tick the box to continue\.'
 - tapOn:
     id: snap.healthConsent.checkbox

@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 148 cases: 67 P0, 74 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec, not run yet). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 148 cases: 67 P0, 74 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -305,6 +305,8 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens. With the keyboard open, also at 200%, the field and "Continue" can be scrolled into view (RF-141) | |
 | 2 | Type the reason and tap Continue | Screen 2 opens. No Need help sheet | |
 | 3 | Go Back | Screen 1 with "Something else" selected and the text kept | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only step 1** (EN at 100%, AZ at 200%): field and "Continue" can be scrolled into view. At normal text the field is hidden until you scroll (point O3, now RF-176).
 
 #### MT-ONB-13 · Back keeps answers; consent is not asked twice · **P1**
 
@@ -846,6 +848,8 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
 
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only the field in step 2.** AZ at 200%, at the first opening and again after Done: the number is visible, and "Close" and "Done" stay.
+
 #### MT-WR-08 · Monthly weight question · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -858,6 +862,8 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 2 | Enter 71 and continue | Saved; the Body area uses it. With the keyboard open, also at 200%, the field and the button can be reached (RF-167) | |
 | 3 | Fresh install, seed `monthlyReviewDueHideWeight` (Persona C), repeat steps 1-2 | After entering, only "Saved" shows; no weight number on screen | |
 | 4 | Fresh install, seed `reviewDay` (a first review) | No monthly block | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 2.** 72 is saved (seen in the export file). The Body page doesn't show the number, so its use there isn't proven. The field at 200% was not looked at.
 
 #### MT-WR-09 · Quarterly questions · **P1** · Due before the 15 Feb store submission
 
@@ -890,6 +896,8 @@ Always tap the button **straight away**, without closing the keyboard first.
 | 7 | Weight and waist: type an allowed number, then tap "Continue", Back and Close. Again with Skip | Saved after the first three. Not saved after Skip. The field always opens empty, so check in the Body area or the export file | |
 | 8 | Two open numbers on one page (sitting and TV): type both and leave | Both are saved | |
 | 9 | At 200%: type sitting hours and tap "Continue" | The hours are saved, and the TV question still comes | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (EN, 100%). Steps 4 and 8 ran as written. Step 1 without the second "Continue"; step 2 without Android; step 3 without an earlier answer only for "Continue"; step 5 without 40 and Close; step 6 with Skip only without an earlier answer; step 7 only weight with Skip and "Continue". Not run: step 9, waist, AZ at 200%, VoiceOver, Android.
 
 ---
 
@@ -1183,6 +1191,8 @@ Coverage: every way in, every country's emergency number, unverified lines hidde
 | 3 | The same with app lock on | The lock screen first. After the unlock, Need help | |
 | 4 | Only if the start is slow (the app name alone for longer than 1 second; it can't be forced in this build) | "Loading…" and "Need help?" come together, and the app name doesn't move. The link is at the bottom, whole, also at 200% | |
 | 5 | Only if step 4 happened: tap "Need help?" and wait 15 seconds | It stays open. Closing it shows Home, or "To-the-100 can't open right now" with the link in the same place | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (unlock simulated). Steps 1 and 3 ran; step 4 with a forced slow start, AZ and JA at 200%; step 2 only with app lock on. In a development build the launcher passes the link on. Not run: step 5, Android, screen readers.
 
 ---
 
@@ -1507,6 +1517,8 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 8 | Open the agreement from Me with health off. On the in-room build, also from Snap or say | As steps 3 to 6, without the country lines | |
 | 9 | Open the dialog for turning health information off, and on the in-room build the one for AI reading (the same component) | Both scroll to both buttons, and nothing is cut | |
 
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 9.** AZ and JA: every button in both dialogs can be reached; an AZ title breaks inside a word (known). Nothing else was run, and not on 360 x 800.
+
 #### MT-ME-17 · Your country with TalkBack and VoiceOver · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -1543,6 +1555,8 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 9 | Allow both again in Health Connect. Turn health off and on again; then change the country and agree | No step, both times straight back to Me | |
 | 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. The row is in Me | |
 | 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On" and the Connect row shows in Me. If the step was already open, Back closes the step instead, with the same result | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part.** Step 1 not as written in JA at 200%: the title breaks inside データ (point O5, accepted for now); in AZ it passes. Step 5 ran as written, step 7 with steps only (no sleep data), steps 2 and 4 in part. Not run: 3, 6b, 9, 10, everything on Android, screen readers.
 
 #### MT-ME-19 · Connecting refused, and only steps or only sleep allowed · **P1**
 
@@ -1601,6 +1615,8 @@ On iPhone there is no exact 130%; use the next larger step (135%).
 | 11 | With a screen reader, go through the page from top to bottom | The reading order is the order on screen. The error lines are announced | |
 
 The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside the team can agree, the company's real name must be there (Dr. Fatima).**
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail.** Steps 1 to 3 in 10 of 10 combinations of language, country and size (EN only at 200%). Step 4 without checking that a tick is kept; steps 5 and 8 (forced) at 100% and 200%; step 6 at 100%; step 7 without a restart; step 9; step 10 in AZ at 200%. In AZ at 200% the empty box is far above the message in step 5 (point O1, now RF-174). Not run: step 11, 360 x 800.
 
 ---
 
@@ -1743,6 +1759,8 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 
 Step 8 needs a signed-in account or a forced state.
 
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (failures forced). Steps 1, 3, 4, 5 and 7 ran as written. Step 2 without the reminder and the app switcher; step 6 without looking for old reminders; step 8 only as texts forced on screen. Not run: step 9, screen readers, 360 x 800.
+
 #### MT-PRIV-11 · A failed delete when the app starts again, also with app lock · **P0**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -1753,11 +1771,13 @@ Step 8 needs a signed-in account or a forced state.
 |---|---|---|---|
 | 1 | Close the app completely and open it; the deletion fails again. Record the screen | The same failed screen, before anything of the app is drawn. Home or an old answer doesn't show, not even for a moment | |
 | 2 | Tap "Need help?" and close it | It opens with the right lines and closes back to the failed screen | |
-| 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. No black or empty screen | |
+| 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. "Loading…" and a short empty moment before it are fine. No black screen, no old data, and no empty screen that stays for 1 second or longer (Halimat, 24 Dec 2026) | |
 | 4 | Set up again with app lock on. Make the deletion fail, close the app completely and open it | The lock screen first, with nothing of the failed screen visible or read aloud. After the unlock, the failed screen; a screen reader starts at the title | |
 | 5 | Send the app to the background for as long as app lock allows, then return | Locked again. After the unlock, the failed screen | |
 | 6 | Start with a "delete unfinished" marker that can't be read | "To-the-100 can't open right now" (`account.unreadable.title`) with "Try again" and "Need help?". **Never** "Your account is deleted" | |
 | 7 | Make the marker readable, with nothing unfinished, and tap "Try again" | The app opens as usual, with all its data | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (failures forced, unlock simulated). Steps 1, 4, 6 and 7 ran as written. Step 2 without checking the phone numbers. Step 3 showed an empty grey screen for about 0.15 s: not as written in the older text ("No black or empty screen"), but it fits the new one. Step 5 not as written: after 1 minute away the app finished the deletion by itself behind the lock, so the welcome screen followed. To see the failed screen there, the deletion must fail once more. Not run: Android, screen readers.
 
 ---
 
@@ -1957,6 +1977,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
 | 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the field and the button can be scrolled into view, for the email and for the code (RF-141) | |
 
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 3** (form simulated, nothing sent). AZ at 200%: both fields and their buttons can be scrolled into view. The wrong-code message and steps 1 and 2 were not run.
+
 #### MT-BE-02 · A second phone or a reinstall gets the profile back · **P0**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -2068,6 +2090,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 5 | **Important:** at 200% on 360 x 800, in **EN, AZ and JA**, open the "Update the app" screen and scroll to the end and back | **✕ is visible the whole time.** Title and text aren't cut | |
 | 6 | At 200% in the same three languages, look at the health row on Me | The line wraps, and there is no empty gap where the link would be | |
 | 7 | With TalkBack, and VoiceOver when there is an iPhone build: open the screen, then close it with ✕ | Focus goes to the screen's title, and ✕ can be reached. After a country change, closing it puts focus on the "Your country" row | |
+
+[Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 5** (state forced, opened from "Say it"). AZ and JA at 200%: ✕ stays and nothing is cut. Not run: EN, 360 x 800, the other steps.
 
 #### MT-BE-11 · A meal photo that can't be deleted from the phone · **P0**
 
