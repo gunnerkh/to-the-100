@@ -486,7 +486,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
           scrollEventThrottle={16}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
         >
-          {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
+          {showUnverified ? <StatusMessage isSilent text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
           {onBackToLog ? (
             <View ref={autoLineRef} accessible testID="needHelp.auto.lineGroup">
               <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText>

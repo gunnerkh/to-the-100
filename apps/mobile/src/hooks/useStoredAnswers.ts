@@ -1,6 +1,7 @@
 import { isHealthErasedError } from '@tothe100/platform-storage'
 import { useCallback, useRef, useState } from 'react'
 import type { HealthEraseGuard } from '../weeklyReviewStore'
+import { newNotice, type Notice } from './useReadOnShow'
 
 export type ErasableStore = {
   // This phone's health erase count now. Read just before the answers, so it is never newer than they are.
@@ -16,6 +17,8 @@ export type AnswersChange<Store, Answers> = {
   // For what must not be made again after an erase ("Done", or what the app worked out itself): an erase since the
   // answers on screen were read, or since the count in `since`.
   dropAfterErase?: boolean | { since: number }
+  // Not an answer (where the person is in the review): the same message isn't read again for it (RF-186).
+  isBookkeeping?: boolean
 }
 
 export type AnswersRead<Answers> = { answers: Answers; eraseCount: number | undefined }
@@ -42,7 +45,7 @@ type Unsaved<Store, Answers> = {
  */
 export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial, read }: StoredAnswersOptions<Store, Answers>) => {
   const [answers, setAnswers] = useState<Answers>(initial)
-  const [saveError, setSaveError] = useState(false)
+  const [saveErrorNotice, setSaveErrorNotice] = useState<Notice | null>(null)
   const storeRef = useRef<Store | null>(null)
   const answersRef = useRef<Answers>(initial)
   // The erase count of the answers in `answersRef`.
@@ -99,6 +102,8 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
       // The answers on screen are already from after the erase this change must not outlive.
       if (typeof dropSince === 'number' && savedFrom !== undefined && savedFrom > dropSince) return Promise.resolve(false)
       const entry: Unsaved<Store, Answers> = { change, dropSince, before, savedFrom, isMadeAgain: false }
+      // Saves of one tap that fail together are one failure.
+      const isSameFailure = change.isBookkeeping || unsaved.current.length > 0
       unsaved.current = [...unsaved.current, entry]
       show(change.apply(before))
 
@@ -126,12 +131,12 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
       localWrites.current = next.then(
         () => {
           isDone()
-          setSaveError(false)
+          setSaveErrorNotice(null)
         },
         // The screen then shows what is really stored.
         async () => {
           isDone()
-          setSaveError(true)
+          setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
           await readAgain(store).catch(() => undefined)
         },
       )
@@ -142,5 +147,5 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
 
   const eraseCountNow = useCallback(() => eraseCount.current, [])
 
-  return { answers, answersRef, storeRef, localWrites, saveError, commit, readStored, setStored, eraseCountNow }
+  return { answers, answersRef, storeRef, localWrites, saveError: saveErrorNotice !== null, saveErrorNotice, commit, readStored, setStored, eraseCountNow }
 }

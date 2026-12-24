@@ -14,6 +14,7 @@ import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
 import { useHealthAccess, type HealthConnectAnswer } from './useHealthAccess'
+import { newNotice, type Notice } from './useReadOnShow'
 
 export type SignInProvider = 'apple' | 'google' | 'email'
 
@@ -105,6 +106,8 @@ export type OnboardingContextValue = {
   answersHealthEraseCount: number | undefined
   // True when the last write to the encrypted database failed; the next successful write clears it.
   saveError: boolean
+  // The last failed save: a new one each time an answer isn't saved, and the same one on the pages after it.
+  saveErrorNotice: Notice | null
   services: OnboardingServices
   // After a health erase `change` runs again, on the answers read after it (RF-160), so it takes everything but the new
   // answer from its argument. `guard`: for a change the person didn't make now; after an erase since that count it is
@@ -148,7 +151,8 @@ export const useOnboardingState = (
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null)
   const [completedAt, setCompletedAt] = useState<string | null>(null)
   const [answersHealthEraseCount, setAnswersHealthEraseCount] = useState<number | undefined>(undefined)
-  const [saveError, setSaveError] = useState(false)
+  const [saveErrorNotice, setSaveErrorNotice] = useState<Notice | null>(null)
+  const saveError = saveErrorNotice !== null
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<OnboardingStore | null>(null)
   const snapshotRef = useRef<OnboardingSnapshot>(initialSnapshot)
@@ -157,6 +161,7 @@ export const useOnboardingState = (
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
+  const waitingWrites = useRef(0)
   // A change outside onboarding, heard during the first load and not read yet.
   const hasMissedChange = useRef(false)
 
@@ -206,20 +211,29 @@ export const useOnboardingState = (
   }, [openStore, attempt])
 
   // Writes run one after another. The returned promise rejects if this write fails; the queue goes on.
-  const enqueueStrict = useCallback((write: (store: OnboardingStore) => Promise<void>): Promise<void> => {
+  // `isStepOnly`: only the page changed. That failure, or one together with another, isn't read out again (RF-186).
+  const enqueueStrict = useCallback((write: (store: OnboardingStore) => Promise<void>, isStepOnly = false): Promise<void> => {
     const store = storeRef.current
     if (!store) return Promise.reject(new Error('Onboarding store is not open'))
+    const isSameFailure = isStepOnly || waitingWrites.current > 0
+    waitingWrites.current += 1
     const next = writeQueue.current.then(() => write(store))
     writeQueue.current = next.then(
-      () => setSaveError(false),
-      () => setSaveError(true),
+      () => {
+        waitingWrites.current -= 1
+        setSaveErrorNotice(null)
+      },
+      () => {
+        waitingWrites.current -= 1
+        setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
+      },
     )
     return next
   }, [])
 
   // Autosave of answers: a failure shows the save error banner, and the next successful write clears it.
   const enqueue = useCallback(
-    (write: (store: OnboardingStore) => Promise<void>): Promise<void> => enqueueStrict(write).catch(() => undefined),
+    (write: (store: OnboardingStore) => Promise<void>, isStepOnly?: boolean): Promise<void> => enqueueStrict(write, isStepOnly).catch(() => undefined),
     [enqueueStrict],
   )
 
@@ -238,7 +252,7 @@ export const useOnboardingState = (
   }, [])
 
   const commit = useCallback(
-    (change: SnapshotChange['change'], guard?: EraseGuard): Promise<void> => {
+    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean): Promise<void> => {
       const unsaved: SnapshotChange = { change, guard }
       const next = change(snapshotRef.current)
       const savedFrom = guard ?? { unlessHealthErasedSince: eraseCountRef.current }
@@ -260,7 +274,7 @@ export const useOnboardingState = (
         } finally {
           isDone()
         }
-      })
+      }, isStepOnly)
     },
     [enqueue, readAfterErase],
   )
@@ -288,7 +302,7 @@ export const useOnboardingState = (
 
   const goToStep = useCallback(
     (step: OnboardingStep) => {
-      void commit((current) => ({ ...current, currentStep: step }))
+      void commit((current) => ({ ...current, currentStep: step }), undefined, true)
     },
     [commit],
   )
@@ -383,6 +397,7 @@ export const useOnboardingState = (
       completedAt,
       answersHealthEraseCount,
       saveError,
+      saveErrorNotice,
       services,
       update,
       goToStep,
@@ -390,6 +405,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

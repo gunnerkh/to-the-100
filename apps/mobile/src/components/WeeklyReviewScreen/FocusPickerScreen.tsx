@@ -93,6 +93,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
       onClose={() => onClose(false)}
       footer={mode === 'areas' ? null : { label: t('weeklyReview.focus.saveFocus'), onPress: () => void save(), testID: 'weeklyReview.focus.save' }}
       saveError={weekly.saveError}
+      saveErrorNotice={weekly.saveErrorNotice}
     >
       <View style={styles.body}>
         <FocusScreen

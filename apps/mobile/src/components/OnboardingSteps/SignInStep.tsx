@@ -1,7 +1,7 @@
 import { useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOnboarding, useOnboardingNavigation, type OnboardingServices, type SignInProvider } from '../../hooks'
+import { newNotice, useOnboarding, useOnboardingNavigation, type Notice, type OnboardingServices, type SignInProvider } from '../../hooks'
 import { stepPaths } from '../../onboardingFlow'
 import { AppText, OnboardingFrame, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
@@ -25,7 +25,7 @@ export type SignInPanelProps = {
 // outside onboarding (RF-29, architecture 5.3.3). Apple first on iOS, Google first on Android.
 export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBusyChange, testID, body, unavailable }: SignInPanelProps) => {
   const { t } = useTranslation()
-  const [showUnavailable, setShowUnavailable] = useState(false)
+  const [unavailableNotice, setUnavailableNotice] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
   const changeBusy = (isNowBusy: boolean) => {
@@ -36,14 +36,14 @@ export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBu
   const signIn = async (provider: SignInProvider) => {
     if (isBusy) return null
     if (provider === 'email' && services.emailSignIn) {
-      setShowUnavailable(false)
+      setUnavailableNotice(null)
       setShowEmailForm(true)
       return null
     }
     changeBusy(true)
     const result = await services.signIn(provider).catch(() => 'unavailable' as const)
     changeBusy(false)
-    if (result === 'unavailable') setShowUnavailable(true)
+    if (result === 'unavailable') setUnavailableNotice(newNotice())
     else if (result === 'otherAccount') onOtherAccount()
     else if (result === 'signedIn') onSignedIn()
     return result
@@ -76,7 +76,7 @@ export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBu
           testID={`${testID}.emailForm`}
         />
       ) : null}
-      {showUnavailable ? <StatusMessage text={unavailable} testID={`${testID}.state.unavailable`} /> : null}
+      {unavailableNotice ? <StatusMessage text={unavailable} notice={unavailableNotice} testID={`${testID}.state.unavailable`} /> : null}
     </OnboardingFrame>
   )
 }

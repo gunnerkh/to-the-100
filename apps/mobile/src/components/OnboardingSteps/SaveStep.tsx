@@ -2,7 +2,7 @@ import { useNavigation, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deletingLineDelayMs, storageNoteKeys } from '../../consts'
-import { useDelayedFlag, useOnboarding, type SignInProvider } from '../../hooks'
+import { newNotice, useDelayedFlag, useOnboarding, type Notice, type SignInProvider } from '../../hooks'
 import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
 import { SignInButtons } from './SignInButtons'
@@ -17,7 +17,7 @@ export const SaveStep = () => {
   const router = useRouter()
   const navigation = useNavigation()
   const { services, consentMarket, complete } = useOnboarding()
-  const [showSaveError, setShowSaveError] = useState(false)
+  const [finishError, setFinishError] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isSignedIn, setIsSignedIn] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
@@ -55,7 +55,7 @@ export const SaveStep = () => {
       await complete()
     } catch {
       // Nothing was marked done; the user stays here and can try again.
-      setShowSaveError(true)
+      setFinishError(newNotice())
       return
     }
     router.replace('/')
@@ -88,6 +88,8 @@ export const SaveStep = () => {
       testID="onboarding.save"
       title={t('onboarding.save.title')}
       isBusy={isBusy}
+      // `finishError` below says it.
+      saveErrorReading={finishError ? 'never' : isBusy ? 'wait' : 'now'}
       footer={
         <>
           {isSignedIn ? (
@@ -118,7 +120,7 @@ export const SaveStep = () => {
       {showEmailForm && services.emailSignIn && !isSignedIn ? (
         <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={finish} onOtherAccount={() => undefined} onBusyChange={changeBusy} testID="onboarding.save.email" />
       ) : null}
-      {showSaveError ? <StatusMessage text={t('onboarding.save.finishError')} testID="onboarding.save.finishError" /> : null}
+      {finishError ? <StatusMessage text={t('onboarding.save.finishError')} notice={finishError} testID="onboarding.save.finishError" /> : null}
     </OnboardingScreen>
   )
 }

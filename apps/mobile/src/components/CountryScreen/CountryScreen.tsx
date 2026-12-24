@@ -56,7 +56,7 @@ export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) =>
             {countryOptions.map(({ market, labelKey, testID }) => (
               <Fragment key={market}>
                 <AnswerButton label={t(labelKey)} isSelected={setting.country === market} onPress={() => pick(market)} testID={testID} />
-                {setting.failed === market ? <StatusMessage text={t('common.saveError')} testID="me.country.saveError" /> : null}
+                {setting.failed === market ? <StatusMessage text={t('common.saveError')} notice={setting.notice} testID="me.country.saveError" /> : null}
               </Fragment>
             ))}
           </View>
@@ -67,7 +67,7 @@ export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) =>
           {t('me.privacy.country.confirmTitle')}
         </AppText>
         <AppText testID="me.countryDialog.body">{t('me.privacy.country.confirmBody')}</AppText>
-        {isReady && setting.hasConfirmError ? <StatusMessage text={t('common.saveError')} testID="me.countryDialog.saveError" /> : null}
+        {isReady && setting.hasConfirmError ? <StatusMessage text={t('common.saveError')} notice={setting.notice} testID="me.countryDialog.saveError" /> : null}
         <PrimaryButton label={t('me.privacy.country.change')} onPress={confirm} testID="me.countryDialog.confirm" />
         <SecondaryButton label={t('me.privacy.country.cancel')} onPress={cancel} testID="me.countryDialog.cancel" />
       </ConfirmDialog>

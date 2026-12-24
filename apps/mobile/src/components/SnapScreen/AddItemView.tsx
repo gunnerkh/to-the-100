@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, snapGoodGroupOptions, snapLimitGroupOptions, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { newNotice, useThemeColors, type Notice } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
 import { blankItem, itemFromDish, suggestDishes, type SnapItem } from '../../snapItems'
 import { AppText, MultiChoice, PrimaryButton, SecondaryButton, SingleChoice, StatusMessage } from '../OnboardingParts'
@@ -38,7 +38,7 @@ export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemV
   const [text, setText] = useState(initialText)
   const [goodGroups, setGoodGroups] = useState<GoodGroup[]>([])
   const [limitGroups, setLimitGroups] = useState<LimitGroup[]>([])
-  const [showsNeedsName, setShowsNeedsName] = useState(false)
+  const [needsNameNotice, setNeedsNameNotice] = useState<Notice | null>(null)
   const hasName = section === 'food' || section === 'drink'
   const suggestions = section === 'food' || section === 'drink' ? suggestDishes(text, snapLanguageOf(i18n.language), section) : []
 
@@ -48,7 +48,7 @@ export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemV
   const add = () => {
     const name = text.trim()
     if (hasName && name.length === 0) {
-      setShowsNeedsName(true)
+      setNeedsNameNotice(newNotice())
       return
     }
     const item = blankItem(section, newId(), name)
@@ -89,14 +89,14 @@ export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemV
             value={text}
             onChangeText={(next) => {
               setText(next)
-              setShowsNeedsName(false)
+              setNeedsNameNotice(null)
             }}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
           />
         </View>
       ) : null}
-      {showsNeedsName ? <StatusMessage text={t('snap.add.needsName')} testID="snap.add.needsName" /> : null}
+      {needsNameNotice ? <StatusMessage text={t('snap.add.needsName')} notice={needsNameNotice} testID="snap.add.needsName" /> : null}
       {suggestions.length > 0 ? (
         <View style={styles.field} testID="snap.add.suggestions">
           <AppText variant="secondary">{t('snap.add.suggestions')}</AppText>

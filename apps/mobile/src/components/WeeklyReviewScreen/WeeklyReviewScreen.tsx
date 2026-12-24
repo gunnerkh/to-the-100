@@ -26,6 +26,7 @@ import {
   useThemeColors,
   useTypedNumbers,
   useWeeklyReview,
+  unreadNotice,
 } from '../../hooks'
 import {
   blockOf,
@@ -548,6 +549,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       footer={isAreaPicker ? null : footer}
       answerCount={autoAdvances ? 6 : undefined}
       saveError={weekly.saveError || checkIn.saveError}
+      saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice)}
     >
       <TypedNumbersContext.Provider value={typedNumbers}>
         <View style={styles.body}>{renderScreen()}</View>
