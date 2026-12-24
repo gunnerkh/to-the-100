@@ -48,6 +48,7 @@ const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
       shared.push(uri)
     },
     closeShare: () => undefined,
+    endAbandonedShare: async () => false,
     folderClears: () => 0,
     removeFile: async (uri) => void files.delete(uri),
     now: () => now,
@@ -171,6 +172,87 @@ describe('createExportMyData', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     closers.shift()?.()
     expect(await second).toBe('shared')
+  })
+
+  describe('a tap while the last export still waits for its sheet (RF-138)', () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const startWaiting = async (overrides: Partial<ExportMyDataDeps> = {}) => {
+      const steps: string[] = []
+      const closers: (() => void)[] = []
+      const deps = fakeDeps({
+        writeFile: async (name) => {
+          steps.push('write')
+          return `file:///cache/export/${name}`
+        },
+        removeFile: async () => {
+          await settle()
+          steps.push('delete')
+        },
+        share: () => {
+          steps.push('share')
+          return new Promise<void>((resolve) => void closers.push(resolve))
+        },
+        endAbandonedShare: async () => {
+          closers.shift()?.()
+          return true
+        },
+        ...overrides,
+      })
+      const exportMyData = createExportMyData(deps)
+      const phases: string[] = []
+      const tap = () => exportMyData((phase) => void phases.push(phase.kind))
+      const first = tap()
+      await settle()
+      return { steps, closers, phases, tap, first }
+    }
+
+    it('the sheet is gone: the old file is deleted before the new one is written', async () => {
+      const { steps, closers, tap, first } = await startWaiting()
+      expect(steps).toEqual(['write', 'share'])
+      const second = tap()
+      expect(await first).toBe('shared')
+      await settle()
+      expect(steps).toEqual(['write', 'share', 'delete', 'write', 'share'])
+      closers.shift()?.()
+      expect(await second).toBe('shared')
+      expect(steps.at(-1)).toBe('delete')
+    })
+
+    it('two quick taps start one export', async () => {
+      const { steps, closers, tap } = await startWaiting()
+      const taps = [tap(), tap()]
+      await settle()
+      await settle()
+      await settle()
+      expect(steps.filter((step) => step === 'share')).toHaveLength(2)
+      closers.forEach((close) => close())
+      expect((await Promise.all(taps)).sort()).toEqual(['failed', 'shared'])
+    })
+
+    it.each<[string, () => Promise<boolean>]>([
+      ['says no', async () => false],
+      ['fails', async () => Promise.reject(new Error('no module'))],
+    ])('the phone %s: nothing changes, and the row shows nothing new', async (_name, endAbandonedShare) => {
+      const { steps, closers, phases, tap, first } = await startWaiting({ endAbandonedShare })
+      expect(await tap()).toBe('failed')
+      expect(steps).toEqual(['write', 'share'])
+      expect(phases).toEqual(['preparing', 'sharing'])
+      closers.shift()?.()
+      expect(await first).toBe('shared')
+    })
+
+    it('while the file is being prepared the phone isn’t even asked', async () => {
+      const endAbandonedShare = jest.fn(async () => true)
+      let build: () => void = () => undefined
+      const { tap, first, closers, phases } = await startWaiting({ endAbandonedShare, buildDocument: () => new Promise((resolve) => (build = () => resolve(phoneDocument()))) })
+      expect(await tap()).toBe('failed')
+      expect(endAbandonedShare).not.toHaveBeenCalled()
+      expect(phases).toEqual(['preparing'])
+      build()
+      await settle()
+      closers.shift()?.()
+      expect(await first).toBe('shared')
+    })
   })
 
   it.each(['buildDocument', 'writeFile'] as const)('RF-126: a sign-in cuts it off during %s: nothing shared, no file left', async (step) => {

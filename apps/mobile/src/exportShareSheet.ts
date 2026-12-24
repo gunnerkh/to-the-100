@@ -4,7 +4,11 @@ import { Platform } from 'react-native'
 import { i18n } from './i18n'
 
 // The app's own iPhone module, `modules/export-share-sheet` (RF-138).
-type ShareSheetModule = { share: (uri: string, title: string) => Promise<void>; dismiss: () => Promise<void> }
+type ShareSheetModule = {
+  share: (uri: string, title: string) => Promise<void>
+  dismiss: () => Promise<void>
+  endAbandoned: () => Promise<boolean>
+}
 
 // Asked for on use, never at import: the root layout imports this file, and an older build doesn't have the module.
 const shareSheetModule = (): ShareSheetModule | null => requireOptionalNativeModule<ShareSheetModule>('ExportShareSheet')
@@ -36,4 +40,13 @@ export const closeExportShareSheet = (): void => {
   } catch {
     // The file is gone already; the sheet has nothing to give.
   }
+}
+
+/**
+ * Ends a share that still waits although its sheet is gone (a Need help link can take it away); the share then resolves.
+ * False when nothing was ended: the sheet, a screen from it or a chosen app may still need the file. Always false on Android.
+ */
+export const endAbandonedExportShare = async (): Promise<boolean> => {
+  if (Platform.OS !== 'ios') return false
+  return (await shareSheetModule()?.endAbandoned()) ?? false
 }

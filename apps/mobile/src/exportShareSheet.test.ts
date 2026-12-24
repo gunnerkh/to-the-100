@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Platform } from 'react-native'
-import { closeExportShareSheet, shareExportFile } from './exportShareSheet'
+import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 
 // The share sheet of "Export my data" (RF-138). The real sheet is checked on the simulator and on an iPhone.
 
-type MockModule = { share: jest.Mock; dismiss: jest.Mock }
+type MockModule = { share: jest.Mock; dismiss: jest.Mock; endAbandoned: jest.Mock }
 
 let mockModule: MockModule | null = null
 const mockShareAsync = jest.fn(async () => undefined)
@@ -18,7 +18,7 @@ const uri = 'file:///cache/export/tothe100-export-2026-12-02.json'
 const setPlatform = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os)
 
 beforeEach(() => {
-  mockModule = { share: jest.fn(async () => undefined), dismiss: jest.fn(async () => undefined) }
+  mockModule = { share: jest.fn(async () => undefined), dismiss: jest.fn(async () => undefined), endAbandoned: jest.fn(async () => true) }
   mockShareAsync.mockClear()
 })
 afterEach(() => jest.restoreAllMocks())
@@ -45,7 +45,18 @@ describe('on iPhone', () => {
     expect(swift).toContain('Name("ExportShareSheet")')
     expect(swift).toContain('AsyncFunction("share")')
     expect(swift).toContain('AsyncFunction("dismiss")')
+    expect(swift).toContain('AsyncFunction("endAbandoned")')
     expect(swift).toContain(`class ${apple.modules[0]}: Module`)
+  })
+
+  it.each([true, false])('ending an abandoned share gives the module’s answer: %s', async (answer) => {
+    mockModule?.endAbandoned.mockResolvedValue(answer)
+    expect(await endAbandonedExportShare()).toBe(answer)
+  })
+
+  it('without the module there is nothing to end', async () => {
+    mockModule = null
+    expect(await endAbandonedExportShare()).toBe(false)
   })
 
   it('closes the sheet', () => {
@@ -55,9 +66,9 @@ describe('on iPhone', () => {
 
   it.each<[string, () => MockModule | null]>([
     ['the module is missing', () => null],
-    ['it throws', () => ({ share: jest.fn(), dismiss: jest.fn(() => { throw new Error('native') }) })],
-    ['it rejects', () => ({ share: jest.fn(), dismiss: jest.fn(async () => Promise.reject(new Error('native'))) })],
-    ['it never answers', () => ({ share: jest.fn(), dismiss: jest.fn(() => new Promise(() => undefined)) })],
+    ['it throws', () => ({ share: jest.fn(), endAbandoned: jest.fn(), dismiss: jest.fn(() => { throw new Error('native') }) })],
+    ['it rejects', () => ({ share: jest.fn(), endAbandoned: jest.fn(), dismiss: jest.fn(async () => Promise.reject(new Error('native'))) })],
+    ['it never answers', () => ({ share: jest.fn(), endAbandoned: jest.fn(), dismiss: jest.fn(() => new Promise(() => undefined)) })],
   ])('closing never throws and gives nothing to wait for: %s', async (_name, module) => {
     mockModule = module()
     expect(closeExportShareSheet()).toBeUndefined()
@@ -74,5 +85,7 @@ describe('on Android (RF-166)', () => {
     closeExportShareSheet()
     expect(mockModule?.share).not.toHaveBeenCalled()
     expect(mockModule?.dismiss).not.toHaveBeenCalled()
+    expect(await endAbandonedExportShare()).toBe(false)
+    expect(mockModule?.endAbandoned).not.toHaveBeenCalled()
   })
 })
