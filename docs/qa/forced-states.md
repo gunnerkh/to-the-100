@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Malik (QA), 24 Dec 2026 |
 | Files | [forced-delete-failure.patch](forced-delete-failure.patch) and [forced-share-sheet.patch](forced-share-sheet.patch). Both apply to 703ba912, the branch with RF-138 and RF-178; the second goes on after the first |
-| Used in | [Simulator run, 24 Dec 2026](manual-run-2026-12-24.md) and [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) |
+| Used in | [Simulator run, 24 Dec 2026](manual-run-2026-12-24.md) and [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) and [run 4](manual-run-2026-12-24-run-4.md) |
 
 **Never merge these patches into the app, and never commit the changed app files.** They can make a deletion fail and fake a signed-in account. They work only in a development build bundled with `EXPO_PUBLIC_FORCED_STATES=1`.
 

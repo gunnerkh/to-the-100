@@ -2,7 +2,7 @@
 
 These runs follow [the first run of the same day](manual-run-2026-12-24.md) and check the fixes for what it found. Findings are in the [register](../process/review-findings-2026-12-05.md).
 
-**Result after run 3: one step fails, RF-179 at 200% text after a second failed save.** RF-173, RF-174, RF-177 and RF-178 passed. For RF-138 everything that ran in run 3 passed, but one check is missing: that the export doesn't reach the clipboard by itself.
+**Result after run 3: one step fails, RF-179 at 200% text after a second failed save.** RF-173, RF-174, RF-177 and RF-178 passed. For RF-138 everything that ran in run 3 passed, but one check was missing: that the export doesn't reach the clipboard by itself. [Run 4](manual-run-2026-12-24-run-4.md) closed both.
 
 ## Run header
 
@@ -33,7 +33,7 @@ Both runs: Malik with Maestro 2.6.0, iOS 26.4, iOS development build without a s
 | Save, then export at once | Pass: saved file identical | Pass: saved file identical |
 | "Save to Files" cancelled twice, then saved | Pass | Pass |
 | "Save to Files" cancelled or open, then another account | Pass | Not run again |
-| **Nothing reaches the clipboard without a tap on "Copy"** | Not run | **Not run** (asked for by Dr. Fatima afterwards) |
+| **Nothing reaches the clipboard without a tap on "Copy"** | Not run | Not run (asked for by Dr. Fatima afterwards; passed in run 4) |
 
 **Cause of the run 2 fault, from run 3's log.** In all 47 exports iOS asked for the file by itself, as `CopyToPasteboard`, before the sheet was on screen. Nobody had tapped "Copy". The app can't tell that from a real choice, so it waits 10 seconds instead of half a second when iOS doesn't report the end.
 
@@ -84,17 +84,11 @@ iPhone SE, Azerbaijani, 100%, 135% and 200%.
 
 ## Next run
 
-After run 3 the setup screen changed again for RF-179: it scrolls only if something isn't in view, and "Connect" pauses for a second after a message. A short run on an iPhone SE still has to check:
-
-- the clipboard (RF-138);
-- failed saves and quick second taps at 200% (RF-179);
-- the missing repeats (RF-180);
-- the first tap without a tick (RF-177);
-- the changed Maestro steps.
+The clipboard, the last RF-179 changes, the missing RF-180 repeats and the changed Maestro steps were checked later the same day: [run 4](manual-run-2026-12-24-run-4.md).
 
 ## Not run
 
-- **Clipboard:** see RF-138.
+- **Clipboard:** run 4.
 - **Real iPhone:** AirDrop, Mail, Messages, a real tap on "Copy", and a slow share while coming back to our app (RF-185).
 - **Android:** everything (the share sheet is RF-166).
 - **Screen readers:** everything.

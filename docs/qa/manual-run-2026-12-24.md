@@ -2,7 +2,7 @@
 
 The cases are from the [manual test case catalogue](manual-test-cases.md). Check numbers such as 1.4 are from the plan for this run; a check covers only part of a case.
 
-**Later the same day:** [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) checked the fixes for F1, F2 and O1.
+**Later the same day:** [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) checked the fixes for F1, F2 and O1, and [run 4](manual-run-2026-12-24-run-4.md) the last open points.
 
 **Result: 2 Fails, both suggested as P2, and 5 points for a decision, all decided the same day.** No data was lost, and no health information leaked in what was tested. No manual test case passed completely: every case that was touched has steps that weren't run.
 
