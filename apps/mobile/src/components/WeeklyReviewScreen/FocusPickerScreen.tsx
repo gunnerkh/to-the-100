@@ -88,6 +88,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
       progress={0}
       progressLabel=""
       stepLine={null}
+      listKey={mode}
       isLarge={fontScale >= largeTextFontScale}
       onBack={back}
       onClose={() => onClose(false)}

@@ -2,9 +2,9 @@ import { checkInDayFor, type FocusDay, type ScoreResult } from '@tothe100/core-s
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import { supportedLanguages } from '@tothe100/core-i18n'
 import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type Text, type ViewInstance } from 'react-native'
+import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
 import type { LastWeeklyScore } from '../../homeState'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
@@ -23,6 +23,7 @@ import {
   useReducedMotion,
   useReviewToday,
   useScreenReaderEnabled,
+  useSecondQuestion,
   useThemeColors,
   useTypedNumbers,
   useWeeklyReview,
@@ -191,8 +192,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const stepLineRef = useRef<ViewInstance | null>(null)
   const typedNumbers = useTypedNumbers()
   const scrollRef = useRef<ScrollViewInstance | null>(null)
-  const followUpRef = useRef<ComponentRef<typeof Text> | null>(null)
-  const isFollowUpAwaited = useRef(false)
+  const secondQuestion = useSecondQuestion(scrollRef)
+  const { canStop, stop, letGo, startVisit } = secondQuestion
   const lastAnswer = useRef<Partial<WeeklyAnswers>>({})
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const focusHandle = useRef<FocusPicker | null>(null)
@@ -218,10 +219,11 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const answer = useCallback(
     (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
+      letGo()
       lastAnswer.current = patch
       void weekly.answerWeek(week.weekStart, patch, typedAtEraseCount)
     },
-    [weekly, week.weekStart],
+    [letGo, weekly, week.weekStart],
   )
 
   const finish = useCallback(async () => {
@@ -235,7 +237,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const goTo = useCallback(
     (next: number) => {
       setShowTvAlone(false)
-      isFollowUpAwaited.current = false
+      startVisit()
       if (next >= screens.length) {
         void finish()
         return
@@ -246,30 +248,25 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         updateState((state) => ({ ...state, reached: { weekStart: week.weekStart, screen: nextScreen } }))
       }
     },
-    [finish, mode, screens, updateState, week.weekStart, weekly.data.state.reached],
+    [finish, mode, screens, startVisit, updateState, week.weekStart, weekly.data.state.reached],
   )
 
   const next = useCallback(() => {
     lastAnswer.current = {}
     typedNumbers.saveAll()
-    // Section 15: a second question that has not been on the screen yet is shown first. `record` is from before a number
-    // typed just now, so it tells what was on the screen (RF-168).
-    isFollowUpAwaited.current = screen === 'social' && (record?.socialDays ?? 0) === 0 && (lastAnswer.current.socialDays ?? 0) > 0
-    if (isFollowUpAwaited.current) return
-    if (screen === 'sitting' && isLarge && !showTvAlone && (record?.sittingHours ?? null) === null) {
-      setShowTvAlone(true)
+    // Section 15: a second question without an answer that has not been in view is shown first, once per visit.
+    // `record` is from before a number typed just now (RF-168).
+    const given = { ...record, ...lastAnswer.current }
+    const isTvHidden = isLarge && !showTvAlone && (record?.sittingHours ?? null) === null
+    const isFollowUpOpen = screen === 'social' && (given.socialDays ?? 0) > 0 && (given.callShare ?? null) === null
+    const isTvOpen = screen === 'sitting' && (isTvHidden || (given.tvHours ?? null) === null)
+    if (canStop() && (isFollowUpOpen || isTvOpen)) {
+      if (isTvOpen && isTvHidden) setShowTvAlone(true)
+      stop()
       return
     }
     goTo(index + 1)
-  }, [goTo, index, isLarge, record, screen, showTvAlone, typedNumbers])
-
-  // Continue stayed on the screen for the follow-up, so it must be seen, and heard with a screen reader.
-  const onFollowUpLayout = () => {
-    if (!isFollowUpAwaited.current) return
-    isFollowUpAwaited.current = false
-    scrollRef.current?.scrollToEnd({ animated: !isReducedMotion })
-    focusNow(followUpRef)
-  }
+  }, [canStop, goTo, index, isLarge, record, screen, showTvAlone, stop, typedNumbers])
 
   const back = useCallback(() => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
@@ -405,6 +402,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const renderScreen = () => {
     const questionProps = { week, record, weeks: weekly.data.weeks, answer }
+    const secondQuestionProps = { secondQuestionRef: secondQuestion.questionRef, onSecondQuestionLayout: secondQuestion.onQuestionLayout }
     const firstQuarterly = screens.find((entry) => blockOf(entry) === 'quarterly') === screen
     switch (screen) {
       case 'week':
@@ -420,11 +418,11 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           />
         )
       case 'social':
-        return <SocialQuestion {...questionProps} followUpRef={followUpRef} onFollowUpLayout={onFollowUpLayout} />
+        return <SocialQuestion {...questionProps} {...secondQuestionProps} />
       case 'strength':
         return <StrengthQuestion {...questionProps} />
       case 'sitting':
-        return <SittingQuestion {...questionProps} notWorking={weekly.data.typicalDay === 'notWorking'} isLarge={isLarge} showTvAlone={showTvAlone} />
+        return <SittingQuestion {...questionProps} {...secondQuestionProps} notWorking={weekly.data.typicalDay === 'notWorking'} isLarge={isLarge} showTvAlone={showTvAlone} />
       case 'cigarettes':
         return (
           <CigarettesQuestion
@@ -541,6 +539,9 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       stepLineA11yLabel={stepLine}
       stepLineRef={stepLineRef}
       scrollRef={scrollRef}
+      pageKey={screen}
+      listKey={screen === 'focus' ? focusMode : undefined}
+      secondQuestionPage={secondQuestion.page}
       hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
       isLarge={isLarge}
       onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}

@@ -155,7 +155,7 @@ describe('leaving the weekly review while typing', () => {
   })
 
   it('"Done" in "Change answers" saves the typed number', async () => {
-    const harness = await renderReview({ screens: ['week', 'social', 'focus'], week: { social_days: 3, completed_at: '2026-11-29T05:00:00.000Z' } }, 'edit')
+    const harness = await renderReview({ screens: ['week', 'social', 'focus'], week: { social_days: 3, call_share: 0.5, completed_at: '2026-11-29T05:00:00.000Z' } }, 'edit')
     await typeIn(social, '5')
     await press('weeklyReview.edit.done')
     expect(await loadWeek(harness)).toMatchObject({ socialDays: 5 })
@@ -192,7 +192,21 @@ describe('leaving the weekly review while typing', () => {
 
 describe('Continue with a typed number of social days', () => {
   const followUp = `${social.replace('.days', '')}.answer.half`
-  const { scrollToEnd } = Object.getPrototypeOf(ScrollView.prototype) as { scrollToEnd: jest.Mock }
+  const scrollMock = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock; scrollToEnd: jest.Mock; measureInWindow: jest.Mock; getInnerViewRef: () => unknown }
+  const { scrollTo, scrollToEnd } = scrollMock
+  // Jest lays nothing out: the page shows 0 to 500, and only the follow-up's question and the page have a place.
+  type Answer = (x: number, y: number, width: number, height: number) => void
+  const placeFollowUp = (top: number) => {
+    jest.spyOn(scrollMock, 'measureInWindow').mockImplementation(function measure(this: { props: { testID?: string; children?: unknown } }, answer: Answer) {
+      if (this.props.testID === 'weeklyReview.scroll') answer(0, 0, 390, 500)
+      if (this.props.children === 'Mostly in person, or by phone or video?') answer(0, top, 350, 60)
+    })
+    jest.spyOn(scrollMock, 'getInnerViewRef').mockReturnValue({ measureInWindow: (answer: Answer) => answer(0, 0, 390, 3000) })
+  }
+  const layOutFollowUp = async () => {
+    await fireEvent(screen.getByTestId('weeklyReview.social.followUp'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } })
+    await settle()
+  }
 
   it.each([1, 2])('at %s text, 1 or more: shows the follow-up first, and the next Continue moves on without an answer', async (fontScale) => {
     mockFontScale = fontScale
@@ -207,28 +221,38 @@ describe('Continue with a typed number of social days', () => {
     expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
   })
 
-  it('brings the follow-up into view and gives it screen reader focus, only after Continue', async () => {
+  it('brings the follow-up into view and gives it screen reader focus, once and only after Continue', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
     await renderReview({ screens: socialScreens })
+    placeFollowUp(600)
     await typeIn(social, '5')
     await press('weeklyReview.continue')
     focus.mockClear()
-    scrollToEnd.mockClear()
-    const layOut = () => fireEvent(screen.getByTestId('weeklyReview.social.followUp'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } })
-    await layOut()
-    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+    scrollTo.mockClear()
+    await layOutFollowUp()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
     expect(focus).toHaveBeenCalledTimes(1)
-    await layOut()
-    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+    await layOutFollowUp()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollToEnd).not.toHaveBeenCalled()
   })
 
   it.each([
-    { typed: '0', earlier: undefined, title: '0 days' },
-    { typed: '40', earlier: undefined, title: 'a number that is not allowed' },
-    { typed: '5', earlier: { social_days: 3 }, title: 'the follow-up was on the screen already' },
-  ])('$title: moves on at once', async ({ typed, earlier }) => {
-    await renderReview({ screens: socialScreens, week: earlier })
+    { typed: '0', title: '0 days' },
+    { typed: '40', title: 'a number that is not allowed' },
+  ])('$title: moves on at once', async ({ typed }) => {
+    await renderReview({ screens: socialScreens })
     await typeIn(social, typed)
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
+  })
+
+  it('the follow-up was on the screen already and its question was seen: moves on at once', async () => {
+    placeFollowUp(300)
+    await renderReview({ screens: socialScreens, week: { social_days: 3 } })
+    await screen.findByTestId(followUp)
+    await layOutFollowUp()
+    await typeIn(social, '5')
     await press('weeklyReview.continue')
     expect(screen.getByTestId('weeklyReview.strength')).toBeOnTheScreen()
   })
