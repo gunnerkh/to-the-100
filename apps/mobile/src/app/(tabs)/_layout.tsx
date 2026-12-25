@@ -54,11 +54,11 @@ const TabLayout = () => {
               platform: Platform.OS,
             }),
             tabBarButtonTestID: tab.buttonTestID,
-            tabBarLabel: ({ color, children, position }) => <TabBarLabel title={children} color={color} position={position} />,
+            tabBarLabel: ({ focused, color, children, position }) => <TabBarLabel title={children} color={color} position={position} isChosen={focused} />,
             // Icons always come with a text label, so the tab never relies on the icon alone.
             // React Navigation passes the tint colours set above, which are always strings.
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name={tab.icon} color={typeof color === 'string' ? color : undefined} size={size} />
+            tabBarIcon: ({ focused, color, size }) => (
+              <Ionicons name={focused ? tab.chosenIcon : tab.icon} color={typeof color === 'string' ? color : undefined} size={size} />
             ),
           }}
         />
