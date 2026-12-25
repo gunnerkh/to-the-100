@@ -359,6 +359,8 @@ export const az: TranslationResource = {
       no: "Yoxlamağa davam edin",
     },
     saved: "Bugünkü qeydlərə əlavə olundu.",
+    // Needs native review (batch 25).
+    notSaved: "Bir az əvvəlki qeydiniz yadda saxlanılmadı. Onu yenidən əlavə edə bilərsiniz.",
     limit: {
       trial: "Plus tarifi ilk ay pulsuzdur.",
       seePlus: "Plus tarifinə baxın",

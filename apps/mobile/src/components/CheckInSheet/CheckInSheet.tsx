@@ -10,7 +10,7 @@ import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFro
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { FieldScrollView } from '../FieldScrollView'
-import { Toast } from '../HomeScreen'
+import { LogNotSavedMessage, Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CatchUpCard } from '../WeeklyReviewScreen'
 
@@ -35,7 +35,8 @@ const formatDay = (locale: string, day: string) =>
 export const CheckInSheet = (props: CheckInSheetProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const { status, retry } = useCheckIn()
+  const { status, retry, moveLogNotSavedToHome } = useCheckIn()
+  useEffect(() => moveLogNotSavedToHome, [moveLogNotSavedToHome])
 
   if (status === 'ready') return <CheckInSheetContent {...props} />
   return (
@@ -279,6 +280,14 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
           />
         ) : null}
       </FieldScrollView>
+      {checkIn.logNotSaved?.place === 'checkInSheet' ? (
+        <LogNotSavedMessage
+          notice={checkIn.logNotSaved.notice}
+          onClose={checkIn.dismissLogNotSaved}
+          testID="checkIn.logNotSaved"
+          closeTestID="checkIn.logNotSaved.close"
+        />
+      ) : null}
       <View
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}

@@ -37,6 +37,7 @@ import SignInRoute from './app/sign-in'
 import SignOutRoute from './app/sign-out'
 import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
+import { useCheckIn } from './hooks'
 import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
@@ -274,6 +275,11 @@ const PersonalScreen = () => <Text>personal</Text>
 const builtHere = ['(tabs)', 'onboarding', 'check-in']
 // Snap or say is a stand-in too, except where a test asks for the real one.
 const realSnap = { isOn: false }
+// A log whose save has failed after Snap or say was closed.
+const FailedLog = () => {
+  const { watchLogSave } = useCheckIn()
+  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home')}>Progress</Text>
+}
 const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
 // The two screens that start a wipe are stand-ins too, except in the tests of RF-140.
 const realWipeScreens = { isOn: false }
@@ -287,7 +293,7 @@ const routes = {
   _layout: RootLayout,
   '(tabs)/_layout': TabLayout,
   '(tabs)/index': HomeRoute,
-  '(tabs)/progress': () => null,
+  '(tabs)/progress': FailedLog,
   '(tabs)/family': () => null,
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
@@ -2320,6 +2326,25 @@ describe('the owner loses nothing, and another person changes nothing (RF-126)',
     await settle()
     expect(screen).toHavePathname('/')
     expect(readScreens()).toEqual(['(tabs)'])
+  })
+
+  it('"wasn\'t saved" goes with the account: not on the mismatch screen, and not when the owner is back', async () => {
+    await startAsOwner()
+    await press('tabs.bar.progress')
+    await press('probe.failLog')
+    await press('tabs.bar.home')
+    await settle()
+    expect(screen.getByTestId('home.logNotSaved')).toBeOnTheScreen()
+    await reportUser('user-b')
+    await expectMismatchScreen()
+    expect(screen.queryByTestId('home.logNotSaved', { includeHiddenElements: true })).toBeNull()
+    await reportUser('user-a')
+    await settle()
+    await pass(closeScreensMs)
+    await settle()
+    expect(screen).toHavePathname('/')
+    expect(screen.getByTestId('tabs.home')).toBeOnTheScreen()
+    expect(screen.queryByTestId('home.logNotSaved')).toBeNull()
   })
 
   describe('the self-harm sheet over the real Snap or say', () => {

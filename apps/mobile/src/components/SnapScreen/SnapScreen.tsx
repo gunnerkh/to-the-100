@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveInFront, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
+import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveInFront, useMealLogs, useSnapFlow, useThemeColors, type CheckInToastPlace, type SnapServices } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
 import { AutoHelpSheet, type NeedHelpServices, type ReturnFocusTarget } from '../NeedHelpScreen'
@@ -26,6 +26,8 @@ export type SnapScreenProps = {
   onSeePlus?: () => void
   // "Looks right" saved the log: says so, once. The screen closes with `onClose`, unless ✕ or Back closed it before.
   onSaved: () => void
+  // Where a message shows once this screen is closed: the check-in it was opened from, if that is still open, else Home.
+  messagePlace?: () => CheckInToastPlace
 }
 
 // Snap or say (docs/design/snap-confirm.md 0.3). Needs CheckInProvider and MealLogProvider above it: a confirmed log
@@ -87,7 +89,7 @@ type SnapFlowViewProps = SnapScreenProps & {
   setReturnFocus: (node: ReturnFocusTarget) => void
 }
 
-const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, isHelpSheetOpen, checkText, setReturnFocus }: SnapFlowViewProps) => {
+const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, messagePlace = () => 'home', isHelpSheetOpen, checkText, setReturnFocus }: SnapFlowViewProps) => {
   const { leave } = useLeaveInFront()
   const isClosed = useRef(false)
   useEffect(() => {
@@ -125,7 +127,15 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
 
   const save = async (items: SnapItem[], source: SnapSource) => {
     if (!mealLogs) throw new Error('MealLogProvider is missing')
-    await mealLogs.confirm(day, items, source, i18n.language)
+    const sayNotSaved = checkIn.watchLogSave()
+    try {
+      await mealLogs.confirm(day, items, source, i18n.language)
+    } catch (error) {
+      // Open: the confirm screen says it, with "Looks right" to try again. Closed: Home or the check-in does.
+      if (!isClosed.current) throw error
+      sayNotSaved(messagePlace())
+      return
+    }
     // Closed with ✕ or Back while it was saving: only the message is left.
     if (isClosed.current) onSaved()
     else setIsSaved(true)

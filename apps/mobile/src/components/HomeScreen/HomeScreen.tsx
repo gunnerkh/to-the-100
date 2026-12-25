@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,6 +10,7 @@ import { FocusCard } from './FocusCard'
 import { HomeHeader } from './HomeHeader'
 import { localeFor } from '../../locale'
 import { formatHomeDate } from './homeFormat'
+import { LogNotSavedMessage } from './LogNotSavedMessage'
 import { ReviewCard } from './ReviewCard'
 import { ScoreCard } from './ScoreCard'
 import { Toast } from './Toast'
@@ -37,7 +39,9 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const { services, answers } = useOnboarding()
-  const { status, toast, toastPlace, dismissToast } = useCheckIn()
+  const { status, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
+  const [messageHeight, setMessageHeight] = useState(0)
+  const messageOnHome = logNotSaved?.place === 'home' ? logNotSaved : null
   const home = useHomeView()
   const quitPlan = useOptionalQuitPlan()
   // The Smoke-free pill follows an active quit plan (quit-plan 4, build note 5a), for smokers and vapers.
@@ -72,12 +76,23 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}
       </ScrollView>
+      {/* Under the list, not over it: it stays until "Close". */}
+      {messageOnHome ? (
+        <LogNotSavedMessage
+          notice={messageOnHome.notice}
+          onClose={dismissLogNotSaved}
+          onHeight={setMessageHeight}
+          testID="home.logNotSaved"
+          closeTestID="home.logNotSaved.close"
+        />
+      ) : null}
       {/* A toast for the check-in sheet is drawn there, on top (CheckInSheet), not here under it. */}
       {toast && toastPlace === 'home' ? (
         <Toast
           // "Week saved. See you next Sunday." uses the user's review day (weekly review section 8).
           text={toast === 'weekSaved' ? t(`weeklyReview.focus.savedToast.${answers.rhythm.reviewDay}`) : t(toastTextKey[toast])}
           onHide={dismissToast}
+          bottom={messageOnHome ? messageHeight + spacing.section : undefined}
           testID={toastTestId[toast]}
         />
       ) : null}
