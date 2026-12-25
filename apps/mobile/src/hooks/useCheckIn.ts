@@ -115,6 +115,9 @@ export type CheckInContextValue = {
   lastWeeklyScore: WeeklyScoreState
   // The earliest daily score row and the stored erase floor, read with the weekly score: Home's baseline day 1 (RF-113 14).
   earliestScoreDay: EarliestScoreDayState
+  // The stored daily scores of past days, read after any past day still being written (Progress, past weeks). Rejects
+  // when they can't be read.
+  readPastScores: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, number>>
   // Score display rules row 6: the current scoring config was released in the last 7 days and moved today's score by 1
   // or more (`isScoringUpdated`, worked out in memory, never stored). Home, weekly review step 1 and Why your score moved.
   scoringUpdated: boolean
@@ -713,6 +716,14 @@ export const useCheckInState = (
     [snapshotStore, weeklyRead, weeklyKey],
   )
 
+  const readPastScores = useCallback(
+    async (fromDay: string, toDay: string): Promise<ReadonlyMap<string, number>> => {
+      await snapshotQueue.current
+      return snapshotStore ? snapshotStore.scoresBetween(fromDay, toDay) : new Map<string, number>()
+    },
+    [snapshotStore],
+  )
+
   // Row 6 (RF-113 item 8): today's score under the config before the current one, recalculated only with the score.
   // `isScoringUpdated` checks the previous version and the 7-day window first, so with only v1 nothing is rescored.
   const scoringUpdated = useMemo(() => {
@@ -736,7 +747,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
   )
 }

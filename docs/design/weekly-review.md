@@ -774,7 +774,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | `weeklyReview.areaPicker` | `.area.<pillarId>` |
 | `weeklyReview.edit` | `.hint`, `.done` |
 | Toasts | `home.toast.weekSaved`, `home.toast.changesSaved` (exists) |
-| Progress | `progress.past.thisWeek`, `.continue`, `.changeAnswers` |
+| Progress | `progress.past.thisWeek`, `.continue`, `.changeAnswers`; past weeks: `progress.past`, `.title`, `.week.<review day>`, `.loading`, `.error`, `.tryAgain` |
 | Check-in extra card | `checkIn.catchUp` with `.tag` and the stepper IDs as above |
 
 ### Strings

@@ -1113,6 +1113,12 @@ export const ja: TranslationResource = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    past: {
+      // Needs native review (batch 26).
+      title: "これまでの週",
+      noScore: "この週のスコアはありません",
+      loadError: "これまでの週を読み込めませんでした。",
+    },
     moved: {
       // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
       // rows 271, 272, 272a-272i; why-score-moved 8 and 10). スコア (G02), score points 点, 「アップ」/「ダウン」 as Home's

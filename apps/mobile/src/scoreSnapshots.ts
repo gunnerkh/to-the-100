@@ -213,6 +213,8 @@ export type ScoreSnapshotStore = {
   latestRow: (onOrBefore: string) => Promise<ScoreSnapshotRecord | null>
   /** Days from `fromDay` to `toDay` with a live row. */
   storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
+  /** The stored scores by day, from `fromDay` to `toDay`, each as it was stored under its own scoring config (Progress, past weeks). */
+  scoresBetween: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, number>>
   /** The earliest day with a live row, or null: one input of Home's baseline day 1 (`baselineStartDayFor`). */
   earliestDay: () => Promise<string | null>
   /**
@@ -327,6 +329,7 @@ export const createScoreSnapshotStore = (
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
   latestRow: (onOrBefore) => repository.latestScoreSnapshot(onOrBefore),
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
+  scoresBetween: async (fromDay, toDay) => new Map((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => [row.day, row.score])),
   earliestDay: () => repository.earliestSnapshotDay(),
   eraseFloorDay: async () => {
     const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null

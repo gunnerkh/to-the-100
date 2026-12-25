@@ -403,7 +403,7 @@ Already in the app (`apps/mobile`):
 | Test ID | Where |
 |---|---|
 | `tabs.bar.home`, `tabs.bar.progress`, `tabs.bar.family`, `tabs.bar.me` | Tab bar buttons (`src/consts/tabs.ts`, `buttonTestID`). `tabs.bar.family` is hidden until buddies are built (RF-192) |
-| `tabs.home`, `tabs.progress`, `tabs.family`, `tabs.me` | Tab screen roots (`PlaceholderScreen` `testID`; Home's own `ScrollView`) |
+| `tabs.home`, `tabs.progress`, `tabs.family`, `tabs.me` | Tab screen roots (`PlaceholderScreen` `testID`; Home's and Progress's own `ScrollView`) |
 | `tabs.progress.title` ... `tabs.me.title` | Tab screen titles. Home has no title: its header is the greeting, `home.header.greeting` |
 | `tabs.me.needHelp` | "Need help?" row on Me (opens `needHelp.screen`) |
 

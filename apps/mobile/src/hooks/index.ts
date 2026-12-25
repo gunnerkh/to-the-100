@@ -63,6 +63,8 @@ export type { WeeklyReviewContextValue, WeeklyReviewStatus } from './useWeeklyRe
 export { agreementMessageOffset, useShowAgreementMessage } from './useShowAgreementMessage'
 export type { AgreementMessage, ShowAgreementMessageInput } from './useShowAgreementMessage'
 export { useAgreementMessages } from './useAgreementMessages'
+export { usePastWeeks } from './usePastWeeks'
+export type { PastWeeksState } from './usePastWeeks'
 export { useReviewToday } from './useReviewToday'
 export type { ReviewToday } from './useReviewToday'
 export { useAndroidBack } from './useAndroidBack'

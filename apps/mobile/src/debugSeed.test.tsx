@@ -133,6 +133,7 @@ describe('seed link guard', () => {
       rowFor: jest.fn(),
       latestRow: jest.fn(async () => null),
       storedDays: jest.fn(),
+      scoresBetween: jest.fn(),
       earliestDay: jest.fn(),
       eraseFloorDay: jest.fn(),
       hasFinishedFirstPull: jest.fn(),

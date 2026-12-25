@@ -68,6 +68,8 @@ export type {
   SnapScreenProps,
 } from './SnapScreen'
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
+export { ProgressScreen } from './ProgressScreen'
+export type { ProgressLink, ProgressScreenProps } from './ProgressScreen'
 export { CatchUpCard, FocusPickerScreen, ReviewProgressEntry, WeeklyReviewScreen } from './WeeklyReviewScreen'
 export type { ReviewExit, WeeklyReviewScreenProps } from './WeeklyReviewScreen'
 export { WeeklyReviewProvider } from './WeeklyReviewProvider'

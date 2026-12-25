@@ -12,6 +12,7 @@ import {
   HealthDebugScreen,
   HomeScreen,
   PlaceholderScreen,
+  ProgressScreen,
   QuitDateScreen,
   QuitPlanScreen,
   ScoreInfoScreen,
@@ -89,7 +90,16 @@ const cases: Case[] = [
     },
   },
   {
-    name: 'Progress, Family and Me (PlaceholderScreen)',
+    name: 'Progress',
+    scrollTestID: 'tabs.progress',
+    contentPaddingTop: spacing.screenPadding,
+    renderScreen: async () => {
+      await renderWithCheckIn(<ProgressScreen onOpen={jest.fn()} />)
+      await screen.findByTestId('tabs.progress.title')
+    },
+  },
+  {
+    name: 'Family and Me (PlaceholderScreen)',
     scrollTestID: 'tabs.family',
     contentPaddingTop: spacing.screenPadding,
     renderScreen: () =>

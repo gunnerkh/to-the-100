@@ -3,7 +3,7 @@ import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
-export type AppTextVariant = 'title' | 'question' | 'body' | 'secondary'
+export type AppTextVariant = 'title' | 'question' | 'body' | 'strong' | 'secondary'
 
 export type AppTextProps = {
   children: ReactNode
@@ -56,6 +56,12 @@ const styles = StyleSheet.create({
   body: {
     fontSize: typography.body,
     lineHeight: lineHeights.body,
+  },
+  // Body text in bold: a row's name, never a heading.
+  strong: {
+    fontSize: typography.body,
+    lineHeight: lineHeights.body,
+    fontWeight: '600',
   },
   secondary: {
     fontSize: typography.secondary,

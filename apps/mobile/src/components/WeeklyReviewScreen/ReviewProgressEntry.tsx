@@ -9,9 +9,8 @@ export type ReviewProgressEntryProps = {
   onChangeAnswers: () => void
 }
 
-// Progress → Past weekly reviews, top row (section 11): "This week's review · Continue" while a review is open in its
+// Progress, above the score (section 11): "This week's review · Continue" while a review is open in its
 // window and not saved; "Change answers" until the next review window once it is saved. Nothing with consent off.
-// TODO(Sulaman): the rest of Past weekly reviews (each week's weekly score) once weekly score snapshots exist.
 export const ReviewProgressEntry = ({ onContinue, onChangeAnswers }: ReviewProgressEntryProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
