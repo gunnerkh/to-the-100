@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, ScrollView, StyleSheet, View } from 'react-native'
-import { radius, spacing } from '../../consts'
+import { backdropColor, radius, spacing } from '../../consts'
 import { useReadOnShow, useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
 import type { QuitProduct } from '../../quitPlan'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: backdropColor,
   },
   sheet: {
     maxHeight: '100%',

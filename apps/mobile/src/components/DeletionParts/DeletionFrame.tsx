@@ -12,7 +12,7 @@ export type DeletionFrameProps = {
   onBack: (() => void) | null
   // Literal, so the e2e ID check sees it.
   backTestID: 'me.deleteHealth.back' | 'me.deleteAccount.back'
-  // A sign-in is running: the arrow stays, dimmed, and neither it nor Android back does anything.
+  // A sign-in is running: the arrow stays, in the secondary text colour, and neither it nor Android back does anything.
   isBusy?: boolean
   children: ReactNode
   // Sticky footer, primary first; it grows at 200% text while the body scrolls.
@@ -42,9 +42,9 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
             disabled={isBusy}
             onPress={onBack}
             testID={backTestID}
-            style={({ pressed }) => [styles.iconButton, { opacity: isBusy ? 0.4 : pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
           >
-            <Ionicons name="arrow-back" size={26} color={themeColors.accent} />
+            <Ionicons name="arrow-back" size={26} color={isBusy ? themeColors.secondaryText : themeColors.accent} />
           </Pressable>
         ) : null}
       </View>

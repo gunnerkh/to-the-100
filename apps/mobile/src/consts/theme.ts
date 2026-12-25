@@ -50,6 +50,9 @@ export const colors = {
 
 export type ColorScheme = keyof typeof colors
 
+// The page behind a sheet or dialog, in light and dark.
+export const backdropColor = 'rgba(0, 0, 0, 0.4)'
+
 export const typography = {
   screenTitle: 29,
   sectionTitle: 21,

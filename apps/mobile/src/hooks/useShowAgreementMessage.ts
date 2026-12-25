@@ -31,8 +31,8 @@ export type AgreementMessage = 'tickBox' | 'saveError'
 const connectPauseMs = 1000
 
 export type ShowAgreementMessageInput = {
-  // The tick box's square, in the middle of the box.
-  squareSize: number
+  // Where the square starts in the measured tick box.
+  squareTopIn: (box: Span) => number
   doesButtonScroll: boolean
 }
 
@@ -41,7 +41,7 @@ export type ShowAgreementMessageInput = {
  * can be fixed while the box is far below or above, so a tap would otherwise seem to do nothing. What is in view already
  * doesn't move.
  */
-export const useShowAgreementMessage = ({ squareSize, doesButtonScroll }: ShowAgreementMessageInput) => {
+export const useShowAgreementMessage = ({ squareTopIn, doesButtonScroll }: ShowAgreementMessageInput) => {
   const isReducedMotion = useReducedMotion()
   const scrollRef = useRef<ScrollViewInstance | null>(null)
   const contentRef = useRef<ViewInstance | null>(null)
@@ -57,8 +57,7 @@ export const useShowAgreementMessage = ({ squareSize, doesButtonScroll }: ShowAg
   const scroll = async (kind: AgreementMessage) => {
     const [view, content, box, message, button] = await Promise.all([scrollRef, contentRef, boxRef, messageRefs[kind], buttonRef].map((ref) => measureSpan(ref.current)))
     if (!content || !box || !message) return
-    const boxMiddle = (box.top + box.bottom) / 2
-    const square = { top: boxMiddle - squareSize / 2, bottom: boxMiddle + squareSize / 2 }
+    const square = { top: squareTopIn(box), bottom: box.bottom }
     // With very large text the square and the message may not fit together: the message matters more.
     const fitsWithSquare = message.bottom - square.top + 2 * spacing.item <= viewHeight.current
     const first = kind === 'tickBox' && fitsWithSquare ? square : message

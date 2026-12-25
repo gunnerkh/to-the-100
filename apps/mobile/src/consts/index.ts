@@ -93,6 +93,7 @@ export type { FocusIdea, ReviewStepperConfig, ReviewStepperId, TypicalDay } from
 export { tabs } from './tabs'
 export type { TabDefinition } from './tabs'
 export {
+  backdropColor,
   colors,
   lineHeights,
   maxFontSizeMultiplier,

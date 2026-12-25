@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
+import { backdropColor, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useThemeColors } from '../../hooks'
 import { AppText, PrimaryButton, SecondaryButton } from '../OnboardingParts'
 
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: backdropColor,
   },
   sheet: {
     maxHeight: '100%',
