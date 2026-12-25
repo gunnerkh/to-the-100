@@ -1,4 +1,4 @@
-# To-the-100: design foundations
+# Hale: design foundations
 
 | | |
 |---|---|
@@ -32,7 +32,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 ## 1. Design principles
 
 1. **One thing at a time.** Each screen has one main purpose and at most one primary button.
-2. **One number.** The To-the-100 score is the only score. Pillars show words (Getting started, Good, Great), not points, except inside pillar detail.
+2. **One number.** "Your score" is the only score. Pillars show words (Getting started, Good, Great), not points, except inside pillar detail.
 3. **Missing is not bad.** Anything not measured shows "—" or appears in "Areas to add". Never a zero, never a warning.
 4. **Kind, never judging.** No red for scores, no guilt, no "bad habits" wording. Trends are neutral ("2 lower than last week · See why").
 5. **Effort under 20 seconds a day.** Automatic first, then one tap, then snap or say.
@@ -50,6 +50,7 @@ Bottom tab bar, always visible on top-level screens:
 | Family | Buddies, invites, cheers, sharing settings |
 | Me | Profile, plan, privacy, notifications, How your score works (renamed from "Method and sources", K3), language, Need help |
 
+- **Family is hidden until its screen is built (RF-192, 25 Dec 2026).** The bar shows three tabs: Home, Progress, Me. Family returns as the third tab with F10.
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
 - Badges on tabs: a dot on Family when there is buddy news (a cheer received, or an invite you sent accepted), cleared by opening Family. No numbers on tabs. Specified, built with the Family tab (F10): [Family tab dot](other-screens.md#family-tab-dot-rf-110-18-dec-2026-halimat) (RF-110).
@@ -94,13 +95,13 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
 - **What the person is working on stays in view (24 Dec 2026, Halimat; every screen, every text size).** Reaching it by scrolling is not enough in these three cases:
   - **Typing (RF-176):** when a text or number field gets focus, and again when the keyboard has opened, the screen scrolls just far enough to show the whole field above the keyboard and any fixed footer, with its label if there is room. In a field taller than that space, the place the person tapped stays in view: if it is still visible once the keyboard is open, nothing moves; if not, the screen scrolls just far enough to show that line. If they tapped the last line, or the field opened without a tap, its end shows. If the field grows while the person types at its end, the screen follows. (Accepted limit: it doesn't follow when someone corrects the middle of a very long text.) If the field is already in view, nothing moves. After that the person can scroll freely.
-  - **Tick boxes (RF-174):** the square stands beside the **last** line of its text, not the first, so it is close to the message and the buttons. The whole box stays tappable and starts empty.
+  - **Tick boxes (RF-174):** the square stands beside the **middle** of its text, however many lines there are (changed 25 Dec 2026; it was the last line). The whole box stays tappable and starts empty.
   - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
   - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
-- Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
+- Screen readers: every control labelled; the score reads "Your score: 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
 - Short state messages ("That wasn't saved", "Tick the box…") are read out when they appear, and again when the same thing happens again. The focus stays on the button that was tapped. Two messages about the same failure are read once (RF-186, 24 Dec 2026, Halimat).
 - Respect reduced motion: no animated score counting or confetti when it is on.
 - Voice input always has a tap alternative, and tap always has a voice alternative where logging is involved.

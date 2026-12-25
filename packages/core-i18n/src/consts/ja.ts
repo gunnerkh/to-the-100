@@ -3,7 +3,7 @@ import type { TranslationResource } from '../types'
 // NEEDS NATIVE REVIEW: proposals from Seima, not yet checked by a native Japanese speaker.
 export const ja: TranslationResource = {
   app: {
-    name: 'To-the-100',
+    name: '{app}',
   },
   tabs: {
     home: 'ホーム',
@@ -223,8 +223,8 @@ export const ja: TranslationResource = {
       body: "代わりに、アルバムから写真を選ぶか、食べ物を選んで記録できます。カメラを使うには、スマートフォンの設定でオンにしてください。",
       gallery: "アルバムから選ぶ",
       openSettings: "設定を開く",
-      iosPath: "設定 → To-the-100 → カメラ",
-      androidPath: "設定 → アプリ → To-the-100 → 権限 → カメラ",
+      iosPath: "設定 → {appIcon} → カメラ",
+      androidPath: "設定 → アプリ → {appIcon} → 権限 → カメラ",
     },
     voice: {
       title: "声で入力",
@@ -394,7 +394,7 @@ export const ja: TranslationResource = {
     },
     offline: 'オフライン・接続後に反映します',
     score: {
-      label: 'To-the-100スコア',
+      label: 'スコア',
       outOf100: '/ 100',
       ringTotal: '/ {total}',
       building: 'スコアを準備中・あと{missing, plural, other {#項目}}を追加',
@@ -421,7 +421,7 @@ export const ja: TranslationResource = {
       howItWorks: 'スコアのしくみ',
       loadingA11yLabel: 'スコアを読み込んでいます',
       a11y: {
-        number: 'To-the-100スコア、100点中{score}点。',
+        number: 'スコア、100点中{score}点。',
         baseline: 'はじめの1週間、{day}日目（{total}日中）。',
         waiting: {
           sat: 'はじめての比較は、土曜日のふりかえりのあとです。',
@@ -434,15 +434,15 @@ export const ja: TranslationResource = {
         trendDown: '先週より{count}点ダウン。',
         areas: '{total}項目中{count}項目を記録済み。',
         building:
-          'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
+          'スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
         // NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026). `buildingHomeNone` (0 areas): the same without the count sentence.
         buildingHome:
-          'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。今日のチェックや週のふりかえりで、項目が増えることがあります。',
-        buildingHomeNone: 'To-the-100スコアはまだ表示されません。今日のチェックや週のふりかえりで、項目が増えることがあります。',
-        off: 'To-the-100スコアはオフです。オンにする',
-        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
+          'スコアはまだ表示されません。{total}項目中{count}項目を記録済み。今日のチェックや週のふりかえりで、項目が増えることがあります。',
+        buildingHomeNone: 'スコアはまだ表示されません。今日のチェックや週のふりかえりで、項目が増えることがあります。',
+        off: 'スコアはオフです。オンにする',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is
         // paused. See the reason"
-        paused: 'To-the-100スコアは一時停止しています。理由を見る',
+        paused: 'スコアは一時停止しています。理由を見る',
       },
     },
     review: {
@@ -994,7 +994,7 @@ export const ja: TranslationResource = {
     measuredCount: '11項目中{count}項目を記録済み。',
     measuredBuilding: '11項目中{count}項目を記録済み。あと{missing}項目を追加すると、スコアが表示されます。',
     whatItIsTitle: 'スコアとは',
-    intro: 'To-the-100スコアは、健康で長生きすることと関連する11の習慣の項目を合わせたものです。各項目の点数は、公表された研究に基づいています。',
+    intro: 'スコアは、健康で長生きすることと関連する11の習慣の項目を合わせたものです。各項目の点数は、公表された研究に基づいています。',
     whatItIsntTitle: 'スコアが示さないこと',
     whatItIsnt:
       '生活習慣のスコアで、医療検査ではありません。何かを診断するものではなく、寿命を予測するものでもありません。健康について気になることがあれば、医師に相談してみてください。',
@@ -1187,7 +1187,7 @@ export const ja: TranslationResource = {
       // Seima, 22 Dec 2026; checked by Dr. Fatima the same day; needs native review.
       messagesNotOpened: '「メッセージ」アプリを開けませんでした。信頼できる人に電話をかけるか、ほかのメッセージアプリを使ってみてください。',
     },
-    footer: 'To-the-100は、医療サービスや緊急通報サービスではありません。',
+    footer: '{app}は、医療サービスや緊急通報サービスではありません。',
     fallback: {
       text: 'お住まいの地域の緊急番号に電話してください。',
       usually112: '多くの国では{number}です。',
@@ -1272,10 +1272,10 @@ export const ja: TranslationResource = {
       pointDelete: 'いつでもすべて削除できます。',
       // LEGAL: placeholder wording for every market until counsel gives the APPI text.
       checkbox: {
-        default: 'スコアの計算のために、To-the-100が私の健康情報を取り扱うことに同意します。',
-        eu: 'スコアの計算のために、To-the-100が私の健康情報を取り扱うことに同意します。',
-        jp: 'スコアの計算のために、To-the-100が私の健康情報を取り扱うことに同意します。',
-        az: 'スコアの計算のために、To-the-100が私の健康情報を取り扱うことに同意します。',
+        default: 'スコアの計算のために、{app}が私の健康情報を取り扱うことに同意します。',
+        eu: 'スコアの計算のために、{app}が私の健康情報を取り扱うことに同意します。',
+        jp: 'スコアの計算のために、{app}が私の健康情報を取り扱うことに同意します。',
+        az: 'スコアの計算のために、{app}が私の健康情報を取り扱うことに同意します。',
       },
       // LEGAL
       details: {
@@ -1510,7 +1510,7 @@ export const ja: TranslationResource = {
       readAt: '読み込み日時：{time}',
     },
     export: {
-      title: 'To-the-100 ヘルスデータの確認',
+      title: '{app} ヘルスデータの確認',
       noDailyValues: '日ごとの値は含まれていません。',
     },
   },
@@ -1537,7 +1537,7 @@ export const ja: TranslationResource = {
     },
     buddy: {
       score: 'スコア {score}',
-      scoreA11yLabel: '{name}さんのTo-the-100スコア、100点中{score}点',
+      scoreA11yLabel: '{name}さんのスコア、100点中{score}点',
       checkedIn: '今日のチェックが完了',
       // Not 「今週の目標：3日」, which would read as a target of 3 days.
       focusDays: '今週、目標に取り組んだ日：{count, plural, other {#日}}',
@@ -1565,7 +1565,7 @@ export const ja: TranslationResource = {
       countryNote: '仲間の機能は、一部の国ではご利用いただけません。そのため、相手によってはリンクを使えないことがあります。',
       share: 'リンクを送る',
       // From one person to another. A space before the link, so messaging apps recognise it.
-      shareMessage: 'To-the-100で、一緒に応援し合いませんか？ {link}',
+      shareMessage: 'アプリ「{app}」で、一緒に応援し合いませんか？ {link}',
       createError: '招待を作成できませんでした。インターネット接続を確認してください。',
       pending: '{name}さんの返事を待っています',
       shareAgain: 'リンクをもう一度送る',
@@ -1732,11 +1732,11 @@ export const ja: TranslationResource = {
     // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). 「いずれも」 makes the health
     // information phrase cover the whole list, not only lab reports.
     statement:
-      '「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、読み取り用に話したり入力したりしたテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
+      '「同意して続ける」をタップすると、上記のとおり、{app}が食事の写真、読み取り用に話したり入力したりしたテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
     // Seima-reviewed, needs native legal reader (consent ruling 2). Per market, not per language, so JA needs it too.
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      '上記のとおり、To-the-100が食事の写真、読み取り用に話したり入力したりしたテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
+      '上記のとおり、{app}が食事の写真、読み取り用に話したり入力したりしたテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
     tickBoxError: '続けるには、チェックを入れてください。',
     agree: '同意して続ける',
     decline: {
@@ -1776,7 +1776,7 @@ export const ja: TranslationResource = {
   // draft. `on`, `off` and `loadError` by Seima.
   // F15 app lock. Seima, 1 Dec 2026 (inventory 600-604; G104, G105; needs native review).
   appLock: {
-    title: 'To-the-100はロックされています',
+    title: 'アプリ「{app}」はロックされています',
     unlock: 'ロックを解除する',
     stillLocked: 'まだロックされています。もう一度試すには、「ロックを解除する」をタップしてください。',
     needsScreenLock: 'アプリのロックを使うには、先にスマートフォンの画面ロックを設定してください。',
@@ -1791,7 +1791,7 @@ export const ja: TranslationResource = {
       body: 'スコアと提案をつくるために、{healthApp}から歩数と睡眠のデータを読み込みます。{healthApp}のデータを変更することはありません。',
       next: 'このあと、共有するデータを選ぶ画面がスマートフォンに表示されることがあります。',
       connected:
-        '{healthApp}から歩数と睡眠のデータが共有されると、ホームに表示されます。何も表示されない場合は、{healthApp}を開いて、To-the-100が許可されているか確認してください。',
+        '{healthApp}から歩数と睡眠のデータが共有されると、ホームに表示されます。何も表示されない場合は、{healthApp}を開いて、{appIcon}が許可されているか確認してください。',
     },
     privacy: {
       title: 'プライバシーとデータ',
@@ -1978,7 +1978,7 @@ export const ja: TranslationResource = {
       deleteAccount: {
         row: 'アカウントを削除する',
         title: 'アカウントを削除しますか？',
-        intro: 'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。そのあと、アプリは最初の画面からはじまります。',
+        intro: 'この操作で、{app}がこのスマートフォンに保存したデータがすべて削除されます。そのあと、アプリは最初の画面からはじまります。',
         introSignedIn:
           'この操作で、アカウントとその中のすべてのデータが、このスマートフォンと当社のサーバーから削除されます。そのあと、アプリは最初の画面からはじまります。',
         storeNotice: 'アカウントを削除しても、有料プランは解約されません。お支払いを止めるには、先に{store}で解約してください。',
@@ -2028,7 +2028,7 @@ export const ja: TranslationResource = {
         wipeFailedBodyServerPending:
           '一部の情報が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
         doneTitle: 'アカウントを削除しました',
-        doneBody: 'To-the-100がこのスマートフォンに保存していたデータは、すべて削除されました。',
+        doneBody: '{app}がこのスマートフォンに保存していたデータは、すべて削除されました。',
         doneBodySignedIn: 'データは、このスマートフォンと当社のサーバーから削除されました。バックアップは30日以内に削除されます。',
         donePlanLine: '{store}で購入した有料プランは、まだ有効です。お支払いを止めるには、{store}で解約してください。',
         done: '完了',
@@ -2047,7 +2047,7 @@ export const ja: TranslationResource = {
         capBodyWeb:
           'アプリからは削除を完了できません。何も変更されていません。アカウントは当社のウェブサイトで削除できます。{supportEmail}までメールでご連絡いただくこともできます。',
         emailUs: 'メールで連絡する',
-        emailSubject: 'To-the-100アカウントの削除依頼',
+        emailSubject: 'アプリ「{app}」のアカウント削除依頼',
         openWebDelete: 'アカウント削除のページを開く',
         retry: 'もう一度試す',
         notNow: 'あとで',
@@ -2137,7 +2137,7 @@ export const ja: TranslationResource = {
       deleteData: 'このスマートフォンの情報を削除する',
       deleteTitle: 'このスマートフォンの情報を削除しますか？',
       deleteBody:
-        'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。以前のアカウントにすでにあるものは、当社のサーバーにそのまま残ります。そのあとは、今ログインしたアカウントで続けられ、そのアカウントの情報がこのスマートフォンに届きます。',
+        'この操作で、{app}がこのスマートフォンに保存したデータがすべて削除されます。以前のアカウントにすでにあるものは、当社のサーバーにそのまま残ります。そのあとは、今ログインしたアカウントで続けられ、そのアカウントの情報がこのスマートフォンに届きます。',
       deleteConfirm: '削除して続ける',
       checking: 'このスマートフォンの情報を確認しています…',
       unsyncedTitle: '以前のアカウントにまだ届いていない変更があります',
@@ -2165,13 +2165,13 @@ export const ja: TranslationResource = {
       bodySignedOut:
         'この情報は、以前のアカウントのものです。別のアカウントでのログインより前に、ここで使われていたアカウントです。情報を見るには、以前のアカウントでログインしてください。このスマートフォンから情報を削除することもできます。',
       deleteBodySignedOut:
-        'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。以前のアカウントにすでにあるものは、当社のサーバーにそのまま残ります。そのあと、アプリは最初の画面からはじまります。',
+        'この操作で、{app}がこのスマートフォンに保存したデータがすべて削除されます。以前のアカウントにすでにあるものは、当社のサーバーにそのまま残ります。そのあと、アプリは最初の画面からはじまります。',
     },
     // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. Doesn't say whose information it is (a
     // stranger may hold the phone); no 「消えてしまう」 or 「失われる」 (W3). Second sentence of `body` =
     // `onboarding.storageError.body`.
     unreadable: {
-      title: '今はTo-the-100を開けません',
+      title: '今はアプリ「{app}」を開けません',
       body: 'このスマートフォンに保存されている内容を、アプリが読み込めませんでした。もう一度試すか、アプリを閉じてから開き直してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
     // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
@@ -2311,7 +2311,7 @@ export const ja: TranslationResource = {
   permissions: {
     hc: {
       cancelledTwiceTitle: 'ヘルスコネクトでアクセスを許可する',
-      cancelledTwiceBody: '歩数と睡眠のデータを取り込むには、ヘルスコネクトを開いて、To-the-100を許可してください。',
+      cancelledTwiceBody: '歩数と睡眠のデータを取り込むには、ヘルスコネクトを開いて、{appIcon}を許可してください。',
       open: 'ヘルスコネクトを開く',
     },
   },

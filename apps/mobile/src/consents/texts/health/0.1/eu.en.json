@@ -21,7 +21,7 @@
       "Your choice: you can turn this off, export your data or delete it at any time in Me."
     ]
   },
-  "checkbox": "I agree that To-the-100 may process my health information to calculate my score.",
+  "checkbox": "I agree that Hale may process my health information to calculate my score.",
   "onboarding": {
     "tickBox": "Tick the box to connect Health.",
     "agreeIos": "Connect Apple Health",

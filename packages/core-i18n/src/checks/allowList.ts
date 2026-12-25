@@ -1,3 +1,4 @@
+import { appNames } from '../consts/appName'
 import type { SupportedLanguage } from '../types'
 
 // Reviewed exceptions to the string checks in strings.test.ts. Keep this list short.
@@ -46,11 +47,14 @@ const azOrdinalDays: AllowListEntry[] = azOrdinalDayKeys.flatMap((key) =>
 // approved): Azerbaijani writes kq, sm and "Oldu" (glossary G75), Japanese writes ヘルスケア and ヘルスコネクト. Every
 // term must still be used by such a value in its language (strings.test.ts), so the lists cannot grow stale. A word
 // that is the same only in one string goes on the allow list below instead.
-const sharedEverywhere = ['To-the-100', 'App Store', 'Google Play', 'AI', 'HbA1c', 'ml'] as const
+const sharedEverywhere = ['App Store', 'Google Play', 'AI', 'HbA1c', 'ml'] as const
+
+// The app's name, where the language writes it as English does.
+const sharedName = (language: 'az' | 'ja'): string[] => ([appNames.en] as string[]).filter((name) => name === appNames[language])
 
 export const sameAsEnglishWords: Record<'az' | 'ja', readonly string[]> = {
-  az: [...sharedEverywhere, 'Apple Health', 'Health Connect'],
-  ja: [...sharedEverywhere, 'OK', 'kg', 'cm'],
+  az: [...sharedName('az'), ...sharedEverywhere, 'Apple Health', 'Health Connect'],
+  ja: [...sharedName('ja'), ...sharedEverywhere, 'OK', 'kg', 'cm'],
 }
 
 export const allowList: readonly AllowListEntry[] = [

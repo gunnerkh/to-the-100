@@ -12,7 +12,7 @@ const mockShareAsync = jest.fn(async () => undefined)
 
 jest.mock('expo', () => ({ requireOptionalNativeModule: (name: string) => (name === 'ExportShareSheet' ? mockModule : null) }))
 jest.mock('expo-sharing', () => ({ shareAsync: (...args: []) => mockShareAsync(...args) }))
-jest.mock('./i18n', () => ({ i18n: { t: (key: string) => (key === 'app.name' ? 'To-the-100' : key) } }))
+jest.mock('./i18n', () => ({ i18n: { t: (key: string) => (key === 'app.name' ? 'App name' : key) } }))
 
 const uri = 'file:///cache/export/tothe100-export-2026-12-02.json'
 const setPlatform = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os)
@@ -28,7 +28,7 @@ describe('on iPhone', () => {
 
   it('opens our own sheet with the app name as its title', async () => {
     await shareExportFile(uri)
-    expect(mockModule?.share.mock.calls).toEqual([[uri, 'To-the-100']])
+    expect(mockModule?.share.mock.calls).toEqual([[uri, 'App name']])
     expect(mockShareAsync).not.toHaveBeenCalled()
   })
 

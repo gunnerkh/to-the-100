@@ -205,7 +205,7 @@ describe('seed scenarios', () => {
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
     expect(store.records).toHaveLength(4)
     const card = await screen.findByTestId('home.score.state.number')
-    expect(card.props.accessibilityLabel).toMatch(/^To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. .+ 6 of 11 areas measured\.$/)
+    expect(card.props.accessibilityLabel).toMatch(/^Your score: ([1-9]|[1-9][0-9]|100) out of 100\. .+ 6 of 11 areas measured\.$/)
   })
 
   it('checkInDone: today is done on Home', async () => {

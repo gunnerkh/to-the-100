@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import { Text } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
+import { appNames } from '@tothe100/core-i18n'
 import { createOnboardingRepository, openEncryptedDatabase } from '@tothe100/platform-storage'
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
@@ -194,7 +195,7 @@ it('the marker can not be read: "can’t open right now" with Need help, not the
   mockPhone.isMarkerUnreadable = true
   await renderRouter(routes, { initialUrl: '/' })
   await settle()
-  expect(screen.getByTestId('me.accountUnreadable.title')).toHaveTextContent("To-the-100 can't open right now")
+  expect(screen.getByTestId('me.accountUnreadable.title')).toHaveTextContent(`${appNames.en} can't open right now`)
   expect(screen.getByTestId('me.accountUnreadable.needHelp')).toBeOnTheScreen()
   expectCovered()
 

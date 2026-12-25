@@ -152,7 +152,7 @@ AZ, JP and the other listed countries show "If you're in danger now, call {numbe
 - "Find a helpline in your country" opens findahelpline.com in your browser (the line under it says so).
 - "Talk to someone you trust" with "Message someone you trust". It opens the phone's share sheet with "Can you call me when you have a moment?", which you can edit. The app sends nothing itself. Don't send it.
 - "Change country": pick Azerbaijan, Japan and "Another country" in turn and check each against the table; then choose "Use my phone's region" to go back. The page changes, with no error tone.
-- The footer: "To-the-100 is not a medical or emergency service."
+- The footer: "Hale is not a medical or emergency service."
 - It opens quickly, also in airplane mode. No mood question, no score, no ads, nothing asked of you.
 - At 200%: numbers stay on one line, and every button can be reached by scrolling.
 - Closing it brings you back to where you were, with nothing lost (for example your check-in answers).

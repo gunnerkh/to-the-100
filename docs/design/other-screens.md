@@ -166,7 +166,7 @@ Six rows, not a list of countries, because these are all the agreements there ar
 | Where | What shows |
 |---|---|
 | Me, "Health information for your score" | "Paused" in place of On or Off. Under the row: "Your score is paused until you answer the health agreement." and the text link "Read the agreement". The row and the link both open it. No app start or reminder opens it by itself |
-| Home (**RF-156**, its own PR after RF-130 part 2) | "Your score is paused · See why" (`home.score.paused`), not "Your score is off". Screen reader: "To-the-100 score is paused. See why" (`home.score.a11y.paused`). "See why" opens the agreement |
+| Home (**RF-156**, its own PR after RF-130 part 2) | "Your score is paused · See why" (`home.score.paused`), not "Your score is off". Screen reader: "Your score is paused. See why" (`home.score.a11y.paused`). "See why" opens the agreement |
 | Area pages (**RF-156**) | Title "Your score is paused", text "You'll see your level, points and next step for this area when your score is on again.", link "See why", which opens the agreement. Never answered, or a "no": the "off" texts stay, here and on Home |
 | Family, What I share (with F10) | [family.md 7.4](family.md#74-when-sharing-is-off-or-paused); or 3.5 when Family is closed there |
 | Another phone of the same person | The same, after its next sync. A phone where health information is paused fetches the new country and the answer by itself: after the person agrees on one phone, the other turns on again after its next sync. A phone where the last answer is "no" doesn't fetch them, so the person has to answer there too. The agreement doesn't open by itself |
@@ -223,7 +223,7 @@ Halimat, 1 Dec 2026. Built in F15; the technical rules are in [Hirao's F15 plan 
 
 **Lock screen layout** (one column, centred, no personal data, nothing from the screen under it):
 1. App name.
-2. Title "To-the-100 is locked" (`appLock.title`, heading).
+2. Title "Hale is locked" (`appLock.title`, heading).
 3. Primary button "Unlock" (`appLock.unlock`), full width, 48 pt. One word on every phone; the system prompt itself names Face ID, Touch ID, fingerprint or the passcode.
 4. Text link "Need help?" (`help.link`, exists), 48 pt, under the button; opens Need help without unlocking ([need help 2](need-help.md#2-how-to-reach-it)).
 
@@ -271,7 +271,7 @@ Halimat, round 22, for Sulaman's Export PR (#147). Story [PD4](../product/storie
 |---|---|---|---|
 | 1. App lock on | The phone's own prompt (Face ID, Touch ID, fingerprint or passcode) with our reason line | `me.privacy.export.authReason`: "Confirm it's you to export your data." | Own key: the build today reuses the export line as the prompt text; this replaces it. iOS shows it on Touch ID and the passcode screen (Face ID shows the system's own words); Android uses it as the prompt title. Cancelled or failed: nothing happens, the row is as before, no message (as the app lock toggle: cancelled means unchanged). App lock off: this step is skipped |
 | 2. Preparing | Helper 1 is replaced by "Preparing your file…" with a small activity indicator before it (static under reduced motion). The notice stays | `me.privacy.export.preparing` | Announced once (polite). The row is busy: a second tap does nothing (accessibility state busy and disabled, not greyed out). No minimum time: if the file is ready at once, the share sheet just opens. PD4 and the F15 plan quote this as "Preparing…"; the words say what is being prepared, for the screen reader and for AZ and JA |
-| 3. Share sheet | The phone's share sheet with `tothe100-export-YYYY-MM-DD.json`. On iPhone the top of the sheet says "To-the-100" with a plain icon, without the file's name or a picture of its text (RF-138) | — (system) | Helper 1 comes back as soon as the sheet opens |
+| 3. Share sheet | The phone's share sheet with `tothe100-export-YYYY-MM-DD.json`. On iPhone the top of the sheet says "Hale" with a plain icon, without the file's name or a picture of its text (RF-138) | — (system) | Helper 1 comes back as soon as the sheet opens |
 | 4. Sheet closed (shared, saved or cancelled) | Nothing. No toast, no "Done", no "Exported" | — | The app can't tell whether it was shared, so it says nothing; the file is deleted (F15 plan 4) |
 | Failed (the file couldn't be built, or the sheet couldn't open) | Helper 1 is replaced by the failure line, with a text button "Try again" under it. The notice stays | `me.privacy.export.failed`: "Your file couldn't be prepared. Nothing was changed." · `common.tryAgain` (exists) | Announced (polite), focus moves to the line. "Nothing was changed" is true here: export only reads (W9). Never "error", no red, no warning icon. "Try again" runs the flow from step 1 (app lock again if on). The line stays until "Try again" or leaving Me; next time Me opens, helper 1 is back |
 
@@ -313,7 +313,7 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (
 
 **1. AI consent agreement line (changed; English SUPERSEDED, see the note above).** Key `aiConsent.statement` (exists in `en.ts`, replace the value). The quotes are the curly ones already in `en.ts`:
 
-> **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
+> **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: By tapping “Agree and continue”, I agree that Hale sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
 
 - Placement: directly above "Agree and continue" at every text size; it scrolls with the page (snap-confirm 15.7, RF-169). The line is body text (17 pt), not secondary size.
 - Test ID unchanged: `snap.aiConsent.statement`.
@@ -322,7 +322,7 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (
 
 | Key | English |
 |---|---|
-| `aiConsent.statementCheckbox` (new) | **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` (new) | **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: I agree that Hale sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
 | `aiConsent.tickBoxError` (new) | Tick the box to continue. |
 
 - One unticked box in the same place, the label as its text, whole row at least 48 pt tall and tappable, the square beside the last line of the text (RF-174, snap-confirm 15.7). The button is never disabled; tapping it unticked shows `aiConsent.tickBoxError` under the box (announced). Ticked, then the secondary action: stored as declined (ruling 2).
@@ -538,7 +538,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | Order | Key | English | Shown | vs `en.ts` |
 |---|---|---|---|---|
 | 1 | `title` | Delete your account? | Always | **Changed** (was "Delete everything?") |
-| 2 | `intro` | This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen. | Phone only | **Changed** (Round 19: no "your account", 9.2 item 2) |
+| 2 | `intro` | This deletes everything Hale has saved on this phone. Afterwards, the app starts again from the welcome screen. | Phone only | **Changed** (Round 19: no "your account", 9.2 item 2) |
 | 2 | `introSignedIn` | This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen. | Signed in (G3) | **New** |
 | 3 | `storeNotice` | Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in {store} first. | Only when the phone knows of an active plan **and** the store it was bought in (RevenueCat) | **Changed** (Round 19: W7 words; `{store}` is the purchase store) |
 | 3 | `storeNoticeAnyStore` | If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete. | Everyone else (no known plan, or store not known) | **New** (Round 19, 9.2 item 4) |
@@ -598,7 +598,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | Wipe-failed: title | `wipeFailedTitle` | Your account is deleted | — | Same. Since RF-145 on the one failed screen: "When deleting from this phone fails" in the account mismatch part below |
 | Wipe-failed: body | `wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information. | On the one failed screen (RF-145), with Try again and Need help?. Also when only a meal photo (RF-158) or the app's copy of an export file (RF-183) couldn't be deleted; "Try again" then tries only those files | **Changed** 23 Dec (RF-145) |
 | Done: title | `doneTitle` | Your account is deleted | — | **New state** |
-| Done: body | `doneBody` | Everything To-the-100 saved on this phone has been deleted. | — | **New** (phone only) |
+| Done: body | `doneBody` | Everything Hale saved on this phone has been deleted. | — | **New** (phone only) |
 | Done: body | `doneBodySignedIn` | Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days. | — | **New** (signed in, G3) |
 | Done: plan line | `donePlanLine` | Your paid plan in {store} is still active. To stop paying, cancel it there. Plus the `manageSubscription` link under it, same rule as step 1 | Only if the phone knew of an active plan **and its purchase store** before deleting (same rule as `storeNotice`); otherwise no plan line | **New** |
 | Done: button | `done` | Done | Primary. Goes to onboarding screen 1 (`onDeleted`) | **New** |
@@ -628,7 +628,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
   - **Shows:** title `failedTitle` "Your account wasn't deleted" (true: refused before anything ran). Body `capBody`: "This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you." Primary "Email us" (`emailUs`), secondary "Not now" (`notNow`). **No "Try again"**: the limit doesn't lift by retrying, so a retry button would be a loop.
   - **Once the web deletion page exists** (A11, before the Google Play listing): body `capBodyWeb` "This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}." with primary "Open the deletion page" (`openWebDelete`, in-app browser, in the app language; offline "Needs internet", `pillar.why.needsInternet` reused), then "Email us" (secondary), then "Not now" (text button). Gated on a deletion page URL in config, so it appears without an app change.
   - **`{supportEmail}`** comes from app config (`support.email`), never typed into the string; until the real address exists the config holds a placeholder. **Release check (Sulaman, Malik):** a build for anyone outside the team fails if `support.email` is empty or a placeholder. The address is shown as selectable text in the body, so it works with no mail app.
-  - **Email us** opens the phone's mail app with To = `{supportEmail}` and subject "Delete my To-the-100 account" (`emailSubject`); body empty, **no health information, no device data, no account ID added by the app**. No mail app: nothing opens, the address stays on screen to copy (long press).
+  - **Email us** opens the phone's mail app with To = `{supportEmail}` and subject "Delete my Hale account" (`emailSubject`); body empty, **no health information, no device data, no account ID added by the app**. No mail app: nothing opens, the address stays on screen to copy (long press).
   - No pending receipt was made, so no still-pending reminder follows. Not now and Back go to Privacy and data.
   - **Ships outside the team only after** the support process (F15 checklist section 10) is adopted, the `support.email` release check exists, and the phone copy is handled (A13 self-wipe, or the support reply explains it).
 - Never "error", "lost", "wipe", "erase forever" (W3, W9). No warning icon, no red text.
@@ -655,7 +655,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 |---|---|---|
 | `deleteHealth.restartLine` | Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first. | Changed (decision 58; Round 20 words, Dr. Fatima) |
 | `deleteAccount.title` | Delete your account? | Changed (inventory row 363) |
-| `deleteAccount.intro` | This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen. | Changed |
+| `deleteAccount.intro` | This deletes everything Hale has saved on this phone. Afterwards, the app starts again from the welcome screen. | Changed |
 | `deleteAccount.introSignedIn` | This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen. | New |
 | `deleteAccount.storeNotice` | Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in {store} first. | Changed |
 | `deleteAccount.storeNoticeAnyStore` | If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete. | New |
@@ -684,11 +684,11 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | `deleteAccount.capBody` | This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you. | New (round 22, hosted only; HW, LEGAL, PZ) |
 | `deleteAccount.capBodyWeb` | This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}. | New (round 22; only once the web deletion page exists; HW, LEGAL, PZ) |
 | `deleteAccount.emailUs` | Email us | New (round 22; button) |
-| `deleteAccount.emailSubject` | Delete my To-the-100 account | New (round 22; mail subject, in the app language) |
+| `deleteAccount.emailSubject` | Delete my Hale account | New (round 22; mail subject, in the app language) |
 | `deleteAccount.openWebDelete` | Open the deletion page | New (round 22; only once the web page exists) |
 | `deleteAccount.wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information. | Changed |
 | `deleteAccount.doneTitle` | Your account is deleted | New |
-| `deleteAccount.doneBody` | Everything To-the-100 saved on this phone has been deleted. | New |
+| `deleteAccount.doneBody` | Everything Hale saved on this phone has been deleted. | New |
 | `deleteAccount.doneBodySignedIn` | Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days. | New |
 | `deleteAccount.donePlanLine` | Your paid plan in {store} is still active. To stop paying, cancel it there. | New |
 | `deleteAccount.done` | Done | New (same as `deleteHealth.done`) |
@@ -771,7 +771,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Ask | Primary | `account.mismatch.signInEarlier` | Sign in with the earlier account | Same. Primary: the choice that deletes nothing |
 | Ask | Secondary | `account.mismatch.deleteData` | Delete the information on this phone | **Changed** ("information") |
 | Confirm delete | Title | `account.mismatch.deleteTitle` | Delete the information on this phone? | **Changed** |
-| Confirm delete | Body | `account.mismatch.deleteBody` | This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then you continue with the account you just signed in with, and its own information comes to this phone. | **Changed** (says what goes, what stays and where; no "can't be undone" here, because synced information can still be reached by signing in with the earlier account: the unsynced state says it where it is true) |
+| Confirm delete | Body | `account.mismatch.deleteBody` | This deletes everything Hale has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then you continue with the account you just signed in with, and its own information comes to this phone. | **Changed** (says what goes, what stays and where; no "can't be undone" here, because synced information can still be reached by signing in with the earlier account: the unsynced state says it where it is true) |
 | Confirm delete | Primary | `account.mismatch.deleteConfirm` | Delete and continue | Same. Normal primary style, not destructive |
 | Confirm delete | Secondary | `account.signOut.cancel` | Cancel | Same key, reused (as built) |
 | Checking | Line + spinner | `account.mismatch.checking` | Checking the information on this phone… | **New**. "Saving … to your account" is untrue here: sync is blocked, nothing can be saved |
@@ -801,7 +801,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 |---|---|---|---|
 | Ask | Title | `account.mismatch.titleSignedOut` (**new**) | Sign in to see the information on this phone |
 | Ask | Body | `account.mismatch.bodySignedOut` (**new**) | It belongs to the earlier account, the one used here before another account signed in. Sign in with the earlier account to see it, or delete it from this phone. |
-| Confirm delete | Body | `account.mismatch.deleteBodySignedOut` (**new**, LEGAL until counsel) | This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then the app starts again from the welcome screen. |
+| Confirm delete | Body | `account.mismatch.deleteBodySignedOut` (**new**, LEGAL until counsel) | This deletes everything Hale has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then the app starts again from the welcome screen. |
 
 - Why its own title: the person may be the owner coming back, and then "another account" is wrong.
 - The method hint shows here too, by the same rule as above.
@@ -816,8 +816,8 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 
 | Part | Key | English |
 |---|---|---|
-| Small line | `app.name` | To-the-100 |
-| Title | `account.unreadable.title` (**new**) | To-the-100 can't open right now |
+| Small line | `app.name` | Hale |
+| Title | `account.unreadable.title` (**new**) | Hale can't open right now |
 | Body | `account.unreadable.body` (**new**) | The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else. |
 | Primary | `common.tryAgain` | Try again |
 | Text link | `help.link` | Need help? |

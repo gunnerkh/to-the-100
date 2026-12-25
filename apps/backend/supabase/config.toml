@@ -241,11 +241,11 @@ otp_expiry = 3600
 # subject and body in Authentication > Emails (config.toml covers only the local stack; README "Hosted projects").
 # scripts/check-release-config.sh fails if either template is missing or loses the code.
 [auth.email.template.magic_link]
-subject = "Your To-the-100 sign-in code"
+subject = "Your Hale sign-in code"
 content_path = "./supabase/templates/sign-in-code.html"
 
 [auth.email.template.confirmation]
-subject = "Your To-the-100 sign-in code"
+subject = "Your Hale sign-in code"
 content_path = "./supabase/templates/sign-in-code.html"
 
 # Uncomment to customize email template

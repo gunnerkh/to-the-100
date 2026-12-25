@@ -3,9 +3,12 @@
 // code can't know ("3-dən" but "6-dan"). Write "{count}/{total}", put a noun after it that takes the ending
 // ("Health Connect tətbiqini", "Plus tarifi"), or use a colon.
 
+import { appIconName, appNames } from '../consts/appName'
+
 /** Brand and product names that are never inflected (glossary G01, G70, G86 and the placeholder rule). */
-export const brandNames = [
-  'To-the-100',
+export const brandNames: readonly string[] = [
+  appNames.az,
+  appIconName,
   'Apple Health',
   'Health Connect',
   'Google Play',
@@ -18,7 +21,7 @@ export const brandNames = [
   'iPhone',
   'Android',
   'iOS',
-] as const
+]
 
 const letterOrDigit = '[\\p{L}\\p{N}]'
 // An ending glued on: a letter right after, or after a hyphen or an apostrophe ("-dən", "'a", "’nin").

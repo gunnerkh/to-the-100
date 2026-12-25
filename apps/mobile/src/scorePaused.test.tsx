@@ -141,7 +141,7 @@ it('the signed texts, and what a screen reader says', async () => {
   await openPhone({ answer: { version: '0.1-eu' } })
   await expectPaused()
   expect(screen.getByTestId('home.score.status')).toHaveTextContent('Your score is paused · See why')
-  expect(screen.getByTestId('home.score.state.paused').props.accessibilityLabel).toBe('To-the-100 score is paused. See why')
+  expect(screen.getByTestId('home.score.state.paused').props.accessibilityLabel).toBe('Your score is paused. See why')
   expect(screen.getByTestId('home.score.howItWorks')).toBeOnTheScreen()
   expect(screen.getByTestId('area.detail.nextStep')).toHaveTextContent(
     "Your score is pausedYou'll see your level, points and next step for this area when your score is on again.See why",
@@ -203,12 +203,12 @@ it('a "no" on onboarding screen 3 says "off" too', async () => {
 
 // The end of Home's line looks like the app's other links, but the card stays the one button (Halimat, RF-156).
 const homeLines = [
-  ['en', 'paused', 'Your score is paused · ', 'See why', 'To-the-100 score is paused. See why'],
-  ['en', 'off', 'Your score is off · ', 'Turn it on', 'To-the-100 score is off. Turn it on'],
-  ['az', 'paused', 'Balınız müvəqqəti dayandırılıb · ', 'Səbəbinə baxın', 'To-the-100 balı müvəqqəti dayandırılıb. Səbəbinə baxın'],
-  ['az', 'off', 'Balınız söndürülüb · ', 'Açın', 'To-the-100 balı söndürülüb. Açın'],
-  ['ja', 'paused', 'スコアは一時停止しています・', '理由を見る', 'To-the-100スコアは一時停止しています。理由を見る'],
-  ['ja', 'off', 'スコアはオフです・', 'オンにする', 'To-the-100スコアはオフです。オンにする'],
+  ['en', 'paused', 'Your score is paused · ', 'See why', 'Your score is paused. See why'],
+  ['en', 'off', 'Your score is off · ', 'Turn it on', 'Your score is off. Turn it on'],
+  ['az', 'paused', 'Balınız müvəqqəti dayandırılıb · ', 'Səbəbinə baxın', 'Balınız müvəqqəti dayandırılıb. Səbəbinə baxın'],
+  ['az', 'off', 'Balınız söndürülüb · ', 'Açın', 'Balınız söndürülüb. Açın'],
+  ['ja', 'paused', 'スコアは一時停止しています・', '理由を見る', 'スコアは一時停止しています。理由を見る'],
+  ['ja', 'off', 'スコアはオフです・', 'オンにする', 'スコアはオフです。オンにする'],
 ] as const
 
 it.each(homeLines)('%s, %s: the last words on Home look like a link, inside the one button', async (language, kind, start, link, label) => {

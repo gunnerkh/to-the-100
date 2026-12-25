@@ -34,7 +34,7 @@
   - "We use it only to build your score and suggestions."
   - "Never for ads. Never sold."
   - "You can delete everything at any time."
-- **Consent block** (separate from terms): checkbox "I agree that To-the-100 may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
+- **Consent block** (separate from terms): checkbox "I agree that Hale may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
 - **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now" in the app today; **signed 13 Dec (Dr. Fatima): "Continue without agreeing"** (`onboarding.consent.notNow`, **new**; RF-102, below; since 23 Dec also on the health agreement screen).
 - **What counts as consent (team decision T4):** only the box ticked **and** the primary button tapped (the "agree" action). A ticked box followed by the secondary button is **not** consent: it is saved as "declined" and nothing from Health is read. The primary button is never disabled; tapping it unticked shows "Tick the box to connect Health." (wireframes recommendation 9).
 - **After that tap (RF-177):** if the square and the message aren't both fully in view, the screen scrolls until they are, at every text size, with "Read more" open or closed; the button too when it scrolls and all three fit. A save error scrolls into view in the same way, but only the message has to be in view. If what must be seen is already fully in view, the page stays still. The screen jumps with reduced motion. A tap on the box never scrolls.
@@ -114,6 +114,9 @@
   - "Stored in the EU" stays only while it is true for that market. Hirao confirms where each market's data is held, and that encryption holds on the phone and the server, before the first external build. If a market's data is not in the EU, that market gets its own line too.
   - Same size, place and style for both lines. Nothing else on the screen changes.
   - Seima writes the AZ and JA text (for AZ, the current line without the place, for example "Məlumatlarınız şifrələnmiş şəkildə saxlanılır."); Dr. Fatima checks it. Test ID (**new**, the line has none today): `onboarding.save.storage` on whichever line shows (not the key's name: a test ID may not equal a translation key, e2e 3). Malik's check: Azerbaijan market with the app in English shows "Your data is encrypted."; any other market shows the EU line.
+- **Only what works is offered (RF-192, 25 Dec 2026):**
+  - **Build without a server:** the title is "Your information is on this phone", then "Signing in isn't ready yet. We don't have a copy of your information." and "If you delete the app or lose this phone, we can't get it back for you." (`onboarding.save.phoneOnly.*`). One primary button, "Continue". No sign-in buttons and no storage line. Welcome hides "I already have an account".
+  - **Build with a server:** the screen as above, with only the sign-in ways this build has, and a full-size secondary "Not now" below them that finishes on the phone. "Not now" stays while the email form is open. If a sign-in is unavailable, the screen says so and stays; it never finishes by itself. Already signed in: only "Continue".
 - After sign-in: land on Home. **No free-month offer or paywall appears after sign-in** (founder decision 26). The store's 1-month trial is offered only where the paywall opens ([paywall 3](paywall.md#3-when-the-paywall-appears)).
 
 ## Later in the app (not onboarding)

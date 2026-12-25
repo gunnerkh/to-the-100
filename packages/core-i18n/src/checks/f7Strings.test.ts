@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { supportedLanguages, untranslatedKeys } from '../consts'
-import { translations } from '../createI18n'
+import { translations } from '../translations'
 import type { SupportedLanguage, TranslationTree } from '../types'
 import { allowList } from './allowList'
 

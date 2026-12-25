@@ -1,5 +1,5 @@
 # Home trend, the waiting line (score display rules row 4b): the last review day has no daily score row.
-# Expected: the card's label reads "To-the-100 score N out of 100. First comparison after your review on <day>. 6 of 11
+# Expected: the card's label reads "Your score: N out of 100. First comparison after your review on <day>. 6 of 11
 # areas measured." (<day> is Saturday, Sunday or Monday, picked from today's weekday); no trend and no "See why".
 # Data: `trendWaiting`: the `sixAreas` check-ins (sleep on the last 4 mornings, food on the last 3 days). Today has 6
 # areas; the review day had at most 4, so it has no number and the app's backfill writes no row for it.
@@ -28,7 +28,7 @@ env:
 - extendedWaitUntil:
     visible:
       id: home.score.state.number
-      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. First comparison after your review on (Saturday|Sunday|Monday)\. 6 of 11 areas measured\.'
+      text: 'Your score: ([1-9]|[1-9][0-9]|100) out of 100\. First comparison after your review on (Saturday|Sunday|Monday)\. 6 of 11 areas measured\.'
     timeout: 20000
 - assertNotVisible:
     id: debug.seed.state.error
