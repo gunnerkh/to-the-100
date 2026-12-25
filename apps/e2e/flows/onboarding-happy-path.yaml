@@ -187,6 +187,8 @@ env:
     timeout: 10000
 - assertNotVisible:
     id: onboarding.firstScore.state.noConsent
+# The page is found while it still slides in, and a tap then misses the button.
+- waitForAnimationToEnd
 - takeScreenshot: onboarding-first-score-${LANGUAGE}
 # With a first step the buttons are "Make it my focus" and "Choose later"; without one, Continue.
 - scrollUntilVisible:

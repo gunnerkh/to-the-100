@@ -94,6 +94,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.smokeFree.answer.slipped
+    centerElement: true
 - assertVisible:
     id: checkIn.smokeFree
     text: '.*Vape-free (today|yesterday)\?.*'

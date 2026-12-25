@@ -76,6 +76,8 @@ apps/e2e/
       open-need-help-from-mood-card.yaml  Home, today's check-in, then "Need help?" on the Mood card (nothing answered)
       close-need-help-from-me.yaml / close-need-help-from-mood-card.yaml  Close Need help and go back to Home
       assert-need-help-japan.yaml  Japan's layout: 119, then "Call 110 (police)" (T14 (a))
+      assert-emergency-number.yaml  Need help's emergency number: the Call button, or the number on a device that can't call (iOS simulator)
+      assert-emergency-japan.yaml   The same for Japan: 119, then 110 (police)
       assert-need-help-another-country.yaml  "Another country" (ZZ) saved: 3.1 fallback, the otherShowing line, both links under the directory without scrolling, one "Change country" (T14 (b))
       snap-fresh-user.yaml       Fresh install to Home quickly (English only: clearing data clears the Android app language)
       snap-relaunch-camera-off.yaml  Restart keeping data, camera permission denied (also resets the fake AI count)
@@ -199,11 +201,11 @@ pnpm e2e:check                                  # syntax check of every flow fil
 
 Without `--dev-server` the runner skips, and lists as SKIP with the reason (never as passed), flows tagged `seed` (the seed links work only in a development build) and flows tagged `ai` (AI reading: a release build without a backend, such as the take-home APK of decision 80, hides it and shows Snap or say as "unavailable"). Add `--ai-backend` when the release build was made with a backend; `flows.test.ts` checks that every flow that agrees to AI reading carries `ai`.
 
-Screenshots and logs go to `apps/e2e/output/<flow>/` (git-ignored). For Android development builds, `pnpm android` already runs `adb reverse` for port 8081, so `http://localhost:8081` works there too.
+Screenshots and logs go to `apps/e2e/output/<flow>/` (git-ignored) when the flow ends. While it runs they are in a temporary folder outside the repo (`hale-e2e-…`), because Metro takes a file written inside the repo as a change and the app then loses the next tap (25 Dec 2026, iPhone simulator, development build only). If you stop a run halfway, look for its files there. For Android development builds, `pnpm android` already runs `adb reverse` for port 8081, so `http://localhost:8081` works there too.
 
 `pnpm e2e:check` needs Java as well (Maestro is a Java program): set `JAVA_HOME` as in "Install once".
 
-Plain Maestro also works for one flow: `maestro test apps/e2e/flows/smoke-launch.yaml`. To find elements and their IDs on the screen, use `maestro studio` or `maestro hierarchy`.
+Plain Maestro also works for one flow: `maestro test apps/e2e/flows/smoke-launch.yaml`. With Metro running, start it from a folder outside the repo, with the full path to the flow, for the same reason. To find elements and their IDs on the screen, use `maestro studio` or `maestro hierarchy`.
 
 ### Seed link (development builds only)
 

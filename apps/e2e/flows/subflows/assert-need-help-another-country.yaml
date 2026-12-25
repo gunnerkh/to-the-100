@@ -12,11 +12,13 @@ appId: com.tothe100.app
 - assertVisible:
     id: needHelp.country.otherShowing
     text: 'You chose another country, so this page shows general help\.'
-- assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call (1 1 2|112)'
+- runFlow:
+    file: assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call (1 1 2|112)'
+      NUMBER_TEXT: '1 1 2|112'
 - assertNotVisible:
-    id: needHelp.emergency.second
+    id: needHelp\.emergency\.(second|secondNumber)
 - assertNotVisible:
     id: needHelp.lines
 # No scroll before these: the links block is on the first screen at default text (T14 (b)).
