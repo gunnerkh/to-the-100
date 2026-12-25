@@ -23,7 +23,7 @@ export type CheckInCardProps = {
 }
 
 // One topic per card, 16 pt padding, 28 pt corners (design README 3). "Clear" shows once the card has an answer and
-// is the one visible way back to "not answered". The title row wraps, so at 200% Clear moves under the title.
+// is the one visible way back to "not answered". The links start where the title above them starts (Morning Garden).
 export const CheckInCard = ({
   title,
   eyebrow,
@@ -52,6 +52,7 @@ export const CheckInCard = ({
               label={t('common.clear')}
               accessibilityLabel={t('checkIn.clearA11yLabel', { card: cardName })}
               onPress={onClear}
+              isFlush
               testID={`${testID}.clear`}
             />
           ) : null}

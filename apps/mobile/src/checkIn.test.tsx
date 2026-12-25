@@ -1,8 +1,17 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
 import { useCheckIn } from './hooks'
+
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}))
+beforeEach(() => {
+  mockFontScale = 1
+})
 
 const today = '2026-11-30'
 const yesterday = '2026-11-29'
@@ -252,6 +261,69 @@ describe('Home Today card', () => {
     const all = { mood: 4, rested: 3, drinks: 0, goodGroups: ['fruit'] }
     await renderHome({ records: [checkInRecord(today, all)] })
     expect(screen.getByTestId('home.today.checkInDone')).toBeTruthy()
+  })
+})
+
+// docs/design/looks-2026-12-25, screens-1, 3.
+describe('the check-in as drawn in Morning Garden', () => {
+  const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style)
+
+  it('after "Yes" the times stand on one line with "Change", and the answers are gone', async () => {
+    await openSheet({ services: { region: 'GB' } })
+    expect(screen.queryByTestId('checkIn.sleep.confirmed')).toBeNull()
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.yes'))
+
+    const row = within(await screen.findByTestId('checkIn.sleep.confirmed'))
+    expect(row.getByText('Slept 23:30 to 07:00')).toBeTruthy()
+    expect(row.getByTestId('checkIn.sleep.answer.change')).toBeTruthy()
+    expect(styleOf('checkIn.sleep.confirmed')).toMatchObject({ flexDirection: 'row' })
+    expect(screen.queryByTestId('checkIn.sleep.answer.yes')).toBeNull()
+  })
+
+  it('"Change" on that line opens the times; they stay open while they change, and "Yes" brings the line back', async () => {
+    await openSheet({ services: { region: 'GB' } })
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.yes'))
+    await screen.findByTestId('checkIn.sleep.confirmed')
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.change'))
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.wokeUp.increase'))
+    expect(await screen.findByText('Slept 23:30 to 07:15')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.sleep.confirmed')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.yes'))
+    expect(await screen.findByTestId('checkIn.sleep.confirmed')).toBeTruthy()
+    expect(screen.getByText('Slept 23:30 to 07:15')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.sleep.wokeUp.value')).toBeNull()
+  })
+
+  it('at 150% text "Change" stands under the times, not beside them', async () => {
+    mockFontScale = 1.5
+    await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.yes'))
+    await screen.findByTestId('checkIn.sleep.confirmed')
+    expect(styleOf('checkIn.sleep.confirmed')?.flexDirection).toBeUndefined()
+  })
+
+  it('"Need help?", "Clear" and "Close" line up with the text around them and stay 48 tall', async () => {
+    await openSheet({ records: [checkInRecord(today, { mood: 3 })] })
+    for (const link of ['checkIn.mood.needHelp', 'checkIn.mood.clear', 'checkIn.mood.affecting', 'checkIn.sheet.close']) {
+      expect(styleOf(link)).toMatchObject({ paddingHorizontal: 0, minHeight: 48 })
+    }
+  })
+
+  // The answered card gets taller or shorter in the same tap, so the first scroll goes to an old place.
+  it('scrolls to where the next card is once the answered card has its new height, and not again later', async () => {
+    const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }
+    await openSheet()
+    const layOutMood = (y: number) => fireEvent(screen.getByTestId('checkIn.mood'), 'layout', { nativeEvent: { layout: { x: 0, y, width: 358, height: 200 } } })
+    await layOutMood(400)
+    scrollTo.mockClear()
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.yes'))
+    await layOutMood(360)
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 360 }))
+
+    scrollTo.mockClear()
+    await layOutMood(500)
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 })
 

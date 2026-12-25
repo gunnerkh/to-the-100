@@ -25,7 +25,7 @@ export const MoodCard = ({ answers, onAnswer, onFinished, onLayout, headerRef, o
         setShowsTags(false)
         onAnswer(clearPatch.mood)
       }}
-      headerAction={<TextLink label={t('help.link')} role="link" onPress={onNeedHelp} testID="checkIn.mood.needHelp" />}
+      headerAction={<TextLink label={t('help.link')} role="link" onPress={onNeedHelp} isFlush testID="checkIn.mood.needHelp" />}
       onLayout={onLayout}
       headerRef={headerRef}
     >
@@ -42,7 +42,7 @@ export const MoodCard = ({ answers, onAnswer, onFinished, onLayout, headerRef, o
         testIDPrefix="checkIn.mood.answer"
       />
       {answers.mood !== null && !showsTags ? (
-        <TextLink label={t('checkIn.mood.affectingQuestion')} onPress={() => setShowsTags(true)} testID="checkIn.mood.affecting" />
+        <TextLink label={t('checkIn.mood.affectingQuestion')} onPress={() => setShowsTags(true)} isFlush testID="checkIn.mood.affecting" />
       ) : null}
       {answers.mood !== null && showsTags ? (
         <MultiChoice<MoodTag>

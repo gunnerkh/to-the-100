@@ -22,7 +22,7 @@
 Opens as a full-screen sheet from Home. One scrolling list of cards, then a sticky footer.
 
 **Header (fixed at the top; from 150% text only "Close" is fixed, section 9):**
-- Close button ✕ at the start side, 48 x 48 pt, label "Close".
+- "Close" as a text link at the end side, 48 pt tall, on the title's row (Morning Garden, screens-1, 3; before 25 Dec 2026 at the start side).
 - Title "Check-in" (glossary G39), and under it the date of the check-in day, in secondary text: "Saturday 28 November". Cards that ask about yesterday carry their own "Yesterday · …" line (section 4.3).
 
 **Cards, in this order.** Only the cards that apply today are shown:
@@ -43,7 +43,7 @@ In the morning, Food, Alcohol and Smoke-free may ask about **yesterday** instead
 
 **Footer (sticky):**
 - Primary button **"Done"** (G75), full width, 56 pt.
-- Under it, one line of secondary text: **"2 of 3 answered"**. It counts every card shown (so 4 or 5 with Sleep and Smoke-free). Information only, never a demand.
+- Under it, one centred line of secondary text: **"2 of 3 answered"**. It counts every card shown (so 4 or 5 with Sleep and Smoke-free). Information only, never a demand.
 - When nothing is answered yet and the user taps Done: the line changes to **"Answer any question to save it, or close to come back later."** and screen reader focus moves to it. The sheet stays open. (Done is never disabled; a greyed button gives older users no clue what to do.)
 
 **Moving through the cards:**
@@ -68,6 +68,7 @@ English is final for build. Azerbaijani and Japanese come from the glossary wher
 
 - The pre-filled times are a **suggestion, not an answer**. Until the user taps "Yes" or saves changed times, last night's sleep is unmeasured. We never record the usual times on the user's behalf.
 - "Change" opens the native time pickers (wheels on iPhone, the clock or keyboard input on Android; never a slider). After both are set, the question line reads "Slept 23:45 to 06:30" and the card counts as answered.
+- **Once answered (Morning Garden, screens-1, 3):** a tick, "Slept 23:45 to 06:30" and the link "Change" stand on one line in place of the question and its answers. "Change" brings the answers back with the two times. From 150% text the link stands under the times.
 - The card is answered when the times are confirmed **or** a rested face is chosen. The two are stored separately: a face alone doesn't confirm the times.
 
 ### Card B: Mood (always)
@@ -255,7 +256,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 - **Alcohol answers** become a 2 x 2 grid (None · 1 / 2 · 3 or more) at 150%, and a vertical list at 200%.
 - **Yes / No and Yes / I slipped** stack, full width, at 200%.
 - **Chips** wrap one or two per row; nothing truncates and nothing uses an ellipsis.
-- "Clear" moves under the card title. "Need help?" stays on the mood card's first row and wraps under the question if it doesn't fit.
+- "Clear" stands under the card title at every text size, in line with it. "Need help?" stays on the mood card's first row and wraps under the question if it doesn't fit.
 - The whole check-in is about 3-4 screens at 200% (wireframes C3-C4). Done stays sticky; the user can stop after any card. The footer line wraps to 2 lines; it never shrinks below 15 pt equivalent.
 - The drink helper pictures stay in one row of three, with the label under each picture; the helper sentence wraps above them.
 

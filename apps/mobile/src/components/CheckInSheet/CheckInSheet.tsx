@@ -74,6 +74,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const [footerHeight, setFooterHeight] = useState(0)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
   const cardTops = useRef<number[]>([])
+  const movedOn = useRef<{ index: number; at: number } | null>(null)
   const headerRefs = useMemo(() => plan.cards.map(() => createRef<ViewInstance>()), [plan])
   const footerLineRef = useRef<ViewInstance | null>(null)
 
@@ -119,6 +120,15 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
     }
     const top = cardTops.current[next]
     if (top !== undefined) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
+    movedOn.current = { index: next, at: Date.now() }
+  }
+  // The answered card changes height in the same tap ("Clear" comes, Sleep's answers become one line), so the next
+  // card's place is only right after that layout. A card that moves later (a list opened) doesn't scroll the screen.
+  const settleMoveOn = (index: number, top: number) => {
+    const moved = movedOn.current
+    if (moved?.index !== index) return
+    movedOn.current = null
+    if (Date.now() - moved.at < layoutSettleMs) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
   }
 
   // MF-13: land on the Food card. Its top may not be known yet (the sheet just opened), so the request waits for the
@@ -183,6 +193,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(locale, planned.day) }) : undefined,
       onLayout: (event) => {
         cardTops.current[index] = event.nativeEvent.layout.y
+        settleMoveOn(index, event.nativeEvent.layout.y)
         if (index === foodIndex) showFoodCard()
       },
       headerRef: headerRefs[index],
@@ -221,14 +232,15 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   // of the weekly review's question (RF-167).
   return (
     <KeyboardAvoidingView behavior="padding" testID="checkIn.sheet" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderColor: themeColors.divider }]}>
+      <View style={[styles.header, isLarge && styles.headerLarge]}>
+        {isLarge ? null : titles}
         <TextLink
           label={t('common.close')}
           accessibilityLabel={t('checkIn.sheet.closeA11yLabel')}
           onPress={close}
+          isFlush
           testID="checkIn.sheet.close"
         />
-        {isLarge ? null : titles}
       </View>
       <FieldScrollView scrollRef={scrollRef} contentContainerStyle={styles.content} testID="checkIn.sheet.scroll">
         {isLarge ? titles : null}
@@ -254,9 +266,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
           {showsNothingAnswered && answered === 0 ? (
-            <AppText variant="secondary">{t('checkIn.nothingAnswered')}</AppText>
+            <AppText variant="secondary" isCentred>{t('checkIn.nothingAnswered')}</AppText>
           ) : (
-            <AppText variant="secondary" accessibilityLabel={t('checkIn.progressA11yLabel', { answered, total })}>
+            <AppText variant="secondary" isCentred accessibilityLabel={t('checkIn.progressA11yLabel', { answered, total })}>
               {t('checkIn.progress', { answered, total })}
             </AppText>
           )}
@@ -271,6 +283,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   )
 }
 
+// How long after a card is answered the next card's new place still counts as part of that tap.
+const layoutSettleMs = 500
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -283,16 +298,16 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: spacing.item,
-    paddingHorizontal: spacing.item,
+    paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.item,
-    borderBottomWidth: 1,
+  },
+  headerLarge: {
+    justifyContent: 'flex-end',
   },
   titles: {
     flex: 1,
-    minWidth: 200,
     gap: 2,
   },
   scrollingTitles: {
@@ -300,6 +315,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.screenPadding,
+    paddingTop: spacing.item,
     gap: spacing.cardGap,
   },
   footer: {
