@@ -129,7 +129,7 @@ export const WelcomeStep = () => {
             onChangeText={(text) => update((current) => (current.reasons.includes('other') ? { ...current, reasonOther: text } : current))}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             multiline
-            style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
+            style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
           />
         </View>
       ) : null}
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget * 2,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     padding: spacing.card,
     fontSize: typography.body,
     textAlignVertical: 'top',

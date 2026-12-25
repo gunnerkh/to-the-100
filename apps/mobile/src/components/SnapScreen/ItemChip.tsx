@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native'
-import { largestTextFontScale, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { largestTextFontScale, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { SnapItem } from '../../snapItems'
 import { itemA11yLabel, itemDetail, itemTitle } from './snapText'
@@ -28,7 +28,7 @@ export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, u
 
   if (item.removed) {
     return (
-      <View style={[styles.removedRow, { borderColor: themeColors.border }]} testID={`${testID}.removed`}>
+      <View style={[styles.removedRow, { backgroundColor: themeColors.card }]} testID={`${testID}.removed`}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.detail, styles.removedText, { color: themeColors.secondaryText }]}>
           {t('snap.item.removed', { name: title })}
         </Text>
@@ -85,7 +85,7 @@ export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, u
     <View
       style={[
         styles.chip,
-        { borderColor: themeColors.border, borderStyle: item.notSure ? 'dashed' : 'solid' },
+        { borderColor: themeColors.border, backgroundColor: themeColors.card, borderStyle: item.notSure ? 'dashed' : 'solid' },
         isLarge && styles.chipLarge,
       ]}
       testID={testID}
@@ -143,12 +143,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
-    fontWeight: '700',
+    lineHeight: lineHeights.body,
+    fontWeight: '600',
   },
   detail: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
   unsureRow: {
     flexDirection: 'row',
@@ -187,7 +187,6 @@ const styles = StyleSheet.create({
   },
   removedRow: {
     minHeight: 56,
-    borderWidth: 1,
     borderRadius: radius.card,
     paddingHorizontal: spacing.card,
     flexDirection: 'row',

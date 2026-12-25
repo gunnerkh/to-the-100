@@ -31,8 +31,8 @@ export type AgreementMessage = 'tickBox' | 'saveError'
 const connectPauseMs = 1000
 
 export type ShowAgreementMessageInput = {
-  // From the top of the square's line to the bottom of the box.
-  squareReach: number
+  // The tick box's square, in the middle of the box.
+  squareSize: number
   doesButtonScroll: boolean
 }
 
@@ -41,7 +41,7 @@ export type ShowAgreementMessageInput = {
  * can be fixed while the box is far below or above, so a tap would otherwise seem to do nothing. What is in view already
  * doesn't move.
  */
-export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowAgreementMessageInput) => {
+export const useShowAgreementMessage = ({ squareSize, doesButtonScroll }: ShowAgreementMessageInput) => {
   const isReducedMotion = useReducedMotion()
   const scrollRef = useRef<ScrollViewInstance | null>(null)
   const contentRef = useRef<ViewInstance | null>(null)
@@ -57,7 +57,11 @@ export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowA
   const scroll = async (kind: AgreementMessage) => {
     const [view, content, box, message, button] = await Promise.all([scrollRef, contentRef, boxRef, messageRefs[kind], buttonRef].map((ref) => measureSpan(ref.current)))
     if (!content || !box || !message) return
-    const first = kind === 'tickBox' ? { top: box.bottom - squareReach, bottom: box.bottom } : message
+    const boxMiddle = (box.top + box.bottom) / 2
+    const square = { top: boxMiddle - squareSize / 2, bottom: boxMiddle + squareSize / 2 }
+    // With very large text the square and the message may not fit together: the message matters more.
+    const fitsWithSquare = message.bottom - square.top + 2 * spacing.item <= viewHeight.current
+    const first = kind === 'tickBox' && fitsWithSquare ? square : message
     // Already in view: a page that moves brings one button to where the other was (RF-179).
     if (view && first.top >= view.top && message.bottom <= view.bottom) return
     const y = agreementMessageOffset({ viewHeight: viewHeight.current, content, first, message, button: doesButtonScroll ? (button ?? null) : null })

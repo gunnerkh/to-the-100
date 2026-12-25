@@ -46,7 +46,7 @@ export const Stepper = ({ label, value, onChange, min, max, step, start, format,
       accessibilityLabel={t(direction === 1 ? 'common.stepper.increase' : 'common.stepper.decrease', { label })}
       onPress={() => change(direction)}
       testID={testID ? `${testID}.${direction === 1 ? 'increase' : 'decrease'}` : undefined}
-      style={({ pressed }) => [styles.stepButton, { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.stepButton, { borderColor: themeColors.accent, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <Ionicons name={direction === 1 ? 'add' : 'remove'} size={28} color={themeColors.accent} />
     </Pressable>

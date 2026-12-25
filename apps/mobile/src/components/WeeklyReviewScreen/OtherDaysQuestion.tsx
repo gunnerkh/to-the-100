@@ -45,7 +45,7 @@ export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) =
               accessibilityLabel={t(isAdded ? 'weeklyReview.otherDays.rowAddedA11yLabel' : 'weeklyReview.otherDays.rowAddA11yLabel', { date: label })}
               onPress={() => setOpenDay(isOpen ? null : day)}
               testID={`weeklyReview.otherDays.day${index}`}
-              style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+              style={({ pressed }) => [styles.row, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
             >
               <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.date, { color: themeColors.text }]}>
                 {label}
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.item,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
   },

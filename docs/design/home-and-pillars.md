@@ -175,7 +175,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 
 - **Decided (founder decision 34, 29 Nov 2026):** side by side at default text, as in this table.
 - **Why side by side:** stacked, the two buttons take 112 pt. Side by side they take about 62 pt (one row; "Snap or say a meal" wraps to 2 lines). The 50 pt saved is what keeps the focus card's title on the first screen on 360 dp phones on review day in the baseline week, which every new user meets (fit check in 8). It is a narrow-screen fix, but I apply it on every phone at default text so Home looks the same everywhere.
-- Rules: each button at least 140 pt wide and 52 pt tall, 8 pt apart, 12 pt side padding; labels wrap to 2 lines (3 in Azerbaijani), never truncate, never shrink. If the card is narrower than 288 pt (very small phones, split screen), they stack.
+- Rules: each button at least 140 pt wide and 56 pt tall, 8 pt apart, 12 pt side padding; labels wrap to 2 lines (3 in Azerbaijani), never truncate, never shrink. If the card is narrower than 288 pt (very small phones, split screen), they stack.
 - One primary button on Home at most. "Snap or say a meal" is always secondary and is never hidden (offline included; the Snap or say screen explains, [snap-confirm 7.1](snap-confirm.md#71-offline)).
 
 ### 5. This week's focus card (slot E)

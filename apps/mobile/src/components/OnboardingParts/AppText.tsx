@@ -1,6 +1,6 @@
 import type { ComponentRef, ReactNode, Ref } from 'react'
 import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
-import { maxFontSizeMultiplier, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
 export type AppTextVariant = 'title' | 'question' | 'body' | 'secondary'
@@ -41,20 +41,20 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
 const styles = StyleSheet.create({
   title: {
     fontSize: typography.screenTitle,
-    lineHeight: typography.screenTitle * 1.25,
-    fontWeight: '700',
+    lineHeight: lineHeights.screenTitle,
+    fontWeight: '600',
   },
   question: {
     fontSize: typography.sectionTitle,
-    lineHeight: typography.sectionTitle * 1.3,
+    lineHeight: lineHeights.sectionTitle,
     fontWeight: '600',
   },
   body: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   secondary: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
 })

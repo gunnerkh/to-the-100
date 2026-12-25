@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { areaGroups, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, spacing, typography } from '../../consts'
+import { areaGroups, lineHeights, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, spacing, typography } from '../../consts'
 import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
 import { quitDateLabel } from '../../quitPlan'
@@ -102,7 +102,7 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
       accessibilityLabel={a11yLabel ?? label}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.line, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.line, { borderColor: themeColors.divider, opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.lineParts}>
         {parts.map((part, index) => (
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   lineText: {
     flexShrink: 1,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   chevron: {
     marginTop: 4,

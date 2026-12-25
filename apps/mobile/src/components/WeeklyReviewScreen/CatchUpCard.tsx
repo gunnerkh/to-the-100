@@ -55,7 +55,7 @@ export const CatchUpCard = ({ isLarge, onSaving }: CatchUpCardProps) => {
     testIDPrefix: 'checkIn.catchUp',
   }
   return (
-    <View style={[styles.card, { borderColor: themeColors.border }]} testID="checkIn.catchUp">
+    <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="checkIn.catchUp">
       <AppText variant="secondary" testID="checkIn.catchUp.tag">
         {t('weeklyReview.catchUp.tag', { date: formatDate(localeFor(i18n.language, services.region), skipped.reviewDay) })}
       </AppText>
@@ -79,7 +79,6 @@ export const CatchUpCard = ({ isLarge, onSaving }: CatchUpCardProps) => {
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.card,

@@ -92,6 +92,7 @@ export { tabs } from './tabs'
 export type { TabDefinition } from './tabs'
 export {
   colors,
+  lineHeights,
   maxFontSizeMultiplier,
   minTapTarget,
   primaryButtonHeight,

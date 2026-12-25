@@ -42,7 +42,7 @@ export const StopPlanSheet = ({ asksQuestion, product, quitDate, onAnswer, onKee
   return (
     <Modal transparent visible animationType="none" onRequestClose={onKeep}>
       <View style={styles.backdrop}>
-        <View testID="quit.stop" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.border }]}>
+        <View testID="quit.stop" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}>
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.close}>
               <TextLink label={t('common.close')} onPress={onKeep} testID="quit.stop.close" />

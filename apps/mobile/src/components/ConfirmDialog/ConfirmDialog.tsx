@@ -25,7 +25,7 @@ export const ConfirmDialog = ({ visible, onCancel, testID, children }: ConfirmDi
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
       <View style={[styles.backdrop, room]}>
-        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.border }]} testID={testID}>
+        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]} testID={testID}>
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.content}

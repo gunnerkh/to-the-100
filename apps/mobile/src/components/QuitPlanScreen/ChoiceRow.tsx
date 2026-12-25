@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { SelectionMark, selectionFrame } from '../OnboardingParts'
 
@@ -30,7 +30,7 @@ export const ChoiceRow = ({ label, detail, role, isSelected = false, onPress, te
         selectionFrame(isSelected, framePadding),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
-          backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
+          backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
   },
   text: {
     flex: 1,
@@ -67,11 +67,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
     fontWeight: '600',
   },
   detail: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
 })

@@ -106,7 +106,7 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           accessibilityLabel={t(`weeklyReview.stepperLabel.${id}`)}
           testID={`${testID}.input`}
-          style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.surface }]}
+          style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
         />
       ) : (
         <Stepper
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget + 4,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     fontSize: typography.sectionTitle,
     textAlign: 'center',

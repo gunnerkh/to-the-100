@@ -40,7 +40,7 @@ export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumbe
         <View
           accessibilityViewIsModal
           testID="healthNumbers.check.confirm"
-          style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.border }]}
+          style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}
         >
           <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.card }]}>
             <View style={styles.header}>
@@ -65,7 +65,7 @@ export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumbe
                   accessibilityRole="button"
                   onPress={onCall}
                   testID="healthNumbers.check.confirm.button.call"
-                  style={({ pressed }) => [styles.call, { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 }]}
+                  style={({ pressed }) => [styles.call, { borderColor: themeColors.accent, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
                 >
                   <Ionicons name="call-outline" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
                   <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.callLabel, { color: themeColors.accent }]}>

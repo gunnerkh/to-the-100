@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { maxFontSizeMultiplier, radius, spacing, typography, type CrisisLine } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, radius, spacing, typography, type CrisisLine } from '../../consts'
 import { openStateAt, serviceLanguageNote, smsUrl, spokenDigits, telUrl, unbreakable, type ClockReading } from '../../needHelp'
 import { useThemeColors } from '../../hooks'
 import { AppText, SecondaryButton } from '../OnboardingParts'
@@ -58,7 +58,7 @@ export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial
   const groupLabel = [line.name, ...details, shownNumber ? spokenDigits(shownNumber) : null].filter(Boolean).join(', ')
 
   return (
-    <View style={[styles.card, { borderColor: themeColors.border }]} testID={testID}>
+    <View style={[styles.card, { backgroundColor: themeColors.card }]} testID={testID}>
       <View accessible accessibilityLabel={groupLabel} style={styles.info}>
         <AppText variant="question">{line.name}</AppText>
         {details.map((detail) => (
@@ -120,7 +120,6 @@ export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
@@ -130,11 +129,11 @@ const styles = StyleSheet.create({
   },
   number: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
     fontWeight: '600',
   },
   numberLarge: {
     fontSize: typography.sectionTitle,
-    lineHeight: typography.sectionTitle * 1.3,
+    lineHeight: lineHeights.sectionTitle,
   },
 })

@@ -31,6 +31,22 @@ Bold type, yellow header, ink drawings, a small bird. The sun has 20 rays, one f
 
 Layout order, one main button at most, no red, and words beside every colour.
 
+## Answers for the build (Halimat, 25 Dec 2026)
+
+1. **Past weeks:** the first version is a list that doesn't open: no arrow, no button role. "This week's review · Continue" and "Change answers" stay above it, as today. The summary screen comes later.
+2. **A past week without a score:** "—" in secondary text where the number goes. No reason, no "missed". The screen reader says "No score for this week" (new string: Seima for AZ and JA). A week without a focus shows only its dates.
+3. **"All done for today. See you tomorrow."** stays on Home until the check-in day ends, as well as on the finished screen. The finished screen shows once; Home is where people look later.
+4. **Large text, from 150% (the rules we have already):**
+   - Score card: the sun on top at 150 pt with "out of 100" beside it, then "Your score", the status line and "How it works" below at full width. If "out of 100" doesn't fit beside the sun, it goes under it. The number stays inside the sun.
+   - Faces: five full-width rows, face then word, each at least 56 pt high, with the tick at the end of the chosen row. "Very low" stays first.
+5. **Launch screen:** a different size on Android is fine, a cut ring is not. Android shows only a circle two thirds as wide as the image, and the iPhone drawing reaches just past it. Use the geometry of `android-foreground.svg`, in the light and the dark colours.
+6. **Finished check-in screen:**
+   - It opens after the day's first Done, also when some cards are unanswered, and replaces the toast "Check-in done. See you tomorrow."
+   - "Done" and Android Back do the same: they close it and show the screen the check-in was opened from, normally Home. Never back into the check-in.
+   - Closing the check-in without Done doesn't open it.
+   - After a later change the same day it doesn't open again: only the toast "Changes saved."
+   - Screen reader: focus on the title; the drawing is hidden.
+
 ## New, not in the app today
 
 The finished check-in screen, the list of past weeks, drawn faces instead of emoji, and grouped rows in Me. The new person's Home line is the RF-192 proposal. Helpline details still need checking before release.

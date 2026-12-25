@@ -50,7 +50,7 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
       </View>
       <FieldScrollView contentContainerStyle={styles.content} testID={`${testID}.scroll`}>{children}</FieldScrollView>
       {footer ? (
-        <View style={[styles.footer, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
+        <View style={[styles.footer, { borderColor: themeColors.divider, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
       ) : null}
     </KeyboardAvoidingView>
   )

@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Redirect, Tabs } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { OnboardingLoadingView, OnboardingStorageErrorView, tabBarHeightFor, TabBarLabel } from '../../components'
-import { tabs } from '../../consts'
+import { radius, tabs } from '../../consts'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { resumeStep, stepPaths } from '../../onboardingFlow'
 import { tabAccessibilityLabel } from '../../tabAccessibility'
@@ -29,7 +29,14 @@ const TabLayout = () => {
         headerShown: false,
         tabBarActiveTintColor: themeColors.accent,
         tabBarInactiveTintColor: themeColors.secondaryText,
-        tabBarStyle: { backgroundColor: themeColors.background, ...(barHeight !== null && { height: barHeight }) },
+        sceneStyle: { backgroundColor: themeColors.background },
+        // The page's colour shows beside the round corners.
+        tabBarBackground: () => (
+          <View style={[styles.fill, { backgroundColor: themeColors.background }]}>
+            <View style={[styles.fill, styles.bar, { backgroundColor: themeColors.card }]} />
+          </View>
+        ),
+        tabBarStyle: { backgroundColor: themeColors.background, borderTopWidth: 0, elevation: 0, ...(barHeight !== null && { height: barHeight }) },
       }}
     >
       {tabs.map((tab, index) => (
@@ -59,5 +66,15 @@ const TabLayout = () => {
     </Tabs>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
+  bar: {
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+  },
+})
 
 export default TabLayout

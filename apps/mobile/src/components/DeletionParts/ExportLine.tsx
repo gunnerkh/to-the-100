@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text } from 'react-native'
-import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { splitAtLinkWords } from '../../exportLink'
 import { useThemeColors } from '../../hooks'
 
@@ -61,11 +61,11 @@ const styles = StyleSheet.create({
   },
   line: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   link: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },

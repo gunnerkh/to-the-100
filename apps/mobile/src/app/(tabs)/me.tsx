@@ -81,7 +81,7 @@ const MeScreen = () => {
           accessibilityRole="button"
           onPress={() => router.push('/need-help')}
           testID="tabs.me.needHelp"
-          style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
         >
           {/* An open hand, not a cross, heart monitor or siren (need-help.md 2). */}
           <Ionicons name="hand-left-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
@@ -94,7 +94,7 @@ const MeScreen = () => {
           accessibilityRole="button"
           onPress={() => router.push('/how-score-works')}
           testID="tabs.me.howScoreWorks"
-          style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="information-circle-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
@@ -123,7 +123,7 @@ const MeScreen = () => {
             accessibilityRole="button"
             onPress={() => router.push('/sign-in')}
             testID="tabs.me.signIn"
-            style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
           >
             <Ionicons name="log-in-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
             <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
@@ -136,7 +136,7 @@ const MeScreen = () => {
             accessibilityRole="button"
             onPress={() => router.push('/sign-out')}
             testID="tabs.me.signOut"
-            style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
           >
             <Ionicons name="log-out-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
             <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
@@ -169,7 +169,6 @@ const styles = StyleSheet.create({
     gap: spacing.item,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
-    borderWidth: 1,
     borderRadius: radius.card,
   },
   rowText: {

@@ -61,13 +61,13 @@ Bottom tab bar, always visible on top-level screens:
 | Component | Use | Rules |
 |---|---|---|
 | Score ring | Home and Progress | Number 0-100 inside a ring; ring fill equals the score; no colour coding by value |
-| Card | Groups content on Home and in flows | One topic per card; 16 pt padding; 14 pt corner radius |
-| Level label | Pillar rows | Word plus tint: Getting started (neutral), Good (blue), Great (green); always with the word |
+| Card | Groups content on Home and in flows | One topic per card; 16 pt padding; 28 pt corner radius; its own fill, no border or shadow |
+| Level label | Pillar rows | Word plus tint: Getting started (neutral), Good (honey), Great (green); always with the word |
 | Checklist row | Today card | Tick circle + label + right-aligned value |
 | Choice chip | Check-in answers | Single or multi-select; selected state uses tint and a tick icon, not colour alone. **Picking never changes a chip's size** (MF-16, built in #283): the mark sits in a slot of the same size in both states (empty box or circle when not picked; the row of faces keeps an empty slot under the word), and the thicker picked border is taken back from the padding. The chips after it never move |
 | Answer button | Single choice with large targets (faces, yes/no) | Full-width or equal-width, at least 48 pt tall |
 | Stepper | Numbers (days, hours, drinks) | Minus and plus buttons with the value in the middle; replaces sliders |
-| Primary button | The one main action per screen | Full width, 52 pt tall |
+| Primary button | The one main action per screen | Full width, 56 pt tall; while busy: quiet fill, edge and label, never faded |
 | Secondary button | Other actions | Outline style, same height |
 | Bottom sheet | Confirm AI results, short choices | Drag handle, close button, never more than one at a time |
 | Progress bar | Focus progress | Thin bar with a text value ("3 of 5 days") |

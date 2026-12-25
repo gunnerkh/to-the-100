@@ -27,7 +27,7 @@ export const WhenSheet = ({ visible, choice, onChoose, onDone }: WhenSheetProps)
         <View
           accessibilityViewIsModal
           testID="healthNumbers.when.sheet"
-          style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.border, paddingBottom: insets.bottom + spacing.card }]}
+          style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider, paddingBottom: insets.bottom + spacing.card }]}
         >
           <AppText variant="question">{t('healthNumbers.entry.date')}</AppText>
           <SingleChoice<WhenChoice>

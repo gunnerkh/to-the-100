@@ -19,7 +19,7 @@ export const ReviewProgressEntry = ({ onContinue, onChangeAnswers }: ReviewProgr
   const canContinue = review !== null && !review.completed
   if (!canContinue && !editable) return null
   return (
-    <View style={[styles.card, { borderColor: themeColors.border }]} testID="progress.past.thisWeek">
+    <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="progress.past.thisWeek">
       <AppText variant="question">{t('weeklyReview.thisWeek')}</AppText>
       {canContinue ? (
         <TextLink label={t('weeklyReview.continue')} onPress={onContinue} testID="progress.past.continue" />
@@ -32,7 +32,6 @@ export const ReviewProgressEntry = ({ onContinue, onChangeAnswers }: ReviewProgr
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,

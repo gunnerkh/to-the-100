@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { Keyboard, TextInput, useWindowDimensions, type GestureResponderEvent, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native'
-import { spacing, typography } from '../consts'
+import { lineHeights, spacing } from '../consts'
 import { measureSpan, type Span } from '../measureSpan'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -24,7 +24,7 @@ export const fieldOffset = ({ view, content, field }: FieldPlace, labelReach: nu
   return Math.max(0, view.top - content.top + distance)
 }
 
-const lineHeightAt = (fontScale: number) => typography.body * 1.3 * fontScale
+const lineHeightAt = (fontScale: number) => lineHeights.body * fontScale
 
 // Two lines of body text: labels stand above their field, and long ones wrap.
 const labelReachAt = (fontScale: number) => 2 * lineHeightAt(fontScale) + spacing.item

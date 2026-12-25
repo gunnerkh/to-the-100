@@ -23,7 +23,7 @@ import { createAppLockServices } from '../appLockServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
-import { ScreenHoldsContext, useAccountGateState, useScreenHoldsFor, useWipeState } from '../hooks'
+import { ScreenHoldsContext, useAccountGateState, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
 import { i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
@@ -62,6 +62,7 @@ const retryWipe = createAppRetryWipe(openAppSync, openAppDatabase)
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {
+  const themeColors = useThemeColors()
   // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
   const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
   const appLockServices = useMemo(createAppLockServices, [])
@@ -164,7 +165,7 @@ const RootLayout = () => {
                           <ReminderSync notifier={notifier} isStopped={appWipeState.isActive} />
                           {/* A tap on a reminder opens the check-in or the weekly review (NT1, NT2). */}
                           <ReminderTapRouter taps={appReminderTaps} accountState={accountState} isBlocked={appScreenLinks.isBlocked} onOpen={openReminder} />
-                          <Stack screenOptions={{ headerShown: false }}>
+                          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: themeColors.background } }}>
                             <Stack.Protected guard={!isOtherAccount} redirectTo="/account-mismatch">
                               {personalRoutes.map((route) => <Stack.Screen key={route.name} {...route} />)}
                             </Stack.Protected>

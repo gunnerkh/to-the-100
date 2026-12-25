@@ -12,8 +12,8 @@ import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboard
 import {
   appStoreUrl,
   AppText,
-  checkboxSquareReach,
   ConsentCheckbox,
+  consentSquareSize,
   doesFooterScroll,
   HealthConsentDetails,
   HealthConsentPoints,
@@ -75,7 +75,7 @@ export const ConsentStep = () => {
   // Never pre-ticked; it shows ticked only if the user gave consent before, came back, and that "yes" still counts.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const { fontScale } = useWindowDimensions()
-  const agreementMessage = useShowAgreementMessage({ squareReach: checkboxSquareReach(fontScale), doesButtonScroll: doesFooterScroll(fontScale) })
+  const agreementMessage = useShowAgreementMessage({ squareSize: consentSquareSize, doesButtonScroll: doesFooterScroll(fontScale) })
   const [showNoConsent, setShowNoConsent] = useState(false)
   const [failedAnswer, setFailedAnswer] = useState<FailedHealthAnswer>(null)
   const messages = useAgreementMessages(failedAnswer)

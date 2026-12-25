@@ -17,7 +17,7 @@ export const ChangeFocusSheet = ({ currentAction, onConfirm, onKeep }: ChangeFoc
   return (
     <Modal transparent visible animationType="none" onRequestClose={onKeep}>
       <View style={styles.backdrop}>
-        <View testID="area.changeFocus" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.border }]}>
+        <View testID="area.changeFocus" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}>
           <View style={styles.close}>
             <TextLink label={t('common.close')} onPress={onKeep} testID="area.changeFocus.close" />
           </View>
