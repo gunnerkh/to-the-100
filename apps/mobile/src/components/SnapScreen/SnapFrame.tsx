@@ -7,13 +7,13 @@ import { largeTextFontScale, minTapTarget, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { FieldScrollView } from '../FieldScrollView'
 import { AppText } from '../OnboardingParts'
+import { BackButton } from '../TopBar'
 
 export type SnapFrameProps = {
   title: string
-  // Close (✕) at the end side, or a back arrow at the start side inside the editor (snap-confirm 3 and 4.4).
+  // Close (✕) at the end side, or Back at the start side inside the editor (snap-confirm 3 and 4.4).
   onClose?: () => void
   onBack?: () => void
-  backLabel?: string
   // Literal, so the e2e ID check sees every back button by name.
   backTestID?: string
   children: ReactNode
@@ -38,7 +38,7 @@ export type SnapFrameProps = {
 
 // The Snap or say sheet: full height, so 200% text never truncates (snap-confirm 8). Everything scrolls except the
 // footer. It ends above the keyboard, as `OnboardingFrame` does (RF-167).
-export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null, hasFooterMessageRoom = false }: SnapFrameProps) => {
+export const SnapFrame = ({ title, onClose, onBack, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null, hasFooterMessageRoom = false }: SnapFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -87,26 +87,27 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
   ) : null
   const isCloseFixed = scrollsWhole && keepsCloseVisible
 
-  const header = (
+  const titleRow = (
     <View style={styles.header}>
-      {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={backLabel ?? t('common.back')}
-          onPress={onBack}
-          testID={backTestID}
-          style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Ionicons name="arrow-back" size={26} color={themeColors.accent} />
-        </Pressable>
-      ) : null}
       <View ref={titleRef} accessible={titleRef ? true : undefined} accessibilityRole={titleRef ? 'header' : undefined} style={styles.title}>
         <AppText variant="question" testID={`${testID}.title`}>
           {title}
         </AppText>
       </View>
-      {isCloseFixed ? null : closeButton}
+      {isCloseFixed || onBack ? null : closeButton}
     </View>
+  )
+  // Back has its own row, with ✕ at its end, and the title is under it (looks-2026-12-25, notes.md 20 and 21).
+  const header = onBack ? (
+    <View>
+      <View style={styles.backRow}>
+        <BackButton onBack={onBack} testID={backTestID} />
+        {closeButton}
+      </View>
+      {titleRow}
+    </View>
+  ) : (
+    titleRow
   )
   const footerView = footer ? (
     <View style={[styles.footer, { borderColor: themeColors.divider, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
@@ -136,6 +137,11 @@ const styles = StyleSheet.create({
     gap: spacing.item,
     paddingHorizontal: spacing.screenPadding,
     paddingVertical: spacing.item,
+  },
+  backRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.screenPadding,
   },
   closeRow: {
     alignItems: 'flex-end',

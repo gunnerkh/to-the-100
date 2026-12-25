@@ -26,12 +26,12 @@ import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
+import { TopBar } from '../TopBar'
 import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
 import { NextStepCard } from './NextStepCard'
 import { PointsSection } from './PointsSection'
 import { AreaPicture } from './AreaPicture'
-import { TopBar } from './TopBar'
 import type { OpenAreaLink } from './types'
 import { WhatCountsSection } from './WhatCountsSection'
 import { YourDataSection } from './YourDataSection'
@@ -199,31 +199,30 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="area.detail" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
-        <TopBar onBack={onBack} testID="area.back" />
-        {/* For Maestro only: which area opened. Empty and not an accessibility element. */}
-        <View testID={`area.detail.pillar.${pillarId}`} pointerEvents="none" style={styles.marker} />
-        <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={[styles.header, isLarge && styles.headerLarge]} testID="area.detail.header">
-          <AreaPicture pillar={pillarId} />
-          {/* The pill is at the right edge. When it doesn't fit beside the name it goes under it, at the left. */}
-          <View testID="area.detail.header.text" style={isLarge ? styles.headerTextLarge : styles.headerText}>
-            <View style={styles.name}>
-              <AppText variant="title" testID="area.detail.title">
-                {area}
-              </AppText>
-            </View>
-            {showPill && pillar ? (
-              <View testID="area.detail.level">
-                <LevelPill level={pillar.level} quitPhase={quitPlan?.phase ?? null} showChevron={false} isLarge testID="area.detail.levelPill" />
-              </View>
-            ) : levelLine ? (
-              <View style={styles.levelLine}>
-                <AppText variant="secondary" testID="area.detail.level">
-                  {levelLine}
+        <TopBar onBack={onBack} testID="area.back" markerTestID={`area.detail.pillar.${pillarId}`}>
+          <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={[styles.header, isLarge && styles.headerLarge]} testID="area.detail.header">
+            <AreaPicture pillar={pillarId} />
+            {/* The pill is at the right edge. When it doesn't fit beside the name it goes under it, at the left. */}
+            <View testID="area.detail.header.text" style={isLarge ? styles.headerTextLarge : styles.headerText}>
+              <View style={styles.name}>
+                <AppText variant="title" testID="area.detail.title">
+                  {area}
                 </AppText>
               </View>
-            ) : null}
+              {showPill && pillar ? (
+                <View testID="area.detail.level">
+                  <LevelPill level={pillar.level} quitPhase={quitPlan?.phase ?? null} showChevron={false} isLarge testID="area.detail.levelPill" />
+                </View>
+              ) : levelLine ? (
+                <View style={styles.levelLine}>
+                  <AppText variant="secondary" testID="area.detail.level">
+                    {levelLine}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
           </View>
-        </View>
+        </TopBar>
         {pillarId === 'mood' ? <SecondaryButton label={t('help.link')} onPress={() => onOpen({ to: 'needHelp' })} testID="area.detail.needHelp" /> : null}
 
         {state === 'loading' ? (
@@ -325,10 +324,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.screenPadding,
     gap: spacing.card,
-  },
-  marker: {
-    width: 1,
-    height: 1,
   },
   header: {
     flexDirection: 'row',

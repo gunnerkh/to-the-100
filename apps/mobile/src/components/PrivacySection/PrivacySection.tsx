@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { CrashReports } from '@tothe100/platform-crash-reports'
 import { useCallback, useEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +11,7 @@ import { connectHealthLabelKeys, type HealthLink } from '../../healthAccess'
 import { newNotice, useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue, type Notice } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { appStoreUrl, AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 import { ExportRow } from './ExportRow'
 
 export type PrivacySectionProps = {
@@ -238,7 +238,7 @@ const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID, ref 
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
           {label}
         </Text>
-        <Ionicons name="chevron-forward" size={22} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
+        <SmallIcon name="chevron-forward" size={22} color={themeColors.secondaryText} />
       </View>
       {line ? (
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>

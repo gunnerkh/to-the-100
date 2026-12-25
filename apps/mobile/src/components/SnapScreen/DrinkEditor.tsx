@@ -80,7 +80,6 @@ export const DrinkEditor = ({ item, onDone, onBack, onRemove }: DrinkEditorProps
       title={t('snap.edit.drinkTitle')}
       onBack={onBack}
       backTestID="snap.editDrink.back"
-      backLabel={t('snap.edit.back')}
       testID="snap.editDrink"
       footer={
         <>

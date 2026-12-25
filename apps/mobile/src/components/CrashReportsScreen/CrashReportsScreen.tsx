@@ -5,8 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { newNotice, useLeaveOnce, useThemeColors, type Notice } from '../../hooks'
-import { TopBar } from '../AreaDetailScreen'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { TopBar } from '../TopBar'
 
 export type CrashReportsScreenProps = {
   crashReports: Pick<CrashReports, 'turnOn'>
@@ -40,10 +40,11 @@ export const CrashReportsScreen = ({ crashReports, onDone }: CrashReportsScreenP
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="me.crashReports" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
-        <TopBar onBack={close} testID="me.crashReports.back" />
-        <AppText variant="title" testID="me.crashReports.title">
-          {t('me.privacy.crashReports.title')}
-        </AppText>
+        <TopBar onBack={close} testID="me.crashReports.back">
+          <AppText variant="title" testID="me.crashReports.title">
+            {t('me.privacy.crashReports.title')}
+          </AppText>
+        </TopBar>
         <AppText testID="me.crashReports.body">{t('me.privacy.crashReports.body')}</AppText>
         {saveErrorNotice ? <StatusMessage text={t('common.saveError')} notice={saveErrorNotice} testID="me.crashReports.saveError" /> : null}
         <PrimaryButton label={t('common.yes')} onPress={() => void agree()} testID="me.crashReports.yes" />

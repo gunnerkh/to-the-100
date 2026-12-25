@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AiConsentGate } from '../../aiConsent'
 import { countryOptions, deletingLineDelayMs, spacing } from '../../consts'
 import { useCountryChange, useDelayedFlag, useLeaveOnce, useThemeColors } from '../../hooks'
-import { TopBar } from '../AreaDetailScreen'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { AnswerButton, AppText, LoadingLine, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { HealthConsentScreen } from '../SnapScreen'
+import { TopBar } from '../TopBar'
 
 export type CountryScreenProps = {
   gate: AiConsentGate
@@ -41,10 +41,11 @@ export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) =>
       ) : (
         <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
           <ScrollView testID="me.country" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
-            <TopBar onBack={close} testID="me.country.back" />
-            <AppText variant="title" testID="me.country.title">
-              {t('me.privacy.country.row')}
-            </AppText>
+            <TopBar onBack={close} testID="me.country.back">
+              <AppText variant="title" testID="me.country.title">
+                {t('me.privacy.country.row')}
+              </AppText>
+            </TopBar>
             <AppText testID="me.country.body">{t('me.privacy.country.body')}</AppText>
             {showsLoading ? <LoadingLine testID="me.country.state.loading" /> : null}
             {setting.status === 'error' ? (

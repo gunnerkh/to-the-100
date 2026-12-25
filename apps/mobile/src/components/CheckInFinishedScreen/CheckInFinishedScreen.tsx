@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View, type Text } from 'react-native'
@@ -10,6 +9,7 @@ import { sentenceLines } from '../../sentenceLines'
 import { TeaDrawing } from '../Drawings'
 import { FocusProgress } from '../HomeScreen'
 import { AppText, PrimaryButton } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 
 export type CheckInFinishedScreenProps = {
   // Back to the screen the check-in was opened from.
@@ -53,7 +53,7 @@ export const CheckInFinishedScreen = ({ onClose }: CheckInFinishedScreenProps) =
             <AppText variant="question">{t('weeklyReview.week.title')}</AppText>
             {checkInDays > 0 ? (
               <View style={styles.checkIns}>
-                <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+                <SmallIcon name="checkmark-circle" size={tickSize} color={themeColors.accent} />
                 <View style={styles.checkInsText}>
                   <AppText testID="checkIn.finished.checkInDays">{t('weeklyReview.week.checkInDays', { count: checkInDays })}</AppText>
                 </View>

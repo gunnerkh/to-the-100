@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,6 +5,7 @@ import { primaryButtonHeight, radius, spacing } from '../../consts'
 import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, usePastWeeks, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
 import { AppText } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 import { ReviewProgressEntry } from '../WeeklyReviewScreen'
 import { PastWeeksSection } from './PastWeeksSection'
 import { ProgressScoreCard } from './ProgressScoreCard'
@@ -58,7 +58,7 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
           <View style={styles.linkText}>
             <AppText variant="strong">{t('progress.moved.title')}</AppText>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          <SmallIcon name="chevron-forward" size={20} color={themeColors.accent} />
         </Pressable>
         {/* The score card already says what went wrong. */}
         {isScoreFailed ? null : <PastWeeksSection state={state} locale={localeFor(i18n.language, services.region)} onRetry={retry} />}

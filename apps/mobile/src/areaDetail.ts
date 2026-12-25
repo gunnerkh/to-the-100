@@ -82,7 +82,7 @@ export type NextStep =
   | { kind: 'add'; lineKey: TranslationKey; params?: Record<string, string>; action: AreaAction; number?: HealthNumberId }
   | { kind: 'building'; progress: PillarProgress; action: AreaAction | null; helper: 'doneToday' | 'auto' | null }
   | { kind: 'focus'; actionKey: TranslationKey; daysDone: number; target: number }
-  | { kind: 'allPoints'; points: number; addPart: AreaAction | null }
+  | { kind: 'allPoints'; points: number }
   | { kind: 'idea'; idea: FocusIdea }
   | { kind: 'info'; lineKey: TranslationKey; params?: Record<string, string | number>; action: AreaAction | null }
   | { kind: 'nothing' }
@@ -220,21 +220,13 @@ const measuredStepFor = (context: NextStepContext): NextStep => {
     const missing = healthNumbersStepFor(context)
     if (missing) return missing
   }
-  if (pillar.earned >= pillar.available) {
-    const canAdd = context.state === 'partial' && pillar.id !== 'fitness' && pillar.id !== 'mood'
-    return { kind: 'allPoints', points: pillar.available, addPart: canAdd ? addActionForArea(pillar.id) : null }
-  }
+  if (pillar.earned >= pillar.available) return { kind: 'allPoints', points: pillar.available }
   const idea = firstIdeaFor(context)
   if (idea) return { kind: 'idea', idea }
   if (pillar.id === 'smokeFree' && context.input?.tobacco?.status === 'formerSmoker') {
     return { kind: 'info', lineKey: 'pillar.smokeFree.risesEachYear', action: null }
   }
   return { kind: 'nothing' }
-}
-
-const addActionForArea = (id: PillarId): AreaAction => {
-  const add = addStepFor(id, 1)
-  return add.kind === 'add' ? add.action : 'addNow'
 }
 
 export const nextStepFor = (context: NextStepContext): NextStep | null => {

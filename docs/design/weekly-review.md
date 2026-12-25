@@ -68,7 +68,7 @@ A **pushed screen** without the tab bar (design foundations 2). One step per scr
 
 **Top row (every screen):**
 - **Back** (start side): "‹ Back" at default text, the chevron alone from 150% (screen reader "Back" in both). The chevron grows with the text, 24 pt at default up to 36 pt (150% and above); the tap target stays 48 pt or more. Goes to the previous screen with its answers in place. On step 1 it returns to Home. Android system back and the iOS edge swipe do the same.
-- **Progress bar** in the middle: filled to this step's share of the review, so step 1 isn't empty (look part 5, not built yet); the screen reader still hears how many screens are done. Never the only progress cue.
+- **Progress bar** in the middle: filled to this step's share of the review, so step 1 isn't empty (look part 5); the screen reader still hears how many screens are done. Never the only progress cue.
 - **Close ✕** (end side, 48 x 48 pt, screen reader "Close review"). Returns to Home from any screen; answers are kept. **New in 1.0:** without it, leaving from screen 8 of a quarterly review took 8 Back taps.
 
 **Step line** (under the top row, secondary text, wraps, never truncates), with **Skip** at its end on question screens:
@@ -264,7 +264,7 @@ One question per screen. Copy is final English; AZ and JA from Seima (section 16
 - **Shown when** the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4) and at least one day qualifies.
 - **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **and** question 2 are both unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6.
 - Tapping a row opens it in place (one open at a time; opening another closes the first). The controls behave exactly like check-in cards D and C ([daily check-in 3](daily-check-in.md#3-cards-final-copy)): same answer rules, "Clear", nothing untapped stored. Answers already given for that day are shown in place.
-- **After opening (look part 5, not built yet):** the screen scrolls so that the opened day's row is at the top, with the food question right under it. No animation with reduced motion. Screen reader focus stays on the row. Closing a day doesn't scroll.
+- **After opening (look part 5):** the screen scrolls so that the opened day's row is at the top, with the food question right under it. No animation with reduced motion. Screen reader focus stays on the row. Closing a day doesn't scroll.
 - **What each row shows (RF-203, not built yet):** existing texts only, normal colours, no warning.
   - Nothing answered: "Add".
   - Drinkers with only one of Food and Alcohol answered: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. The screen reader says the date and both lines.

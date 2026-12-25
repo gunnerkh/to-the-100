@@ -254,7 +254,7 @@ describe('Delete my health information', () => {
     )
   })
 
-  it('while deleting, Back is gone and "Deleting…" shows only after a moment', async () => {
+  it('while deleting, Back is disabled and "Deleting…" shows only after a moment', async () => {
     let finish = () => undefined as void
     const deleteHealthData = jest.fn(
       () =>
@@ -266,7 +266,7 @@ describe('Delete my health information', () => {
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
-    expect(screen.queryByTestId('me.deleteHealth.back')).toBeNull()
+    expect(screen.getByTestId('me.deleteHealth.back')).toBeDisabled()
     expect(screen.queryByText('Deleting your health information…')).toBeNull()
     expect(await screen.findByText('Deleting your health information…')).toBeTruthy()
     finish()
@@ -764,7 +764,9 @@ describe('Delete my account', () => {
     await confirm()
     await waitFor(() => expect(wipePhone).toHaveBeenCalledTimes(1))
     expect(screen.getByTestId('me.deleteAccount.state.working')).toBeTruthy()
-    expect(screen.queryAllByRole('button')).toEqual([])
+    // Only Back, disabled (other-screens, "Working").
+    expect(screen.getAllByRole('button').map((button) => button.props.testID)).toEqual(['me.deleteAccount.back'])
+    expect(screen.getByTestId('me.deleteAccount.back')).toBeDisabled()
     expect(onDeleted).not.toHaveBeenCalled()
   })
 
@@ -980,7 +982,7 @@ describe('Delete my account: the receipt states', () => {
     await act(async () => confirmed(true))
     expect(props.deleteAccountOnServer).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('me.deleteAccount.unknown.keepAccount')).toBeNull()
-    expect(screen.queryByTestId('me.deleteAccount.back')).toBeNull()
+    expect(screen.getByTestId('me.deleteAccount.back')).toBeDisabled()
     await act(async () => answer('unknown'))
     await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
     expect(props.keepAccount).toHaveBeenCalledTimes(1)

@@ -394,7 +394,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 
 - A plain row with a chevron, 48 pt or more, the same style as the other rows. No red, no bin icon.
 
-**Step 1: pushed screen.** A screen, not a dialog, because the two lists are long in AZ at 200% text. "‹ Back" at the start side, the chevron alone from 150% (look part 5, not built yet). Headings have the header role. Lists are plain bulleted text (not buttons). Primary and secondary buttons sit in a sticky footer, 48 pt, primary first.
+**Step 1: pushed screen.** A screen, not a dialog, because the two lists are long in AZ at 200% text. "‹ Back" at the start side, the chevron alone from 150% (look part 5). Headings have the header role. Lists are plain bulleted text (not buttons). Primary and secondary buttons sit in a sticky footer, 48 pt, primary first.
 
 | Part | Key | English | Shown |
 |---|---|---|---|

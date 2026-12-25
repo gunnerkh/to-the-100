@@ -20,6 +20,7 @@ import {
   type HelpContent,
 } from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { BackButton } from '../TopBar'
 import { CopyNumberButton } from './CopyNumberButton'
 import { CrisisLineCard } from './CrisisLineCard'
 import type { AutoHelpKind, NeedHelpPresentation, NeedHelpServices } from './types'
@@ -465,17 +466,21 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
       style={[styles.screen, { backgroundColor: themeColors.background }]}
       testID="needHelp.screen"
     >
-      <View style={[styles.topBar, { paddingTop: insets.top }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isPushed ? t('common.back') : t('common.close')}
-          onPress={onClose}
-          hitSlop={spacing.item}
-          testID={isPushed ? 'needHelp.back' : 'needHelp.close'}
-          style={styles.closeButton}
-        >
-          <Ionicons name={isPushed ? 'arrow-back' : 'close'} size={28} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
-        </Pressable>
+      <View style={[isPushed ? styles.backBar : styles.closeBar, { paddingTop: insets.top }]}>
+        {isPushed ? (
+          <BackButton onBack={onClose} testID="needHelp.back" />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            onPress={onClose}
+            hitSlop={spacing.item}
+            testID="needHelp.close"
+            style={styles.closeButton}
+          >
+            <Ionicons name="close" size={28} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          </Pressable>
+        )}
       </View>
       <View ref={viewportRef} collapsable={false} style={styles.viewport}>
         <ScrollView
@@ -484,7 +489,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
             scrollOffset.current = event.nativeEvent.contentOffset.y
           }}
           scrollEventThrottle={16}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
+          contentContainerStyle={[styles.content, isPushed && styles.contentUnderBack, { paddingBottom: insets.bottom + spacing.section }]}
         >
           {showUnverified ? <StatusMessage isSilent text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
           {onBackToLog ? (
@@ -537,7 +542,11 @@ const styles = StyleSheet.create({
   viewport: {
     flex: 1,
   },
-  topBar: {
+  backBar: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.screenPadding,
+  },
+  closeBar: {
     paddingHorizontal: spacing.item,
   },
   closeButton: {
@@ -549,6 +558,9 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.screenPadding,
     gap: spacing.section,
+  },
+  contentUnderBack: {
+    paddingTop: spacing.item,
   },
   body: {
     gap: spacing.section,

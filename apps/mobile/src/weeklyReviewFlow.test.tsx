@@ -66,6 +66,15 @@ describe('weekly review flow', () => {
     expect(screen.getByText('Your week')).toBeTruthy()
   })
 
+  it('the bar is not empty on step 1, and the words still count what is done', async () => {
+    await renderReview()
+    const bar = await screen.findByTestId('weeklyReview.progress')
+    const width = String(StyleSheet.flatten((bar.children[0] as typeof bar).props.style).width)
+    expect(parseInt(width, 10)).toBeGreaterThan(0)
+    expect(parseInt(width, 10)).toBeLessThan(100)
+    expect(bar.props.accessibilityLabel).toMatch(/^0 of \d+ screens done$/)
+  })
+
   it('Morning Garden: every bar is 8 high with a round end, and the tick rows are 40 or taller', async () => {
     // Six check-ins this week: "What went well" has lines.
     const records = [-5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays('2026-11-29', offset), { mood: 4, goodGroups: ['vegetables'], limitAnswer: false }))
@@ -101,7 +110,7 @@ describe('weekly review flow', () => {
     const { Providers } = await setUpWeeklyReview(known)
     await render(
       <Providers>
-        <OtherDaysQuestion days={['2026-11-28']} isDrinker={false} />
+        <OtherDaysQuestion days={['2026-11-28']} isDrinker={false} scrollRef={{ current: null }} />
       </Providers>,
     )
     const rowStyle = () => StyleSheet.flatten(screen.getByTestId('weeklyReview.otherDays.day0').props.style)

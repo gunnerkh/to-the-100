@@ -6,9 +6,9 @@ import { dayStartTimeLabel } from '../../checkInAnswers'
 import { quitPlanHeroMaxFontScale, spacing } from '../../consts'
 import { useOnboarding, useQuitPlan, useThemeColors, type QuitPlanStopAnswer, type QuitPlanWriteResult } from '../../hooks'
 import { quitDateLabel, type QuitPhase } from '../../quitPlan'
-import { TopBar } from '../AreaDetailScreen'
 import { localeFor } from '../../locale'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
+import { TopBar } from '../TopBar'
 import { StopPlanSheet } from './StopPlanSheet'
 
 export type QuitPlanScreenProps = {
@@ -110,11 +110,11 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
   return (
     <View testID="quit.screen" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="quit.screen.scroll" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 2 }]}>
-        <TopBar onBack={onBack} testID="quit.screen.back" />
-        <View testID={phaseMarkers[phase.kind]} pointerEvents="none" style={styles.marker} />
-        <AppText variant="title" accessibilityRole="header">
-          {t('quitPlan.title')}
-        </AppText>
+        <TopBar onBack={onBack} testID="quit.screen.back" markerTestID={phaseMarkers[phase.kind]}>
+          <AppText variant="title" accessibilityRole="header">
+            {t('quitPlan.title')}
+          </AppText>
+        </TopBar>
 
         {/* C: one element for the screen reader (9). */}
         <View accessible accessibilityLabel={dayBlockLabel} style={styles.block}>
@@ -170,10 +170,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.screenPadding,
     gap: spacing.card,
-  },
-  marker: {
-    width: 1,
-    height: 1,
   },
   block: {
     gap: 4,

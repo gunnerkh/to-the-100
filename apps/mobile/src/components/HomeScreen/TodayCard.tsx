@@ -1,5 +1,4 @@
 import type { TFunction } from 'i18next'
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
@@ -8,11 +7,12 @@ import { answeredCount } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, sideBySideMinWidth, spacing, todayButtonMinWidth, typography } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
-import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
+import { useCheckIn, useIconSize, useOnboarding, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
 import type { SleepRow, StepsRow } from '../../homeToday'
 import { sentenceLines } from '../../sentenceLines'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 import type { HomeLink, OpenHomeLink } from './types'
 
 export type TodayCardProps = {
@@ -50,6 +50,7 @@ type RowProps = {
 const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, testID, stateTestID, ref }: RowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const shownTickSize = useIconSize(tickSize)
   const row = (
     <Pressable
       ref={ref}
@@ -59,15 +60,9 @@ const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, te
       testID={testID}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={styles.tick}>
+      <View style={[styles.tick, { width: shownTickSize }]}>
         {tick === 'none' ? null : (
-          <Ionicons
-            name={tick === 'filled' ? 'checkmark-circle' : 'ellipse-outline'}
-            size={tickSize}
-            color={themeColors.accent}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
+          <SmallIcon name={tick === 'filled' ? 'checkmark-circle' : 'ellipse-outline'} size={tickSize} color={themeColors.accent} />
         )}
       </View>
       <View style={[styles.rowText, isLarge && styles.rowTextLarge]}>
@@ -104,6 +99,7 @@ const stepsTick = (steps: StepsRow): Tick => {
 export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepReturn = noConnectStepReturn, isErrorSilent = false }: TodayCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const shownTickSize = useIconSize(tickSize)
   const checkIn = useCheckIn()
   const [cardWidth, setCardWidth] = useState<number | null>(null)
   const isLarge = layout === 'large'
@@ -214,7 +210,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
       ) : null}
       {/* No link on a phone that can't share health data, or before the phone's status is known. */}
       {steps?.kind === 'noData' && healthLink === 'notConnected' ? (
-        <View style={styles.indented}>
+        <View style={{ paddingStart: shownTickSize + tickGap }}>
           <TextLink
             ref={connectLinkRef}
             isFlush
@@ -257,7 +253,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   tick: {
-    width: tickSize,
     alignItems: 'center',
   },
   rowText: {
@@ -279,9 +274,6 @@ const styles = StyleSheet.create({
   rowValue: {
     fontSize: typography.body,
     lineHeight: lineHeights.body,
-  },
-  indented: {
-    paddingStart: tickSize + tickGap,
   },
   buttonArea: {
     gap: spacing.item,

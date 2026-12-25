@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
+import { BackButton } from '../TopBar'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
@@ -133,12 +134,12 @@ export const OnboardingFrame = ({ title, drawing, children, footer, scrollRef, c
   return (
     <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
+        <View style={styles.headerSide}>{onBack ? <BackButton onBack={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
         <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
       </View>
       {progress ? <SetupProgress {...progress} /> : null}
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
-        <View ref={contentRef} collapsable={false} style={styles.content}>
+        <View ref={contentRef} collapsable={false} style={[styles.content, onBack && !progress && styles.contentUnderBack]}>
           {drawing}
           {title ? <AppText variant="title">{title}</AppText> : null}
           {children}
@@ -157,7 +158,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.item,
+    paddingStart: spacing.screenPadding,
+    paddingEnd: spacing.item,
   },
   headerSide: {
     minHeight: 48,
@@ -170,6 +172,10 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.screenPadding,
     gap: spacing.section,
+  },
+  // Nothing between Back and the title.
+  contentUnderBack: {
+    paddingTop: spacing.item,
   },
   footer: {
     paddingHorizontal: spacing.screenPadding,

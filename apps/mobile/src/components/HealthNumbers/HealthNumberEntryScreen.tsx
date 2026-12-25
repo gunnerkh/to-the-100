@@ -41,10 +41,10 @@ import {
 } from '../../healthNumberEntry'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
-import { TopBar } from '../AreaDetailScreen'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, SecondaryButton, SingleChoice, TextLink } from '../OnboardingParts'
+import { BackButton, TopBar } from '../TopBar'
 import { ConfirmSheet } from './ConfirmSheet'
 import { healthNumbersToast } from './healthNumbersToast'
 import type { HealthNumberEntryPreferences, HealthNumberEntryServices } from './types'
@@ -147,10 +147,11 @@ const Chooser = ({ onChoose, onBack }: { onChoose: (number: HealthNumberId) => v
   return (
     <View testID="healthNumbers.add" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
-        <TopBar onBack={onBack} testID="healthNumbers.add.back" />
-        <AppText variant="title" testID="healthNumbers.add.title">
-          {t('pillar.healthNumbers.addReading')}
-        </AppText>
+        <TopBar onBack={onBack} testID="healthNumbers.add.back">
+          <AppText variant="title" testID="healthNumbers.add.title">
+            {t('pillar.healthNumbers.addReading')}
+          </AppText>
+        </TopBar>
         {healthNumberIds.map((id) => (
           <SecondaryButton key={id} label={t(`pillar.healthNumbers.${id}.name`)} onPress={() => onChoose(id)} testID={`healthNumbers.add.choose.${id}`} />
         ))}
@@ -329,14 +330,14 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
     testID: `healthNumbers.add.type.${typeTestIds[type]}`,
   }))
 
+  const stepOneTitle = (
+    <AppText variant="title" testID="healthNumbers.add.title">
+      {t(titleKeys[number])}
+    </AppText>
+  )
+
   const stepOne = (
     <>
-      <View style={styles.header}>
-        <AppText variant="title" testID="healthNumbers.add.title">
-          {t(titleKeys[number])}
-        </AppText>
-      </View>
-
       {number === 'bloodPressure' ? null : (
         <View style={styles.group}>
           <SingleChoice<HealthNumberType>
@@ -517,13 +518,16 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
             keyboardDismissMode="on-drag"
             contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
           >
-            <View style={styles.topBar}>
-              <TopBar onBack={back} testID="healthNumbers.add.back" />
-              <AppText variant="secondary" testID="healthNumbers.add.step">
-                {stepLine}
-              </AppText>
+            <View style={styles.header}>
+              <View style={styles.topBar}>
+                <BackButton onBack={back} testID="healthNumbers.add.back" />
+                <AppText variant="secondary" testID="healthNumbers.add.step">
+                  {stepLine}
+                </AppText>
+              </View>
+              {step === 1 ? stepOneTitle : stepTwo}
             </View>
-            {step === 1 ? stepOne : stepTwo}
+            {step === 1 ? stepOne : null}
           </FieldScrollView>
         </KeyboardAvoidingView>
       ) : null}

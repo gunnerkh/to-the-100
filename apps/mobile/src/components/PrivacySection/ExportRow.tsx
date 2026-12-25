@@ -7,6 +7,7 @@ import type { ExportMyData, ExportPhase } from '../../exportFlow'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useReducedMotion, useThemeColors } from '../../hooks'
 import { TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 
 export type ExportRowProps = {
   exportMyData: ExportMyData
@@ -104,7 +105,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
             {rowTitle}
           </Text>
-          <Ionicons name="share-outline" size={22} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
+          <SmallIcon name="share-outline" size={22} color={themeColors.secondaryText} />
         </View>
         {isPreparing ? (
           <View style={styles.status}>

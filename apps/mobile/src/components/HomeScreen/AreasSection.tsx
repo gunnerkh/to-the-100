@@ -7,6 +7,7 @@ import { areaGroups, levelLabelKeys, lineHeights, maxFontSizeMultiplier, minTapT
 import { useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
 import { AppText } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 import { isShownLevel, LevelPill } from './LevelPill'
 import type { OpenHomeLink } from './types'
 
@@ -60,7 +61,7 @@ const AreaRow = ({ pillar, quitPhase = null, onOpen }: AreaRowProps) => {
           <LevelPill level={pillar.level} quitPhase={quitPhase} />
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
+      <SmallIcon name="chevron-forward" size={18} color={themeColors.secondaryText} />
     </Pressable>
   )
 }

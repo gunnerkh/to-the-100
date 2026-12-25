@@ -152,7 +152,7 @@ describe('nextStepFor (section 5)', () => {
 
   it('says all points when the area has them, and otherwise offers the first fitting idea', () => {
     const full = pillarResult({ earned: 15, available: 15, components: [part('steps', 8, 8), part('activeMinutes', 5, 5), part('sitting', 1, 1), part('tv', 1, 1)] })
-    expect(nextStepFor(context({ pillar: full }))).toEqual({ kind: 'allPoints', points: 15, addPart: null })
+    expect(nextStepFor(context({ pillar: full }))).toEqual({ kind: 'allPoints', points: 15 })
     expect(nextStepFor(context({}))).toMatchObject({ kind: 'idea', idea: { id: 'activity.walkAfterDinner' } })
     expect(nextStepFor(context({ wheelchair: true }))).toMatchObject({ kind: 'idea', idea: { id: 'activity.moveEveryHour' } })
   })

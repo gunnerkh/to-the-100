@@ -526,33 +526,22 @@ describe('the links on Home and Activity', () => {
     expect(onOpen).not.toHaveBeenCalled()
   })
 
-  // All points while a part is missing: steps read earlier still count after access was removed.
-  it.each<[string, Options, string | null]>([
-    ['not connected', {}, 'Connect to Health Connect'],
-    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, null],
-    ['unsupported', { phone: { sdk: 'unsupported' } }, null],
-  ])('the next step card with all points and a part missing, %s', async (_name, { saved = null, phone: initial }, label) => {
+  // Steps read earlier still count after access was removed. "Add now" or a connect button beside "You have all 8 points"
+  // sounds as if something is still needed; the missing part has its own link under "What counts" (pillar-detail 5).
+  it.each<[string, Options]>([
+    ['not connected', {}],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }],
+    ['unsupported', { phone: { sdk: 'unsupported' } }],
+  ])('the next step card with all points has no button or link, %s', async (_name, { saved = null, phone: initial }) => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
-    const onOpen = jest.fn()
-    const onConnectHealth = jest.fn()
     await render(
       <app.Providers>
-        <NextStepCard
-          step={{ kind: 'allPoints', points: 8, addPart: 'checkSettings' }}
-          area="Activity"
-          locale="en-GB"
-          onOpen={onOpen}
-          onConnectHealth={onConnectHealth}
-          onMakeFocus={jest.fn()}
-        />
+        <NextStepCard step={{ kind: 'allPoints', points: 8 }} area="Activity" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </app.Providers>,
     )
-    await screen.findByTestId('area.detail.nextStep.allPoints')
-    await waitFor(() => expect(screen.queryAllByRole('button').map((link) => link.props.testID)).toEqual(label === null ? [] : ['area.detail.nextStep.connectHealth']))
-    if (label === null) return
-    await fireEvent.press(screen.getByText(label))
-    expect(onConnectHealth).toHaveBeenCalledTimes(1)
-    expect(onOpen).not.toHaveBeenCalled()
+    expect(await screen.findByTestId('area.detail.nextStep.allPoints')).toHaveTextContent('You have all 8 points in this area.')
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryAllByRole('link')).toEqual([])
   })
 
   it('Activity: connected from there, focus goes to the title', async () => {
