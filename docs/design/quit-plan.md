@@ -129,10 +129,10 @@ Pushed screen, one scrolling column, **no primary button** in this build.
 |---|---|---|---|
 | A. Top bar | Back | `common.back` | Always |
 | B. Title (heading) | "Your quit plan" | `quitPlan.title` | Always |
-| C. Day block | Hero line (28 pt bold, wraps): Ahead "Starts {date}" · Day 1 and on "Day {day}". Under it, secondary: "Quit date: {date}" | `quitPlan.startsOn`, `quitPlan.dayHero`, `quitPlan.quitDateLine` | Always |
+| C. Day block | One card with D (look part 5, notes.md 36; not built yet). Hero line (weight 600, wraps): Ahead "Starts {date}", 29/36 · Day 1 and on "Day {day}", 44/50. Then D when it shows, then "Quit date: {date}", body text | `quitPlan.startsOn`, `quitPlan.dayHero`, `quitPlan.quitDateLine` | Always |
 | D. Smoke-free days | "{count} smoke-free days so far" (vaper "vape-free days"), helper "Counted from your daily check-in." | `quitPlan.freeDays`, `quitPlan.freeDaysHelper` | Day 2 and on, **only when the count is 1 or more**. A count of 0 hides the block (missing is not bad) |
 | E. How your plan works | Heading, then two or three short lines (5.2) | `quitPlan.howTitle`, `quitPlan.how.*` | Always |
-| F. Support | One line (secondary) | `quitPlan.support` **HW** | Always |
+| F. Support | One line (body text) | `quitPlan.support` **HW** | Always |
 | G. Actions | Secondary button "Change quit date"; then a text button "Stop the quit plan" (48 pt) at the very end | `quitPlan.changeDate`, `quitPlan.stopLink` | Always |
 
 - **Smoke-free days** counts check-in answers "Yes" on card E from the quit date on. It never shows slips, never shows "of {n}" (an unanswered day is neither), never a streak, never a percentage. It doesn't reset when a slip happens.
@@ -228,7 +228,7 @@ Decision 59: same date flow for both. Dr. Fatima's vape quit-plan ruling (2 Dec 
 
 - **Setup, first screen at 200%** (390 x 844 and 360 x 800, EN, AZ, JA): title, helper and at least "Today" and "Tomorrow" with their dates. The footer button stays sticky and full width; its label wraps to 2 lines, never shrinks. The column scrolls above it; the "Choose a day first." line sits inside the scroll, directly above the footer, and is scrolled into view when shown.
 - Answer buttons: the label and the date each wrap on their own line; minimum 56 pt, grows with the text. Date rows: one date per row, wraps.
-- **Plan screen, first screen at 200%:** title, the hero and the quit date line. The hero is capped at `maxFontSizeMultiplier` 1.5 (42 pt) so "Day 120" or AZ "120-ci gün" never breaks inside a word; everything else follows the system size.
+- **Plan screen, first screen at 200%:** title, the hero and the quit date line. The hero is capped at `maxFontSizeMultiplier` 1.25 for "Day {day}" (55 pt) and 1.5 for "Starts {date}" (about 44 pt) so "Day 120" or AZ "120-ci gün" never breaks inside a word; everything else follows the system size.
 - Stop sheet: becomes a full-height sheet that scrolls at 150% and up; the answer buttons and "Keep my plan" stack, each full width.
 - Nothing truncates, no ellipsis anywhere.
 

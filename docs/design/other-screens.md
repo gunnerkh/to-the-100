@@ -394,7 +394,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 
 - A plain row with a chevron, 48 pt or more, the same style as the other rows. No red, no bin icon.
 
-**Step 1: pushed screen.** A screen, not a dialog, because the two lists are long in AZ at 200% text. Back arrow top left. Headings have the header role. Lists are plain bulleted text (not buttons). Primary and secondary buttons sit in a sticky footer, 48 pt, primary first.
+**Step 1: pushed screen.** A screen, not a dialog, because the two lists are long in AZ at 200% text. "‹ Back" at the start side, the chevron alone from 150% (look part 5, not built yet). Headings have the header role. Lists are plain bulleted text (not buttons). Primary and secondary buttons sit in a sticky footer, 48 pt, primary first.
 
 | Part | Key | English | Shown |
 |---|---|---|---|
@@ -533,7 +533,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 
 **Entry row** (unchanged): `me.privacy.deleteAccount.row` "Delete my account". Plain row with a chevron, 48 pt, no red, no bin icon, last in Privacy and data. No helper line.
 
-**Step 1: pushed screen.** Same frame as "Delete my health information" (`DeletionFrame`): back arrow, scrolling body, sticky footer with Continue (primary) then Cancel, both 48 pt and equally visible (W1). **Continue uses the normal primary style, never the destructive style** (W4; only step 2's "Delete account" may). Headings have the header role; list items are plain text, noun phrases with no full stop.
+**Step 1: pushed screen.** Same frame as "Delete my health information" (`DeletionFrame`): "‹ Back", scrolling body, sticky footer with Continue (primary) then Cancel, both 48 pt and equally visible (W1). **Continue uses the normal primary style, never the destructive style** (W4; only step 2's "Delete account" may). Headings have the header role; list items are plain text, noun phrases with no full stop.
 
 | Order | Key | English | Shown | vs `en.ts` |
 |---|---|---|---|---|

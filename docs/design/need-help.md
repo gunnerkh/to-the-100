@@ -38,7 +38,7 @@ The label is always "Need help?" in English, "Kömək lazımdır?" in Azerbaijan
 
 A pushed screen (from a link) or a full-height sheet (automatic, section 4). One column, no tabs, no scrolling needed for items 1-3 at default text on 360 x 800.
 
-1. **Top bar:** back arrow (pushed) or close ✕ (sheet), 48 x 48 pt. The `need-help` route counts as pushed, even though it opens as a full-screen modal.
+1. **Top bar:** "‹ Back", the chevron alone from 150% (pushed; look part 5, not built yet), or close ✕ (sheet), 48 x 48 pt. The `need-help` route counts as pushed, even though it opens as a full-screen modal.
 2. **Title:** "You don't have to go through this alone" (string 364). AZ "Bununla tək üzləşməli deyilsiniz"; JA 「ひとりで抱え込まなくて大丈夫です」 (proposed, G44 notes).
 3. **Emergency block:**
    - Text: "If you're in danger now, call {number}." (string 365, fixed English)
@@ -176,7 +176,7 @@ Order from top to bottom (pushed screen; the automatic sheet adds `help.auto.lin
 
 | # | Element | English | Azerbaijani (draft, native review) | Key |
 |---|---|---|---|---|
-| 1 | Top bar | back arrow or ✕ | — | — |
+| 1 | Top bar | ‹ Back or ✕ | — | — |
 | 2 | Title | You don't have to go through this alone | Bununla tək üzləşməli deyilsiniz | `help.title` |
 | 3a | Emergency text | If you're in danger now, call 112. | Təhlükə altındasınızsa, 112 nömrəsinə zəng edin. | `help.emergency.text` |
 | 3b | Primary button, full width, 56 pt | Call 112 | Zəng edin: 112 | `help.emergency.button` |
