@@ -164,6 +164,8 @@ Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family 
 
 The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G42), one action line, and at most one button. Which variant shows:
 
+**Hidden until their screens exist (RF-192, 25 Dec 2026):** "Add now" (button and link) until Areas to add is built, and "Check settings" until Connected data is built. The action line and helper stay, with no button. The Connect button (phone not connected), "Start check-in", "Add a reading" and the quit plan buttons still show. This applies to every table in this file.
+
 ### 5.1 Not added (S3): how to add it
 
 | Area | Action line (key) | Button | Opens |

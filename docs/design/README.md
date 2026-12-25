@@ -50,6 +50,7 @@ Bottom tab bar, always visible on top-level screens:
 | Family | Buddies, invites, cheers, sharing settings |
 | Me | Profile, plan, privacy, notifications, How your score works (renamed from "Method and sources", K3), language, Need help |
 
+- **Family is hidden until its screen is built (RF-192, 25 Dec 2026).** The bar shows three tabs: Home, Progress, Me. Family returns as the third tab with F10.
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
 - Badges on tabs: a dot on Family when there is buddy news (a cheer received, or an invite you sent accepted), cleared by opening Family. No numbers on tabs. Specified, built with the Family tab (F10): [Family tab dot](other-screens.md#family-tab-dot-rf-110-18-dec-2026-halimat) (RF-110).
@@ -94,7 +95,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
 - **What the person is working on stays in view (24 Dec 2026, Halimat; every screen, every text size).** Reaching it by scrolling is not enough in these three cases:
   - **Typing (RF-176):** when a text or number field gets focus, and again when the keyboard has opened, the screen scrolls just far enough to show the whole field above the keyboard and any fixed footer, with its label if there is room. In a field taller than that space, the place the person tapped stays in view: if it is still visible once the keyboard is open, nothing moves; if not, the screen scrolls just far enough to show that line. If they tapped the last line, or the field opened without a tap, its end shows. If the field grows while the person types at its end, the screen follows. (Accepted limit: it doesn't follow when someone corrects the middle of a very long text.) If the field is already in view, nothing moves. After that the person can scroll freely.
-  - **Tick boxes (RF-174):** the square stands beside the **last** line of its text, not the first, so it is close to the message and the buttons. The whole box stays tappable and starts empty.
+  - **Tick boxes (RF-174):** the square stands beside the **middle** of its text, however many lines there are (changed 25 Dec 2026; it was the last line). The whole box stays tappable and starts empty.
   - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
   - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
