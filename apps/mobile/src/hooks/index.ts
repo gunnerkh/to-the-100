@@ -82,4 +82,5 @@ export { FocusDaysContext, useFocusDays, useFocusDaysState, useOptionalFocusDays
 export type { FocusDaysContextValue, FocusDaysStatus, FocusSavedToast } from './useFocusDays'
 export { useLogNotSaved } from './useLogNotSaved'
 export type { LogNotSaved, LogNotSavedState } from './useLogNotSaved'
+export { useOpenAreaLink } from './useOpenAreaLink'
 export { useWasInFront } from './useWasInFront'
