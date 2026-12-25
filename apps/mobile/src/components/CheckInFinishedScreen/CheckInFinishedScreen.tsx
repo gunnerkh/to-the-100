@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View, type Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { pillarLabelKeys, radius, spacing } from '../../consts'
-import { useCheckIn, useFinishedCheckIn, useLeaveOnce, useThemeColors } from '../../hooks'
+import { useCheckIn, useFinishedCheckIn, useLeaveInFront, useThemeColors } from '../../hooks'
 import { TeaDrawing } from '../Drawings'
 import { FocusProgress } from '../HomeScreen'
 import { AppText, PrimaryButton } from '../OnboardingParts'
@@ -23,7 +23,7 @@ export const CheckInFinishedScreen = ({ onClose }: CheckInFinishedScreenProps) =
   const insets = useSafeAreaInsets()
   const { status, isDone } = useCheckIn()
   const { checkInDays, focus } = useFinishedCheckIn()
-  const leaveOnce = useLeaveOnce()
+  const { leave } = useLeaveInFront()
   const titleRef = useRef<ComponentRef<typeof Text>>(null)
 
   useEffect(() => {
@@ -32,10 +32,11 @@ export const CheckInFinishedScreen = ({ onClose }: CheckInFinishedScreenProps) =
   }, [])
 
   // The next check-in day began, the answers were deleted, or a link opened this screen: "All done for today" isn't true.
+  // A reminder's check-in can be on top of it by then; that one stays open.
   const isOutdated = status === 'ready' && !isDone
   useEffect(() => {
-    if (isOutdated) leaveOnce(onClose)
-  }, [isOutdated, leaveOnce, onClose])
+    if (isOutdated) leave(onClose)
+  }, [isOutdated, leave, onClose])
 
   const hasWeek = checkInDays > 0 || focus.kind === 'active'
 
@@ -67,7 +68,7 @@ export const CheckInFinishedScreen = ({ onClose }: CheckInFinishedScreenProps) =
         ) : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}>
-        <PrimaryButton label={t('common.done')} onPress={() => leaveOnce(onClose)} testID="checkIn.finished.done" />
+        <PrimaryButton label={t('common.done')} onPress={() => leave(onClose)} testID="checkIn.finished.done" />
       </View>
     </View>
   )

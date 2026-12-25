@@ -63,7 +63,8 @@ export type StoredScore = { score: number; measured: number; total: number }
 const scoringAreaCount = Object.keys(currentScoringConfig.components).length
 
 // 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
-// 'firstDone': the day's first Done. 'changed': a later one the same day (MF-17).
+// 'firstDone': today's first Done. 'changed': a later one the same day (MF-17), or a Done after 04:00 in a check-in
+// opened before it: "All done for today" would not be true.
 export type CheckInFinish = 'firstDone' | 'changed'
 
 export type CheckInToast = 'changesSaved' | 'snapSaved' | 'weekSaved'
@@ -101,8 +102,8 @@ export type CheckInContextValue = {
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved.
   saveErrorNotice: Notice | null
-  // Done with at least one answer: marks today done. A later Done the same day shows "Changes saved."; after the
-  // first, the finished screen opens instead. Resolves false if nothing is answered, or if a
+  // Done with at least one answer: marks the plan's day done. After the first Done the finished screen opens; after a
+  // later one, or when that day is over by now, the check-in says "Changes saved." (`showToast`). Resolves false if nothing is answered, or if a
   // health erase came after the answers on screen were read (RF-165).
   finish: (plan: CheckInPlan) => Promise<CheckInFinish | false>
   score: CheckInScoreState
@@ -455,15 +456,18 @@ export const useCheckInState = (
       const wasDone = (lookup(plan.checkInDay)?.doneAt ?? null) !== null
       const doneTime = services.now().toISOString()
       const isMarked = await commit({
-        apply: (current) => current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)),
+        // In the morning only yesterday's cards may have an answer: today then gets its record here, as in the store.
+        apply: (current) => {
+          const marked = { ...emptyAnswers, id: '', updatedAt: doneTime, ...recordOf(current, plan.checkInDay), day: plan.checkInDay, doneAt: doneTime }
+          return [...current.filter((record) => record.day !== plan.checkInDay), marked].sort((a, b) => a.day.localeCompare(b.day))
+        },
         save: (store, _before, guard) => store.setDoneAt(plan.checkInDay, doneTime, guard),
         dropAfterErase: true,
       })
       if (!isMarked) return false
-      setToastPlace('home')
-      // On the first Done this also takes away an older toast.
-      setToast(wasDone ? 'changesSaved' : null)
-      return wasDone ? 'changed' : 'firstDone'
+      // An older toast ("Saved to today.") goes.
+      setToast(null)
+      return wasDone || plan.checkInDay < checkInDayFor(services.now()) ? 'changed' : 'firstDone'
     },
     [commit, recordsRef, services],
   )

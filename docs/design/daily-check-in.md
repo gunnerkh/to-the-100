@@ -179,6 +179,8 @@ Once a card has an answer, a text button **"Clear"** (`checkIn.clear` **new**, 4
   - The tea drawing, the title "All done for today. See you tomorrow." (`home.doneMessage`), a card "Your week" (`weeklyReview.week.title`) and one main button "Done", always in view.
   - The card: "Check-ins on 4 days" (`weeklyReview.week.checkInDays`), the days with an answer in the review week so far, counted as the weekly review counts them; and this week's focus with its bar and days, as on Home. No focus, or no health-data consent: no focus lines. Nothing about the score, no praise, no confetti.
   - "Done" and Android Back show the screen the check-in was opened from, never the check-in. The screen also closes when today is no longer done (04:00, or the answers were deleted).
+  - **Another screen on top** (Need help, Snap or say and its self-harm sheet, a reminder's check-in): the check-in and the finished screen never close or replace it. They leave when they are in front again.
+  - A second tap on Done while it is saving does nothing. A check-in opened before 04:00 and finished after it says "Changes saved.": that day is over.
   - Screen reader: focus on the title; the drawing is hidden.
 - The score is recalculated on the phone right after each save, and Home shows the new number when the sheet closes ([score display rules, rule 8](score-display-rules.md#rules-for-ties)).
 

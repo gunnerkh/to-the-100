@@ -6,7 +6,7 @@ import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveOnce, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
+import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { FieldScrollView } from '../FieldScrollView'
@@ -81,7 +81,8 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   const footerLineRef = useRef<ViewInstance | null>(null)
 
   const typedNumbers = useTypedNumbers()
-  const leaveOnce = useLeaveOnce()
+  const { leave, openOnTop, isInFront } = useLeaveInFront()
+  const isFinishing = useRef(false)
   const runningCatchUpSaves = useRef(new Set<Promise<boolean>>())
   const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
   const onCatchUpSaving = (saving: Promise<boolean>) => {
@@ -103,7 +104,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
 
   const close = () => {
     typedNumbers.saveAll()
-    leaveOnce(onClose)
+    leave(onClose)
   }
 
   const answered = answeredCount(plan, checkIn.answersFor)
@@ -161,8 +162,19 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     // Only a new request starts this; showFoodCard reads the latest refs.
   }, [focusFoodRequest])
 
+  // A second tap while Done is saving does nothing, or it would count as a later Done.
   const onDone = async () => {
     typedNumbers.saveAll()
+    if (isFinishing.current) return
+    isFinishing.current = true
+    try {
+      await finishOnce()
+    } finally {
+      isFinishing.current = false
+    }
+  }
+
+  const finishOnce = async () => {
     // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
     if ((await Promise.all(runningCatchUpSaves.current)).includes(false)) {
       // Also when the second of two numbers was saved after the first one failed.
@@ -172,12 +184,20 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     try {
       const finished = await checkIn.finish(plan)
       if (finished) {
-        leaveOnce(finished === 'firstDone' ? onFinished : onClose)
+        leave(() => {
+          if (finished === 'firstDone') {
+            onFinished()
+            return
+          }
+          // Only now: Home's toast goes away by itself, also while another screen is on top.
+          checkIn.showToast('changesSaved')
+          onClose()
+        })
         return
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.
       setShowsNothingAnswered(true)
-      focusOn(footerLineRef)
+      if (isInFront()) focusOn(footerLineRef)
     } catch {
       // The save error line is shown from checkIn.saveError; the sheet stays open.
     }
@@ -201,13 +221,13 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
       },
       headerRef: headerRefs[index],
       // Neither the button nor the microphone in a build that can't read a meal.
-      onSnapOrSay: (services.canReadMeals ?? true) ? onSnapOrSay : undefined,
+      onSnapOrSay: (services.canReadMeals ?? true) && onSnapOrSay ? (mode) => openOnTop(() => onSnapOrSay(mode)) : undefined,
     }
     switch (planned.card) {
       case 'sleep':
         return <SleepCard key="sleep" {...cardProps} />
       case 'mood':
-        return <MoodCard key="mood" {...cardProps} onNeedHelp={onNeedHelp} />
+        return <MoodCard key="mood" {...cardProps} onNeedHelp={() => openOnTop(onNeedHelp)} />
       case 'drinks':
         return <DrinksCard key="drinks" {...cardProps} />
       case 'food':
