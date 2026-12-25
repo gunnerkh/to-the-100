@@ -57,7 +57,7 @@ Still to do before it is final:
 
 ## Final icon set (v1) (Halimat, 30 Nov 2026)
 
-These are the final SVG sources for D (light) and G (dark). **They are not used in `apps/mobile` yet.** That waits until the name checks for decision 41 pass.
+These are the final SVG sources for D (light) and G (dark). **`apps/mobile` uses them since 25 Dec 2026** (Morning Garden, part 2): `apps/mobile/assets` holds copies of the PNGs, and `release/launchPictures.test.ts` fails when a copy differs.
 
 Every file is a standalone SVG with viewBox `0 0 1024 1024`. They use flat colours only, with no text, gradients or filters. The progress arc is drawn as an SVG arc path, not a dash pattern, so it converts cleanly to PNG and to Android vector drawables.
 
@@ -171,4 +171,6 @@ In `apps/mobile/app.json` (or `app.config`), using exported PNGs:
 - **Android layers (1024 and 432):** `android-foreground`, `android-background` and `android-monochrome`.
 - **Stores:** `store-1024.png` for the App Store and `store-512.png` for Google Play.
 
-Re-export from the SVGs after any colour change. These files are not wired into `apps/mobile` yet; that waits for decision 41.
+- **Launch screen (1024, transparent):** `launch-ios-light` (ios-light without its background) and `launch-android-dark` (the shape of android-foreground in the dark colours), drawn from their SVGs on 25 Dec 2026. The iPhone's dark one is `ios-dark` and Android's light one is `android-foreground`.
+
+Re-export from the SVGs after any colour change, then copy the PNGs to `apps/mobile/assets`.

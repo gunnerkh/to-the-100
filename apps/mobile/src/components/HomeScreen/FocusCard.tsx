@@ -20,7 +20,7 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
 
   if (focus.kind === 'none') {
     return (
-      <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.focus">
+      <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.focus">
         <AppText variant="secondary">{t('home.focus.titleNone')}</AppText>
         <AppText>{t('home.focus.pick')}</AppText>
         {/* A text link, never a primary button: Home has one primary button at most. */}
@@ -47,7 +47,7 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
       accessibilityLabel={t('home.focus.a11yLabel', { area, progress: `${action}. ${progress}` })}
       onPress={() => onOpen({ to: 'focusDetail' })}
       testID="home.focus"
-      style={({ pressed }) => [styles.card, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.card, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <AppText variant="secondary" testID="home.focus.title">
         {t('home.focus.title', { area })}
@@ -57,7 +57,7 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
       {/* K5: "Starts tomorrow" replaces the bar until the focus week starts. */}
       {focus.startsTomorrow ? null : (
         <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]}>
-          <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${(counts.done / counts.target) * 100}%` }]} />
+          <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${(counts.done / counts.target) * 100}%` }]} />
         </View>
       )}
       <AppText testID="home.focus.progress">{progress}</AppText>
@@ -67,7 +67,6 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,

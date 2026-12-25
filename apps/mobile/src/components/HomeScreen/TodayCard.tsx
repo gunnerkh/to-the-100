@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewIns
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { maxFontSizeMultiplier, minTapTarget, radius, sideBySideMinWidth, spacing, todayButtonMinWidth, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, sideBySideMinWidth, spacing, todayButtonMinWidth, typography } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
 import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
@@ -117,14 +117,14 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
 
   if (checkIn.status === 'loading') {
     return (
-      <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.today.state.loading">
+      <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.today.state.loading">
         <AppText>{t('common.loading')}</AppText>
       </View>
     )
   }
   if (checkIn.status === 'error') {
     return (
-      <View style={[styles.card, { borderColor: themeColors.border }]}>
+      <View style={[styles.card, { backgroundColor: themeColors.card }]}>
         <StatusMessage isSilent={isErrorSilent} text={t('checkIn.loadError')} testID="home.today.state.error" />
         <TextLink label={t('common.tryAgain')} onPress={checkIn.retry} testID="home.today.tryAgain" />
       </View>
@@ -221,7 +221,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   )
 
   return (
-    <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.today">
+    <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.today">
       <AppText variant="question">{t('home.todayTitle')}</AppText>
       {/* Large text: the buttons sit directly under the title, the rows follow (large-text layout 3). */}
       {isLarge ? buttons : rows}
@@ -232,7 +232,6 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
@@ -262,11 +261,11 @@ const styles = StyleSheet.create({
   rowLabel: {
     flexGrow: 1,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
   },
   rowValue: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
   },
   indented: {
     paddingStart: 24 + spacing.item,

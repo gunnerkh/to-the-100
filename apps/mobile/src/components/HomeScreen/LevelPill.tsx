@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Level } from '@tothe100/core-scoring'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { levelLabelKeys, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
+import { levelLabelKeys, lineHeights, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
 
@@ -18,7 +18,7 @@ export type LevelPillProps = {
   testID?: string
 }
 
-// The level word in a tinted pill (G24-G26): neutral, blue, green with a tick. The word is always there,
+// The level word in a tinted pill (G24-G26): neutral, honey, green with a tick. The word is always there,
 // so the colour never carries the meaning alone. "—" for an area with no data, never 0. With an active quit plan the
 // pill follows the plan, never the points: "Quit plan" ahead, "Quit plan · day {day}" from day 1 (quit-plan 4).
 // Used by the Home area row and the area detail header (pillar-detail 3).
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
 })

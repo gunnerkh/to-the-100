@@ -102,7 +102,7 @@ One scrolling column. Slots, top to bottom:
 | **F. Your data** | Heading · one short list per area (section 7), each with its period ("Last 7 days") | Only when the area has a list and at least one value in it |
 | **G. Points and sources** | Small text (secondary size): heading "Points" · area points · one line per part · the area's weight · "From …" · "Latest data: …" · links "Why this matters" and "How your score works" (section 8) | Always; some lines hidden by state |
 
-- Cards: 16 pt padding, 14 pt corners. The next step card is the only card; E, F and G are plain sections with headings, so the page doesn't read as a stack of grades.
+- Cards: 16 pt padding, 28 pt corners. The next step card is the only card; E, F and G are plain sections with headings, so the page doesn't read as a stack of grades.
 - **No charts in v1.** Lists read well with a screen reader and at 200%. Each list row may have a thin neutral bar after the value at default text (length = value ÷ the highest value in that list; decorative, hidden from the screen reader, no target line, no colour by value). No bars from 150%.
 - Level pill: the same component as the Home row (word in a tinted pill: neutral, blue, green with a tick; G24-G26), without the "›": the header opens nothing.
 

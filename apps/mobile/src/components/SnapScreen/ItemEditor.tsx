@@ -77,7 +77,7 @@ export const ItemEditor = ({ item, onDone, onBack, onRemove }: ItemEditorProps) 
               value={draft.name}
               onChangeText={(name) => setDraft({ ...draft, name })}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
-              style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
+              style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
             />
           </View>
           <MultiChoice<GoodChip>
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
     fontSize: typography.body,

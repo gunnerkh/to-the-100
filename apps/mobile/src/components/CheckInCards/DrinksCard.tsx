@@ -71,7 +71,7 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
           accessibilityLabel={t('checkIn.drinks.voiceA11yLabel')}
           onPress={() => onSnapOrSay('voice')}
           testID={`${base}.voice`}
-          style={({ pressed }) => [styles.mic, { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.mic, { borderColor: themeColors.accent, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="mic-outline" size={24} color={themeColors.accent} />
         </Pressable>)}

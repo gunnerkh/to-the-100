@@ -3,7 +3,7 @@ import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { areaGroups, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
+import { areaGroups, levelLabelKeys, lineHeights, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
 import { AppText } from '../OnboardingParts'
@@ -83,7 +83,7 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
     <View style={styles.section} testID="home.areas">
       <AppText variant="question">{t('home.areas.title')}</AppText>
       {areaGroups.map((group) => (
-        <View key={group.id} style={[styles.card, { borderColor: themeColors.border }]} testID={`home.areas.${group.id}`}>
+        <View key={group.id} style={[styles.card, { backgroundColor: themeColors.card }]} testID={`home.areas.${group.id}`}>
           <AppText variant="secondary" accessibilityRole="header">
             {t(group.titleKey)}
           </AppText>
@@ -95,7 +95,7 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
       ))}
       {/* TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. */}
       {healthNumbers ? (
-        <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.areas.healthNumbers">
+        <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.areas.healthNumbers">
           <AreaRow pillar={healthNumbers} onOpen={onOpen} />
         </View>
       ) : null}
@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
     gap: spacing.item,
   },
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
@@ -130,7 +129,7 @@ const styles = StyleSheet.create({
   },
   areaName: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
   },
   label: {
     marginStart: 'auto',

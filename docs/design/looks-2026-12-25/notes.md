@@ -31,6 +31,48 @@ Bold type, yellow header, ink drawings, a small bird. The sun has 20 rays, one f
 
 Layout order, one main button at most, no red, and words beside every colour.
 
+## Answers for the build (Halimat, 25 Dec 2026)
+
+1. **Past weeks:** the first version is a list that doesn't open: no arrow, no button role. "This week's review · Continue" and "Change answers" stay above it, as today. The summary screen comes later.
+2. **A past week without a score:** "—" in secondary text where the number goes. No reason, no "missed". The screen reader says "No score for this week" (new string: Seima for AZ and JA). A week without a focus shows only its dates.
+3. **"All done for today. See you tomorrow."** stays on Home until the check-in day ends, as well as on the finished screen. The finished screen shows once; Home is where people look later.
+4. **Large text, from 150% (the rules we have already):**
+   - Score card: the sun on top at 150 pt with "out of 100" beside it, then "Your score", the status line and "How it works" below at full width. If "out of 100" doesn't fit beside the sun, it goes under it. The number stays inside the sun.
+   - Faces: five full-width rows, face then word, each at least 56 pt high, with the tick at the end of the chosen row. "Very low" stays first.
+5. **Launch screen:** a different size on Android is fine, a cut ring is not. Android shows only a circle two thirds as wide as the image, and the iPhone drawing reaches just past it. Use the geometry of `android-foreground.svg`, in the light and the dark colours.
+6. **Finished check-in screen:**
+   - It opens after the day's first Done, also when some cards are unanswered, and replaces the toast "Check-in done. See you tomorrow."
+   - "Done" and Android Back do the same: they close it and show the screen the check-in was opened from, normally Home. Never back into the check-in.
+   - Closing the check-in without Done doesn't open it.
+   - After a later change the same day it doesn't open again: only the toast "Changes saved."
+   - Screen reader: focus on the title; the drawing is hidden.
+
+After part 1 (colours, shapes, buttons, tab bar):
+
+7. **Tick box at large text:** below 150% beside the middle of its text. From 150% beside the **last** line, so the square, "Tick the box…" and the main button are close together. Not at the top: that moves the square further from the button. The same for every agreement with a tick box. Check on an iPhone SE at 200% that all three are in view after the tap.
+8. **Quit plan, big line:** "Day 5" is 44/50, as drawn, growing to at most 1.25 times (55 pt). Before the quit date, "Starts {date}" is a longer line: 29/36, at most 1.5 times as today.
+9. **Not drawn, approved as built:**
+   - Input fields: `card` fill, `radius.answer`, and always the `border` edge.
+   - Pop-ups keep a thin edge; it separates them from the page, above all in dark. Cards on a page still have none.
+   - Outlined buttons on the page have the `card` fill, in light and dark.
+10. **Sizes:** answer edges 1 and 3 points and tab label 14 are fine. Progress bars are 8 everywhere, also the setup bar, which is 6 today.
+
+After the first pictures of the real app (iPhone 17 simulator):
+
+11. **Lowest face ("Very low", "Very tired"):** closed, resting eyes instead of dots, so it differs from the second face at a glance. In the 44 x 44 drawing, no eye circles; three lines, width 2.6, round ends, `onSun`, no fill:
+    - left eye `M11.5 19 Q15 22.5 18.5 19`
+    - right eye `M25.5 19 Q29 22.5 32.5 19`
+    - mouth `M16 31 Q22 27 28 31`
+    - The other four faces don't change. Drawn in `screens-1.html` and `dark-2.html`.
+12. **Launch screen:** sky blue, or navy in dark, stays. It continues the icon the person just tapped, and it is short.
+13. **Check-in, approved as built:** alcohol answers on two rows (None, 1, 2, then 3 or more), faces 8 apart, "Need help?" and "Clear" stay, and the footer keeps its thin line.
+14. **"Clear" must not move the answers when it appears.** Below 150% it stands at the end of the title row, with its room kept from the start. "Need help?" keeps its own row under the mood question. From 150% "Clear" stands under the title, as in daily check-in 9.
+15. **Home, "Done ›":** approved. The arrow shows that the row opens. My drawing says only "Done"; the app is right.
+16. **Before parts 1 and 2 are merged:**
+    - **Tab bar:** the chosen tab has a filled icon for Home and Me, as drawn. Today the icon changes only in colour. Progress is a line icon and has no filled form: its label is weight 600 when chosen, and so are the others.
+    - **Welcome:** the text is too spread out, which pushes the answers down. Gaps: drawing to "Hale" 12, "Hale" to the title 0, title to text 6, text to the question 12.
+17. **Small, may come later:** the filled part of a progress bar has a round end, as drawn. "Step N of 9" shows only on steps 1 and 2 (onboarding rules); my drawing of step 9 is wrong there.
+
 ## New, not in the app today
 
 The finished check-in screen, the list of past weeks, drawn faces instead of emoji, and grouped rows in Me. The new person's Home line is the RF-192 proposal. Helpline details still need checking before release.

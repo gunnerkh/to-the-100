@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, ScrollView, StyleSheet, View } from 'react-native'
-import { radius, spacing } from '../../consts'
+import { backdropColor, radius, spacing } from '../../consts'
 import { useReadOnShow, useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
 import type { QuitProduct } from '../../quitPlan'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
@@ -42,7 +42,7 @@ export const StopPlanSheet = ({ asksQuestion, product, quitDate, onAnswer, onKee
   return (
     <Modal transparent visible animationType="none" onRequestClose={onKeep}>
       <View style={styles.backdrop}>
-        <View testID="quit.stop" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.border }]}>
+        <View testID="quit.stop" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}>
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.close}>
               <TextLink label={t('common.close')} onPress={onKeep} testID="quit.stop.close" />
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: backdropColor,
   },
   sheet: {
     maxHeight: '100%',

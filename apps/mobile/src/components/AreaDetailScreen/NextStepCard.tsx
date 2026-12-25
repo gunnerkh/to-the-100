@@ -196,7 +196,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
   })()
 
   return (
-    <View testID="area.detail.nextStep" style={[styles.card, { borderColor: themeColors.border }]}>
+    <View testID="area.detail.nextStep" style={[styles.card, { backgroundColor: themeColors.card }]}>
       <AppText variant="question">{t(titleKeyFor(step.kind))}</AppText>
       {body}
     </View>
@@ -205,7 +205,6 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,

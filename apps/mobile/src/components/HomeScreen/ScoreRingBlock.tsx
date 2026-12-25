@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native'
-import { largestTextFontScale, maxFontSizeMultiplier, scoreRing, spacing, typography } from '../../consts'
+import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native'
+import { lineHeights, maxFontSizeMultiplier, scoreRing, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
 import { ScoreRing, type ScoreRingFill } from './ScoreRing'
@@ -10,58 +10,58 @@ export type ScoreRingCard =
   | { kind: 'loading' }
   | { kind: 'off' }
   | { kind: 'paused' }
+  // With no area yet: the young plant, without a number.
   | { kind: 'building'; measured: number; total: number }
-  // Home's building card with no area yet: the empty ring, without a number.
-  | { kind: 'empty' }
   | { kind: 'number'; score: number }
 
-export type ScoreRingBlockProps = {
+export type ScoreSunProps = {
   card: ScoreRingCard
   layout: HomeLayout
   testID?: string
   numberTestID?: string
 }
 
+export type ScoreRingBlockProps = ScoreSunProps
+
 const ringFillFor = (card: ScoreRingCard): ScoreRingFill => {
-  if (card.kind === 'number') return { kind: 'fill', fraction: card.score / 100 }
-  if (card.kind === 'building') return { kind: 'segments', filled: card.measured, total: card.total }
+  if (card.kind === 'number') return { kind: 'score', score: card.score }
+  if (card.kind === 'building') return card.measured === 0 ? { kind: 'sprout' } : { kind: 'segments', filled: card.measured, total: card.total }
+  if (card.kind === 'paused') return { kind: 'paused' }
   return { kind: 'track' }
 }
 
 type RingContentProps = { card: ScoreRingCard; layout: HomeLayout; numberTestID?: string }
 
 // What sits inside the ring: the number alone, "X of 11", or nothing. "out of 100" is never inside (build spec 3.1,
-// "out of 100" placement): it touched the ring line at every text size. These sizes are fixed by the spec, so they
+// "out of 100" placement). These sizes are fixed by the spec, so they
 // don't follow the text size setting (the ring would overflow).
 const RingContent = ({ card, layout, numberTestID }: RingContentProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const { fontScale } = useWindowDimensions()
   const sizes = scoreRing[layout]
 
-  const numberSize = layout === 'large' && fontScale >= largestTextFontScale ? scoreRing.largestNumberSize : sizes.numberSize
   if (card.kind === 'number') {
     return (
-      <Text allowFontScaling={false} testID={numberTestID} style={[styles.number, { fontSize: numberSize, color: themeColors.text }]}>
+      <Text allowFontScaling={false} testID={numberTestID} style={[styles.number, { fontSize: sizes.numberSize, color: themeColors.onSun }]}>
         {card.score}
       </Text>
     )
   }
   if (card.kind === 'loading') {
-    // Room for the number at the size it will have (the stacked 200% size included), never shown or read: never a 0.
+    // Room for the number at the size it will have, never shown or read: never a 0.
     return (
       <Text
         allowFontScaling={false}
         accessibilityElementsHidden
         importantForAccessibility="no"
         testID={numberTestID ? `${numberTestID}.room` : undefined}
-        style={[styles.number, styles.invisible, { fontSize: numberSize }]}
+        style={[styles.number, styles.invisible, { fontSize: sizes.numberSize }]}
       >
         {numberRoomSample}
       </Text>
     )
   }
-  if (card.kind === 'building') {
+  if (card.kind === 'building' && card.measured > 0) {
     return (
       <>
         <Text allowFontScaling={false} style={[styles.number, { fontSize: sizes.buildingSize, color: themeColors.text }]}>
@@ -99,24 +99,26 @@ const OutOf100 = ({ isRoom, isHidden, style, testID }: OutOf100Props) => {
   )
 }
 
-// The score ring with what goes in, under and beside it, shared by Home's score card and weekly review step 1.
+// The sun, or the ring in its other states, with what goes inside it. The first score shows it on its own.
+export const ScoreSun = ({ card, layout, testID, numberTestID }: ScoreSunProps) => (
+  <ScoreRing size={scoreRing[layout].size} fill={ringFillFor(card)} testID={testID}>
+    <RingContent card={card} layout={layout} numberTestID={numberTestID} />
+  </ScoreRing>
+)
+
+// The score sun with what goes under and beside it, shared by Home's score card and weekly review step 1.
 // "out of 100" is secondary text that grows with the setting, so nothing is cut at the ring's edge (build spec 3.1):
-// - below 150%: under the 88 pt ring, centred, one line. When it is wider than the ring (AZ at about 135%) the block
+// - below 150%: under the ring, centred, one line. When it is wider than the ring (AZ at about 135%) the block
 //   widens to it and the text column beside takes the rest. The card's label already says it, so screen readers skip it.
-// - 150% and up (large-text layout): the bigger ring, with "out of 100" beside it.
+// - 150% and up (large-text layout): the bigger ring, with "out of 100" beside it, or under it where it doesn't fit.
 // The loading card is laid out like a number, with the number and "out of 100" invisible, so the card never grows when
 // the score arrives (rule 8; Halimat, RF-119).
 export const ScoreRingBlock = ({ card, layout, testID, numberTestID }: ScoreRingBlockProps) => {
-  const sizes = scoreRing[layout]
   const hasOutOf100 = card.kind === 'number' || card.kind === 'loading'
   const isRoom = card.kind === 'loading'
   const outOf100TestID = testID ? `${testID}.outOf100${isRoom ? '.room' : ''}` : undefined
 
-  const ring = (
-    <ScoreRing size={sizes.size} stroke={sizes.stroke} fill={ringFillFor(card)} testID={testID}>
-      <RingContent card={card} layout={layout} numberTestID={numberTestID} />
-    </ScoreRing>
-  )
+  const ring = <ScoreSun card={card} layout={layout} testID={testID} numberTestID={numberTestID} />
 
   if (layout === 'default') {
     if (!hasOutOf100) return ring
@@ -150,23 +152,26 @@ export const scoreRowStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   ringAbove: {
     alignItems: 'center',
-    gap: scoreRing.default.outOf100Gap,
+    gap: scoreRing.outOf100Gap,
   },
   underRing: {
     textAlign: 'center',
   },
   ringBeside: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing.card,
+    columnGap: spacing.card,
+    rowGap: scoreRing.outOf100Gap,
   },
   number: {
-    fontWeight: '700',
+    includeFontPadding: false,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   secondary: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
   invisible: {
     opacity: 0,

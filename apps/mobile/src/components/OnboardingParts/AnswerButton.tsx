@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { SelectionMark, selectionFrame } from './SelectionMark'
 
@@ -42,7 +42,7 @@ export const AnswerButton = ({
         selectionFrame(isSelected, framePadding),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
-          backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
+          backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
@@ -60,7 +60,7 @@ const framePadding = { horizontal: spacing.card, vertical: spacing.item }
 const styles = StyleSheet.create({
   button: {
     minHeight: minTapTarget,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
@@ -75,6 +75,6 @@ const styles = StyleSheet.create({
   label: {
     flexShrink: 1,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
   },
 })

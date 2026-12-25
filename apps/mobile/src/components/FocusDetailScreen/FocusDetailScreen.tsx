@@ -249,7 +249,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
           importantForAccessibility="no-hide-descendants"
           style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
         >
-          <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${fill * 100}%` }]} />
+          <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${fill * 100}%` }]} />
         </View>
       )}
       <AppText ref={progressRef} testID="focus.detail.progress">{isStartsTomorrow ? t('home.focus.startsTomorrow') : progress}</AppText>

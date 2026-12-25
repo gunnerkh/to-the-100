@@ -5,6 +5,7 @@ import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleChange } from '../../onboardingFlow'
+import { GardenDrawing } from '../Drawings'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -101,22 +102,29 @@ export const WelcomeStep = () => {
           ))}
         </View>
       ) : null}
-      <AppText variant="secondary">{t('app.name')}</AppText>
-      <AppText variant="title">{t('onboarding.welcome.title')}</AppText>
-      <AppText>{t('onboarding.welcome.body')}</AppText>
-      <MultiChoice
-        question={t('onboarding.why.question')}
-        options={reasonOptions.map((option) => ({
-          value: option.value,
-          label: t(option.labelKey),
-          testID: `onboarding.welcome.why.${option.id}`,
-        }))}
-        selected={answers.reasons}
-        onToggle={(reason) => {
-          const toggle = toggleChange(reason)
-          update((current) => ({ ...current, reasons: toggle(current.reasons) }))
-        }}
-      />
+      <View style={styles.intro}>
+        <GardenDrawing testID="onboarding.welcome.drawing" />
+        <View style={styles.introText}>
+          <View>
+            <AppText variant="secondary">{t('app.name')}</AppText>
+            <AppText variant="title">{t('onboarding.welcome.title')}</AppText>
+          </View>
+          <AppText>{t('onboarding.welcome.body')}</AppText>
+        </View>
+        <MultiChoice
+          question={t('onboarding.why.question')}
+          options={reasonOptions.map((option) => ({
+            value: option.value,
+            label: t(option.labelKey),
+            testID: `onboarding.welcome.why.${option.id}`,
+          }))}
+          selected={answers.reasons}
+          onToggle={(reason) => {
+            const toggle = toggleChange(reason)
+            update((current) => ({ ...current, reasons: toggle(current.reasons) }))
+          }}
+        />
+      </View>
       {answers.reasons.includes('other') ? (
         <View style={styles.field}>
           <AppText>{t('onboarding.why.otherInputLabel')}</AppText>
@@ -129,7 +137,7 @@ export const WelcomeStep = () => {
             onChangeText={(text) => update((current) => (current.reasons.includes('other') ? { ...current, reasonOther: text } : current))}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             multiline
-            style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
+            style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
           />
         </View>
       ) : null}
@@ -144,6 +152,13 @@ export const WelcomeStep = () => {
 }
 
 const styles = StyleSheet.create({
+  // Closer together than on the other steps, so that more answers show (looks notes, 16).
+  intro: {
+    gap: spacing.cardGap,
+  },
+  introText: {
+    gap: 6,
+  },
   notice: {
     gap: spacing.item,
   },
@@ -153,7 +168,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget * 2,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     padding: spacing.card,
     fontSize: typography.body,
     textAlignVertical: 'top',

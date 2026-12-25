@@ -145,7 +145,7 @@ export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           accessibilityLabel={`${title}, ${unitLabel}`}
           testID={`weeklyReview.${kind}.field`}
-          style={[styles.field, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.surface }]}
+          style={[styles.field, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
         />
         <AppText>{unitLabel}</AppText>
       </View>
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: minTapTarget + 4,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     fontSize: typography.sectionTitle,
   },

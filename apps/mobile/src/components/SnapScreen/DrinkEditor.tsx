@@ -136,7 +136,7 @@ export const DrinkEditor = ({ item, onDone, onBack, onRemove }: DrinkEditorProps
                   if (Number.isFinite(ml) && ml >= otherSizeStepper.min && ml <= otherSizeStepper.max) setDrink({ volumeMl: ml })
                 }}
                 maxFontSizeMultiplier={maxFontSizeMultiplier}
-                style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
+                style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
               />
             </View>
           ) : null}
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
     fontSize: typography.body,

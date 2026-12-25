@@ -18,13 +18,16 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 const id = (name: string) => `onboarding.consent.${name}`
 const parts = { box: id('healthDataCheckbox'), message: id('tickBoxError.place'), button: id('connectHealth') }
 const saveErrorPlace = id('saveError.place')
-type Places = { view: number; reach: number; box: Span; message: Span; button: Span }
+type Places = { view: number; box: Span; message: Span; button: Span }
+
+// 30 pt: in the middle of the box, and beside the last line from 150% (consentCheckbox.test.tsx).
+const squareTop = (box: Span, scale: number) => (scale < 1.5 ? (box.top + box.bottom) / 2 - 15 : box.bottom - 55)
 
 const phones = {
-  '100%': { scale: 1, view: 452, reach: 47, box: { top: 331, bottom: 480 }, message: { top: 488, bottom: 568 }, button: { top: 540, bottom: 592 }, showsButton: false },
-  '135%': { scale: 1.35, view: 452, reach: 49, box: { top: 537, bottom: 699 }, message: { top: 707, bottom: 835 }, button: { top: 540, bottom: 592 }, showsButton: false },
-  '200%': { scale: 2, view: 593, reach: 64, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 1701, bottom: 1799 }, showsButton: true },
-  '200%, "Read more" open': { scale: 2, view: 593, reach: 64, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 2900, bottom: 2998 }, showsButton: false },
+  '100%': { scale: 1, view: 452, box: { top: 331, bottom: 480 }, message: { top: 488, bottom: 568 }, button: { top: 540, bottom: 592 }, showsButton: false },
+  '135%': { scale: 1.35, view: 452, box: { top: 537, bottom: 699 }, message: { top: 707, bottom: 835 }, button: { top: 540, bottom: 592 }, showsButton: false },
+  '200%': { scale: 2, view: 593, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 1701, bottom: 1799 }, showsButton: true },
+  '200%, "Read more" open': { scale: 2, view: 593, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 2900, bottom: 2998 }, showsButton: false },
 } satisfies Record<string, Places & { scale: number; showsButton: boolean }>
 
 type Answer = (...frame: number[]) => void
@@ -80,9 +83,20 @@ describe('the button without a tick, on an iPhone SE in Azerbaijani (RF-177)', (
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
     const [{ y, animated }] = scrollTo.mock.calls[0]
     expect(animated).toBe(true)
-    expect(y).toBeLessThanOrEqual(places.box.bottom - places.reach)
+    expect(y).toBeLessThanOrEqual(squareTop(places.box, scale))
     expect(y + places.view).toBeGreaterThanOrEqual(places.message.bottom)
     if (scale >= 1.5) expect(y + places.view >= places.button.bottom).toBe(showsButton)
+  })
+
+  it('the square and the message do not fit together: the message comes into view', async () => {
+    const places = { ...phones['200%'], view: 330 }
+    await open(places, 2)
+    await press(parts.button)
+    await layOutMessage()
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
+    const [{ y }] = scrollTo.mock.calls[0]
+    expect(y).toBeLessThanOrEqual(places.message.top)
+    expect(y + places.view).toBeGreaterThanOrEqual(places.message.bottom)
   })
 
   it('a second tap brings them back after the person scrolled away', async () => {
@@ -186,7 +200,7 @@ describe('a choice that could not be saved, on an iPhone SE in Azerbaijani (RF-1
 // agreeing" had been.
 describe('what is in view already stays still, at 200% (RF-179)', () => {
   const places = phones['200%']
-  const { box, message, reach, view } = places
+  const { box, message, view } = places
   const settle = async () => act(async () => void jest.advanceTimersByTime(100))
 
   it.each([
@@ -210,10 +224,9 @@ describe('what is in view already stays still, at 200% (RF-179)', () => {
     expect(scrollTo).toHaveBeenCalledTimes(scrolls)
   })
 
-  // `reach` is rounded.
   it.each([
-    ['the square and the message are in view', box.bottom - reach - 1, 0],
-    ['only the message is in view', box.bottom - reach + 1, 1],
+    ['the square and the message are in view', squareTop(box, 2), 0],
+    ['only the message is in view', squareTop(box, 2) + 1, 1],
   ])('"Tick the box" while %s', async (_name, scrolledTo, scrolls) => {
     await open(places, 2)
     scrolled = scrolledTo

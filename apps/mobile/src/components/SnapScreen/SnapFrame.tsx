@@ -109,7 +109,7 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
     </View>
   )
   const footerView = footer ? (
-    <View style={[styles.footer, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
+    <View style={[styles.footer, { borderColor: themeColors.divider, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
   ) : null
 
   return (

@@ -2,24 +2,22 @@ import type { ScoreResult } from '@tothe100/core-scoring'
 import { useRouter } from 'expo-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
-import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import { baselineDays, levelLabelKeys, pillarLabelKeys, spacing, type FocusIdea } from '../../consts'
 import { knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
-import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { homeLayoutFor } from '../../homeState'
+import { useFirstScore, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import { lateConsentParam, stepPaths } from '../../onboardingFlow'
+import { ScoreSun } from '../HomeScreen'
 import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
-
-const ringSize = 120
-
-const ringNumberMaxScale = 1.25
 
 type ScoreCardProps = { result: ScoreResult }
 
-// One neutral colour for the ring, whatever the value: no colour coding and no red (score display rules).
+// The same sun as Home's, in one neutral colour whatever the value: no colour coding and no red (score display rules).
 // No counting animation at all, so reduced motion needs no special case.
 const NumberCard = ({ result }: ScoreCardProps) => {
   const { t } = useTranslation()
-  const themeColors = useThemeColors()
+  const layout = homeLayoutFor(useWindowDimensions().fontScale)
   const counts = { count: result.measuredCount, total: result.totalPillars }
 
   return (
@@ -29,12 +27,7 @@ const NumberCard = ({ result }: ScoreCardProps) => {
       testID="onboarding.firstScore.score"
       style={styles.card}
     >
-      <View style={[styles.ring, { borderColor: themeColors.accent }]}>
-        {/* The number is already 44 pt; it grows less than body text so it stays inside the ring. */}
-        <Text maxFontSizeMultiplier={ringNumberMaxScale} style={[styles.number, { color: themeColors.text }]}>
-          {result.score}
-        </Text>
-      </View>
+      <ScoreSun card={{ kind: 'number', score: result.score ?? 0 }} layout={layout} testID="onboarding.firstScore.ring" />
       <AppText>{t('onboarding.firstScore.outOf100')}</AppText>
       <AppText variant="question">{t('onboarding.firstScore.label')}</AppText>
       <AppText>{t('onboarding.firstScore.areasLine', counts)}</AppText>
@@ -46,7 +39,7 @@ const NumberCard = ({ result }: ScoreCardProps) => {
 // Fewer than 6 areas: a segmented ring "X of 11" and no number (score display rules row 1b).
 const BuildingCard = ({ result }: ScoreCardProps) => {
   const { t } = useTranslation()
-  const themeColors = useThemeColors()
+  const layout = homeLayoutFor(useWindowDimensions().fontScale)
   const counts = { count: result.measuredCount, total: result.totalPillars }
   const missing = missingAreasForNumber(result)
 
@@ -57,19 +50,11 @@ const BuildingCard = ({ result }: ScoreCardProps) => {
       testID="onboarding.firstScore.building"
       style={styles.card}
     >
-      <View style={styles.segments}>
-        {Array.from({ length: result.totalPillars }, (_, index) => (
-          <View
-            key={index}
-            style={[
-              styles.segment,
-              { borderColor: themeColors.accent },
-              index < result.measuredCount && { backgroundColor: themeColors.accent },
-            ]}
-          />
-        ))}
-      </View>
-      <AppText variant="question">{t('onboarding.firstScore.buildingRing', counts)}</AppText>
+      <ScoreSun
+        card={{ kind: 'building', measured: result.measuredCount, total: result.totalPillars }}
+        layout={layout}
+        testID="onboarding.firstScore.ring"
+      />
       <AppText variant="question">{t('onboarding.firstScore.buildingLine')}</AppText>
       <AppText>{t('onboarding.firstScore.areasLine', counts)}</AppText>
       <AppText>{t('onboarding.firstScore.buildingHint', { missing })}</AppText>
@@ -182,30 +167,6 @@ const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
     gap: spacing.item,
-  },
-  ring: {
-    width: ringSize,
-    height: ringSize,
-    borderRadius: ringSize / 2,
-    borderWidth: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  number: {
-    fontSize: typography.scoreNumber,
-    fontWeight: '700',
-  },
-  segments: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  segment: {
-    width: 18,
-    height: 18,
-    borderRadius: radius.button / 2,
-    borderWidth: 2,
   },
   section: {
     gap: spacing.item,

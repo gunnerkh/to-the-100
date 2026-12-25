@@ -42,7 +42,7 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
   const [isBusy, setIsBusy] = useState(false)
   const showsLoading = useDelayedFlag(isBusy, deletingLineDelayMs)
   const busyLine = showsLoading ? <LoadingLine testID={`${testID}.busy`} /> : null
-  const inputStyle = [styles.input, { color: themeColors.text, borderColor: themeColors.border }]
+  const inputStyle = [styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]
 
   const changeBusy = (isNowBusy: boolean) => {
     setIsBusy(isNowBusy)
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     fontSize: typography.body,
   },

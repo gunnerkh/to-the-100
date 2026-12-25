@@ -144,6 +144,6 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
 
 const styles = StyleSheet.create({
   lead: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
 })

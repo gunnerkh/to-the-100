@@ -42,7 +42,7 @@ In the morning, Food, Alcohol and Smoke-free may ask about **yesterday** instead
 **Extras row** (Sundays, and days the user has Extras turned on): a compact row after the last card, "Anything extra today?", with the Extras chips. Optional; not counted in the answered line.
 
 **Footer (sticky):**
-- Primary button **"Done"** (G75), full width, 52 pt.
+- Primary button **"Done"** (G75), full width, 56 pt.
 - Under it, one line of secondary text: **"2 of 3 answered"**. It counts every card shown (so 4 or 5 with Sleep and Smoke-free). Information only, never a demand.
 - When nothing is answered yet and the user taps Done: the line changes to **"Answer any question to save it, or close to come back later."** and screen reader focus moves to it. The sheet stays open. (Done is never disabled; a greyed button gives older users no clue what to do.)
 

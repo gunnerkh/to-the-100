@@ -31,9 +31,9 @@ const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
         testID="onboarding.progress"
         accessibilityLabel={spokenLabel}
         accessibilityValue={{ min: 0, max: progress.total, now: progress.step }}
-        style={[styles.track, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
+        style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
       >
-        <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.accent }]} />
+        <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.scoreArc }]} />
       </View>
       {showsText ? (
         <AppText variant="secondary" accessibilityLabel={spokenLabel}>
@@ -46,6 +46,8 @@ const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
 
 export type OnboardingFrameProps = {
   title?: string
+  // A picture above the title.
+  drawing?: ReactNode
   children: ReactNode
   // The pinned bottom area: the one primary button and at most one secondary action.
   footer: ReactNode
@@ -102,7 +104,7 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
 // button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
 // included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
 // under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
-export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -122,7 +124,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef
     <View
       style={[
         styles.footer,
-        { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface, backgroundColor: themeColors.background },
+        { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider, backgroundColor: themeColors.background },
       ]}
     >
       {saveError && !hidesSaveError ? <StatusMessage isSilent text={t('onboarding.saveError')} /> : null}
@@ -139,6 +141,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef
       {progress ? <ProgressBar {...progress} /> : null}
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
         <View ref={contentRef} collapsable={false} style={styles.content}>
+          {drawing}
           {title ? <AppText variant="title">{title}</AppText> : null}
           {children}
         </View>
@@ -167,9 +170,8 @@ const styles = StyleSheet.create({
     gap: spacing.item,
   },
   track: {
-    height: 6,
-    borderRadius: 3,
-    borderWidth: StyleSheet.hairlineWidth,
+    height: 8,
+    borderRadius: 4,
     overflow: 'hidden',
   },
   fill: {

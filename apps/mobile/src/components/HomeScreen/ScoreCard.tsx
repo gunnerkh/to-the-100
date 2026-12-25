@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
@@ -42,7 +42,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
 
   if (failed) {
     return (
-      <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.score">
+      <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.score">
         <StatusMessage text={t('checkIn.loadError')} testID="home.score.state.error" />
         {onRetry ? <TextLink label={t('common.tryAgain')} onPress={onRetry} testID="home.score.tryAgain" /> : null}
       </View>
@@ -100,7 +100,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   const content = (
     <>
       <ScoreRingBlock
-        card={card.kind === 'building' && card.measured === 0 ? { kind: 'empty' } : card}
+        card={card}
         layout={layout}
         testID="home.score.ring"
         numberTestID="home.score.number"
@@ -110,7 +110,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   )
 
   return (
-    <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.score">
+    <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.score">
       {card.kind === 'building' ? (
         // TODO(Sulaman): opens Areas to add once that screen exists; until then it isn't a button.
         <View accessible accessibilityLabel={scoreCardA11yLabel(t, card)} testID={testIdFor.building} style={scoreRowStyles[layout]}>
@@ -166,7 +166,6 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
@@ -180,12 +179,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
-    fontWeight: '700',
+    lineHeight: lineHeights.body,
+    fontWeight: '600',
   },
   secondary: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
   invisible: {
     opacity: 0,

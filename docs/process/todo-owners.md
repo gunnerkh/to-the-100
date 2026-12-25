@@ -13,9 +13,9 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/e2e/flows/language-az.yaml:21` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-en.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
-| `apps/e2e/flows/onboarding-happy-path.yaml:208` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
+| `apps/e2e/flows/onboarding-happy-path.yaml:217` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
-| `apps/mobile/app.config.ts:99` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
+| `apps/mobile/app.config.ts:121` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
 | `apps/mobile/src/app/snap.tsx:31` | Sulaman | TODO(Sulaman): pass onSeePlus once the paywall is built. |
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
@@ -28,11 +28,11 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/CheckInCards/SleepCard.tsx:20` | Sulaman | TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider). |
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:282` | Sulaman | TODO(Sulaman): Apple and Google here too, once those sign-ins exist (platform-auth README). |
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:482` | Sulaman | TODO(Sulaman): `familyPayerLine` (`me.deleteAccount.familyLine`) once Family exists (A8). |
+| `apps/mobile/src/components/Drawings/TeaDrawing.tsx:7` | Sulaman | A finished check-in: a cup of tea beside a plant. TODO(Sulaman): used by the finished check-in screen (look, part 3). |
 | `apps/mobile/src/components/HealthNumbers/WhenSheet.tsx:18` | Sulaman | native dependency (TODO(Sulaman), F7 part 2 with Hirao); the time is not stored (no column, Q-H1), so the sheet has |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:15` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:96` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
 | `apps/mobile/src/components/HomeScreen/ScoreCard.tsx:115` | Sulaman | TODO(Sulaman): opens Areas to add once that screen exists; until then it isn't a button. |
-| `apps/mobile/src/components/HomeScreen/ScoreRing.tsx:29` | Sulaman | TODO(Sulaman): draw with react-native-svg once it is added (needs a native rebuild); same shapes. |
 | `apps/mobile/src/components/HomeScreen/TodayCard.tsx:191` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
 | `apps/mobile/src/components/HomeScreen/TodayCard.tsx:219` | Sulaman | TODO(Sulaman): "Check settings" while connected, once the Connected data screen exists. |
 | `apps/mobile/src/components/OnboardingSteps/AlcoholStep.tsx:13` | Dr. Fatima, Kataoka | TODO(Dr. Fatima, Kataoka): the 3 AUDIT-C questions for "Yes" wait for the WHO licence and the validated |

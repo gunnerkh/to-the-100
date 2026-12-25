@@ -221,7 +221,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   // of the weekly review's question (RF-167).
   return (
     <KeyboardAvoidingView behavior="padding" testID="checkIn.sheet" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderColor: themeColors.surface }]}>
+      <View style={[styles.header, { borderColor: themeColors.divider }]}>
         <TextLink
           label={t('common.close')}
           accessibilityLabel={t('checkIn.sheet.closeA11yLabel')}
@@ -246,7 +246,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       </FieldScrollView>
       <View
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
-        style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}
+        style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}
       >
         {checkIn.saveError || catchUpError ? (
           <StatusMessage text={t('checkIn.saveError')} notice={unreadNotice(checkIn.saveErrorNotice, catchUpError)} testID="checkIn.footer.saveError" />
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.screenPadding,
-    gap: spacing.card,
+    gap: spacing.cardGap,
   },
   footer: {
     paddingHorizontal: spacing.screenPadding,

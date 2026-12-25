@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, ScrollView, TextInput, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { FocusPickerScreen, WeeklyReviewScreen } from './components'
-import { spacing, typography } from './consts'
+import { lineHeights, spacing } from './consts'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 import type { ScreenId } from './weeklyReview'
@@ -52,7 +52,7 @@ let phone = { ...smallPhone }
 const questionOnScreen = () => phone.top - phone.scrolled + phone.questionTop
 // As the first question of a page stands: with the page's own space above it.
 const atTheTop = smallPhone.top + spacing.screenPadding
-const lineHeight = typography.sectionTitle * 1.3
+const lineHeight = lineHeights.sectionTitle
 
 type Answer = (x: number, y: number, width: number, height: number) => void
 type Measured = { props: { testID?: string; children?: unknown } }

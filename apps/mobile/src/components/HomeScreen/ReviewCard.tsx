@@ -18,7 +18,7 @@ export const ReviewCard = ({ onOpen, isStarted }: ReviewCardProps) => {
       accessibilityLabel={t(isStarted ? 'home.review.finish' : 'home.review.a11yLabel')}
       onPress={() => onOpen({ to: 'weeklyReview' })}
       testID="home.review"
-      style={({ pressed }) => [styles.card, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.card, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <AppText>{t(isStarted ? 'home.review.finish' : 'home.review.card')}</AppText>
     </Pressable>
@@ -27,7 +27,6 @@ export const ReviewCard = ({ onOpen, isStarted }: ReviewCardProps) => {
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
   },

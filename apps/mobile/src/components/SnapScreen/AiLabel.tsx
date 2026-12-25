@@ -10,7 +10,7 @@ export const AiLabel = ({ testID }: { testID: string }) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
-    <View style={[styles.box, { borderColor: themeColors.border }]} testID={testID} accessible accessibilityLabel={t('snap.aiLabel')}>
+    <View style={[styles.box, { backgroundColor: themeColors.card }]} testID={testID} accessible accessibilityLabel={t('snap.aiLabel')}>
       <View style={[styles.tag, { backgroundColor: themeColors.selectedBackground }]}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.tagText, { color: themeColors.text }]}>
           {t('snap.aiTag')}
@@ -25,7 +25,6 @@ export const AiLabel = ({ testID }: { testID: string }) => {
 
 const styles = StyleSheet.create({
   box: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     flexDirection: 'row',
@@ -39,7 +38,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: typography.secondary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   text: {
     flex: 1,

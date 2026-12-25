@@ -27,6 +27,10 @@ export const exactAlarmPermissions = ['android.permission.SCHEDULE_EXACT_ALARM',
 // One value for iOS and Android, read when the config loads so `eas build` sees the profile's env (eas.json).
 const appBundleId = (): string => bundleIdFor(appVariantFrom(process.env.APP_VARIANT), process.env.APP_BUNDLE_ID)
 
+// The icon and launch pictures are copies of docs/design/brand/hale/final/png.
+const skyColor = '#DCEBF7'
+const eveningColor = '#1B2340'
+
 const createConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   // The name under the icon. This file and ./locales can't read core-i18n's appName.ts; release/appName.test.ts checks them.
@@ -36,16 +40,23 @@ const createConfig = ({ config }: ConfigContext): ExpoConfig => ({
   version: '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
+  icon: './assets/icon/ios-light.png',
   // New Architecture: always on. Expo SDK 55+ removed the legacy architecture and the newArchEnabled flag.
   ios: {
     bundleIdentifier: appBundleId(),
     deploymentTarget: iosDeploymentTarget,
     supportsTablet: false,
+    icon: { light: './assets/icon/ios-light.png', dark: './assets/icon/ios-dark.png', tinted: './assets/icon/ios-tinted.png' },
     // Need help? asks whether the phone can call before it shows Call buttons (need-help.md 6).
     infoPlist: { LSApplicationQueriesSchemes: ['tel', 'sms'] },
   },
   android: {
     package: appBundleId(),
+    adaptiveIcon: {
+      foregroundImage: './assets/icon/android-foreground.png',
+      backgroundColor: skyColor,
+      monochromeImage: './assets/icon/android-monochrome.png',
+    },
     // Local health data must not leave the phone through Android backups (architecture doc, section 11).
     allowBackup: false,
     permissions: healthConnectReadPermissions,
@@ -62,6 +73,17 @@ const createConfig = ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-localization',
+    // The launch screen: the icon's sun and ring, no text, light and dark. Android shows only a circle two thirds as wide as
+    // the picture (288 dp), so its pictures have the smaller shape of the Android icon and the ring is never cut.
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: skyColor,
+        dark: { backgroundColor: eveningColor },
+        ios: { image: './assets/launch/ios-light.png', imageWidth: 264, dark: { image: './assets/launch/ios-dark.png' } },
+        android: { image: './assets/launch/android-light.png', imageWidth: 288, dark: { image: './assets/launch/android-dark.png' } },
+      },
+    ],
     ['expo-build-properties', { android: { minSdkVersion: androidMinSdkVersion } }],
     // SQLCipher instead of plain SQLite. Needs a development build; Expo Go does not include it.
     ['expo-sqlite', { useSQLCipher: true }],

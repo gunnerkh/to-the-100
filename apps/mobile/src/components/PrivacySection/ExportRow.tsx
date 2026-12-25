@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
 import type { ExportMyData, ExportPhase } from '../../exportFlow'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useReducedMotion, useThemeColors } from '../../hooks'
 import { TextLink } from '../OnboardingParts'
 
@@ -98,7 +98,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
         disabled={isPreparing}
         onPress={start}
         testID="me.privacy.export"
-        style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
       >
         <View style={styles.rowTop}>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
@@ -145,7 +145,6 @@ const styles = StyleSheet.create({
     gap: spacing.item / 2,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
-    borderWidth: 1,
     borderRadius: radius.card,
   },
   rowTop: {
@@ -158,7 +157,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 160,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   status: {
     flexDirection: 'row',
@@ -170,6 +169,6 @@ const styles = StyleSheet.create({
   },
   secondary: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
 })

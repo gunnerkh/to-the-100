@@ -1,7 +1,7 @@
 import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InputAccessoryView, Keyboard, Platform, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type TextInputInstance } from 'react-native'
-import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { TextLink } from '../OnboardingParts'
 
@@ -46,7 +46,7 @@ export const ValueBox = forwardRef<TextInputInstance, ValueBoxProps>(
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]} importantForAccessibility="no" accessibilityElementsHidden>
           {label}
         </Text>
-        <View style={[styles.box, { borderColor: isOutlined ? themeColors.text : themeColors.border, borderWidth: isOutlined ? 2 : 1 }]}>
+        <View style={[styles.box, { backgroundColor: themeColors.card, borderColor: isOutlined ? themeColors.text : themeColors.border, borderWidth: isOutlined ? 2 : 1 }]}>
           <TextInput
             ref={ref}
             accessibilityLabel={`${label}, ${unitA11y}`}
@@ -72,7 +72,7 @@ export const ValueBox = forwardRef<TextInputInstance, ValueBoxProps>(
           // holder takes no touches. Not clipped or sized 0: React Native then never mounts the toolbar.
           <View pointerEvents="none" style={styles.toolbarHolder} testID={`${toolbarId}.holder`}>
             <InputAccessoryView nativeID={toolbarId}>
-              <View style={[styles.toolbar, { borderColor: themeColors.border, backgroundColor: themeColors.background }]}>
+              <View style={[styles.toolbar, { borderColor: themeColors.divider, backgroundColor: themeColors.background }]}>
                 {onNextField ? <TextLink label={t('healthNumbers.nextField')} onPress={onNextField} testID={`${toolbarId}.next`} /> : <View />}
                 <TextLink label={t('common.done')} onPress={() => Keyboard.dismiss()} testID={`${toolbarId}.done`} />
               </View>
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
     fontWeight: '600',
   },
   box: {
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.item,
     paddingHorizontal: spacing.card,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
   },
   input: {
     flex: 1,

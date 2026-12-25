@@ -86,6 +86,21 @@ it('the tab bar has no Family tab', async () => {
   expect(screen.queryByLabelText(/family/i)).toBeNull()
 })
 
+// Halimat, 25 Dec: the chosen tab showed only by its colour.
+it('the chosen tab has a heavier label and, where one exists, a filled icon', async () => {
+  await renderTabs('en')
+  const weights = () => tabs.map((tab) => StyleSheet.flatten(within(screen.getByTestId(tab.buttonTestID)).getByText(createI18n({ language: 'en' }).t(tab.titleKey)).props.style).fontWeight)
+  expect(weights()).toEqual(['600', '500', '500'])
+
+  await fireEvent.press(screen.getByTestId('tabs.bar.me'))
+  expect(weights()).toEqual(['500', '500', '600'])
+  expect(tabs.map(({ icon, chosenIcon }) => [icon, chosenIcon])).toEqual([
+    ['home-outline', 'home'],
+    ['trending-up-outline', 'trending-up-outline'],
+    ['person-outline', 'person'],
+  ])
+})
+
 // 24 Dec, iPhone SE simulator: the bottoms of "g" and "y" were cut by the edge of the screen. The bar is 49 pt plus the
 // phone's bottom inset, and the label needs more than 49 pt.
 describe('tab bar height (RF-173)', () => {
@@ -126,7 +141,7 @@ describe('TabBarLabel on Android (RF-109)', () => {
   const renderAndroid = async (title: string) => {
     await render(
       <ThemeProvider value={DefaultTheme}>
-        <TabBarLabel title={title} color="#000" position="below-icon" />
+        <TabBarLabel title={title} color="#000" position="below-icon" isChosen={false} />
       </ThemeProvider>,
     )
     const label = screen.getByText(title)
@@ -158,7 +173,7 @@ describe('TabBarLabel on Android (RF-109)', () => {
   it('beside the icon, keeps the 5 dp gap and fits the label in the room left after it', async () => {
     await render(
       <ThemeProvider value={DefaultTheme}>
-        <TabBarLabel title="マイページ" color="#000" position="beside-icon" />
+        <TabBarLabel title="マイページ" color="#000" position="beside-icon" isChosen={false} />
       </ThemeProvider>,
     )
     await fireEvent(screen.getByTestId('tabBarLabel.box'), 'layout', { nativeEvent: { layout: { width: 80, height: 20, x: 0, y: 0 } } })

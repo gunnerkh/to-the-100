@@ -1389,8 +1389,6 @@ export const en = {
       expectation: "This is where you start. Over the next {days} days we'll build your baseline.",
       a11yLabel: 'Your starting score, {score} out of 100. {count} of {total} areas measured.',
       buildingLine: 'Building your score',
-      // new: text inside the segmented ring
-      buildingRing: '{count} of {total}',
       buildingHint:
         "Add {missing, plural, one {# more area} other {# more areas}} to see your number. Areas you haven't added don't lower your score.",
       buildingA11yLabel:

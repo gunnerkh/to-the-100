@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
-  faceGlyphs,
+  faceSize,
   largeFaceButtonHeight,
   largeTextFontScale,
+  lineHeights,
   maxFontSizeMultiplier,
   minTapTarget,
   radius,
@@ -12,11 +13,10 @@ import {
   type LabelledOption,
 } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { Face, type FaceValue } from '../Drawings'
 import { SelectionMark, selectionFrame } from '../OnboardingParts'
 
-type Face = 1 | 2 | 3 | 4 | 5
-
-export type FaceScaleProps<Value extends Face> = {
+export type FaceScaleProps<Value extends FaceValue> = {
   // Read as the group label by screen readers.
   question: string
   options: readonly LabelledOption<Value>[]
@@ -28,7 +28,7 @@ export type FaceScaleProps<Value extends Face> = {
 
 // Five faces with a word under each. Labels wrap, never truncate. From 150% text the faces become a vertical
 // list of full-width buttons, each at least 56 pt tall (daily check-in, card B and "Large text").
-export const FaceScale = <Value extends Face>({ question, options, selected, onSelect, testIDPrefix }: FaceScaleProps<Value>) => {
+export const FaceScale = <Value extends FaceValue>({ question, options, selected, onSelect, testIDPrefix }: FaceScaleProps<Value>) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
@@ -53,14 +53,12 @@ export const FaceScale = <Value extends Face>({ question, options, selected, onS
               selectionFrame(isSelected, isList ? listPadding : facePadding),
               {
                 borderColor: isSelected ? themeColors.accent : themeColors.border,
-                backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
+                backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
                 opacity: pressed ? 0.8 : 1,
               },
             ]}
           >
-            <Text accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={maxFontSizeMultiplier} style={styles.glyph}>
-              {faceGlyphs[option.value]}
-            </Text>
+            <Face value={option.value} size={faceSize} testID={`${testIDPrefix}.${option.id}.face`} />
             <Text
               maxFontSizeMultiplier={maxFontSizeMultiplier}
               style={[isList ? styles.listLabel : styles.faceLabel, { color: themeColors.text }]}
@@ -97,28 +95,25 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: minTapTarget,
     minHeight: minTapTarget + 24,
-    borderRadius: radius.button,
+    borderRadius: radius.face,
     alignItems: 'center',
     gap: 4,
   },
   listButton: {
     minHeight: largeFaceButtonHeight,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
   },
-  glyph: {
-    fontSize: 28,
-  },
   faceLabel: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.25,
+    lineHeight: lineHeights.secondary,
     textAlign: 'center',
   },
   listLabel: {
     flex: 1,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
   },
 })

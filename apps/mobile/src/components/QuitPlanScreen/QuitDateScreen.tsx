@@ -192,7 +192,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
           </View>
         ) : null}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.item, borderColor: themeColors.border, backgroundColor: themeColors.background }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.item, borderColor: themeColors.divider, backgroundColor: themeColors.background }]}>
         <PrimaryButton label={t(isChange ? 'quitPlan.change.confirm' : 'quitPlan.setup.confirm')} onPress={() => void confirm()} testID="quit.setup.confirm" />
       </View>
     </View>

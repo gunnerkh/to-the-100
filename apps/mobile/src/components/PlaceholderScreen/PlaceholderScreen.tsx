@@ -49,6 +49,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.screenTitle,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 })

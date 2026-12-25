@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deletingLineDelayMs, storageNoteKeys } from '../../consts'
 import { newNotice, useDelayedFlag, useOnboarding, type Notice, type SignInProvider } from '../../hooks'
+import { PhoneDrawing } from '../Drawings'
 import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
 import { SignInButtons } from './SignInButtons'
@@ -94,6 +95,7 @@ export const SaveStep = () => {
       step="save"
       testID="onboarding.save"
       title={t(hasServer ? 'onboarding.save.title' : 'onboarding.save.phoneOnly.title')}
+      drawing={hasServer ? undefined : <PhoneDrawing testID="onboarding.save.drawing" />}
       isBusy={isBusy}
       // `finishError` below says it.
       saveErrorReading={finishError ? 'never' : isBusy ? 'wait' : 'now'}

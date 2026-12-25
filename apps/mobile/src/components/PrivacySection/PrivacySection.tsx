@@ -7,7 +7,7 @@ import { focusOn } from '../../accessibilityFocus'
 import type { AiConsentGate } from '../../aiConsent'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import type { ExportMyData } from '../../exportFlow'
-import { aiConsentPlaceholders, countryOptions, maxFontSizeMultiplier, minTapTarget, radius, spacing, storeNameKeys, typography } from '../../consts'
+import { aiConsentPlaceholders, countryOptions, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, storeNameKeys, typography } from '../../consts'
 import { connectHealthLabelKeys, type HealthLink } from '../../healthAccess'
 import { newNotice, useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue, type Notice } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -78,7 +78,7 @@ const SettingRow = ({ label, helper, state, onPress, testID, ref }: SettingRowPr
       accessibilityHint={helper}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.rowTop}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
@@ -232,7 +232,7 @@ const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID, ref 
       accessibilityValue={value ? { text: value } : undefined}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.rowTop}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
@@ -445,7 +445,6 @@ const styles = StyleSheet.create({
     gap: spacing.item / 2,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
-    borderWidth: 1,
     borderRadius: radius.card,
   },
   rowTop: {
@@ -458,7 +457,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 160,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   rowState: {
     flexShrink: 1,
@@ -467,6 +466,6 @@ const styles = StyleSheet.create({
   },
   helper: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
 })

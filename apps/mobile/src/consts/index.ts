@@ -2,7 +2,7 @@ export {
   checkInDrinksStepper,
   defaultSleepTimes,
   extraOptions,
-  faceGlyphs,
+  faceSize,
   goodGroupOptions,
   largeFaceButtonHeight,
   largestTextFontScale,
@@ -14,6 +14,8 @@ export {
   sleepTimeStepMinutes,
   toastDurationMs,
 } from './checkIn'
+export { cloudColor, drawingColors, gardenColors, moonColor, starColor } from './drawings'
+export type { DrawingColors, GardenColors } from './drawings'
 export {
   baselineDays,
   bloodPressureOptions,
@@ -91,7 +93,9 @@ export type { FocusIdea, ReviewStepperConfig, ReviewStepperId, TypicalDay } from
 export { tabs } from './tabs'
 export type { TabDefinition } from './tabs'
 export {
+  backdropColor,
   colors,
+  lineHeights,
   maxFontSizeMultiplier,
   minTapTarget,
   primaryButtonHeight,

@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from 'react'
 import { Modal, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-import { radius, spacing } from '../../consts'
+import { backdropColor, radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
 export type ConfirmDialogProps = {
@@ -25,7 +25,7 @@ export const ConfirmDialog = ({ visible, onCancel, testID, children }: ConfirmDi
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
       <View style={[styles.backdrop, room]}>
-        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.border }]} testID={testID}>
+        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]} testID={testID}>
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.content}
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.screenPadding,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: backdropColor,
   },
   // Shrinks to the room there is; the scroll view inside then scrolls.
   dialog: {

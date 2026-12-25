@@ -194,7 +194,7 @@ export const AreaPicker = ({ picker, result }: AreaPickerProps) => {
             accessibilityLabel={levelText ? `${name}, ${levelText}` : name}
             onPress={() => picker.pickArea(area)}
             testID={`weeklyReview.areaPicker.area.${area}`}
-            style={({ pressed }) => [styles.area, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.area, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
           >
             <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.areaName, { color: themeColors.text }]}>
               {name}
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.item,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
   },
