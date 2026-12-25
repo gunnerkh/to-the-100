@@ -102,7 +102,7 @@ describe('the question', () => {
     await openQuestion(createFake())
     expect(screen.getByTestId('me.crashReports.title')).toHaveTextContent('Send crash reports?')
     expect(screen.getByTestId('me.crashReports.body')).toHaveTextContent(
-      "If the app crashes, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.",
+      "If the app crashes, or can't load or save something, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.",
     )
   })
 

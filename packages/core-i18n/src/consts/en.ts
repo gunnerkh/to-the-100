@@ -1841,7 +1841,7 @@ export const en = {
       crashReports: {
         row: 'Crash reports',
         title: 'Send crash reports?',
-        body: "If the app crashes, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.",
+        body: "If the app crashes, or can't load or save something, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.",
       },
       // F15 Export my data (PD4; Halimat, other-screens "Export my data", 2 Dec 2026; HW and LEGAL on `notProtected`,
       // signed off by Dr. Fatima, #144). `linkWords` must appear exactly once, word for word, in both `exportLine` values.

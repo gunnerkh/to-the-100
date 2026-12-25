@@ -1622,7 +1622,7 @@ Never the message, any other code, the cause, or a user, account or device ID.
 
 The text (Dr. Fatima, final; the lawyer confirms the internet address part):
 
-> Send crash reports? If the app crashes, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.
+> Send crash reports? If the app crashes, or can't load or save something, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.
 
 Before the yes, nothing starts or is kept. "Off" in Me closes it at once and discards unsent reports. The yes is in secure storage on this phone only, so a database that won't open can be reported; a wipe or reinstall clears it.
 
