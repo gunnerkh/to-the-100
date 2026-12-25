@@ -77,7 +77,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device.
 | ID | Steps | Expected | Level |
 |---|---|---|---|
 | AL7 | Locked; cancel the automatic prompt | "Still locked. Tap Unlock to try again." under the title, announced; no red, no shake, no count of attempts; Unlock opens the prompt and works | M `lock-cold-start` (`cancelAutomatic`), R, H |
-| AL18 | Locked; read the screen with TalkBack and VoiceOver | Focus on "To-the-100 is locked"; order title, (Still locked), Unlock, Need help?; nothing from the screen under it is reachable (L3); no score, name or health word on the screen | M (Home's number and tab bar not visible), H |
+| AL18 | Locked; read the screen with TalkBack and VoiceOver | Focus on "Hale is locked"; order title, (Still locked), Unlock, Need help?; nothing from the screen under it is reachable (L3); no score, name or health word on the screen | M (Home's number and tab bar not visible), H |
 | AL30 | Look at the screenshots | App name, title, "Unlock" (one word), "Need help?"; nothing red; reduced motion: no animation | H |
 | AL29 | Real prompts: iOS Matching Face / Non-matching Face; Android `finger touch 1` / `2`; passcode fallback | Match unlocks; no match leaves the system prompt to the OS, then "Still locked"; passcode always works; no app PIN, no "Forgot?" | H |
 | AL15 | 200% text, AZ and JA, 360 x 800 and 390 x 844 | Title wraps, Unlock on the first screen without scrolling, nothing cut off; row helper wraps | M `lock-large-text-az`, `-ja` (screenshots), H (review) |

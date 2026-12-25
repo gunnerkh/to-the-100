@@ -78,7 +78,7 @@ Made-up answers only, never a tester's real health data (tester notice).
 
 ### 0.7 Fresh install
 
-"Fresh install" means: `adb uninstall com.tothe100.app` (or Settings → Apps → To-the-100 → Uninstall), then install the APK again. Because Android backup is off (`allowBackup: false`), nothing comes back.
+"Fresh install" means: `adb uninstall com.tothe100.app` (or Settings → Apps → Hale → Uninstall), then install the APK again. Because Android backup is off (`allowBackup: false`), nothing comes back.
 
 ---
 
@@ -96,7 +96,7 @@ Coverage: the APK installs, opens with no laptop, updates in place, and a reinst
 |---|---|---|---|
 | 1 | Install the APK (`adb install` or open the file) | Installs; no "App not installed" | |
 | 2 | Unplug the cable and turn on airplane mode | — | |
-| 3 | Open To-the-100 from the launcher | Onboarding screen 1 within about 5 seconds: "Habits for a longer, healthier life" (`onboarding.welcome.title`). No Expo dev launcher, no red or blank screen, no "This part isn't built yet" | |
+| 3 | Open Hale from the launcher | Onboarding screen 1 within about 5 seconds: "Habits for a longer, healthier life" (`onboarding.welcome.title`). No Expo dev launcher, no red or blank screen, no "This part isn't built yet" | |
 | 4 | Swipe the app away from recent apps, then open it again | The same screen again, no crash | |
 
 #### MT-INS-02 · Update over an existing install keeps the data · **P0**
@@ -132,7 +132,7 @@ Coverage: the APK installs, opens with no laptop, updates in place, and a reinst
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Restart the phone | — | |
-| 2 | Open the app | Home with today's data; no onboarding, no error. With app lock on: "To-the-100 is locked" (`appLock.title`) first | |
+| 2 | Open the app | Home with today's data; no onboarding, no error. With app lock on: "Hale is locked" (`appLock.title`) first | |
 | 3 | Press Home to put the app in the background | — | |
 | 4 | With a cable: `adb shell am kill com.tothe100.app` (kills only a background app, as Android does when memory is low) | — | |
 | 5 | Reopen the app from recent apps | Home with today's data; no onboarding, no error. With app lock on: the lock screen first | |
@@ -153,7 +153,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 |---|---|---|---|
 | 1 | Open the app | "Habits for a longer, healthier life" (`onboarding.welcome.title`), "Step 1 of 9" (`onboarding.progress`), the question "What do you want to stay healthy for?" (`onboarding.why.question`). No link "I already have an account": it shows only in a build with a server (RF-192, MT-ONB-15) | |
 | 2 | Tap "Stay independent", then Continue | "What would you most like to improve?" (`onboarding.mainFocus.title`) with "Step 2 of 9" | |
-| 3 | Tap "Quit smoking", then Continue | "Your health data belongs to you" (`onboarding.consent.title`) with the three points (`pointUse`, `pointAds`, `pointDelete`) and the unticked box "I agree that To-the-100 may process my health information to calculate my score." (`onboarding.consent.checkbox.*`). From here the bar shows progress and no "Step N of 9" text | |
+| 3 | Tap "Quit smoking", then Continue | "Your health data belongs to you" (`onboarding.consent.title`) with the three points (`pointUse`, `pointAds`, `pointDelete`) and the unticked box "I agree that Hale may process my health information to calculate my score." (`onboarding.consent.checkbox.*`). From here the bar shows progress and no "Step N of 9" text | |
 | 4 | Tick the box, then tap "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`) | Health Connect's own permission sheet (steps, sleep, as listed). No second system prompt straight after it | |
 | 5 | Allow all and return | "Check your details" (`onboarding.profile.title`) with "We use these to set fair targets for your age." (`onboarding.profile.note`) | |
 | 6 | Set birth year 1965, Female, 165 cm, 70 kg, wheelchair No; Continue | Tobacco: "Do you use tobacco or nicotine?" (`onboarding.tobacco.title`) | |
@@ -425,7 +425,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Home | The score card shows the segmented ring with "X" and "of 11" (`home.score.ringTotal`) and "Building your score · your check-ins and weekly review can add areas" (`home.score.buildingHome`, RF-192). With 0 areas measured: an empty ring with no number in it. **No number out of 100 anywhere on Home** | |
-| 2 | With TalkBack, focus the score card, then double-tap it | "To-the-100 score not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is not read as a button, and the double-tap does nothing. "How it works" is its own link | |
+| 2 | With TalkBack, focus the score card, then double-tap it | "Your score is not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is not read as a button, and the double-tap does nothing. "How it works" is its own link | |
 | 3 | Look at "Your areas" (`home.areas.title`) | Areas not added show "—", never 0 and never a warning; TalkBack reads "{area}, not added yet" (`notAddedA11yLabel`) | |
 | 4 | Look for colours | No red on the score or any area; every colour has words next to it | |
 
@@ -438,7 +438,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Home on day 1 | A whole number from 0 to 100 with "out of 100" (`home.score.outOf100`) and "Building your baseline · day 1 of 7" (`home.score.baseline`). No trend, no "higher" or "lower" | |
-| 2 | With TalkBack, focus the card | "To-the-100 score N out of 100." then "Building your baseline, day 1 of 7." (`home.score.a11y.number`, `a11y.baseline`) | |
+| 2 | With TalkBack, focus the card | "Your score: N out of 100." then "Building your baseline, day 1 of 7." (`home.score.a11y.number`, `a11y.baseline`) | |
 | 3 | Tap "How it works" on the card (`home.score.howItWorks` or the areas line "N of 11 areas · How it works", `home.score.areas`) | "How your score works" opens (MT-SCORE-01) | |
 | 4 | Move the clock to day 8 (section 0.6) and open Home | The baseline line is gone; "First comparison after your review on Sunday" (`home.score.waiting.sun`) until the first review is saved | |
 
@@ -451,7 +451,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Home | "Your score is off · Turn it on" (`home.score.off`). No number, no ring, no weekly review card, no focus card, no areas list. Today's Sleep and Steps rows are hidden; the check-in row stays. No "Snap or say a meal" (this build can't read meals) and no Family tab (RF-192) | |
-| 2 | With TalkBack, focus it | "To-the-100 score is off. Turn it on" (`home.score.a11y.off`) | |
+| 2 | With TalkBack, focus it | "Your score is off. Turn it on" (`home.score.a11y.off`) | |
 | 3 | Tap it | The health-data consent screen "Your health data belongs to you" opens (MT-ME-03 continues from here) | |
 
 #### MT-HOME-04 · Today rows: check-in, sleep, steps, Snap or say · **P1**
@@ -1079,7 +1079,7 @@ Coverage: every way in, every country's emergency number, unverified lines hidde
 |---|---|---|---|
 | 1 | Me → "Need help?" (the first row, with an open-hand icon) | Need help opens | |
 | 2 | Check-in → mood card → "Need help?" | Need help opens; closing returns to the check-in with answers kept | |
-| 3 | On the lock screen ("To-the-100 is locked"), tap "Need help?" | Need help opens **without** unlocking; closing returns to the lock screen | |
+| 3 | On the lock screen ("Hale is locked"), tap "Need help?" | Need help opens **without** unlocking; closing returns to the lock screen | |
 | 4 | Cold start the app, then open Need help at once | The screen and its Call button are drawn at once and the number never changes while it is shown (need-help.md, "Read once, never switch under a thumb": "The Call button never waits") | |
 
 #### MT-HELP-02 · Azerbaijan: 112, no lines, no banner · **P0**
@@ -1093,7 +1093,7 @@ Coverage: every way in, every country's emergency number, unverified lines hidde
 | 1 | Open Need help | Title "You don't have to go through this alone" (`help.title`). **No** "Helpline list not verified. Development build only." banner. **No** "Talk to someone" (`help.lines.heading`) heading or line cards | |
 | 2 | Read the first block | "If you're in danger now, call 112." (`help.emergency.text`) and "Call 112" (`help.emergency.button`) | |
 | 3 | Read on | "Talk to someone you trust" (`help.trust.heading`) with "Message someone you trust"; "Find a helpline in your country" (`help.fallback.directory`) with "Opens findahelpline.com in your browser." (`directoryNote`) | |
-| 4 | Read the footer | "To-the-100 is not a medical or emergency service." (`help.footer`) | |
+| 4 | Read the footer | "Hale is not a medical or emergency service." (`help.footer`) | |
 | 5 | Look at the whole page | No mood question, no score, no ads, nothing asked of the person | |
 
 #### MT-HELP-03 · Japan: 119 and 110 · **P0**
@@ -1198,7 +1198,7 @@ Coverage: every way in, every country's emergency number, unverified lines hidde
 | 2 | Close it | Home. Need help doesn't open a second time | |
 | 3 | The same with app lock on | The lock screen first. After the unlock, Need help | |
 | 4 | Only if the start is slow (the app name alone for longer than 1 second; it can't be forced in this build) | "Loading…" and "Need help?" come together, and the app name doesn't move. The link is at the bottom, whole, also at 200% | |
-| 5 | Only if step 4 happened: tap "Need help?" and wait 15 seconds | It stays open. Closing it shows Home, or "To-the-100 can't open right now" with the link in the same place | |
+| 5 | Only if step 4 happened: tap "Need help?" and wait 15 seconds | It stays open. Closing it shows Home, or "Hale can't open right now" with the link in the same place | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (unlock simulated). Steps 1 and 3 ran; step 4 with a forced slow start, AZ and JA at 200%; step 2 only with app lock on. In a development build the launcher passes the link on. Not run: step 5, Android, screen readers.
 
@@ -1375,7 +1375,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Swipe the app away and reopen | "To-the-100 is locked" (`appLock.title`) with "Unlock" and "Need help?"; nothing of the app visible behind it, also in the recent-apps preview | |
+| 1 | Swipe the app away and reopen | "Hale is locked" (`appLock.title`) with "Unlock" and "Need help?"; nothing of the app visible behind it, also in the recent-apps preview | |
 | 2 | Tap "Unlock" and cancel the prompt | "Still locked. Tap Unlock to try again." (`appLock.stillLocked`) | |
 | 3 | Unlock | The screen you were on | |
 | 4 | Press Home, return after 30 seconds | No lock | |
@@ -1403,7 +1403,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 1 | Set the phone to Azərbaycan, force-stop, open | Tabs, Home, check-in, Need help and Me in Azerbaijani; dotted İ correct; formal "Siz" | |
 | 2 | Set 日本語, force-stop, open | All in Japanese; no clipped text | |
 | 3 | Set a language the app doesn't have (Deutsch) | English | |
-| 4 | Android 13+: Settings → Apps → To-the-100 → Language | Record whether the per-app language page exists. If it does, choosing AZ changes the app without changing the phone | |
+| 4 | Android 13+: Settings → Apps → Hale → Language | Record whether the per-app language page exists. If it does, choosing AZ changes the app without changing the phone | |
 | 5 | Look in Me for a language setting | **Blocked: not built** (Me "Language and units", finding MF-02) | |
 
 #### MT-ME-09 · Dark mode on the main screens · **P2**
@@ -1556,10 +1556,10 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 3 | Open Home, then Activity | Home: "No step data" with the same Connect text under it, not "Check settings". Activity: the same text on the next step card and under Steps. Each opens the step; ✕ goes back, with screen-reader focus on the link | |
 | 4 | Open the step and tap Connect. Leave the phone's prompt without answering, if the phone lets you, and look at the step | The phone's prompt opens. **If the app closes by itself here: Fail.** Write down the phone, the Android version and the Health Connect version (RF-155; the cause would be in the library). Behind the prompt: "Loading…"; only Connect is dimmed; "Not now" and ✕ work | |
 | 5 | Allow everything | "Steps and sleep will show on Home once Health Connect shares them. …" (`connected`), "Close" and, on Android only, "Open Health Connect" | |
-| 6 | Android: tap "Open Health Connect" and find To-the-100 (on Android 14 and later: "App permissions", then To-the-100 in the list; note the real taps). Go back | Health Connect opens on its own first page. Back shows the same page of the app | |
-| 6b | iPhone: open the Health app, tap your picture or initials at the top, then Apps, then To-the-100 (permissions.md 2.4; note the real taps) | To-the-100 is there, with steps and sleep | |
+| 6 | Android: tap "Open Health Connect" and find Hale (on Android 14 and later: "App permissions", then Hale in the list; note the real taps). Go back | Health Connect opens on its own first page. Back shows the same page of the app | |
+| 6b | iPhone: open the Health app, tap your picture or initials at the top, then Apps, then Hale (permissions.md 2.4; note the real taps) | Hale is there, with steps and sleep | |
 | 7 | Tap "Close" and open Home | Steps show without a restart. The row and the links are gone | |
-| 8 | Android: in Health Connect → App permissions → To-the-100, turn off steps only, and return. Then turn off sleep too, and return. If Android closed the app, open it again | First: sleep stays, steps "No step data" and never 0, no row. Then: the row and the links are back, and nothing new is read | |
+| 8 | Android: in Health Connect → App permissions → Hale, turn off steps only, and return. Then turn off sleep too, and return. If Android closed the app, open it again | First: sleep stays, steps "No step data" and never 0, no row. Then: the row and the links are back, and nothing new is read | |
 | 9 | Allow both again in Health Connect. Turn health off and on again; then change the country and agree | No step, both times straight back to Me | |
 | 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. The row is in Me | |
 | 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On" and the Connect row shows in Me. If the step was already open, Back closes the step instead, with the same result | |
@@ -1572,7 +1572,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 |---|---|---|---|
 | RF-154, RF-155; permissions 7.1 | Android with Health Connect, from the build with RF-154. Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step. Steps **and** sleep for today are in Health Connect. Run once on Android 14 or later and once on Android 13 or older with the Health Connect app | AZ, JA, 200% | No |
 
-In every step where you tap Connect: if the app closes by itself, it is a Fail (write down the same as in MT-ME-18 step 4). "In Health Connect" means Health Connect → App permissions → To-the-100. If Android closes the app after a change there, open it again.
+In every step where you tap Connect: if the app closes by itself, it is a Fail (write down the same as in MT-ME-18 step 4). "In Health Connect" means Health Connect → App permissions → Hale. If Android closes the app after a change there, open it again.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1597,7 +1597,7 @@ Not possible by hand: health information turned off while the phone's prompt is 
 | 1 | Me → "Connect to Health Connect" → Connect | "Install Health Connect to add your steps automatically" (`onboarding.consent.installHealthConnect`) with "Open Play Store" and "Not now". The app doesn't close by itself | |
 | 2 | Tap "Open Play Store", don't install, and return | The same page. "Not now" goes back to Me, and the row stays | |
 | 3 | Open the page again, install Health Connect from the Play Store, and return | The step "Bring in your steps and sleep" again. Nothing is read | |
-| 4 | Tap "Not now". In Health Connect add data (or connect an app that has it) and allow steps and sleep for To-the-100, and return | Still nothing is read, and the row stays | |
+| 4 | Tap "Not now". In Health Connect add data (or connect an app that has it) and allow steps and sleep for Hale, and return | Still nothing is read, and the row stays | |
 | 5 | Tap the row, then Connect | The Connected page without a prompt. Steps and sleep arrive | |
 
 #### MT-ME-21 · The AI reading agreement can be read at every text size · **P0**
@@ -1641,7 +1641,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Me → "Export my data" (helper "One file with the information the app keeps about you.") | The line "When you share or save the file, the app no longer protects it. Anyone who has the file can read it." (`me.privacy.export.notProtected`) | |
-| 2 | Tap it | "Preparing your file…" (`export.preparing`), then the share sheet with one file `tothe100-export-YYYY-MM-DD.json`. iPhone: "To-the-100" and a plain icon instead of the name (from the build with RF-138) | |
+| 2 | Tap it | "Preparing your file…" (`export.preparing`), then the share sheet with one file `tothe100-export-YYYY-MM-DD.json`. iPhone: "Hale" and a plain icon instead of the name (from the build with RF-138) | |
 | 3 | Cancel the share sheet | Back on Me; no error | |
 | 4 | Export again and save to Files | Saved | |
 | 5 | With a cable, pull the file and run `pnpm --filter @tothe100/e2e export:check <file>` | Passes (contents rules in the export plan 4.4); `phone.settings` holds the check-in time and the Need help country | |
@@ -1719,10 +1719,10 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → "Delete my account" | "Delete your account?" with "This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen." (`deleteAccount.intro`), the plan notice "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete." (`storeNoticeAnyStore`), "What's deleted", "What stays" with "Everything in Health Connect. We only delete our copy." and "Your paid plan, if you have one, until you cancel it in the store", and "This can't be undone." | |
+| 1 | Me → "Delete my account" | "Delete your account?" with "This deletes everything Hale has saved on this phone. Afterwards, the app starts again from the welcome screen." (`deleteAccount.intro`), the plan notice "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete." (`storeNoticeAnyStore`), "What's deleted", "What stays" with "Everything in Health Connect. We only delete our copy." and "Your paid plan, if you have one, until you cancel it in the store", and "This can't be undone." | |
 | 2 | Tap Continue | "Delete your account now?" with "Everything is deleted from this phone straight away. This can't be undone." and "Delete account" / "Keep account" | |
 | 3 | Tap "Keep account" | Nothing changes | |
-| 4 | Continue → "Delete account" | "Deleting your account…", then "Your account is deleted" with "Everything To-the-100 saved on this phone has been deleted." (`doneBody`, not the "our servers" body), no tab bar. If deleting on this phone fails: MT-PRIV-10 | |
+| 4 | Continue → "Delete account" | "Deleting your account…", then "Your account is deleted" with "Everything Hale saved on this phone has been deleted." (`doneBody`, not the "our servers" body), no tab bar. If deleting on this phone fails: MT-PRIV-10 | |
 | 5 | Tap Done (or Android back) | Onboarding screen 1. Never back into the old app | |
 | 6 | Swipe away and reopen | Still screen 1. No lock screen, no reminders scheduled, the Need help country back to the phone's region | |
 
@@ -1762,7 +1762,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | 5 | Tap "Try again"; it works | The welcome screen with "Your account is deleted." (`deletedNotice`), once, without closing the app. One restart only | |
 | 6 | Close the app and open it again | The welcome screen without the line. No old data and no old reminder | |
 | 7 | Set up again. Open the check-in, then Need help over it. A deletion that the app found by itself fails. Try to swipe Need help away; on Android use Back | Need help isn't replaced, and nothing personal shows behind it. A swipe doesn't close it. After it is closed, the failed screen comes at once, with no check-in in between | |
-| 8 | Repeat step 1 with "Sign out" and with "Delete the information on this phone" → "Delete and continue" on the other-account screen | "To-the-100 can't open right now" as the title, with the text for that case (`account.signOut.wipeFailed`, `account.mismatch.wipeFailed`). Never "Your account is deleted", and never the line "Keep the app installed…" | |
+| 8 | Repeat step 1 with "Sign out" and with "Delete the information on this phone" → "Delete and continue" on the other-account screen | "Hale can't open right now" as the title, with the text for that case (`account.signOut.wipeFailed`, `account.mismatch.wipeFailed`). Never "Your account is deleted", and never the line "Keep the app installed…" | |
 | 9 | Only Android: Back on the failed screen | The app goes to the background. Never a screen underneath | |
 
 Step 8 needs a signed-in account or a forced state.
@@ -1782,7 +1782,7 @@ Step 8 needs a signed-in account or a forced state.
 | 3 | Tap "Try again"; it works | The welcome screen with "Your account is deleted.", in the same run. "Loading…" and a short empty moment before it are fine. No black screen, no old data, and no empty screen that stays for 1 second or longer (Halimat, 24 Dec 2026) | |
 | 4 | Set up again with app lock on. Make the deletion fail, close the app completely and open it | The lock screen first, with nothing of the failed screen visible or read aloud. After the unlock, the failed screen; a screen reader starts at the title | |
 | 5 | Send the app to the background for as long as app lock allows, then return | Locked again. After the unlock, the failed screen | |
-| 6 | Start with a "delete unfinished" marker that can't be read | "To-the-100 can't open right now" (`account.unreadable.title`) with "Try again" and "Need help?". **Never** "Your account is deleted" | |
+| 6 | Start with a "delete unfinished" marker that can't be read | "Hale can't open right now" (`account.unreadable.title`) with "Try again" and "Need help?". **Never** "Your account is deleted" | |
 | 7 | Make the marker readable, with nothing unfinished, and tap "Try again" | The app opens as usual, with all its data | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (failures forced, unlock simulated). Steps 1, 4, 6 and 7 ran as written. Step 2 without checking the phone numbers. Step 3 showed an empty grey screen for about 0.15 s: not as written in the older text ("No black or empty screen"), but it fits the new one. Step 5 not as written: after 1 minute away the app finished the deletion by itself behind the lock, so the welcome screen followed. To see the failed screen there, the deletion must fail once more. Not run: Android, screen readers.
@@ -2182,7 +2182,7 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 |---|---|---|---|
 | RF-158 (Dr. Fatima, 23 Dec: **must pass before the first build outside the team**); architecture 7.1 | A real Android phone and a real iPhone, each with a **debug build** (its files can't be read in a release build). For steps 6 and 7 the build uses a test server on a computer with `AI_VENDOR=fake`, over plain `http` on the same Wi-Fi. On the computer: `adb`, Xcode, `mitmproxy` and `exiftool`. Location is on for the phone's camera app. Photograph food or an object, never a person or a document | Android, iPhone; camera, photo picker | No (unit tests: `photoFiles.test.tsx`, `jpegMetadata.test.ts`) |
 
-**How to list the app's cache.** Android: `adb shell run-as com.tothe100.app find cache -type f`. iPhone: Xcode → Window → Devices and Simulators → the phone → To-the-100 → Download Container; in Finder, Show Package Contents → `AppData/Library/Caches`.
+**How to list the app's cache.** Android: `adb shell run-as com.tothe100.app find cache -type f`. iPhone: Xcode → Window → Devices and Simulators → the phone → Hale → Download Container; in Finder, Show Package Contents → `AppData/Library/Caches`.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -2326,7 +2326,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | G-07 | Monthly, quarterly and skipped reviews need weeks of clock moves | Hirao, Kataoka | **Ruled:** WR8 skip on the release APK on the emulator with the clock moved one week (MT-WR-07). WR5 weight: once on the in-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with the `monthlyReviewDue` and `monthlyReviewDueHideWeight` seed scenarios (built in #277), before 18 Jan (MT-WR-08). WR6 before the 15 Feb store submission (MT-WR-09, P1 with its due date) |
 | G-08 | The "Choose a time" picker past 23:30 (MT-ONB-17 step 3): wrap to 00:00 or stop? No spec line | Halimat | **Closed. Ruled (Halimat): stop.** At 23:30 "More" no longer changes the time; from 00:00 "Less" no longer changes it (MT-ONB-17 step 3) |
 | G-09 | What Activity shows after a health delete while the wheelchair answer is unanswered (MT-PRIV-06) | Halimat, Dr. Fatima | **Ruled:** not scored on steps; shows the gap with the wheelchair question until answered (other-screens.md, "Wheelchair answer after deleting"). Halimat drafted `pillar.activity.wheelchair.question` and `pillar.activity.wheelchair.line` (Yes and No as equal answers), pending Dr. Fatima's sign-off. Code differs: MF-10 |
-| G-10 | Android per-app language: does the APK declare its locales so Android 13+ lists To-the-100 (MT-ME-08 step 4)? | Sulaman | Open |
+| G-10 | Android per-app language: does the APK declare its locales so Android 13+ lists Hale (MT-ME-08 step 4)? | Sulaman | Open |
 | G-11 | Moving the phone clock on team phones | Hirao | **Ruled:** emulator or a spare test phone only, never a tester's daily phone |
 | G-12 | iPhone: every case here is Android. iOS variants (VoiceOver, Apple Health, Face ID) are added when the iPhone build exists | Malik | Open |
 | G-13 | Snap offline in a build without AI: should it show the "not ready" line or the "need internet" line (MT-SNAP-03)? Internet would not help in this build | Hirao, Halimat | **Closed. Ruled (Halimat, Hirao, Dr. Fatima):** a build without AI never says "need internet": the unavailable line, never `snap.offline.line`, no "Needs internet" on the buttons. **Fixed in #277** (`snap.test.tsx`, offline test): `SnapScreen` passes `isOffline && services.isAvailable` to `ChooseView` |

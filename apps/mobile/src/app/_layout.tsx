@@ -31,6 +31,7 @@ import {
   appAccountGate,
   appLifecycle,
   cancelScheduledNotifications,
+  canSignIn,
   createAppOnboardingServices,
   onAppRestartRequested,
   onAppServicesReset,
@@ -135,7 +136,7 @@ const RootLayout = () => {
           setting again (gone after the wipe), so a wiped phone never asks to unlock an empty app. */}
       <AppLockProvider services={appLockServices} needHelpServices={needHelpServices} generation={servicesGeneration}>
         <ScreenHoldsContext.Provider value={screenHolds}>
-          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={appStartNeedHelp} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} wipe={wipe} onRetryWipe={() => void retryWipe()} onStartOver={() => void startOverWithoutKey()} onClosingChange={followClosing}>
+          <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={appStartNeedHelp} closeOpenScreens={closeOpenScreens} isRestartWaiting={isRestartWaiting} onRestart={restart} wipe={wipe} onRetryWipe={() => void retryWipe()} onStartOver={() => void startOverWithoutKey()} hasAccounts={canSignIn()} onClosingChange={followClosing}>
             {({ isOtherAccount, mismatchCount }) => (
               // Another account: a new key too, so nothing of the owner's stays in memory for a tap to change (RF-126).
               <SyncProvider

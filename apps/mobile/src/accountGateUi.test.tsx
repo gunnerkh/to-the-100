@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, Platform } from 'react-native'
+import { appNames } from '@tothe100/core-i18n'
 import { createAccountGate } from './accountGate'
 import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
 import { AppLockContext, ScreenHoldsContext, useAutoHelpSheet, type AppLockContextValue, type OnboardingServices, type SignInResult } from './hooks'
@@ -155,19 +156,19 @@ describe('while someone signs in', () => {
   })
 })
 
-describe('"To-the-100 can\'t open right now" with a screen reader', () => {
+describe('"{app} can\'t open right now" with a screen reader', () => {
   it('iOS: the title is said when it shows and again after a failed retry; "Loading…" once', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios')
     const props = { onTryAgain: jest.fn(), onNeedHelp: jest.fn() }
     const view = await renderInApp(<AccountUnreadableView {...props} isRetrying={false} />)
     const said = () => announce.mock.calls.map(([text]) => text)
-    expect(said()).toEqual(["To-the-100 can't open right now"])
+    expect(said()).toEqual([`${appNames.en} can't open right now`])
     await view.rerender(<AccountUnreadableView {...props} isRetrying />)
     await pass(2_000)
-    expect(said()).toEqual(["To-the-100 can't open right now", 'Loading…'])
+    expect(said()).toEqual([`${appNames.en} can't open right now`, 'Loading…'])
     focus.mockClear()
     await view.rerender(<AccountUnreadableView {...props} isRetrying={false} />)
-    expect(said()).toEqual(["To-the-100 can't open right now", 'Loading…', "To-the-100 can't open right now"])
+    expect(said()).toEqual([`${appNames.en} can't open right now`, 'Loading…', `${appNames.en} can't open right now`])
     expect(focus).toHaveBeenCalledTimes(1)
   })
 
@@ -193,7 +194,7 @@ type AccountState = Awaited<ReturnType<Awaited<ReturnType<Parameters<typeof crea
 
 const noWipe = { failedMode: null, isRetrying: false, mayEraseWait: false }
 
-const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
+const setUpGate = (needHelp: Partial<NeedHelpServices> = {}, hasAccounts = true) => {
   const accountState = jest.fn(async (): Promise<AccountState> => ({ state: 'open', isSignedIn: true }))
   const gate = createAccountGate({
     hasBackend: true,
@@ -209,7 +210,7 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
   const onRestart = jest.fn()
   const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'> = noWipe, isRestartWaiting = false) => (
     <AppLockContext.Provider value={lock(isLocked)}>
-      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onStartOver={onStartOver} onClosingChange={jest.fn()}>
+      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onStartOver={onStartOver} hasAccounts={hasAccounts} onClosingChange={jest.fn()}>
         {() => null}
       </AccountGateScreens>
     </AppLockContext.Provider>
@@ -219,7 +220,7 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
 const noAnswer = () => new Promise<never>(() => undefined)
 
 describe('deleting from this phone failed (RF-145)', () => {
-  const unreadableTitle = "To-the-100 can't open right now"
+  const unreadableTitle = `${appNames.en} can't open right now`
   const texts = {
     deleteAccount: ['Your account is deleted', 'Some of your information is still on this phone. Tap Try again to finish deleting it.'],
     signOut: [unreadableTitle, "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish."],
@@ -338,7 +339,7 @@ describe('the key to what is saved here is gone', () => {
     const { app, onRetryWipe, onStartOver } = setUpGate()
     const view = await renderInApp(app(false, keyMissing))
     await pass(0)
-    expect(screen.getByTestId('me.keyMissing.title')).toHaveTextContent("To-the-100 can't open what is saved on this phone")
+    expect(screen.getByTestId('me.keyMissing.title')).toHaveTextContent("What is saved on this phone can't be opened")
     await press('me.keyMissing.tryAgain')
     expect(onRetryWipe).toHaveBeenCalledTimes(1)
     await press('me.keyMissing.startOver')
@@ -372,6 +373,42 @@ describe('the key to what is saved here is gone', () => {
     await press('me.keyMissing.startOver')
     await press('me.keyMissing.confirm.cancel')
     expect(focus).toHaveBeenLastCalledWith('me.keyMissing.heading')
+  })
+
+  it.each(['at the app start', 'in the running app'])('Android Back on the second step goes back one step, %s; then it leaves the app', async (when) => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
+    const { app, onStartOver } = setUpGate()
+    const isAtStart = when === 'at the app start'
+    const view = await renderInApp(app(false, isAtStart ? keyMissing : noWipe))
+    await pass(0)
+    await view.rerender(app(false, keyMissing))
+    // The cover gets Back itself; before the start the phone leaves the app when nobody answers.
+    const goBack = () =>
+      act(async () => {
+        if (isAtStart) return void (isAndroidBackIgnored() || BackHandler.exitApp())
+        screen.getByTestId('me.accountGate.cover').props.onRequestClose()
+      })
+    await press('me.keyMissing.startOver')
+    await goBack()
+    expect(exitApp).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('me.keyMissing.confirm')).toBeNull()
+    expect(screen.getByTestId('me.keyMissing.title')).toBeOnTheScreen()
+    expect(onStartOver).not.toHaveBeenCalled()
+    if (!isAtStart) {
+      await goBack()
+      expect(exitApp).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it.each([true, false])('the second step speaks of an account only in a build that has them: %s', async (hasAccounts) => {
+    const { app } = setUpGate({}, hasAccounts)
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    await press('me.keyMissing.startOver')
+    const body = screen.getByTestId('me.keyMissing.confirm.body')
+    if (hasAccounts) expect(body).toHaveTextContent(/If you have an account, .* delete it again\.$/)
+    else expect(body).toHaveTextContent("This deletes everything the app has saved on this phone. This can't be undone.")
   })
 
   it('a key that can not be read right now never offers a deletion', async () => {
@@ -442,7 +479,7 @@ describe('Need help? while the check is slow (RF-135)', () => {
     announce.mockClear()
     await press('needHelp.close')
     await pass(50)
-    expect(said()).toEqual(["To-the-100 can't open right now"])
+    expect(said()).toEqual([`${appNames.en} can't open right now`])
     expect(focus.mock.calls).not.toContainEqual(['me.accountUnreadable.needHelp'])
     await press('me.accountUnreadable.needHelp')
     focus.mockClear()

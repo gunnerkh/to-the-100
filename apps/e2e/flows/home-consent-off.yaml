@@ -33,15 +33,15 @@ env:
     timeout: 10000
 - assertVisible:
     id: home.score.state.off
-    text: 'To-the-100 score is off\. Turn it on'
+    text: 'Your score is off\. Turn it on'
 - assertNotVisible:
     id: home.score.state.number
 - assertNotVisible:
     id: home.score.state.building
 - assertNotVisible:
-    text: 'To-the-100 score \d+ out of 100\..*'
+    text: 'Your score: \d+ out of 100\..*'
 - assertNotVisible:
-    text: 'To-the-100 score not shown yet\..*'
+    text: 'Your score is not shown yet\..*'
 - assertVisible:
     id: home.score.howItWorks
 - takeScreenshot: home-consent-off-${LANGUAGE}

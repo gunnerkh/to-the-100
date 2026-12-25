@@ -1,4 +1,4 @@
-# To-the-100: design foundations
+# Hale: design foundations
 
 | | |
 |---|---|
@@ -32,7 +32,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 ## 1. Design principles
 
 1. **One thing at a time.** Each screen has one main purpose and at most one primary button.
-2. **One number.** The To-the-100 score is the only score. Pillars show words (Getting started, Good, Great), not points, except inside pillar detail.
+2. **One number.** "Your score" is the only score. Pillars show words (Getting started, Good, Great), not points, except inside pillar detail.
 3. **Missing is not bad.** Anything not measured shows "—" or appears in "Areas to add". Never a zero, never a warning.
 4. **Kind, never judging.** No red for scores, no guilt, no "bad habits" wording. Trends are neutral ("2 lower than last week · See why").
 5. **Effort under 20 seconds a day.** Automatic first, then one tap, then snap or say.
@@ -100,7 +100,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
-- Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
+- Screen readers: every control labelled; the score reads "Your score: 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
 - Short state messages ("That wasn't saved", "Tick the box…") are read out when they appear, and again when the same thing happens again. The focus stays on the button that was tapped. Two messages about the same failure are read once (RF-186, 24 Dec 2026, Halimat).
 - Respect reduced motion: no animated score counting or confetti when it is on.
 - Voice input always has a tap alternative, and tap always has a voice alternative where logging is involved.

@@ -29,7 +29,8 @@ const appBundleId = (): string => bundleIdFor(appVariantFrom(process.env.APP_VAR
 
 const createConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'To-the-100',
+  // The name under the icon. This file and ./locales can't read core-i18n's appName.ts; release/appName.test.ts checks them.
+  name: 'Hale',
   slug: 'tothe100',
   scheme: 'tothe100',
   version: '0.1.0',

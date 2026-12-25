@@ -61,7 +61,7 @@ describe('Home score card', () => {
     expect(screen.getByTestId('home.score.status')).toHaveTextContent('First comparison after your review on Sunday')
     expect(screen.getByTestId('home.score.areas')).toHaveTextContent('6 of 11 areas · How it works')
     expect(card.props.accessibilityLabel).toBe(
-      `To-the-100 score ${score} out of 100. First comparison after your review on Sunday. 6 of 11 areas measured.`,
+      `Your score: ${score} out of 100. First comparison after your review on Sunday. 6 of 11 areas measured.`,
     )
     await fireEvent.press(card)
     expect(onOpen).toHaveBeenCalledWith({ to: 'howScoreWorks' })
@@ -80,7 +80,7 @@ describe('Home score card', () => {
     expect(screen.getByText('Building your score · your check-ins and weekly review can add areas')).toBeTruthy()
     expect(screen.getByText('of 11', { includeHiddenElements: true })).toBeTruthy()
     expect(card.props.accessibilityLabel).toBe(
-      'To-the-100 score not shown yet. 5 of 11 areas measured. Your check-ins and weekly review can add areas.',
+      'Your score is not shown yet. 5 of 11 areas measured. Your check-ins and weekly review can add areas.',
     )
     expect(card.props.accessible).toBe(true)
     expect(card.props.accessibilityRole).toBeUndefined()
@@ -93,7 +93,7 @@ describe('Home score card', () => {
   it('with no area yet: the empty ring without a number, and no count for screen readers', async () => {
     await renderHome({ onboarding: { tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline } })
     const card = screen.getByTestId('home.score.state.building')
-    expect(card.props.accessibilityLabel).toBe('To-the-100 score not shown yet. Your check-ins and weekly review can add areas.')
+    expect(card.props.accessibilityLabel).toBe('Your score is not shown yet. Your check-ins and weekly review can add areas.')
     expect(screen.getByTestId('home.score.ring', { includeHiddenElements: true })).toBeTruthy()
     expect(within(card).queryByText('0', { includeHiddenElements: true })).toBeNull()
     expect(within(card).queryByText('of 11', { includeHiddenElements: true })).toBeNull()
@@ -164,7 +164,7 @@ describe('Home score ring below 150% text', () => {
     expect(outOf100.props.numberOfLines).toBeUndefined()
     // Screen readers: the card's label says it; the visible label is not read on its own.
     expect(screen.queryByText('out of 100')).toBeNull()
-    expect(card.props.accessibilityLabel).toMatch(/^To-the-100 score \d+ out of 100\./)
+    expect(card.props.accessibilityLabel).toMatch(/^Your score: \d+ out of 100\./)
   })
 
   it.each([1, 1.4])('at %s text keeps the building ring\'s "of 11" inside the ring', async (fontScale) => {

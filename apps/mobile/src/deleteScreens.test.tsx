@@ -1,6 +1,6 @@
 import { act, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native'
-import { createI18n, en, type SupportedLanguage } from '@tothe100/core-i18n'
+import { appNames, createI18n, en, type SupportedLanguage } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -541,7 +541,7 @@ describe('Delete my account', () => {
     await renderScreen()
     expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete your account?')
     expect(screen.getByTestId('me.deleteAccount.intro')).toHaveTextContent(
-      'This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen.',
+      `This deletes everything ${appNames.en} has saved on this phone. Afterwards, the app starts again from the welcome screen.`,
     )
     expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent(
       "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete.",
@@ -633,7 +633,7 @@ describe('Delete my account', () => {
     await confirm()
     expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
     expect(screen.getByTestId('me.deleteAccount.done.title')).toHaveTextContent('Your account is deleted')
-    expect(screen.getByTestId('me.deleteAccount.done.body')).toHaveTextContent('Everything To-the-100 saved on this phone has been deleted.')
+    expect(screen.getByTestId('me.deleteAccount.done.body')).toHaveTextContent(`Everything ${appNames.en} saved on this phone has been deleted.`)
     expect(screen.queryByTestId('me.deleteAccount.done.planLine')).toBeNull()
     expect(screen.queryByTestId('me.deleteAccount.done.storeLink')).toBeNull()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
@@ -1068,7 +1068,7 @@ describe('Delete my account: the receipt states', () => {
     expect(screen.queryByTestId('me.deleteAccount.cap.retry')).toBeNull()
     expect(screen.queryByTestId('me.deleteAccount.cap.openWebDelete')).toBeNull()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.cap.emailUs'))
-    expect(openURL).toHaveBeenCalledWith('mailto:help@example.test?subject=Delete%20my%20To-the-100%20account')
+    expect(openURL).toHaveBeenCalledWith(`mailto:help@example.test?subject=Delete%20my%20${appNames.en}%20account`)
     openURL.mockRestore()
   })
 

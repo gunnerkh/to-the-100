@@ -1,6 +1,6 @@
 # App lock on a cold start (F15, decision 52; other-screens "App lock"; story PD5; app lock test plan AL5, AL7, AL18).
 # Expected:
-#   - With app lock on, every cold start opens the lock screen: "To-the-100 is locked", Unlock, "Need help?".
+#   - With app lock on, every cold start opens the lock screen: "Hale is locked", Unlock, "Need help?".
 #   - The system prompt opens by itself once; cancelled, the lock screen shows "Still locked. Tap Unlock to try
 #     again." (no red, no count of attempts; the colours are checked on the screenshot).
 #   - Nothing from the screen under it can be seen or reached: Home's number and the tab bar are not visible while
@@ -54,7 +54,7 @@ env:
     timeout: 60000
 - assertVisible:
     id: lock.title
-    text: 'To-the-100 is locked'
+    text: 'Hale is locked'
 - extendedWaitUntil:
     visible:
       id: lock.stillLocked

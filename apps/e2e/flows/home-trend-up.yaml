@@ -1,6 +1,6 @@
 # Home trend, up (score display rules row 7; RF-23 reader 1): Home compares today's score with the daily score row of
 # the last review day.
-# Expected: the card's label reads "To-the-100 score N out of 100. 3 higher than last week. 6 of 11 areas measured.";
+# Expected: the card's label reads "Your score: N out of 100. 3 higher than last week. 6 of 11 areas measured.";
 # no "See why" (the same areas were measured on the review day); no baseline or waiting line.
 # Data: `trendUp`: sleep and food on each of the last 37 days; the seed works out today's score from what it stored
 # and writes the review day's row 3 points under it, through the app's snapshot store.
@@ -30,7 +30,7 @@ env:
 - extendedWaitUntil:
     visible:
       id: home.score.state.number
-      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 3 higher than last week\. 6 of 11 areas measured\.'
+      text: 'Your score: ([1-9]|[1-9][0-9]|100) out of 100\. 3 higher than last week\. 6 of 11 areas measured\.'
     timeout: 20000
 - assertNotVisible:
     id: debug.seed.state.error

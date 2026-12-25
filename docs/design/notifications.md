@@ -50,7 +50,7 @@ Both are choices the user makes, so the onboarding line "Only the reminders you 
 | `notifications.weeklyReview.body` | Your week is ready to look back on. | Weekly review reminder (NT2, WR1) |
 | `notifications.channel.reminders` | Reminders | Android only: the channel name people see in the phone's notification settings for this app. Without it Android shows "Miscellaneous". Both reminders use this one channel |
 
-**No title key.** iOS and Android already show the app name ("To-the-100") in bold above the text. A title would repeat it or add words to the lock screen. The adapter sends the body only. If a later reminder type needs a title, it gets its own key then.
+**No title key.** iOS and Android already show the app name ("Hale") in bold above the text. A title would repeat it or add words to the lock screen. The adapter sends the body only. If a later reminder type needs a title, it gets its own key then.
 
 **Why "when you are" and not "Your 20-second check-in is ready".** No numbers in reminders. "20 seconds" is a promise that doesn't hold for everyone (large text, voice, a slow day) and reads like a timer. "When you are" leaves the choice with the person, with no pressure. NT1 and the type table above follow this text; Kataoka updates the story text.
 
@@ -117,7 +117,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | State | What shows |
 |---|---|
 | **Allowed** (permission granted; Android 12 and lower by default) | No card. Sections as above |
-| **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
+| **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
 | **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`settings.notifications.askBody`, **new**) and primary "Turn on" (`settings.notifications.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
 | **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7) |
 | **Both switches off** | Nothing extra. Me's summary says "Reminders are off" |

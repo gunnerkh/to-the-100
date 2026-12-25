@@ -9,7 +9,6 @@ import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { homeLayoutFor, type TrendStatus } from '../../homeState'
 import type { WentWellLine } from '../../weeklyReview'
 import {
-  keepNameTogether,
   ScoreRingBlock,
   scoreRowStyles,
   ScoreStatusLine,
@@ -106,7 +105,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
             <ScoreRingBlock card={score} layout={layout} testID="weeklyReview.week.ring" />
             <View style={[styles.scoreText, layout === 'large' && styles.scoreTextLarge]}>
               <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-                {keepNameTogether(t('home.score.label'))}
+                {t('home.score.label')}
               </Text>
               {status ? (
                 <ScoreStatusLine text={status} icon={trend ? trendIconFor(trend) : null} testID="weeklyReview.week.status" iconTestID="weeklyReview.week.trendIcon" />

@@ -132,8 +132,8 @@ const saveReviewDay = async ({ score, pillarFractions = reviewDayFractions }: No
 }
 
 const cardLabel = () => screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel as string
-// The score step 1 shows, from its screen reader label ("To-the-100 score 72 out of 100. …").
-const shownScore = () => Number(/score (\d+) out of 100/.exec(cardLabel())?.[1])
+// The score step 1 shows, from its screen reader label ("Your score: 72 out of 100. …").
+const shownScore = () => Number(/score: (\d+) out of 100/.exec(cardLabel())?.[1])
 
 const waitFor = async (check: () => boolean) => {
   for (let tick = 0; tick < 150 && !check(); tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -147,7 +147,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
 
     expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent(`${score} higher than last week`)
     expect(screen.getByTestId('weeklyReview.week.trendIcon', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true)
-    expect(cardLabel()).toBe(`To-the-100 score ${score} out of 100. ${score} higher than last week.`)
+    expect(cardLabel()).toBe(`Your score: ${score} out of 100. ${score} higher than last week.`)
     expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
   })
 
@@ -157,7 +157,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
 
     expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent(`${100 - score} lower than last week`)
     expect(screen.getByTestId('weeklyReview.week.trendIcon', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true)
-    expect(cardLabel()).toBe(`To-the-100 score ${score} out of 100. ${100 - score} lower than last week.`)
+    expect(cardLabel()).toBe(`Your score: ${score} out of 100. ${100 - score} lower than last week.`)
     const link = screen.getByTestId('weeklyReview.week.seeWhy')
     expect(link).toHaveTextContent('See why')
     expect(link.props.accessibilityRole).toBe('link')
@@ -184,7 +184,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(screen.queryByTestId('weeklyReview.week.status')).toBeNull()
     expect(screen.queryByTestId('weeklyReview.week.trendIcon', { includeHiddenElements: true })).toBeNull()
     expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
-    expect(cardLabel()).toBe(`To-the-100 score ${shownScore()} out of 100.`)
+    expect(cardLabel()).toBe(`Your score: ${shownScore()} out of 100.`)
   })
 
   it('the first review keeps its baseline line: no trend and no "See why" even with an earlier row', async () => {
@@ -257,7 +257,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(outOf100.props.numberOfLines).toBeUndefined()
     // The card's label already says "out of 100"; the visible label is never read on its own.
     expect(screen.queryByText('out of 100')).toBeNull()
-    expect(cardLabel()).toMatch(/^To-the-100 score \d+ out of 100\./)
+    expect(cardLabel()).toMatch(/^Your score: \d+ out of 100\./)
   })
 
   it('change 0: "Same as last week" with Home\'s screen reader text and no "See why"', async () => {
@@ -271,7 +271,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('Same as last week')
     // A level arrow, never a minus sign (RF-113 item 10).
     expect(screen.getByTestId('weeklyReview.week.trendIcon', { includeHiddenElements: true })).toHaveTextContent(glyph('arrow-forward'))
-    expect(cardLabel()).toBe(`To-the-100 score ${score} out of 100. Same as last week.`)
+    expect(cardLabel()).toBe(`Your score: ${score} out of 100. Same as last week.`)
     expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
   })
 
@@ -281,7 +281,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(liveWeekly).toBeNull()
     expect(screen.queryByTestId('weeklyReview.week.status')).toBeNull()
     expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
-    expect(cardLabel()).toBe(`To-the-100 score ${shownScore()} out of 100.`)
+    expect(cardLabel()).toBe(`Your score: ${shownScore()} out of 100.`)
   })
 
   it('the read never finishes: step 1 waits at most weeklyScoreWaitMs, then opens with the number alone', async () => {

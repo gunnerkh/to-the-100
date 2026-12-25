@@ -167,7 +167,7 @@ Title: the buddy's name. Rows: "What I share" (opens section 7), "Remove", "Bloc
 
 The name and lines are one element, then the two buttons:
 
-1. "New. Murad. Murad's To-the-100 score, 68 out of 100. Checked in today. 3 focus days this week. Sent you a cheer: Keep going."
+1. "New. Murad. Murad's score, 68 out of 100. Checked in today. 3 focus days this week. Sent you a cheer: Keep going."
 2. "Cheer Murad", button. After sending: "Cheer sent", text.
 3. "More for Murad", button.
 
@@ -197,7 +197,7 @@ The fields are one line; a pasted line break becomes a space. An error goes when
 
 **Offline when the screen opens:** the fields work; "Share link" gives the line above.
 
-**Share text:** "Join me on To-the-100, and we can support each other: {link}". It holds no health word. `{link}` is `https://[invite address: founder to decide]#{token}`. **The address is a placeholder.** Team tests use `tothe100://` links.
+**Share text:** "Join me on Hale, and we can support each other: {link}". It holds no health word. `{link}` is `https://[invite address: founder to decide]#{token}`. **The address is a placeholder.** Team tests use `tothe100://` links.
 
 ### 5.2 Self-harm check on names
 
@@ -257,7 +257,7 @@ One text and one button. Titles have the header role and get focus.
 
 ### 6.3 App not installed
 
-A web page, built later with the address (plan 10, "Later"). It can't show the inviter's name. Text: "You're invited to be health buddies on To-the-100." and "Get the app, then tap the invite link again."
+A web page, built later with the address (plan 10, "Later"). It can't show the inviter's name. Text: "You're invited to be health buddies on Hale." and "Get the app, then tap the invite link again."
 
 ## 7. What I share
 
@@ -292,7 +292,7 @@ Names the item and the person. Shown each time. The two buttons have the same si
 
 | Item | Title | Text |
 |---|---|---|
-| Score | "Share your score with {name}?" | "While this is on, {name} can see your newest To-the-100 score from the last 7 days, only the number. It is worked out from your health information, including answers they don't see, such as smoking, drinking and mood. You can turn this off at any time in Family." |
+| Score | "Share your score with {name}?" | "While this is on, {name} can see your newest score from the last 7 days, only the number. It is worked out from your health information, including answers they don't see, such as smoking, drinking and mood. You can turn this off at any time in Family." |
 | Check-in done | "Share your check-ins with {name}?" | "While this is on, {name} can see that you've finished today's check-in, but not your answers. This is part of your health information. You can turn it off at any time in Family." |
 | Focus progress | "Share your focus progress with {name}?" | "While this is on, {name} can see how many focus days you had this week, but not what your focus is. This is part of your health information. You can turn it off at any time in Family." |
 
@@ -397,7 +397,7 @@ Below the fold, heading "Family". Worked out when Home appears.
 | Health information off | The card stays |
 | Family isn't open in my country, or the country isn't known (3.5) | No card |
 
-The whole card except "Cheer" opens Family. Seeing a cheer here doesn't clear the dot. At large text "Cheer" goes under its text. Screen reader: each update is one button ("Leyla. Leyla's To-the-100 score, 68 out of 100. Checked in today. Opens Family."), then "Cheer Leyla".
+The whole card except "Cheer" opens Family. Seeing a cheer here doesn't clear the dot. At large text "Cheer" goes under its text. Screen reader: each update is one button ("Leyla. Leyla's score, 68 out of 100. Checked in today. Opens Family."), then "Cheer Leyla".
 
 ### 12.2 Turning health information off
 
@@ -493,7 +493,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `family.actionError` | That didn't go through. Check your internet connection, then try again. | Accept, decline, share, unblock, cancel invite, remove expired invite, my name |
 | `family.cancel` | Cancel | |
 | `family.buddy.score` | Score {score} | |
-| `family.buddy.scoreA11yLabel` | {name}'s To-the-100 score, {score} out of 100 | |
+| `family.buddy.scoreA11yLabel` | {name}'s score, {score} out of 100 | |
 | `family.buddy.checkedIn` | Checked in today | |
 | `family.buddy.focusDays` | {count, plural, one {# focus day} other {# focus days}} this week | |
 | `family.buddy.acceptedInvite` | Accepted your invite | |
@@ -519,7 +519,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `family.name.remove` | Remove my name | |
 | `family.invite.linkNote` | The link works for one person, for 7 days. | |
 | `family.invite.share` | Share link | |
-| `family.invite.shareMessage` | Join me on To-the-100, and we can support each other: {link} | Leaves the app |
+| `family.invite.shareMessage` | Join me on Hale, and we can support each other: {link} | Leaves the app |
 | `family.invite.createError` | Couldn't make the invite. Check your internet connection. | |
 | `family.invite.pending` | Waiting for {name} | Family and Home |
 | `family.invite.shareAgain` | Share link again | |
@@ -540,7 +540,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `family.invite.full` | You can have up to 5 buddies. Remove a buddy or cancel an invite to accept. | |
 | `family.invite.openErrorOffline` | Couldn't open the invite. Check your internet connection. | |
 | `family.invite.openError` | Couldn't open the invite. Try again in a moment. | |
-| Web page, no app key yet | You're invited to be health buddies on To-the-100. | Later, with the address |
+| Web page, no app key yet | You're invited to be health buddies on Hale. | Later, with the address |
 | Web page, no app key yet | Get the app, then tap the invite link again. | Later, with the address |
 
 ### 13.4 Sharing
@@ -571,7 +571,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `family.share.healthOffPending` | Your buddies may still see what you shared until you're online. | **DF** |
 | `family.share.healthOffPendingSignIn` | Your buddies may still see what you shared until you sign in. | |
 | `family.shareConsent.scoreTitle` | Share your score with {name}? | **DF. For counsel** |
-| `family.shareConsent.scoreBody` | While this is on, {name} can see your newest To-the-100 score from the last 7 days, only the number. It is worked out from your health information, including answers they don't see, such as smoking, drinking and mood. You can turn this off at any time in Family. | **DF. For counsel** |
+| `family.shareConsent.scoreBody` | While this is on, {name} can see your newest score from the last 7 days, only the number. It is worked out from your health information, including answers they don't see, such as smoking, drinking and mood. You can turn this off at any time in Family. | **DF. For counsel** |
 | `family.shareConsent.checkInTitle` | Share your check-ins with {name}? | **DF. For counsel** |
 | `family.shareConsent.checkInBody` | While this is on, {name} can see that you've finished today's check-in, but not your answers. This is part of your health information. You can turn it off at any time in Family. | **DF. For counsel** |
 | `family.shareConsent.focusTitle` | Share your focus progress with {name}? | **DF. For counsel** |

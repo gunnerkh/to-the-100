@@ -135,9 +135,9 @@ adb -s <serial> install -r android/app/build/outputs/apk/release/app-release.apk
 
 ### 6.3 After installing
 
-- **No-laptop check (go item 2, Malik's SM1), on every phone before the tester leaves.** Unplug the cable, turn on airplane mode, force-stop the app (Settings → Apps → To-the-100 → Force stop) and open it. Do it twice. Pass: it reaches onboarding's first screen both times. A red or blank screen means the phone has build B, not build A.
+- **No-laptop check (go item 2, Malik's SM1), on every phone before the tester leaves.** Unplug the cable, turn on airplane mode, force-stop the app (Settings → Apps → Hale → Force stop) and open it. Do it twice. Pass: it reaches onboarding's first screen both times. A red or blank screen means the phone has build B, not build A.
 - Health Connect: on Android 14 and later it is part of the system. On Android 9-13 the tester installs **Health Connect** from Google Play before the steps permission.
-- App language in AZ or JA: Settings → Apps → To-the-100 → Language (Android 13 and later), or the phone's own language.
+- App language in AZ or JA: Settings → Apps → Hale → Language (Android 13 and later), or the phone's own language.
 
 ### 6.4 Updates during the test
 
@@ -145,9 +145,9 @@ Build the new APK the same way and install it over the old one (`adb install -r`
 
 ## 7. Moving later to the EAS build: the data is lost (decision 74)
 
-- The EAS development build has a different app ID: the company ID plus `.dev` (`bundleIdFor` in `appIdentity.ts`). Android treats it as a separate app, so both can be installed at the same time, both named To-the-100.
+- The EAS development build has a different app ID: the company ID plus `.dev` (`bundleIdFor` in `appIdentity.ts`). Android treats it as a separate app, so both can be installed at the same time, both named Hale.
 - **Nothing moves across.** The data is in an encrypted database whose key is in this app's secure storage, and Android backup is off (`allowBackup: false`). There is no import. "Export my data" makes a file for the tester to keep, but the new app cannot read it back.
-- So when the EAS build is ready, each tester: (1) uninstall the local build (deletes its data for good), (2) install the EAS build, (3) do onboarding again. To uninstall: Settings → Apps → To-the-100 → Uninstall, or `adb -s <serial> uninstall com.tothe100.app`. Deleting the data is what we want with health data from a test.
+- So when the EAS build is ready, each tester: (1) uninstall the local build (deletes its data for good), (2) install the EAS build, (3) do onboarding again. To uninstall: Settings → Apps → Hale → Uninstall, or `adb -s <serial> uninstall com.tothe100.app`. Deleting the data is what we want with health data from a test.
 - Dr. Fatima's tester notice (#265, point 5) says this; Kataoka sends it.
 
 ## 8. Known problems

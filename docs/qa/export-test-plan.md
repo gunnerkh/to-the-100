@@ -64,7 +64,7 @@ Levels: **U**, **R**, **S**, **M** (file), **H**.
 
 | ID | Steps | Expected | Checklist | Level |
 |---|---|---|---|---|
-| EX5 | The share sheet | One file `tothe100-export-YYYY-MM-DD.json` (today's local date), type JSON. iPhone: the sheet shows "To-the-100" and a plain icon, no file name and no picture of the text (RF-138); the name shows after "Save to Files" | PD4, RF-138 | M (Android name), H (iOS) |
+| EX5 | The share sheet | One file `tothe100-export-YYYY-MM-DD.json` (today's local date), type JSON. iPhone: the sheet shows "Hale" and a plain icon, no file name and no picture of the text (RF-138); the name shows after "Save to Files" | PD4, RF-138 | M (Android name), H (iOS) |
 | EX6 | Close the sheet without choosing (Back, swipe down, ✕) | Back where the person was (row or step 1), no message, no failed state; Home keeps its number | PD4 | M `export-share` |
 | EX7 | **R1:** in a build that leaves the team | Before the share sheet, once, the line that the file isn't protected once it leaves the app (Halimat's copy); in a team build: as Halimat decides | R1 | H, M once the copy and its ID exist (EF1) |
 | EX8 | Export twice in a row | Works the same; the first file is gone (cache folder holds one file at most) | E14 | M `export-share`, H (`run-as ls`) |

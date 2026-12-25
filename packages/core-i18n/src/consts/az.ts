@@ -3,7 +3,7 @@ import type { TranslationResource } from '../types'
 // NEEDS NATIVE REVIEW: proposals from Seima, not yet checked by a native Azerbaijani speaker.
 export const az: TranslationResource = {
   app: {
-    name: 'To-the-100',
+    name: '{app}',
   },
   tabs: {
     home: 'Ana səhifə',
@@ -219,12 +219,12 @@ export const az: TranslationResource = {
       line: "Şəkil və səslə qeyd bu telefonda hələ hazır deyil. Yeməkləri yenə də özünüz seçə bilərsiniz.",
     },
     cameraOff: {
-      title: "To-the-100 üçün kamera bağlıdır",
+      title: "{app} üçün kamera bağlıdır",
       body: "Əvəzində qalereyadan şəkil və ya yeməkləri özünüz seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",
       gallery: "Qalereyadan seçin",
       openSettings: "Ayarları açın",
-      iosPath: "Settings (Ayarlar) → To-the-100 → Camera (Kamera)",
-      androidPath: "Ayarlar → Tətbiqlər → To-the-100 → İcazələr → Kamera",
+      iosPath: "Settings (Ayarlar) → {appIcon} → Camera (Kamera)",
+      androidPath: "Ayarlar → Tətbiqlər → {appIcon} → İcazələr → Kamera",
     },
     voice: {
       title: "Danışın",
@@ -394,7 +394,7 @@ export const az: TranslationResource = {
     },
     offline: 'Oflayn · sonra yenilənəcək',
     score: {
-      label: 'To-the-100 balı',
+      label: 'Balınız',
       outOf100: '100 baldan',
       ringTotal: '/ {total}',
       building: 'Balınız formalaşır · daha {missing, plural, other {# sahə}} əlavə edin',
@@ -421,7 +421,7 @@ export const az: TranslationResource = {
       howItWorks: 'Necə işləyir',
       loadingA11yLabel: 'Balınız yüklənir',
       a11y: {
-        number: 'To-the-100 balı: 100-dən {score}.',
+        number: 'Balınız: 100-dən {score}.',
         baseline: 'İlk həftə, gün {day}, cəmi {total}.',
         waiting: {
           sat: 'İlk müqayisə şənbə günü, icmaldan sonra.',
@@ -434,15 +434,15 @@ export const az: TranslationResource = {
         trendDown: 'Keçən həftədən {count} bal az.',
         areas: 'Ölçülən sahələr: {count}, cəmi {total}.',
         building:
-          'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
+          'Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
         // NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026). `buildingHomeNone` (0 areas): the same without the count sentence.
         buildingHome:
-          'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
-        buildingHomeNone: 'To-the-100 balı hələ göstərilmir. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
-        off: 'To-the-100 balı söndürülüb. Açın',
-        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
+          'Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
+        buildingHomeNone: 'Balınız hələ göstərilmir. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
+        off: 'Balınız söndürülüb. Açın',
+        // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is
         // temporarily stopped. See the reason"
-        paused: 'To-the-100 balı müvəqqəti dayandırılıb. Səbəbinə baxın',
+        paused: 'Balınız müvəqqəti dayandırılıb. Səbəbinə baxın',
       },
     },
     review: {
@@ -990,7 +990,7 @@ export const az: TranslationResource = {
     measuredCount: 'Ölçülən sahələr: {count}/11.',
     measuredBuilding: 'Ölçülən sahələr: {count}/11. Balınızı görmək üçün daha {missing} sahə əlavə edin.',
     whatItIsTitle: 'Bal nədir',
-    intro: 'To-the-100 balınız uzun və sağlam həyatla əlaqəli 11 vərdiş sahəsini bir yerə toplayır. Hər sahənin xalları dərc olunmuş araşdırmalara əsaslanır.',
+    intro: 'Balınız uzun və sağlam həyatla əlaqəli 11 vərdiş sahəsini bir yerə toplayır. Hər sahənin xalları dərc olunmuş araşdırmalara əsaslanır.',
     whatItIsntTitle: 'Bal nə deyil',
     whatItIsnt:
       'Bu, vərdişlər balıdır, tibbi müayinə deyil. Heç bir diaqnoz qoymur və nə qədər yaşayacağınızı proqnozlaşdırmır. Sağlamlığınızla bağlı sualınız olsa, həkiminizlə danışın.',
@@ -1183,7 +1183,7 @@ export const az: TranslationResource = {
       // Seima, 22 Dec 2026; checked by Dr. Fatima the same day; needs native review.
       messagesNotOpened: 'Mesaj tətbiqi açılmadı. Etibar etdiyiniz birinə zəng edə və ya başqa mesajlaşma tətbiqindən yaza bilərsiniz.',
     },
-    footer: 'To-the-100 tibbi və ya təcili yardım xidməti deyil.',
+    footer: '{app} tətbiqi tibbi və ya təcili yardım xidməti deyil.',
     fallback: {
       text: 'Yerli təcili yardım nömrəsinə zəng edin.',
       usually112: 'Bir çox ölkədə bu, {number} nömrəsidir.',
@@ -1268,10 +1268,10 @@ export const az: TranslationResource = {
       pointDelete: 'İstənilən vaxt hər şeyi silə bilərsiniz.',
       // LEGAL: placeholder wording for every market until counsel gives the Azerbaijani text (G01: no suffix on the brand).
       checkbox: {
-        default: 'Balımı hesablamaq üçün To-the-100 tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
-        eu: 'Balımı hesablamaq üçün To-the-100 tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
-        jp: 'Balımı hesablamaq üçün To-the-100 tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
-        az: 'Balımı hesablamaq üçün To-the-100 tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
+        default: 'Balımı hesablamaq üçün {app} tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
+        eu: 'Balımı hesablamaq üçün {app} tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
+        jp: 'Balımı hesablamaq üçün {app} tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
+        az: 'Balımı hesablamaq üçün {app} tətbiqinin sağlamlıq məlumatlarımı emal etməsinə razıyam.',
       },
       // LEGAL
       details: {
@@ -1506,7 +1506,7 @@ export const az: TranslationResource = {
       readAt: 'Oxunma vaxtı: {time}',
     },
     export: {
-      title: 'To-the-100: sağlamlıq məlumatlarının yoxlanışı',
+      title: '{app}: sağlamlıq məlumatlarının yoxlanışı',
       noDailyValues: 'Günlük dəyərlər daxil edilməyib.',
     },
   },
@@ -1533,7 +1533,7 @@ export const az: TranslationResource = {
     },
     buddy: {
       score: 'Bal: {score}',
-      scoreA11yLabel: '{name}: To-the-100 balı, 100-dən {score}',
+      scoreA11yLabel: '{name}: bal, 100-dən {score}',
       checkedIn: 'Bugünkü gündəlik qeyd tamamlanıb',
       focusDays: 'Bu həftə hədəf üzrə sayılan günlər: {count, plural, one {#} other {#}}',
       acceptedInvite: 'Dəvətinizi qəbul etdi',
@@ -1560,7 +1560,7 @@ export const az: TranslationResource = {
       countryNote: 'Sağlamlıq yoldaşları imkanı bəzi ölkələrdə mövcud deyil, ona görə link bəzi şəxslərdə işləməyə bilər.',
       share: 'Linki paylaşın',
       // From one person to another: "Gəlin … olaq" is warm and fits both a son and an older friend.
-      shareMessage: 'Gəlin To-the-100 tətbiqində bir-birimizə dəstək olaq: {link}',
+      shareMessage: 'Gəlin {app} tətbiqində bir-birimizə dəstək olaq: {link}',
       createError: 'Dəvəti yaratmaq mümkün olmadı. İnternet bağlantınızı yoxlayın.',
       pending: 'Cavab gözlənilir · {name}',
       shareAgain: 'Linki yenidən paylaşın',
@@ -1727,11 +1727,11 @@ export const az: TranslationResource = {
     // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). The brackets cover the whole list, so
     // "sağlamlıq məlumatları" applies to every item, not only lab reports.
     statement:
-      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+      '“Razıyam, davam edin” düyməsinə toxunmaqla {app} tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
     // Seima-reviewed, needs native legal reader; AZ counsel to confirm the form (consent ruling 2, AZ lawyer question 7).
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
+      '{app} tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
     tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
     agree: 'Razıyam, davam edin',
     decline: {
@@ -1771,7 +1771,7 @@ export const az: TranslationResource = {
   // draft. `on`, `off` and `loadError` by Seima.
   // F15 app lock. Seima, 1 Dec 2026 (inventory 600-604; G104, G105; needs native review).
   appLock: {
-    title: 'To-the-100 kilidlidir',
+    title: '{app} tətbiqi kilidlidir',
     unlock: 'Kilidi açın',
     stillLocked: 'Hələ də kilidlidir. Yenidən cəhd etmək üçün “Kilidi açın” düyməsinə toxunun.',
     needsScreenLock: 'Tətbiq kilidindən istifadə etmək üçün əvvəlcə telefonunuzda ekran kilidi quraşdırın.',
@@ -1786,7 +1786,7 @@ export const az: TranslationResource = {
       body: 'Bu tətbiq balınızı hesablamaq və sizə təkliflər hazırlamaq üçün {healthApp} tətbiqindən addım və yuxu məlumatlarınızı oxuyur. Orada heç vaxt heç nə dəyişdirmir.',
       next: 'Sonra telefonunuz nəyi paylaşmaq istədiyinizi soruşa bilər.',
       connected:
-        '{healthApp} tətbiqi addım və yuxu məlumatlarınızı paylaşandan sonra onlar Ana səhifədə görünəcək. Heç nə görünməsə, {healthApp} tətbiqini açın və To-the-100 tətbiqinə icazə verildiyini yoxlayın.',
+        '{healthApp} tətbiqi addım və yuxu məlumatlarınızı paylaşandan sonra onlar Ana səhifədə görünəcək. Heç nə görünməsə, {healthApp} tətbiqini açın və {appIcon} tətbiqinə icazə verildiyini yoxlayın.',
     },
     privacy: {
       title: 'Məxfilik və məlumatlar',
@@ -1970,7 +1970,7 @@ export const az: TranslationResource = {
       deleteAccount: {
         row: 'Hesabınızı silin',
         title: 'Hesabınız silinsin?',
-        intro: 'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
+        intro: 'Bu, {app} tətbiqinin bu telefonda saxladığı hər şeyi silir. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
         introSignedIn:
           'Bu, hesabınızı və içindəki hər şeyi həm bu telefondan, həm də serverlərimizdən silir. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
         storeNotice: 'Hesabınızı silmək ödənişli tarifinizi ləğv etmir. Ödənişi dayandırmaq üçün əvvəlcə tarifi {store} vasitəsilə ləğv edin.',
@@ -2020,7 +2020,7 @@ export const az: TranslationResource = {
         wipeFailedBodyServerPending:
           'Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
         doneTitle: 'Hesabınız silindi',
-        doneBody: 'To-the-100 tətbiqinin bu telefonda saxladığı hər şey silindi.',
+        doneBody: '{app} tətbiqinin bu telefonda saxladığı hər şey silindi.',
         doneBodySignedIn: 'Məlumatlarınız bu telefondan və serverlərimizdən silindi. Ehtiyat nüsxələr 30 gün ərzində silinir.',
         donePlanLine: '{store} vasitəsilə aldığınız ödənişli tarif hələ də aktivdir. Ödənişi dayandırmaq üçün tarifi orada ləğv edin.',
         done: 'Hazırdır',
@@ -2029,7 +2029,7 @@ export const az: TranslationResource = {
         // (receipt-registration-check section 6). Seima's drafts from batch 6 section 9 (inventory 675-683), awaiting
         // Dr. Fatima's AZ/JA check and native review (batch 7). "silməyi başa çatdırmaq" is the same "finish" verb in
         // `keptToast` and `signInAgainBody`. {supportEmail} comes from `support.email` config and never takes a suffix:
-        // "ünvanına" carries the case. "To-the-100" stays bare in `emailSubject` (the ending sits on "hesabımın").
+        // "ünvanına" carries the case. The name stays bare in `emailSubject` (the ending sits on "hesabımın").
         keepAccount: 'Hesabım qalsın',
         keptToast: 'Hesabınızı silməyi başa çatdırmaq barədə sizə artıq xatırlatmayacağıq.',
         signInAgainBody: 'Hesabınızı silməyi başa çatdırmaq üçün yenidən daxil olun.',
@@ -2039,7 +2039,7 @@ export const az: TranslationResource = {
         capBodyWeb:
           'Hesabın silinməsini tətbiqdən başa çatdırmaq mümkün deyil və heç nə dəyişmədi. Hesabınızı saytımızda silə və ya {supportEmail} ünvanına yaza bilərsiniz.',
         emailUs: 'Bizə e-poçtla yazın',
-        emailSubject: 'To-the-100 hesabımın silinməsi',
+        emailSubject: '{app} hesabımın silinməsi',
         openWebDelete: 'Hesabı silmə səhifəsini açın',
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
@@ -2126,7 +2126,7 @@ export const az: TranslationResource = {
       deleteData: 'Bu telefondakı məlumatları silin',
       deleteTitle: 'Bu telefondakı məlumatlar silinsin?',
       deleteBody:
-        'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra indi daxil olduğunuz hesabla davam edirsiniz və həmin hesabın öz məlumatları bu telefona gəlir.',
+        'Bu, {app} tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra indi daxil olduğunuz hesabla davam edirsiniz və həmin hesabın öz məlumatları bu telefona gəlir.',
       deleteConfirm: 'Silin və davam edin',
       checking: 'Bu telefondakı məlumatlar yoxlanılır…',
       unsyncedTitle: 'Bəzi dəyişikliklər hələ əvvəlki hesaba çatmayıb',
@@ -2154,21 +2154,23 @@ export const az: TranslationResource = {
       bodySignedOut:
         'Bu məlumatlar əvvəlki hesaba, yəni başqa hesabla daxil olunmazdan əvvəl burada istifadə olunan hesaba aiddir. Əvvəlki hesabla daxil olub onlara baxa və ya onları bu telefondan silə bilərsiniz.',
       deleteBodySignedOut:
-        'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
+        'Bu, {app} tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
     },
     // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. No "məlumatlarınız" (a stranger may hold the
     // phone) and no "itə bilər" (lost, W3). Second sentence of `body` = `onboarding.storageError.body`.
     unreadable: {
-      title: 'To-the-100 hazırda açılmır',
+      title: '{app} tətbiqi hazırda açılmır',
       body: 'Tətbiq bu telefonda saxlanılanları oxuya bilmədi. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
     // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
     keyMissing: {
-      title: 'To-the-100 bu telefonda saxlanılanları aça bilmir',
-      body: 'Saxlanılanlar kilidlidir və onları açan açar artıq bu telefonda deyil. Telefon ehtiyat nüsxədən bərpa ediləndən sonra belə ola bilər. Tətbiqdən burada istifadə etmək üçün yenidən başlamalısınız.',
+      title: 'Bu telefonda saxlanılanları açmaq mümkün deyil',
+      body: 'Saxlanılanlar kilidlidir və tətbiq onları açan açarı tapa bilmir. Yeni telefona keçəndən və ya telefonu ehtiyat nüsxədən bərpa edəndən sonra belə ola bilər. Köhnə telefonunuz hələ sizdədirsə, əvvəlcə ona baxın. Tətbiqdən burada istifadə etmək üçün yenidən başlamalısınız.',
       startOver: 'Yenidən başlayın',
       confirmTitle: 'Burada saxlanılanları silib yenidən başlamaq istəyirsiniz?',
-      confirmBody: 'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Hesabınız varsa, artıq orada olanlar serverlərimizdə qalır və yenidən daxil olanda qayıdır. Yalnız bu telefonda saxlanılanları bərpa etmək mümkün deyil. Bunu geri qaytarmaq mümkün deyil.',
+      confirmBody: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Bunu geri qaytarmaq mümkün deyil.',
+      // The build where people can sign in.
+      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Hesabınız varsa, artıq orada olanlar serverlərimizdə qalır və daxil olmaqla onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil. Bu yaxınlarda sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, daxil olandan sonra yoxlayın. Məlumatlar hələ də oradadırsa, onları yenidən silin.',
       confirm: 'Silin və yenidən başlayın',
       wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silinməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda silməyə yenidən cəhd ediləcək.',
     },
@@ -2296,7 +2298,7 @@ export const az: TranslationResource = {
   permissions: {
     hc: {
       cancelledTwiceTitle: 'Health Connect tətbiqində icazəni açın',
-      cancelledTwiceBody: 'Addım və yuxu məlumatlarınızı qoşmaq üçün Health Connect tətbiqini açın və To-the-100 tətbiqinə icazə verin.',
+      cancelledTwiceBody: 'Addım və yuxu məlumatlarınızı qoşmaq üçün Health Connect tətbiqini açın və {appIcon} tətbiqinə icazə verin.',
       open: 'Health Connect tətbiqini açın',
     },
   },

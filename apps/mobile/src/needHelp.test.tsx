@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import { createI18n } from '@tothe100/core-i18n'
+import { appNames, createI18n } from '@tothe100/core-i18n'
 import { I18nextProvider } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -351,7 +351,7 @@ describe('Need help screen', () => {
 
   it('has the footer and no score, mood or tips', async () => {
     await renderHelp()
-    expect(screen.getByTestId('needHelp.footer')).toHaveTextContent('To-the-100 is not a medical or emergency service.')
+    expect(screen.getByTestId('needHelp.footer')).toHaveTextContent(`${appNames.en} is not a medical or emergency service.`)
     expect(screen.queryByText(/score/i)).toBeNull()
   })
 })

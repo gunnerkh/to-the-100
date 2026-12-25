@@ -34,7 +34,7 @@
   - "We use it only to build your score and suggestions."
   - "Never for ads. Never sold."
   - "You can delete everything at any time."
-- **Consent block** (separate from terms): checkbox "I agree that To-the-100 may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
+- **Consent block** (separate from terms): checkbox "I agree that Hale may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
 - **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now" in the app today; **signed 13 Dec (Dr. Fatima): "Continue without agreeing"** (`onboarding.consent.notNow`, **new**; RF-102, below; since 23 Dec also on the health agreement screen).
 - **What counts as consent (team decision T4):** only the box ticked **and** the primary button tapped (the "agree" action). A ticked box followed by the secondary button is **not** consent: it is saved as "declined" and nothing from Health is read. The primary button is never disabled; tapping it unticked shows "Tick the box to connect Health." (wireframes recommendation 9).
 - **After that tap (RF-177):** if the square and the message aren't both fully in view, the screen scrolls until they are, at every text size, with "Read more" open or closed; the button too when it scrolls and all three fit. A save error scrolls into view in the same way, but only the message has to be in view. If what must be seen is already fully in view, the page stays still. The screen jumps with reduced motion. A tap on the box never scrolls.
