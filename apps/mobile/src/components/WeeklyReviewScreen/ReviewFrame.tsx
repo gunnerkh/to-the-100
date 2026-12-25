@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useThemeColors, type Notice } from '../../hooks'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 export type ReviewFrameProps = {
@@ -25,6 +25,7 @@ export type ReviewFrameProps = {
   // Long answer lists at large text: "More answers below" until the list is scrolled (section 15).
   answerCount?: number
   saveError: boolean
+  saveErrorNotice?: Notice | null
   children: ReactNode
   testID: string
 }
@@ -48,6 +49,7 @@ export const ReviewFrame = ({
   footer,
   answerCount,
   saveError,
+  saveErrorNotice,
   children,
   testID,
 }: ReviewFrameProps) => {
@@ -145,7 +147,7 @@ export const ReviewFrame = ({
       ) : null}
       {footer || saveError ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}>
-          {saveError ? <StatusMessage text={t('weeklyReview.saveError')} testID="weeklyReview.saveError" /> : null}
+          {saveError ? <StatusMessage text={t('weeklyReview.saveError')} notice={saveErrorNotice} testID="weeklyReview.saveError" /> : null}
           {footer ? <PrimaryButton label={footer.label} onPress={footer.onPress} testID={footer.testID} /> : null}
         </View>
       ) : (

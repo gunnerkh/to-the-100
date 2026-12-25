@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, ScrollView, StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
-import { useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
+import { useReadOnShow, useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
 import type { QuitProduct } from '../../quitPlan'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
 import { ChoiceRow } from './ChoiceRow'
@@ -24,6 +24,7 @@ export const StopPlanSheet = ({ asksQuestion, product, quitDate, onAnswer, onKee
   const themeColors = useThemeColors()
   const [saveError, setSaveError] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  useReadOnShow(saveError ? t('quitPlan.setup.saveError') : null)
 
   const answer = async (choice: QuitPlanStopAnswer) => {
     if (isSaving) return

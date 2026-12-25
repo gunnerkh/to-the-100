@@ -58,7 +58,7 @@ Notes:
 
 ## 4. Strings that most need the native reviewer
 
-1. **Row 6, both languages:** is it clear at first reading that things added on the **other** phone will also be deleted, and until when? Is JA 「つながる前に」 clear, or is 「つながるまでの間に」 better?
+1. **Replaced by [batch 21](native-review-batch-21.md) question 13, don't send.** **Row 6, both languages:** is it clear at first reading that things added on the **other** phone will also be deleted, and until when? Is JA 「つながる前に」 clear, or is 「つながるまでの間に」 better?
 2. **Row 2, AZ:** is "yəni başqa hesabla daxil olunmazdan əvvəl burada istifadə olunan hesaba aiddir" easy to follow for someone over 60, or should it be two sentences, as in the Japanese?
 3. **Row 2, JA:** does 「別のアカウントでのログインより前に」 sound natural, or stiff?
 4. **Row 5, AZ:** is "saxlanılanları oxuya bilmədi" natural, or is "saxlanılan məlumatları oxuya bilmədi" better? Is "silməyin" calm enough?

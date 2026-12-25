@@ -1,9 +1,12 @@
-# Onboarding: health-data consent declined with "Not now" (compliance 3.3, docs/design/onboarding.md screen 3).
-# Expected: "Not now" never records consent, even with the box ticked; the "You can turn this on later in Me"
-# message shows; screens 5-7 (tobacco, alcohol, baseline) and the mood check-in are not shown, also not by
-# Back (RF-34); no check-in answers are kept; no score and no "Building your score", only the no-consent message; onboarding still finishes on Home.
-# Not pending (T-RS4): Sulaman's change is on main (declined consent leaves out screens 5-7, "Not now" never gives
-# consent; apps/mobile/src/onboarding.test.tsx "skips tobacco, alcohol and baseline").
+# Onboarding: health-data consent declined with "Continue without agreeing" (compliance 3.3,
+# docs/design/onboarding.md screen 3). The test ID kept its old name, onboarding.consent.notNow.
+# Expected: "Continue without agreeing" never records consent, even with the box ticked; the message "No problem. We
+# won't read your health app or calculate a score. ..." shows; screens 5-7 (tobacco, alcohol, baseline) and the mood
+# check-in are not shown, also not by Back (RF-34); no check-in answers are kept; no score and no "Building your
+# score", only the no-consent message; onboarding still finishes on Home.
+# Not pending (T-RS4): Sulaman's change is on main (declined consent leaves out screens 5-7; "Continue without
+# agreeing" never gives consent; apps/mobile/src/onboarding.test.tsx "skips tobacco, alcohol, baseline and the mood
+# question").
 appId: com.tothe100.app
 name: Onboarding - consent declined
 tags:
@@ -34,7 +37,7 @@ env:
 - tapOn:
     id: onboarding.focus.continue
 
-# 1. "Not now" with the box not ticked: no consent, the message, and no system Health screen.
+# 1. "Continue without agreeing" with the box not ticked: no consent, the message, and no system Health screen.
 - extendedWaitUntil:
     visible:
       id: onboarding.consent
@@ -50,7 +53,8 @@ env:
       id: onboarding.consent.state.noConsent
     timeout: 5000
 
-# 2. Back, then "Not now" with the box ticked: still no consent. Ticking alone never consents; only Connect does.
+# 2. Back, then "Continue without agreeing" with the box ticked: still no consent. Ticking alone never consents; only
+# Connect does.
 - tapOn:
     id: onboarding.back
 - extendedWaitUntil:

@@ -1,5 +1,5 @@
 # Home with the score consent off (score display rules H1: beats every other row of the decision table).
-# Onboarding with "Not now" on the health-data screen. Expected: the score card shows only the empty track and
+# Onboarding with "Continue without agreeing" on the health-data screen. Expected: the score card shows only the empty track and
 # "Your score is off · Turn it on", no number and no "Building your score"; the focus card and Your areas are
 # hidden; Today and its check-in still work (the app still works for check-ins), without the Sleep and Steps rows
 # (F6; A5 fixed in #112). "Turn it on" opens the health-data consent screen (decision 55, #112); closing it with ✕
@@ -23,7 +23,7 @@ env:
     visible:
       id: onboarding.welcome
     timeout: 60000
-# Declines health data with "Not now" and skips every question.
+# Declines health data with "Continue without agreeing" and skips every question.
 - runFlow:
     file: subflows/complete-onboarding.yaml
 

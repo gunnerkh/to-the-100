@@ -13,6 +13,7 @@ import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
+import type { Notice } from './useReadOnShow'
 import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
@@ -94,6 +95,8 @@ export type CheckInContextValue = {
   answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => void
   // True after a write failed, until the next one succeeds.
   saveError: boolean
+  // The last failed save: a new one each time an answer isn't saved.
+  saveErrorNotice: Notice | null
   // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered, or if a
   // health erase came after the answers on screen were read (RF-165).
   finish: (plan: CheckInPlan) => Promise<boolean>
@@ -193,6 +196,7 @@ export const useCheckInState = (
     storeRef,
     localWrites,
     saveError,
+    saveErrorNotice,
     commit,
     readStored,
     setStored,
@@ -697,7 +701,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

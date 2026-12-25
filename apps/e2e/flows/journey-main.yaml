@@ -64,8 +64,8 @@ env:
     visible:
       id: home.toast.snapSaved
     timeout: 5000
+# The text alone: on iPhone the test ID is on the box around it (e2e.md, section 7).
 - assertVisible:
-    id: home.toast.snapSaved
     text: 'Saved to today\.'
 - takeScreenshot: journey-03-say-saved-${LANGUAGE}
 
@@ -96,8 +96,8 @@ env:
     visible:
       id: home.toast.weekSaved
     timeout: 5000
+# The text alone: on iPhone the test ID is on the box around it (e2e.md, section 7).
 - assertVisible:
-    id: home.toast.weekSaved
     text: 'Week saved\. See you next (Saturday|Sunday|Monday)\.'
 - assertNotVisible:
     id: home.review

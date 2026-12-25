@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef } from 'react'
-import { useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
@@ -54,6 +54,8 @@ export type OnboardingFrameProps = {
   onScrollLayout?: (event: LayoutChangeEvent) => void
   // The screen says itself that saving failed, so "Your last answer wasn't saved" stays away (RF-180).
   hidesSaveError?: boolean
+  // On iPhone (RF-186). 'wait': the screen may still say it itself. 'never': it did, so the next pages are silent too.
+  saveErrorReading?: 'now' | 'wait' | 'never'
   // Root test ID, `onboarding.<screen>` (docs/qa/e2e.md 4). Skip becomes `<testID>.skip`.
   testID: string
   progress?: ProgressBarProps
@@ -99,12 +101,14 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
 // button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
 // included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
 // under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
-export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
-  const { saveError } = useOnboarding()
+  const { saveError, saveErrorNotice } = useOnboarding()
+  // Here and not in `StatusMessage`, which isn't there while the message is hidden.
+  useReadOnShow(saveError && saveErrorReading !== 'wait' ? t('onboarding.saveError') : null, { notice: saveErrorNotice, isSilent: saveErrorReading === 'never' })
   const isFooterPinned = !doesFooterScroll(fontScale)
 
   useEffect(() => {
@@ -120,7 +124,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef
         { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface, backgroundColor: themeColors.background },
       ]}
     >
-      {saveError && !hidesSaveError ? <StatusMessage text={t('onboarding.saveError')} /> : null}
+      {saveError && !hidesSaveError ? <StatusMessage isSilent text={t('onboarding.saveError')} /> : null}
       {footer}
     </View>
   )

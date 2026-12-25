@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 148 cases: 67 P0, 74 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build. MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 149 cases: 67 P0, 75 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186 (added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1959,6 +1959,21 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 2 | Tap targets | Every button is at least about a fingertip (48 dp); none overlap at 200% | |
 | 3 | Known, not new | Focus on the automatic self-harm sheet (RF-88) waits for #255 | |
 
+#### MT-GEN-03 · Short messages with VoiceOver · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-186; design README 5 | A **real iPhone** with VoiceOver on, fresh install of a build with RF-186. Steps 5 and 6 need the in-room build and a backend build. A failed save can't be made by hand: automated tests cover it | AZ, JA. TalkBack: step 2 once, each message read once | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Go to the health agreement in setup. Don't tick the box | — | |
+| 2 | Double-tap "Connect" without a tick. Wait until it is quiet, then double-tap again, three times in all | "Tick the box…" is read once at each tap. The focus stays on the button | |
+| 3 | Double-tap "Continue without agreeing" | **Important:** listen to what is read when the next page opens. Write down whether its first words are cut off | |
+| 4 | Me → Privacy and data → health information, and "Agree and continue" without a tick, twice | As step 2 | |
+| 5 | Snap or say in airplane mode | The offline line is read once. Write it down if the page's title cuts it off | |
+| 6 | Sign out in airplane mode, then "Try again" | The failed line is read once each time, not twice | |
+
 ---
 
 ## 16. Needs a backend build, not in the take-home APK (MT-BE)
@@ -2201,9 +2216,9 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
-| MT-GEN | 0 | 2 | 0 | 2 |
+| MT-GEN | 0 | 3 | 0 | 3 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **67** | **74** | **7** | **148** |
+| **All** | **67** | **75** | **7** | **149** |
 
 ### 18.2 Stories and areas to cases
 

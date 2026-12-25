@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Image, Platform, StyleSheet, TextInput, View } from 'react-native'
 import type { AiLimitKind, AiPlan } from '../../aiExtractClient'
 import { aiLogLimits, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useReducedMotion, useThemeColors, type SnapFailure } from '../../hooks'
+import { newNotice, useReducedMotion, useThemeColors, type Notice, type SnapFailure } from '../../hooks'
 import type { CapturedPhoto } from '../../snapCapture'
 import type { SnapSource } from '../../snapItems'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
@@ -40,7 +40,7 @@ export const VoiceInputView = ({ initialText, fieldRef, onRead, onBack, onClose 
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [text, setText] = useState(initialText)
-  const [showsEmpty, setShowsEmpty] = useState(false)
+  const [emptyNotice, setEmptyNotice] = useState<Notice | null>(null)
   return (
     <SnapFrame
       title={t('snap.voice.title')}
@@ -53,7 +53,7 @@ export const VoiceInputView = ({ initialText, fieldRef, onRead, onBack, onClose 
           label={t('common.continue')}
           onPress={() => {
             if (text.trim().length === 0) {
-              setShowsEmpty(true)
+              setEmptyNotice(newNotice())
               return
             }
             onRead(text)
@@ -74,7 +74,7 @@ export const VoiceInputView = ({ initialText, fieldRef, onRead, onBack, onClose 
           value={text}
           onChangeText={(next) => {
             setText(next)
-            setShowsEmpty(false)
+            setEmptyNotice(null)
           }}
           autoFocus
           multiline
@@ -83,7 +83,7 @@ export const VoiceInputView = ({ initialText, fieldRef, onRead, onBack, onClose 
         />
         <AppText variant="secondary">{t('snap.voice.hint')}</AppText>
       </View>
-      {showsEmpty ? <StatusMessage text={t('snap.voice.empty')} testID="snap.voice.empty" /> : null}
+      {emptyNotice ? <StatusMessage text={t('snap.voice.empty')} notice={emptyNotice} testID="snap.voice.empty" /> : null}
     </SnapFrame>
   )
 }

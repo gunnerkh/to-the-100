@@ -119,7 +119,7 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
           ) : (
             <AppText testID="snap.aiConsent.statement">{t('aiConsent.statement', aiConsentPlaceholders)}</AppText>
           )}
-          {footerMessage === 'tickBox' ? <StatusMessage key="tickBox" text={t('aiConsent.tickBoxError')} testID="snap.aiConsent.tickBoxError" /> : null}
+          {footerMessage === 'tickBox' ? <StatusMessage key="tickBox" text={t('aiConsent.tickBoxError')} notice={messages.tickBoxNotice} testID="snap.aiConsent.tickBoxError" /> : null}
           {messages.room ? <StatusMessageRoom key="room" text={t(messages.room === 'tickBox' ? 'aiConsent.tickBoxError' : 'aiConsent.saveError')} /> : null}
           {footerMessage === 'saveError' ? <StatusMessage key="saveError" text={t('aiConsent.saveError')} testID="snap.aiConsent.saveError" /> : null}
           <PrimaryButton label={t('aiConsent.agree')} onPress={whenIdle(agree)} testID="snap.aiConsent.agree" />

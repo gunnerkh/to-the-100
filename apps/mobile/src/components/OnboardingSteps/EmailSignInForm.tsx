@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { deletingLineDelayMs, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useDelayedFlag, useThemeColors, type EmailSignIn } from '../../hooks'
+import { newNotice, useDelayedFlag, useThemeColors, type EmailSignIn, type Notice } from '../../hooks'
 import { AppText, LoadingLine, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 type Phase = 'email' | 'code'
@@ -38,7 +38,7 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
   const [phase, setPhase] = useState<Phase>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [error, setError] = useState<TranslationKey | null>(null)
+  const [error, setError] = useState<{ key: TranslationKey; notice: Notice } | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const showsLoading = useDelayedFlag(isBusy, deletingLineDelayMs)
   const busyLine = showsLoading ? <LoadingLine testID={`${testID}.busy`} /> : null
@@ -59,7 +59,7 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
       setCode('')
       setPhase('code')
     } else {
-      setError(sendErrors[result] ?? 'onboarding.emailSignIn.sendFailed')
+      setError({ key: sendErrors[result] ?? 'onboarding.emailSignIn.sendFailed', notice: newNotice() })
     }
   }
 
@@ -71,7 +71,7 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
     if (result === 'signedIn') await onSignedIn()
     changeBusy(false)
     if (result === 'otherAccount') onOtherAccount()
-    else if (result !== 'signedIn') setError(verifyErrors[result] ?? 'onboarding.emailSignIn.verifyFailed')
+    else if (result !== 'signedIn') setError({ key: verifyErrors[result] ?? 'onboarding.emailSignIn.verifyFailed', notice: newNotice() })
   }
 
   return (
@@ -119,7 +119,7 @@ export const EmailSignInForm = ({ emailSignIn, onSignedIn, onOtherAccount, onBus
           <TextLink label={t('onboarding.emailSignIn.resend')} onPress={() => void sendCode()} testID={`${testID}.resend`} isBusy={isBusy} />
         </>
       )}
-      {error ? <StatusMessage text={t(error)} testID={`${testID}.error`} /> : null}
+      {error ? <StatusMessage text={t(error.key)} notice={error.notice} testID={`${testID}.error`} /> : null}
     </View>
   )
 }

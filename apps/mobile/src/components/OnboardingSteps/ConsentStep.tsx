@@ -82,6 +82,7 @@ export const ConsentStep = () => {
   // From the first tap on a button only the message under the box speaks, until the person comes back to this screen (RF-180).
   const [hasTappedButton, setHasTappedButton] = useState(false)
   const { dropSpace } = messages
+  const hidesSaveError = hasTappedButton || messages.isTickBoxShown || failedAnswer !== null
   useFocusEffect(
     useCallback(() => {
       dropSpace()
@@ -228,7 +229,8 @@ export const ConsentStep = () => {
         testID="onboarding.consent"
       title={t('onboarding.consent.title')}
       {...agreementMessage.frame}
-      hidesSaveError={hasTappedButton || messages.isTickBoxShown || failedAnswer !== null}
+      hidesSaveError={hidesSaveError}
+      saveErrorReading={failedAnswer ? 'never' : hidesSaveError ? 'wait' : 'now'}
       footer={
         <>
           <View ref={agreementMessage.buttonRef} collapsable={false}>
@@ -263,7 +265,7 @@ export const ConsentStep = () => {
         {/* Different keys: `place` waits for the first layout of a new view. */}
         {messages.isTickBoxShown ? (
           <View key="tickBox" {...agreementMessage.place('tickBox')} collapsable={false} testID="onboarding.consent.tickBoxError.place">
-            <StatusMessage text={t(messageKeys.tickBox)} testID="onboarding.consent.tickBoxError" />
+            <StatusMessage text={t(messageKeys.tickBox)} notice={messages.tickBoxNotice} testID="onboarding.consent.tickBoxError" />
           </View>
         ) : null}
         {messages.room ? <StatusMessageRoom key="room" text={t(messageKeys[messages.room])} /> : null}

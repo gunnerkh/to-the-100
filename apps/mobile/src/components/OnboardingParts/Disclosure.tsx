@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useReadOnShow, useThemeColors, type Notice } from '../../hooks'
 
 export type DisclosureProps = {
   label: string
@@ -43,11 +43,17 @@ export const Disclosure = ({ label, children, testID }: DisclosureProps) => {
 export type StatusMessageProps = {
   text: string
   testID?: string
+  // For a message that can be given again while it is on the screen, or that several pages show.
+  notice?: Notice | null
+  // On iPhone: the screen already says it another way.
+  isSilent?: boolean
 }
 
-// A short state message with an icon and words, read out when it appears. Never red (design README 1).
-export const StatusMessage = ({ text, testID }: StatusMessageProps) => {
+// A short state message with an icon and words, read out when it appears: by the live region on Android, by
+// `useReadOnShow` on iPhone (RF-186). Never red (design README 1).
+export const StatusMessage = ({ text, testID, notice, isSilent }: StatusMessageProps) => {
   const themeColors = useThemeColors()
+  useReadOnShow(text, { notice, isSilent })
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" testID={testID} style={[styles.status, { backgroundColor: themeColors.surface }]}>
       <Ionicons

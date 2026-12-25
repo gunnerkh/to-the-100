@@ -23,6 +23,8 @@ export type TodayCardProps = {
   locale: string
   onOpen: OpenHomeLink
   connectStepReturn?: ConnectStepReturn
+  // The score card shows the same load error, and only that one is read out (RF-186).
+  isErrorSilent?: boolean
 }
 
 type Tick = 'filled' | 'empty' | 'none'
@@ -98,7 +100,7 @@ const stepsTick = (steps: StepsRow): Tick => {
 }
 
 // Home's Today card, slot D (build spec 4; daily check-in 4.2 and 5; H9, H10).
-export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepReturn = noConnectStepReturn }: TodayCardProps) => {
+export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepReturn = noConnectStepReturn, isErrorSilent = false }: TodayCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const checkIn = useCheckIn()
@@ -123,7 +125,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   if (checkIn.status === 'error') {
     return (
       <View style={[styles.card, { borderColor: themeColors.border }]}>
-        <StatusMessage text={t('checkIn.loadError')} testID="home.today.state.error" />
+        <StatusMessage isSilent={isErrorSilent} text={t('checkIn.loadError')} testID="home.today.state.error" />
         <TextLink label={t('common.tryAgain')} onPress={checkIn.retry} testID="home.today.tryAgain" />
       </View>
     )
