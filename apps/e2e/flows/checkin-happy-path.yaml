@@ -1,16 +1,17 @@
 # Daily check-in, main path (docs/design/daily-check-in.md, PRD F3): a drinker answers three cards (mood, drinks,
 # food) and taps Done. Expected: Done is never disabled, and tapped before any answer it keeps the sheet open with
 # "Answer any question to save it, or close to come back later."; "Need help?" is on the mood card
-# before any face is chosen; no smoke-free card outside quit mode; the whole check-in, from "Start check-in" to
-# Done, takes under 30 seconds; the finished screen shows once and Home shows the check-in as done.
+# before any face is chosen; no smoke-free card outside quit mode; the finished screen shows once and Home shows the
+# check-in as done.
 # Card A (sleep confirm) shows because the simulator has no sleep data; it is left blank on purpose, so this is
 # also the spec's "three cards" case.
-# The 30-second check measures the app plus Maestro's own time per command (about 0.5-1.5 s), so it is a ceiling for
-# slow screens, not the user test. The user test (tester aged 60+, first try) is in the usability plan.
+# Slow screens: each wait starts after the tap, so Maestro's scrolling is not in it. The sheet opens within 5 s, an answer
+# shows as chosen within 3 s, and the finished screen follows Done within 3 s. The PRD's "under 30 seconds with three
+# answers" is about a person, so a person times it on a real phone: MT-CHK-01 step 8 (docs/qa/manual-test-cases.md).
 # Not pending (T-RS4): the screens are on main and the IDs match apps/mobile/src.
 # (apps/e2e/src/checkInTestIds.ts)
 appId: com.tothe100.app
-name: Check-in - main path under 30 seconds
+name: Check-in - main path, three answers
 tags:
   - checkIn
 env:
@@ -29,7 +30,6 @@ env:
       id: home.today.startCheckIn
     timeout: 10000
 
-- evalScript: ${output.checkInStartedAt = Date.now()}
 - tapOn:
     id: home.today.startCheckIn
 - extendedWaitUntil:
@@ -58,15 +58,18 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.4
+    centerElement: true
 - assertVisible:
     id: checkIn.mood
 - assertVisible:
     id: checkIn.mood.needHelp
 - tapOn:
     id: checkIn.mood.answer.4
-- assertVisible:
-    id: checkIn.mood.answer.4
-    selected: true
+- extendedWaitUntil:
+    visible:
+      id: checkIn.mood.answer.4
+      selected: true
+    timeout: 3000
 # Done works after one answer.
 - assertVisible:
     id: checkIn.footer.done
@@ -76,8 +79,15 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.none
+    centerElement: true
 - tapOn:
     id: checkIn.drinks.answer.none
+# After an answer the list moves on to the next card, so the answer is looked up again.
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.none
+    direction: UP
 - assertVisible:
     id: checkIn.drinks.answer.none
     selected: true
@@ -86,21 +96,27 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.option.vegetables
+    centerElement: true
 - assertVisible:
     id: checkIn.food
 - tapOn:
     id: checkIn.food.option.vegetables
-- assertVisible:
-    id: checkIn.food.option.vegetables
-    selected: true
+- extendedWaitUntil:
+    visible:
+      id: checkIn.food.option.vegetables
+      selected: true
+    timeout: 3000
 - scrollUntilVisible:
     element:
       id: checkIn.food.limit.answer.no
+    centerElement: true
 - tapOn:
     id: checkIn.food.limit.answer.no
-- assertVisible:
-    id: checkIn.food.limit.answer.no
-    selected: true
+- extendedWaitUntil:
+    visible:
+      id: checkIn.food.limit.answer.no
+      selected: true
+    timeout: 3000
 # Only "Yes" reveals the limit-food chips.
 - assertNotVisible:
     id: checkIn.food.limit.option.sweets
@@ -108,12 +124,12 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.snapOrSay
+    centerElement: true
 - assertNotVisible:
     id: checkIn.smokeFree
 
 - tapOn:
     id: checkIn.footer.done
-- assertTrue: ${Date.now() - output.checkInStartedAt < 30000}
 - extendedWaitUntil:
     visible:
       id: checkIn.finished

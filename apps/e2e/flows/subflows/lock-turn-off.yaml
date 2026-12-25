@@ -10,6 +10,8 @@ appId: com.tothe100.app
     visible:
       id: tabs.home
     timeout: 10000
+# The tool reads a place while the screen still slides in and then taps beside it (25 Dec, iPhone simulator).
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:

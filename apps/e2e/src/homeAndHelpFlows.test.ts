@@ -286,8 +286,6 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'help.country.name.az' },
     { language: 'en', key: 'help.country.name.jp' },
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
-    { language: 'en', key: 'help.emergency.button', values: { number: '1 1 9' } },
-    { language: 'en', key: 'help.emergency.police', values: { number: '110' } },
     { language: 'en', key: 'help.card.callA11yLabel', values: { name: 'よりそいホットライン' } },
     // T14: the country list's first and last options. The region's name comes from Intl on the phone (Germany on
     // en_DE), or no brackets when Hermes has no Intl.DisplayNames; the flow accepts both.
@@ -312,11 +310,36 @@ const expectedSubflowTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'help.country.useRegionUnknown' },
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
   ],
-  'assert-need-help-japan.yaml': [
+  'assert-emergency-japan.yaml': [
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 9' } },
-    { language: 'en', key: 'help.emergency.police', values: { number: '110' } },
+    { language: 'en', key: 'help.emergency.police', values: { number: '1 1 0' } },
+    { language: 'en', key: 'help.emergency.policeLabel', values: { number: '1 1 0' } },
   ],
 }
+
+/** The label and number a flow hands to assert-emergency-number.yaml, read as texts it expects on screen. */
+const withEmergencyTexts = (text: string): string => text.replace(/^( +)(?:CALL_TEXT|NUMBER_TEXT):/gm, '$1text:')
+
+// The Need help screen has two honest states: a Call button, or the number on a device that can't call (the iOS
+// simulator). A flow that names only one fails on the other, so every number goes through the one shared check.
+describe('The emergency number in the flows', () => {
+  const shared = readFileSync(join(flowsDirectory, 'subflows', 'assert-emergency-number.yaml'), 'utf8')
+
+  it('is checked in both states, and as a Call button on Android', () => {
+    expect(shared).toMatch(/platform: Android\n {4}commands:\n {6}- assertVisible:\n {10}id: needHelp\.emergency\.call\n/)
+    expect(shared).toMatch(/id: needHelp\.emergency\.call\n {10}text: \$\{CALL_TEXT\}/)
+    expect(shared).toMatch(/id: needHelp\.emergency\.number\n {10}text: \$\{NUMBER_TEXT\}/)
+    // The number must be visible as the screen stands, and is never called.
+    expect(shared).not.toMatch(/^ *- (?:scroll|swipe|tapOn|doubleTapOn|longPressOn)/m)
+  })
+
+  it.each(helpFlows.map((flow) => [flow.name, flow] as const))('%s uses the shared check, and never the Call button alone', (_name, flow) => {
+    const texts = withSubflows(flow.path, flow.text)
+    expect(texts).toContain(shared)
+    const alone = texts.filter((text) => text !== shared).filter((text) => /id: needHelp\.emergency\.(call|second)\s*$/m.test(text))
+    expect(alone).toEqual([])
+  })
+})
 
 describe('Texts in the Home and Need help flows', () => {
   it('are listed for every Home and Need help flow', () => {
@@ -327,13 +350,13 @@ describe('Texts in the Home and Need help flows', () => {
     const flow = flowNamed(name)
     const missing = expected
       .map(render)
-      .filter((text) => !flowMatchesText(flow.text, text))
+      .filter((text) => !flowMatchesText(withEmergencyTexts(flow.text), text))
     expect(missing).toEqual([])
   })
 
   it.each(Object.entries(expectedSubflowTexts))('subflows/%s asserts the strings from core-i18n', (name, expected) => {
     const text = readFileSync(join(flowsDirectory, 'subflows', name), 'utf8')
-    expect(expected.map(render).filter((rendered) => !flowMatchesText(text, rendered))).toEqual([])
+    expect(expected.map(render).filter((rendered) => !flowMatchesText(withEmergencyTexts(text), rendered))).toEqual([])
   })
 
   it('check the Azerbaijani layout has no "Talk to someone" heading, by asserting its text is not visible', () => {

@@ -30,19 +30,19 @@ env:
     id: needHelp.title
     text: 'Bununla tək üzləşməli deyilsiniz'
 - assertVisible:
-    text: 'Təhlükə altındasınızsa, 112 nömrəsinə zəng edin\.'
-# 1. 112 first: one primary Call button, read digit by digit.
+    text: 'Təhlükə altındasınızsa, (1 1 2|112) nömrəsinə zəng edin\.'
+# 1. 112 first: one primary Call button (or the number, on a device that can't call), read digit by digit.
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Zəng edin: (1 1 2|112)'
+      NUMBER_TEXT: '1 1 2|112'
 - assertVisible:
-    id: needHelp.emergency.call
-    text: 'Zəng edin: (1 1 2|112)'
-- assertVisible:
-    id: needHelp.emergency.call
+    id: needHelp\.emergency\.(call|number)
     below:
       id: needHelp.title
 - assertNotVisible:
-    id: needHelp.emergency.second
-- assertNotVisible:
-    id: needHelp.noCalls
+    id: needHelp\.emergency\.(second|secondNumber)
 - takeScreenshot: needhelp-az-01-top-${LANGUAGE}
 
 # 2. Then "Talk to someone you trust", in the place of the crisis cards.
@@ -52,14 +52,14 @@ env:
 - assertVisible:
     id: needHelp.trust
     below:
-      id: needHelp.emergency.call
+      id: needHelp\.emergency\.(call|number)
 # The heading has no ID and `needHelp.trust` is a plain view (NeedHelpScreen.tsx, TrustSection). On Android its
 # heading is not its child in Maestro's tree (2c4e0e3 run), so `childOf` fails there; the heading is placed by IDs:
 # under the 112 button and directly above the section's own button.
 - assertVisible:
     text: 'Etibar etdiyiniz biri ilə danışın'
     below:
-      id: needHelp.emergency.call
+      id: needHelp\.emergency\.(call|number)
     above:
       id: needHelp.trust.message
 - assertVisible:
@@ -123,7 +123,7 @@ env:
     text: '.*\b10[23]\b.*'
 
 - tapOn:
-    id: needHelp.close
+    id: needHelp.back
 - extendedWaitUntil:
     visible:
       id: tabs.me

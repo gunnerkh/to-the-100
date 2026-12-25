@@ -4,9 +4,13 @@
 appId: com.tothe100.app
 ---
 - runFlow: open-check-in.yaml
+# Above Done: Maestro also counts a link hidden behind the footer as visible. No centerElement: on a check-in that is
+# already done the link starts near the top, and centring then scrolls it away under the sheet's title.
 - scrollUntilVisible:
     element:
       id: checkIn.mood.needHelp
+      above:
+        id: checkIn.footer.done
 - tapOn:
     id: checkIn.mood.needHelp
 - extendedWaitUntil:

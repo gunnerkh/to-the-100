@@ -71,16 +71,17 @@ describe('Check-in flows', () => {
     expect(new Set(proposedCheckInFlowTestIds).size).toBe(proposedCheckInFlowTestIds.length)
   })
 
-  it('time the main path from "Start check-in" to Done against 30 seconds', () => {
-    const flow = checkInFlows.find((candidate) => candidate.name === 'checkin-happy-path.yaml')
-    const text = flow?.text ?? ''
-    const start = text.indexOf('output.checkInStartedAt = Date.now()')
-    const tapStart = text.indexOf('id: home.today.startCheckIn', start)
-    const done = text.indexOf('id: checkIn.footer.done\n', tapStart)
-    const check = text.indexOf('assertTrue: ${Date.now() - output.checkInStartedAt < 30000}')
-    expect(start).toBeGreaterThan(-1)
-    expect(tapStart).toBeGreaterThan(start)
-    expect(done).toBeGreaterThan(tapStart)
-    expect(check).toBeGreaterThan(done)
+  // PRD F3's "under 30 seconds" is timed by a person (MT-CHK-01 step 8). The flow can only catch a slow app: every wait
+  // starts right after its tap, so Maestro's own scrolling and waiting is not counted.
+  it('wait only a few seconds for each step of the main path, and never time the test tool', () => {
+    const text = checkInFlows.find((candidate) => candidate.name === 'checkin-happy-path.yaml')?.text ?? ''
+    const waits = (tapped: string, shown: string, limit: number) =>
+      new RegExp(`- tapOn:\\n    id: ${tapped}\\n- extendedWaitUntil:\\n    visible:\\n      id: ${shown}\\n(?:      selected: true\\n)?    timeout: ${limit}\\n`)
+    expect(text).toMatch(waits('home.today.startCheckIn', 'checkIn.sheet', 5000))
+    for (const answer of ['checkIn.mood.answer.4', 'checkIn.food.option.vegetables', 'checkIn.food.limit.answer.no']) {
+      expect(text, answer).toMatch(waits(answer, answer, 3000))
+    }
+    expect(text).toMatch(waits('checkIn.footer.done', 'checkIn.finished', 3000))
+    expect(text).not.toContain('Date.now()')
   })
 })

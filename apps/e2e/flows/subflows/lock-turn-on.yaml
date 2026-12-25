@@ -3,6 +3,8 @@
 # PENDING with the flows that use it (IDs: apps/e2e/src/appLockTestIds.ts).
 appId: com.tothe100.app
 ---
+# The tool reads a place while the screen still slides in and then taps beside it (25 Dec, iPhone simulator).
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:

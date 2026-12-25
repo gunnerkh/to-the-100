@@ -1,0 +1,22 @@
+# Japan's two emergency numbers (need-help.md 5, 6): 119, then the smaller 110 (police). On a device that can't call, the
+# second one has a plain label, "Police: 110", above the number. Starts at the top of the screen; nothing is tapped.
+# The accessibility label reads a number digit by digit, and that label is what Maestro reads on Android (finding F4,
+# e2e-run-2026-12-01.md).
+appId: com.tothe100.app
+---
+- runFlow:
+    file: assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call (1 1 9|119)'
+      NUMBER_TEXT: '1 1 9|119'
+- assertVisible:
+    id: needHelp\.emergency\.(second|secondNumber)
+    text: 'Call (1 1 0|110) \(police\)|1 1 0|110'
+- runFlow:
+    when:
+      visible:
+        id: needHelp.emergency.number
+    commands:
+      - assertVisible:
+          id: needHelp.emergency.secondLabel
+          text: 'Police: (1 1 0|110)'

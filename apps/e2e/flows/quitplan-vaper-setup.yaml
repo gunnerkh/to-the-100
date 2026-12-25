@@ -192,7 +192,7 @@ env:
     timeout: 5000
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan · day 1'
+    text: 'Quit plan(,| ·) day 1'
 - assertVisible:
     text: '.*Day 1 of your quit plan\. Your Smoke-free points go up on day 2, from .+\..*'
 - assertVisible:
@@ -222,7 +222,7 @@ env:
       id: home.area.smokeFree
 - assertVisible:
     id: home.area.smokeFree
-    text: '.*Quit plan · day 1.*'
+    text: '.*Quit plan(,| ·) day 1.*'
 
 # Stop on day 1: Keep changes nothing, then Stop.
 - tapOn:

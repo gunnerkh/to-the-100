@@ -30,6 +30,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.snapOrSay
+    centerElement: true
 - assertNotVisible:
     id: checkIn.drinks
 - assertNotVisible:
@@ -52,6 +53,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.smokeFree.answer.slipped
+    centerElement: true
 - assertNotVisible:
     id: checkIn.drinks
 - assertNotVisible:
@@ -82,6 +84,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.smokeFree.answer.slipped
+    centerElement: true
 - assertVisible:
     id: checkIn.smokeFree.answer.slipped
     selected: true

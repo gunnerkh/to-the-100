@@ -140,6 +140,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.snapOrSay
+    centerElement: true
 - assertNotVisible:
     id: checkIn.food.fromLogs
 - scrollUntilVisible:

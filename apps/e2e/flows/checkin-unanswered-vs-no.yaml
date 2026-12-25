@@ -29,6 +29,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.3
+    centerElement: true
 - tapOn:
     id: checkIn.mood.answer.3
 # The footer line's ID is on a view that is one element for screen readers (CheckInSheet.tsx): iOS reads it as
@@ -49,6 +50,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.3
+    centerElement: true
 - assertVisible:
     id: checkIn.mood.answer.3
     selected: true
@@ -58,12 +60,17 @@ env:
     text: '1 of [0-9]+ (questions )?answered'
     below:
       id: checkIn.footer.done
+- scrollUntilVisible:
+    element:
+      id: checkIn.sleep.answer.yes
+    direction: UP
 - assertVisible:
     id: checkIn.sleep.answer.yes
     selected: false
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.3plus
+    centerElement: true
 - assertVisible:
     id: checkIn.drinks.answer.none
     selected: false
@@ -79,12 +86,14 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.option.noneOfThese
+    centerElement: true
 - assertVisible:
     id: checkIn.food.option.noneOfThese
     selected: false
 - scrollUntilVisible:
     element:
       id: checkIn.food.limit.answer.no
+    centerElement: true
 - assertVisible:
     id: checkIn.food.limit.answer.yes
     selected: false
@@ -98,11 +107,14 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.none
+    direction: UP
+    centerElement: true
 - tapOn:
     id: checkIn.drinks.answer.none
 - scrollUntilVisible:
     element:
       id: checkIn.food.limit.answer.no
+    centerElement: true
 - tapOn:
     id: checkIn.food.limit.answer.no
 - assertVisible:
@@ -119,12 +131,14 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.none
+    centerElement: true
 - assertVisible:
     id: checkIn.drinks.answer.none
     selected: true
 - scrollUntilVisible:
     element:
       id: checkIn.food.limit.answer.no
+    centerElement: true
 - assertVisible:
     id: checkIn.food.limit.answer.no
     selected: true
@@ -132,6 +146,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.option.noneOfThese
+    centerElement: true
 - assertVisible:
     id: checkIn.food.option.noneOfThese
     selected: false

@@ -39,7 +39,7 @@ env:
       id: home.area.smokeFree
 - assertVisible:
     id: home.area.smokeFree
-    text: '.*Quit plan · day 12.*'
+    text: '.*Quit plan(,| ·) day 12.*'
 - runFlow: subflows/assert-no-smoker-days.yaml
 
 # Area detail.
@@ -94,14 +94,21 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.smokeFree.answer.slipped
+    centerElement: true
+# The card's ID is on a plain view; on iOS its title is a child without an ID.
 - assertVisible:
     id: checkIn.smokeFree
-    text: '.*Vape-free (today|yesterday)\?.*'
+- assertVisible:
+    text: 'Vape-free (today|yesterday)\?'
 - tapOn:
     id: checkIn.smokeFree.answer.slipped
+- scrollUntilVisible:
+    element:
+      id: checkIn.smokeFree.slipMessage
 - assertVisible:
-    id: checkIn.smokeFree.slipMessage
     text: "That's okay\\. Every vape-free day still counts\\."
+    below:
+      id: checkIn.smokeFree.answer.slipped
 - runFlow: subflows/assert-no-smoker-days.yaml
 - takeScreenshot: quitplan-vaper-wording-checkin-${LANGUAGE}
 - tapOn:

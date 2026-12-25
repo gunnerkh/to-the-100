@@ -69,7 +69,7 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan · day 2'
+    text: 'Quit plan(,| ·) day 2'
 - assertVisible:
     text: '.*\b6 of 13 points\b.*'
 - runFlow: subflows/assert-no-smoker-days.yaml
@@ -91,7 +91,7 @@ env:
     id: area.detail.state.quitPlan
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan · day 11'
+    text: 'Quit plan(,| ·) day 11'
 - assertVisible:
     text: '.*\b3 of 13 points\b.*'
 - assertNotVisible:
@@ -170,7 +170,7 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan · day 5'
+    text: 'Quit plan(,| ·) day 5'
 - assertVisible:
     text: '.*\b6 of 13 points\b.*'
 - assertNotVisible:

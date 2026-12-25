@@ -1,0 +1,43 @@
+# The emergency number at the top of Need help, in both states the app has (need-help.md 6; NeedHelpScreen.tsx):
+#   - a phone that can call: one "Call" button labelled with the number, and no "This device can't make calls";
+#   - a device that can't (the iOS simulator, an iPad): that line and the number itself, and no Call button.
+# Android always has the Call button (needHelpServices.ts), so there only the first state passes. Exactly one of the
+# two must be on screen, with the right number. Never scrolls and never taps: the number has to be visible as it is.
+# Inputs (env), whole-text patterns without backslashes: CALL_TEXT (the button's label), NUMBER_TEXT (the number alone,
+# read digit by digit).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: needHelp\.emergency\.(call|number)
+    timeout: 5000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: needHelp.emergency.call
+- runFlow:
+    when:
+      visible:
+        id: needHelp.emergency.call
+    commands:
+      - assertVisible:
+          id: needHelp.emergency.call
+          text: ${CALL_TEXT}
+      - assertNotVisible:
+          id: needHelp.noCalls
+      - assertNotVisible:
+          id: needHelp.emergency.number
+- runFlow:
+    when:
+      visible:
+        id: needHelp.emergency.number
+    commands:
+      - assertVisible:
+          id: needHelp.emergency.number
+          text: ${NUMBER_TEXT}
+      - assertVisible:
+          id: needHelp.noCalls
+      - assertNotVisible:
+          id: needHelp.emergency.call

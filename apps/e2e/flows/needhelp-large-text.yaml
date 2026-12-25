@@ -1,6 +1,6 @@
 # Need help? at 200% text, Azerbaijani, region Azerbaijan (need-help.md 6 "Large text", 5.1, test T7).
 # Expected: "Need help?" is on Me's first screen without scrolling; on the Need help screen the title, the
-# emergency text and the "Call 112" button are on the first screen without scrolling; "Talk to someone you trust"
+# emergency text and 112 (subflows/assert-emergency-number.yaml) are on the first screen without scrolling; "Talk to someone you trust"
 # and the directory follow on scroll. Everything stacks; screenshots are saved for the truncation review (the
 # number must never break across lines; a person checks that).
 # T14 at 200% (need-help.md 6 "Large text", 3.1): "Another country" shows the long Azerbaijani line
@@ -27,10 +27,12 @@ env:
     file: subflows/open-need-help-from-me.yaml
 - assertVisible:
     id: needHelp.state.noVerifiedLine
-# No scroll before this: the emergency button is on the first screen.
-- assertVisible:
-    id: needHelp.emergency.call
-    text: 'Zəng edin: (1 1 2|112)'
+# No scroll before this: the emergency number is on the first screen.
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Zəng edin: (1 1 2|112)'
+      NUMBER_TEXT: '1 1 2|112'
 - takeScreenshot: needhelp-large-text-01-top-${LANGUAGE}
 - scrollUntilVisible:
     element:
@@ -84,7 +86,7 @@ env:
 - assertNotVisible:
     id: needHelp.country.otherShowing
 - tapOn:
-    id: needHelp.close
+    id: needHelp.back
 - extendedWaitUntil:
     visible:
       id: tabs.me

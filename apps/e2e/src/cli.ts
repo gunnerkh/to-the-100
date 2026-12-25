@@ -7,8 +7,8 @@
 // Without --dev-server, flows tagged `seed` are skipped, and so are flows tagged `ai` unless --ai-backend says the
 // release build was made with a backend (decision 80: the take-home APK has no AI reading).
 import { spawnSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -50,8 +50,8 @@ const { positionals, values } = parseArgs({
 const mode = positionals[0]
 const lookup = { env: process.env, home: homedir() }
 
-const run = (command: string, args: string[]): number => {
-  const result = spawnSync(command, args, { stdio: 'inherit' })
+const run = (command: string, args: string[], cwd?: string): number => {
+  const result = spawnSync(command, args, { stdio: 'inherit', cwd })
   if (result.error) {
     console.error(`Could not run ${command}: ${result.error.message}`)
     return 1
@@ -131,7 +131,9 @@ const runFlow = (maestro: string, flow: FlowFile): number => {
   }
 
   const outputDir = join(outputRoot, flow.name.replace(/\.yaml$/, ''))
-  mkdirSync(outputDir, { recursive: true })
+  // Metro watches the whole repo: a screenshot written into it during a flow makes the app take in a changed file, and the
+  // next tap is lost (25 Dec, iPhone simulator). So the flow writes outside the repo, and its files are moved in afterwards.
+  const flowDir = mkdtempSync(join(tmpdir(), 'hale-e2e-'))
   const status = run(
     maestro,
     maestroTestArgs({
@@ -139,8 +141,9 @@ const runFlow = (maestro: string, flow: FlowFile): number => {
       platform: values.platform,
       device: values.device,
       devServerUrl: values['dev-server'],
-      outputDir,
+      outputDir: flowDir,
     }),
+    flowDir,
   )
 
   restoreTextSize()
@@ -150,6 +153,10 @@ const runFlow = (maestro: string, flow: FlowFile): number => {
     const adb = findAdb(lookup)
     if (adb) run(adb, airplaneModeAdbArgs(values.device, false))
   }
+  // Last, so that a failed copy never leaves the phone with large text, another language or offline.
+  mkdirSync(outputDir, { recursive: true })
+  cpSync(flowDir, outputDir, { recursive: true })
+  rmSync(flowDir, { recursive: true, force: true })
   return status
 }
 
