@@ -27,7 +27,7 @@ const native = vi.hoisted(() => ({ openDatabaseAsync: vi.fn() }))
 
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: native.openDatabaseAsync, deleteDatabaseAsync: vi.fn() }))
 vi.mock('expo-crypto', () => ({ getRandomBytes: (length: number) => new Uint8Array(length).fill(7) }))
-vi.mock('expo-secure-store', () => ({ WHEN_UNLOCKED_THIS_DEVICE_ONLY: 0 }))
+vi.mock('./secureStore', () => ({ expoSecureKeyStore: {} }))
 
 const latest = migrations.length
 const oldVersions = migrations.slice(0, -1).map(({ version }) => version)
@@ -37,7 +37,7 @@ const days = 400
 const folder = makeFolder()
 let fresh: FileContent
 
-const open = (file: string, key = inventedKey) => openEncryptedDatabase({ name: file, keyStore: keyStoreWith(key) })
+const open = (file: string, key = inventedKey) => openEncryptedDatabase({ name: file, keyStore: keyStoreWith(key), databaseExists: existsSync })
 
 beforeEach(() => {
   native.openDatabaseAsync.mockImplementation((file: string) => connectTo(file))
