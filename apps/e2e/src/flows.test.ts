@@ -7,6 +7,7 @@ import {
   appId,
   extractSubflowFiles,
   extractTestIds,
+  flowMatchesText,
   isRunnableByDefault,
   knownTags,
   listFlows,
@@ -16,7 +17,7 @@ import {
   stillPendingFlows,
   textWithSubflows,
 } from './flows'
-import { isValidTestId } from './testIds'
+import { expandIdSelector, isValidTestId } from './testIds'
 
 // These checks run in `pnpm test` without Maestro or a simulator. They keep the flows consistent with the
 // test ID convention and the translations, so a flow does not first fail on a device.
@@ -111,6 +112,54 @@ describe('Maestro flows', () => {
   })
 })
 
+// RF-192: links to screens that are not built are hidden in every build. The ID checks can't see that, because the IDs
+// stay in the app's source, so a flow waiting for one would only fail on a device. When one of these is built, take it
+// out of this list in the same pull request.
+describe('Hidden until built (RF-192)', () => {
+  const hiddenTestIds = [
+    'tabs.bar.family',
+    'tabs.family',
+    'tabs.family.title',
+    'area.detail.nextStep.addNow',
+    'area.detail.nextStep.checkSettings',
+    'home.today.checkSettings',
+    'snap.limit.seePlus',
+    'weeklyReview.week.teaser',
+    'home.notBuilt',
+  ]
+  const isHidden = (testId: string) => hiddenTestIds.includes(testId) || testId.startsWith('home.notBuilt.')
+
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s only checks that hidden links are absent', (_name, flow) => {
+    const lines = flow.text.split('\n')
+    lines.forEach((line, index) => {
+      const selector = /^\s+id:\s*['"]?([^'"\s]+)/.exec(line)?.[1]
+      if (!selector || !expandIdSelector(selector).some(isHidden)) return
+      expect(lines[index - 1]?.trim(), `${flow.name}:${index + 1}`).toBe('- assertNotVisible:')
+    })
+  })
+
+  it('onboarding-happy-path.yaml checks the save screen without a server, with the strings from core-i18n', () => {
+    const text = flows.find((flow) => flow.name === 'onboarding-happy-path.yaml')?.text ?? ''
+    const { t } = createI18n({ language: 'en' })
+    const expected = [
+      t('onboarding.save.phoneOnly.title'),
+      t('onboarding.save.phoneOnly.body'),
+      t('onboarding.save.phoneOnly.noRecovery'),
+      t('onboarding.save.title'),
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+  })
+})
+
+describe('flowMatchesText', () => {
+  it('does not count a wide absence check as an expected text, but keeps one on an exact string', () => {
+    const flow = (pattern: string) => `- assertNotVisible:\n    text: '${pattern}'\n- assertVisible:\n    id: snap.limit.body\n`
+    expect(flowMatchesText(flow('.*AI logs.*'), "You've used today's 3 AI logs.")).toBe(false)
+    expect(flowMatchesText(flow('Talk to someone'), 'Talk to someone')).toBe(true)
+    expect(flowMatchesText(`${flow('.*AI logs.*')}    text: 'Choose foods'`, 'Choose foods')).toBe(true)
+  })
+})
+
 // Decision 80: the take-home release APK has no AI reading, so a release run must report these flows as SKIPPED
 // with the reason, not as failed (the 2c4e0e3 run failed 9 Snap flows on the missing Me row).
 describe('AI reading flows', () => {
@@ -159,7 +208,6 @@ describe('Language flows', () => {
     const expected = {
       HOME_LABEL: t('tabs.home'),
       PROGRESS_LABEL: t('tabs.progress'),
-      FAMILY_LABEL: t('tabs.family'),
       ME_LABEL: t('tabs.me'),
     }
     for (const [variable, label] of Object.entries(expected)) {

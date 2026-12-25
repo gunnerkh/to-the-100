@@ -230,7 +230,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} /> : null}
+            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <AppText variant="secondary" testID="area.detail.alcoholCaution">

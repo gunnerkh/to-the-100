@@ -20,7 +20,8 @@ export type CardProps = {
   onLayout?: (event: LayoutChangeEvent) => void
   // The card's title, for moving screen reader focus to it.
   headerRef?: RefObject<ViewInstance | null>
-  // Opens Snap or say: the Food card's button ("choose"), the Drinks card microphone ("voice").
+  // Opens Snap or say: the Food card's button ("choose"), the Drinks card microphone ("voice"). Left out:
+  // neither shows.
   onSnapOrSay?: (mode: 'choose' | 'voice') => void
   // Weekly review "Fill in other days" (5.6): "that day" wording, test IDs under weeklyReview.otherDays (food, limit, drinks), and no
   // Snap or say (a log always records today).

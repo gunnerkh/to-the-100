@@ -51,12 +51,14 @@ env:
     visible:
       id: area.detail.pillar.activity
     timeout: 5000
-# No steps on a simulator or emulator: Not added, and the route to the phone's health app: "Connect" while the phone isn't
-# connected (permissions 7.1), "Check settings" when it is.
+# No steps on a simulator or emulator: Not added, and "Connect" while the phone isn't connected (permissions 7.1), which
+# is this fresh user's state. A connected phone shows no button: "Check settings" is hidden until its page is built (RF-192).
 - assertVisible:
     id: area.detail.state.notAdded
 - assertVisible:
-    id: area\.detail\.nextStep\.(connectHealth|checkSettings)
+    id: area.detail.nextStep.connectHealth
+- assertNotVisible:
+    id: area.detail.nextStep.checkSettings
 - tapOn:
     id: area.back
 - extendedWaitUntil:
@@ -95,6 +97,9 @@ env:
 - assertVisible:
     id: area.detail.state.notAdded
 - assertVisible:
+    id: area.detail.nextStep
+# "Add now" is hidden until Areas to add is built (RF-192).
+- assertNotVisible:
     id: area.detail.nextStep.addNow
 - tapOn:
     id: area.back

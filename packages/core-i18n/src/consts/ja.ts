@@ -367,7 +367,7 @@ export const ja: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "今日のAI記録{count}回分を使い切りました。食べ物はタップで選べます。Plusなら、AI記録を1日{paidCount}回まで使えます。",
+      freeReached: "今日のAI記録{count}回分を使い切りました。食べ物はタップで選べます。",
       fairUseReached: "今日はたくさん記録しました。写真と声での記録は明日また使えます。食べ物はタップで選べます。",
     },
     read: {
@@ -398,6 +398,9 @@ export const ja: TranslationResource = {
       outOf100: '/ 100',
       ringTotal: '/ {total}',
       building: 'スコアを準備中・あと{missing, plural, other {#項目}}を追加',
+      // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
+      // score moved. NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
+      buildingHome: 'スコアを準備中・今日のチェックや週のふりかえりで、項目が増えることがあります',
       baseline: 'はじめの1週間・{day}日目（{total}日中）',
       waiting: {
         sat: 'はじめての比較は、土曜日のふりかえりのあとです',
@@ -432,6 +435,10 @@ export const ja: TranslationResource = {
         areas: '{total}項目中{count}項目を記録済み。',
         building:
           'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
+        // NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026). `buildingHomeNone` (0 areas): the same without the count sentence.
+        buildingHome:
+          'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。今日のチェックや週のふりかえりで、項目が増えることがあります。',
+        buildingHomeNone: 'To-the-100スコアはまだ表示されません。今日のチェックや週のふりかえりで、項目が増えることがあります。',
         off: 'To-the-100スコアはオフです。オンにする',
         // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
         // paused. See the reason"
@@ -1403,6 +1410,13 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW: Seima's draft (RF-09, ruling 2.2), the Azerbaijan market only; awaiting Dr. Fatima's AZ/JA check (batch 10 row 7).
       storageNoteAz: 'データは暗号化して保存されます。',
       finishError: '保存を完了できませんでした。回答はこのスマートフォンに残っています。もう一度お試しください。',
+      // A build without a server: no sign-in, and the information is only on this phone.
+      // NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
+      phoneOnly: {
+        title: '情報は、このスマートフォンにあります',
+        body: 'ログインはまだご利用いただけません。当社には、情報のコピーはありません。',
+        noRecovery: 'アプリを削除したり、このスマートフォンをなくしたりした場合、当社で情報を元に戻すことはできません。',
+      },
     },
     signIn: {
       title: 'ログイン',

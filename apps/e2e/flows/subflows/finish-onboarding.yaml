@@ -1,7 +1,7 @@
 # Onboarding screen 9b: finish onboarding and land on Home.
-# Sign-in is not built yet (TODO(Gunduz) in apps/mobile/src/onboardingServices.ts): every sign-in button returns
-# "unavailable" and onboarding finishes on the phone. When email sign-in sends a real link, this subflow needs a
-# local Supabase test account instead.
+# The screen always shows exactly one of two buttons that finish on this phone (RF-192, SaveStep.tsx): "Continue" in a
+# build without a server (and when already signed in), "Not now" in a build with one. No flow signs in here: a
+# sign-in button never finishes onboarding by itself, and a real sign-in needs a test account.
 appId: com.tothe100.app
 ---
 - extendedWaitUntil:
@@ -10,9 +10,9 @@ appId: com.tothe100.app
     timeout: 5000
 - scrollUntilVisible:
     element:
-      id: onboarding.save.signIn.email
+      id: onboarding\.save\.(continue|notNow)
 - tapOn:
-    id: onboarding.save.signIn.email
+    id: onboarding\.save\.(continue|notNow)
 - extendedWaitUntil:
     visible:
       id: tabs.bar.home

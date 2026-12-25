@@ -172,8 +172,7 @@ const render = ({ language, key, values, then = [] }: Expected): string => {
 // The strings each flow asserts, rendered by core-i18n with sample values. A copy change fails here first.
 const expectedTexts: Record<string, Expected[]> = {
   'home-building.yaml': [
-    { language: 'en', key: 'home.score.a11y.building', values: { count: 2, total: 11, missing: 4 } },
-    { language: 'en', key: 'home.score.a11y.building', values: { count: 5, total: 11, missing: 1 } },
+    { language: 'en', key: 'home.score.a11y.buildingHome', values: { count: 2, total: 11 } },
     { language: 'en', key: 'home.score.loadingA11yLabel' },
     { language: 'en', key: 'home.checkInRowA11yLabel', values: { value: '3 questions' } },
   ],
@@ -252,7 +251,8 @@ const expectedTexts: Record<string, Expected[]> = {
   ],
   'home-large-text.yaml': [
     { language: 'az', key: 'home.score.a11y.off' },
-    { language: 'az', key: 'home.score.a11y.building', values: { count: 2, total: 11, missing: 4 } },
+    { language: 'az', key: 'home.score.a11y.buildingHome', values: { count: 2, total: 11 } },
+    { language: 'az', key: 'home.score.a11y.buildingHomeNone' },
   ],
   'needhelp-entry-points.yaml': [
     { language: 'en', key: 'help.link' },
@@ -394,11 +394,10 @@ describe('Home links that are built never expect the "not built yet" stub', () =
   const homeRoute = readFileSync(join(mobileSource, 'app', '(tabs)', 'index.tsx'), 'utf8')
   const routedLinks = new Set([...homeRoute.matchAll(/link\.to === '([A-Za-z]+)'/g)].map((match) => match[1]))
 
-  it('reads the links the Home route handles (and the stub stays the fallback)', () => {
+  it('reads the links the Home route handles', () => {
     expect(routedLinks.has('checkIn')).toBe(true)
     expect(routedLinks.has('scoreConsent')).toBe(true)
-    // RF-30: every route to the stub goes through notBuiltHref (apps/mobile/src/notBuiltTarget.ts).
-    expect(homeRoute).toContain('notBuiltHref(')
+    // RF-30: a route to the stub goes through notBuiltHref (apps/mobile/src/notBuiltTarget.ts). Home has none now.
     expect(readFileSync(join(mobileSource, 'notBuiltTarget.ts'), 'utf8')).toContain("pathname: '/not-built'")
   })
 

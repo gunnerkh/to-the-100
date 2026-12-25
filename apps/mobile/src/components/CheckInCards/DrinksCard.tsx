@@ -66,10 +66,10 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
           />
         </View>
         {/* Opens Snap or say on the voice screen. */}
-        {pastDay ? null : (<Pressable
+        {pastDay || !onSnapOrSay ? null : (<Pressable
           accessibilityRole="button"
           accessibilityLabel={t('checkIn.drinks.voiceA11yLabel')}
-          onPress={() => onSnapOrSay?.('voice')}
+          onPress={() => onSnapOrSay('voice')}
           testID={`${base}.voice`}
           style={({ pressed }) => [styles.mic, { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 }]}
         >

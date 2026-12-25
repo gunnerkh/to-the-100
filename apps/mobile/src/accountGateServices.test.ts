@@ -498,6 +498,27 @@ const kinds = [['a save', saveHeld], ['a sync pass', passHeld], ['a Health read'
 
 const everyKindAndWay = kinds.flatMap(([kind, start]) => signInWays.map(([way, signIn]) => [kind, way, start, signIn] as const))
 
+describe('what a build offers', () => {
+  const globals = globalThis as { __DEV__?: boolean }
+  afterEach(() => {
+    globals.__DEV__ = true
+  })
+
+  it.each([
+    ['release', false, false, { server: false, ways: [], meals: false }],
+    ['development', false, true, { server: false, ways: [], meals: true }],
+    // Only Apple has a native sign-in in this file.
+    ['release', true, false, { server: true, ways: ['apple', 'email'], meals: true }],
+  ])('a %s build, server: %s: sign-in only where it works; Snap or say with a server or the development reader', (_build, hasBackend, isDevelopment, offered) => {
+    mockBuild.hasBackend = hasBackend
+    globals.__DEV__ = isDevelopment
+    coldStart()
+    const services = app.services.createAppOnboardingServices()
+    const ways = (['apple', 'google', 'email'] as const).filter((provider) => services.canSignInWith?.(provider))
+    expect({ server: services.hasBackend, ways, meals: services.canReadMeals }).toEqual(offered)
+  })
+})
+
 describe('another account signs in while work is running (test 4)', () => {
   it.each(everyKindAndWay)('4a: %s that finishes within 5 s goes first, with %s', async (_kind, _way, start, signIn) => {
     await openAsOwner()

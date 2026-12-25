@@ -22,7 +22,6 @@ export type ScoreCardProps = {
 
 const cardTarget = (card: ScoreCardView) => {
   if (card.kind === 'off' || card.kind === 'paused') return { to: 'scoreConsent' } as const
-  if (card.kind === 'building') return { to: 'areasToAdd' } as const
   return { to: 'howScoreWorks' } as const
 }
 
@@ -95,22 +94,40 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   )
 
   const seeWhatChanged = status?.kind === 'updated'
-  // In the building, consent-off and paused states the card goes elsewhere, so "How it works" is its own link.
+  // The building card isn't tappable, and the consent-off and paused cards go elsewhere, so "How it works" is its own link.
   const ownHowItWorks = card.kind === 'building' || card.kind === 'off' || card.kind === 'paused'
+
+  const content = (
+    <>
+      <ScoreRingBlock
+        card={card.kind === 'building' && card.measured === 0 ? { kind: 'empty' } : card}
+        layout={layout}
+        testID="home.score.ring"
+        numberTestID="home.score.number"
+      />
+      {text}
+    </>
+  )
 
   return (
     <View style={[styles.card, { borderColor: themeColors.border }]} testID="home.score">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={scoreCardA11yLabel(t, card)}
-        disabled={card.kind === 'loading'}
-        onPress={() => onOpen(cardTarget(card))}
-        testID={testIdFor[card.kind]}
-        style={({ pressed }) => [scoreRowStyles[layout], { opacity: pressed ? 0.7 : 1 }]}
-      >
-        <ScoreRingBlock card={card} layout={layout} testID="home.score.ring" numberTestID="home.score.number" />
-        {text}
-      </Pressable>
+      {card.kind === 'building' ? (
+        // TODO(Sulaman): opens Areas to add once that screen exists; until then it isn't a button.
+        <View accessible accessibilityLabel={scoreCardA11yLabel(t, card)} testID={testIdFor.building} style={scoreRowStyles[layout]}>
+          {content}
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={scoreCardA11yLabel(t, card)}
+          disabled={card.kind === 'loading'}
+          onPress={() => onOpen(cardTarget(card))}
+          testID={testIdFor[card.kind]}
+          style={({ pressed }) => [scoreRowStyles[layout], { opacity: pressed ? 0.7 : 1 }]}
+        >
+          {content}
+        </Pressable>
+      )}
       {keepsSeeWhyRoom(card) ? (
         // Room for "See why", which a fall or an added or paused area brings (rows 7 and 8): never shown, read, tapped or
         // focused (a plain box and text, no Pressable, so an Android keyboard or D-pad cannot reach it either).

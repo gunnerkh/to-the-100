@@ -14,7 +14,7 @@ Read Dr. Fatima's tester notice first and reply "read" to Kataoka. **In a crisis
 
 - The home-test build: a local release-variant APK, installed by Sulaman. It runs **on the phone only**: there is no server, so there is no sign-in and nothing is backed up. Me shows no "Sign in" or "Sign out" row. That is expected.
 - It looks like the store app: no "not verified" banner on Need help, no developer links in Me, no test data.
-- Meal photo reading is unavailable in the home-test build. "Snap or say" shows "Photo and voice logging aren't ready on this phone yet. You can still choose the foods." That is expected. Snap is tried in the room, on the in-room build (section 8).
+- Meal photo reading is unavailable in the home-test build, so "Snap or say a meal" does not show on Home or in the check-in. That is expected. Snap is tried in the room, on the in-room build (section 8).
 - All Azerbaijani and Japanese text is an AI draft. No native speaker has checked it yet. **Please report anything wrong, unclear or unnatural.** That is one of the main reasons for this test.
 - Use made-up answers, not your real health data.
 
@@ -60,7 +60,7 @@ Things to watch on **every** screen (write a note whenever one fails):
 
 **Do:** open the app and go through the steps. Answer most screens. To reach the building state in step 2, **tap Skip on "4 quick questions" and on the first check-in**.
 
-The screens, in order: welcome (with "What do you want to stay healthy for?") → "What would you most like to improve?" → health data consent ("Your health data belongs to you") → "Check your details" → tobacco → alcohol → "4 quick questions" → first check-in → your first score → "Your rhythm" → "Save your score".
+The screens, in order: welcome (with "What do you want to stay healthy for?") → "What would you most like to improve?" → health data consent ("Your health data belongs to you") → "Check your details" → tobacco → alcohol → "4 quick questions" → first check-in → your first score → "Your rhythm" → "Your information is on this phone".
 
 **Look for:**
 - "Step 1 of 9" and "Step 2 of 9" are written out on the first two screens only. The bar shows progress on the rest.
@@ -68,7 +68,7 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 - "Why we ask" opens a short, calm reason on the tobacco and alcohol screens.
 - "Check your details": birth year, height and weight use steppers, not sliders or a keyboard you must fight.
 - "Your rhythm": the check-in time, the review day, app lock and the reminder question are clear.
-- "Save your score": tap "Continue with Google" (Android) or "Continue with Apple" (iPhone). In this build sign-in isn't ready, so the app should finish on the phone and open Home. Write a note if it gets stuck or shows anything frightening.
+- "Your information is on this phone": the screen says that signing in isn't ready, that we don't have a copy, and that we can't get your information back if you delete the app or lose the phone. Tap "Continue". Home should open. Write a note if it gets stuck or if anything on it frightens you.
 - Write roughly how many minutes onboarding took.
 
 **Variation (one tester only):** on the consent screen tap "Continue without agreeing". You should see 6 steps, not 9, and at the end "Turn on health information to see your score", with no score, no ring and no number.
@@ -81,7 +81,7 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 - First score screen: a ring of small segments, "X of 11", "Building your score", and "Add N more areas to see your number. Areas you haven't added don't lower your score." **No number out of 100** while fewer than 6 areas are measured.
 - If you see a number instead, that is not a bug by itself: write which screens you answered and skipped.
 - "Your first step this week" with "Make it my focus" (main button) and "Choose later". **Tap "Make it my focus"** (step 4 needs a focus). If there is no first step, pick one later on Home: "This week's focus" → "Choose a focus".
-- Home: the score card shows the segmented ring with "X" and "of 11" inside, and "Building your score · add N more areas". No trend, no "higher" or "lower".
+- Home: the score card shows the segmented ring with "X" and "of 11" inside, and "Building your score · your check-ins and weekly review can add areas". No trend, no "higher" or "lower".
 - With the screen reader on (TalkBack or VoiceOver), the score card says the score is not shown yet, how many areas are measured and how many to add.
 
 ### Step 3. The daily check-in, timed (under 20 seconds)
@@ -125,8 +125,8 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 
 **Do and look for:**
 1. Home → "Your areas" (if shown): areas you haven't added show **"—"**, never 0. With a screen reader on, each says "{area}, not added yet".
-2. Tap the score card while it is in the building state. Expect a plain page, "This part isn't built yet", "It comes in a later build.", with a Back link. Back returns to Home. Write a note if it looks broken or alarming, not just because it is a placeholder.
-3. Tap one "—" area (Food is a good one if you skipped "4 quick questions" and the first check-in). Area detail shows "Not added yet" and "Areas you haven't added don't lower your score." Its next step says how to add it: for Food, "Answer the food question in today's check-in." with a button that opens the check-in. For areas such as Fitness and strength or Purpose, "Add now" opens the same placeholder.
+2. Tap the score card while it is in the building state. Expect nothing to happen: the card is not a button. "How it works" under it opens "How your score works".
+3. Tap one "—" area (Food is a good one if you skipped "4 quick questions" and the first check-in). Area detail shows "Not added yet" and "Areas you haven't added don't lower your score." Its next step says how to add it: for Food, "Answer the food question in today's check-in." with a button that opens the check-in. For areas such as Fitness and strength or Purpose, there is a line but no button yet. Write a note if you looked for a way to answer.
 4. Nothing on these screens says "missing", "incomplete" or "low", and nothing is red.
 
 ### Step 6. Need help
@@ -173,12 +173,12 @@ On each: nothing cut off, nothing overlapping, the main button visible or reacha
 
 ## 6. Known gaps: no need to report
 
-- The screens that open "This part isn't built yet": Areas to add, Connected data ("Check settings"), "See why", and the paywall.
+- Areas to add, Connected data, the Family tab and the paywall are not built, and nothing leads to them. If you see "This part isn't built yet" anywhere, write a note.
 - No way to change reminders in the app (Me → Notifications comes after the health numbers screens).
 - The crisis lines are not checked yet. The home-test build hides them; the in-room build shows them under a banner.
-- "Snap or say a meal" says photo and voice logging aren't ready on this phone. It is tried in the room (section 8).
+- "Snap or say a meal" does not show in the home-test build. It is tried in the room (section 8).
 - No developer links in Me (such as the health data check). That is expected in this build.
-- Three lines say something not yet true; fixes are planned this sprint: "At most 1 gentle reminder a day" on "Your rhythm" (RF-10), the storage line under the sign-in buttons on "Save your score" (RF-09), and "voice recordings" in the AI reading consent (RF-05).
+- Two lines say something not yet true; fixes are planned this sprint: "At most 1 gentle reminder a day" on "Your rhythm" (RF-10) and "voice recordings" in the AI reading consent (RF-05).
 - No sign-in and no backup (the home-test build runs on the phone only).
 
 Anything else, including AZ and JA wording you are unsure about, goes in the notes form.

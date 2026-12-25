@@ -72,20 +72,45 @@ describe('Home score card', () => {
     expect(screen.getByText('Building your baseline · day 3 of 7')).toBeTruthy()
   })
 
-  it('shows "X of 11" and no number anywhere with fewer than 6 areas; the card opens Areas to add', async () => {
+  it('shows "X of 11" and no number anywhere with fewer than 6 areas; the card is not a button', async () => {
     const { onOpen } = await renderHome({ records: sleepRecords })
     const card = screen.getByTestId('home.score.state.building')
 
     expect(screen.queryByTestId('home.score.number', { includeHiddenElements: true })).toBeNull()
-    expect(screen.getByText('Building your score · add 1 more area')).toBeTruthy()
+    expect(screen.getByText('Building your score · your check-ins and weekly review can add areas')).toBeTruthy()
     expect(screen.getByText('of 11', { includeHiddenElements: true })).toBeTruthy()
     expect(card.props.accessibilityLabel).toBe(
-      'To-the-100 score not shown yet. 5 of 11 areas measured. Add 1 more area to see your score.',
+      'To-the-100 score not shown yet. 5 of 11 areas measured. Your check-ins and weekly review can add areas.',
     )
+    expect(card.props.accessible).toBe(true)
+    expect(card.props.accessibilityRole).toBeUndefined()
     await fireEvent.press(card)
-    expect(onOpen).toHaveBeenCalledWith({ to: 'areasToAdd' })
+    expect(onOpen).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('home.score.howItWorks'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'howScoreWorks' })
+  })
+
+  it('with no area yet: the empty ring without a number, and no count for screen readers', async () => {
+    await renderHome({ onboarding: { tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline } })
+    const card = screen.getByTestId('home.score.state.building')
+    expect(card.props.accessibilityLabel).toBe('To-the-100 score not shown yet. Your check-ins and weekly review can add areas.')
+    expect(screen.getByTestId('home.score.ring', { includeHiddenElements: true })).toBeTruthy()
+    expect(within(card).queryByText('0', { includeHiddenElements: true })).toBeNull()
+    expect(within(card).queryByText('of 11', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it.each([1, 1.6, 3.1])('at %s text the building line has no line limit, so it is never cut off', async (fontScale) => {
+    setFontScale(fontScale)
+    await renderHome({ records: sleepRecords })
+    const line = screen.getByTestId('home.score.status')
+    const texts = [line, ...within(line).queryAllByText(/./)]
+    for (const text of texts) {
+      expect(text.props.numberOfLines).toBeUndefined()
+      expect(text.props.ellipsizeMode).toBeUndefined()
+      expect(StyleSheet.flatten(text.props.style)?.height).toBeUndefined()
+      expect(StyleSheet.flatten(text.props.style)?.maxHeight).toBeUndefined()
+    }
+    expect(line).toHaveTextContent(/weekly review can add areas$/)
   })
 
   it('H1: consent off shows the off ring, hides focus and areas, and keeps Today', async () => {
@@ -221,6 +246,16 @@ describe('Home header, Today and below', () => {
     expect(screen.getByTestId('home.today.startCheckIn')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('home.today.snapOrSay'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'snapOrSay' })
+  })
+
+  it('a build that cannot read meals: no "Snap or say a meal", and the check-in button has the full width', async () => {
+    await renderHome({ services: { canReadMeals: false } })
+    expect(screen.queryByTestId('home.today.snapOrSay')).toBeNull()
+    let node = screen.getByTestId('home.today.startCheckIn').parent
+    while (node && node.props.testID !== 'home.today') {
+      expect(StyleSheet.flatten(node.props.style)?.flexDirection).not.toBe('row')
+      node = node.parent
+    }
   })
 
   it('asks to confirm sleep, and offers to connect the phone without step data', async () => {
