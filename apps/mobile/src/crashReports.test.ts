@@ -187,6 +187,8 @@ describe('the storage codes', () => {
     invalidStoredKey: true,
     encryptionUnavailable: true,
     openFailed: true,
+    keyMissing: true,
+    secureStoreUnavailable: true,
     healthConsentRequired: false,
     aiWithdrawalRequired: false,
     healthErased: false,

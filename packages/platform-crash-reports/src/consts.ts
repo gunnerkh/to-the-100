@@ -19,8 +19,10 @@ export const reportedStorageCodes: readonly string[] = [
   'encryptionUnavailable',
   'invalidMigrations',
   'invalidStoredKey',
+  'keyMissing',
   'migrationFailed',
   'openFailed',
+  'secureStoreUnavailable',
 ]
 
 export const appVariants: readonly string[] = ['local', 'development', 'preview', 'production']
