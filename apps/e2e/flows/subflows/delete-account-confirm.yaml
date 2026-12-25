@@ -3,6 +3,8 @@
 # ever reached through Continue (privacyFlows.test.ts). PENDING with the flows that use it (IDs: privacyTestIds.ts).
 appId: com.tothe100.app
 ---
+# After a link the page can still slide, and the tap meant for Me hits Progress (26 Dec).
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:
