@@ -350,6 +350,7 @@ const styles = StyleSheet.create({
   counted: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignContent: 'center',
     flexWrap: 'wrap',
     gap: spacing.item,
     minHeight: 48,

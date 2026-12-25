@@ -6,6 +6,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
+import { OtherDaysQuestion } from './components/WeeklyReviewScreen/OtherDaysQuestion'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
@@ -92,6 +93,23 @@ describe('weekly review flow', () => {
       expect(saved).toContain('screens')
     })
     expect(/teaserShownMonth\W+2026-11/.test(saved)).toBe(hasPaywall)
+  })
+
+  // Jest has no layout: a row that can wrap keeps its text at the top of its 48 points without `alignContent`.
+  it.each([1, 2])('text size %s: the text of an "other days" row is in the middle, closed and open', async (fontScale) => {
+    mockFontScale = fontScale
+    const { Providers } = await setUpWeeklyReview(known)
+    await render(
+      <Providers>
+        <OtherDaysQuestion days={['2026-11-28']} isDrinker={false} />
+      </Providers>,
+    )
+    const rowStyle = () => StyleSheet.flatten(screen.getByTestId('weeklyReview.otherDays.day0').props.style)
+    const centred = { flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', minHeight: 48 }
+    expect(rowStyle()).toMatchObject(centred)
+    await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.day0'))
+    expect(screen.getByTestId('weeklyReview.otherDays.open')).toBeTruthy()
+    expect(rowStyle()).toMatchObject(centred)
   })
 
   it('test 5: Close at once stores nothing and creates no weekly_answers row', async () => {
