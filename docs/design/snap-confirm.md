@@ -244,7 +244,7 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 | Text in the photo telling the AI what to answer | Ignored by the pipeline; the screen shows only real food ([labelling guide 4.6](../ai/labelling-guide.md#4-general-rules)) |
 | App goes to the background | The result stays while the app is alive. If the system closes the app, it is gone (nothing was saved) |
 | Close after editing | One small dialog: "Discard this log?", "Nothing from this photo will be saved." (voice: "Nothing from this will be saved."), with "Keep checking" (primary) and "Discard" (outline, not red). Close without edits discards straight away, no dialog |
-| Saved | Sheet closes. Toast: "Saved to today." (no food or drink words, so nothing sensitive shows; design foundations 4). Back to where the user started: Home, or the check-in with the Food chips pre-selected and the note "From your meal photos" |
+| Saved | Sheet closes. If a reminder's check-in or the self-harm sheet is on top by then, it stays; this screen closes when it is in front again. Toast: "Saved to today." (no food or drink words, so nothing sensitive shows; design foundations 4). Back to where the user started: Home, or the check-in with the Food chips pre-selected and the note "From your meal photos" |
 
 ## 8. Accessibility and languages
 

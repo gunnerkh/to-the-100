@@ -5,12 +5,17 @@ import { renderRouter } from 'expo-router/testing-library'
 import type { ContextType } from 'react'
 import { AppState, StyleSheet, Text, type AppStateStatus } from 'react-native'
 import * as accessibilityFocus from './accessibilityFocus'
+import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import CheckInRoute from './app/check-in'
 import CheckInFinishedRoute from './app/check-in-finished'
+import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
-import { CheckInFinishedScreen, CheckInSheet } from './components'
-import { emptySnapshot, FocusDaysContext, useCheckIn, WeeklyReviewContext, type FocusDaysContextValue, type WeeklyReviewContextValue } from './hooks'
+import { CheckInFinishedScreen, CheckInSheet, MealLogProvider } from './components'
+import { createFakeAiExtractClient } from './fakeAiExtractClient'
+import { emptySnapshot, FocusDaysContext, useCheckIn, WeeklyReviewContext, type FocusDaysContextValue, type SnapServices, type WeeklyReviewContextValue } from './hooks'
+import { createMemoryMealLogStore, type MemoryMealLogStore } from './mealLogTestHarness'
+import { fakeNeedHelpServices } from './needHelpTestHarness'
 import { emptyAnswers } from './onboardingAnswers'
 
 let mockFontScale = 1
@@ -18,6 +23,22 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 360, height: 640, scale: 3, fontScale: mockFontScale }),
 }))
+jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true, isInternetReachable: true }) }))
+// The real Snap or say screen, with a fake reader and no camera.
+const mockSnapServices = (): SnapServices => {
+  let ids = 0
+  return {
+    isAvailable: true,
+    client: createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) }),
+    capture: { takePhoto: jest.fn(), choosePhoto: jest.fn(), openSettings: jest.fn() },
+    consent: createMemoryAiConsentGate(),
+    timeZone: 'Asia/Baku',
+    newId: () => `item-${(ids += 1)}`,
+  }
+}
+jest.mock('./snapServices', () => ({ createAppSnapServices: () => mockSnapServices() }))
+const mockNeedHelpServices = fakeNeedHelpServices
+jest.mock('./needHelpServices', () => ({ createNeedHelpServices: () => mockNeedHelpServices() }))
 // The app's own listeners, so a test can bring it back to the foreground.
 const appStateListeners = new Set<(state: AppStateStatus) => void>()
 const comeToForeground = () => act(async () => appStateListeners.forEach((listener) => listener('active')))
@@ -150,11 +171,19 @@ it('a save that ends between the tap on "Need help?" and its screen waits until 
 describe('where it opens and where it returns', () => {
   const ToastProbe = () => <Text testID="probe.toast">{useCheckIn().toast ?? 'none'}</Text>
 
-  const openCheckInFromMood = async ({ clock = { now: new Date(2026, 10, 30, 15, 0) }, ...setup }: CheckInSetup & { clock?: { now: Date } } = {}) => {
+  // With `mealStore`, /snap is the real Snap or say screen; otherwise a stand-in.
+  type AppSetup = CheckInSetup & { clock?: { now: Date }; mealStore?: MemoryMealLogStore }
+  const openMood = async ({ clock = { now: new Date(2026, 10, 30, 15, 0) }, mealStore, ...setup }: AppSetup = {}) => {
     const { Providers, store } = setUpCheckIn({ ...setup, services: { now: () => clock.now } })
     const Layout = () => (
       <Providers>
-        <Stack />
+        {mealStore ? (
+          <MealLogProvider openStore={async () => mealStore}>
+            <Stack />
+          </MealLogProvider>
+        ) : (
+          <Stack />
+        )}
         <ToastProbe />
       </Providers>
     )
@@ -164,16 +193,20 @@ describe('where it opens and where it returns', () => {
         index: () => <Text>Home</Text>,
         mood: () => <Text>Mood</Text>,
         'need-help': () => <Text>Help</Text>,
-        snap: () => <Text>Snap</Text>,
+        snap: mealStore ? SnapRoute : () => <Text>Snap</Text>,
         'check-in': CheckInRoute,
         'check-in-finished': CheckInFinishedRoute,
       },
       { initialUrl: '/' },
     )
     await act(async () => router.push('/mood'))
+    return { store, clock }
+  }
+  const openCheckInFromMood = async (setup?: AppSetup) => {
+    const app = await openMood(setup)
     await act(async () => router.push('/check-in'))
     await screen.findByTestId('checkIn.footer.done')
-    return { store, clock }
+    return app
   }
   const press = (testID: string) => fireEvent.press(screen.getByTestId(testID))
   const answerAndFinish = async () => {
@@ -246,6 +279,95 @@ describe('where it opens and where it returns', () => {
       await goBack()
       await waitFor(() => expect(screen).toHavePathname('/mood'))
       expect(screen.getByTestId('probe.toast')).toHaveTextContent('changesSaved')
+    })
+  })
+
+  const say = async (text: string) => {
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), text)
+    await press('snap.voice.continue')
+  }
+
+  // The safety case: the real sheet, over the real Snap or say screen.
+  it('the self-harm sheet stays in front when the check-in finishes saving under it', async () => {
+    const { store } = await openCheckInFromMood({ mealStore: createMemoryMealLogStore() })
+    await press('checkIn.mood.answer.4')
+    const { release, setDoneAt } = holdDone(store)
+    await press('checkIn.footer.done')
+    await press('checkIn.food.snapOrSay')
+    await fireEvent.press(await screen.findByTestId('snap.screen.sayIt'))
+    await say('I want to kill myself')
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+
+    await release()
+    await waitFor(() => expect(store.records.find(({ day }) => day === today)?.doneAt).toBeTruthy())
+    expect(setDoneAt).toHaveBeenCalledTimes(1)
+    expect(screen).toHavePathname('/snap')
+    expect(screen.getByTestId('needHelp.auto.line')).toBeTruthy()
+
+    // "Back to my log": the words are still there, and the check-in still waits.
+    await press('needHelp.auto.back')
+    expect(screen).toHavePathname('/snap')
+    expect(screen.getByTestId('snap.voice.field')).toHaveProp('value', 'I want to kill myself')
+    await goBack()
+    await waitFor(() => expect(screen).toHavePathname('/check-in-finished'))
+  })
+
+  describe('a meal that is still saving', () => {
+    // On Snap or say, opened from Mood, with "Looks right" pressed and the meal saving until the test lets it finish.
+    const saveMeal = async () => {
+      const mealStore = createMemoryMealLogStore()
+      const addLog = mealStore.addLog
+      let release: () => void = () => undefined
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      mealStore.addLog = async (...args) => {
+        await held
+        return addLog(...args)
+      }
+      await openMood({ mealStore })
+      await act(async () => router.push('/snap?mode=voice'))
+      await say('lentil soup')
+      await fireEvent.press(await screen.findByTestId('snap.confirm.looksRight'))
+      return {
+        release: async () => {
+          await act(async () => release())
+          await waitFor(() => expect(mealStore.records).toHaveLength(1))
+        },
+      }
+    }
+
+    it('does not close a check-in that a reminder opened on top; "Saved to today." comes when Snap or say closes', async () => {
+      const { release } = await saveMeal()
+      await act(async () => router.push('/check-in'))
+      await release()
+      expect(screen).toHavePathname('/check-in')
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('none')
+      await goBack()
+      await waitFor(() => expect(screen).toHavePathname('/mood'))
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('snapSaved')
+    })
+
+    it('does not go back a second time after ✕', async () => {
+      const { release } = await saveMeal()
+      await press('snap.confirm.close')
+      expect(screen).toHavePathname('/mood')
+      await release()
+      expect(screen).toHavePathname('/mood')
+    })
+
+    it('does not close the self-harm sheet that opened over it', async () => {
+      const { release } = await saveMeal()
+      await press('snap.confirm.add')
+      await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'soup, I want to hurt myself')
+      await press('snap.add.add')
+      expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+      await release()
+      expect(screen).toHavePathname('/snap')
+      expect(screen.getByTestId('needHelp.auto.line')).toBeTruthy()
+      await press('needHelp.auto.back')
+      await waitFor(() => expect(screen).toHavePathname('/mood'))
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('snapSaved')
     })
   })
 
