@@ -203,7 +203,7 @@ export const LimitView = ({ limitKind, onChooseFoods, onSeePlus, onClose }: Limi
         <AppText testID={isFairUse ? 'snap.fairUse.body' : 'snap.limit.body'}>
           {isFairUse
             ? t('ai.limit.fairUseReached')
-            : t('ai.limit.freeReached', { count: aiLogLimits.freeDaily, paidCount: aiLogLimits.paidDaily })}
+            : t('ai.limit.freeReached', { count: aiLogLimits.freeDaily })}
         </AppText>
       </View>
     </SnapFrame>

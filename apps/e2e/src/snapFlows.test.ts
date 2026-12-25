@@ -290,7 +290,7 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
       t('snap.error.notCounted'),
       chip(t, t('snap.activityKind.walk'), false, t('snap.item.minutes', { count: 40 })),
       // The numbers come from aiLogLimits in apps/mobile/src/consts/snap.ts (decisions 36 and 37).
-      t('ai.limit.freeReached', { count: 3, paidCount: 30 }),
+      t('ai.limit.freeReached', { count: 3 }),
       t('snap.chooseFoods'),
       t('snap.limit.seePlus'),
     ],

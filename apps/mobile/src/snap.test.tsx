@@ -96,7 +96,7 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     const { capture, handlers } = await renderSnap({ client: quotaClient('free', false) })
     await takePhoto()
     expect(await screen.findByTestId('snap.limit')).toBeTruthy()
-    expect(screen.getByTestId('snap.limit.body')).toHaveTextContent("You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI logs a day with Plus.")
+    expect(screen.getByTestId('snap.limit.body')).toHaveTextContent("You've used today's 3 AI logs. You can still choose the foods yourself.")
     expect(capture.takePhoto).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('snap.limit.seePlus'))
     expect(handlers.onSeePlus).toHaveBeenCalled()
@@ -111,11 +111,11 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     expect(screen.queryByTestId('snap.limit.seePlus')).toBeNull()
   })
 
-  it('the limit sheet takes both numbers from the limits config, not from the text (decisions 36 and 39)', async () => {
+  it('the limit sheet takes its number from the limits config, and offers no Plus while nobody can buy it (decisions 36 and 39, RF-192)', async () => {
     for (const resource of [en, az, ja]) {
       const message = resource.ai.limit.freeReached
       expect(message).toContain('{count}')
-      expect(message).toContain('{paidCount}')
+      expect(message).not.toMatch(/Plus|paidCount/)
       // No limit written into the text ("1日" in Japanese is "a day", not a limit).
       expect(message).not.toMatch(/3/)
     }
@@ -123,7 +123,6 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     await takePhoto()
     const body = await screen.findByTestId('snap.limit.body')
     expect(body).toHaveTextContent(new RegExp(`today's ${aiLogLimits.freeDaily} AI logs`))
-    expect(body).toHaveTextContent(new RegExp(`up to ${aiLogLimits.paidDaily} AI logs a day`))
   })
 
   it('Plus at the fair-use cap: the kind sheet with no "See Plus"', async () => {
