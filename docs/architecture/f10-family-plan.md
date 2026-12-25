@@ -201,7 +201,7 @@ This meets checks 1 to 7 of the spec. Check 8 needs the notification (Part 2).
 
 ## 7. The cheer notification (Part 2)
 
-**Today there is no push:** no token, server sender or iOS push entitlement, and a release test keeps the entitlement out (`apps/mobile/release/appIdentity.test.ts`). PRD F16 says "no push server, no push token"; the notifications design lists a buddy cheer notification. A phone can't schedule a notification for something it doesn't know yet, so both can't hold. **Chosen: F16 holds for the first F10 release.** The "Buddy cheers" switch stays hidden until delivery works.
+**Today there is no push:** no token, server sender or iOS push entitlement, and a release test keeps the entitlement out (`apps/mobile/release/pushEntitlement.test.ts`). PRD F16 says "no push server, no push token"; the notifications design lists a buddy cheer notification. A phone can't schedule a notification for something it doesn't know yet, so both can't hold. **Chosen: F16 holds for the first F10 release.** The "Buddy cheers" switch stays hidden until delivery works.
 
 When it is built:
 - **Needs** the Apple and Google developer accounts, a hosted project, the push entitlement, a PRD F16 change and Dr. Fatima's review.

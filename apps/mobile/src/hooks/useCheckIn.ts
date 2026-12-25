@@ -12,6 +12,7 @@ import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
+import { useHealthOnReturn } from './useHealthOnReturn'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
 import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
@@ -157,7 +158,7 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, pauseReason, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, healthCheckCount, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
   const onboardingRef = useRef({ answers, healthConsent, completedAt, answersHealthEraseCount })
   onboardingRef.current = { answers, healthConsent, completedAt, answersHealthEraseCount }
@@ -252,7 +253,9 @@ export const useCheckInState = (
   // The erase count of the onboarding answers whose screen 8 answers were refused (RF-134), until they are read again.
   const refusedScreen8Count = useRef<number | undefined>(undefined)
 
+  const loadsStarted = useRef(0)
   useEffect(() => {
+    loadsStarted.current += 1
     if (!isReadyToLoad) return undefined
     let isActive = true
     let unsubscribeErase: (() => void) | undefined
@@ -358,6 +361,18 @@ export const useCheckInState = (
       unsubscribeErase?.()
     }
   }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
+
+  // After the load's own effect, so a load that starts in the same render is counted first.
+  useHealthOnReturn({
+    services,
+    mayReadHealth,
+    // Safe to read the ref: the load sets it in the same render batch as `loadCount`.
+    isLoaded: status === 'ready' && loadedDay.current === today,
+    loadsStarted,
+    healthCheckCount,
+    today,
+    onRead: setHealth,
+  })
 
   // RF-134: screen 8's answers were refused because the onboarding answers were read before an erase. An erase taken over
   // at sign-in keeps them, so load again once the answers are read again, or day 1's check-in would miss them.
@@ -566,7 +581,7 @@ export const useCheckInState = (
           }),
         }
       }
-      // Health is read once per load, so this waits for a later load; answered days stay pending. After 3 loads over at
+      // This waits for a later load, or for Health data read on a return to the app (RF-190); answered days stay pending. After 3 loads over at
       // least 2 days with Health still empty, they are written anyway (RF-113 12).
       if (isHealthMissingNow && !(await healthCounted.current?.isWaitOver)) return false
       const floor = await snapshotStore.pastDaysFloor()

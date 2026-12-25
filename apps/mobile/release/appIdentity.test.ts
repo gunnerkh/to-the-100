@@ -103,17 +103,14 @@ describe('app.config.ts', () => {
     expect([config.name, config.slug, config.scheme]).toEqual(['To-the-100', 'tothe100', 'tothe100'])
   })
 
-  // Permissions 6.1 and notifications rule 5: reminders are local and inexact. No exact-alarm permission on Android,
-  // and no expo-notifications plugin (it adds the iOS push entitlement).
-  it('blocks the exact-alarm permissions and has no push setup', () => {
+  // Permissions 6.1 and notifications rule 5: reminders are local and inexact, so no exact-alarm permission on Android.
+  // The iOS push entitlement is checked in pushEntitlement.test.ts: prebuild adds it, so this config can't show it.
+  it('blocks the exact-alarm permissions', () => {
     const config = loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: companyId })
     expect(config.android?.blockedPermissions).toEqual(
       expect.arrayContaining(['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM']),
     )
     expect(config.android?.permissions).not.toEqual(expect.arrayContaining(['android.permission.SCHEDULE_EXACT_ALARM']))
-    const pluginNames = (config.plugins ?? []).map((entry) => (Array.isArray(entry) ? entry[0] : entry))
-    expect(pluginNames).not.toContain('expo-notifications')
-    expect(config.ios?.entitlements?.['aps-environment']).toBeUndefined()
   })
 
   // F15 plan 3, platform setup: a build without the Face ID text (iOS) or USE_BIOMETRIC (Android, added by the same
