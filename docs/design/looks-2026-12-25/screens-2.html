@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Morning Garden: screens 2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1400px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#3B2A1A;font-size:17px;line-height:23px;padding:48px 0 56px}
+.grid{width:1290px;margin:0 auto;display:grid;grid-template-columns:repeat(3,390px);justify-content:space-between;row-gap:44px}
+.label{font-size:17px;font-weight:600;margin-bottom:12px}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:#FFF8EC}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px;display:flex;flex-direction:column}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+b{font-weight:600}
+.sec{color:#6B5744}
+.small{font-size:15px;line-height:20px;color:#6B5744}
+.card{background:#fff;border-radius:28px;padding:16px 18px}
+.list{padding-top:4px;padding-bottom:4px}
+.link{min-height:48px;display:flex;align-items:center;color:#A84E0C;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.back{height:48px;display:flex;align-items:center;gap:6px;color:#A84E0C;font-weight:600}
+.back svg{width:22px;height:22px}
+.bar{height:10px;border-radius:5px;background:#F3E2C4;overflow:hidden}
+.bar i{display:block;height:10px;border-radius:5px;background:#BD5D14}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.row + .row{border-top:1px solid #F0E4CF}
+.row > div{flex:1}
+.row > svg{width:24px;height:24px;flex:none;color:#A84E0C}
+.val{color:#A84E0C;font-weight:600}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px}
+.pri{background:#A84E0C;color:#fff}
+.out{border:2px solid #A84E0C;color:#A84E0C;background:#fff}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 34px;background:#FFF8EC}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:83px;background:#fff;border-radius:28px 28px 0 0;display:flex;padding:8px 24px 0}
+.tab{flex:1;text-align:center;font-size:15px;line-height:20px;color:#6B5744}
+.tab svg{display:block;width:28px;height:28px;margin:0 auto 1px}
+.tab.on{color:#A84E0C;font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M14 4 L7 11 L14 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="chev"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="home"><path d="M4 13 L14 4.5 L24 13 V22 a2 2 0 0 1 -2 2 H17 V17 H11 V24 H6 a2 2 0 0 1 -2 -2 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="prog" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21 L11 14 L16 18 L24 8"/><path d="M18 8 H24 V14"/></g>
+    <g id="me" stroke="currentColor" stroke-width="2"><circle cx="14" cy="9.5" r="5"/><path d="M4.5 24 C5 18 9 16.5 14 16.5 C19 16.5 23 18 23.5 24 Z" stroke-linejoin="round"/></g>
+    <g id="share" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15 V3 M7.500 7 L12 3 L16.500 7"/><path d="M8 10.500 H5 V21 H19 V10.500 H16"/></g>
+    <g id="sprout"><path d="M0 34 C-1 18 0 6 1 -6" fill="none" stroke="#58783F" stroke-width="5" stroke-linecap="round"/><path d="M0 8 C-26 10 -34 -8 -34 -20 C-14 -22 0 -12 0 8 Z" fill="#7FA05F"/><path d="M1 -4 C2 -26 18 -36 34 -36 C36 -16 24 -3 1 -4 Z" fill="#94B473"/></g>
+  </defs>
+</svg>
+
+<div class="grid">
+
+<!-- 1 -->
+<div><div class="label">1. Me</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page" style="padding-top:8px">
+    <h1 style="margin-bottom:12px">Me</h1>
+    <div class="card list">
+      <div class="row"><div>Need help?</div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="row"><div>How your score works</div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+    <h2 style="margin:20px 4px 10px">Privacy and data</h2>
+    <div class="card list">
+      <div class="row"><div>Health information for your score<div class="small">Used only to build your score and suggestions.</div></div><span class="val">On</span></div>
+      <div class="row"><div>Your country<div class="small">United Kingdom</div></div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="row"><div>App lock<div class="small">Asks for your phone's screen lock when you open the app, or come back after 1 minute away.</div></div><span class="val">Off</span></div>
+      <div class="row"><div>Export my data<div class="small">One file with the information the app keeps about you.</div></div><svg viewBox="0 0 24 24"><use href="#share"/></svg></div>
+      <div class="row"><div>Delete my health information</div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+  </div>
+  <div class="tabs"><div class="tab"><svg viewBox="0 0 28 28" fill="none"><use href="#home"/></svg>Home</div><div class="tab"><svg viewBox="0 0 28 28"><use href="#prog"/></svg>Progress</div><div class="tab on"><svg viewBox="0 0 28 28" fill="currentColor"><use href="#me"/></svg>Me</div></div>
+</div></div>
+
+<!-- 2 -->
+<div><div class="label">2. Health numbers</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 22 22"><use href="#left"/></svg>Back</div>
+    <h1 style="margin:8px 0 16px">Health numbers</h1>
+    <div class="card">
+      <b>Blood pressure</b>
+      <div style="font-size:29px;line-height:36px;font-weight:600;margin:4px 0 2px">128/82 <span style="font-size:17px;font-weight:400">mmHg</span></div>
+      <div class="sec">Measured 12 December</div>
+      <div class="sec" style="margin-top:4px">In the target range your doctor gave you: Yes</div>
+      <div class="link">Add a reading</div>
+    </div>
+    <div class="card" style="margin-top:12px;padding-bottom:4px"><b>Blood sugar</b><div class="sec">Not added yet</div><div class="link">Add a reading</div></div>
+    <div class="card" style="margin-top:12px;padding-bottom:4px"><b>Cholesterol</b><div class="sec">Not added yet</div><div class="link">Add a reading</div></div>
+    <h2 style="margin:20px 4px 6px">Why this matters</h2>
+    <div style="margin:0 4px">Knowing your blood pressure, blood sugar and cholesterol helps you and your doctor look after your health. The app never judges the numbers: you tell us if they're in the range your doctor gave you.</div>
+  </div>
+</div></div>
+
+<!-- 3 -->
+<div><div class="label">3. Quit plan</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 22 22"><use href="#left"/></svg>Back</div>
+    <h1 style="margin:8px 0 16px">Your quit plan</h1>
+    <div class="card" style="background:#FFE6B3;padding:20px">
+      <div style="font-size:44px;line-height:50px;font-weight:600">Day 5</div>
+      <div style="margin-top:6px"><b>4 smoke-free days so far</b></div>
+      <div>Counted from your daily check-in.</div>
+      <div style="margin-top:10px">Quit date: Sunday 13 December</div>
+    </div>
+    <h2 style="margin:22px 4px 10px">How your plan works</h2>
+    <div class="card list">
+      <div class="row" style="padding:12px 0"><div>Your check-in asks every day. Answering takes a few seconds.</div></div>
+      <div class="row" style="padding:12px 0"><div>If you slip, tap “I slipped”. Your plan carries on, and every smoke-free day still counts.</div></div>
+    </div>
+    <div style="margin:16px 4px">For help with quitting, including nicotine replacement, talk to a pharmacist or your doctor.</div>
+    <div class="btn out">Change quit date</div>
+    <div class="link" style="justify-content:center;margin-top:4px">Stop the quit plan</div>
+  </div>
+</div></div>
+
+<!-- 4 -->
+<div><div class="label">4. Need help?</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 22 22"><use href="#left"/></svg>Back</div>
+    <h1 style="margin:8px 0 14px">You don't have to go through this alone</h1>
+    <div style="margin-bottom:10px">If you're in danger now, call 999.</div>
+    <div class="btn pri" style="font-size:19px">Call 999</div>
+    <h2 style="margin:26px 0 10px">Talk to someone</h2>
+    <div class="card">
+      <h2>Samaritans</h2>
+      <div style="font-size:29px;line-height:36px;font-weight:600;margin:4px 0">116 123</div>
+      <div>Free to call</div>
+      <div style="margin-bottom:12px">Open 24 hours</div>
+      <div class="btn out">Call</div>
+    </div>
+    <h2 style="margin:24px 0 10px">Talk to someone you trust</h2>
+    <div class="btn out">Message someone you trust</div>
+    <div class="link" style="margin-top:8px">Change country</div>
+    <div class="sec">Hale is not a medical or emergency service.</div>
+  </div>
+</div></div>
+
+<!-- 5 -->
+<div><div class="label">5. Last setup step, no server</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 22 22"><use href="#left"/></svg>Back</div>
+    <div class="bar"><i></i></div>
+    <div class="small" style="margin-top:6px">Step 9 of 9</div>
+    <svg viewBox="0 0 320 250" width="320" height="250" style="display:block;margin:20px auto 24px" role="img" aria-label="A phone beside a plant">
+      <circle cx="160" cy="122" r="114" fill="#FFE6B3"/>
+      <rect x="28" y="203" width="264" height="13" rx="6.500" fill="#8A6246"/>
+      <rect x="92" y="54" width="88" height="149" rx="17" fill="#6B5744"/>
+      <rect x="99" y="62" width="74" height="133" rx="11" fill="#fff"/>
+      <circle cx="136" cy="102" r="19" fill="#F2B544"/>
+      <rect x="112" y="136" width="48" height="8" rx="4" fill="#EAD9B8"/><rect x="112" y="152" width="48" height="8" rx="4" fill="#EAD9B8"/><rect x="112" y="168" width="30" height="8" rx="4" fill="#EAD9B8"/>
+      <g transform="translate(228 130) scale(1.050)"><use href="#sprout"/></g>
+      <path d="M202 162 H254 L247 203 H209 Z" fill="#C9692F"/><rect x="197" y="155" width="62" height="13" rx="6.500" fill="#A84E0C"/>
+    </svg>
+    <h1>Your information is on this phone</h1>
+    <div style="margin-top:12px">Signing in isn't ready yet. We don't have a copy of your information.</div>
+    <div style="margin-top:12px">If you delete the app or lose this phone, we can't get it back for you.</div>
+  </div>
+  <div class="foot"><div class="btn pri">Continue</div></div>
+</div></div>
+
+<!-- 6 -->
+<div><div class="label">6. Launch screen</div>
+<div class="phone" style="background:#DCEBF7">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <svg viewBox="0 0 1024 1024" width="264" height="264" style="position:absolute;left:63px;top:290px" role="img" aria-label="The app icon: a sun inside a ring">
+    <circle cx="512" cy="512" r="307.200" fill="none" stroke="#C9DCEE" stroke-width="81.920"/>
+    <path d="M512 204.800 A307.200 307.200 0 1 1 234.040 642.800" fill="none" stroke="#BD5D14" stroke-width="81.920" stroke-linecap="round"/>
+    <circle cx="512" cy="512" r="133.120" fill="#F2B544"/>
+  </svg>
+</div></div>
+
+</div>
+</body>
+</html>
