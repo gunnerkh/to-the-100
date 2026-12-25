@@ -20,8 +20,9 @@ export type PastWeek = {
   pillar: PillarId | null
 }
 
-// As far back as the weekly review reads the focus rows (weeklyReviewStore).
-export const pastWeeksMax = 26
+// The weekly review reads the focus rows of the last 182 days (weeklyReviewStore). Today can be 7 days after the newest
+// week's last day, so the 26th week can start before that, and would lose its focus.
+export const pastWeeksMax = 25
 
 export type PastWeeksInput = {
   today: string

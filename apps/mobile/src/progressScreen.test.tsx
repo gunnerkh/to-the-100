@@ -1,18 +1,26 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { currentScoringConfig } from '@tothe100/core-scoring'
-import { createScoreSnapshotRepository, eraseHealthData, type FocusRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import {
+  createFocusRepository,
+  createPeriodicAnswersRepository,
+  createScoreSnapshotRepository,
+  createWeeklyAnswersRepository,
+  createWeeklyReviewStateRepository,
+  eraseHealthData,
+  type FocusRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ProgressScreen } from './components'
-import { minTapTarget } from './consts'
+import { deletingLineDelayMs, minTapTarget, pastWeeksWaitMs } from './consts'
 import { emptySnapshot, useOnboarding, WeeklyReviewContext, type WeeklyReviewContextValue } from './hooks'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
 import { createScoreSnapshotStore, type ScoreSnapshotStore } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
+import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // The Progress tab in Morning Garden (docs/design/looks-2026-12-25, dark-1.html 5; notes.md 1 and 2).
 
@@ -37,6 +45,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
 }))
 
+let mockIsConnected = true
+jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: mockIsConnected, isInternetReachable: mockIsConnected }) }))
+
 let db: SqlDatabase
 let repository: ScoreSnapshotRepository
 let importSince: string | null = null
@@ -46,6 +57,7 @@ let ids = 0
 
 beforeEach(async () => {
   mockFontScale = 1
+  mockIsConnected = true
   db = await openTestDatabase()
   repository = createScoreSnapshotRepository(db)
   importSince = null
@@ -64,9 +76,9 @@ const AccountProbe = () => {
   return null
 }
 
-type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore> }
+type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean }
 
-const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {} }: Setup = {}) => {
+const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false }: Setup = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt, language, consent })
   const scoreSnapshots: ScoreSnapshotStore = {
     ...createScoreSnapshotStore(repository, {
@@ -78,6 +90,7 @@ const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStat
     ...change,
   }
   store.scoreSnapshots = scoreSnapshots
+  if (failsToLoad) store.loadDays = async () => Promise.reject(new Error('cannot read'))
   store.onHealthErased = (listener) => {
     eraseListeners.add(listener)
     return () => eraseListeners.delete(listener)
@@ -216,6 +229,86 @@ describe('Progress, past weeks', () => {
     expect(retryWeekly).toHaveBeenCalledTimes(1)
   })
 
+  // A new phone, signed in: the first full pull has not finished.
+  const firstPull = () => {
+    let isFinished = false
+    const listeners = new Set<() => void>()
+    const requestFirstPull = jest.fn()
+    const store: Partial<ScoreSnapshotStore> = {
+      hasFinishedFirstPull: async () => isFinished,
+      onFirstPullFinished: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+      requestFirstPull,
+    }
+    const finish = () =>
+      act(async () => {
+        isFinished = true
+        listeners.forEach((listener) => listener())
+      })
+    return { store, requestFirstPull, finish }
+  }
+
+  it('offline before the first sync: the message and "Try again", never "Loading…" for ever or "—"', async () => {
+    mockIsConnected = false
+    const { store, requestFirstPull, finish } = firstPull()
+    const real = createScoreSnapshotStore(repository, { now: () => now, newId: () => 'x' })
+    const scoresBetween = jest.fn(real.scoresBetween)
+    await renderProgress({ store: { ...store, scoresBetween } })
+    await waitUntil(() => screen.queryByTestId('progress.past.error') !== null)
+    // Not even read: what is on the phone now isn't the whole account.
+    expect(scoresBetween).not.toHaveBeenCalled()
+
+    expect(screen.queryByTestId('progress.past.loading')).toBeNull()
+    expect(screen.queryByText('—')).toBeNull()
+    expect(weekIDs()).toEqual([])
+    await fireEvent.press(screen.getByTestId('progress.past.tryAgain'))
+    expect(requestFirstPull).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('progress.past.error')).toBeOnTheScreen()
+
+    // The pull finishes later: the list comes by itself.
+    await storeScore('2026-11-22', 63)
+    await finish()
+    await waitUntil(() => weekIDs().length > 0)
+    expect(week('2026-11-22')).toHaveTextContent('16 – 22 Nov63')
+  })
+
+  it('a first sync that fails or takes too long: "Loading…" ends in the message, and "Try again" waits again', async () => {
+    const realSetTimeout = global.setTimeout
+    let endWait: (() => void) | null = null
+    jest.spyOn(global, 'setTimeout').mockImplementation(((callback: () => void, delay?: number, ...rest: unknown[]) => {
+      if (delay !== pastWeeksWaitMs) return realSetTimeout(callback, delay, ...rest)
+      endWait = callback
+      return realSetTimeout(() => undefined, 0)
+    }) as typeof setTimeout)
+    const { store, requestFirstPull, finish } = firstPull()
+    await renderProgress({ store })
+    await waitUntil(() => screen.queryByTestId('progress.past.loading') !== null)
+    expect(screen.queryByTestId('progress.past.error')).toBeNull()
+
+    await act(async () => endWait?.())
+    expect(screen.getByTestId('progress.past.error')).toBeOnTheScreen()
+    expect(screen.queryByText('—')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('progress.past.tryAgain'))
+    expect(requestFirstPull).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('progress.past.error')).toBeNull()
+    await waitUntil(() => screen.queryByTestId('progress.past.loading') !== null)
+
+    await finish()
+    await waitUntil(() => weekIDs().length > 0)
+  })
+
+  it('check-ins that cannot be read: one message, on the score card, and no "Loading…" below it', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await renderProgress({ failsToLoad: true })
+    await waitUntil(() => screen.queryByTestId('progress.score.error') !== null)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, deletingLineDelayMs + 100)))
+
+    expect(screen.queryByTestId('progress.past')).toBeNull()
+  })
+
   it('scores still being read are never shown as missing', async () => {
     await renderProgress({ store: { scoresBetween: () => new Promise(() => undefined) } })
     await waitUntil(() => screen.queryByTestId('progress.past.loading') !== null)
@@ -232,6 +325,61 @@ describe('Progress, past weeks', () => {
     await storeScore('2026-11-22', 63)
     await comeBack()
     await waitUntil(() => screen.queryByText('63') !== null)
+  })
+
+  // A pass of the check-in's own score writing, as after a pull.
+  const watchedStore = () => {
+    const real = createScoreSnapshotStore(repository, { now: () => now, newId: () => `w-${(ids += 1)}` })
+    const listeners = new Set<() => void>()
+    const scoresBetween = jest.fn(real.scoresBetween)
+    let gate: Promise<void> | null = null
+    const store: Partial<ScoreSnapshotStore> = {
+      scoresBetween,
+      onFirstPullFinished: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+      save: async (...input) => {
+        await gate
+        return real.save(...input)
+      },
+    }
+    const holdSaves = () => {
+      let release = () => undefined as void
+      gate = new Promise((resolve) => {
+        release = () => resolve()
+      })
+      return () => act(async () => release())
+    }
+    return { store, scoresBetween, holdSaves, startPass: () => act(async () => listeners.forEach((listener) => listener())) }
+  }
+
+  it("shows last week's corrected score while the tab stays open", async () => {
+    await storeScore('2026-11-29', 60)
+    const { store, startPass } = watchedStore()
+    await renderProgress({ store })
+    await waitUntil(() => screen.queryByText('60') !== null)
+
+    await storeScore('2026-11-29', 64)
+    await startPass()
+    await waitUntil(() => screen.queryByText('64') !== null)
+    expect(week('2026-11-29')).toHaveTextContent('23 – 29 Nov64')
+  })
+
+  it('waits for scores that are still being written before it reads them', async () => {
+    const { store, scoresBetween, holdSaves, startPass } = watchedStore()
+    const { comeBack } = await renderProgress({ store })
+    await listShows()
+
+    const release = holdSaves()
+    await startPass()
+    scoresBetween.mockClear()
+    await comeBack()
+    for (let tick = 0; tick < 10; tick += 1) await pause()
+    expect(scoresBetween).not.toHaveBeenCalled()
+
+    await release()
+    await waitUntil(() => scoresBetween.mock.calls.length > 0)
   })
 
   it('a new person, before the first full week, sees no empty list', async () => {
@@ -305,8 +453,26 @@ describe('pastWeeksFor', () => {
     expect(pastWeeksFor({ ...input, today: '2026-11-29' })[0]?.lastDay).toBe('2026-11-22')
   })
 
-  it('goes back 26 weeks at most', () => {
-    expect(pastWeeksFor({ ...input, startDay: '2025-01-01' })).toHaveLength(26)
+  it('goes back 25 weeks at most', () => {
+    expect(pastWeeksFor({ ...input, startDay: '2025-01-01' })).toHaveLength(25)
+  })
+
+  // The real store reads the rows: whatever weekday today is, no listed week may start before what it reads.
+  it.each(Array.from({ length: 7 }, (_, index) => addDays('2026-11-29', index)))('today %s: the oldest week keeps its focus', async (day) => {
+    const focus = createFocusRepository(db)
+    const dates = { ...input, today: day, startDay: '2025-01-01' }
+    const oldest = pastWeeksFor(dates).at(-1)!
+    await focus.saveFocus(
+      { weekStart: oldest.firstDay, pillar: 'sleep', action: 'any', progressDays: 0, dismissedPillars: [], countsFrom: null },
+      { updatedAt: 't', newId: () => 'oldest-focus' },
+    )
+    const store = createWeeklyReviewStore(
+      { weeklyAnswers: createWeeklyAnswersRepository(db), periodicAnswers: createPeriodicAnswersRepository(db), focus, state: createWeeklyReviewStateRepository(db) },
+      { now: () => now, newId: () => 'x' },
+    )
+
+    const loaded = await store.load(day)
+    expect(pastWeeksFor({ ...dates, focus: loaded.focus }).at(-1)).toMatchObject({ lastDay: oldest.lastDay, pillar: 'sleep' })
   })
 
   it("does not show next week's focus, saved on the review day", () => {

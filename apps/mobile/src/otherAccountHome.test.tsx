@@ -23,6 +23,7 @@ import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
+import ProgressRoute from './app/(tabs)/progress'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
 import CountryRoute from './app/country'
@@ -280,6 +281,9 @@ const FailedLog = () => {
   const { watchLogSave } = useCheckIn()
   return <Text testID="probe.failLog" onPress={() => watchLogSave()('home')}>Progress</Text>
 }
+// Progress is the failed log above, except in the tests of its past weeks.
+const realProgress = { isOn: false }
+const ProgressOrFailedLog = () => (realProgress.isOn ? <ProgressRoute /> : <FailedLog />)
 const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
 // The two screens that start a wipe are stand-ins too, except in the tests of RF-140.
 const realWipeScreens = { isOn: false }
@@ -293,7 +297,7 @@ const routes = {
   _layout: RootLayout,
   '(tabs)/_layout': TabLayout,
   '(tabs)/index': HomeRoute,
-  '(tabs)/progress': FailedLog,
+  '(tabs)/progress': ProgressOrFailedLog,
   '(tabs)/family': () => null,
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
@@ -429,6 +433,7 @@ beforeEach(async () => {
   mockAuth.failsToSignOut = false
   seededAnswers.value = '{}'
   realSnap.isOn = false
+  realProgress.isOn = false
   realWipeScreens.isOn = false
   mockFileDelete.mode = 'works'
   mockFileDelete.waiting = []
@@ -675,6 +680,33 @@ describe("another account's tap in the check-in (RF-126)", () => {
     await expectMismatchScreen()
     expect(screen.queryAllByTestId(/^checkIn/, { includeHiddenElements: true })).toHaveLength(0)
   })
+
+  // Tuesday 22 December: the last review day is Sunday the 20th.
+  const pastWeekRows = () => screen.queryAllByTestId(/^progress\.past\.week\./, { includeHiddenElements: true })
+
+  it("a cold start with the other account: Progress shows none of the owner's past weeks", async () => {
+    realProgress.isOn = true
+    await seedScoredPhone()
+    mockStoreSession(session('user-b'))
+    await startApp('/progress')
+    await settleTimes(12)
+    await expectMismatchScreen()
+    expect(screen.queryAllByTestId(/^progress/, { includeHiddenElements: true })).toHaveLength(0)
+  })
+
+  it("Progress already open: the owner's past weeks are gone when another account signs in", async () => {
+    realProgress.isOn = true
+    await seedScoredPhone()
+    mockStoreSession(session('user-a'))
+    await startApp('/progress')
+    await settleTimes(20)
+    expect(pastWeekRows().length).toBeGreaterThan(0)
+
+    await reportUser('user-b')
+    await settleTimes(6)
+    await expectMismatchScreen()
+    expect(pastWeekRows()).toHaveLength(0)
+  }, 30_000)
 
   it("the app already open: the check-in closes, the tap is not saved, not scored and not sent, and the owner's answer stays", async () => {
     const db = await seedScoredPhone()

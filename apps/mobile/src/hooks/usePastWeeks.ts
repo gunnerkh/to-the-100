@@ -2,11 +2,13 @@ import { checkInDayFor } from '@tothe100/core-scoring'
 import { useCallback, useEffect, useState } from 'react'
 import { addDays } from '../checkInAnswers'
 import { baselineStartDayFor } from '../homeState'
+import { pastWeeksWaitMs } from '../consts'
 import { canCalculateScore } from '../onboardingFlow'
 import { pastWeeksFor, pastWeeksMax, type PastWeek } from '../pastWeeks'
 import { lastReviewDayBefore } from '../scoreTrend'
 import { logStorageFailure } from '../storageFailureLog'
 import { useCheckIn } from './useCheckIn'
+import { useIsOffline } from './useIsOffline'
 import { useOnboarding } from './useOnboarding'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
@@ -23,7 +25,8 @@ type ScoresRead = { day: string; scores: ReadonlyMap<string, number> | null }
 // been pulled since.
 export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: () => void } => {
   const { answers, completedAt, healthConsent } = useOnboarding()
-  const { status, checkInDay: today, earliestScoreDay, lastWeeklyScore, readPastScores } = useCheckIn()
+  const { status, checkInDay: today, earliestScoreDay, lastWeeklyScore, readPastScores, requestFirstPull } = useCheckIn()
+  const isOffline = useIsOffline()
   const weekly = useOptionalWeeklyReview()
   const reviewDay = answers.rhythm.reviewDay
   const hasConsent = canCalculateScore(healthConsent)
@@ -55,17 +58,33 @@ export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: ()
     // `lastWeeklyScore` is a new object when the last week's score was corrected.
   }, [canRead, latest, readPastScores, lastWeeklyScore, attempt, refreshKey])
 
+  // The scores of a signed-in person's other phone, or from before a reinstall, haven't come yet.
+  const isFirstPullPending = lastWeeklyScore.status === 'ready' && earliestScoreDay.status === 'pending'
+  const isLoading = hasConsent && weekly?.status !== 'error' && (!canRead || weekly?.status === 'loading' || read?.day !== latest)
+  const [isWaitOver, setIsWaitOver] = useState(false)
+  useEffect(() => {
+    setIsWaitOver(false)
+    if (!isLoading) return undefined
+    const timer = setTimeout(() => setIsWaitOver(true), pastWeeksWaitMs)
+    return () => clearTimeout(timer)
+  }, [isLoading, isOffline, attempt])
+
   const retryWeekly = weekly?.status === 'error' ? weekly.retry : null
+  const retryPull = isFirstPullPending ? requestFirstPull : null
   const retry = useCallback(() => {
     retryWeekly?.()
+    retryPull?.()
     setRead(null)
     setAttempt((value) => value + 1)
-  }, [retryWeekly])
+  }, [retryWeekly, retryPull])
 
   const stateNow = (): PastWeeksState => {
     if (!hasConsent) return { status: 'hidden' }
     if (weekly?.status === 'error') return { status: 'error' }
-    if (!canRead || weekly?.status === 'loading' || read?.day !== latest) return { status: 'loading' }
+    // Never an endless "Loading…", and never "—" for scores that haven't come yet. The list still appears by itself
+    // when they do.
+    if (isFirstPullPending && isOffline) return { status: 'error' }
+    if (isLoading || !read || earliestScoreDay.status !== 'ready') return { status: isWaitOver ? 'error' : 'loading' }
     if (read.scores === null) return { status: 'error' }
     const startDay = baselineStartDayFor({
       earliestRowDay: earliestScoreDay.day,

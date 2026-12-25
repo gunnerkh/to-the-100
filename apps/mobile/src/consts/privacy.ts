@@ -7,6 +7,10 @@ export const deleteHealthKeptItems = ['account', 'profile', 'settings', 'choices
 // "Deleting is usually under a second": the working line shows only after this, so it doesn't flash.
 export const deletingLineDelayMs = 300
 
+// Progress, past weeks: "Loading…" turns into the error text after this. A first sync that holds rows back needs a second
+// pass 12 seconds later (syncScheduler `settleHeldDelayMs`), so it is longer than two passes.
+export const pastWeeksWaitMs = 30_000
+
 // The buttons of the second step ignore taps this long after it opens, so a double tap on "Start again" does nothing there (RF-191).
 export const startOverTapDelayMs = 1_000
 

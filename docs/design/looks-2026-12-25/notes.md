@@ -33,7 +33,7 @@ Layout order, one main button at most, no red, and words beside every colour.
 
 ## Answers for the build (Halimat, 25 Dec 2026)
 
-1. **Past weeks:** the heading is "Past weeks", not "Past weekly reviews" as drawn: weeks without a review are in the list too (Dr. Fatima, 25 Dec). The first version is a list that doesn't open: no arrow, no button role. "This week's review · Continue" and "Change answers" stay above it, as today. The summary screen comes later.
+1. **Past weeks:** the heading is "Past weeks", not "Past weekly reviews" as drawn: weeks without a review are in the list too (Dr. Fatima, 25 Dec). The first version is a list that doesn't open: no arrow, no button role. "This week's review · Continue" and "Change answers" stay above it, as today. The summary screen comes later. It lists 25 weeks at most. On a new signed-in phone it says "Loading…" until the first sync; offline, or after 30 seconds, "Couldn't load your past weeks." with "Try again", which starts the sync. When the sync succeeds, the list appears by itself.
 2. **A past week without a score:** "—" in secondary text where the number goes. No reason, no "missed". The screen reader says "No score for that week" (new string: Seima for AZ and JA). A week without a focus shows only its dates.
 3. **"All done for today. See you tomorrow."** stays on Home until the check-in day ends, as well as on the finished screen. The finished screen shows once; Home is where people look later.
 4. **Large text, from 150% (the rules we have already):**

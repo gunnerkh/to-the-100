@@ -229,6 +229,8 @@ export type ScoreSnapshotStore = {
   hasFinishedFirstPull: () => Promise<boolean>
   /** Calls the listener once the first full pull has finished. Returns an unsubscribe. */
   onFirstPullFinished: (listener: () => void) => () => void
+  /** Asks for a sync pass now, not at the next retry (Progress, "Try again"). Never blocks and never throws. */
+  requestFirstPull: () => void
   /** Where past days may be written from (the Health import floor), or not yet (before the first full pull). */
   pastDaysFloor: () => Promise<PastDaysFloor>
   /**
@@ -258,6 +260,8 @@ export type ScoreSnapshotStoreDependencies = {
   readStoredHealthImportSince?: () => Promise<string | null>
   /** appSync's `onFirstPullFinished`. Left out: nothing to pull. */
   onFirstPullFinished?: (listener: () => void) => () => void
+  /** Starts a sync pass. Left out: nothing to pull. */
+  requestFirstPull?: () => void
   /**
    * The empty-Health load count (`createHealthEmptyLoadCount`), built once for the app and shared by every store: the
    * app opens a new store on each load (RF-113 12). Left out: kept in memory for this store only (tests).
@@ -318,6 +322,7 @@ export const createScoreSnapshotStore = (
     hasFinishedFirstPull,
     readStoredHealthImportSince,
     onFirstPullFinished,
+    requestFirstPull,
     healthEmptyLoads = memoryHealthEmptyLoads(),
   }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
@@ -337,6 +342,7 @@ export const createScoreSnapshotStore = (
   },
   hasFinishedFirstPull: async () => (hasFinishedFirstPull ? hasFinishedFirstPull() : true),
   onFirstPullFinished: (listener) => onFirstPullFinished?.(listener) ?? (() => undefined),
+  requestFirstPull: () => requestFirstPull?.(),
   pastDaysFloor: async () => {
     try {
       if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
