@@ -129,7 +129,7 @@ Pushed screen, one scrolling column, **no primary button** in this build.
 |---|---|---|---|
 | A. Top bar | Back | `common.back` | Always |
 | B. Title (heading) | "Your quit plan" | `quitPlan.title` | Always |
-| C. Day block | One card with D (look part 5, notes.md 36). Hero line (weight 600, wraps): Ahead "Starts {date}", 29/36 · Day 1 and on "Day {day}", 44/50. Then D when it shows, then "Quit date: {date}", body text | `quitPlan.startsOn`, `quitPlan.dayHero`, `quitPlan.quitDateLine` | Always |
+| C. Day block | One card with D (look part 5, notes.md 36). Hero line (weight 600, wraps): Ahead "Starts {date}", 29/36 · Day 1 and on "Day {day}", 44/50. Then D when it shows, then "Quit date: {date}", body text; left out while Ahead, where the hero already says the date | `quitPlan.startsOn`, `quitPlan.dayHero`, `quitPlan.quitDateLine` | Always |
 | D. Smoke-free days | "{count} smoke-free days so far" (vaper "vape-free days"), helper "Counted from your daily check-in." | `quitPlan.freeDays`, `quitPlan.freeDaysHelper` | Day 2 and on, **only when the count is 1 or more**. A count of 0 hides the block (missing is not bad) |
 | E. How your plan works | Heading, then two or three short lines (5.2) | `quitPlan.howTitle`, `quitPlan.how.*` | Always |
 | F. Support | One line (body text) | `quitPlan.support` **HW** | Always |

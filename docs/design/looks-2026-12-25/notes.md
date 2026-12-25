@@ -115,14 +115,14 @@ Setup and agreements:
     - "Read more", tick box, Agree, then the outlined "Continue without agreeing", as today.
     - 200%: circles stay 44, at the top of their text. The page scrolls; item 7 (tick box) still holds.
 30. **AI agreement:** its text in one card, padding 16. No pictures. Words, order, tick box and buttons as today.
-31. **Titles** of both agreements, Connect, sign in and sign out: 29/36. Snap's own sheets keep 21/27. Connect and sign out change nothing else.
+31. **Titles** of both agreements, Connect, sign in and sign out: 29/36. Snap's own sheets keep 21/27. 16 between the title and what follows. ✕ stands beside the title; in the AI agreement above it, because there it stays in view while the page scrolls. Connect and sign out change nothing else.
 
 Me and what it opens:
 
 32. **Me:**
     - **Card 1:** Need help?, How your score works. The hand is required (need-help 2), so both keep their icon and line up.
     - **"Privacy and data":** 21/27, 24 above, 10 below, 4 in from the card's edge.
-    - **Card 2:** all other rows in today's order. **Card 3:** Sign in or Sign out, without an icon.
+    - **Card 2:** all other rows in today's order. **Card 3:** Sign in or Sign out, without an icon in front, with the chevron at the end: both open a screen.
     - Between cards 12. Rows at least 56, padding 8 up and down and 16 at the sides, `divider` between.
     - Chevrons and the share icon 24, `accent`. "On" and "Off" weight 600, `accent`. Helper lines 15/20, `secondaryText`.
     - Loading, the error with "Try again", the paused line with its link and Export's messages stay inside card 2, in the place of their row, with no divider between a row and its own message.
@@ -137,14 +137,14 @@ Health numbers, quit plan, Need help:
 36. **Quit plan:**
     - **Day card:** `highlight` fill, `radius.card`, padding 20, every text in `text`. The same card before and after the quit date.
     - "Day 5": 44/50, weight 600, at most 1.25 times. "Starts {date}": 29/36, at most 1.5 times. That needs two limits instead of `quitPlanHeroMaxFontScale`.
-    - Below it "4 smoke-free days so far" (17/23, 600), "Counted from your daily check-in.", then "Quit date: …". This moves the quit date below the count, as drawn. With no count, it comes right after the big line.
+    - Below it "4 smoke-free days so far" (17/23, 600), "Counted from your daily check-in.", then "Quit date: …". This moves the quit date below the count, as drawn. With no count, it comes right after the big line. Before the quit date it isn't shown: "Starts {date}" already says it.
     - "How your plan works": heading, then its lines in a card, rows with padding 12 and `divider`.
     - Support line 17/23 in `text`; outlined "Change quit date"; "Stop the quit plan" as a centred link.
     - 200%: title, big line and quit date on the first screen. If the count pushes the quit date off, tell me.
 37. **Need help:**
     - Back as in 20 when pushed, ✕ as a sheet. Title 29/36.
     - Every sentence in `text`, in light and dark. The drawing has the last line lighter in light mode; one rule is simpler and easier to read.
-    - Phone numbers 29/36, 600, at most 1.35 times: a longer number must not break or be cut at 360 wide. They stay after cost and hours, as the app has them, not under the name as drawn. "Free to call" and hours 17/23.
+    - Phone numbers 29/36, 600, at most 1.35 times: a longer number must not break or be cut at 360 wide (1.15 times on narrower screens). They stay after cost and hours, as the app has them, not under the name as drawn. "Free to call" and hours 17/23.
     - Footer line, then "Change country", as today. No pictures.
     - 200%: the emergency call button is on the first screen, as today.
 
