@@ -31,7 +31,8 @@ env:
       QUIT_DATE: 2027-02-27
       TODAY: 2027-03-10
       SLIPS: "9,10"
-      YES: "1,2,3,4,5,6,7,8"
+      # Yesterday (1) stays open: from 04:00 to 12:00 the check-in asks about yesterday, and only if it has no answer.
+      YES: "2,3,4,5,6,7,8,11"
 
 # Home.
 - scrollUntilVisible:
@@ -119,8 +120,9 @@ env:
 # The card's ID is on a plain view; on iOS its title is a child without an ID.
 - assertVisible:
     id: checkIn.smokeFree
+# In the morning the day stands in front of the question: "Yesterday · Tuesday 9 March, Vape-free yesterday?".
 - assertVisible:
-    text: 'Vape-free (today|yesterday)\?'
+    text: '(Yesterday · .+, )?Vape-free (today|yesterday)\?'
 - tapOn:
     id: checkIn.smokeFree.answer.slipped
 - scrollUntilVisible:
