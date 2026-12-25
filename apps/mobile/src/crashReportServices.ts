@@ -27,8 +27,12 @@ export const createCrashChoice = (store: SecureKeyStore): CrashChoice => ({
   },
   clear: async () => {
     await store.removeItem(crashReportsKey)
-    const mark = installMark()
-    if (mark.exists) mark.delete()
+    try {
+      const mark = installMark()
+      if (mark.exists) mark.delete()
+    } catch {
+      // The yes is gone, and the file says nothing without it. A wipe must not stop here.
+    }
   },
 })
 

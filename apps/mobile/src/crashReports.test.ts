@@ -226,6 +226,14 @@ describe('the saved yes', () => {
     expect([secureItems.size, phoneFiles.contents.size]).toEqual([0, 0])
   })
 
+  it('is cleared, and a wipe goes on, when the file can’t be deleted', async () => {
+    await choice.saveYes()
+    phoneFiles.failingDeletes.set(installMark, 1)
+    await expect(choice.clear()).resolves.toBeUndefined()
+    expect(phoneFiles.contents.has(installMark)).toBe(true)
+    expect(await choice.isYes()).toBe(false)
+  })
+
   it('a reinstall asks again: iOS keeps secure storage, but not the app’s files', async () => {
     await choice.saveYes()
     expect(phoneFiles.contents.delete(installMark)).toBe(true)

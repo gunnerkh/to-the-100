@@ -132,13 +132,16 @@ describe('the settings', () => {
 describe('the filter and the transport', () => {
   const event = { type: undefined, event_id: 'b'.repeat(32), timestamp: 1_766_000_000 } as ErrorEvent
   const hint = { originalException: new Error('SECRET') }
+  const sentrySdk = { name: 'sentry.javascript.react-native', version: '8.28.1' }
   const start = async () => {
     const parts = setUp({}, true)
     await parts.crashReports.start()
     const { beforeSend, transport: makeTransport } = optionsOf(parts)
     const transport = makeTransport?.({ recordDroppedEvent: () => undefined } as never)
     if (!transport || !beforeSend) throw new Error('not set')
-    const send = (sent: unknown, type = 'event') => transport.send([{ event_id: 'x', sent_at: 'SECRET' }, [[{ type }, sent]]] as never)
+    // Sentry adds its own name and version after the filter.
+    const send = (sent: object | null, type = 'event', sdk: object = sentrySdk) =>
+      transport.send([{ event_id: 'x', sent_at: 'SECRET' }, [[{ type }, sent && Object.assign(sent, { sdk })]]] as never)
     return { ...parts, beforeSend, transport, send }
   }
   const failingField = (target: object, field: string) =>
@@ -183,6 +186,14 @@ describe('the filter and the transport', () => {
     await send(report)
     await send(report)
     expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it('a report without Sentry’s name is not sent: it would lack the order not to note the internet address', async () => {
+    const { beforeSend, send, post } = await start()
+    await send(await beforeSend(event, hint), 'event', {})
+    expect(post).not.toHaveBeenCalled()
+    await send(await beforeSend(event, hint))
+    expect(post.mock.calls[0]?.[1].body).toContain('"infer_ip":"never"')
   })
 
   it('off ends a report that is being sent, and sends no waiting one', async () => {

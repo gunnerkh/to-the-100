@@ -27,7 +27,8 @@ export const createCrashTransport = (url: string, post: PostReport, now: () => n
     const [, items] = envelope as [unknown, EnvelopeItem[]]
     const [, event] = items.find(([header, payload]) => header.type === 'event' && approved.delete(payload.event_id)) ?? []
     const report = onlyListedFields(event)
-    if (!report) return null
+    // `sdk` holds `infer_ip: never`, so nothing goes out without it.
+    if (!report?.sdk) return null
     return [{ event_id: report.event_id }, { type: 'event' }, report].map((part) => JSON.stringify(part)).join('\n')
   }
 

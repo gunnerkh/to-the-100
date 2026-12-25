@@ -113,7 +113,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | 13, section 6 | Drafts for later screens that aren't in the app yet | Sulaman |
 | [22](native-review-batch-22.md) (replaces batch 21 row 13 and question 3) | **Can be sent once RF-183 is merged and the 14 files above have gone out.** Send it on its own; the reviewers already have the brief and the glossary. Nothing to leave out. It doesn't wait for counsel | Kataoka tells the founder when RF-183 is merged |
 | [23](native-review-batch-23.md) | RF-191 isn't merged (Dr. Fatima approved the AZ and JA meaning on 25 Dec). After that, send it with batch 22; the message then needs one more line about it. If batch 22 is ready first, don't hold it back | Kataoka |
-| [24](native-review-batch-24.md) | Dr. Fatima hasn't checked the AZ and JA, and RF-196 isn't merged. After both, send it with batches 22 and 23. Don't hold those back for it | Dr. Fatima, then Kataoka |
+| [24](native-review-batch-24.md) | RF-196 isn't merged (Dr. Fatima approved the AZ and JA meaning on 25 Dec). After that, send it with batches 22 and 23. Don't hold those back for it | Dr. Fatima, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches
