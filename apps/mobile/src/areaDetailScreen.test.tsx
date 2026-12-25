@@ -53,8 +53,8 @@ describe('Area detail: Not added (S3, test 5)', () => {
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'cholesterol' })
   })
 
-  it('Purpose never answered: how to add it, the weight and the not-counted line, no 0 anywhere', async () => {
-    const { onOpen } = await renderArea('purpose')
+  it('Purpose never answered: how to add it with no "Add now", the weight and the not-counted line, no 0 anywhere', async () => {
+    await renderArea('purpose')
     await settle('area.detail.state.notAdded')
 
     expect(screen.getByTestId('area.detail.title')).toHaveTextContent('Purpose')
@@ -68,12 +68,12 @@ describe('Area detail: Not added (S3, test 5)', () => {
     expect(screen.queryByTestId('area.detail.data')).toBeNull()
     expect(screen.queryByText(/ of 3 points/)).toBeNull()
 
-    await fireEvent.press(screen.getByTestId('area.detail.nextStep.addNow'))
-    expect(onOpen).toHaveBeenCalledWith({ to: 'areasToAdd', pillar: 'purpose' })
+    // Areas to add is not built yet: the texts stay, with no button.
+    expect(screen.queryByTestId('area.detail.nextStep.addNow')).toBeNull()
   })
 
   it('has one primary button at most', async () => {
-    await renderArea('purpose')
+    await renderArea('mood')
     await settle('area.detail.state.notAdded')
     const buttons = screen.getAllByRole('button').filter((button) => button.props.testID?.startsWith('area.detail.nextStep.'))
     expect(buttons).toHaveLength(1)
@@ -246,8 +246,9 @@ describe('Area detail: measured', () => {
     expect(screen.getByTestId('area.detail.level')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.pointsHidden')).toHaveTextContent('Points are hidden because you chose to hide weight numbers.')
     expect(screen.queryByText(/ of \d+ points$/)).toBeNull()
-    // The waist was never added: a gap line with its Add link and the helper, never "missing".
-    expect(screen.getByTestId('area.detail.addPart.waistToHeight')).toBeOnTheScreen()
+    // The waist was never added: a gap line (no Add link while Areas to add is not built) and the helper, never "missing".
+    expect(screen.getByTestId('area.detail.part.waistToHeight')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.addPart.waistToHeight')).toBeNull()
     expect(screen.getByTestId('area.detail.gapHelper')).toHaveTextContent("Parts you haven't added don't lower this area.")
   })
 })

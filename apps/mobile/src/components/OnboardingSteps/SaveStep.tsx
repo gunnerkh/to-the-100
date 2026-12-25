@@ -3,25 +3,28 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deletingLineDelayMs, storageNoteKeys } from '../../consts'
 import { newNotice, useDelayedFlag, useOnboarding, type Notice, type SignInProvider } from '../../hooks'
-import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, StatusMessage } from '../OnboardingParts'
+import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
 import { SignInButtons } from './SignInButtons'
 
 // Screen 9b: save your score. Sign-in is the last step, after the first score (PRD F1); until then the data
 // stays on the phone. Apple first on iOS, Google first on Android (wireframe O9b).
-// Apple and Google answer "unavailable" until the developer accounts exist (platform-auth); email works when
-// the build has a backend. "Unavailable" finishes onboarding on the phone only. Signing in does not start
-// sync by itself: nothing syncs without the health-data consent.
+// Only the ways to sign in that this build has are shown; "Not now" finishes on the phone. A sign-in that is unavailable
+// says so and stays here. Signing in does not start sync by itself: nothing syncs without the health-data consent.
+// Without a server there is nothing to sign in to: the screen says the information is only on this phone, "Continue"
+// finishes, and there is no storage note, because nothing is stored in the EU.
 export const SaveStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const navigation = useNavigation()
   const { services, consentMarket, complete } = useOnboarding()
+  const hasServer = services.hasBackend ?? true
   const [finishError, setFinishError] = useState<Notice | null>(null)
+  const [unavailable, setUnavailable] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isSignedIn, setIsSignedIn] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
-  const showsFinishing = useDelayedFlag(isBusy && isSignedIn, deletingLineDelayMs)
+  const showsFinishing = useDelayedFlag(isBusy && (isSignedIn || !hasServer), deletingLineDelayMs)
   // The iOS edge swipe is Back too, which does nothing while a sign-in runs.
   const changeBusy = (isNowBusy: boolean) => {
     setIsBusy(isNowBusy)
@@ -61,8 +64,10 @@ export const SaveStep = () => {
     router.replace('/')
   }
 
-  const continueSignedIn = async () => {
+  // "Continue" (signed in already, or no server) and "Not now".
+  const finishNow = async () => {
     if (isBusy) return
+    setUnavailable(null)
     changeBusy(true)
     await finish()
     changeBusy(false)
@@ -70,6 +75,7 @@ export const SaveStep = () => {
 
   const signIn = async (provider: SignInProvider) => {
     if (isBusy) return null
+    setUnavailable(null)
     if (provider === 'email' && services.emailSignIn) {
       setShowEmailForm(true)
       return null
@@ -77,7 +83,8 @@ export const SaveStep = () => {
     changeBusy(true)
     const result = await services.signIn(provider).catch(() => 'unavailable' as const)
     // Another account's sign-in never finishes this person's onboarding (RF-126); the mismatch screen takes over.
-    if (result === 'signedIn' || result === 'unavailable') await finish()
+    if (result === 'signedIn') await finish()
+    if (result === 'unavailable') setUnavailable(newNotice())
     changeBusy(false)
     return result
   }
@@ -86,40 +93,56 @@ export const SaveStep = () => {
     <OnboardingScreen
       step="save"
       testID="onboarding.save"
-      title={t('onboarding.save.title')}
+      title={t(hasServer ? 'onboarding.save.title' : 'onboarding.save.phoneOnly.title')}
       isBusy={isBusy}
       // `finishError` below says it.
       saveErrorReading={finishError ? 'never' : isBusy ? 'wait' : 'now'}
       footer={
         <>
-          {isSignedIn ? (
+          {isSignedIn || !hasServer ? (
             <>
               {showsFinishing ? <LoadingLine testID="onboarding.save.busy" /> : null}
-              <PrimaryButton label={t('common.continue')} onPress={() => void continueSignedIn()} testID="onboarding.save.continue" isBusy={isBusy} />
+              <PrimaryButton label={t('common.continue')} onPress={() => void finishNow()} testID="onboarding.save.continue" isBusy={isBusy} />
             </>
-          ) : showEmailForm ? null : (
-            <SignInButtons
-              platform={services.healthAdapter.platform}
-              isBusy={isBusy}
-              onSignIn={signIn}
-              testIDs={{
-                apple: 'onboarding.save.signIn.apple',
-                google: 'onboarding.save.signIn.google',
-                email: 'onboarding.save.signIn.email',
-                busy: 'onboarding.save.busy',
-              }}
-            />
+          ) : (
+            <>
+              {showEmailForm ? null : (
+                <SignInButtons
+                  platform={services.healthAdapter.platform}
+                  isBusy={isBusy}
+                  onSignIn={signIn}
+                  canSignInWith={services.canSignInWith}
+                  testIDs={{
+                    apple: 'onboarding.save.signIn.apple',
+                    google: 'onboarding.save.signIn.google',
+                    email: 'onboarding.save.signIn.email',
+                    busy: 'onboarding.save.busy',
+                  }}
+                />
+              )}
+              <SecondaryButton label={t('common.notNow')} onPress={() => void finishNow()} testID="onboarding.save.notNow" isBusy={isBusy} />
+            </>
           )}
-          <AppText variant="secondary" testID="onboarding.save.storage">
-            {t(storageNoteKeys[consentMarket])}
-          </AppText>
+          {hasServer ? (
+            <AppText variant="secondary" testID="onboarding.save.storage">
+              {t(storageNoteKeys[consentMarket])}
+            </AppText>
+          ) : null}
         </>
       }
     >
-      <AppText>{t('onboarding.save.body')}</AppText>
+      {hasServer ? (
+        <AppText>{t('onboarding.save.body')}</AppText>
+      ) : (
+        <>
+          <AppText>{t('onboarding.save.phoneOnly.body')}</AppText>
+          <AppText>{t('onboarding.save.phoneOnly.noRecovery')}</AppText>
+        </>
+      )}
       {showEmailForm && services.emailSignIn && !isSignedIn ? (
         <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={finish} onOtherAccount={() => undefined} onBusyChange={changeBusy} testID="onboarding.save.email" />
       ) : null}
+      {unavailable ? <StatusMessage text={t('account.signIn.unavailable')} notice={unavailable} testID="onboarding.save.unavailable" /> : null}
       {finishError ? <StatusMessage text={t('onboarding.save.finishError')} notice={finishError} testID="onboarding.save.finishError" /> : null}
     </OnboardingScreen>
   )

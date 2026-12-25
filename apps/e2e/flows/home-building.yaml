@@ -29,7 +29,7 @@ env:
     timeout: 10000
 - assertVisible:
     id: home.score.state.building
-    text: 'To-the-100 score not shown yet\. \d+ of 11 areas measured\. Add \d+ more areas? to see your score\.'
+    text: 'To-the-100 score not shown yet\. \d+ of 11 areas measured\. Your check-ins and weekly review can add areas\.'
 - assertNotVisible:
     id: home.score.state.number
 - assertNotVisible:
@@ -38,7 +38,7 @@ env:
     text: 'To-the-100 score \d+ out of 100\..*'
 - assertNotVisible:
     text: '.*out of 100.*'
-# Building and consent off have their own "How it works" link; the card itself opens Areas to add.
+# Building and consent off have their own "How it works" link; the card itself is not a button (RF-192).
 - assertVisible:
     id: home.score.howItWorks
 - assertNotVisible:
@@ -49,23 +49,17 @@ env:
     id: home.header.date
 - takeScreenshot: home-building-${LANGUAGE}
 
-# Every Home link except the check-in opens the "not built yet" stub for now.
+# Areas to add is not built, so the building card opens nothing (RF-192): a tap stays on Home, no stub page.
 - tapOn:
     id: home.score.state.building
-- extendedWaitUntil:
-    visible:
-      id: home.notBuilt
-    timeout: 5000
-# The building card opens Areas to add (hidden marker on the stub, apps/mobile/src/notBuiltTarget.ts).
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible:
+    id: home.notBuilt
 - assertVisible:
-    id: home.notBuilt.target.areasToAdd
-- tapOn:
-    id: home.notBuilt.back
-- extendedWaitUntil:
-    visible:
-      id: tabs.home
-    timeout: 5000
+    id: tabs.home
 
+# "Snap or say a meal" needs a development build or a build with a server; a build without one hides it (RF-192).
 # Today at default text: the rows first, then the two buttons side by side (build spec 4.2).
 - scrollUntilVisible:
     element:

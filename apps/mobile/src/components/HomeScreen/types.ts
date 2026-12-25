@@ -9,10 +9,8 @@ export type HomeLink =
   | { to: 'snapOrSay' }
   | { to: 'howScoreWorks' }
   | ScoreReasonLink
-  | { to: 'areasToAdd' }
   | { to: 'scoreConsent' }
   | { to: 'weeklyReview' }
-  | { to: 'connectedData' }
   // "Connect Apple Health" or "Connect to Health Connect" while this phone isn't connected (permissions 7.1).
   | { to: 'connectHealth' }
   | { to: 'focusDetail' }

@@ -1,5 +1,5 @@
 export { migrations } from './consts/migrations'
-export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
+export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, isDatabaseKeyMissing } from './databaseKey'
 export { checkInSyncTable, createCheckInRepository } from './checkInRepository'
 export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createSyncOutboxRepository } from './syncOutboxRepository'
@@ -34,7 +34,8 @@ export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, Wit
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'
-export { defaultDatabaseName, deleteEncryptedDatabase, expoSecureKeyStore, openEncryptedDatabase, readSecureItemNow } from './openEncryptedDatabase'
+export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
+export { expoSecureKeyStore, readSecureItemNow } from './secureStore'
 export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
 export {
   createHealthEraseStore,

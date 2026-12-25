@@ -10,7 +10,7 @@ export type BackendConfig = {
 }
 
 export type BackendClientOptions = BackendConfig & {
-  /** Where the session is kept: `createChunkedSessionStorage(expoSecureKeyValueStore)` in the app. */
+  /** Where the session is kept: `createChunkedSessionStorage(expoSecureKeyStore)` in the app. */
   storage: SessionStorage
   /** Refresh the access token in the background. The app starts and stops it with AppState. */
   autoRefreshToken?: boolean

@@ -44,7 +44,7 @@ export type WeekStepView = {
 export type WeekStepProps = {
   view: WeekStepView
   locale: string
-  onOpenTeaser: () => void
+  onOpenTeaser?: () => void
   // "See why": pushed over the review, Back returns to step 1 (section 4).
   onOpenScoreReason: (link: ScoreReasonLink) => void
 }
@@ -140,7 +140,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           ))}
         </View>
       ) : null}
-      {view.showsTeaser ? (
+      {view.showsTeaser && onOpenTeaser ? (
         <TextLink role="link" label={t('weeklyReview.week.insightTeaser')} onPress={onOpenTeaser} testID="weeklyReview.week.teaser" />
       ) : null}
       {focus ? (

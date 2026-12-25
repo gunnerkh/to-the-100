@@ -8,10 +8,9 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 | `withRequestTimeout(fetch, { timeoutMs, onTimeout })` | The fetch wrapper behind that limit. The limit runs until the response headers arrive; the caller's own signal still works. `onTimeout` gets the method and URL path only. |
 | `readBackendConfig(url, publishableKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
 | `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. `signOut` signs out on this phone only (`scope: 'local'`), works offline, and throws only if the session is still stored. |
-| `createChunkedSessionStorage(store)` | Session storage in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |
+| `createChunkedSessionStorage(store)` | Session storage over a secure key-value store (the app passes platform-storage's `expoSecureKeyStore`), in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |
 | `createEdgeFunctionCaller({ url, publishableKey, accessToken })` | POSTs JSON to `<url>/functions/v1/<name>` with the session's access token (`sessionAccessToken(client.auth)`). Answers `answered` (HTTP status and parsed JSON), `signedOut` (nothing sent), `offline` or `aborted`. Used by the app's AI client for `quota` and `ai-extract`. |
 | `createKeyOnlyEdgeFunctionCaller({ url, publishableKey })` | The same POST with no session: the publishable key in `apikey` only, no Authorization (a publishable key is not a JWT). Only for `account-deletion-status` (`verify_jwt = false`). |
-| `expoSecureKeyValueStore` | Keychain / Keystore through expo-secure-store, `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (never in iCloud or a backup). |
 
 ## Sign-in methods
 

@@ -856,6 +856,27 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **While a health deletion may still have to be sent from this phone (RF-183, Dr. Fatima, 25 Dec 2026; for counsel):** the same text without its last sentence, "Deleting the app also removes this information.": `account.signOut.wipeFailedServerPending`, `account.mismatch.wipeFailedServerPending`, `deleteAccount.wipeFailedBodyServerPending`. A waiting deletion of another account counts too, and so does "the app can't tell". It is decided before the screen shows and doesn't change on Try again. Nothing on the screen says why the sentence is missing: the reader may not be the person who asked for the deletion.
 - Test ID: `me.wipeFailed`.
 
+**When the key to what is saved here is gone (`keyMissing`, RF-191). English by Dr. Fatima, 25 Dec 2026; for counsel. AZ and JA by Seima, waiting for native review (batch 23). Step 2 approved by Halimat from the code, 25 Dec 2026.** The database is on the phone, but the key that opens it isn't, for example after a restore from a backup. "Try again" can't help, so this screen offers a way out. It never shows when the key only can't be read right now: then it is `unreadable` or the storage error, without a deletion.
+
+| Part | Key | English |
+|---|---|---|
+| Title | `account.keyMissing.title` | What is saved on this phone can't be opened |
+| Body | `account.keyMissing.body` | It is locked, and the app can't find the key that unlocks it. This can happen after moving to a new phone or restoring from a backup. If you still have your old phone, look there first. To use the app here, you need to start again. |
+| Primary | `account.keyMissing.startOver` | Start again |
+| Link | `common.tryAgain` | Try again |
+| Step 2: title | `account.keyMissing.confirmTitle` | Delete what is saved here and start again? |
+| Step 2: body, build without accounts | `account.keyMissing.confirmBody` | This deletes everything the app has saved on this phone. This can't be undone. |
+| Step 2: body, build with accounts | `account.keyMissing.confirmBodyWithAccounts` | This deletes everything the app has saved on this phone.<br><br>If you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.<br><br>If you recently asked to delete your health information, check after you sign in. If it's still there, delete it again. |
+| Step 2: primary, first | `account.signOut.cancel` | Cancel |
+| Step 2: secondary button, below it, full size | `account.keyMissing.confirm` | Delete and start again |
+| The deletion fails | `account.keyMissing.wipeFailed`, under `account.unreadable.title` | Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. |
+
+- **Layout, Need help?, Android Back and 200% text:** as on `unreadable`. Android Back goes from step 2 to the first step, and from the first step out of the app. It deletes nothing. Need help? comes back to the first step.
+- **Step 2, against a double tap (Halimat, 25 Dec 2026):** both buttons ignore taps for 1 second after the step opens. They look the same in that second and aren't marked as disabled. Android Back works at once.
+- **After it:** the welcome screen, without a line about what was deleted. Signed out, also when a session was still there.
+- **Screen reader:** the first step announces its title; the second its title and the first paragraph. Only the title is a header, and each paragraph can be read separately. On opening, focus is on the title; after Cancel or Android Back, on the title of the first step.
+- Test IDs: `me.keyMissing`, `me.keyMissing.confirm`.
+
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
 - **After 300 ms:** a spinner and "Loading…" (`common.loading`) directly above the buttons; in the email form, directly under its button. No new text. Apple's and Google's own sheets open on top as usual.

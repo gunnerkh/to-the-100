@@ -33,5 +33,4 @@ env:
       LANGUAGE: ${LANGUAGE}
       HOME_LABEL: Home
       PROGRESS_LABEL: Progress
-      FAMILY_LABEL: Family
       ME_LABEL: Me

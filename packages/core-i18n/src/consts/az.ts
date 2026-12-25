@@ -367,7 +367,7 @@ export const az: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "Bugünkü {count} süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz. Plus tarifində isə gündə {paidCount} süni intellekt qeydinədək mümkündür.",
+      freeReached: "Bugünkü {count} süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz.",
       fairUseReached: "Bu gün çox qeyd etdiniz. Şəkil və səslə qeyd sabah yenə mümkün olacaq. Yeməkləri yenə də özünüz seçə bilərsiniz.",
     },
     read: {
@@ -398,6 +398,9 @@ export const az: TranslationResource = {
       outOf100: '100 baldan',
       ringTotal: '/ {total}',
       building: 'Balınız formalaşır · daha {missing, plural, other {# sahə}} əlavə edin',
+      // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
+      // score moved. NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
+      buildingHome: 'Balınız formalaşır · gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər',
       baseline: 'İlk həftə · gün {day}/{total}',
       waiting: {
         sat: 'İlk müqayisə şənbə günü, icmaldan sonra',
@@ -432,6 +435,10 @@ export const az: TranslationResource = {
         areas: 'Ölçülən sahələr: {count}, cəmi {total}.',
         building:
           'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
+        // NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026). `buildingHomeNone` (0 areas): the same without the count sentence.
+        buildingHome:
+          'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
+        buildingHomeNone: 'To-the-100 balı hələ göstərilmir. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
         off: 'To-the-100 balı söndürülüb. Açın',
         // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "The To-the-100 score is
         // temporarily stopped. See the reason"
@@ -1399,6 +1406,13 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW: Dr. Fatima's AZ from ruling 2.2 (RF-09), the Azerbaijan market only; awaiting her AZ/JA check (batch 10 row 7).
       storageNoteAz: 'Məlumatlarınız şifrələnmiş şəkildə saxlanılır.',
       finishError: 'Yadda saxlamağı başa çatdıra bilmədik. Cavablarınız bu telefondadır. Yenidən cəhd edin.',
+      // A build without a server: no sign-in, and the information is only on this phone.
+      // NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
+      phoneOnly: {
+        title: 'Məlumatlarınız bu telefondadır',
+        body: 'Hesaba daxil olmaq hələ mümkün deyil. Məlumatlarınızın nüsxəsi bizdə yoxdur.',
+        noRecovery: 'Tətbiqi telefondan silsəniz və ya bu telefonu itirsəniz, məlumatlarınızı sizin üçün geri qaytara bilməyəcəyik.',
+      },
     },
     signIn: {
       title: 'Daxil olun',
@@ -2153,6 +2167,18 @@ export const az: TranslationResource = {
     unreadable: {
       title: 'To-the-100 hazırda açılmır',
       body: 'Tətbiq bu telefonda saxlanılanları oxuya bilmədi. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
+    },
+    // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
+    keyMissing: {
+      title: 'Bu telefonda saxlanılanları açmaq mümkün deyil',
+      body: 'Onlar kilidlidir və tətbiq bu kilidi açan açarı tapa bilmir. Yeni telefona keçəndən və ya telefonu ehtiyat nüsxədən bərpa edəndən sonra belə ola bilər. Köhnə telefonunuz hələ də sizdədirsə, əvvəlcə orada yoxlayın. Tətbiqdən burada istifadə etmək üçün əvvəldən başlamalısınız.',
+      startOver: 'Əvvəldən başlayın',
+      confirmTitle: 'Burada saxlanılanları silib əvvəldən başlamaq istəyirsiniz?',
+      confirmBody: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Bunu geri qaytarmaq mümkün deyil.',
+      // The build where people can sign in. A blank line starts a new paragraph.
+      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir.\n\nHesabınız varsa, artıq orada olanlar serverlərimizdə qalır və hesabınıza daxil olub onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil.\n\nSon vaxtlar sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, hesabınıza daxil olandan sonra yoxlayın. Bu məlumatlar hələ də oradadırsa, onları yenidən silin.',
+      confirm: 'Silin və əvvəldən başlayın',
+      wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).

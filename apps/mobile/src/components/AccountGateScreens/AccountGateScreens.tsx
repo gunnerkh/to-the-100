@@ -10,6 +10,7 @@ import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
 import { WindowCover } from '../WindowCover'
 import { AccountCheckingCover } from './AccountCheckingCover'
 import { AccountUnreadableView } from './AccountUnreadableView'
+import { KeyMissingView, type KeyMissingStep } from './KeyMissingView'
 import { WipeFailedView } from './WipeFailedView'
 
 type ShownLayer = AccountGateLayer | 'wipeFailed'
@@ -27,6 +28,10 @@ export type AccountGateScreensProps = {
   /** A failed wipe covers everything until the app starts again, whatever the gate says (RF-145). */
   wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'>
   onRetryWipe: () => void
+  /** The person confirmed "Delete and start again" (RF-191). */
+  onStartOver: () => void
+  /** A build where people can sign in. */
+  hasAccounts: boolean
   /** True while the open screens close; false once the app is mounted again. */
   onClosingChange: (isClosing: boolean) => void
   /** The app: its stores and its routes. Not called before the first answer. */
@@ -39,7 +44,7 @@ export type AccountGateScreensProps = {
  * owner comes back to the same screen. The cover is app lock's (`WindowCover`), so it is also above full-screen modals
  * and dialogs; app lock's own comes first.
  */
-export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, closeOpenScreens, isRestartWaiting, onRestart, wipe, onRetryWipe, onClosingChange, children }: AccountGateScreensProps) => {
+export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, closeOpenScreens, isRestartWaiting, onRestart, wipe, onRetryWipe, onStartOver, hasAccounts, onClosingChange, children }: AccountGateScreensProps) => {
   const view = useAccountGateView(gate)
   const appLock = useOptionalAppLock()
   const isUnderAppLock = appLock ? appLock.snapshot.isLocked || appLock.snapshot.isCovered : false
@@ -118,6 +123,10 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
   // Counted here, not in the cover: Need help over it does not start the second again.
   const isSlow = useDelayedFlag(shownLayer === 'checking', checkingLineDelayMs)
   if (returnedTo !== null && (returnedTo !== shownLayer || isUnderAppLock)) setReturnedTo(null)
+  const [keyMissingStep, setKeyMissingStep] = useState<KeyMissingStep>('shown')
+  // Need help? comes back to the first step.
+  if (keyMissingStep !== 'shown' && (failedWipe !== 'keyMissing' || showsNeedHelp)) setKeyMissingStep('shown')
+  const isConfirmingStartOver = keyMissingStep === 'confirm' && !wipe.isRetrying && !isUnderAppLock
   const openNeedHelp = () => setNeedHelpFrom(shownLayer)
   const closeNeedHelp = useCallback(() => {
     setReturnedTo(needHelpFrom === 'link' ? null : needHelpFrom)
@@ -129,6 +138,9 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     if (failedWipe === 'unknown') {
       return <AccountUnreadableView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
+    if (failedWipe === 'keyMissing') {
+      return <KeyMissingView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onStartOver={onStartOver} step={keyMissingStep} onStep={setKeyMissingStep} hasAccounts={hasAccounts} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
+    }
     if (failedWipe) {
       return <WipeFailedView mode={failedWipe} mayEraseWait={wipe.mayEraseWait} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
@@ -139,20 +151,22 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     return null
   })()
 
-  // Android Back: out of Need help, or out of the app; never to a screen underneath.
+  // Android Back: out of Need help, from "Delete and start again" to the step before it, or out of the app; never to a screen underneath.
   const goBack = () => {
     if (showsNeedHelp) closeNeedHelp()
+    else if (isConfirmingStartOver) setKeyMissingStep('cancelled')
     else if (shownLayer === 'unreadable' || shownLayer === 'wipeFailed') BackHandler.exitApp()
   }
   // Before the start there is no cover and no screen: Back leaves the app by itself.
   useEffect(() => {
-    if (isStarted || !showsNeedHelp) return undefined
+    if (isStarted || !(showsNeedHelp || isConfirmingStartOver)) return undefined
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeNeedHelp()
+      if (showsNeedHelp) closeNeedHelp()
+      else setKeyMissingStep('cancelled')
       return true
     })
     return () => subscription.remove()
-  }, [isStarted, showsNeedHelp, closeNeedHelp])
+  }, [isStarted, showsNeedHelp, isConfirmingStartOver, closeNeedHelp])
 
   // Not under app lock's own screen: drawn after the unlock, so focus goes to it then.
   if (!isStarted) return <View style={styles.fill}>{isUnderAppLock ? null : layer}</View>

@@ -449,7 +449,7 @@ describe('after a country change', () => {
 })
 
 describe('the links on Home and Activity', () => {
-  it('Home: the Connect text in place of "Check settings"; focus goes back to it, else to the Steps row', async () => {
+  it('Home: the Connect text; focus goes back to it, else to the Steps row', async () => {
     const app = await openApp({ at: '/', consent: true })
     expect(screen.getByText('No step data')).toBeOnTheScreen()
     expect(screen.getByTestId('home.today.connectHealth')).toHaveTextContent('Connect to Health Connect')
@@ -489,7 +489,7 @@ describe('the links on Home and Activity', () => {
   // The part list shows only once another part of the area has a value, so the section stands alone here.
   it.each<[string, Options, string | null]>([
     ['not connected', {}, 'Connect to Health Connect'],
-    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, 'Check settings'],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, null],
     ['unsupported', { phone: { sdk: 'unsupported' } }, null],
   ])('"What counts" under Steps, %s', async (_name, { saved = null, phone: initial }, label) => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
@@ -520,14 +520,14 @@ describe('the links on Home and Activity', () => {
     const link = await screen.findByTestId('area.detail.addPart.steps')
     expect(link).toHaveTextContent(label)
     await fireEvent.press(link)
-    expect(onConnectHealth).toHaveBeenCalledTimes(saved === null ? 1 : 0)
-    expect(onOpen.mock.calls).toEqual(saved === null ? [] : [[{ to: 'connectedData' }]])
+    expect(onConnectHealth).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
   })
 
   // All points while a part is missing: steps read earlier still count after access was removed.
   it.each<[string, Options, string | null]>([
     ['not connected', {}, 'Connect to Health Connect'],
-    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, 'Add now'],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, null],
     ['unsupported', { phone: { sdk: 'unsupported' } }, null],
   ])('the next step card with all points and a part missing, %s', async (_name, { saved = null, phone: initial }, label) => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
@@ -537,7 +537,6 @@ describe('the links on Home and Activity', () => {
       <app.Providers>
         <NextStepCard
           step={{ kind: 'allPoints', points: 8, addPart: 'checkSettings' }}
-          pillar="activity"
           area="Activity"
           locale="en-GB"
           onOpen={onOpen}
@@ -547,11 +546,11 @@ describe('the links on Home and Activity', () => {
       </app.Providers>,
     )
     await screen.findByTestId('area.detail.nextStep.allPoints')
-    await waitFor(() => expect(screen.queryAllByRole('button').map((link) => link.props.testID)).toEqual(label === null ? [] : [label === 'Add now' ? 'area.detail.nextStep.addNow' : 'area.detail.nextStep.connectHealth']))
+    await waitFor(() => expect(screen.queryAllByRole('button').map((link) => link.props.testID)).toEqual(label === null ? [] : ['area.detail.nextStep.connectHealth']))
     if (label === null) return
     await fireEvent.press(screen.getByText(label))
-    expect(onConnectHealth).toHaveBeenCalledTimes(saved === null ? 1 : 0)
-    expect(onOpen.mock.calls).toEqual(saved === null ? [] : [[{ to: 'connectedData' }]])
+    expect(onConnectHealth).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
   })
 
   it('Activity: connected from there, focus goes to the title', async () => {
@@ -563,14 +562,16 @@ describe('the links on Home and Activity', () => {
     expect(await lastFocus()).toBe('header')
   })
 
-  it.each<[string, Options, boolean]>([
-    ['unsupported phone: no link', { phone: { sdk: 'unsupported' } }, false],
-    ['connected, no steps yet: "Check settings"', { saved: 'requested', platform: 'ios', phone: { fails: true } }, true],
-  ])('%s', async (_name, options, hasSettings) => {
+  // "Check settings" waits for the Connected data screen; the text stays.
+  it.each<[string, Options]>([
+    ['unsupported phone: no link', { phone: { sdk: 'unsupported' } }],
+    ['connected, no steps yet: "No step data" and no link', { saved: 'requested', platform: 'ios', phone: { fails: true } }],
+  ])('%s', async (_name, options) => {
     for (const at of ['/', '/area/activity']) {
       await openApp({ at, consent: true, ...options })
       expect(isShown('home.today.connectHealth') || isShown('area.detail.nextStep.connectHealth')).toBe(false)
-      expect(isShown(at === '/' ? 'home.today.checkSettings' : 'area.detail.nextStep.checkSettings')).toBe(hasSettings)
+      expect(isShown('home.today.checkSettings') || isShown('area.detail.nextStep.checkSettings')).toBe(false)
+      if (at === '/') expect(screen.getByText('No step data')).toBeOnTheScreen()
       await screen.unmount()
     }
   })

@@ -5,7 +5,6 @@ import {
   createEdgeFunctionCaller,
   createKeyOnlyEdgeFunctionCaller,
   createRequestDoor,
-  expoSecureKeyValueStore,
   readBackendConfig,
   readStoredUserId,
   withRequestTimeout,
@@ -24,10 +23,12 @@ import {
   deleteEncryptedDatabase,
   expoSecureKeyStore,
   healthEraseStateKeys,
+  isDatabaseKeyMissing,
   openEncryptedDatabase,
   readHealthEraseCount,
   readLastAppOpenDay,
   recordHealthEmptyLoad,
+  StorageError,
   storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -44,12 +45,14 @@ import { Linking } from 'react-native'
 import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+import { isAiReadingAvailable } from './supabaseAiExtractClient'
 import {
   checkDeletionReceiptOnStart,
   createAppDeletionReceiptCrypto,
   createAppDeletionReceiptStore,
   createRefreshSession,
 } from './deletionReceipts'
+import { databaseExists, keepDatabaseOutOfBackups } from './databaseFile'
 import { clearExportFolder, endExport } from './exportServices'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
@@ -85,11 +88,13 @@ import {
   takeWelcomeNotice,
   weeklyReviewSyncTables,
   welcomeNoticeKey,
+  wipePendingKey,
   type AppSync,
   type PendingWipeSteps,
   type SessionEdgeFunctionCaller,
   type SessionRpcCaller,
   type WelcomeNotice,
+  type WipeMode,
 } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
@@ -135,7 +140,7 @@ if (backendWarning) console.warn(backendWarning)
 
 let backend: AppBackend | null | undefined
 
-const storedSession = createChunkedSessionStorage(expoSecureKeyValueStore)
+const storedSession = createChunkedSessionStorage(expoSecureKeyStore)
 
 let userAtStart: Promise<string | null> | null = null
 
@@ -274,6 +279,7 @@ export const createAppEmailSignIn = (): EmailSignIn | null => {
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
+  const emailSignIn = createAppEmailSignIn()
   return {
     // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
     // information" never come back, and signed in, nothing is read until the server's erase time is known.
@@ -299,13 +305,15 @@ export const createAppOnboardingServices = (): OnboardingServices => {
       )
     },
     // Apple and Google need the developer accounts (platform-auth README); until then they are unavailable.
-    // A failed provider sign-in is treated like an unavailable one: onboarding finishes on the phone.
+    // A failed provider sign-in is treated like an unavailable one: the screen says so and stays.
     signIn: async (provider) => {
       if (!auth || provider === 'email' || !auth.hasProvider(provider)) return 'unavailable'
       const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
       return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
     },
-    emailSignIn: createAppEmailSignIn(),
+    emailSignIn,
+    canSignInWith: (provider) => (provider === 'email' ? emailSignIn !== null : (auth?.hasProvider(provider) ?? false)),
+    canReadMeals: isAiReadingAvailable({ backend: auth, isDevelopment: __DEV__ }),
     hasBackend: auth !== null,
     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
     isSignedIn: async () => appAccountGate().isSignedIn(),
@@ -360,7 +368,7 @@ const checkPendingDeletionOnStart = async (db: SqlDatabase): Promise<SqlDatabase
     now: () => new Date(),
   })
   if (check === 'stillPending') appPendingDeleteReminder.markStillPending()
-  return check === 'deleted' ? (await openEncryptedDatabase()).db : db
+  return check === 'deleted' ? (await openEncryptedDatabase({ databaseExists })).db : db
 }
 
 // Every wipe (sign-out, the account-mismatch delete, account deletion, and an interrupted one finished at start) cancels
@@ -405,12 +413,18 @@ export const mayHealthEraseWait = async (): Promise<boolean> => {
 // file can't be deleted by the next try.
 let databaseAtStart: SqlDatabase | null = null
 
-// The start failed: only an unfinished wipe has its own screen (RF-145). The marker is still there exactly when one is.
-const reportFailedStart = async (): Promise<void> => {
+// The start failed: an unfinished wipe has its own screen (RF-145; the marker is still there exactly when one is), and so
+// has a database whose key is gone (RF-191).
+const reportFailedStart = async (error: unknown): Promise<void> => {
   const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
   if (failed !== null) {
     appScreenLinks.startWipe()
     appWipeState.failAtStart(failed, await mayCarryHealthErase(expoSecureKeyStore))
+    return
+  }
+  if (error instanceof StorageError && error.code === 'keyMissing') {
+    appScreenLinks.startWipe()
+    appWipeState.failAtStart('keyMissing', await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
   if (!appWipeState.isFromStart()) return
@@ -440,6 +454,7 @@ const finishFailedStart = async (): Promise<void> => {
 // that stopped half way (the app was killed) is finished first, so the app never opens a half-deleted database.
 export const openAppDatabase = (): Promise<SqlDatabase> => {
   openingDatabase ??= (async () => {
+    await keepDatabaseOutOfBackups()
     const hasFinishedWipe = await finishPendingWipe({
       ...wipeSteps(databaseAtStart),
       signOut: async () => {
@@ -448,17 +463,37 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
     })
     // A finished wipe closed it. It may be closed already, so it isn't used again.
     if (!hasFinishedWipe) await databaseAtStart?.close().catch(() => undefined)
-    databaseAtStart = (await openEncryptedDatabase()).db
+    databaseAtStart = (await openEncryptedDatabase({ databaseExists })).db
     const db = await checkPendingDeletionOnStart(databaseAtStart)
     databaseAtStart = null
     return db
   })().catch(async (error: unknown) => {
-    await reportFailedStart()
+    await reportFailedStart(error)
     openingDatabase = null
     throw error
   })
   void openingDatabase.then(finishFailedStart, () => undefined)
   return openingDatabase
+}
+
+/**
+ * "Delete and start again" when the database's key is gone (RF-191), after the person has confirmed it. The key is asked
+ * for once more: only when it is really missing is the wipe's marker written, and the start then finishes that wipe like
+ * any interrupted one. When the key is back, or can't be read right now, nothing is deleted and the start says so.
+ */
+export const startOverWithoutKey = async (): Promise<void> => {
+  const { failedMode, isRetrying } = appWipeState.snapshot()
+  if (failedMode !== 'keyMissing' || isRetrying) return
+  appWipeState.retry()
+  // A start that runs already has read the marker, so it can't finish this wipe. It may report the missing key again.
+  await openingDatabase?.catch(() => undefined)
+  appWipeState.retry()
+  try {
+    if (await isDatabaseKeyMissing(expoSecureKeyStore)) await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
+  } catch {
+    // Nothing was deleted. The start below finds out what is true now.
+  }
+  await openAppDatabase().catch(() => undefined)
 }
 
 /** The app's database behind the account gate (RF-126), for everything that reads or writes the person's information. */

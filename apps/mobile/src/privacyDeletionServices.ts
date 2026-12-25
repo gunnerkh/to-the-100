@@ -121,7 +121,7 @@ export const createAppRetryWipe =
     const { failedMode, isRetrying } = appWipeState.snapshot()
     if (failedMode === null || isRetrying) return
     appWipeState.retry()
-    if (failedMode === 'unknown' || appWipeState.isFromStart()) {
+    if (failedMode === 'unknown' || failedMode === 'keyMissing' || appWipeState.isFromStart()) {
       // There is no sync yet. The start finishes the wipe, and reports how it ended by itself.
       await openDatabase().catch(() => undefined)
       return

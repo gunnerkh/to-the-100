@@ -1,33 +1,21 @@
 import { getRandomBytes } from 'expo-crypto'
-import * as SecureStore from 'expo-secure-store'
-import { deleteDatabaseAsync, openDatabaseAsync } from 'expo-sqlite'
+import { defaultDatabaseDirectory, deleteDatabaseAsync, openDatabaseAsync } from 'expo-sqlite'
 import { migrations } from './consts/migrations'
 import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
 import { createExpoSqlDatabase } from './expoSqlDatabase'
 import { runMigrations } from './runMigrations'
+import { expoSecureKeyStore } from './secureStore'
 import { StorageError } from './StorageError'
 import type { MigrationResult, SecureKeyStore, SqlDatabase } from './types'
 
 export const defaultDatabaseName = 'tothe100.db'
 
-// Keychain item is never synced to iCloud or restored to another device; Android uses the Keystore.
-const secureStoreOptions: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-}
-
-export const expoSecureKeyStore: SecureKeyStore = {
-  getItem: (key) => SecureStore.getItemAsync(key, secureStoreOptions),
-  setItem: (key, value) => SecureStore.setItemAsync(key, value, secureStoreOptions),
-  removeItem: (key) => SecureStore.deleteItemAsync(key, secureStoreOptions),
-}
-
-/**
- * A synchronous read from the same store, for a small value a screen needs on its first frame (the Need help country,
- * need-help.md 11.1). It blocks the JavaScript thread for one keychain read; use it once and keep the value in memory.
- */
-export const readSecureItemNow = (key: string): string | null => SecureStore.getItem(key, secureStoreOptions)
+/** The folder of the database and its `-wal` and `-shm` files, as a `file://` address. iOS: `Documents/SQLite`. */
+export const databaseFolderUri = (): string => `file://${encodeURI(String(defaultDatabaseDirectory))}`
 
 export type OpenEncryptedDatabaseOptions = {
+  /** Whether the file is on the phone already. Asked only when there is no key, before anything is created (RF-191). */
+  databaseExists: (name: string) => boolean
   name?: string
   keyStore?: SecureKeyStore
 }
@@ -60,10 +48,12 @@ const openStep = async <T>(step: OpenStep, task: () => Promise<T>): Promise<T> =
 }
 
 // Opens the app database with SQLCipher, verifies the key, and runs pending migrations.
-// Fails closed: if encryption is not available the database is closed and an error is thrown.
-export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOptions = {}): Promise<OpenedDatabase> => {
-  const key = await getOrCreateDatabaseKey(options.keyStore ?? expoSecureKeyStore, getRandomBytes)
-  const connection = await openDatabaseAsync(options.name ?? defaultDatabaseName)
+// Fails closed: if encryption is not available the database is closed and an error is thrown. A database without its key
+// is `keyMissing`, and nothing is changed.
+export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOptions): Promise<OpenedDatabase> => {
+  const name = options.name ?? defaultDatabaseName
+  const key = await getOrCreateDatabaseKey(options.keyStore ?? expoSecureKeyStore, getRandomBytes, () => options.databaseExists(name))
+  const connection = await openDatabaseAsync(name)
   const db = createExpoSqlDatabase(connection)
 
   try {

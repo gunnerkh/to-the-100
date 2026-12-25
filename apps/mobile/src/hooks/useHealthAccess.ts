@@ -58,6 +58,8 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
   const [status, setStatus] = useState<HealthPermissionStatus | null | undefined>(undefined)
   // Goes up when the allowed types changed, so Health is read again.
   const [accessVersion, setAccessVersion] = useState(0)
+  // Goes up each time the phone's status was checked, in the same render as `accessVersion` (RF-190).
+  const [checkCount, setCheckCount] = useState(0)
   const knownTypes = useRef<string | null>(null)
   const savedRef = useRef(saved)
   savedRef.current = saved
@@ -75,6 +77,7 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
     if (knownTypes.current !== null && knownTypes.current !== types) setAccessVersion((version) => version + 1)
     knownTypes.current = types
     setStatus(next)
+    setCheckCount((count) => count + 1)
   }, [])
 
   // Checked in the database, not only in memory: a "no" or a deletion may not have reached this screen yet. The database
@@ -116,6 +119,7 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
       // Health could not be read either, so the next status that can be read reads it again.
       knownTypes.current = 'unread'
       setStatus(null)
+      setCheckCount((count) => count + 1)
     }
   }, [adapter, eraseCount, saveIfStillOn, showStatus])
 
@@ -189,5 +193,5 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
     [adapter, isOn, saved, status],
   )
 
-  return { healthLink, healthAccessVersion: accessVersion, connectHealth, checkHealthLink, dropPendingAnswers }
+  return { healthLink, healthAccessVersion: accessVersion, healthCheckCount: checkCount, connectHealth, checkHealthLink, dropPendingAnswers }
 }

@@ -55,7 +55,7 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | ID | Spec | Steps | Expected | Level |
 |---|---|---|---|---|
 | N1 | 1 | D1. Tap each `home.area.<pillarId>` (11). Back each time | `area.detail.pillar.<pillarId>` and exactly one `area.detail.state.*`; Back returns to Home with the same row on screen | M `area-entry-points` |
-| N2 | 2 | D1. Tap `home.today.sleepRow` (sleep confirmed today); then `home.today.stepsRow` | Sleep area detail; Activity area detail (Not added, "Check settings") | M `area-entry-points` |
+| N2 | 2 | D1. Tap `home.today.sleepRow` (sleep confirmed today); then `home.today.stepsRow` | Sleep area detail; Activity area detail (Not added, "Connect"; no "Check settings", RF-192) | M `area-entry-points` |
 | N3 | — | Sleep not confirmed today: tap the Sleep row | Opens the check-in (Home 4.1), not area detail | R |
 | N4 | — | Android system Back and the iOS edge swipe on area detail | Same as `area.back`, scroll kept | H |
 | N5 | 3 | Me → How your score works → Purpose → "How your score works" link → Back | Link pops back (no second copy); one Back leaves to Me | M `scoreinfo-screen` |
@@ -73,7 +73,7 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 |---|---|---|---|---|
 | S1 | — | First open with no stored `ScoreResult` | Skeleton up to 1 s, "Loading {area}" for the screen reader; never 0 or an empty level | R |
 | S2 | — | Stored result can't be read | "Couldn't load this area. Try again." with Try again; Back works; Mood keeps Need help? above it | R |
-| S3 | 5 | D1, Purpose | "Not added yet"; "Answer 2 short questions. About 30 seconds." with Add now; no Your data; Points: weight line and "Not counted yet. Areas you haven't added don't lower your score." only; no 0 anywhere | M `scoreinfo-screen` |
+| S3 | 5 | D1, Purpose | "Not added yet"; "Answer 2 short questions. About 30 seconds." without Add now (hidden until built, RF-192); no Your data; Points: weight line and "Not counted yet. Areas you haven't added don't lower your score." only; no 0 anywhere | M `scoreinfo-screen` |
 | S4 | 7 | D2, Sleep | "Building · 2 of 4 nights"; "2 of 4 nights so far. Sleep joins your score at 4."; Points like Not added; Home row still "—" | M `area-building` |
 | S5 | 8 | D2, Food, today's check-in open | "Building · 1 of 3 days" and "Start check-in" (opens the check-in at Food) | M `area-building` |
 | S6 | 8 | D2 after today's check-in Done | No button; "Nothing more to do today." | H, R |
@@ -82,7 +82,7 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | S9 | 10 | Fitness, phone only, strength measured (D5) | Cardio gap "Needs a watch that measures it. Not having one doesn't lower your score."; no functional test row | R |
 | S10 | 12 | Area with all available points (D1 Smoke-free or Alcohol) | "You have all {n} points in this area.", no primary button | R, H |
 | S11 | 5.3 | No focus idea fits | "Nothing to change here right now.", no button | R |
-| S12 | 5.1 | Activity and Sleep with Health permission denied | Same copy as no data ("Check settings"; Sleep keeps the check-in route); never the word "denied" | R, H (iOS and Android) |
+| S12 | 5.1 | Activity and Sleep with Health permission denied | Same copy as no data ("Connect" while not connected, no button once connected (RF-192); Sleep keeps the check-in route); never the word "denied" | R, H (iOS and Android) |
 | S13 | 4.1 | Parts that can't be added (functional test; WHO-5 in AZ; blood sugar not scored) | Left out of What counts and Points; still listed in How your score works | R |
 
 ### 4.3 Per-area content (spec 9, 10)

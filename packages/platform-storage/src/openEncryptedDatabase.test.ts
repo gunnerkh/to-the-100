@@ -11,11 +11,7 @@ const native = vi.hoisted(() => ({ openDatabaseAsync: vi.fn(), deleteDatabaseAsy
 
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: native.openDatabaseAsync, deleteDatabaseAsync: native.deleteDatabaseAsync }))
 vi.mock('expo-crypto', () => ({ getRandomBytes: (length: number) => new Uint8Array(length).fill(7) }))
-vi.mock('expo-secure-store', () => ({
-  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 0,
-  getItemAsync: vi.fn(),
-  setItemAsync: vi.fn(),
-}))
+vi.mock('./secureStore', () => ({ expoSecureKeyStore: {} }))
 
 const memoryKeyStore = (items = new Map<string, string>()): SecureKeyStore => ({
   getItem: async (key) => items.get(key) ?? null,
@@ -36,11 +32,22 @@ beforeEach(async () => {
 
 describe('openEncryptedDatabase', () => {
   it('opens a fresh SQLCipher database and runs every migration (bug A1)', async () => {
-    const { db, migration } = await openEncryptedDatabase({ keyStore: memoryKeyStore() })
+    const { db, migration } = await openEncryptedDatabase({ keyStore: memoryKeyStore(), databaseExists: () => false })
 
     expect(migration).toMatchObject({ fromVersion: 0, toVersion: migrations.length })
     expect(await db.getFirst('PRAGMA user_version')).toEqual({ user_version: migrations.length })
     expect(await db.getFirst('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 })
+  })
+
+  it('a database without its key is not opened, and nothing is made (RF-191)', async () => {
+    const items = new Map<string, string>()
+    const databaseExists = vi.fn(() => true)
+    native.openDatabaseAsync.mockClear()
+
+    await expect(openEncryptedDatabase({ keyStore: memoryKeyStore(items), databaseExists })).rejects.toMatchObject({ code: 'keyMissing' })
+    expect(databaseExists).toHaveBeenCalledWith('tothe100.db')
+    expect(native.openDatabaseAsync).not.toHaveBeenCalled()
+    expect(items.size).toBe(0)
   })
 
   it('names the step that failed and keeps the native error as the cause', async () => {
@@ -51,7 +58,7 @@ describe('openEncryptedDatabase', () => {
       return getFirstAsync(sql, params)
     }) as MemoryConnection['getFirstAsync']
 
-    const opening = openEncryptedDatabase({ keyStore: memoryKeyStore() })
+    const opening = openEncryptedDatabase({ keyStore: memoryKeyStore(), databaseExists: () => false })
 
     await expect(opening).rejects.toBeInstanceOf(StorageError)
     await expect(opening).rejects.toMatchObject({ code: 'openFailed', cause: nativeError })
@@ -62,7 +69,7 @@ describe('openEncryptedDatabase', () => {
 describe('deleteEncryptedDatabase', () => {
   it('closes the open connection, deletes the file, then removes the key', async () => {
     const items = new Map<string, string>()
-    const { db } = await openEncryptedDatabase({ name: 'app.db', keyStore: memoryKeyStore(items) })
+    const { db } = await openEncryptedDatabase({ name: 'app.db', keyStore: memoryKeyStore(items), databaseExists: () => false })
     const steps: string[] = []
     const close = db.close
     db.close = async () => {

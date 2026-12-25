@@ -7,6 +7,9 @@ export const deleteHealthKeptItems = ['account', 'profile', 'settings', 'choices
 // "Deleting is usually under a second": the working line shows only after this, so it doesn't flash.
 export const deletingLineDelayMs = 300
 
+// The buttons of the second step ignore taps this long after it opens, so a double tap on "Start again" does nothing there (RF-191).
+export const startOverTapDelayMs = 1_000
+
 // The account gate's cover (other-screens 3, RF-126): the check is usually over before this.
 export const checkingLineDelayMs = 1_000
 

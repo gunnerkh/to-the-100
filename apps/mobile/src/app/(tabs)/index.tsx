@@ -2,15 +2,12 @@ import { useRouter } from 'expo-router'
 import { HomeScreen, type HomeLink } from '../../components'
 import { connectStepHref } from '../../connectStepReturn'
 import { useConnectStepReturn } from '../../hooks'
-import { notBuiltHref } from '../../notBuiltTarget'
 import { scoreReasonHref } from '../../scoreReasonHref'
 
 const HomeRoute = () => {
   const router = useRouter()
   const connectStepReturn = useConnectStepReturn()
 
-  // The check-in and Snap or say are built. Every other Home link opens the "not built yet" stub with the link's
-  // name, so taps work in development builds and Maestro can follow them.
   const open = (link: HomeLink) => {
     if (link.to === 'checkIn') {
       router.push('/check-in')
@@ -52,12 +49,9 @@ const HomeRoute = () => {
       router.push(scoreReasonHref(link))
       return
     }
-    if (link.to === 'howScoreWorks') {
-      router.push('/how-score-works')
-      return
-    }
-    // Only the not-built links are left here; a new Home link that isn't one of them fails to compile.
-    router.push(notBuiltHref(link.to))
+    // Only this link is left here; a new Home link that isn't handled above fails to compile.
+    link satisfies { to: 'howScoreWorks' }
+    router.push('/how-score-works')
   }
 
   return <HomeScreen onOpen={open} connectStepReturn={connectStepReturn} />

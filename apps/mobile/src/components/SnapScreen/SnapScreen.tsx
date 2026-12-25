@@ -22,8 +22,8 @@ export type SnapScreenProps = {
   onClose: () => void
   // "Choose foods" / "Choose foods instead": the check-in Food card chips.
   onChooseFoods: () => void
-  // The paywall, from the Free limit sheet only.
-  onSeePlus: () => void
+  // The paywall, from the Free limit sheet only. Left out: no "See Plus".
+  onSeePlus?: () => void
   // After "Looks right" saved the log.
   onSaved: () => void
 }
