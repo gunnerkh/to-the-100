@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useMemo } from 'react'
 import { SnapScreen } from '../components'
 import { requestCheckInFoodCard } from '../checkInFoodFocus'
@@ -10,6 +10,7 @@ import { createAppSnapServices } from '../snapServices'
 // card microphone (`mode=voice`). `from=checkIn` returns to the check-in, which shows what the log filled in.
 const SnapRoute = () => {
   const router = useRouter()
+  const navigation = useNavigation()
   const { mode, from } = useLocalSearchParams<{ mode?: string; from?: string }>()
   const services = useMemo(() => createAppSnapServices(), [])
   const needHelpServices = useMemo(() => createNeedHelpServices(), [])
@@ -30,9 +31,10 @@ const SnapRoute = () => {
       }}
       // TODO(Sulaman): pass onSeePlus once the paywall is built.
       onSaved={() => {
-        // From the check-in, "Saved to today." shows on the sheet the user goes back to, not on Home under it.
-        showToast('snapSaved', isFromCheckIn ? 'checkInSheet' : 'home')
-        router.back()
+        // From the check-in, "Saved to today." shows on the sheet the user goes back to, not on Home under it. After ✕
+        // the sheet can be closed too by the time the meal is saved.
+        const isCheckInOpen = navigation.getState()?.routes.some(({ name }) => name === 'check-in') ?? false
+        showToast('snapSaved', isFromCheckIn && isCheckInOpen ? 'checkInSheet' : 'home')
       }}
     />
   )

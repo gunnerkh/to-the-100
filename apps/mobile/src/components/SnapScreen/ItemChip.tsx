@@ -5,12 +5,15 @@ import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-nati
 import { largestTextFontScale, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { SnapItem } from '../../snapItems'
+import { busyState } from '../OnboardingParts'
 import { itemA11yLabel, itemDetail, itemTitle } from './snapText'
 
 export type ItemChipProps = {
   item: SnapItem
   index: number
   fontScale: number
+  // While the log is saving: no taps, and the controls in quiet colours, as the buttons under the list.
+  isBusy: boolean
   onChange: () => void
   onRemove: () => void
   onUndo: () => void
@@ -20,11 +23,13 @@ export type ItemChipProps = {
 
 // One item = one wide chip, at least 56 pt tall (snap-confirm 4). "Not sure" is a dashed border, a "?" icon and
 // words, never colour (4.3). At 200% text the two controls move to their own row under the text (4.2).
-export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, undoRef }: ItemChipProps) => {
+export const ItemChip = ({ item, index, fontScale, isBusy, onChange, onRemove, onUndo, undoRef }: ItemChipProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const title = itemTitle(t, item)
   const testID = `snap.confirm.item.${index}`
+  const controlColor = isBusy ? themeColors.secondaryText : themeColors.accent
+  const busyProps = isBusy ? { accessibilityState: busyState, disabled: true } : undefined
 
   if (item.removed) {
     return (
@@ -37,10 +42,11 @@ export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, u
           accessibilityRole="button"
           accessibilityLabel={t('snap.item.undoA11yLabel', { name: title })}
           onPress={onUndo}
+          {...busyProps}
           testID={`${testID}.undo`}
           style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.6 : 1 }]}
         >
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.buttonText, { color: themeColors.accent }]}>
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.buttonText, { color: controlColor }]}>
             {t('snap.item.undo')}
           </Text>
         </Pressable>
@@ -56,10 +62,11 @@ export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, u
         accessibilityRole="button"
         accessibilityLabel={t('snap.item.changeA11yLabel', { name: title })}
         onPress={onChange}
+        {...busyProps}
         testID={`${testID}.change`}
         style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.buttonText, { color: themeColors.accent }]}>
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.buttonText, { color: controlColor }]}>
           {t('snap.item.change')}
         </Text>
       </Pressable>
@@ -67,15 +74,16 @@ export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, u
         accessibilityRole="button"
         accessibilityLabel={t('snap.item.removeA11yLabel', { name: title })}
         onPress={onRemove}
+        {...busyProps}
         testID={`${testID}.remove`}
         style={({ pressed }) => [isLarge ? styles.textButton : styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
       >
         {isLarge ? (
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.buttonText, { color: themeColors.accent }]}>
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.buttonText, { color: controlColor }]}>
             {t('snap.item.remove')}
           </Text>
         ) : (
-          <Ionicons name="close" size={26} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          <Ionicons name="close" size={26} color={controlColor} accessibilityElementsHidden importantForAccessibility="no" />
         )}
       </Pressable>
     </View>
@@ -95,6 +103,7 @@ export const ItemChip = ({ item, index, fontScale, onChange, onRemove, onUndo, u
         accessibilityRole="button"
         accessibilityLabel={itemA11yLabel(t, item, i18n.language)}
         onPress={onChange}
+        {...busyProps}
         testID={`${testID}.text`}
         style={styles.text}
       >

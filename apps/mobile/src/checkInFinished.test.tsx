@@ -169,7 +169,15 @@ it('a save that ends between the tap on "Need help?" and its screen waits until 
 })
 
 describe('where it opens and where it returns', () => {
-  const ToastProbe = () => <Text testID="probe.toast">{useCheckIn().toast ?? 'none'}</Text>
+  const ToastProbe = () => {
+    const { toast, toastPlace } = useCheckIn()
+    return (
+      <>
+        <Text testID="probe.toast">{toast ?? 'none'}</Text>
+        <Text testID="probe.toastPlace">{toastPlace}</Text>
+      </>
+    )
+  }
 
   // With `mealStore`, /snap is the real Snap or say screen; otherwise a stand-in.
   type AppSetup = CheckInSetup & { clock?: { now: Date }; mealStore?: MemoryMealLogStore }
@@ -314,7 +322,7 @@ describe('where it opens and where it returns', () => {
 
   describe('a meal that is still saving', () => {
     // On Snap or say, opened from Mood, with "Looks right" pressed and the meal saving until the test lets it finish.
-    const saveMeal = async () => {
+    const saveMeal = async ({ isFromCheckIn = false, opensSheet = false } = {}) => {
       const mealStore = createMemoryMealLogStore()
       const addLog = mealStore.addLog
       let release: () => void = () => undefined
@@ -325,10 +333,18 @@ describe('where it opens and where it returns', () => {
         await held
         return addLog(...args)
       }
-      await openMood({ mealStore })
-      await act(async () => router.push('/snap?mode=voice'))
+      if (isFromCheckIn) await openCheckInFromMood({ mealStore })
+      else await openMood({ mealStore })
+      await act(async () => router.push(isFromCheckIn ? '/snap?mode=voice&from=checkIn' : '/snap?mode=voice'))
       await say('lentil soup')
-      await fireEvent.press(await screen.findByTestId('snap.confirm.looksRight'))
+      await screen.findByTestId('snap.confirm.looksRight')
+      if (opensSheet) {
+        await press('snap.confirm.add')
+        await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'soup, I want to hurt myself')
+        await press('snap.add.add')
+        expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+      }
+      await fireEvent.press(screen.getByTestId('snap.confirm.looksRight', { includeHiddenElements: true }))
       return {
         release: async () => {
           await act(async () => release())
@@ -348,20 +364,42 @@ describe('where it opens and where it returns', () => {
       expect(screen.getByTestId('probe.toast')).toHaveTextContent('snapSaved')
     })
 
-    it('does not go back a second time after ✕', async () => {
+    it.each([
+      ['✕', () => press('snap.confirm.close')],
+      ['Back', goBack],
+    ])('after %s it goes back once, and "Saved to today." comes when the meal is saved', async (_name, close) => {
       const { release } = await saveMeal()
-      await press('snap.confirm.close')
+      await close()
       expect(screen).toHavePathname('/mood')
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('none')
       await release()
       expect(screen).toHavePathname('/mood')
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('snapSaved')
+      expect(screen.getByTestId('probe.toastPlace')).toHaveTextContent('home')
     })
 
-    it('does not close the self-harm sheet that opened over it', async () => {
-      const { release } = await saveMeal()
-      await press('snap.confirm.add')
-      await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'soup, I want to hurt myself')
-      await press('snap.add.add')
-      expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    it('after ✕ back to the check-in, "Saved to today." shows on the check-in', async () => {
+      const { release } = await saveMeal({ isFromCheckIn: true })
+      await press('snap.confirm.close')
+      await release()
+      expect(screen).toHavePathname('/check-in')
+      expect(await screen.findByTestId('checkIn.toast.snapSaved')).toBeTruthy()
+    })
+
+    // Otherwise the message would wait for the next check-in, perhaps tomorrow's.
+    it('with the check-in closed too by then, "Saved to today." shows on Home', async () => {
+      const { release } = await saveMeal({ isFromCheckIn: true })
+      await press('snap.confirm.close')
+      await goBack()
+      expect(screen).toHavePathname('/mood')
+      await release()
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('snapSaved')
+      expect(screen.getByTestId('probe.toastPlace')).toHaveTextContent('home')
+    })
+
+    // Adding is blocked while a meal saves, so the sheet is open first here, and the tap on "Looks right" lands under it.
+    it('does not close the self-harm sheet that is open over it', async () => {
+      const { release } = await saveMeal({ opensSheet: true })
       await release()
       expect(screen).toHavePathname('/snap')
       expect(screen.getByTestId('needHelp.auto.line')).toBeTruthy()

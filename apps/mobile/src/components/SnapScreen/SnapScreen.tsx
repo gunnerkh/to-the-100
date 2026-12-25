@@ -24,7 +24,7 @@ export type SnapScreenProps = {
   onChooseFoods: () => void
   // The paywall, from the Free limit sheet only. Left out: no "See Plus".
   onSeePlus?: () => void
-  // After "Looks right" saved the log.
+  // "Looks right" saved the log: says so, once. The screen closes with `onClose`, unless ✕ or Back closed it before.
   onSaved: () => void
 }
 
@@ -89,7 +89,18 @@ type SnapFlowViewProps = SnapScreenProps & {
 
 const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, isHelpSheetOpen, checkText, setReturnFocus }: SnapFlowViewProps) => {
   const { leave } = useLeaveInFront()
-  const onClose = () => leave(closeSnap)
+  const isClosed = useRef(false)
+  useEffect(() => {
+    isClosed.current = false
+    return () => {
+      isClosed.current = true
+    }
+  }, [])
+  const onClose = () =>
+    leave(() => {
+      isClosed.current = true
+      closeSnap()
+    })
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
@@ -101,17 +112,23 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
   const [isTyping, setIsTyping] = useState(false)
   const { phase } = flow
 
-  // A meal can finish saving under a reminder's check-in or the self-harm sheet, or after ✕. It never closes what is on
-  // top, and never goes back twice.
+  // A meal can finish saving under a reminder's check-in or the self-harm sheet. It never closes what is on top.
   const [isSaved, setIsSaved] = useState(false)
   useEffect(() => {
-    if (isSaved && !isHelpSheetOpen) leave(onSaved)
-  }, [isSaved, isHelpSheetOpen, leave, onSaved])
+    if (isSaved && !isHelpSheetOpen) {
+      leave(() => {
+        onSaved()
+        closeSnap()
+      })
+    }
+  }, [isSaved, isHelpSheetOpen, leave, onSaved, closeSnap])
 
   const save = async (items: SnapItem[], source: SnapSource) => {
     if (!mealLogs) throw new Error('MealLogProvider is missing')
     await mealLogs.confirm(day, items, source, i18n.language)
-    setIsSaved(true)
+    // Closed with ✕ or Back while it was saving: only the message is left.
+    if (isClosed.current) onSaved()
+    else setIsSaved(true)
   }
 
   if (isTyping) {

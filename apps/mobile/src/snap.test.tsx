@@ -486,6 +486,90 @@ describe('the confirm screen (snap-confirm 3-5)', () => {
   })
 })
 
+describe('while the confirmed log is saving', () => {
+  // "Looks right" pressed, after one item was removed (an edit); the store waits until the test lets it finish or fail.
+  const saveAndHold = async () => {
+    const view = await renderSnap()
+    const addLog = view.mealStore.addLog
+    let settle: (error?: Error) => void = () => undefined
+    view.mealStore.addLog = async (...args) => {
+      await new Promise<void>((resolve, reject) => {
+        settle = (error) => (error ? reject(error) : resolve())
+      })
+      return addLog(...args)
+    }
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.remove'))
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    return { ...view, settle: (error?: Error) => act(async () => settle(error)) }
+  }
+  const blocked = [
+    'snap.confirm.item.0.undo',
+    'snap.confirm.item.1.text',
+    'snap.confirm.item.1.change',
+    'snap.confirm.item.1.remove',
+    'snap.confirm.add',
+    'snap.confirm.looksRight',
+    'snap.confirm.retake',
+  ]
+
+  it('nothing can be added, changed, removed, undone or taken again, and each button says it is busy', async () => {
+    const { capture, settle, handlers, mealStore } = await saveAndHold()
+    for (const testID of blocked) {
+      expect(screen.getByTestId(testID)).toHaveProp('accessibilityState', { disabled: true, busy: true })
+      await fireEvent.press(screen.getByTestId(testID))
+      expect(screen.getByTestId('snap.confirm')).toBeTruthy()
+    }
+    expect(screen.getByTestId('snap.confirm.item.0.removed')).toBeTruthy()
+    expect(screen.queryByTestId('snap.confirm.item.1.removed')).toBeNull()
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+    await settle()
+    expect(handlers.onSaved).toHaveBeenCalledTimes(1)
+    expect(handlers.onClose).toHaveBeenCalledTimes(1)
+    expect(mealStore.records[0]?.logCount).toBe(1)
+  })
+
+  it('"Say it again" is blocked too', async () => {
+    const { mealStore } = await renderSnap({ startWith: 'voice' })
+    mealStore.addLog = () => new Promise(() => undefined)
+    await fireEvent.changeText(screen.getByTestId('snap.voice.field'), 'lentil soup')
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    await fireEvent.press(await screen.findByTestId('snap.confirm.looksRight'))
+    await fireEvent.press(screen.getByTestId('snap.confirm.sayAgain'))
+    expect(screen.queryByTestId('snap.voice.field')).toBeNull()
+    expect(screen.getByTestId('snap.confirm.sayAgain')).toBeDisabled()
+  })
+
+  it('✕ closes directly after an edit, without "Discard this log?", and the save still says so once', async () => {
+    const { handlers, settle } = await saveAndHold()
+    await fireEvent.press(screen.getByTestId('snap.confirm.close'))
+    expect(screen.queryByTestId('snap.discard')).toBeNull()
+    expect(handlers.onClose).toHaveBeenCalledTimes(1)
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+    await settle()
+    expect(handlers.onSaved).toHaveBeenCalledTimes(1)
+    expect(handlers.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('after ✕, a save that fails never says "Saved to today."', async () => {
+    const { handlers, settle } = await saveAndHold()
+    await fireEvent.press(screen.getByTestId('snap.confirm.close'))
+    await settle(new Error('disk full'))
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+    expect(handlers.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('after a failed save everything works again, and ✕ asks again', async () => {
+    const { settle } = await saveAndHold()
+    await settle(new Error('disk full'))
+    expect(screen.getByTestId('snap.confirm.saveError')).toBeTruthy()
+    for (const testID of blocked) expect(screen.getByTestId(testID)).toBeEnabled()
+    await fireEvent.press(screen.getByTestId('snap.confirm.close'))
+    expect(screen.getByTestId('snap.discard')).toBeTruthy()
+  })
+})
+
 describe('voice and drinks (snap-confirm 5; test case 8)', () => {
   const sayTwoBeers = async () => {
     await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))

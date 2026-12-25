@@ -15,7 +15,7 @@ export type ButtonProps = {
   isBusy?: boolean
 }
 
-const busyState = { disabled: true, busy: true }
+export const busyState = { disabled: true, busy: true }
 
 export type PrimaryButtonProps = ButtonProps & {
   // Quiet colours and read as "dimmed"; the screen says why next to it (health-numbers 4.3: the reason line under "Next").
