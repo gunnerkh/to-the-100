@@ -61,6 +61,27 @@ describe('food day repository', () => {
     expect(await db.getAll('SELECT id FROM food_days')).toHaveLength(1)
   })
 
+  // The app says "wasn't saved" when this fails, so it may fail only when nothing was stored.
+  it('a log that is stored never looks like one that failed: nothing is read after the commit', async () => {
+    let isCommitted = false
+    const refuseAfterCommit = async <Result>(read: () => Promise<Result>): Promise<Result> => {
+      if (isCommitted) throw new Error('The database can not be read')
+      return read()
+    }
+    const failing: SqlDatabase = {
+      ...db,
+      getFirst: (...args: Parameters<SqlDatabase['getFirst']>) => refuseAfterCommit(() => db.getFirst(...args)) as never,
+      getAll: (...args: Parameters<SqlDatabase['getAll']>) => refuseAfterCommit(() => db.getAll(...args)) as never,
+      transaction: async (work) => {
+        await db.transaction(work)
+        isCommitted = true
+      },
+    }
+    const saving = createFoodDayRepository(failing).addLog(day, { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'voice' }, options())
+    await expect(saving).resolves.toMatchObject({ day, logCount: 1 })
+    expect(await repository.loadDay(day)).toMatchObject({ logCount: 1 })
+  })
+
   it('lists days in order and leaves other days alone', async () => {
     await repository.addLog('2026-11-29', { goodGroups: ['fruit'], limitGroups: [], alcoholGrams: 0, source: 'voice' }, options())
     await repository.addLog(day, { goodGroups: [], limitGroups: [], alcoholGrams: 9.47, source: 'photo' }, options())

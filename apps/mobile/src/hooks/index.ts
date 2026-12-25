@@ -78,3 +78,6 @@ export { QuitPlanContext, useOptionalQuitPlan, useQuitPlan, useQuitPlanState } f
 export type { QuitPlanContextValue, QuitPlanStatus, QuitPlanStopAnswer, QuitPlanToast, QuitPlanWriteResult } from './useQuitPlan'
 export { FocusDaysContext, useFocusDays, useFocusDaysState, useOptionalFocusDays, useRecentFocusDaysLoaded } from './useFocusDays'
 export type { FocusDaysContextValue, FocusDaysStatus, FocusSavedToast } from './useFocusDays'
+export { useLogNotSaved } from './useLogNotSaved'
+export type { LogNotSaved, LogNotSavedState } from './useLogNotSaved'
+export { useWasInFront } from './useWasInFront'

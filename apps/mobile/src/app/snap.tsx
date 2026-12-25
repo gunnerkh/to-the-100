@@ -2,7 +2,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useMemo } from 'react'
 import { SnapScreen } from '../components'
 import { requestCheckInFoodCard } from '../checkInFoodFocus'
-import { useCheckIn } from '../hooks'
+import { useCheckIn, type CheckInToastPlace } from '../hooks'
 import { createNeedHelpServices } from '../needHelpServices'
 import { createAppSnapServices } from '../snapServices'
 
@@ -16,6 +16,12 @@ const SnapRoute = () => {
   const needHelpServices = useMemo(() => createNeedHelpServices(), [])
   const { showToast } = useCheckIn()
   const isFromCheckIn = from === 'checkIn'
+  // From the check-in, a message about the log shows on the sheet the user goes back to, not on Home under it. After ✕ the
+  // sheet can be closed too by the time the save ends.
+  const messagePlace = (): CheckInToastPlace => {
+    const isCheckInOpen = navigation.getState()?.routes.some(({ name }) => name === 'check-in') ?? false
+    return isFromCheckIn && isCheckInOpen ? 'checkInSheet' : 'home'
+  }
 
   return (
     <SnapScreen
@@ -30,12 +36,8 @@ const SnapRoute = () => {
         else router.replace('/check-in')
       }}
       // TODO(Sulaman): pass onSeePlus once the paywall is built.
-      onSaved={() => {
-        // From the check-in, "Saved to today." shows on the sheet the user goes back to, not on Home under it. After ✕
-        // the sheet can be closed too by the time the meal is saved.
-        const isCheckInOpen = navigation.getState()?.routes.some(({ name }) => name === 'check-in') ?? false
-        showToast('snapSaved', isFromCheckIn && isCheckInOpen ? 'checkInSheet' : 'home')
-      }}
+      onSaved={() => showToast('snapSaved', messagePlace())}
+      messagePlace={messagePlace}
     />
   )
 }

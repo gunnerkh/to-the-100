@@ -198,6 +198,14 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
     listDays,
     addLog: async (day, log, { updatedAt, newId, deviceId }) => {
       if (!Number.isFinite(log.alcoholGrams) || log.alcoholGrams < 0) throw new Error('alcoholGrams must be a number of 0 or more')
+      // Read back inside the transaction: whatever fails here, nothing was stored, so "wasn't saved" is true and a second
+      // try never counts the meal twice.
+      let saved: FoodDayRecord | null = null
+      const readBack = async (transaction: SqlDatabase) => {
+        const row = await liveRow(transaction, day)
+        if (!row) throw new Error('food day was not saved')
+        saved = toRecord(row)
+      }
       await db.transaction(async (transaction) => {
         const existing = await liveRow(transaction, day)
         if (!existing) {
@@ -221,6 +229,7 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
             ],
           )
           await queueRow(transaction, id, 'insert')
+          await readBack(transaction)
           return
         }
         const current = toRecord(existing)
@@ -240,8 +249,8 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
           ],
         )
         await queueRow(transaction, current.id, 'update')
+        await readBack(transaction)
       })
-      const saved = await loadDay(day)
       if (!saved) throw new Error('food day was not saved')
       return saved
     },

@@ -11,6 +11,7 @@ import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
+import { useLogNotSaved, type LogNotSavedState } from './useLogNotSaved'
 import { useExternalReload } from './useExternalReload'
 import { useHealthOnReturn } from './useHealthOnReturn'
 import { useOnboarding } from './useOnboarding'
@@ -130,7 +131,7 @@ export type CheckInContextValue = {
   showToast: (toast: CheckInToast, place?: CheckInToastPlace) => void
   dismissToast: () => void
   retry: () => void
-}
+} & LogNotSavedState
 
 export const CheckInContext = createContext<CheckInContextValue | null>(null)
 
@@ -211,6 +212,7 @@ export const useCheckInState = (
   const [healthEraseCount, setHealthEraseCount] = useState<number | undefined>(undefined)
   const [toast, setToast] = useState<CheckInToast | null>(null)
   const [toastPlace, setToastPlace] = useState<CheckInToastPlace>('home')
+  const { logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, forgetLogs } = useLogNotSaved()
   const [attempt, setAttempt] = useState(0)
   const pastDaysAnswered = useRef(new Map<string, number>())
   const answerTick = useRef(0)
@@ -285,6 +287,7 @@ export const useCheckInState = (
         // reload clears it (clearing it here would draw the old trend once more).
         unsubscribeErase = store.onHealthErased?.(() => {
           if (statusRef.current !== 'ready') setStoredScore(null)
+          forgetLogs()
           setAttempt((value) => value + 1)
         })
         // Build spec 3.4 (RF-119): the last stored score first, before the check-ins and Health are read, so a phone with
@@ -722,7 +725,9 @@ export const useCheckInState = (
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
     setToastPlace(place)
     setToast(next)
-  }, [])
+    // A new log is saved: the message about an earlier one goes.
+    if (next === 'snapSaved') dismissLogNotSaved()
+  }, [dismissLogNotSaved])
   // A reload reads today's check-in day again too: a dev seed can move the clock just before it (RF-23). On the same
   // day the value is unchanged, so React skips it and the load runs once, for the new attempt.
   const retry = useCallback(() => {
@@ -731,7 +736,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
   )
 }

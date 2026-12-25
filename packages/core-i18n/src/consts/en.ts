@@ -358,6 +358,7 @@ export const en = {
       no: "Keep checking",
     },
     saved: "Saved to today.",
+    notSaved: "What you just logged wasn't saved. You can log it again.",
     limit: {
       trial: "Plus is free for your first month.",
       seePlus: "See Plus",
