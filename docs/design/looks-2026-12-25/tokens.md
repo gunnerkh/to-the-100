@@ -37,22 +37,22 @@ Dark mode follows the phone. Busy or disabled buttons: `surface` fill, `border` 
 
 ## Text
 
-System font. Title 29/36, section 21/27, body 17/23, secondary 15/20, tab label 15. Headings and buttons use weight 600, never 700.
+System font. Title 29/36, section 21/27, body 17/23, secondary 15/20 (size/line height). Tab label stays 14, as in the README and RF-109; the drawings show 15. Headings and buttons use weight 600, never 700.
 
 ## Shapes and spacing
 
-- `radius.card` 28, with no border or shadow. `radius.button` 28. Single-choice and text answers 26; faces 20.
+- `radius.card` 28, with no border or shadow. `radius.button` 28. `radius.answer` 26 for single-choice and text answers; `radius.face` 20.
 - `primaryButtonHeight` 56; secondary buttons the same.
-- Spacing stays: 16 screen, 8 item, 16 card, 24 section. Gap between cards: 12.
+- Spacing stays: 16 screen, 8 item, 16 card, 24 section. `spacing.cardGap` 12 between cards.
 - Cards on Home, Me and other screens draw their own 1-point border today. Give them the `card` fill instead. Keep borders on controls.
 
 ## Score sun
 
-- Size 120 (`scoreRing` in `consts/home.ts`), large text 150. Ring stroke 7.5.
+- Size 120 (`scoreRing` in `consts/home.ts`), large text 150. Ring stroke 7.5. Score number: size 39 at 120, 48 at 150.
 - The arc shows the exact score, clockwise from the top, with round ends.
 - Sun radius, as a share of the ring's radius: 0.57 + 0.23 × score / 100. It is never smaller than its number.
 - Paused: ring and two bars. No score yet: ring and sprout. Never a horizon, face or grey sun.
-- `react-native-svg` is needed; it isn't installed.
+- `react-native-svg` is needed; it isn't installed. Expo SDK 58 pins 15.16.0; adding it needs a native rebuild.
 
 ## Illustrations
 
