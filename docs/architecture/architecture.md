@@ -1557,7 +1557,10 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 
 ## 11. Security
 - TLS everywhere; certificate pinning is not used (operational risk), but HSTS and modern TLS on the backend.
-- Database encryption key in Keychain / Keystore; iOS file protection `complete`; local data excluded from iCloud and Android backups (`allowBackup=false`, backup rules).
+- Database encryption key in Keychain / Keystore, on this phone only: it never goes into iCloud Keychain or to another phone.
+- **iOS file protection (corrected 25 Dec 2026, RF-191):** the app sets none, so iOS's default applies: `completeUntilFirstUserAuthentication` (unreadable from a restart until the first unlock). Not `complete`, as this section said before. SQLCipher protects the database itself, and its key can only be read while the phone is unlocked. `complete` for every file needs the entitlement `com.apple.developer.default-data-protection`, which waits for the Apple developer account.
+- **Backups (corrected 25 Dec 2026, RF-191):** iOS backs up `Documents`, where the database is, so before RF-191 it was in iCloud and computer backups, without its key. `keepDatabaseOutOfBackups` (`apps/mobile/src/databaseFile.ts`) now marks its folder on every start, before the database opens; `-wal` and `-shm` are in that folder. If that fails, the app still opens. Exports and meal photos are in the cache folder, which iOS doesn't back up. The session, the deletion receipt and the app's settings are in the Keychain, on this phone only. Android: `allowBackup=false`, and expo-secure-store's backup rules let neither the database nor the secure store go to a new phone.
+- **A database without its key (RF-191):** no new key is made for a database that is already there (`keyMissing`). The person can start again, in two steps: that writes the wipe marker `startOver`, and the start finishes it like any interrupted wipe (5.3.3). The key is read once more just before. A key that can't be read right now (phone locked, keychain busy) never leads to this offer.
 - Secrets only in edge functions; the app holds only the public Supabase anon key.
 - Admin access with two-factor authentication; audit logs on.
 - Dependency scanning in CI; penetration test before launch.

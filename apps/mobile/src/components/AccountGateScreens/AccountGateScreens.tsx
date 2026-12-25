@@ -10,6 +10,7 @@ import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
 import { WindowCover } from '../WindowCover'
 import { AccountCheckingCover } from './AccountCheckingCover'
 import { AccountUnreadableView } from './AccountUnreadableView'
+import { KeyMissingView } from './KeyMissingView'
 import { WipeFailedView } from './WipeFailedView'
 
 type ShownLayer = AccountGateLayer | 'wipeFailed'
@@ -27,6 +28,8 @@ export type AccountGateScreensProps = {
   /** A failed wipe covers everything until the app starts again, whatever the gate says (RF-145). */
   wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'>
   onRetryWipe: () => void
+  /** The person confirmed "Delete and start again" (RF-191). */
+  onStartOver: () => void
   /** True while the open screens close; false once the app is mounted again. */
   onClosingChange: (isClosing: boolean) => void
   /** The app: its stores and its routes. Not called before the first answer. */
@@ -39,7 +42,7 @@ export type AccountGateScreensProps = {
  * owner comes back to the same screen. The cover is app lock's (`WindowCover`), so it is also above full-screen modals
  * and dialogs; app lock's own comes first.
  */
-export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, closeOpenScreens, isRestartWaiting, onRestart, wipe, onRetryWipe, onClosingChange, children }: AccountGateScreensProps) => {
+export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, closeOpenScreens, isRestartWaiting, onRestart, wipe, onRetryWipe, onStartOver, onClosingChange, children }: AccountGateScreensProps) => {
   const view = useAccountGateView(gate)
   const appLock = useOptionalAppLock()
   const isUnderAppLock = appLock ? appLock.snapshot.isLocked || appLock.snapshot.isCovered : false
@@ -128,6 +131,9 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     if (showsNeedHelp) return <NeedHelpScreen services={needHelpServices} onClose={closeNeedHelp} showUnverified={__DEV__} isInsideCover />
     if (failedWipe === 'unknown') {
       return <AccountUnreadableView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
+    }
+    if (failedWipe === 'keyMissing') {
+      return <KeyMissingView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onStartOver={onStartOver} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
     if (failedWipe) {
       return <WipeFailedView mode={failedWipe} mayEraseWait={wipe.mayEraseWait} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />

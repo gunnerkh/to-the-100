@@ -856,6 +856,25 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **While a health deletion may still have to be sent from this phone (RF-183, Dr. Fatima, 25 Dec 2026; for counsel):** the same text without its last sentence, "Deleting the app also removes this information.": `account.signOut.wipeFailedServerPending`, `account.mismatch.wipeFailedServerPending`, `deleteAccount.wipeFailedBodyServerPending`. A waiting deletion of another account counts too, and so does "the app can't tell". It is decided before the screen shows and doesn't change on Try again. Nothing on the screen says why the sentence is missing: the reader may not be the person who asked for the deletion.
 - Test ID: `me.wipeFailed`.
 
+**When the key to what is saved here is gone (`keyMissing`, RF-191). DRAFT (Sulaman, 25 Dec 2026): Halimat, Dr. Fatima and Seima still check the texts and the layout.** The database is on the phone, but the key that opens it isn't, for example after a restore from a backup. "Try again" can't help, so this screen offers a way out. It never shows when the key only can't be read right now: then it is `unreadable` or the storage error, without a deletion.
+
+| Part | Key | English |
+|---|---|---|
+| Title | `account.keyMissing.title` | To-the-100 can't open what is saved on this phone |
+| Body | `account.keyMissing.body` | It is locked, and the key that unlocks it is no longer on this phone. This can happen after a phone is restored from a backup. To use the app here, you need to start again. |
+| Primary | `account.keyMissing.startOver` | Start again |
+| Link | `common.tryAgain` | Try again |
+| Step 2: title | `account.keyMissing.confirmTitle` | Delete what is saved here and start again? |
+| Step 2: body | `account.keyMissing.confirmBody` | This deletes everything To-the-100 has saved on this phone. If you have an account, what is already in it stays there, on our servers, and comes back when you sign in again. Anything saved only on this phone can't be recovered. This can't be undone. |
+| Step 2: primary | `account.keyMissing.confirm` | Delete and start again |
+| Step 2: link | `account.signOut.cancel` | Cancel |
+| The deletion fails | `account.keyMissing.wipeFailed`, under `account.unreadable.title` | Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. |
+
+- **Layout, Need help?, Android Back and 200% text:** as on `unreadable`. Android Back leaves the app in both steps and deletes nothing. Need help? comes back to the first step.
+- **After it:** the welcome screen, without a line about what was deleted. Signed out, also when a session was still there.
+- **Screen reader:** the first step announces its title; the second its title and body together.
+- Test IDs: `me.keyMissing`, `me.keyMissing.confirm`.
+
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.
 - **After 300 ms:** a spinner and "Loading…" (`common.loading`) directly above the buttons; in the email form, directly under its button. No new text. Apple's and Google's own sheets open on top as usual.

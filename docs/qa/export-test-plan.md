@@ -80,7 +80,7 @@ Levels: **U**, **R**, **S**, **M** (file), **H**.
 | EX13 | iOS: share to Mail and to Files | Complete file, as EX12 | R4 | H |
 | EX14 | After the sheet closes | `adb shell run-as com.tothe100.app ls cache/export` is empty (iOS: the app container's Caches/export, simulator) | E14 | H |
 | EX15 | Kill the app while the sheet is open (`adb shell am force-stop com.tothe100.app`), open it again | The export folder is emptied on the start | E14 | H, U |
-| EX16 | The folder is not backed up | iOS: in Caches with file protection `complete`; Android: `allowBackup` off in the merged manifest (DH31) | F15 plan 4 | H |
+| EX16 | The folder is not backed up | iOS: in Caches, with iOS's default file protection (RF-191); Android: `allowBackup` off in the merged manifest (DH31) | F15 plan 4 | H |
 | EX17 | Delete my account (and sign-out, when it exists) with a file left behind | The export folder goes with the wipe (A5, E15; F12) | A5, E15 | U, H |
 
 ### 4.4 Contents (checked against F15 plan 4 and PD4)

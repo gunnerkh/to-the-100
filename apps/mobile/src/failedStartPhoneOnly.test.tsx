@@ -21,6 +21,7 @@ import { personalRoutes } from './routeGate'
 
 const mockSecureItems = new Map<string, string>()
 const mockPhone = { isDeleteBroken: false, isMarkerUnreadable: false }
+const databaseKey = 'tothe100.database-key.v1'
 
 jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockSecureItems.get(key) ?? null,
@@ -31,6 +32,9 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: async (key: string, value: string) => void mockSecureItems.set(key, value),
   deleteItemAsync: async (key: string) => void mockSecureItems.delete(key),
 }))
+
+// The app's File class has no files here. A database is there once it was opened, so also after its key is gone.
+jest.mock('./databaseFile', () => ({ keepDatabaseOutOfBackups: async () => undefined, databaseExists: () => mockHasDatabase() }))
 
 jest.mock('expo-crypto', () => {
   const crypto = jest.requireActual('node:crypto')
@@ -44,15 +48,17 @@ jest.mock('expo-crypto', () => {
 
 jest.mock('expo-sqlite/kv-store', () => ({ SQLiteStorage: class {} }))
 
+const mockFiles = new Map<string, MockSqlFile>()
+const mockHasDatabase = () => mockFiles.has('tothe100.db')
+
 jest.mock('expo-sqlite', () => {
   const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
   const later = () => new Promise<void>((resolve) => nextTurn(resolve))
-  const files = new Map<string, MockSqlFile>()
   return {
     openDatabaseAsync: async (name: string) => {
       const sqlJs = await jest.requireActual('sql.js')()
-      const database: MockSqlFile = files.get(name) ?? new sqlJs.Database()
-      files.set(name, database)
+      const database: MockSqlFile = mockFiles.get(name) ?? new sqlJs.Database()
+      mockFiles.set(name, database)
       const select = async (sql: string, params: readonly unknown[] = []) => {
         await later()
         if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
@@ -78,7 +84,7 @@ jest.mock('expo-sqlite', () => {
     },
     deleteDatabaseAsync: async (name: string) => {
       if (mockPhone.isDeleteBroken) throw new Error('The file can not be deleted')
-      files.delete(name)
+      mockFiles.delete(name)
     },
   }
 })
@@ -142,7 +148,7 @@ const expectCovered = () => {
 }
 
 const seedFinishedOnboarding = async () => {
-  const { db } = await openEncryptedDatabase()
+  const { db } = await openEncryptedDatabase({ databaseExists: () => false })
   const at = new Date().toISOString()
   await storeHealthDecision(db, { recordedAt: at })
   await createOnboardingRepository(db).saveState({ currentStep: 'save', answers: serializeAnswers(emptyAnswers), completedAt: at, updatedAt: at })
@@ -198,4 +204,27 @@ it('the marker can not be read: "can’t open right now" with Need help, not the
   expect(screen).toHavePathname('/')
   expect(screen.getByText('personal')).toBeOnTheScreen()
   expect(screen.queryByTestId('me.accountUnreadable')).toBeNull()
+})
+
+// RF-191: a phone restored from a backup has the database, but not its key.
+it('the database’s key is gone: nothing is deleted until the second step, and then the app starts again on Welcome', async () => {
+  mockSecureItems.delete(databaseKey)
+  await renderRouter(routes, { initialUrl: '/' })
+  await settle()
+  expect(screen.getByTestId('me.keyMissing.title')).toHaveTextContent("To-the-100 can't open what is saved on this phone")
+  expectCovered()
+  const saved = mockFiles.get('tothe100.db')
+  await press('me.keyMissing.tryAgain')
+  await settle()
+  await press('me.keyMissing.startOver')
+  await settle()
+  expect(mockFiles.get('tothe100.db')).toBe(saved)
+  expect(mockSecureItems.has(databaseKey)).toBe(false)
+
+  await press('me.keyMissing.confirm.delete')
+  await settleAfterRestart()
+  expect(screen).toHavePathname('/onboarding/welcome')
+  expect(screen.queryByTestId('me.keyMissing.confirm')).toBeNull()
+  expect(mockFiles.get('tothe100.db')).not.toBe(saved)
+  expect(mockSecureItems.has(databaseKey)).toBe(true)
 })

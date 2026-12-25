@@ -2168,6 +2168,16 @@ export const ja: TranslationResource = {
       title: '今はTo-the-100を開けません',
       body: 'このスマートフォンに保存されている内容を、アプリが読み込めませんでした。もう一度試すか、アプリを閉じてから開き直してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
+    // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
+    keyMissing: {
+      title: 'このスマートフォンに保存されている内容を開けません',
+      body: '保存されている内容はロックされていて、それを開くための鍵が、このスマートフォンにありません。バックアップからスマートフォンを復元したあとに、起こることがあります。ここでアプリを使うには、最初からやり直す必要があります。',
+      startOver: '最初からやり直す',
+      confirmTitle: 'ここに保存されている内容を削除して、最初からやり直しますか？',
+      confirmBody: 'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。アカウントをお持ちの場合、すでにアカウントにあるものは当社のサーバーに残り、もう一度ログインすると戻ります。このスマートフォンにだけ保存されていたものは、元に戻せません。この操作は取り消せません。',
+      confirm: '削除して最初からやり直す',
+      wipeFailed: '保存されていた情報の一部が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
+    },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
   // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety

@@ -2162,6 +2162,16 @@ export const az: TranslationResource = {
       title: 'To-the-100 hazırda açılmır',
       body: 'Tətbiq bu telefonda saxlanılanları oxuya bilmədi. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
+    // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
+    keyMissing: {
+      title: 'To-the-100 bu telefonda saxlanılanları aça bilmir',
+      body: 'Saxlanılanlar kilidlidir və onları açan açar artıq bu telefonda deyil. Telefon ehtiyat nüsxədən bərpa ediləndən sonra belə ola bilər. Tətbiqdən burada istifadə etmək üçün yenidən başlamalısınız.',
+      startOver: 'Yenidən başlayın',
+      confirmTitle: 'Burada saxlanılanları silib yenidən başlamaq istəyirsiniz?',
+      confirmBody: 'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Hesabınız varsa, artıq orada olanlar serverlərimizdə qalır və yenidən daxil olanda qayıdır. Yalnız bu telefonda saxlanılanları bərpa etmək mümkün deyil. Bunu geri qaytarmaq mümkün deyil.',
+      confirm: 'Silin və yenidən başlayın',
+      wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silinməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda silməyə yenidən cəhd ediləcək.',
+    },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
   // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety

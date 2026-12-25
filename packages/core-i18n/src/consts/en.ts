@@ -2140,6 +2140,17 @@ export const en = {
       title: "To-the-100 can't open right now",
       body: "The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
+    // RF-191: the information saved on this phone is there, but its key is gone (a restored phone). DRAFTS (Sulaman, 25 Dec
+    // 2026): Halimat, Dr. Fatima and Seima still check them; LEGAL until counsel. As in `unreadable`, never "your information".
+    keyMissing: {
+      title: "To-the-100 can't open what is saved on this phone",
+      body: 'It is locked, and the key that unlocks it is no longer on this phone. This can happen after a phone is restored from a backup. To use the app here, you need to start again.',
+      startOver: 'Start again',
+      confirmTitle: 'Delete what is saved here and start again?',
+      confirmBody: "This deletes everything To-the-100 has saved on this phone. If you have an account, what is already in it stays there, on our servers, and comes back when you sign in again. Anything saved only on this phone can't be recovered. This can't be undone.",
+      confirm: 'Delete and start again',
+      wipeFailed: 'Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
+    },
   },
   // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's
   // signed English, byte for byte: ruling 8 (entry, checks, safety lines) and ruling 11 (the design's H strings, signed

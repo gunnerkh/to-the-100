@@ -42,6 +42,8 @@ export type StorageErrorCode =
   | 'databaseNewerThanApp'
   | 'migrationFailed'
   | 'invalidStoredKey'
+  // RF-191: a database is on the phone, but its key is gone for good. Never used for a key that can't be read right now.
+  | 'keyMissing'
   | 'encryptionUnavailable'
   // Decision 44: an AI-logging grant needs a granted health-data consent first.
   | 'healthConsentRequired'

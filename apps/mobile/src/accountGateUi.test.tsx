@@ -205,15 +205,16 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
   const startNeedHelp = createStartNeedHelp()
   const needHelpServices = fakeNeedHelpServices(needHelp)
   const onRetryWipe = jest.fn()
+  const onStartOver = jest.fn()
   const onRestart = jest.fn()
   const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'> = noWipe, isRestartWaiting = false) => (
     <AppLockContext.Provider value={lock(isLocked)}>
-      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onClosingChange={jest.fn()}>
+      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onStartOver={onStartOver} onClosingChange={jest.fn()}>
         {() => null}
       </AccountGateScreens>
     </AppLockContext.Provider>
   )
-  return { accountState, gate, startNeedHelp, app, onRetryWipe, onRestart }
+  return { accountState, gate, startNeedHelp, app, onRetryWipe, onStartOver, onRestart }
 }
 const noAnswer = () => new Promise<never>(() => undefined)
 
@@ -326,6 +327,59 @@ describe('deleting from this phone failed (RF-145)', () => {
     await press('needHelp.close')
     await pass(50)
     expect(focus.mock.calls).toEqual([['me.wipeFailed.needHelp']])
+  })
+})
+
+// RF-191: the database is there, its key is gone.
+describe('the key to what is saved here is gone', () => {
+  const keyMissing = { failedMode: 'keyMissing', isRetrying: false, mayEraseWait: false } as const
+
+  it('deletes only after a second step; Cancel and Try again delete nothing', async () => {
+    const { app, onRetryWipe, onStartOver } = setUpGate()
+    const view = await renderInApp(app(false, keyMissing))
+    await pass(0)
+    expect(screen.getByTestId('me.keyMissing.title')).toHaveTextContent("To-the-100 can't open what is saved on this phone")
+    await press('me.keyMissing.tryAgain')
+    expect(onRetryWipe).toHaveBeenCalledTimes(1)
+    await press('me.keyMissing.startOver')
+    expect(screen.getByTestId('me.keyMissing.confirm.title')).toHaveTextContent('Delete what is saved here and start again?')
+    await press('me.keyMissing.confirm.cancel')
+    expect(screen.getByTestId('me.keyMissing.title')).toBeOnTheScreen()
+    await press('me.keyMissing.startOver')
+    expect(onStartOver).not.toHaveBeenCalled()
+
+    await press('me.keyMissing.confirm.delete')
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+    await view.rerender(app(false, { ...keyMissing, isRetrying: true }))
+    await press('me.keyMissing.confirm.delete')
+    await press('me.keyMissing.confirm.cancel')
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('me.keyMissing.confirm.title')).toBeOnTheScreen()
+  })
+
+  it('a screen reader hears each step, the second with what is deleted, and Need help? comes back to the first', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const { app } = setUpGate()
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    await press('me.keyMissing.startOver')
+    expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(/^Delete what is saved here and start again\?\nThis deletes everything/))
+    expect(focus).toHaveBeenLastCalledWith('me.keyMissing.confirm.heading')
+    await press('me.keyMissing.confirm.needHelp')
+    await press('needHelp.close')
+    await pass(50)
+    expect(focus).toHaveBeenLastCalledWith('me.keyMissing.needHelp')
+    await press('me.keyMissing.startOver')
+    await press('me.keyMissing.confirm.cancel')
+    expect(focus).toHaveBeenLastCalledWith('me.keyMissing.heading')
+  })
+
+  it('a key that can not be read right now never offers a deletion', async () => {
+    const { app } = setUpGate()
+    await renderInApp(app(false, { ...keyMissing, failedMode: 'unknown' }))
+    await pass(0)
+    expect(screen.getByTestId('me.accountUnreadable.tryAgain')).toBeOnTheScreen()
+    expect(screen.queryByText(/start again/i)).toBeNull()
   })
 })
 
