@@ -28,10 +28,19 @@ appId: com.tothe100.app
           timeout: 5000
 - assertVisible:
     id: tabs.home
-- assertNotVisible:
-    id: home.today.startCheckIn
 # The done ID is on a plain view around the row button (apps/mobile/src/components/HomeScreen/TodayCard.tsx), so
 # iOS finds it too; the row button's label carries what a screen reader hears.
+# Home can still be scrolled down to the areas: back to the top first.
+- runFlow:
+    when:
+      notVisible:
+        id: home.today.checkInDone
+    commands:
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: home.today.checkInDone
@@ -40,3 +49,6 @@ appId: com.tothe100.app
 - assertVisible:
     id: home.today.checkInRow
     text: 'Check-in, done\. Change answers'
+# Last: with Home scrolled down the button is out of sight anyway.
+- assertNotVisible:
+    id: home.today.startCheckIn

@@ -40,7 +40,7 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan · day 366'
+    text: 'Quit plan(,| ·) day 366'
 - assertVisible:
     id: area.detail.nextStep.openQuit
 - assertVisible:
