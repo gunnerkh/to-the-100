@@ -95,12 +95,13 @@ Not in this build: the scoring-updated line (H6, row 6) and the waiting line (H5
 
 | | Default text | 150% and up |
 |---|---|---|
-| Size | 88 pt diameter, 8 pt stroke. Never smaller (the number must stay 34 pt or larger) | 112 pt, ring above the text |
-| Number | 34 pt bold, tabular figures, centred | At least 44 pt (48 pt at 200%); stops growing at 48 so it fits the ring |
-| "out of 100" | Under the ring, centred, secondary size, grows with text. Never inside the ring (see "out of 100" placement below) | Beside the ring, secondary size |
+| Size | 120 pt box, 7.5 pt stroke | 150 pt box, 7.5 pt stroke, ring above the text |
+| Number | 39 pt, weight 600, tabular figures, centred on the sun | 48 pt at every large size |
+| "out of 100" | Under the ring, centred, secondary size, grows with text. Never inside the ring (see "out of 100" placement below) | Beside the ring, secondary size; under it where it doesn't fit |
 
+- **The sun (25 Dec 2026, Morning Garden; [tokens](looks-2026-12-25/tokens.md#score-sun)):** the number stands on a sun that grows a little with the score and is never smaller than its number. The ring's arc is the exact score. Paused: two bars. No area yet: a young plant. The sizes in this table replace 88 and 112 pt; the numbers in the placement and first-screen notes below were measured with the old 88 pt ring, so the first screen on 360 x 800 has to be measured again (the card is up to 32 pt taller).
 - **Fill:** one neutral colour from 12 o'clock, clockwise, length = score ÷ 100; a lighter neutral track; 3:1 contrast between them. No colour by value, no gradient, no red. The ring does not mirror for right-to-left later.
-- **Segmented ring** (fewer than 6 areas, H3): 11 equal segments with 2 pt gaps, X filled. Inside: "X of 11" (the X at 27 pt, "of 11" at 13 pt). Never a percentage, never a number out of 100.
+- **Segmented ring** (fewer than 6 areas, H3): 11 equal segments with 2 pt gaps, X filled. Inside: "X of 11" (the X at 36 pt, "of 11" at 17 pt; 45 and 21 at 150% and up). Never a percentage, never a number out of 100.
 - **Off ring** (consent off, H1): the track only. No number, no segments, nothing inside.
 - **"out of 100" placement (20 Dec (Halimat)).** "out of 100" is **never inside the ring**. The 88 pt ring has no room for it: "out of 100" and AZ "100 baldan" (about 60 pt at 13 pt) sit low in the circle, where it is narrowest, and touch or cut at the stroke. This happens at every text size, because the text inside the ring has a fixed size (seen on the iPhone 17 simulator at 100%, where the "o" and the last "0" overlap the ring line, and at 135%: "ut of 10"). The rule:
   - **Below 150% (default layout):** the ring shows the number alone (34 pt bold, centred). "out of 100" sits **under the ring**, centred on it, 4 pt gap, secondary size (15 pt), and grows with text like other secondary text. One line, never truncated. When it is wider than the ring (AZ at 135%, about 100 pt), the ring block widens to the label and the text column takes the rest. The ring block (ring and label) is vertically centred with the text column, as the ring was.

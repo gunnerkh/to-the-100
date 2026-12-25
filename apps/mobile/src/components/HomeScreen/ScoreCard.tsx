@@ -100,7 +100,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   const content = (
     <>
       <ScoreRingBlock
-        card={card.kind === 'building' && card.measured === 0 ? { kind: 'empty' } : card}
+        card={card}
         layout={layout}
         testID="home.score.ring"
         numberTestID="home.score.number"

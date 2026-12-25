@@ -50,8 +50,8 @@ export const restedFaceOptions: readonly LabelledOption<1 | 2 | 3 | 4 | 5>[] = [
   { value: 5, labelKey: 'checkIn.sleep.rested5', id: '5' },
 ]
 
-// Placeholder face glyphs until Halimat's drawings exist. Hidden from screen readers: the label is read instead.
-export const faceGlyphs: Record<1 | 2 | 3 | 4 | 5, string> = { 1: '😞', 2: '🙁', 3: '😐', 4: '🙂', 5: '😄' }
+// The five answer faces, as drawn (Morning Garden).
+export const faceSize = 44
 
 // Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known.
 export const defaultSleepTimes: SleepTimes = { fellAsleep: 23 * 60 + 30, wokeUp: 7 * 60 }

@@ -27,6 +27,11 @@ env:
     id: onboarding.progress
 - assertNotVisible:
     id: onboarding.back
+# The garden picture pushes the reasons down (Morning Garden).
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.why.travel
+    centerElement: true
 - tapOn:
     id: onboarding.welcome.why.travel
 - assertVisible:
@@ -46,6 +51,10 @@ env:
     visible:
       id: onboarding.welcome
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.why.travel
+    centerElement: true
 - assertVisible:
     id: onboarding.welcome.why.travel
     selected: true

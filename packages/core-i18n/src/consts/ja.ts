@@ -1373,7 +1373,6 @@ export const ja: TranslationResource = {
       expectation: 'ここがスタートです。これから{days}日間で、ふだんのペースをつかみます。',
       a11yLabel: 'はじめのスコア、100点中{score}点。{total}項目中{count}項目を記録済み。',
       buildingLine: 'スコアを準備中',
-      buildingRing: '{count}/{total}',
       buildingHint:
         'スコアを表示するには、あと{missing, plural, other {#項目}}追加してください。追加していない項目があっても、スコアは下がりません。',
       buildingA11yLabel:

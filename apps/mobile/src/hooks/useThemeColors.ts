@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native'
 import { colors } from '../consts'
+import { useAppColorScheme } from './useAppColorScheme'
 
-export const useThemeColors = () => colors[useColorScheme() === 'dark' ? 'dark' : 'light']
+export const useThemeColors = () => colors[useAppColorScheme()]

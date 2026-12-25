@@ -57,6 +57,22 @@ After part 1 (colours, shapes, buttons, tab bar):
    - Outlined buttons on the page have the `card` fill, in light and dark.
 10. **Sizes:** answer edges 1 and 3 points and tab label 14 are fine. Progress bars are 8 everywhere, also the setup bar, which is 6 today.
 
+After the first pictures of the real app (iPhone 17 simulator):
+
+11. **Lowest face ("Very low", "Very tired"):** closed, resting eyes instead of dots, so it differs from the second face at a glance. In the 44 x 44 drawing, no eye circles; three lines, width 2.6, round ends, `onSun`, no fill:
+    - left eye `M11.5 19 Q15 22.5 18.5 19`
+    - right eye `M25.5 19 Q29 22.5 32.5 19`
+    - mouth `M16 31 Q22 27 28 31`
+    - The other four faces don't change. Drawn in `screens-1.html` and `dark-2.html`.
+12. **Launch screen:** sky blue, or navy in dark, stays. It continues the icon the person just tapped, and it is short.
+13. **Check-in, approved as built:** alcohol answers on two rows (None, 1, 2, then 3 or more), faces 8 apart, "Need help?" and "Clear" stay, and the footer keeps its thin line.
+14. **"Clear" must not move the answers when it appears.** Below 150% it stands at the end of the title row, with its room kept from the start. "Need help?" keeps its own row under the mood question. From 150% "Clear" stands under the title, as in daily check-in 9.
+15. **Home, "Done ›":** approved. The arrow shows that the row opens. My drawing says only "Done"; the app is right.
+16. **Before parts 1 and 2 are merged:**
+    - **Tab bar:** the chosen tab has a filled icon for Home and Me, as drawn. Today the icon changes only in colour. Progress is a line icon and has no filled form: its label is weight 600 when chosen, and so are the others.
+    - **Welcome:** the text is too spread out, which pushes the answers down. Gaps: drawing to "Hale" 12, "Hale" to the title 0, title to text 6, text to the question 12.
+17. **Small, may come later:** the filled part of a progress bar has a round end, as drawn. "Step N of 9" shows only on steps 1 and 2 (onboarding rules); my drawing of step 9 is wrong there.
+
 ## New, not in the app today
 
 The finished check-in screen, the list of past weeks, drawn faces instead of emoji, and grouped rows in Me. The new person's Home line is the RF-192 proposal. Helpline details still need checking before release.

@@ -59,7 +59,6 @@ export const typography = {
   // Design README: body text 17-18 pt, secondary text at least 15 pt.
   body: 17,
   secondary: 15,
-  scoreNumber: 44,
   tabLabel: 14,
 } as const
 
