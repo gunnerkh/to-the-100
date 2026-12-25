@@ -312,6 +312,44 @@ describe('the check-in as drawn in Morning Garden', () => {
     }
   })
 
+  // notes.md 14. What stands above the answers has the same boxes before and after the tap.
+  const boxesAboveAnswers = (card: string) => {
+    const [first, second] = screen.getByTestId(card).children as unknown as { props: { testID?: string; style?: object } }[]
+    return [first, second].map((box) => ({ testID: box?.props.testID, style: StyleSheet.flatten(box?.props.style) }))
+  }
+
+  it.each([
+    ['checkIn.mood', 'checkIn.mood.answer.4'],
+    ['checkIn.drinks', 'checkIn.drinks.answer.none'],
+  ])('%s: "Clear" takes room that was kept for it, so the answers do not move', async (card, answer) => {
+    await openSheet()
+    const room = within(screen.getByTestId(`${card}.titleRow`)).getByTestId(`${card}.clearRoom`, { includeHiddenElements: true })
+    expect(room).toHaveTextContent('Clear')
+    // Not for screen readers.
+    expect(screen.queryByTestId(`${card}.clearRoom`)).toBeNull()
+    const roomBox = StyleSheet.flatten(room.props.style)
+    const before = boxesAboveAnswers(card)
+
+    await fireEvent.press(screen.getByTestId(answer))
+    const clear = await within(screen.getByTestId(`${card}.titleRow`)).findByTestId(`${card}.clear`)
+    expect(StyleSheet.flatten(clear.props.style)).toMatchObject(roomBox)
+    expect(boxesAboveAnswers(card)).toEqual(before)
+    expect(screen.queryByTestId(`${card}.clearRoom`, { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('"Need help?" keeps its own row under the mood question', async () => {
+    await openSheet({ records: [checkInRecord(today, { mood: 3 })] })
+    expect(within(screen.getByTestId('checkIn.mood.titleRow')).queryByTestId('checkIn.mood.needHelp')).toBeNull()
+    expect(screen.getByTestId('checkIn.mood.needHelp')).toBeTruthy()
+  })
+
+  it('at 150% text "Clear" stands under the title', async () => {
+    mockFontScale = 1.5
+    await openSheet({ records: [checkInRecord(today, { mood: 3 })] })
+    expect(screen.queryByTestId('checkIn.mood.titleRow')).toBeNull()
+    expect(screen.getByTestId('checkIn.mood.clear')).toBeTruthy()
+  })
+
   // The answered card gets taller or shorter in the same tap, so the first scroll goes to an old place.
   it('scrolls to where the next card is once the answered card has its new height, and not again later', async () => {
     const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }

@@ -1,9 +1,9 @@
 import type { ReactNode, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
-import { radius, spacing } from '../../consts'
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { largeTextFontScale, radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
-import { AppText, TextLink } from '../OnboardingParts'
+import { AppText, TextLink, TextLinkRoom } from '../OnboardingParts'
 
 export type CheckInCardProps = {
   title: string
@@ -15,7 +15,7 @@ export type CheckInCardProps = {
   cardName: string
   isAnswered: boolean
   onClear: () => void
-  // Extra link on the title row ("Need help?" on the mood card).
+  // Extra link under the title ("Need help?" on the mood card).
   headerAction?: ReactNode
   children: ReactNode
   onLayout?: (event: LayoutChangeEvent) => void
@@ -23,7 +23,9 @@ export type CheckInCardProps = {
 }
 
 // One topic per card, 16 pt padding, 28 pt corners (design README 3). "Clear" shows once the card has an answer and
-// is the one visible way back to "not answered". The links start where the title above them starts (Morning Garden).
+// is the one visible way back to "not answered". It stands at the end of the title row, which
+// keeps its room from the start, so the answers never move when it appears (looks-2026-12-25, notes.md 14). From 150%
+// text it stands under the title. Links under the title start where the title starts.
 export const CheckInCard = ({
   title,
   eyebrow,
@@ -38,26 +40,49 @@ export const CheckInCard = ({
 }: CheckInCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
+  const heading = (
+    <View ref={headerRef} accessible accessibilityRole="header" style={[styles.heading, isLarge ? null : styles.headingBesideClear]}>
+      {eyebrow ? <AppText variant="secondary">{eyebrow}</AppText> : null}
+      <AppText variant="question">{title}</AppText>
+    </View>
+  )
+  const clear = isAnswered ? (
+    <TextLink
+      label={t('common.clear')}
+      accessibilityLabel={t('checkIn.clearA11yLabel', { card: cardName })}
+      onPress={onClear}
+      isFlush
+      testID={`${testID}.clear`}
+    />
+  ) : null
+
   return (
     <View testID={testID} onLayout={onLayout} style={[styles.card, { backgroundColor: themeColors.card }]}>
-      <View ref={headerRef} accessible accessibilityRole="header" style={styles.heading}>
-        {eyebrow ? <AppText variant="secondary">{eyebrow}</AppText> : null}
-        <AppText variant="question">{title}</AppText>
-      </View>
-      {isAnswered || headerAction ? (
-        <View style={styles.actions}>
-          {headerAction}
-          {isAnswered ? (
-            <TextLink
-              label={t('common.clear')}
-              accessibilityLabel={t('checkIn.clearA11yLabel', { card: cardName })}
-              onPress={onClear}
-              isFlush
-              testID={`${testID}.clear`}
-            />
+      {isLarge ? (
+        <>
+          {heading}
+          {headerAction || clear ? (
+            <View style={styles.actions}>
+              {headerAction}
+              {clear}
+            </View>
           ) : null}
-        </View>
-      ) : null}
+        </>
+      ) : (
+        <>
+          <View style={styles.titleRow} testID={`${testID}.titleRow`}>
+            {heading}
+            {clear ?? (
+              <View style={styles.hidden} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <TextLinkRoom label={t('common.clear')} isFlush testID={`${testID}.clearRoom`} />
+              </View>
+            )}
+          </View>
+          {headerAction ? <View style={styles.actions}>{headerAction}</View> : null}
+        </>
+      )}
       {children}
     </View>
   )
@@ -71,6 +96,17 @@ const styles = StyleSheet.create({
   },
   heading: {
     gap: 4,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.item,
+  },
+  headingBesideClear: {
+    flex: 1,
+  },
+  hidden: {
+    opacity: 0,
   },
   actions: {
     flexDirection: 'row',

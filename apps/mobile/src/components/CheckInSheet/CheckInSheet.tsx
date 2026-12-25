@@ -124,7 +124,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     if (top !== undefined) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
     movedOn.current = { index: next, at: Date.now() }
   }
-  // The answered card changes height in the same tap ("Clear" comes, Sleep's answers become one line), so the next
+  // The answered card changes height in the same tap (Sleep's answers become one line, "Clear" comes at large text), so the next
   // card's place is only right after that layout. A card that moves later (a list opened) doesn't scroll the screen.
   const settleMoveOn = (index: number, top: number) => {
     const moved = movedOn.current

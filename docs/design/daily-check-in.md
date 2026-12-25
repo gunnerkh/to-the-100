@@ -152,7 +152,7 @@ Answer rules:
 
 ### Clear an answer
 
-Once a card has an answer, a text button **"Clear"** (`checkIn.clear` **new**, 48 pt target) appears at the end of the card's title row. It sets every question in that card back to "not answered". Screen reader: "Clear mood answer". (Tapping a chosen face or answer again does nothing; "Clear" is the one visible way back to "not answered".) At 200% it moves under the title.
+Once a card has an answer, a text button **"Clear"** (`checkIn.clear` **new**, 48 pt target) appears at the end of the card's title row. The row keeps its room from the start, so the answers don't move when it appears ([notes 14](looks-2026-12-25/notes.md)); from 150% text it stands under the title (section 9). It sets every question in that card back to "not answered". Screen reader: "Clear mood answer". (Tapping a chosen face or answer again does nothing; "Clear" is the one visible way back to "not answered".) At 200% it moves under the title.
 
 ## 4. Answers, saving and Done
 
@@ -260,7 +260,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 - **Alcohol answers** become a 2 x 2 grid (None · 1 / 2 · 3 or more) at 150%, and a vertical list at 200%.
 - **Yes / No and Yes / I slipped** stack, full width, at 200%.
 - **Chips** wrap one or two per row; nothing truncates and nothing uses an ellipsis.
-- "Clear" stands under the card title at every text size, in line with it. "Need help?" stays on the mood card's first row and wraps under the question if it doesn't fit.
+- "Clear" stands under the card title, in line with it (below 150% at the end of the title row). "Need help?" has its own row under the mood question at every text size.
 - The whole check-in is about 3-4 screens at 200% (wireframes C3-C4). Done stays sticky; the user can stop after any card. The footer line wraps to 2 lines; it never shrinks below 15 pt equivalent.
 - The drink helper pictures stay in one row of three, with the label under each picture; the helper sentence wraps above them.
 
