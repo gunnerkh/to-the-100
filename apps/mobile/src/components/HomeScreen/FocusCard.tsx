@@ -24,7 +24,7 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
         <AppText variant="secondary">{t('home.focus.titleNone')}</AppText>
         <AppText>{t('home.focus.pick')}</AppText>
         {/* A text link, never a primary button: Home has one primary button at most. */}
-        <TextLink role="link" label={t('home.focus.choose')} onPress={() => onOpen({ to: 'focusPicker' })} testID="home.focus.choose" />
+        <TextLink isFlush role="link" label={t('home.focus.choose')} onPress={() => onOpen({ to: 'focusPicker' })} testID="home.focus.choose" />
       </View>
     )
   }

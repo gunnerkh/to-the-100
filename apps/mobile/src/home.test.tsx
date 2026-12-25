@@ -248,6 +248,29 @@ describe('Home header, Today and below', () => {
     expect(onOpen).toHaveBeenCalledWith({ to: 'snapOrSay' })
   })
 
+  it('after Done: the message, then "Snap or say a meal" under it, not beside it', async () => {
+    await renderHome({ records: [checkInRecord(today, { mood: 4, doneAt: 'done' })] })
+    const message = screen.getByTestId('home.today.doneMessage')
+    expect(screen.getByTestId('home.today.snapOrSay')).toBeTruthy()
+    expect(StyleSheet.flatten(message.parent?.props.style)?.flexDirection).toBeUndefined()
+  })
+
+  // Morning Garden: a link starts where the text above it starts.
+  it('lines links up with the text above them: beside the sun, and in the focus card', async () => {
+    await renderHome({ records: sleepRecords })
+    const howItWorks = screen.getByTestId('home.score.howItWorks')
+    expect(StyleSheet.flatten(howItWorks.props.style)).toMatchObject({ paddingHorizontal: 0, minHeight: 48 })
+    // The ring (120) and the space beside it (16).
+    expect(StyleSheet.flatten(howItWorks.parent?.props.style)).toMatchObject({ paddingStart: 136 })
+    expect(StyleSheet.flatten(screen.getByTestId('home.focus.choose').props.style)).toMatchObject({ paddingHorizontal: 0, minHeight: 48 })
+  })
+
+  it('at 150% text the score card\'s link starts at the card\'s edge, under the text', async () => {
+    setFontScale(1.5)
+    await renderHome({ records: sleepRecords })
+    expect(StyleSheet.flatten(screen.getByTestId('home.score.howItWorks').parent?.props.style)?.paddingStart).toBeUndefined()
+  })
+
   it('a build that cannot read meals: no "Snap or say a meal", and the check-in button has the full width', async () => {
     await renderHome({ services: { canReadMeals: false } })
     expect(screen.queryByTestId('home.today.snapOrSay')).toBeNull()

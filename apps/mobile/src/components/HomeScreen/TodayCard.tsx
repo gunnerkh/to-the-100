@@ -62,7 +62,7 @@ const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, te
         {tick === 'none' ? null : (
           <Ionicons
             name={tick === 'filled' ? 'checkmark-circle' : 'ellipse-outline'}
-            size={24}
+            size={tickSize}
             color={themeColors.accent}
             accessibilityElementsHidden
             importantForAccessibility="no"
@@ -144,9 +144,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   const isSideBySide = !isLarge && (cardWidth === null || cardWidth >= sideBySideMinWidth)
   const onButtonAreaLayout = (event: LayoutChangeEvent) => setCardWidth(event.nativeEvent.layout.width)
 
-  const primary = checkIn.isDone ? (
-    <AppText testID="home.today.doneMessage">{t('home.doneMessage')}</AppText>
-  ) : (
+  const startButton = (
     <PrimaryButton
       label={t(answered === 0 ? 'home.startCheckIn' : 'home.finishCheckIn')}
       onPress={open({ to: 'checkIn' })}
@@ -154,17 +152,26 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
     />
   )
 
-  // No Snap or say in a build that can't read a meal: the check-in button takes the full width.
-  const buttons = !(services.canReadMeals ?? true) ? (
-    primary
+  // Always secondary, and shown offline too (build spec 4.2): Snap or say shows its own offline state.
+  const snapButton = (
+    <SecondaryButton label={t('home.snapOrSay')} onPress={open({ to: 'snapOrSay' })} testID="home.today.snapOrSay" />
+  )
+  const canReadMeals = services.canReadMeals ?? true
+
+  // After Done: the message, then "Snap or say a meal", each at full width (dark-1, 6). No Snap or say in a build that
+  // can't read a meal: the check-in button takes the full width.
+  const buttons = checkIn.isDone ? (
+    <View style={styles.doneArea}>
+      <AppText testID="home.today.doneMessage">{t('home.doneMessage')}</AppText>
+      {canReadMeals ? snapButton : null}
+    </View>
+  ) : !canReadMeals ? (
+    startButton
   ) : (
     <View onLayout={onButtonAreaLayout} style={styles.buttonArea}>
       <View style={isSideBySide ? styles.buttonRow : styles.buttonStack}>
-        <View style={[isSideBySide && styles.half, styles.doneSlot]}>{primary}</View>
-        <View style={isSideBySide && styles.half}>
-          {/* Always secondary, and shown offline too (build spec 4.2): Snap or say shows its own offline state. */}
-          <SecondaryButton label={t('home.snapOrSay')} onPress={open({ to: 'snapOrSay' })} testID="home.today.snapOrSay" />
-        </View>
+        <View style={isSideBySide && styles.half}>{startButton}</View>
+        <View style={isSideBySide && styles.half}>{snapButton}</View>
       </View>
     </View>
   )
@@ -209,6 +216,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
         <View style={styles.indented}>
           <TextLink
             ref={connectLinkRef}
+            isFlush
             role="link"
             label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
             onPress={open({ to: 'connectHealth' })}
@@ -230,6 +238,10 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   )
 }
 
+// As drawn. A link under the rows starts where their labels start.
+const tickSize = 26
+const tickGap = 10
+
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.card,
@@ -240,11 +252,11 @@ const styles = StyleSheet.create({
     minHeight: minTapTarget,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.item,
+    gap: tickGap,
     paddingVertical: 4,
   },
   tick: {
-    width: 24,
+    width: tickSize,
     alignItems: 'center',
   },
   rowText: {
@@ -268,7 +280,7 @@ const styles = StyleSheet.create({
     lineHeight: lineHeights.body,
   },
   indented: {
-    paddingStart: 24 + spacing.item,
+    paddingStart: tickSize + tickGap,
   },
   buttonArea: {
     gap: spacing.item,
@@ -284,7 +296,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: todayButtonMinWidth,
   },
-  doneSlot: {
-    justifyContent: 'center',
+  doneArea: {
+    gap: spacing.cardGap,
+    paddingTop: 4,
   },
 })
