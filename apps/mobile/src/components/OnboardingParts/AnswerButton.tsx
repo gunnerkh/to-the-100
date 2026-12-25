@@ -1,5 +1,5 @@
-import { createContext, useContext } from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { createContext, useContext, type Ref } from 'react'
+import { Pressable, StyleSheet, Text, type ViewInstance } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { SelectionMark, selectionFrame } from './SelectionMark'
@@ -17,6 +17,8 @@ export type AnswerButtonProps = {
   // Chips sit side by side and wrap; answer buttons fill the width.
   layout?: 'fill' | 'chip'
   testID?: string
+  // Lets a screen move screen-reader focus back to this answer.
+  ref?: Ref<ViewInstance>
 }
 
 // Selected state uses a tint, a thicker border and a filled mark, never colour alone (design README 3). The mark shows
@@ -30,11 +32,13 @@ export const AnswerButton = ({
   accessibilityLabel,
   layout = 'fill',
   testID,
+  ref,
 }: AnswerButtonProps) => {
   const themeColors = useThemeColors()
   const minHeight = useContext(AnswerHeightContext)
   return (
     <Pressable
+      ref={ref}
       accessibilityRole={kind}
       accessibilityLabel={accessibilityLabel}
       // `selected` on both kinds, so tests and Maestro read one state (docs/qa/e2e.md 3).

@@ -6,7 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { DeleteAccountScreen, DeleteHealthScreen, DeleteHealthScreenLoader, PrivacySection } from './components'
-import { colors, spacing, typography } from './consts'
+import { colors, radius, spacing, typography } from './consts'
 import type { DeleteHealthServer } from './deleteHealthFlow'
 import {
   phoneOnlyContext as phoneOnly,
@@ -439,14 +439,13 @@ describe('Delete my health information, signed in: the texts about other phones 
     announce.mockRestore()
   })
 
-  it('the note looks like a note: a grey block with a bar, body text, no fixed height', async () => {
+  it('the note looks like a note: a quiet block, body text, no fixed height', async () => {
     await renderIn('en')
     const style = StyleSheet.flatten(screen.getByTestId('me.deleteHealth.otherPhones').props.style)
     expect(style).toEqual({
       marginVertical: 8,
       padding: spacing.card,
-      borderStartWidth: 4,
-      borderStartColor: colors.light.accent,
+      borderRadius: radius.answer,
       backgroundColor: colors.light.surface,
     })
     const text = StyleSheet.flatten(screen.getByText(texts.en.note).props.style)

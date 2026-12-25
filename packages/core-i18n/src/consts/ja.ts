@@ -321,7 +321,6 @@ export const ja: TranslationResource = {
     edit: {
       title: "項目を変更",
       drinkTitle: "飲み物を変更",
-      back: "戻る",
       name: "名前",
       countsAs: "食品グループ",
       anyOfThese: "この中にありますか？",

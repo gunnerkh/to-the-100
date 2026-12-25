@@ -342,9 +342,10 @@ const renderMe = async (exportMyData: ExportMyData) => {
   return { current, scrollTo }
 }
 
-// The section starts at y 300 in Me's content; the row at 420 within the section.
+// The section starts at y 300 in Me's content, its card 37 below that, and the row 420 into the card.
 const layOut = async () => {
   await fireEvent(screen.getByTestId('me.privacy'), 'layout', { nativeEvent: { layout: { x: 0, y: 300, width: 320, height: 900 } } })
+  await fireEvent(screen.getByTestId('me.privacy.rows'), 'layout', { nativeEvent: { layout: { x: 0, y: 37, width: 320, height: 860 } } })
   const rowContainer = screen.getByTestId('me.privacy.export').parent
   if (!rowContainer) throw new Error('No row container')
   await fireEvent(rowContainer, 'layout', { nativeEvent: { layout: { x: 0, y: 420, width: 320, height: 160 } } })
@@ -362,7 +363,7 @@ describe("arriving from a delete screen's export link", () => {
     requestExportRowFocus()
     await act(async () => current().onScreenFocus())
     expect(scrollTo).toHaveBeenCalledTimes(1)
-    expect(scrollTo).toHaveBeenCalledWith({ y: 720 - spacing.section, animated: true })
+    expect(scrollTo).toHaveBeenCalledWith({ y: 757 - spacing.section, animated: true })
     expect(focus).toHaveBeenCalledTimes(1)
     expect(deps.confirmIdentity).not.toHaveBeenCalled()
     expect(deps.buildDocument).not.toHaveBeenCalled()
@@ -388,7 +389,7 @@ describe("arriving from a delete screen's export link", () => {
     expect(focus).not.toHaveBeenCalled()
     await layOut()
     expect(scrollTo).toHaveBeenCalledTimes(1)
-    expect(scrollTo).toHaveBeenCalledWith({ y: 720 - spacing.section, animated: true })
+    expect(scrollTo).toHaveBeenCalledWith({ y: 757 - spacing.section, animated: true })
     expect(focus).toHaveBeenCalledTimes(1)
     // A later layout (a text size change) doesn't scroll again.
     await layOut()
@@ -403,7 +404,7 @@ describe("arriving from a delete screen's export link", () => {
     await layOut()
     requestExportRowFocus()
     await act(async () => current().onScreenFocus())
-    expect(scrollTo).toHaveBeenCalledWith({ y: 720 - spacing.section, animated: false })
+    expect(scrollTo).toHaveBeenCalledWith({ y: 757 - spacing.section, animated: false })
   })
 })
 

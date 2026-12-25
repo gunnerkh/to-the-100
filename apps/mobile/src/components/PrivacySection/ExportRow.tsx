@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
 import type { ExportMyData, ExportPhase } from '../../exportFlow'
-import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, spacing, typography } from '../../consts'
 import { useReducedMotion, useThemeColors } from '../../hooks'
+import { CardRow, CardRowButton, CardRowLine } from '../CardRow'
 import { TextLink } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
 
@@ -14,9 +15,9 @@ export type ExportRowProps = {
   // Changes when Me comes back into view: a failure line from before is gone then (helper 1 is back).
   reloadKey: number
   // Above 0 and changed: the delete screens' export link brought the person here. The row is scrolled into view
-  // (`onScrollTo`, its top within the section) and gets screen-reader focus. It never starts the export (H6).
+  // (`onScrollTo`, its top within the card) and gets screen-reader focus. It never starts the export (H6).
   focusRequest: number
-  onScrollTo: (yInSection: number) => void
+  onScrollTo: (yInCard: number) => void
 }
 
 // Me → Privacy and data → "Export my data" (PD4; other-screens "Export my data"). One row, no screen of its own: a tap
@@ -89,8 +90,8 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
 
   const secondaryStyle = [styles.secondary, { color: themeColors.secondaryText }]
   return (
-    <View onLayout={onLayout} style={styles.container}>
-      <Pressable
+    <CardRow onLayout={onLayout}>
+      <CardRowButton
         ref={rowRef}
         accessibilityRole="button"
         accessibilityLabel={failedLabel}
@@ -99,14 +100,8 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
         disabled={isPreparing}
         onPress={start}
         testID="me.privacy.export"
-        style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
       >
-        <View style={styles.rowTop}>
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
-            {rowTitle}
-          </Text>
-          <SmallIcon name="share-outline" size={22} color={themeColors.secondaryText} />
-        </View>
+        <CardRowLine label={rowTitle} end={<SmallIcon name="share-outline" size={24} color={themeColors.accent} />} />
         {isPreparing ? (
           <View style={styles.status}>
             {isReducedMotion ? (
@@ -131,35 +126,13 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={secondaryStyle} testID="me.privacy.export.notice">
           {noticeText}
         </Text>
-      </Pressable>
-      {isFailed ? <TextLink label={t('common.tryAgain')} onPress={start} testID="me.privacy.export.tryAgain" /> : null}
-    </View>
+      </CardRowButton>
+      {isFailed ? <TextLink isFlush label={t('common.tryAgain')} onPress={start} testID="me.privacy.export.tryAgain" /> : null}
+    </CardRow>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.item / 2,
-  },
-  row: {
-    minHeight: minTapTarget,
-    gap: spacing.item / 2,
-    paddingHorizontal: spacing.card,
-    paddingVertical: spacing.item,
-    borderRadius: radius.card,
-  },
-  rowTop: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.item,
-  },
-  rowLabel: {
-    flex: 1,
-    minWidth: 160,
-    fontSize: typography.body,
-    lineHeight: lineHeights.body,
-  },
   status: {
     flexDirection: 'row',
     alignItems: 'center',

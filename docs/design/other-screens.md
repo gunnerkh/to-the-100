@@ -107,6 +107,8 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 
 ## Me tab
 
+**Look (part 5, 26 Dec 2026):** three cards: Need help? and How your score works; the rows of Privacy and data under their heading; Sign in or Sign out. Sizes and lines: [notes.md 32](looks-2026-12-25/notes.md). Rows are at least 56 pt high.
+
 1. Name and plan ("Plus · renews 28 Dec"; all plan states in [paywall 5.3](paywall.md#53-me--plan-and-family)).
 2. **Need help?** (row 2, directly under the name, and on Me's first screen at 200% text; see [need-help.md](need-help.md#2-how-to-reach-it)).
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
@@ -254,7 +256,7 @@ Halimat, round 22, for Sulaman's Export PR (#147). Story [PD4](../product/storie
 
 **One row, no extra screen.** Me → Privacy and data, after "Phone permissions" and before "Delete my health information" (Me tab item 5). Tapping it goes straight to the work: app lock check, preparing, the phone's share sheet. No confirm step and no screen of its own: it changes nothing, so a confirm would be a hurdle (one thing at a time, effort under 20 seconds).
 
-**The row** (plain row, 48 pt or more, export icon or chevron, no colour; the same style as the other rows):
+**The row** (plain row, 56 pt or more, share icon, no colour; the same style as the other rows):
 
 | Part | Key | English | Shown |
 |---|---|---|---|
@@ -392,7 +394,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | `me.privacy.deleteHealth.row` (new) | Delete my health information |
 | `me.privacy.deleteHealth.rowHelper` (new) | Your account and settings stay. |
 
-- A plain row with a chevron, 48 pt or more, the same style as the other rows. No red, no bin icon.
+- A plain row with a chevron, 56 pt or more, the same style as the other rows. No red, no bin icon.
 
 **Step 1: pushed screen.** A screen, not a dialog, because the two lists are long in AZ at 200% text. "‹ Back" at the start side, the chevron alone from 150% (look part 5). Headings have the header role. Lists are plain bulleted text (not buttons). Primary and secondary buttons sit in a sticky footer, 48 pt, primary first.
 
@@ -426,7 +428,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 
 **The note about other phones (Halimat, 23 Dec 2026, RF-162).** Someone giving an old phone away must notice it, so it is a note, not one more paragraph.
 - **Place:** directly after `introSignedIn`, which names the other phones; the note says when they follow. Not at the end with the other lines: few people read that far.
-- **Look:** the full width of the text, `surface` background, a 4 pt bar in the `accent` colour on the left, 16 pt padding (`spacing.card`), 16 pt of space above and below. Text: normal body, 17 pt, `text` colour, not bold. No border and no rounded card, so it doesn't look like a row to tap. No icon, no heading, no red, no word like "Warning".
+- **Look:** the full width of the text, `surface` background, corners `radius.answer`, 16 pt padding (`spacing.card`), 16 pt of space above and below (look part 5; before, a 4 pt bar at its side and square corners). Text: normal body, 17 pt, `text` colour, not bold. No border and no chevron, so it doesn't look like a row to tap. No icon, no heading, no red, no word like "Warning".
 - It can't be tapped or closed, and it always shows when signed in: the app doesn't know whether the person has another phone.
 - **At normal text on 360 x 800** the title, intro and whole note must be visible without scrolling, in EN, AZ and JA.
 - **At 200%** the note is below the first view and is reached by scrolling. It wraps, is never cut, and has no fixed height. The footer stays sticky, as for the rest of this screen.
@@ -531,7 +533,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 - **Signed in** (hosted): the `…SignedIn` keys and the signed-in-only list items. They name "our servers" and "backup copies within 30 days", so **they ship to anyone outside the team only after G3** (Gunduz's `delete-account`, the backup rule and the restore runbook pass). Internal hosted builds may show them before that.
 - **No line says "your other phones" (A13).** Only "this phone" and "our servers". The words are added only after another signed-in phone runs the same wipe when it learns the account is gone, and Malik has tested it.
 
-**Entry row** (unchanged): `me.privacy.deleteAccount.row` "Delete my account". Plain row with a chevron, 48 pt, no red, no bin icon, last in Privacy and data. No helper line.
+**Entry row** (unchanged): `me.privacy.deleteAccount.row` "Delete my account". Plain row with a chevron, 56 pt or more, no red, no bin icon, last in Privacy and data. No helper line.
 
 **Step 1: pushed screen.** Same frame as "Delete my health information" (`DeletionFrame`): "‹ Back", scrolling body, sticky footer with Continue (primary) then Cancel, both 48 pt and equally visible (W1). **Continue uses the normal primary style, never the destructive style** (W4; only step 2's "Delete account" may). Headings have the header role; list items are plain text, noun phrases with no full stop.
 

@@ -321,7 +321,6 @@ export const az: TranslationResource = {
     edit: {
       title: "Dəyişin",
       drinkTitle: "İçkini dəyişin",
-      back: "Geri",
       name: "Ad",
       countsAs: "Aid olduğu qrup",
       anyOfThese: "Bunlardan nəsə var?",

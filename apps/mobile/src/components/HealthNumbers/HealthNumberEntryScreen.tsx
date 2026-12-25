@@ -15,6 +15,7 @@ import {
   useWindowDimensions,
   View,
   type TextInputInstance,
+  type ViewInstance,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { HealthNumberId } from '../../areaDetail'
@@ -215,6 +216,15 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
   const topRef = useRef<TextInputInstance | null>(null)
   const bottomRef = useRef<TextInputInstance | null>(null)
   const valueRef = useRef<TextInputInstance | null>(null)
+  const backRef = useRef<ViewInstance | null>(null)
+  const whenRef = useRef<ViewInstance | null>(null)
+  const saveRef = useRef<ViewInstance | null>(null)
+  // This screen is leaving: a window that closes with it must not pull the focus back here.
+  const leave = () => {
+    backRef.current = null
+    saveRef.current = null
+    onClose()
+  }
 
   const missing = firstMissingField(form)
   const hasInput = form.value.trim() !== '' || form.valueSecondary.trim() !== ''
@@ -287,7 +297,7 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
     // The reading is saved; a unit that isn't remembered only means the default next time.
     if (change) void services.rememberUnit(change).catch(() => undefined)
     healthNumbersToast.show('healthNumbers.entry.saved')
-    onClose()
+    leave()
   }
 
   const pressSave = () => {
@@ -430,6 +440,7 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
       <View style={styles.group}>
         <AppText variant="question">{t('healthNumbers.entry.date')}</AppText>
         <TextLink
+          ref={whenRef}
           isFlush
           label={t('healthNumbers.when.value', { when: t(when === 'today' ? 'common.today' : 'common.yesterday') })}
           accessibilityLabel={`${t('healthNumbers.entry.date')}: ${t('healthNumbers.when.value', { when: t(when === 'today' ? 'common.today' : 'common.yesterday') })}`}
@@ -493,6 +504,7 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
         </View>
       ) : null}
       <PrimaryButton
+        ref={saveRef}
         label={t('healthNumbers.entry.save')}
         onPress={pressSave}
         disabled={answer === null}
@@ -521,7 +533,7 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
           >
             <View style={styles.header}>
               <View style={styles.topBar}>
-                <BackButton onBack={back} testID="healthNumbers.add.back" />
+                <BackButton ref={backRef} onBack={back} testID="healthNumbers.add.back" />
                 <AppText variant="secondary" testID="healthNumbers.add.step">
                   {stepLine}
                 </AppText>
@@ -538,6 +550,7 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
         choice={when}
         onChoose={(choice) => update({ measuredOn: choice === 'yesterday' ? addDays(today, -1) : today })}
         onDone={() => setWhenOpen(false)}
+        returnFocusRef={whenRef}
       />
       <ConfirmSheet
         visible={isConfirmOpen && checked !== null}
@@ -547,16 +560,17 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
         emergencyNumber={emergencyNumberFor(onboardingServices.region)}
         onYes={() => void save()}
         onChange={changeIt}
+        returnFocusRef={step === 2 ? saveRef : number === 'bloodPressure' ? topRef : valueRef}
         onCall={() => void services.openDialler(emergencyNumberFor(onboardingServices.region)).catch(() => undefined)}
       />
-      <ConfirmDialog visible={isDiscardOpen} onCancel={() => setDiscardOpen(false)} testID="healthNumbers.discard">
+      <ConfirmDialog visible={isDiscardOpen} onCancel={() => setDiscardOpen(false)} returnFocusRef={backRef} testID="healthNumbers.discard">
         <AppText variant="question">{t('healthNumbers.discard.title')}</AppText>
         <PrimaryButton label={t('healthNumbers.discard.keep')} onPress={() => setDiscardOpen(false)} testID="healthNumbers.discard.button.keep" />
         <SecondaryButton
           label={t('healthNumbers.discard.confirm')}
           onPress={() => {
             setDiscardOpen(false)
-            onClose()
+            leave()
           }}
           testID="healthNumbers.discard.button.confirm"
         />

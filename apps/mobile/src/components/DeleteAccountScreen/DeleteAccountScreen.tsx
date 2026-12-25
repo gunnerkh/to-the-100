@@ -115,6 +115,8 @@ export const DeleteAccountScreen = ({
   const flowRef = useRef(flow)
   flowRef.current = flow
   const titleRef = useRef<ViewInstance | null>(null)
+  // Only on step 1: after "Delete" the next state's title takes the focus.
+  const continueRef = useRef<ViewInstance | null>(null)
   const isWorking = phase.kind === 'working'
   const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
   const healthApp = t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect')
@@ -211,7 +213,7 @@ export const DeleteAccountScreen = ({
 
   // Step 2. On every state's frame, so it stays mounted while the screen under it changes (AppModal).
   const dialog = (
-    <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteAccountConfirm">
+    <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} returnFocusRef={continueRef} testID="me.deleteAccountConfirm">
       <AppText variant="question" testID="me.deleteAccountConfirm.title">
         {t('me.privacy.deleteAccount.confirmTitle')}
       </AppText>
@@ -482,7 +484,7 @@ export const DeleteAccountScreen = ({
       footer={
         <>
           {/* The normal primary style, never the destructive one (W4): only step 2's "Delete account" may be. */}
-          <PrimaryButton label={t('me.privacy.deleteAccount.continue')} onPress={flow.askToConfirm} testID="me.deleteAccount.continue" />
+          <PrimaryButton label={t('me.privacy.deleteAccount.continue')} onPress={flow.askToConfirm} ref={continueRef} testID="me.deleteAccount.continue" />
           <SecondaryButton label={t('me.privacy.deleteAccount.cancel')} onPress={onClose} testID="me.deleteAccount.cancel" />
         </>
       }

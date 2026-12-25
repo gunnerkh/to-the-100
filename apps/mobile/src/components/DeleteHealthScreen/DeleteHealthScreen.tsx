@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
-import { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, spacing } from '../../consts'
+import { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, radius, spacing } from '../../consts'
 import { createDeleteHealthFlow, type DeleteHealthData, type DeleteHealthPhase } from '../../deleteHealthFlow'
 import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -47,13 +47,15 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
   // RF-35: the live region alone is Android-only. The done and failed titles get focus and are announced on iOS too,
   // again after a "Try again" that fails the same way (as delete account does).
   const titleRef = useRef<ViewInstance | null>(null)
+  // Only on step 1: after "Delete" the next state's title takes the focus.
+  const continueRef = useRef<ViewInstance | null>(null)
   const announcedTitle =
     phase.kind === 'done' ? t('me.privacy.deleteHealth.doneTitle') : phase.kind === 'failed' ? t('me.privacy.deleteHealth.failedTitle') : null
   useAnnounceOnShow(titleRef, announcedTitle, phase)
 
   // Step 2. On every state's frame, so it stays mounted while the screen under it changes (AppModal).
   const dialog = (
-    <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteHealthConfirm">
+    <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} returnFocusRef={continueRef} testID="me.deleteHealthConfirm">
       <AppText variant="question" testID="me.deleteHealthConfirm.title">
         {t('me.privacy.deleteHealth.confirmTitle')}
       </AppText>
@@ -146,7 +148,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
       testID="me.deleteHealth"
       footer={
         <>
-          <PrimaryButton label={t('me.privacy.deleteHealth.continue')} onPress={flow.askToConfirm} testID="me.deleteHealth.continue" />
+          <PrimaryButton label={t('me.privacy.deleteHealth.continue')} onPress={flow.askToConfirm} ref={continueRef} testID="me.deleteHealth.continue" />
           <SecondaryButton label={t('me.privacy.deleteHealth.cancel')} onPress={onClose} testID="me.deleteHealth.cancel" />
         </>
       }
@@ -157,7 +159,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
       <AppText testID="me.deleteHealth.intro">{t(isSignedIn ? 'me.privacy.deleteHealth.introSignedIn' : 'me.privacy.deleteHealth.intro')}</AppText>
       {/* Someone giving an old phone away must notice it (RF-162). Grouped, so both sentences are read as one. */}
       {isSignedIn ? (
-        <View accessible style={[styles.note, { backgroundColor: themeColors.surface, borderStartColor: themeColors.accent }]} testID="me.deleteHealth.otherPhones">
+        <View accessible style={[styles.note, { backgroundColor: themeColors.surface }]} testID="me.deleteHealth.otherPhones">
           <AppText>{t('me.privacy.deleteHealth.otherPhonesSignedIn')}</AppText>
         </View>
       ) : null}
@@ -179,7 +181,7 @@ const styles = StyleSheet.create({
   note: {
     marginVertical: spacing.card - spacing.item,
     padding: spacing.card,
-    borderStartWidth: 4,
+    borderRadius: radius.answer,
   },
   state: {
     gap: spacing.item,

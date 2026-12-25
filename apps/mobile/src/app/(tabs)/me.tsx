@@ -1,18 +1,17 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Link, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
 import { connectStepHref, noConnectStepReturn, takeConnectStepShown } from '../../connectStepReturn'
 import { appCrashReports } from '../../crashReportServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
-import { PlaceholderScreen, PrivacySection, Toast } from '../../components'
+import { DividedCard, MenuRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { isAppAiReadingAvailable } from '../../snapServices'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useExportMyData, useExportRowFocus, useOnboarding, useThemeColors } from '../../hooks'
 
 const openExportSources = async () => (await openAppSync()).exportSources()
@@ -83,34 +82,19 @@ const MeScreen = () => {
       }
     }, []),
   )
+  const accountRow = accountRowFor(signedIn, canSignIn())
 
   return (
     <View style={styles.screen}>
       <PlaceholderScreen titleKey="tabs.me" testID="tabs.me" scrollRef={scrollRef}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/need-help')}
-          testID="tabs.me.needHelp"
-          style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
-        >
-          {/* An open hand, not a cross, heart monitor or siren (need-help.md 2). */}
-          <Ionicons name="hand-left-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-            {t('help.link')}
-          </Text>
-        </Pressable>
-        {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/how-score-works')}
-          testID="tabs.me.howScoreWorks"
-          style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
-        >
-          <Ionicons name="information-circle-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-            {t('scoreInfo.title')}
-          </Text>
-        </Pressable>
+        <View style={styles.firstCard}>
+          <DividedCard>
+            {/* An open hand, not a cross, heart monitor or siren (need-help.md 2). */}
+            <MenuRow label={t('help.link')} icon="hand-left-outline" hasChevron onPress={() => router.push('/need-help')} testID="tabs.me.needHelp" />
+            {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
+            <MenuRow label={t('scoreInfo.title')} icon="information-circle-outline" hasChevron onPress={() => router.push('/how-score-works')} testID="tabs.me.howScoreWorks" />
+          </DividedCard>
+        </View>
         <PrivacySection
           gate={appAiConsentGate()}
           onTurnOnAiReading={() => router.push('/ai-consent')}
@@ -131,31 +115,16 @@ const MeScreen = () => {
           onScrollTo={scrollTo}
           isAiAvailable={isAppAiReadingAvailable()}
         />
-        {accountRowFor(signedIn, canSignIn()) === 'signIn' ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/sign-in')}
-            testID="tabs.me.signIn"
-            style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
-          >
-            <Ionicons name="log-in-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-              {t('account.signInRow')}
-            </Text>
-          </Pressable>
-        ) : null}
-        {accountRowFor(signedIn, canSignIn()) === 'signOut' ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/sign-out')}
-            testID="tabs.me.signOut"
-            style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
-          >
-            <Ionicons name="log-out-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-              {t('account.signOutRow')}
-            </Text>
-          </Pressable>
+        {accountRow ? (
+          <View style={styles.accountCard}>
+            <DividedCard>
+              {accountRow === 'signIn' ? (
+                <MenuRow label={t('account.signInRow')} onPress={() => router.push('/sign-in')} testID="tabs.me.signIn" />
+              ) : (
+                <MenuRow label={t('account.signOutRow')} onPress={() => router.push('/sign-out')} testID="tabs.me.signOut" />
+              )}
+            </DividedCard>
+          </View>
         ) : null}
         {__DEV__ ? (
           <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
@@ -174,19 +143,11 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  row: {
-    minHeight: minTapTarget,
-    marginTop: spacing.section,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.item,
-    paddingHorizontal: spacing.card,
-    paddingVertical: spacing.item,
-    borderRadius: radius.card,
+  firstCard: {
+    marginTop: spacing.cardGap,
   },
-  rowText: {
-    flex: 1,
-    fontSize: typography.body,
+  accountCard: {
+    marginTop: spacing.cardGap,
   },
   link: {
     minHeight: minTapTarget,

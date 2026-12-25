@@ -320,7 +320,6 @@ export const en = {
     edit: {
       title: "Change item",
       drinkTitle: "Change drink",
-      back: "Back",
       name: "Name",
       countsAs: "Counts as",
       anyOfThese: "Any of these?",
