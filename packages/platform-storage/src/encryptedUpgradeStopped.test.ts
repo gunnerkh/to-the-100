@@ -1,5 +1,6 @@
 // The phone stops in the middle of an upgrade of a real SQLCipher file: the app is killed, or the power goes and writes
 // that were not synced are lost (testing/sqlcipher/driver.c). Opening again has to finish the upgrade with nothing lost.
+import { existsSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { findLosses, withoutMadeUpValues } from '../testing/sqlcipher/nothingLost'
 import {
@@ -25,7 +26,7 @@ const native = vi.hoisted(() => ({ openDatabaseAsync: vi.fn() }))
 
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: native.openDatabaseAsync, deleteDatabaseAsync: vi.fn() }))
 vi.mock('expo-crypto', () => ({ getRandomBytes: (length: number) => new Uint8Array(length).fill(7) }))
-vi.mock('expo-secure-store', () => ({ WHEN_UNLOCKED_THIS_DEVICE_ONLY: 0 }))
+vi.mock('./secureStore', () => ({ expoSecureKeyStore: {} }))
 
 const oldVersions = migrations.slice(0, -1).map(({ version }) => version)
 const losses: readonly PhoneStop['loses'][] = ['nothing', 'everything', 'everySecond']
@@ -40,7 +41,7 @@ const connections = new Map<string, SqlCipherConnection>()
 const open = async (file: string, stop?: PhoneStop) => {
   if (stop) stops.set(file, stop)
   else stops.delete(file)
-  return openEncryptedDatabase({ name: file, keyStore: keyStoreWith(inventedKey) })
+  return openEncryptedDatabase({ name: file, keyStore: keyStoreWith(inventedKey), databaseExists: existsSync })
 }
 
 const committedSteps = (file: string) => connections.get(file)?.committedSteps() ?? []
