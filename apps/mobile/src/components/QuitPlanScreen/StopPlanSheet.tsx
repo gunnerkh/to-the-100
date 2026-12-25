@@ -29,7 +29,7 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
   const themeColors = useThemeColors()
   const [saveError, setSaveError] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  // The sheet stays mounted: each opening starts clean, and an answer from an earlier one changes nothing here.
+  // The sheet stays mounted: each opening starts clean, and an answer that comes after it closed changes and says nothing.
   const opening = useRef(0)
   const [wasVisible, setWasVisible] = useState(visible)
   if (visible !== wasVisible) {
@@ -38,7 +38,7 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
     setIsSaving(false)
   }
   useEffect(() => {
-    if (visible) opening.current += 1
+    opening.current += 1
   }, [visible])
   useReadOnShow(saveError ? t('quitPlan.setup.saveError') : null)
 

@@ -5,6 +5,11 @@ import { defaultHealthNumberSettings, type HealthNumberInput, type HealthNumberS
 import type { HealthNumberId } from './areaDetail'
 import { setUpCheckIn } from './checkInTestHarness'
 import { HealthNumberEntryScreen, healthNumbersToast, type HealthNumberEntryServices } from './components'
+import { useOnboarding } from './hooks'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
 
 // Number pad entry (docs/design/health-numbers.md 4, 5; F7 test plan NF-03 to NF-11; design 13 cases 6, 11-19, 25).
 // The harness clock is Monday 30 November 2026, 15:00, so "today" is 2026-11-30.
@@ -49,6 +54,12 @@ const createFakeServices = (lastTypes: Partial<Record<HealthNumberId, HealthNumb
 
 type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>> }
 
+let account: ReturnType<typeof useOnboarding>
+const AccountProbe = () => {
+  account = useOnboarding()
+  return null
+}
+
 const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes }: Options = {}) => {
   const services = createFakeServices(lastTypes)
   const onClose = jest.fn()
@@ -57,6 +68,7 @@ const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = 
   await render(
     <harness.Providers>
       <HealthNumberEntryScreen number={number} services={services} onClose={onClose} onHome={onHome} />
+      <AccountProbe />
     </harness.Providers>,
   )
   return { services, onClose, onHome }
@@ -395,6 +407,36 @@ describe('leaving (design 5.1 E8, E10; cases 3, 5, 18)', () => {
     const { onHome } = await renderEntry({ consent: false })
     await waitFor(() => expect(onHome).toHaveBeenCalled())
     expect(screen.queryByTestId('healthNumbers.add')).toBeNull()
+  })
+
+  // A window removed while it is open leaves VoiceOver with nothing to read in the next one (AppModal).
+  it.each([
+    ['the "please check" sheet', 'healthNumbers.check.confirm', ['healthNumbers.add.next', 'healthNumbers.add.target.yes', 'healthNumbers.add.save']],
+    ['the discard question', 'healthNumbers.discard', ['healthNumbers.add.back']],
+  ])('health information turned off with %s open: it closes before the screen goes, and nothing typed is kept', async (_name, testID, presses) => {
+    const windows = watchWindows()
+    const { onHome, services } = await renderEntry()
+    await fillBp('185', '95')
+    for (const button of presses) await press(button)
+    expect(screen.getByTestId(testID)).toBeOnTheScreen()
+
+    // The harness shows the screen before the agreement is read, so it can ask for Home once at the start.
+    onHome.mockClear()
+    let windowsAtHome = -1
+    onHome.mockImplementation(() => {
+      windowsAtHome = screen.queryAllByTestId(testID, { includeHiddenElements: true }).length
+    })
+    await act(async () => account.recordHealthConsent(false, 'en'))
+    expect(screen.queryAllByTestId(/^healthNumbers\./, { includeHiddenElements: true })).toEqual([])
+    windows.expectNoneRemovedOpen()
+    await waitFor(() => expect(onHome).toHaveBeenCalledTimes(1))
+    expect(windowsAtHome).toBe(0)
+
+    await act(async () => account.recordHealthConsent(true, 'en'))
+    expect((await screen.findByTestId('healthNumbers.add.top')).props.value).toBe('')
+    expect(screen.getByTestId('healthNumbers.add.bottom').props.value).toBe('')
+    expect(screen.queryByTestId(testID)).toBeNull()
+    expect(services.saved).toEqual([])
   })
 })
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { TobaccoInput } from '@tothe100/platform-storage'
 import type { ReactElement } from 'react'
-import { AppState, type AppStateStatus } from 'react-native'
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { AreaDetailScreen, QuitDateScreen, QuitPlanScreen } from './components'
@@ -311,6 +311,24 @@ describe('Stop the quit plan (6.2; tests 11, 12, 20c)', () => {
     save.mockRestore()
     await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
     await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
+  })
+
+  it('an answer that fails after "Keep my plan" is not read out: the sheet is gone', async () => {
+    const { quitPlanStore } = await renderPlan({ tobacco: planRow(today) })
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    let fail = () => undefined as void
+    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockImplementation(
+      () => new Promise((_resolve, reject) => {
+        fail = () => reject(new Error('full'))
+      }),
+    )
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByTestId('quit.stop.keep'))
+    announce.mockClear()
+    await act(async () => fail())
+    expect(announce).not.toHaveBeenCalled()
   })
 
   it('day 12, "Yes, keep my quit date": finished, a fresh answer dated today, "Your quit date is kept."', async () => {
