@@ -34,7 +34,8 @@ Without "tətbiqi" or 「」, the name can read as a person or as "sunny".
 
 **For Sulaman:**
 - Settings paths (225-226) and "allow {app}" lines (1784, 2223) must match the name under the phone's icon. If that stays "Hale" in Japanese, those JA lines need "Hale", not ハレ.
-- The name is also in `app.config.ts`, `locales/*.json`, `scoreText.ts` and the AZ endings check.
+- Fill `{app}` once, in `buildResources` (`createI18n.ts`), so saved agreement copies hold the finished name (Hirao).
+- The name is also in `app.config.ts`, `locales/*.json`, `scoreText.ts`, the AZ endings check and the sign-in email (`config.toml`, `sign-in-code.html`). `app.config.ts`, `locales/*.json` and the email can't read `{app}`: a test checks that they match.
 
 ## 3. Score label and glossary
 
@@ -47,12 +48,12 @@ Proposed lines:
 
 ## 4. For Dr. Fatima
 
-- **Agreements:** health checkbox, 4 versions (1281-1284); AI reading (1724, 1727). Changed text needs a new version and new saved copies, with the name filled in. Does anyone need to be asked again?
+- **Agreements:** health checkbox, 4 versions (1281-1284); AI reading (1724, 1727). Dr. Fatima ruled on 25 Dec 2026: these are drafts (0.x), so it is a correction. Run `agreements:refresh`; no new version, and nobody is asked again. The saved copies hold the finished name. After 1.0, a change of name alone is a new minor version, without asking again; counsel confirms.
 - **Health and safety:** score intro (987), "not a medical or emergency service" (1184).
 - **Deletion:** 1948, 1998, 2093, 2120.
 - **Access to health data:** 1784, 2223, and the phone's four permission questions in `locales/*.json` (health, camera, photos, Face ID).
 - **Product improvement:** not asked yet, so no text.
-- **The name:** is ハレ acceptable, given "swelling"?
+- **The name:** ハレ is accepted inside the team. Native reviewers must answer before outsiders see the Japanese app (Dr. Fatima, 25 Dec 2026).
 
 ## 5. For the founder's message, 28 December
 
