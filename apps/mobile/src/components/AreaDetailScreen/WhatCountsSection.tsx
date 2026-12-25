@@ -65,6 +65,8 @@ const GapLink = ({ action, part, onOpen, onConnectHealth, testID }: GapLinkProps
     <View style={styles.addLink}>
       <TextLink
         ref={linkRef}
+        isFlush
+        isEndAligned
         label={t(isConnect ? connectHealthLabelKeys[services.healthAdapter.platform] : 'pillar.detail.addPart')}
         accessibilityLabel={isConnect ? undefined : t('pillar.detail.addPartA11y', { part })}
         onPress={() => (link ? onOpen(link) : onConnectHealth(linkRef))}
@@ -166,6 +168,8 @@ const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRo
       {showStatus ? (
         <View style={styles.addLink}>
           <TextLink
+            isFlush
+            isEndAligned
             label={t('pillar.healthNumbers.addReading')}
             accessibilityLabel={t('pillar.healthNumbers.addReadingA11y', { number: name })}
             onPress={() => onOpen({ to: 'healthNumberEntry', number: id })}

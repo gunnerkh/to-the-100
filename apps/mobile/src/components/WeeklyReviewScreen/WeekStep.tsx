@@ -114,6 +114,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           {trend?.kind === 'updated' ? (
             // Row 6: "See what changed" on its own line, as on Home's card.
             <TextLink
+              isFlush
               role="link"
               label={t('home.score.seeWhatChanged')}
               onPress={() => onOpenScoreReason({ to: 'whatChanged' })}

@@ -21,9 +21,9 @@ export const ReviewProgressEntry = ({ onContinue, onChangeAnswers }: ReviewProgr
     <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="progress.past.thisWeek">
       <AppText variant="question">{t('weeklyReview.thisWeek')}</AppText>
       {canContinue ? (
-        <TextLink label={t('weeklyReview.continue')} onPress={onContinue} testID="progress.past.continue" />
+        <TextLink isFlush label={t('weeklyReview.continue')} onPress={onContinue} testID="progress.past.continue" />
       ) : (
-        <TextLink label={t('weeklyReview.edit.open')} onPress={onChangeAnswers} testID="progress.past.changeAnswers" />
+        <TextLink isFlush label={t('weeklyReview.edit.open')} onPress={onChangeAnswers} testID="progress.past.changeAnswers" />
       )}
     </View>
   )

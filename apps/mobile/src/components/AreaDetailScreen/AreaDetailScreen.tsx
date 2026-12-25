@@ -203,15 +203,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         <View testID={`area.detail.pillar.${pillarId}`} pointerEvents="none" style={styles.marker} />
         <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={[styles.header, isLarge && styles.headerLarge]} testID="area.detail.header">
           <AreaPicture pillar={pillarId} />
-          {/* When the name and the pill don't fit on one line, the pill moves to its own line, end-aligned, as on Home. */}
-          <View style={isLarge ? styles.headerTextLarge : styles.headerText}>
+          {/* The pill is at the right edge. When it doesn't fit beside the name it goes under it, at the left. */}
+          <View testID="area.detail.header.text" style={isLarge ? styles.headerTextLarge : styles.headerText}>
             <View style={styles.name}>
               <AppText variant="title" testID="area.detail.title">
                 {area}
               </AppText>
             </View>
             {showPill && pillar ? (
-              <View testID="area.detail.level" style={isLarge ? null : styles.pill}>
+              <View testID="area.detail.level">
                 <LevelPill level={pillar.level} quitPhase={quitPlan?.phase ?? null} showChevron={false} isLarge testID="area.detail.levelPill" />
               </View>
             ) : levelLine ? (
@@ -234,7 +234,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         {state === 'error' ? (
           <View testID="area.detail.state.error" style={[styles.card, { backgroundColor: themeColors.card }]}>
             <AppText>{t('pillar.detail.error')}</AppText>
-            <TextLink label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
+            <TextLink isFlush label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
           </View>
         ) : null}
 
@@ -347,14 +347,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    // Two on a line stand at its two edges; one alone on a line stands at its start.
+    justifyContent: 'space-between',
     columnGap: spacing.item,
     rowGap: 4,
   },
   name: {
     flexShrink: 1,
-  },
-  pill: {
-    marginStart: 'auto',
   },
   // Plain text under the name, on a line of its own.
   levelLine: {

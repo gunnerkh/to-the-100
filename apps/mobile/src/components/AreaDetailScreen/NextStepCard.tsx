@@ -103,6 +103,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
       return (
         <TextLink
           ref={connectRef}
+          isFlush
           label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
           onPress={() => onConnectHealth(connectRef)}
           testID="area.detail.nextStep.connectHealth"
@@ -111,7 +112,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
     }
     const link = linkForAction(action)
     if (!link) return null
-    return <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(link)} testID="area.detail.nextStep.addNow" />
+    return <TextLink isFlush label={t('pillar.detail.addNow')} onPress={() => onOpen(link)} testID="area.detail.nextStep.addNow" />
   }
 
   const body = (() => {
@@ -120,14 +121,14 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
         return (
           <>
             <AppText>{t('pillar.detail.scoreOffBody')}</AppText>
-            <TextLink label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
+            <TextLink isFlush label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
           </>
         )
       case 'scorePaused':
         return (
           <>
             <AppText>{t('pillar.detail.scorePausedBody')}</AppText>
-            <TextLink label={t('pillar.detail.scorePausedSeeWhy')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.seeWhy" />
+            <TextLink isFlush label={t('pillar.detail.scorePausedSeeWhy')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.seeWhy" />
           </>
         )
       case 'add': {
@@ -163,7 +164,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
             <AppText variant="secondary">{t('home.focus.titleNone')}</AppText>
             <AppText>{t(step.actionKey)}</AppText>
             <AppText variant="secondary">{t('home.focus.days', { done: step.daysDone, target: step.target })}</AppText>
-            <TextLink label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
+            <TextLink isFlush label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
           </View>
         )
       case 'allPoints':

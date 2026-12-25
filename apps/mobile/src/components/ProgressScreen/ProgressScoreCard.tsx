@@ -24,7 +24,7 @@ export const ProgressScoreCard = ({ card, layout, failed, onRetry, onOpenConsent
     return (
       <View style={cardStyle} testID="progress.score">
         <StatusMessage text={t('checkIn.loadError')} testID="progress.score.error" />
-        <TextLink label={t('common.tryAgain')} onPress={onRetry} testID="progress.score.tryAgain" />
+        <TextLink isFlush label={t('common.tryAgain')} onPress={onRetry} testID="progress.score.tryAgain" />
       </View>
     )
   }

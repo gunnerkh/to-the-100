@@ -6,6 +6,7 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen, WeeklyReviewScreen, WhyScoreMovedScreen } from './components'
 import type { OnboardingServices } from './hooks'
+import { expectFlushLink } from './linkTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { derivationOnlyConfig, historyAfter, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
@@ -152,6 +153,7 @@ describe('Weekly review step 1 (row 6)', () => {
     expect(screen.queryByTestId('weeklyReview.week.trendIcon', { includeHiddenElements: true })).toBeNull()
     expect(screen.queryByTestId('weeklyReview.week.seeWhy')).toBeNull()
     expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toContain('Scoring updated.')
+    expectFlushLink('weeklyReview.week.seeWhatChanged')
     await fireEvent.press(screen.getByTestId('weeklyReview.week.seeWhatChanged'))
     expect(onOpenScoreReason).toHaveBeenCalledWith({ to: 'whatChanged' })
   })

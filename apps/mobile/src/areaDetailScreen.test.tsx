@@ -5,9 +5,12 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { StyleSheet } from 'react-native'
 import { AreaDetailScreen, MealLogProvider, ScoreInfoScreen, WhyMattersScreen } from './components'
+import { NextStepCard } from './components/AreaDetailScreen/NextStepCard'
+import type { NextStep } from './areaDetail'
 import { colors } from './consts'
 import { useCheckIn } from './hooks'
 import { glyph } from './iconTestHarness'
+import { expectEndFlushLink, expectFlushLink } from './linkTestHarness'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
@@ -61,6 +64,7 @@ describe('Area detail: Not added (S3, test 5)', () => {
     await settle('area.detail.state.notAdded')
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.addReading'))
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'bloodPressure' })
+    expectEndFlushLink('area.detail.readingAdd.cholesterol')
     await fireEvent.press(screen.getByTestId('area.detail.readingAdd.cholesterol'))
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'cholesterol' })
   })
@@ -153,6 +157,31 @@ describe('Area detail: the Morning Garden look', () => {
     mockFontScale = 1.5
     await renderArea('food')
     expect(styleOf('area.detail.header').flexDirection).toBe('column')
+  })
+
+  // Jest has no layout: this holds the rule that puts a pill alone on its line at the left, and beside the name at the right.
+  it('the pill wraps under the name to the left, with nothing pushing it to the right', async () => {
+    await renderArea('food', threeDays)
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+    expect(styleOf('area.detail.header.text')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' })
+    expect(styleOf('area.detail.level')?.marginStart).toBeUndefined()
+  })
+
+  it.each<[string, NextStep]>([
+    ['turnOn', { kind: 'scoreOff' }],
+    ['seeWhy', { kind: 'scorePaused' }],
+    ['seeFocus', { kind: 'focus', actionKey: 'common.yes', daysDone: 1, target: 5 }],
+    ['addNow', { kind: 'allPoints', points: 15, addPart: 'checkIn' }],
+    ['connectHealth', { kind: 'allPoints', points: 15, addPart: 'checkSettings' }],
+  ])('the next step link "%s" lines up with the text of its card', async (link, step) => {
+    const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
+    await render(
+      <Providers>
+        <NextStepCard step={step} area="Food" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+      </Providers>,
+    )
+    await screen.findByTestId(`area.detail.nextStep.${link}`)
+    expectFlushLink(`area.detail.nextStep.${link}`)
   })
 
   it('the points have a bar as long as their share, which the screen reader skips', async () => {
@@ -429,7 +458,7 @@ describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {
     )
     await settle('area.detail.state.error')
     expect(screen.getByText("Couldn't load this area. Try again.")).toBeOnTheScreen()
-    expect(screen.getByTestId('area.detail.tryAgain')).toBeOnTheScreen()
+    expectFlushLink('area.detail.tryAgain')
     expect(screen.getByTestId('area.detail.needHelp')).toBeOnTheScreen()
   })
 

@@ -11,6 +11,7 @@ import {
   type FocusRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native'
+import { expectFlushLink } from './linkTestHarness'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ProgressScreen } from './components'
@@ -216,6 +217,7 @@ describe('Progress, past weeks', () => {
     expect(screen.queryByText('—')).toBeNull()
 
     fails = false
+    expectFlushLink('progress.past.tryAgain')
     await fireEvent.press(screen.getByTestId('progress.past.tryAgain'))
     await waitUntil(() => weekIDs().length > 0)
     expect(week('2026-11-22')).toHaveTextContent('16 – 22 Nov63')
@@ -304,6 +306,7 @@ describe('Progress, past weeks', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     await renderProgress({ failsToLoad: true })
     await waitUntil(() => screen.queryByTestId('progress.score.error') !== null)
+    expectFlushLink('progress.score.tryAgain')
     await act(async () => new Promise((resolve) => setTimeout(resolve, deletingLineDelayMs + 100)))
 
     expect(screen.queryByTestId('progress.past')).toBeNull()
@@ -319,6 +322,7 @@ describe('Progress, past weeks', () => {
 
     expect(screen.getByTestId('progress.score.state.number')).toBeOnTheScreen()
     expect(screen.getByTestId('progress.whyScoreMoved')).toBeOnTheScreen()
+    expectFlushLink('progress.past.changeAnswers')
     await fireEvent.press(screen.getByTestId('progress.past.changeAnswers'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'changeAnswers' })
   })
@@ -332,6 +336,7 @@ describe('Progress, past weeks', () => {
     await waitUntil(() => screen.queryByTestId('progress.past.error') !== null)
 
     expect(screen.getByTestId('progress.score.state.number')).toBeOnTheScreen()
+    expectFlushLink('progress.past.continue')
     await fireEvent.press(screen.getByTestId('progress.past.continue'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'continueReview' })
   })

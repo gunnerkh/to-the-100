@@ -59,7 +59,7 @@ export const PastWeeksSection = ({ state, locale, onRetry }: PastWeeksSectionPro
       {state.status === 'error' ? (
         <View style={[styles.card, styles.message, { backgroundColor: themeColors.card }]}>
           <StatusMessage text={t('progress.past.loadError')} testID="progress.past.error" />
-          <TextLink label={t('common.tryAgain')} onPress={onRetry} testID="progress.past.tryAgain" />
+          <TextLink isFlush label={t('common.tryAgain')} onPress={onRetry} testID="progress.past.tryAgain" />
         </View>
       ) : null}
       {state.status === 'ready' ? (
