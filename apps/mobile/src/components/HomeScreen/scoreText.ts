@@ -5,11 +5,6 @@ import type { ScoreCardView, ScoreStatus } from '../../homeState'
 
 // Texts of the score card (score display rules, decision table). One status line, never two.
 
-const brandName = 'To-the-100'
-
-// G01: non-breaking hyphens, so the name never splits across lines. Visible text only; screen readers get the plain name.
-export const keepNameTogether = (text: string): string => text.replaceAll(brandName, brandName.replaceAll('-', '‑'))
-
 // Null while the last weekly score is read (the card shows a placeholder line).
 export const statusText = (t: TFunction, status: ScoreStatus): string | null => {
   switch (status.kind) {

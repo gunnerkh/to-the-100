@@ -11,7 +11,7 @@ Scrollable, about two screens. At default text, on a 390 x 844 pt iPhone and a 3
 
 ### First screen
 1. **Header:** "Good evening, Leyla" and the date. After 3 or more days away: "Welcome back, Leyla". No bell icon.
-2. **Score card:** score ring (number out of 100) + "To-the-100 score" + trend line + "How it works" link. Whole card taps to "How your score works".
+2. **Score card:** score ring (number out of 100) + "Your score" + trend line + "How it works" link. Whole card taps to "How your score works".
    - Trend line: "3 higher than last week" / "Same as last week" / "2 lower than last week · See why" (See why opens [Why my score moved](why-score-moved.md), or What changed this week when an area was added or paused: [score display rules rows 7 and 8](score-display-rules.md#decision-table)). No colour for direction beyond a neutral arrow icon.
    - First 7 days: "Building your baseline · day 3 of 7".
    - Fewer than 6 areas measured: no number; ring shows "X of 11" and the text "Building your score · add 2 more areas".
@@ -54,7 +54,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up. Below that, the default layout is used.
 
 1. **Header:** greeting only ("Good evening, Leyla" or "Welcome back, Leyla"). The date is hidden. The offline note stays, as one short line.
-2. **Score card:** ring above the text, not beside it. The number is at least 44 pt, with "out of 100" beside the ring. Then "To-the-100 score", then the one status line from [score display rules](score-display-rules.md) (it wraps, never truncates). The third line is "How it works" only; "X of 11 areas measured" moves to How your score works and Areas to add. The screen reader label does not change.
+2. **Score card:** ring above the text, not beside it. The number is at least 44 pt, with "out of 100" beside the ring. Then "Your score", then the one status line from [score display rules](score-display-rules.md) (it wraps, never truncates). The third line is "How it works" only; "X of 11 areas measured" moves to How your score works and Areas to add. The screen reader label does not change.
 3. **Today card:** "Start check-in" and "Snap or say a meal" sit directly under the "Today" title; the rows (Check-in, Sleep, Steps) follow. When check-in is done, the done message takes the button's place.
 4. **Weekly review card** (review day): directly after the Today card, not above it.
 5. **Focus card and everything else:** below the fold, in the same order as at default text.
@@ -115,7 +115,7 @@ Not in this build: the scoring-updated line (H6, row 6) and the waiting line (H5
 
 **3.2 Text column**
 
-1. Label "To-the-100 score" (G02), body bold. Uses non-breaking hyphens so the name never splits.
+1. Label "Your score" (G02), body bold. No app name in it (glossary G02).
 2. **One status line**, body size, from the [decision table](score-display-rules.md#decision-table): trend with a grey arrow (up, flat or down: [trend icon](score-display-rules.md#trend-icon-rows-7-and-8); "3 higher than last week" / "Same as last week" / "2 lower than last week · See why"), baseline line ("Building your baseline · day 4 of 7"), building line ("Building your score · add 1 more area"), "Scoring updated · See what changed", the waiting line, "Your score is off · Turn it on", or "Your score is paused · See why". Wraps, never cut (the paused line can take 3 lines in AZ); never stacked with a second status line. **In the off and paused lines, the last part ("Turn it on", "See why") looks like a link** (accent colour, weight 600, underlined, as a text link); the whole card is the button, so this part has no tap target of its own and the card's screen reader label doesn't change. The words come from `pillar.detail.scoreOffTurnOn` and `pillar.detail.scorePausedSeeWhy`, which end the line in all three languages; if the line doesn't end with them, it shows plain (Halimat, 23 Dec 2026, RF-156).
 3. **Third line**, secondary: "8 of 11 areas · How it works" as one string so it wraps as a unit. Building, consent-off and paused states: "How it works" only. At 150% and up: "How it works" only.
 
@@ -140,7 +140,7 @@ Never show 0 while loading, in any case below.
 - **The very first time (nothing stored yet), and the frame above:** the loading card. Ring track only (no number, no segments); a grey skeleton bar in the status line for up to 1 second; screen reader "Loading your score" (`home.score.loadingA11yLabel`); the card is not tappable.
 - **The loading card's layout.** It is laid out like the **waiting card after the baseline week** (rows 4b and 7-8 while the last weekly score is read), in this order. Only the ring track, the title and the skeleton bar are visible; the rest is room only, never shown, read or focused:
   1. **Ring room:** the ring with room for the widest number and for "out of 100" (under the ring below 150%, beside it at 150% and up).
-  2. **Title:** "To-the-100 score" (visible).
+  2. **Title:** "Your score" (visible).
   3. **Status line room:** the skeleton bar (one line high, at the top) over room for the tallest line a number can have ("2 lower than last week", with its arrow; "See why" is the separate link row in item 5). At large text that is **2 lines**.
   4. **"How it works" line room:** "11 of 11 areas · How it works" at default text (every area counted), "How it works" alone at 150% and up.
   5. **Link room:** the 48 pt row the "See why" link would need.

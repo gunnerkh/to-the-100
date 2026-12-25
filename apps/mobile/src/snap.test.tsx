@@ -1,4 +1,4 @@
-import { az, en, ja } from '@tothe100/core-i18n'
+import { appNames, az, en, ja } from '@tothe100/core-i18n'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createAiConsentGate } from './aiConsent'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
@@ -907,7 +907,7 @@ describe('AI consent checkbox variant (consent ruling 2, Azerbaijan)', () => {
     await takePhoto()
     const box = await screen.findByTestId('snap.aiConsent.checkbox')
     expect(box.props.accessibilityState).toMatchObject({ checked: false })
-    expect(box).toHaveTextContent(/I agree that To-the-100 sends .*, which can show health information, to \{AI_VENDOR_NAME\} to be read, as described above\./)
+    expect(box).toHaveTextContent(new RegExp(`I agree that ${appNames.en} sends .*, which can show health information, to \\{AI_VENDOR_NAME\\} to be read, as described above\\.`))
     expect(screen.queryByTestId('snap.aiConsent.statement')).toBeNull()
   })
 

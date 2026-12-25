@@ -1,3 +1,4 @@
+import { appIconName } from '@tothe100/core-i18n'
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 import { appVariantFrom, bundleIdFor, localBundleId, storeBundleIdProblem } from './appIdentity'
 
@@ -98,9 +99,9 @@ describe('app.config.ts', () => {
     expect(() => loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: undefined })).toThrow('not set')
   })
 
-  it('does not rename the app (display name, scheme and slug stay)', () => {
+  it('has the name under the icon; the scheme and slug stay, whatever the app is called', () => {
     const config = loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: companyId })
-    expect([config.name, config.slug, config.scheme]).toEqual(['To-the-100', 'tothe100', 'tothe100'])
+    expect([config.name, config.slug, config.scheme]).toEqual([appIconName, 'tothe100', 'tothe100'])
   })
 
   // Permissions 6.1 and notifications rule 5: reminders are local and inexact, so no exact-alarm permission on Android.

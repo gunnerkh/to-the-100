@@ -23,8 +23,8 @@
       "Legal basis: your explicit consent. {MARKET_LEGAL_LINE}"
     ]
   },
-  "statement": "By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.",
-  "checkbox": "I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.",
+  "statement": "By tapping “Agree and continue”, I agree that Hale sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.",
+  "checkbox": "I agree that Hale sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.",
   "tickBox": "Tick the box to continue.",
   "agree": "Agree and continue",
   "decline": {

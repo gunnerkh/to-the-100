@@ -1,7 +1,7 @@
 // English is the source language. Every other locale must have exactly these keys.
 export const en = {
   app: {
-    name: 'To-the-100',
+    name: '{app}',
   },
   tabs: {
     home: 'Home',
@@ -218,12 +218,12 @@ export const en = {
       line: "Photo and voice logging aren't ready on this phone yet. You can still choose the foods.",
     },
     cameraOff: {
-      title: "The camera is off for To-the-100",
+      title: "The camera is off for {app}",
       body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings.",
       gallery: "Choose from gallery",
       openSettings: "Open settings",
-      iosPath: "Settings → To-the-100 → Camera",
-      androidPath: "Settings → Apps → To-the-100 → Permissions → Camera",
+      iosPath: "Settings → {appIcon} → Camera",
+      androidPath: "Settings → Apps → {appIcon} → Permissions → Camera",
     },
     voice: {
       title: "Say it",
@@ -394,7 +394,7 @@ export const en = {
     },
     offline: 'Offline · will sync',
     score: {
-      label: 'To-the-100 score',
+      label: 'Your score',
       outOf100: 'out of 100',
       // Inside the segmented ring, under the big number: "5" then "of 11"
       ringTotal: 'of {total}',
@@ -421,7 +421,7 @@ export const en = {
       howItWorks: 'How it works',
       loadingA11yLabel: 'Loading your score',
       a11y: {
-        number: 'To-the-100 score {score} out of 100.',
+        number: 'Your score: {score} out of 100.',
         baseline: 'Building your baseline, day {day} of {total}.',
         waiting: {
           sat: 'First comparison after your review on Saturday.',
@@ -434,13 +434,13 @@ export const en = {
         trendDown: '{count} lower than last week.',
         areas: '{count} of {total} areas measured.',
         building:
-          'To-the-100 score not shown yet. {count} of {total} areas measured. Add {missing, plural, one {# more area} other {# more areas}} to see your score.',
+          'Your score is not shown yet. {count} of {total} areas measured. Add {missing, plural, one {# more area} other {# more areas}} to see your score.',
         // Home's card; `buildingHomeNone` with 0 areas: the same without the count sentence.
         buildingHome:
-          'To-the-100 score not shown yet. {count} of {total} areas measured. Your check-ins and weekly review can add areas.',
-        buildingHomeNone: 'To-the-100 score not shown yet. Your check-ins and weekly review can add areas.',
-        off: 'To-the-100 score is off. Turn it on',
-        paused: 'To-the-100 score is paused. See why',
+          'Your score is not shown yet. {count} of {total} areas measured. Your check-ins and weekly review can add areas.',
+        buildingHomeNone: 'Your score is not shown yet. Your check-ins and weekly review can add areas.',
+        off: 'Your score is off. Turn it on',
+        paused: 'Your score is paused. See why',
       },
     },
     review: {
@@ -991,7 +991,7 @@ export const en = {
     measuredCount: '{count} of 11 areas measured.',
     measuredBuilding: '{count} of 11 areas measured. Add {missing} more to see your score.',
     whatItIsTitle: 'What the score is',
-    intro: "Your To-the-100 score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research.",
+    intro: "Your score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research.",
     whatItIsntTitle: "What it isn't",
     // Dr. Fatima's wording (F2, 1 Dec 2026)
     whatItIsnt:
@@ -1188,7 +1188,7 @@ export const en = {
       // Dr. Fatima, 22 Dec 2026. iPhone, Need help inside a cover: Messages could not open.
       messagesNotOpened: "Messages didn't open. Try calling someone you trust, or use another messaging app.",
     },
-    footer: 'To-the-100 is not a medical or emergency service.',
+    footer: '{app} is not a medical or emergency service.',
     fallback: {
       text: 'Call your local emergency number.',
       usually112: 'In many countries this is {number}.',
@@ -1285,10 +1285,10 @@ export const en = {
       // LEGAL: one key per market (inventory row 78). The wording is the same until counsel gives
       // the APPI (Japan), GDPR Art. 9 (EU) and Azerbaijani texts. Change the version in the app with the text.
       checkbox: {
-        default: 'I agree that To-the-100 may process my health information to calculate my score.',
-        eu: 'I agree that To-the-100 may process my health information to calculate my score.',
-        jp: 'I agree that To-the-100 may process my health information to calculate my score.',
-        az: 'I agree that To-the-100 may process my health information to calculate my score.',
+        default: 'I agree that {app} may process my health information to calculate my score.',
+        eu: 'I agree that {app} may process my health information to calculate my score.',
+        jp: 'I agree that {app} may process my health information to calculate my score.',
+        az: 'I agree that {app} may process my health information to calculate my score.',
       },
       // new, LEGAL: the layered "Read more" text (what data, where stored, how long, rights)
       details: {
@@ -1533,7 +1533,7 @@ export const en = {
       readAt: 'Read at: {time}',
     },
     export: {
-      title: 'To-the-100 health data check',
+      title: '{app} health data check',
       noDailyValues: 'Per-day values are not included.',
     },
   },
@@ -1558,7 +1558,7 @@ export const en = {
     },
     buddy: {
       score: 'Score {score}',
-      scoreA11yLabel: "{name}'s To-the-100 score, {score} out of 100",
+      scoreA11yLabel: "{name}'s score, {score} out of 100",
       checkedIn: 'Checked in today',
       focusDays: '{count, plural, one {# focus day} other {# focus days}} this week',
       acceptedInvite: 'Accepted your invite',
@@ -1586,7 +1586,7 @@ export const en = {
       countryNote: "Buddies aren't available in every country, so the link may not work for everyone.",
       share: 'Share link',
       // Leaves the app, through the phone's share sheet: no health word.
-      shareMessage: 'Join me on To-the-100, and we can support each other: {link}',
+      shareMessage: 'Join me on {app}, and we can support each other: {link}',
       createError: "Couldn't make the invite. Check your internet connection.",
       pending: 'Waiting for {name}',
       shareAgain: 'Share link again',
@@ -1735,10 +1735,10 @@ export const en = {
     readMore: 'Read more',
     // Consent ruling 2 and 4: names health information (UK ICO); directly above the button (RF-169).
     statement:
-      'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+      'By tapping “Agree and continue”, I agree that {app} sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+      'I agree that {app} sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
     tickBoxError: 'Tick the box to continue.',
     agree: 'Agree and continue',
     decline: {
@@ -1780,7 +1780,7 @@ export const en = {
   // (Sulaman's English; Seima to confirm). LEGAL: `aiReadingHelper` and `aiOff.*`.
   // F15 app lock screen and notices (Halimat, other-screens "App lock" under Me, 1 Dec 2026).
   appLock: {
-    title: 'To-the-100 is locked',
+    title: '{app} is locked',
     unlock: 'Unlock',
     stillLocked: 'Still locked. Tap Unlock to try again.',
     needsScreenLock: 'To use app lock, first set up a screen lock on your phone.',
@@ -1795,7 +1795,7 @@ export const en = {
       body: 'The app reads your steps and sleep from {healthApp} for your score and suggestions. It never changes anything there.',
       next: 'Next, your phone may ask what you want to share.',
       connected:
-        'Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that To-the-100 is allowed.',
+        'Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that {appIcon} is allowed.',
     },
     privacy: {
       title: 'Privacy and data',
@@ -1959,7 +1959,7 @@ export const en = {
       deleteAccount: {
         row: 'Delete my account',
         title: 'Delete your account?',
-        intro: 'This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen.',
+        intro: 'This deletes everything {app} has saved on this phone. Afterwards, the app starts again from the welcome screen.',
         introSignedIn:
           'This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen.',
         storeNotice: "Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in {store} first.",
@@ -2009,7 +2009,7 @@ export const en = {
         wipeFailedBodyServerPending:
           'Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
         doneTitle: 'Your account is deleted',
-        doneBody: 'Everything To-the-100 saved on this phone has been deleted.',
+        doneBody: 'Everything {app} saved on this phone has been deleted.',
         doneBodySignedIn: 'Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days.',
         donePlanLine: 'Your paid plan in {store} is still active. To stop paying, cancel it there.',
         done: 'Done',
@@ -2025,7 +2025,7 @@ export const en = {
         capBodyWeb:
           "This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}.",
         emailUs: 'Email us',
-        emailSubject: 'Delete my To-the-100 account',
+        emailSubject: 'Delete my {app} account',
         openWebDelete: 'Open the deletion page',
         retry: 'Try again',
         notNow: 'Not now',
@@ -2104,7 +2104,7 @@ export const en = {
       deleteData: 'Delete the information on this phone',
       deleteTitle: 'Delete the information on this phone?',
       deleteBody:
-        'This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then you continue with the account you just signed in with, and its own information comes to this phone.',
+        'This deletes everything {app} has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then you continue with the account you just signed in with, and its own information comes to this phone.',
       deleteConfirm: 'Delete and continue',
       checking: 'Checking the information on this phone…',
       unsyncedTitle: "Some changes aren't in the earlier account yet",
@@ -2131,13 +2131,13 @@ export const en = {
       bodySignedOut:
         'It belongs to the earlier account, the one used here before another account signed in. Sign in with the earlier account to see it, or delete it from this phone.',
       deleteBodySignedOut:
-        'This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then the app starts again from the welcome screen.',
+        'This deletes everything {app} has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then the app starts again from the welcome screen.',
     },
     // RF-126: the app can't read whose information is on this phone. Dr. Fatima, 22 Dec 2026 (other-screens section 3).
     // Never "your information", "still on this phone" or "nothing was deleted": the app can't know. The rest of the
     // screen reuses `app.name`, `common.tryAgain`, `common.loading` and `help.link`.
     unreadable: {
-      title: "To-the-100 can't open right now",
+      title: "{app} can't open right now",
       body: "The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
     // RF-191: the information saved on this phone is there, but its key is gone (a restored phone). Dr. Fatima, 25 Dec 2026.
@@ -2247,7 +2247,7 @@ export const en = {
   permissions: {
     hc: {
       cancelledTwiceTitle: 'Turn on access in Health Connect',
-      cancelledTwiceBody: 'To bring in your steps and sleep, open Health Connect and allow To-the-100.',
+      cancelledTwiceBody: 'To bring in your steps and sleep, open Health Connect and allow {appIcon}.',
       open: 'Open Health Connect',
     },
   },

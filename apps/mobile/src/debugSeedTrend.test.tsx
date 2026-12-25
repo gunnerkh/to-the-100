@@ -246,7 +246,7 @@ describe('Home trend seed scenarios', () => {
       expect(line).toHaveTextContent('3 higher than last week')
       expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
       expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toBe(
-        `To-the-100 score ${current} out of 100. 3 higher than last week. 6 of 11 areas measured.`,
+        `Your score: ${current} out of 100. 3 higher than last week. 6 of 11 areas measured.`,
       )
       expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: current - 3, configVersion: currentScoringConfig.version }])
       expect(seen).not.toContain('waiting')
@@ -292,7 +292,7 @@ describe('Home trend seed scenarios', () => {
       const line = await statusLine()
       expect(line).toHaveTextContent('6 lower than last week')
       expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toBe(
-        'To-the-100 score 91 out of 100. 6 lower than last week. 6 of 11 areas measured.',
+        'Your score: 91 out of 100. 6 lower than last week. 6 of 11 areas measured.',
       )
       expect(screen.queryByTestId('home.score.seeWhatChanged')).toBeNull()
       await fireEvent.press(screen.getByTestId('home.score.seeWhy'))
@@ -538,7 +538,7 @@ describe('Weekly review trend seed scenarios', () => {
 
       // Not the first review: Home's trend, never the baseline line.
       expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('2 lower than last week')
-      expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toBe(`To-the-100 score ${today.score} out of 100. 2 lower than last week.`)
+      expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toBe(`Your score: ${today.score} out of 100. 2 lower than last week.`)
       expect(screen.queryByText(/Your first week/)).toBeNull()
       await fireEvent.press(screen.getByTestId('weeklyReview.week.seeWhy'))
       expect(onOpenScoreReason).toHaveBeenCalledWith({ to: 'whyScoreMoved' })
@@ -555,7 +555,7 @@ describe('Weekly review trend seed scenarios', () => {
       expect(today.score).toBe(89)
 
       expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent('2 lower than last week')
-      expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toBe('To-the-100 score 89 out of 100. 2 lower than last week.')
+      expect(screen.getByTestId('weeklyReview.week.score').props.accessibilityLabel).toBe('Your score: 89 out of 100. 2 lower than last week.')
       await fireEvent.press(screen.getByTestId('weeklyReview.week.seeWhy'))
       expect(onOpenScoreReason).toHaveBeenCalledWith({ to: 'whatChanged' })
     })

@@ -84,7 +84,7 @@ env:
       id: needHelp.country.change
 - assertVisible:
     id: needHelp.footer
-    text: 'To.the.100 tibbi və ya təcili yardım xidməti deyil\.'
+    text: 'Hale tətbiqi tibbi və ya təcili yardım xidməti deyil\.'
 - assertVisible:
     id: needHelp.country.change
     text: 'Ölkəni dəyişin'

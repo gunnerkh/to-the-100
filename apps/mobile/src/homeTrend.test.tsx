@@ -235,7 +235,7 @@ describe('Home trend from the daily score rows', () => {
     await renderHome()
 
     expect(await statusLine()).toHaveTextContent('3 higher than last week')
-    expect(cardLabel()).toBe(`To-the-100 score ${current} out of 100. 3 higher than last week. ${todayScore.measuredCount} of 11 areas measured.`)
+    expect(cardLabel()).toBe(`Your score: ${current} out of 100. 3 higher than last week. ${todayScore.measuredCount} of 11 areas measured.`)
     expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
   })
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { appNames } from '../consts/appName'
 import { findGluedSuffixes } from './azSuffixes'
 import { findBannedHealthTerms } from './healthWords'
 import { emptyBranches, messageArguments, visibleText } from './messageParts'
@@ -238,7 +239,7 @@ describe('findGluedSuffixes', () => {
     ['{n, plural, other {# gün}}dən sonra', '}}dən'],
     ['Health Connect-i quraşdırın', 'Health Connect-i'],
     ['Apple Health-ə qoşulun', 'Apple Health-ə'],
-    ['To-the-100-ün tətbiqi', 'To-the-100-ün'],
+    [`${appNames.az}-nin tətbiqi`, `${appNames.az}-nin`],
     ['Plusa keçin', 'Plusa'],
     ['Google’un hesabı', 'Google’un'],
     ['Android-də', 'Android-də'],
@@ -256,7 +257,7 @@ describe('findGluedSuffixes', () => {
     'Health Connect tətbiqini quraşdırın',
     'Apple Health ilə əlaqələndirin',
     'Google Play mağazasını açın',
-    'To-the-100 tətbiqinin',
+    `${appNames.az} tətbiqinin`,
     'Plus tarifinə keçin',
     'Apple cihazı (daxili sensor)',
     'daha {missing, plural, other {# sahə}} əlavə edin',

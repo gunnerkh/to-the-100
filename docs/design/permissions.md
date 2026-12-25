@@ -40,14 +40,14 @@ Bottom sheet:
 
 ### 2.3 After the system sheet
 - **iOS never tells an app which read permissions were refused** (privacy by design). So the app can't show "denied". It treats every item the same way: if data arrives, use it; if not, the area shows "—" and appears in Areas to add.
-- If no steps arrive within 24 hours of connecting, the Activity area's "Areas to add" item says: "No steps from Apple Health yet. Check that To-the-100 can read Steps." → help screen 2.4.
+- If no steps arrive within 24 hours of connecting, the Activity area's "Areas to add" item says: "No steps from Apple Health yet. Check that Hale can read Steps." → help screen 2.4.
 - iOS shows its sheet only once per data type. Calling it again shows nothing for types already decided. Only a **new** data type (for example after an app update) brings the sheet back, for that type only.
 
 ### 2.4 How to turn it on later (help screen)
 Pushed screen "Turn on Apple Health access", numbered steps with large text, because iOS has no public link straight to an app's Health permissions:
 1. "Open the Health app."
 2. "Tap your picture or initials at the top."
-3. "Tap Apps, then To-the-100." (iOS 16 path: Settings → Health → Data Access & Devices → To-the-100) **(verify on iOS 16, 17, 18 and 26)**
+3. "Tap Apps, then Hale." (iOS 16 path: Settings → Health → Data Access & Devices → Hale) **(verify on iOS 16, 17, 18 and 26)**
 4. "Turn on the items you want to share."
 - Button: "Open Health app" (secondary; uses the Health app URL if Sulaman confirms one is allowed, otherwise hidden) and "Done".
 
@@ -75,7 +75,7 @@ Checked with the SDK status before showing the Connect button:
   - Adding a permission means updating, in the same PR: the manifest, the privacy policy section, the rationale screen (same text), the Play Data safety form and the Health apps declaration.
 - The Health Connect screen has a **"Read privacy policy"** link (wording is Google's). It opens **our rationale screen (3.3)**. If our app doesn't provide that screen, Health Connect won't show the permission screen at all, so this is a launch blocker.
 
-### 3.3 Health Connect rationale screen ("How To-the-100 uses your health data")
+### 3.3 Health Connect rationale screen ("How Hale uses your health data")
 Required by Health Connect. Sulaman: one Activity, reached two ways (the same screen, same content):
 - **Android 13 and lower** (Health Connect app from Play): an activity with the intent filter `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE`.
 - **Android 14 and later** (built into the system): an `activity-alias` pointing at the same activity, with `android.intent.action.VIEW_PERMISSION_USAGE`, category `android.intent.category.HEALTH_PERMISSIONS`, and `android:permission="android.permission.START_VIEW_PERMISSION_USAGE"`.
@@ -92,7 +92,7 @@ Required by Health Connect. Sulaman: one Activity, reached two ways (the same sc
 **Source text:** [privacy-policy-health-connect.md, section 3](../compliance/privacy-policy-health-connect.md#3-the-policy-text-english-source). The screen copies it **word for word**; this spec doesn't restate it, so the two can't drift apart. Halimat and Seima: don't edit the wording here; change the policy file through a PR, and the screen follows.
 
 **Layout** (scrolling text screen, 17-18 pt, headings 20 pt):
-1. Top bar: back arrow (label "Back to Health Connect"). Title: "How To-the-100 uses your health data".
+1. Top bar: back arrow (label "Back to Health Connect"). Title: "How Hale uses your health data".
 2. **The "Health Connect data" section of the privacy policy**, word for word, with its headings: What we read and why (one row per permission we request, named after the real Health Connect permission and matching the manifest), Where it's kept and how long, Who can see it, What we never do, How to stop and delete, How we protect it, Contact. Version and date line at the top of the section.
 3. Divider, then the heading "Full privacy policy" and the **full privacy policy text**, bundled in the app at the same version as the published web page. It's plain text with headings that screen readers can jump between (section 9). It ships in EN, AZ and JA; the language follows the rule above.
 4. Text link at the end: "Read the privacy policy on our website" (opens the web page in the browser; the only network action, and it's optional). The web page must show the same version number.
@@ -113,7 +113,7 @@ Counsel and Dr. Fatima check the policy text against the Play Data safety form a
 | All granted | Back in the flow; "Bringing in your last 30 days…" with text, then the next onboarding screen |
 | Some granted | Back in the flow, no message. Me → Connected data lists each item with "On" or "Off" (Android does tell us) |
 | None granted, or Cancel (first time) | "No problem. You can add things by hand, and connect later in Me." (string 82). Continue |
-| Cancelled twice in a row | Health Connect won't show its screen again; the user must turn access on in Health Connect settings (Google's permissions UI guidance). Our screen: title "Turn on access in Health Connect", body "To bring in your steps and sleep, open Health Connect and allow To-the-100." Primary "Open Health Connect" (opens Health Connect's own first page, not our app's page there), secondary "Add things by hand". After setup, the second button is "Not now" on purpose: it only closes the page, and nothing is waiting to be filled in ([7.1](#71-connecting-after-setup-rf-154), part 4) |
+| Cancelled twice in a row | Health Connect won't show its screen again; the user must turn access on in Health Connect settings (Google's permissions UI guidance). Our screen: title "Turn on access in Health Connect", body "To bring in your steps and sleep, open Health Connect and allow Hale." Primary "Open Health Connect" (opens Health Connect's own first page, not our app's page there), secondary "Add things by hand". After setup, the second button is "Not now" on purpose: it only closes the page, and nothing is waiting to be filled in ([7.1](#71-connecting-after-setup-rf-154), part 4) |
 | Permission removed later (found on app open) | No pop-up. Me → Connected data shows "Steps · Off in Health Connect" with "Turn on". The area keeps its existing data until it ages out of the scoring window, then shows "—" |
 | Connected but no data arrives (no app writes steps to Health Connect) | Areas to add item: "No steps in Health Connect yet. Many phones need an app such as Samsung Health or Google Fit to record steps." → help screen with those steps **(Sulaman to confirm the advice per phone brand)** |
 
@@ -125,7 +125,7 @@ Used for meal photos (snap) and lab report photos.
 1. **AI consent** (compliance 3.3: explicit consent at first use of snap or say, naming the AI vendor and region; text, "No" route, withdrawal and versioning in [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026)). If not given yet, it comes first. Its primary button "Agree and continue" goes **straight** to the camera system prompt; no separate camera primer, so the user sees one screen, not two.
 2. If AI consent was already given (for example via "Say it"), show the **camera primer** sheet:
    - Title: "Take a photo of your meal" (or "of your lab report")
-   - "To-the-100 uses your camera only when you take a photo."
+   - "Hale uses your camera only when you take a photo."
    - "The photo is read by AI, then deleted. Only the foods you check are saved."
    - Primary: "Continue" → system prompt.
 3. After the first time, no primer again.
@@ -134,10 +134,10 @@ Used for meal photos (snap) and lab report photos.
 
 ### 4.2 If the camera is off
 Shown when the user taps "Take a photo" and the camera permission is denied:
-- Bottom sheet title: "The camera is off for To-the-100"
+- Bottom sheet title: "The camera is off for Hale"
 - Body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings."
 - Primary: "Choose foods". Secondary: "Choose from gallery". Text link: "Open settings" (opens the app's page in system settings).
-- Under the link, in words: iOS "Settings → To-the-100 → Camera"; Android "Settings → Apps → To-the-100 → Permissions → Camera".
+- Under the link, in words: iOS "Settings → Hale → Camera"; Android "Settings → Apps → Hale → Permissions → Camera".
 - Android: if the system can still show the prompt (denied once), the user's next tap on "Take a photo" shows the system prompt again instead of this sheet. After the second denial Android stops showing it, so this sheet appears.
 - Android "Only this time": treated as granted for this use; the system asks again next time, with no primer from us.
 
@@ -162,7 +162,7 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 ### 6.2 If the user says no
 - Nothing right away. The app works fully.
 - **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
-- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; renamed from `notifications.settings.blockedTitle` 12 Dec 2026, F7Q1; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
+- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; renamed from `notifications.settings.blockedTitle` 12 Dec 2026, F7Q1; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications") and "Open settings".
 - Me → Notifications shows "Reminders are off in your phone's settings" above the time settings, with "Turn on". The time settings stay editable so they're ready when reminders come back.
 - The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
 
@@ -223,7 +223,7 @@ Halimat, 23 Dec 2026. **Before the beta. Built after RF-130, which changes the s
 
 The connected, refused and unsupported texts use the title of the step. No red, no warning icon.
 
-**"Open Health Connect" on the Connected page (Android).** On Android 14 and later, Health Connect is inside the phone's settings and has no app icon, so people may not find it. "Close" stays the main button, because most people are finished here. Coming back from Health Connect shows the same page. In both places where the button shows, it opens Health Connect's own first page, not our app's page there, so people still have to find To-the-100 in its list of apps. Malik adds those taps to the test guide.
+**"Open Health Connect" on the Connected page (Android).** On Android 14 and later, Health Connect is inside the phone's settings and has no app icon, so people may not find it. "Close" stays the main button, because most people are finished here. Coming back from Health Connect shows the same page. In both places where the button shows, it opens Health Connect's own first page, not our app's page there, so people still have to find Hale in its list of apps. Malik adds those taps to the test guide.
 
 **iPhone has only "Close" there.** The Health app has its own icon, so people can open it, but the place to check is a few taps inside it (2.4), and we have no confirmed link that opens it (R3). That is acceptable for the beta. Malik adds the steps in 2.4 to the test guide; the help screen 2.4 comes with Connected data.
 
@@ -243,10 +243,10 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 | `me.connectHealth.title` | Bring in your steps and sleep | Addım və yuxu məlumatlarınızı qoşun | 歩数と睡眠のデータを取り込む | |
 | `me.connectHealth.body` | The app reads your steps and sleep from {healthApp} for your score and suggestions. It never changes anything there. | Bu tətbiq balınızı hesablamaq və sizə təkliflər hazırlamaq üçün {healthApp} tətbiqindən addım və yuxu məlumatlarınızı oxuyur. Orada heç vaxt heç nə dəyişdirmir. | スコアと提案をつくるために、{healthApp}から歩数と睡眠のデータを読み込みます。{healthApp}のデータを変更することはありません。 | True for today's two data types. Changes when more are added |
 | `me.connectHealth.next` | Next, your phone may ask what you want to share. | Sonra telefonunuz nəyi paylaşmaq istədiyinizi soruşa bilər. | このあと、共有するデータを選ぶ画面がスマートフォンに表示されることがあります。 | "May": sometimes no prompt opens |
-| `me.connectHealth.connected` | Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that To-the-100 is allowed. | {healthApp} tətbiqi addım və yuxu məlumatlarınızı paylaşandan sonra onlar Ana səhifədə görünəcək. Heç nə görünməsə, {healthApp} tətbiqini açın və To-the-100 tətbiqinə icazə verildiyini yoxlayın. | {healthApp}から歩数と睡眠のデータが共有されると、ホームに表示されます。何も表示されない場合は、{healthApp}を開いて、To-the-100が許可されているか確認してください。 | Never "Connected": iPhone doesn't tell us |
+| `me.connectHealth.connected` | Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that Hale is allowed. | {healthApp} tətbiqi addım və yuxu məlumatlarınızı paylaşandan sonra onlar Ana səhifədə görünəcək. Heç nə görünməsə, {healthApp} tətbiqini açın və Hale tətbiqinə icazə verildiyini yoxlayın. | {healthApp}から歩数と睡眠のデータが共有されると、ホームに表示されます。何も表示されない場合は、{healthApp}を開いて、Haleが許可されているか確認してください。 | Never "Connected": iPhone doesn't tell us |
 | `me.privacy.connectHealthHelper` | Brings in your steps and sleep. | Addım və yuxu məlumatlarınızı tətbiqə qoşur. | 歩数と睡眠のデータを取り込みます。 | **Long in AZ** (44 characters against 31): must wrap |
 | `permissions.hc.cancelledTwiceTitle` | Turn on access in Health Connect | Health Connect tətbiqində icazəni açın | ヘルスコネクトでアクセスを許可する | English from 3.4 |
-| `permissions.hc.cancelledTwiceBody` | To bring in your steps and sleep, open Health Connect and allow To-the-100. | Addım və yuxu məlumatlarınızı qoşmaq üçün Health Connect tətbiqini açın və To-the-100 tətbiqinə icazə verin. | 歩数と睡眠のデータを取り込むには、ヘルスコネクトを開いて、To-the-100を許可してください。 | English from 3.4 |
+| `permissions.hc.cancelledTwiceBody` | To bring in your steps and sleep, open Health Connect and allow Hale. | Addım və yuxu məlumatlarınızı qoşmaq üçün Health Connect tətbiqini açın və Hale tətbiqinə icazə verin. | 歩数と睡眠のデータを取り込むには、ヘルスコネクトを開いて、Haleを許可してください。 | English from 3.4 |
 | `permissions.hc.open` | Open Health Connect | Health Connect tətbiqini açın | ヘルスコネクトを開く | English from 3.4. **Long in AZ** (29 characters against 19): the button must wrap |
 
 `{healthApp}` is `pillar.source.appleHealth` or `pillar.source.healthConnect`; no suffix on it in Azerbaijani.
@@ -255,7 +255,7 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 
 **Sign-off, Dr. Fatima, 23 Dec 2026** (guidance, not legal or medical advice). All 8 English texts are signed, `me.connectHealth.connected` with this new wording (the table has it now):
 
-> Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that To-the-100 is allowed.
+> Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that Hale is allowed.
 
 - **Why the change:** iPhone doesn't tell the app about a refusal, and the row and links are gone after the tap. Someone who refused by mistake needs to know where to look.
 - **Checked:** the app asks to read steps and sleep only, and never asks to write. "For your score and suggestions" matches the agreement screen (`onboarding.consent.pointUse`). If another data type or use is added, `body` comes back to me first.
@@ -285,9 +285,9 @@ English source; Seima translates for AZ and JA (`InfoPlist.strings`; on Android 
 
 | Key | English |
 |---|---|
-| `NSHealthShareUsageDescription` | "To-the-100 reads the items you choose, such as steps and sleep, to build your score. Detailed records stay on your phone." |
-| `NSCameraUsageDescription` | "To-the-100 uses the camera when you take a photo of a meal or a lab report. Photos are deleted after they're read." |
-| `NSPhotoLibraryUsageDescription` | "To-the-100 opens your photos only when you choose a meal photo. The photo is read, then deleted." |
+| `NSHealthShareUsageDescription` | "Hale reads the items you choose, such as steps and sleep, to build your score. Detailed records stay on your phone." |
+| `NSCameraUsageDescription` | "Hale uses the camera when you take a photo of a meal or a lab report. Photos are deleted after they're read." |
+| `NSPhotoLibraryUsageDescription` | "Hale opens your photos only when you choose a meal photo. The photo is read, then deleted." |
 
 `apps/mobile/app.config.ts` sets `photosPermission` for `expo-image-picker` to this string (text in `apps/mobile/locales/en.json`). "Choose from gallery" still uses the system photo picker and the app never shows its own photo-library prompt (section 4); the string is there because the image-picker plugin writes it into the iOS build. Seima translates it with the others.
 
@@ -296,8 +296,8 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no mic
 ## 9. Large text, languages, screen readers
 
 - Primers are bottom sheets at default text and full-height at 150% and above (same rule as the confirm sheet). "Continue" stays in a sticky footer, always visible.
-- Settings paths ("Settings → To-the-100 → Camera") are written as text, wrap at the arrows, and the arrows are read as "then" by screen readers.
-- AZ settings paths use the names Android and iOS show in Azerbaijani where they exist; where the system has no Azerbaijani, keep the English names in quotes **(Seima to decide)**. JA uses the Japanese system names (設定 → To-the-100 → カメラ).
+- Settings paths ("Settings → Hale → Camera") are written as text, wrap at the arrows, and the arrows are read as "then" by screen readers.
+- AZ settings paths use the names Android and iOS show in Azerbaijani where they exist; where the system has no Azerbaijani, keep the English names in quotes **(Seima to decide)**. JA uses the Japanese system names (設定 → Hale → カメラ).
 - The rationale screen (3.3) is long; at 200% it's a simple scrolling page with headings that screen readers can jump between.
 
 ## 10. Test cases (for Malik, Maestro where possible)

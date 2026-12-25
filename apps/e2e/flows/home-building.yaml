@@ -29,13 +29,13 @@ env:
     timeout: 10000
 - assertVisible:
     id: home.score.state.building
-    text: 'To-the-100 score not shown yet\. \d+ of 11 areas measured\. Your check-ins and weekly review can add areas\.'
+    text: 'Your score is not shown yet\. \d+ of 11 areas measured\. Your check-ins and weekly review can add areas\.'
 - assertNotVisible:
     id: home.score.state.number
 - assertNotVisible:
     id: home.score.state.loading
 - assertNotVisible:
-    text: 'To-the-100 score \d+ out of 100\..*'
+    text: 'Your score: \d+ out of 100\..*'
 - assertNotVisible:
     text: '.*out of 100.*'
 # Building and consent off have their own "How it works" link; the card itself is not a button (RF-192).
@@ -128,10 +128,10 @@ env:
       - assertNotVisible:
           id: home.score.number
       - assertNotVisible:
-          text: 'To-the-100 score \d+ out of 100\..*'
+          text: 'Your score: \d+ out of 100\..*'
 - extendedWaitUntil:
     visible:
       id: home.score.state.building
     timeout: 10000
 - assertNotVisible:
-    text: 'To-the-100 score 0 out of 100\..*'
+    text: 'Your score: 0 out of 100\..*'

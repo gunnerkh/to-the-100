@@ -1,4 +1,4 @@
-import { createI18n } from '@tothe100/core-i18n'
+import { appNames, createI18n } from '@tothe100/core-i18n'
 import { act, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -74,7 +74,7 @@ describe('the lock screen', () => {
     fake.outcomes.push('cancelled')
     await renderWithLock(fake)
     await screen.findByTestId('lock.stillLocked')
-    expect(screen.getByTestId('lock.title')).toHaveTextContent('To-the-100 is locked')
+    expect(screen.getByTestId('lock.title')).toHaveTextContent(`${appNames.en} is locked`)
     expect(screen.getByTestId('lock.stillLocked')).toHaveTextContent('Still locked. Tap Unlock to try again.')
     expect(screen.getByTestId('lock.unlock')).toHaveTextContent('Unlock')
     expect(fake.prompts).toEqual(['Unlock'])
@@ -139,7 +139,7 @@ describe('the lock screen', () => {
     await renderWithLock(fake)
     await waitFor(() => expect(screen.queryByTestId('lock.screen')).toBeNull())
     await act(async () => fake.sendAppState('inactive'))
-    expect(screen.getByTestId('lock.cover')).toHaveTextContent('To-the-100')
+    expect(screen.getByTestId('lock.cover')).toHaveTextContent(appNames.en)
     expect(fake.protection).toContain(true)
   })
 

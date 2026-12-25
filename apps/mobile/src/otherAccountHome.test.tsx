@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import 'expo-linking'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
+import { appNames } from '@tothe100/core-i18n'
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { Linking, AppState, BackHandler, Text, type AppStateStatus, Platform } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
@@ -779,7 +780,7 @@ describe('routes while the information belongs to another account (RF-126)', () 
     await expectMismatchScreen()
     expect(screen.getByText('Sign in to see the information on this phone')).toBeOnTheScreen()
     await press('me.accountMismatch.deleteData')
-    expect(screen.getByTestId('me.accountMismatch.body')).toHaveTextContent(/^This deletes everything To-the-100 has saved on this phone\./)
+    expect(screen.getByTestId('me.accountMismatch.body')).toHaveTextContent(new RegExp(`^This deletes everything ${appNames.en} has saved on this phone\\.`))
   })
 
   it('"Sign in with the earlier account" keeps the words that are showing until sign-in opens; Back comes back signed out', async () => {
@@ -834,7 +835,7 @@ describe('the cover (RF-126)', () => {
     mockStoreSession(session('user-a'))
     mockOwnerRead.mode = 'waits'
     await startApp()
-    expect(within(cover()!).getAllByText(/./).map((text) => text.props.children)).toEqual(['To-the-100'])
+    expect(within(cover()!).getAllByText(/./).map((text) => text.props.children)).toEqual([appNames.en])
     expect(screen.queryByTestId('me.accountGate.content')).toBeNull()
     await pass(1_000)
     expect(screen.getByTestId('me.accountChecking.loading')).toHaveTextContent('Loading…')
@@ -1387,7 +1388,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
       },
       finish: nothing,
       top: 'sign-out',
-      failedTitle: "To-the-100 can't open right now",
+      failedTitle: `${appNames.en} can't open right now`,
       notice: "You're signed out.",
     },
     'the mismatch delete': {
@@ -1402,7 +1403,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
       },
       finish: nothing,
       top: 'account-mismatch',
-      failedTitle: "To-the-100 can't open right now",
+      failedTitle: `${appNames.en} can't open right now`,
       notice: "The earlier account's information is deleted from this phone.",
     },
   }
@@ -1619,7 +1620,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
   describe('at the app start (RF-145)', () => {
     const notices = [
       ['deleteAccount', 'Your account is deleted', 'Your account is deleted.'],
-      ['signOut', "To-the-100 can't open right now", "You're signed out."],
+      ['signOut', `${appNames.en} can't open right now`, "You're signed out."],
     ] as const
 
     const startUnfinished = async (mode: string | null) => {

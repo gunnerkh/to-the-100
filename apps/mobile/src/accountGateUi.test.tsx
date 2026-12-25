@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, Platform } from 'react-native'
+import { appNames } from '@tothe100/core-i18n'
 import { createAccountGate } from './accountGate'
 import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
 import { colors, startOverTapDelayMs } from './consts'
@@ -156,19 +157,19 @@ describe('while someone signs in', () => {
   })
 })
 
-describe('"To-the-100 can\'t open right now" with a screen reader', () => {
+describe('"{app} can\'t open right now" with a screen reader', () => {
   it('iOS: the title is said when it shows and again after a failed retry; "Loading…" once', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios')
     const props = { onTryAgain: jest.fn(), onNeedHelp: jest.fn() }
     const view = await renderInApp(<AccountUnreadableView {...props} isRetrying={false} />)
     const said = () => announce.mock.calls.map(([text]) => text)
-    expect(said()).toEqual(["To-the-100 can't open right now"])
+    expect(said()).toEqual([`${appNames.en} can't open right now`])
     await view.rerender(<AccountUnreadableView {...props} isRetrying />)
     await pass(2_000)
-    expect(said()).toEqual(["To-the-100 can't open right now", 'Loading…'])
+    expect(said()).toEqual([`${appNames.en} can't open right now`, 'Loading…'])
     focus.mockClear()
     await view.rerender(<AccountUnreadableView {...props} isRetrying={false} />)
-    expect(said()).toEqual(["To-the-100 can't open right now", 'Loading…', "To-the-100 can't open right now"])
+    expect(said()).toEqual([`${appNames.en} can't open right now`, 'Loading…', `${appNames.en} can't open right now`])
     expect(focus).toHaveBeenCalledTimes(1)
   })
 
@@ -220,7 +221,7 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}, hasAccounts = true)
 const noAnswer = () => new Promise<never>(() => undefined)
 
 describe('deleting from this phone failed (RF-145)', () => {
-  const unreadableTitle = "To-the-100 can't open right now"
+  const unreadableTitle = `${appNames.en} can't open right now`
   const texts = {
     deleteAccount: ['Your account is deleted', 'Some of your information is still on this phone. Tap Try again to finish deleting it.'],
     signOut: [unreadableTitle, "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish."],
@@ -524,7 +525,7 @@ describe('Need help? while the check is slow (RF-135)', () => {
     announce.mockClear()
     await press('needHelp.close')
     await pass(50)
-    expect(said()).toEqual(["To-the-100 can't open right now"])
+    expect(said()).toEqual([`${appNames.en} can't open right now`])
     expect(focus.mock.calls).not.toContainEqual(['me.accountUnreadable.needHelp'])
     await press('me.accountUnreadable.needHelp')
     focus.mockClear()

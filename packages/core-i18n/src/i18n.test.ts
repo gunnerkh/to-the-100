@@ -1,9 +1,11 @@
 import { IntlMessageFormat } from 'intl-messageformat'
 import { describe, expect, it } from 'vitest'
 import { localeInfo, pseudoLanguage, supportedLanguages } from './consts'
-import { createI18n, resolveLanguage, translations } from './createI18n'
+import { appNames } from './consts/appName'
+import { createI18n, resolveLanguage } from './createI18n'
 import { flattenKeys } from './flattenKeys'
 import { pseudoLocalizeMessage } from './pseudoLocalize'
+import { translations } from './translations'
 
 const valueAt = (tree: unknown, key: string): unknown =>
   key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], tree)
@@ -79,9 +81,9 @@ describe('translation resources', () => {
       'aiConsent.kept.body':
         'the photo, file or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm.',
       'aiConsent.statement':
-        'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+        `By tapping “Agree and continue”, I agree that ${appNames.en} sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.`,
       'aiConsent.statementCheckbox':
-        'I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+        `I agree that ${appNames.en} sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.`,
       'aiConsent.more.sent.body':
         'the photo or file, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
       'aiConsent.more.howLong.body':

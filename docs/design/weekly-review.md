@@ -119,7 +119,7 @@ Shown top to bottom, in this order. Nothing on it can be answered.
 | Part | English (final) | Key | Shown when |
 |---|---|---|---|
 | Title | Your week | `weeklyReview.week.title` **new** | Always |
-| Score card | Same component as Home ([build spec 3](home-and-pillars.md#3-score-card-slot-b)): ring, "To-the-100 score", one status line | `home.score.*` (reused) | Score consent on (always true here, section 14) |
+| Score card | Same component as Home ([build spec 3](home-and-pillars.md#3-score-card-slot-b)): ring, "Your score", one status line | `home.score.*` (reused) | Score consent on (always true here, section 14) |
 | Status line, normal | The Home line for the winning row: "3 higher than last week" · "Same as last week" · "2 lower than last week" · "Scoring updated". As on Home, "See why" (rows 7 and 8) and "See what changed" (row 6) are not part of the line: each is its own link on a separate line under the score row, inside the card | `home.score.*` (reused) | Rows 6-8 of the [decision table](score-display-rules.md#decision-table) |
 | Status line, first review | Your first week · here's your baseline | `weeklyReview.week.firstWeek` | First review, 6+ areas |
 | Status line, fewer than 6 areas | Building your score · add 1 more area | `home.score.building` (reused, plural) | Any review with fewer than 6 areas |
@@ -626,7 +626,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 - **No colour alone:** selected answers have a tick; the trend arrow is grey with words; no red or amber anywhere.
 - **Screen reader order on every screen:** Back, step line (including "Skip" as its own button), question, helper, answers or stepper, "Same as last week", "Clear", footer button, Close. Focus starts on the step line when a screen opens.
 - **Auto-advance off with a screen reader** (VoiceOver or TalkBack on): answer-button screens don't move by themselves; the footer shows "Continue". This avoids focus jumping while an answer is read out.
-- **Labels:** score card as Home ("To-the-100 score 68 out of 100, 3 higher than last week"); answer buttons "Most of the time, 2 of 6" and "selected"; steppers are adjustable ("Days with a real conversation, not set, adjustable"; swipe up or down to change); "Same as last week, 6 hours, button"; day rows "Thursday 26 November, add food and drinks, button" or "…, added".
+- **Labels:** score card as Home ("Your score: 68 out of 100, 3 higher than last week"); answer buttons "Most of the time, 2 of 6" and "selected"; steppers are adjustable ("Days with a real conversation, not set, adjustable"; swipe up or down to change); "Same as last week, 6 hours, button"; day rows "Thursday 26 November, add food and drinks, button" or "…, added".
 - **Announcements:** the quit offer is announced when it appears; the toast is announced; "More answers below" is read as "6 answers".
 - **Reduced motion:** no slide between screens, no auto-advance delay, no ring animation.
 - **No time limits** on any screen. Leaving and coming back never loses an answer.

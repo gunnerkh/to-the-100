@@ -15,7 +15,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/onboarding-happy-path.yaml:208` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
-| `apps/mobile/app.config.ts:96` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
+| `apps/mobile/app.config.ts:97` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
 | `apps/mobile/src/app/snap.tsx:31` | Sulaman | TODO(Sulaman): pass onSeePlus once the paywall is built. |
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
@@ -45,7 +45,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:113` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/onboarding.ts:114` | Halimat | TODO(Halimat): start values should be age and sex averages; these are placeholders. Units are metric only. |
-| `apps/mobile/src/consts/privacy.ts:27` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
+| `apps/mobile/src/consts/privacy.ts:30` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
 | `apps/mobile/src/consts/weeklyReview.ts:133` | Sulaman | TODO(Sulaman): our own three drinking questions join both once they are built. |
 | `apps/mobile/src/exportServices.ts:16` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
@@ -53,12 +53,12 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/hooks/useMealLogs.ts:126` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:42` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:49` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:136` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:135` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:56` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:171` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |
 | `apps/mobile/src/weeklyReviewScore.ts:43` | Sulaman | TODO(Sulaman): Health weights once platform-health reads them (H4: the newest date wins, typed wins on the same day). |
-| `packages/core-i18n/src/checks/allowList.ts:7` | none | today and still has to be fixed is listed with a reason starting "TODO: fix (Seima/Sulaman)". |
-| `packages/core-i18n/src/checks/allowList.ts:22` | none | export const todoPrefix = 'TODO: fix (Seima/Sulaman)' |
+| `packages/core-i18n/src/checks/allowList.ts:8` | none | today and still has to be fixed is listed with a reason starting "TODO: fix (Seima/Sulaman)". |
+| `packages/core-i18n/src/checks/allowList.ts:23` | none | export const todoPrefix = 'TODO: fix (Seima/Sulaman)' |
 | `packages/core-i18n/src/checks/notificationText.ts:35` | Seima | TODO(Seima): the AZ and JA lists (drinks, smoking, vaping, weight, score, missed, streak in your words); until then |
 | `packages/platform-auth/src/authService.ts:132` | Gunduz | TODO(Gunduz): Sign in with Apple (expo-apple-authentication) and Google Sign-In need the Apple |

@@ -396,8 +396,8 @@ The agreement line is directly above "Agree and continue" at every text size and
 | `aiConsent.lab` | **Lab reports:** the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved. |
 | `aiConsent.choice` | **Your choice:** you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data. |
 | `aiConsent.readMore` | Read more |
-| `aiConsent.statement` | By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
-| `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
+| `aiConsent.statement` | By tapping “Agree and continue”, I agree that Hale sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` | I agree that Hale sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
 | `aiConsent.tickBoxError` | Tick the box to continue. |
 | `aiConsent.agree` (string 273, exists) | Agree and continue |
 | `aiConsent.decline.food` = `snap.chooseFoodsInstead` | Choose foods instead (from Snap or say and from the gallery) |
@@ -469,7 +469,7 @@ Drafts by Dr. Fatima for Seima's review and the native reviewers (flag LEGAL on 
 | `aiConsent.lab` | **Analiz cavabları:** süni intellekt bütün səhifəni görür, orada adınız ola bilər. Şəkli çəkməzdən əvvəl adınızı örtə bilərsiniz. Yalnız təsdiqlədiyiniz rəqəmlər saxlanılır. | **検査結果の用紙：**AIはページ全体を読み取るため、お名前が写ることがあります。撮影の前にお名前を隠すこともできます。保存されるのは、確定した数値だけです。 |
 | `aiConsent.choice` | **Seçim sizindir:** həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz. | **選べます：**いつでも、食べ物を選んだり数値を入力したりして記録できます。この設定は、マイページ →「プライバシーとデータ」でいつでもオフにできます。 |
 | `aiConsent.readMore` | Ətraflı | 詳しく見る |
-| `aiConsent.statement` **SUPERSEDED** (says recordings; also used for `statementCheckbox`) | "Razıyam, davam edin" düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。 |
+| `aiConsent.statement` **SUPERSEDED** (says recordings; also used for `statementCheckbox`) | "Razıyam, davam edin" düyməsinə toxunmaqla Hale tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、Haleが食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。 |
 | `aiConsent.decline.lab` | Əvəzində rəqəmləri yazın | 数値を入力する |
 | `aiConsent.changed` | Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin. | AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。 |
 | `me.privacy.aiReading` | Şəkil və səsin süni intellektlə oxunması | AIによる写真・音声の読み取り |

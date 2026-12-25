@@ -1,6 +1,4 @@
-export { az } from './az'
-export { en } from './en'
+export { appIconName, appNames } from './appName'
 export { healthWordingUncheckedKeys } from './healthWordingUnchecked'
-export { ja } from './ja'
 export { defaultLanguage, localeInfo, pseudoLanguage, pseudoLengthIncrease, supportedLanguages } from './locales'
 export { untranslatedKeys } from './untranslated'

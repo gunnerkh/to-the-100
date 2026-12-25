@@ -1,9 +1,9 @@
 # Weekly review step 1 with an area added since last week (weekly review section 4, #447; score display rules row 8;
 # RF-23).
 # Expected:
-#   - On the review day Home's card reads "To-the-100 score N out of 100. 2 lower than last week. 7 of 11 areas
+#   - On the review day Home's card reads "Your score: N out of 100. 2 lower than last week. 7 of 11 areas
 #     measured." (89 against 91 on the seed's steady data).
-#   - Step 1's score row reads "To-the-100 score N out of 100. 2 lower than last week.", "See why" under it.
+#   - Step 1's score row reads "Your score: N out of 100. 2 lower than last week.", "See why" under it.
 #   - "See why" opens How your score works at What changed this week (row 8: an area added, either direction), not Why
 #     your score moved. Back returns to step 1, unchanged.
 # Data: `reviewDayAreaAdded` (apps/mobile/src/debugSeed.ts): as `reviewDayTrendDown` (weeklyreview-trend.yaml), with a
@@ -29,7 +29,7 @@ env:
 - extendedWaitUntil:
     visible:
       id: home.score.state.number
-      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\. 7 of 11 areas measured\.'
+      text: 'Your score: ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\. 7 of 11 areas measured\.'
     timeout: 20000
 - assertNotVisible:
     id: debug.seed.state.error
@@ -38,7 +38,7 @@ env:
 - extendedWaitUntil:
     visible:
       id: weeklyReview.week.score
-      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
+      text: 'Your score: ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
     timeout: 10000
 - runFlow:
     when:
@@ -73,7 +73,7 @@ env:
     timeout: 5000
 - assertVisible:
     id: weeklyReview.week.score
-    text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
+    text: 'Your score: ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\.'
 - assertVisible:
     id: weeklyReview.week.seeWhy
     text: 'See why'

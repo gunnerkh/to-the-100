@@ -6,7 +6,7 @@ import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
-import { areasLineFor, keepNameTogether, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, statusLinkPartFor, waitingStatusSample } from './scoreText'
+import { areasLineFor, keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardA11yLabel, statusLineFor, statusLinkPartFor, waitingStatusSample } from './scoreText'
 import { SeeWhyLink } from './SeeWhyLink'
 import type { OpenHomeLink } from './types'
 
@@ -60,7 +60,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   const text = (
     <View style={[styles.textColumn, isLarge && styles.textColumnLarge]}>
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-        {keepNameTogether(t('home.score.label'))}
+        {t('home.score.label')}
       </Text>
       {statusLine === null ? (
         // The grey bar sits over an invisible copy of the line that most likely comes next, so the card does not change

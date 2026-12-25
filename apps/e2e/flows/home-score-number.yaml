@@ -1,5 +1,5 @@
 # Home with a number: 6 or more areas measured after enough check-ins (score display rules rows 3-4b, H4, H5).
-# Expected: the card's label reads "To-the-100 score N out of 100." with N from 1 to 100 (never 0 while loading),
+# Expected: the card's label reads "Your score: N out of 100." with N from 1 to 100 (never 0 while loading),
 # then the one status line (baseline days 1-7, then the waiting line), then "6 of 11 areas measured."; no
 # "Building your score" and no separate "How it works" link (it is in the third line); the card opens How your
 # score works.
@@ -35,9 +35,9 @@ env:
     id: debug.seed.state.error
 - assertVisible:
     id: home.score.state.number
-    text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. .+ 6 of 11 areas measured\.'
+    text: 'Your score: ([1-9]|[1-9][0-9]|100) out of 100\. .+ 6 of 11 areas measured\.'
 - assertNotVisible:
-    text: 'To-the-100 score 0 out of 100\..*'
+    text: 'Your score: 0 out of 100\..*'
 - assertNotVisible:
     id: home.score.state.building
 - assertNotVisible:

@@ -1,17 +1,13 @@
 import i18next from 'i18next'
 import type { i18n as I18nInstance, Resource } from 'i18next'
 import ICU from 'i18next-icu'
-import { az } from './consts/az'
-import { en } from './consts/en'
-import { ja } from './consts/ja'
 import { defaultLanguage, pseudoLanguage, supportedLanguages } from './consts/locales'
 import { installIntlPolyfills } from './intlPolyfills'
 import { pseudoLocalizeTree } from './pseudoLocalize'
+import { en, translations } from './translations'
 import type { SupportedLanguage, TranslationTree } from './types'
 
 export const translationNamespace = 'translation'
-
-export const translations: Record<SupportedLanguage, TranslationTree> = { en, az, ja }
 
 export type CreateI18nOptions = {
   language: string

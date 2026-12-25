@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { healthWordingUncheckedKeys } from '../consts'
 import { flattenKeys } from '../flattenKeys'
-import { translations } from '../createI18n'
+import { translations } from '../translations'
 import { readHwUncheckedMarkers } from './hwUncheckedMarkers'
 
 // Dr. Fatima's condition on #331 (14 Dec 2026): a preview or production build fails on any `HW-UNCHECKED` marker in

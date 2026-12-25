@@ -67,7 +67,7 @@ env:
       id: needHelp.footer
 - assertVisible:
     id: needHelp.footer
-    text: 'To.the.100 is not a medical or emergency service\.'
+    text: 'Hale is not a medical or emergency service\.'
 - assertVisible:
     id: needHelp.country.change
 - takeScreenshot: needhelp-from-check-in-${LANGUAGE}

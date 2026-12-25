@@ -15,7 +15,7 @@ Prices (decisions 11 and 17): **Plus** $5 a month or $39 a year; **family plan**
 
 | | Free | Plus |
 |---|---|---|
-| To-the-100 score and all 11 areas | Included | Included |
+| Your score and all 11 areas | Included | Included |
 | Daily check-in, weekly review, focus | Included | Included |
 | Buddies and cheers | Included | Included |
 | Quit plan, Extras, Need help | Included | Included |
@@ -86,7 +86,7 @@ Copy from [daily check-in](daily-check-in.md) (string inventory 205-207); the bo
 Top to bottom. One primary button. The footer is sticky.
 
 1. **Top bar:** close button (✕, 48 x 48 pt, label "Close") at the end side, visible from the first frame (never delayed or faded in). Back arrow instead when pushed from Me.
-2. **Title:** "Get more from To-the-100" (string 339). When the user is trial-eligible: "Try Plus free for 1 month".
+2. **Title:** "Get more from Hale" (string 339). When the user is trial-eligible: "Try Plus free for 1 month".
 3. **What Plus adds** (ticked rows, 17 pt):
    - "Photo and voice logging: up to 30 AI logs a day" (founder decisions 39 and 40; was "Unlimited photo and voice logging")
    - "Personal insights in your weekly review"
@@ -160,8 +160,8 @@ Compliance notes (Dr. Fatima, 29 Nov; details in the [review, section 3](../comp
 
 - Tapping "Restore purchases" shows "Checking your purchases…" (with text, not just a spinner).
 - Found: "Your Plus plan is back." Primary "Done".
-- Not found: "We didn't find a To-the-100 plan for this {Apple ID / Google account}. If you bought it with a different account, sign in to that account on this phone and try again." Primary "Done", link "Help and contact".
-- Plan bought on the other platform (iOS ↔ Android): restore works through the To-the-100 account (server entitlement), not the store. The line under the button says "Signed in as {email or Apple/Google}" so the user knows which account is checked.
+- Not found: "We didn't find a Hale plan for this {Apple ID / Google account}. If you bought it with a different account, sign in to that account on this phone and try again." Primary "Done", link "Help and contact".
+- Plan bought on the other platform (iOS ↔ Android): restore works through the Hale account (server entitlement), not the store. The line under the button says "Signed in as {email or Apple/Google}" so the user knows which account is checked.
 - Restore is also in Me → Plan and family.
 
 ### 5.3 Me → Plan and family
