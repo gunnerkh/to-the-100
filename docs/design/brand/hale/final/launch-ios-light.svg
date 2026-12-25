@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Hale launch screen, iPhone, light. ios-light.svg without its background. -->
+  <circle cx="512" cy="512" r="307.2" fill="none" stroke="#C9DCEE" stroke-width="81.92"/>
+  <path d="M512 204.8 A307.2 307.2 0 1 1 234.04 642.8" fill="none" stroke="#BD5D14" stroke-width="81.92" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="133.12" fill="#F2B544"/>
+</svg>

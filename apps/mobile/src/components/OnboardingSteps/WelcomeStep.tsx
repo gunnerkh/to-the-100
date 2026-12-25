@@ -5,6 +5,7 @@ import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleChange } from '../../onboardingFlow'
+import { GardenDrawing } from '../Drawings'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -101,6 +102,7 @@ export const WelcomeStep = () => {
           ))}
         </View>
       ) : null}
+      <GardenDrawing testID="onboarding.welcome.drawing" />
       <AppText variant="secondary">{t('app.name')}</AppText>
       <AppText variant="title">{t('onboarding.welcome.title')}</AppText>
       <AppText>{t('onboarding.welcome.body')}</AppText>

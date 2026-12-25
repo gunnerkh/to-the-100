@@ -23,17 +23,18 @@ export const focusTargetDays = 5
 export const sideBySideMinWidth = 288
 export const todayButtonMinWidth = 140
 
-// Build spec 3.1: the ring at default text and at 150% and up. The number stops growing at 48 pt.
-// `smallSize` is the building ring's "of 11" inside the ring. "out of 100" is never inside the ring: below 150% it sits
-// `outOf100Gap` under the ring ("out of 100" placement, 20 Dec), at 150% and up beside it.
+// Build spec 3.1 and the Morning Garden tokens: the score sun at default text and at 150% and up. The sizes inside the ring
+// are fixed. `smallSize` is the building ring's "of 11" inside the ring. "out of 100" is never inside the ring: below 150%
+// it sits `outOf100Gap` under it ("out of 100" placement, 20 Dec), at 150% and up beside it, or under it if it doesn't fit.
 export const scoreRing = {
-  default: { size: 88, stroke: 8, numberSize: 34, buildingSize: 27, smallSize: 13, outOf100Gap: 4 },
-  large: { size: 112, stroke: 8, numberSize: 44, buildingSize: 34, smallSize: 15 },
-  largestNumberSize: 48,
+  default: { size: 120, numberSize: 39, buildingSize: 36, smallSize: 17 },
+  large: { size: 150, numberSize: 48, buildingSize: 45, smallSize: 21 },
+  stroke: 7.5,
+  // The ring's radius as a share of its box, as drawn.
+  ringShare: 70 / 160,
+  outOf100Gap: 4,
   // 11 equal segments with 2 pt gaps (H3).
   segmentGap: 2,
-  // The ring is drawn from short straight pieces; one piece covers at most this many degrees.
-  pieceDegrees: 3.6,
 } as const
 
 export type AreaGroupId = 'physical' | 'dailyHabits' | 'mindPeople'

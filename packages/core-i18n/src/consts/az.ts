@@ -1369,7 +1369,6 @@ export const az: TranslationResource = {
       expectation: 'Buradan başlayırsınız. Növbəti {days} gündə vərdişlərinizi daha yaxşı tanıyacağıq.',
       a11yLabel: 'İlk balınız: 100-dən {score}. Ölçülən sahələr: {count}, cəmi {total}.',
       buildingLine: 'Balınız formalaşır',
-      buildingRing: '{count}/{total}',
       buildingHint:
         'Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin. Əlavə etmədiyiniz sahələr balınızı azaltmır.',
       buildingA11yLabel:

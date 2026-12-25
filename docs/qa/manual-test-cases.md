@@ -291,7 +291,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Give the consent, then tap Skip on each screen that has it | Every question screen, the first check-in and "Your rhythm" have "Skip" (`common.skip`); the consent screen has "Continue without agreeing"; screen 1, the first-score reveal and the Save screen have no Skip | |
-| 2 | Reach screen 8 | "Building your score", the ring "X of 11" (`buildingRing`), and "Add N more areas to see your number. Areas you haven't added don't lower your score." (`buildingHint`). No number out of 100 | |
+| 2 | Reach screen 8 | "Building your score", the ring with "X of 11" inside (a young plant when no area is measured), and "Add N more areas to see your number. Areas you haven't added don't lower your score." (`buildingHint`). No number out of 100 | |
 | 3 | Finish | Home in the building state (MT-HOME-01) | |
 
 #### MT-ONB-12 · "Something else" with an ordinary reason · **P1**
