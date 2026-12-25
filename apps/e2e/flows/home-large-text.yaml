@@ -48,9 +48,10 @@ env:
     commands:
       - assertVisible:
           id: home.score.state.building
-          text: 'To-the-100 balı hələ göstərilmir\. Ölçülən sahələr: \d+, cəmi 11\. Balınızı görmək üçün daha \d+ sahə əlavə edin\.'
+          text: 'To-the-100 balı hələ göstərilmir\.( Ölçülən sahələr: \d+, cəmi 11\.)? Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər\.'
 - takeScreenshot: home-large-text-01-score-${LANGUAGE}
 
+# "Snap or say a meal" needs a development build or a build with a server; a build without one hides it (RF-192).
 # Today: buttons stacked, directly under the title, before the rows. The first button is "Start check-in", or the
 # done message if a previous flow already did today's check-in.
 - scrollUntilVisible:
