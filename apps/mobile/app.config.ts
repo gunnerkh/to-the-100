@@ -91,5 +91,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
   ],
+  // Crash reports name the kind of build (architecture 11.2).
+  extra: { variant: appVariantFrom(process.env.APP_VARIANT) },
   // TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here.
 })

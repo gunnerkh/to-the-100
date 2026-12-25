@@ -73,6 +73,7 @@ packages/
   platform-storage/        Encrypted SQLite, migrations, repositories
   platform-sync/           Sync record types, merge rules (delete wins), outbox, push/pull client and Supabase transport
   platform-notifications/  Local reminder scheduling and the 1-a-day budget
+  platform-crash-reports/  Crash reports after a yes, listed fields only (11.2); the only package with `@sentry/*`
   platform-capture/        (planned) Camera, on-device OCR (no speech: voice is the keyboard's dictation)
   platform-ui/             (planned) React Native UI kit (cards, chips, steppers, score ring)
   feature-onboarding/      (planned, after launch: 3.2)
@@ -1577,7 +1578,7 @@ The hourly account-deletion retry (5.4.1; RF-19, #248 and #262) calls `delete-ac
 | Review | At each launch checklist review (row 19). |
 | Owner | Hirao. Sign-off: Dr. Fatima. |
 
-### 11.2 Crash reports without health data (RF-196; design, 25 Dec 2026, Hirao; ruled by Dr. Fatima; not built)
+### 11.2 Crash reports without health data (RF-196; design, 25 Dec 2026, Hirao; ruled by Dr. Fatima; built in code 25 Dec, Gunduz; off until an address is set)
 
 **Decision.** Sentry (EU) for JavaScript errors only. Native crashes are left out at first: Apple's and Google's own reports cover people who share diagnostics.
 
@@ -1623,6 +1624,15 @@ Before the yes, nothing starts or is kept. "Off" in Me closes it at once and dis
 **Storage.** EU region, chosen at sign-up, permanent; account settings stay in the US. Retention is 30 days (Sentry's free plan; paid plans keep 90, which needs a text change first). Switch off IP address storage and remove `$user.geo.**`.
 
 **Before the first real report:** test 1 passes, the DPA is signed and the privacy texts are updated. The build task also changes the health agreement in English, Azerbaijani and Japanese to "…until you sign in, except crash reports if you turn them on", then runs `agreements:refresh`. It corrects a draft: no new version, nobody is asked again, everyone is asked at 1.0.
+
+**As built.**
+- `@sentry/react-native` 8.28.1. Its native part is left out of the app (`apps/mobile/react-native.config.js` and `expo.autolinking.exclude`), not only switched off.
+- One fixed instruction goes along with the fields: `infer_ip: never`, so the service doesn't add the internet address.
+- iOS keeps secure storage after the app is deleted. So the yes counts only while an empty file in the app's folder (`crash-reports-on`) is there too.
+- "Off" disables Sentry's client directly. Its own `close()` can wait forever after an error it couldn't read.
+- A fatal error reaches React Native's handler after at most about 2 seconds, the time a report gets to be sent. If an error of the same run couldn't be read, this can take a few seconds longer.
+- The question is only behind the row in Me → Privacy and data. Without an address the row is hidden.
+- Open: the Sentry account and DPA, the privacy texts, the lawyer's answer, Seima's check of AZ and JA, source maps (Sentry's Metro plugin and an upload key kept in EAS), and a check in a release build on a phone that Sentry loads and a crash is reported.
 
 **Tests that must exist**
 1. Marked values everywhere in an error, its name included: the final envelope holds only listed fields, and an unlisted name becomes `Error`. The storage codes match a closed, reviewed list with no health topic; an unlisted code is dropped.

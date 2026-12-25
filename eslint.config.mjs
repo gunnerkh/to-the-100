@@ -43,6 +43,17 @@ const appFeaturePolicies = [
   },
 ]
 
+const deepPackageImports = {
+  group: ['@tothe100/*/*'],
+  message: 'Import packages only through their index.ts: use "@tothe100/<name>", not a deep path.',
+}
+
+/** Architecture 11.2: one package decides what a crash report may hold. */
+const sentryImports = {
+  group: ['@sentry/*'],
+  message: 'Only packages/platform-crash-reports may use Sentry (architecture 11.2).',
+}
+
 const noDefaultExport = [
   { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
   {
@@ -78,18 +89,12 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'func-style': ['error', 'expression'],
       'no-restricted-syntax': ['error', ...noDefaultExport],
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@tothe100/*/*'],
-              message: 'Import packages only through their index.ts: use "@tothe100/<name>", not a deep path.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports] }],
     },
+  },
+  {
+    files: ['packages/platform-crash-reports/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [deepPackageImports] }] },
   },
   {
     files: ['apps/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}', 'tools/**/*.ts'],

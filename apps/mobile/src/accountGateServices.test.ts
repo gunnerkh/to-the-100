@@ -195,7 +195,7 @@ jest.mock('expo-file-system', () => {
       return [...mockFiles.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri))
     }
   }
-  return { File, Directory, Paths: { cache: { uri: 'file:///cache/' } } }
+  return { File, Directory, Paths: { cache: { uri: 'file:///cache/' }, document: { uri: 'file:///documents' } } }
 })
 
 jest.mock('expo-notifications', () => ({
@@ -1708,6 +1708,8 @@ describe('Try again after a wipe that failed', () => {
     expect(mockSqlFiles.size).toBe(0)
     expect(mockSecureItems.has('tothe100.database-key.v1')).toBe(false)
     expect(mockSecureItems.has('tothe100.app-lock.v1')).toBe(false)
+    expect(mockSecureItems.has('tothe100.crash-reports.v1')).toBe(false)
+    expect(mockFiles.has('file:///documents/crash-reports-on')).toBe(false)
     expect(mockSecureItems.has('tothe100.auth.count')).toBe(mode === 'keepSession')
     expect(links().isBlocked()).toBe(false)
     expect(wipeState().snapshot()).toEqual({ failedMode: null, isRetrying: false, mayEraseWait: false, needsRestart: false })
@@ -1749,6 +1751,9 @@ describe('Try again after a wipe that failed', () => {
     await openPhone()
     const restarted = watchRestarts()
     mockSecureItems.set('tothe100.app-lock.v1', 'on')
+    // A yes to crash reports (RF-196).
+    mockSecureItems.set('tothe100.crash-reports.v1', 'yes')
+    mockFiles.set('file:///documents/crash-reports-on', '')
     const phases: string[] = []
     const flow = startFlow((kind) => phases.push(kind))
     mockSteps.length = 0

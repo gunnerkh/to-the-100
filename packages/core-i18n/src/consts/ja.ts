@@ -1273,7 +1273,7 @@ export const ja: TranslationResource = {
       // LEGAL
       details: {
         what: '使うもの：このアプリでの回答と、読み取りを許可した健康データ。',
-        where: '保存場所：このスマートフォンに暗号化して保存します。サインインするまで、スマートフォンの外には出ません。',
+        where: '保存場所：このスマートフォンに暗号化して保存します。サインインするまで、スマートフォンの外には出ません（クラッシュレポートをオンにした場合の送信を除きます）。',
         howLong: '保存期間：ご自身で削除するまで。',
         rights: 'あなたが選べます：マイページでいつでもオフにしたり、データを書き出したり、削除したりできます。',
       },
@@ -1828,6 +1828,12 @@ export const ja: TranslationResource = {
       appLock: {
         row: 'アプリのロック',
         helper: 'アプリを開いたときや、1分以上離れてから戻ったときに、スマートフォンの画面ロックを求めます。',
+      },
+      // RF-196, DRAFT by Gunduz, 25 Dec 2026: for Seima, then NEEDS NATIVE REVIEW (LEGAL). `details.where` has the same words.
+      crashReports: {
+        row: 'クラッシュレポート',
+        title: 'クラッシュレポートを送信しますか？',
+        body: 'アプリが突然終了した場合に、日時、アプリのバージョン、iPhoneかAndroidか、OSのバージョン、エラーの種類、アプリのプログラムのどこで起きたかを送信します。あなたの回答や健康情報を送信することはありません。EU内のクラッシュレポートサービスは、送信時にインターネット上の住所（IPアドレス）を受け取りますが、保存はしません。レポートは30日後に削除されます。マイページでオフにできます。',
       },
       // Seima, 2 Dec 2026 (other-screens "Export my data"; AI draft, needs native review; `notProtected` LEGAL, HW).
       // 「書き出す」 as in onboarding `consent.rights`. No 「すべて」 in the helper (Dr. Fatima H2).

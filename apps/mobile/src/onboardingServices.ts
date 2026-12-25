@@ -14,6 +14,7 @@ import {
   type SessionStorage,
 } from '@tothe100/platform-auth'
 import { backendConfigWarning } from './backendConfigWarning'
+import { appCrashReports } from './crashReportServices'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
@@ -373,6 +374,8 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
   cancelNotifications: cancelScheduledNotifications,
   removeDeviceSettings: async () => {
+    // Stops crash reports and forgets the yes (RF-196).
+    await appCrashReports().turnOff()
     await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
     forgetNeedHelpCountry()
     // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithFiles`), or Welcome (RF-158).
