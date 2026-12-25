@@ -73,6 +73,7 @@ Never: at app launch (apart from 3.3, once), after sign-in, from a notification,
 
 Copy from [daily check-in](daily-check-in.md) (string inventory 205-207); the body changed on 30 Nov for founder decisions 39 and 40:
 
+- **Until the paywall is built (RF-192, 25 Dec 2026):** the body is "You've used today's {count} AI logs. You can still choose the foods yourself." (`ai.limit.freeReached`), with no "See Plus" and no free-month line. The weekly review teaser (3.6) is hidden too. The body and "See Plus" below return with the paywall.
 - Body: "You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI logs a day with Plus." (`checkIn.snap.limitReached`, in code `ai.limit.freeReached`; **changed**: was "…or get unlimited logs with Plus"; `{count}` and `{paidCount}` from config)
 - Primary: "Choose foods" (opens the Food card with chips; voice users get the same chips).
 - Secondary: "See Plus" → paywall.

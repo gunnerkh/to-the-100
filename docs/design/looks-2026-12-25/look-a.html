@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Look A: Morning Garden</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1400px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#3B2A1A;font-size:17px;line-height:23px;padding:48px 0 56px}
+.grid{width:1290px;margin:0 auto;display:grid;grid-template-columns:repeat(3,390px);justify-content:space-between;row-gap:44px}
+.label{font-size:17px;font-weight:600;margin-bottom:12px;color:#3B2A1A}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:#FFF8EC}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:8px 16px 0;display:flex;flex-direction:column;gap:12px}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:26px;font-weight:600}
+.sec{color:#6B5744}
+.card{background:#fff;border-radius:28px;padding:16px 18px}
+.score{display:flex;align-items:center;gap:16px}
+.score .left{width:120px;flex:none;text-align:center}
+.score .left svg{display:block;width:120px;height:120px}
+.score .left span{display:block;font-size:15px;line-height:20px;color:#6B5744}
+b{font-weight:600}
+.row{height:48px;display:flex;align-items:center;gap:10px}
+.row svg{width:26px;height:26px;flex:none}
+.row span:last-child{margin-left:auto;color:#6B5744}
+.btns{display:flex;gap:10px;margin-top:8px}
+.btn{flex:1;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;line-height:21px;padding:4px 12px}
+.pri{background:#A84E0C;color:#fff}
+.out{border:2px solid #A84E0C;color:#A84E0C;background:#fff}
+.link{min-height:48px;display:flex;align-items:center;color:#A84E0C;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.bar{height:10px;border-radius:5px;background:#F3E2C4;margin:9px 0 7px;overflow:hidden}
+.bar i{display:block;height:10px;border-radius:5px;background:#BD5D14}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:83px;background:#fff;border-radius:28px 28px 0 0;display:flex;padding:8px 24px 0}
+.tab{flex:1;text-align:center;font-size:15px;line-height:20px;color:#6B5744}
+.tab svg{display:block;width:28px;height:28px;margin:0 auto 1px}
+.tab.on{color:#A84E0C;font-weight:600}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 24px;background:#FFF8EC}
+.foot .btn{width:100%}
+.foot .link{justify-content:center}
+.chip{height:56px;border-radius:28px;background:#fff;border:1.5px solid #8C7355;display:flex;align-items:center;gap:12px;padding:0 18px}
+.chip i{width:22px;height:22px;border-radius:7px;border:2px solid #A84E0C;flex:none}
+.week{display:flex;align-items:center;gap:14px;min-height:76px}
+.week + .week{border-top:1px solid #F0E4CF}
+.week svg{width:52px;height:52px;flex:none}
+.week .n{margin-left:auto;font-size:25px;font-weight:600}
+.nav{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:4px 18px}
+.nav svg{width:20px;height:20px}
+.dark{background:#241A12;color:#FBEFDD}
+.dark .card,.dark .tabs{background:#3B2D21}
+.dark .sec,.dark .row span:last-child,.dark .score .left span,.dark .tab{color:#D3BFA6}
+.dark .pri{background:#F0A04B;color:#241A12}
+.dark .out{background:transparent;border-color:#F0A04B;color:#F0A04B}
+.dark .bar{background:#59442F}.dark .bar i{background:#F0A04B}
+.dark .tab.on{color:#F0A04B}
+.strip{width:1290px;margin:44px auto 0;background:#fff;border-radius:28px;display:flex;justify-content:space-around;padding:24px 0 20px;text-align:center}
+.strip svg{display:block;width:132px;height:132px;margin:0 auto 8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="home"><path d="M4 13 L14 4.5 L24 13 V22 a2 2 0 0 1 -2 2 H17 V17 H11 V24 H6 a2 2 0 0 1 -2 -2 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="prog" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21 L11 14 L16 18 L24 8"/><path d="M18 8 H24 V14"/></g>
+    <g id="me" stroke="currentColor" stroke-width="2"><circle cx="14" cy="9.5" r="5"/><path d="M4.5 24 C5 18 9 16.5 14 16.5 C19 16.5 23 18 23.5 24 Z" stroke-linejoin="round"/></g>
+    <g id="todo"><circle cx="13" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2"/></g>
+    <g id="chev"><path d="M7 3 L14 10 L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <!-- the arc on the ring is the exact score; the sun grows only a little and is never smaller than its number -->
+    <g id="track"><circle r="70" fill="none" stroke="#EAD9B8" stroke-width="10"/></g>
+    <g id="trackd"><circle r="70" fill="none" stroke="#59442F" stroke-width="10"/></g>
+    <g id="s68"><circle r="50.9" fill="#F2B544"/><circle r="70" fill="none" stroke="#BD5D14" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="68 100" transform="rotate(-90)"/></g>
+    <g id="tree"><rect x="-3.5" y="-4" width="7" height="30" rx="3" fill="#8A6246"/><circle cx="0" cy="-18" r="20" fill="#6F9159"/><circle cx="-13" cy="-7" r="12" fill="#6F9159"/><circle cx="13" cy="-7" r="13" fill="#6F9159"/></g>
+    <g id="sprout"><path d="M0 34 C-1 18 0 6 1 -6" fill="none" stroke="#58783F" stroke-width="5" stroke-linecap="round"/><path d="M0 8 C-26 10 -34 -8 -34 -20 C-14 -22 0 -12 0 8 Z" fill="#7FA05F"/><path d="M1 -4 C2 -26 18 -36 34 -36 C36 -16 24 -3 1 -4 Z" fill="#94B473"/></g>
+  </defs>
+</svg>
+
+<div class="grid">
+
+<!-- 1 -->
+<div><div class="label">1. Welcome</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page" style="gap:0">
+    <div class="bar" style="margin:0 0 6px"><i style="width:11%"></i></div>
+    <div class="sec" style="font-size:15px;line-height:20px;margin-bottom:10px">Step 1 of 9</div>
+    <svg viewBox="0 0 358 176" width="358" height="176" style="border-radius:28px;display:block" role="img" aria-label="A small house in a garden on a sunny morning">
+      <rect width="358" height="176" fill="#DCEBF7"/>
+      <circle cx="262" cy="46" r="27" fill="#F2B544"/>
+      <g fill="#fff"><rect x="128" y="36" width="66" height="17" rx="8.5"/><circle cx="153" cy="36" r="13"/><circle cx="170" cy="38" r="9"/><rect x="306" y="72" width="40" height="12" rx="6"/><circle cx="324" cy="72" r="9"/></g>
+      <path d="M0 112 C58 82 128 90 192 110 C246 126 304 104 358 98 V176 H0 Z" fill="#C3D7A4"/>
+      <path d="M52 122 V84 H112 V122 Z" fill="#FFF8EC"/>
+      <path d="M43 87 L82 54 L121 87 Z" fill="#C9692F" stroke="#C9692F" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="99" y="56" width="9" height="18" rx="2" fill="#A84E0C"/>
+      <path d="M75 122 V104 a8 8 0 0 1 16 0 V122 Z" fill="#8A6246"/>
+      <rect x="58" y="94" width="12" height="12" rx="3" fill="#F2B544"/><rect x="96" y="94" width="12" height="12" rx="3" fill="#F2B544"/>
+      <use href="#tree" transform="translate(150 106)"/><use href="#tree" transform="translate(28 104) scale(.8)"/>
+      <path d="M0 138 C68 112 140 122 214 140 C268 152 318 140 358 130 V176 H0 Z" fill="#9DBB7A"/>
+      <path d="M75 121 H91 C94 132 130 134 164 143 C200 153 206 166 200 176 H138 C150 164 142 155 124 149 C96 141 76 136 75 121 Z" fill="#FFF0D2"/>
+      <g fill="#fff"><circle cx="246" cy="156" r="5"/><circle cx="268" cy="162" r="5"/><circle cx="296" cy="154" r="5"/><circle cx="322" cy="161" r="5"/><circle cx="42" cy="158" r="5"/><circle cx="70" cy="164" r="5"/></g>
+      <g fill="#E08A3C"><circle cx="246" cy="156" r="2"/><circle cx="268" cy="162" r="2"/><circle cx="296" cy="154" r="2"/><circle cx="322" cy="161" r="2"/><circle cx="42" cy="158" r="2"/><circle cx="70" cy="164" r="2"/></g>
+    </svg>
+    <div class="sec" style="margin-top:12px">Hale</div>
+    <h1>Habits for a longer, healthier life</h1>
+    <p style="margin:6px 0 12px">One score out of 100 for habits that research links to a longer, healthier life, and one small step each week.</p>
+    <h2 style="margin-bottom:10px">What do you want to stay healthy for?</h2>
+    <div class="chip"><i></i>See my grandchildren grow up</div>
+    <div class="chip" style="margin-top:8px"><i></i>Stay independent</div>
+  </div>
+  <div class="foot"><div class="btn pri">Continue</div><div class="link">I already have an account</div></div>
+</div></div>
+
+<!-- 2 -->
+<div><div class="label">2. Home</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div><h1>Good morning</h1><div class="sec">Thursday 17 December</div></div>
+    <div class="card score">
+      <div class="left"><svg viewBox="-80 -80 160 160"><use href="#track"/><use href="#s68"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#3B2A1A">68</text></svg><span>out of 100</span></div>
+      <div><b>Your score</b><br>3 higher than last week<div class="sec" style="font-size:15px;line-height:21px;margin-top:4px">8 of 11 areas · How it works</div></div>
+    </div>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="row"><svg style="color:#A84E0C"><use href="#todo"/></svg><span>Check-in</span><span>3 questions</span></div>
+      <div class="row"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#A84E0C"/><path d="M7.5 13.5 L11.5 17.5 L18.5 9.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sleep</span><span>7 h 20 min</span></div>
+      <div class="row"><svg style="color:#A84E0C"><use href="#todo"/></svg><span>Steps</span><span>6,240 / 8,000</span></div>
+      <div class="btns"><div class="btn pri">Start check-in</div><div class="btn out">Snap or say a meal</div></div>
+    </div>
+    <div class="card"><div class="sec">This week's focus · Activity</div>A 10-minute walk after dinner<div class="bar"><i style="width:60%"></i></div>3 of 5 days</div>
+  </div>
+  <div class="tabs"><div class="tab on"><svg viewBox="0 0 28 28" fill="currentColor"><use href="#home"/></svg>Home</div><div class="tab"><svg viewBox="0 0 28 28"><use href="#prog"/></svg>Progress</div><div class="tab"><svg viewBox="0 0 28 28" fill="none"><use href="#me"/></svg>Me</div></div>
+</div></div>
+
+<!-- 3 -->
+<div><div class="label">3. Check-in finished</div>
+<div class="phone">
+  <div class="status"><span>9:42</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page" style="padding-top:28px;gap:0">
+    <svg viewBox="0 0 320 260" width="320" height="260" style="display:block;margin:0 auto" role="img" aria-label="A cup of tea beside a plant">
+      <circle cx="160" cy="126" r="118" fill="#FFE6B3"/>
+      <circle cx="222" cy="66" r="25" fill="#F2B544"/>
+      <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M112 98 C102 85 121 77 111 62"/><path d="M137 98 C127 85 146 77 136 62"/></g>
+      <rect x="28" y="205" width="264" height="13" rx="6.5" fill="#8A6246"/>
+      <path d="M163 134 C196 128 195 174 154 172" fill="none" stroke="#C9692F" stroke-width="11" stroke-linecap="round"/>
+      <path d="M78 116 H170 C170 164 154 194 124 194 C94 194 78 164 78 116 Z" fill="#C9692F"/>
+      <ellipse cx="124" cy="117" rx="46" ry="8" fill="#7A3E14"/>
+      <circle cx="124" cy="153" r="13" fill="#FFE6B3"/>
+      <rect x="70" y="194" width="108" height="11" rx="5.5" fill="#FFF8EC"/>
+      <g transform="translate(228 132) scale(1.05)"><use href="#sprout"/></g>
+      <path d="M202 164 H254 L247 205 H209 Z" fill="#FFF8EC"/><rect x="197" y="157" width="62" height="13" rx="6.5" fill="#F1DDB8"/>
+    </svg>
+    <h1 style="text-align:center;margin-top:20px">All done for today.<br>See you tomorrow.</h1>
+    <div class="card" style="margin-top:24px">
+      <h2>Your week</h2>
+      <div class="row"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#A84E0C"/><path d="M7.5 13.5 L11.5 17.5 L18.5 9.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="margin:0;color:inherit">Check-ins on 4 days</span></div>
+      <div class="sec" style="margin-top:6px">This week's focus · Activity</div><div class="bar"><i style="width:60%"></i></div>3 of 5 days
+    </div>
+  </div>
+  <div class="foot" style="padding-bottom:40px"><div class="btn pri">Done</div></div>
+</div></div>
+
+<!-- 4 -->
+<div><div class="label">4. Home, new person</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div><h1>Good morning</h1><div class="sec">Thursday 17 December</div></div>
+    <div class="card score" style="padding-bottom:6px">
+      <div class="left"><svg viewBox="-80 -80 160 160"><use href="#track"/><use href="#sprout" transform="translate(0 4) scale(1.15)"/></svg></div>
+      <div><b>Your score</b><br>Building your score · your check-ins and weekly review can add areas<div class="link">How it works</div></div>
+    </div>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="row"><svg style="color:#A84E0C"><use href="#todo"/></svg><span>Check-in</span><span>3 questions</span></div>
+      <div class="row"><svg style="color:#A84E0C"><use href="#todo"/></svg><span>Sleep</span><span>Confirm in check-in</span></div>
+      <div class="row"><svg></svg><span>Steps</span><span>No step data</span></div>
+      <div class="link" style="margin-left:36px">Connect Apple Health</div>
+      <div class="btns" style="margin-top:4px"><div class="btn pri">Start check-in</div><div class="btn out">Snap or say a meal</div></div>
+    </div>
+    <div class="card"><div class="sec">This week's focus</div>Pick one small step for this week.<div class="link">Choose a focus</div></div>
+  </div>
+  <div class="tabs"><div class="tab on"><svg viewBox="0 0 28 28" fill="currentColor"><use href="#home"/></svg>Home</div><div class="tab"><svg viewBox="0 0 28 28"><use href="#prog"/></svg>Progress</div><div class="tab"><svg viewBox="0 0 28 28" fill="none"><use href="#me"/></svg>Me</div></div>
+</div></div>
+
+<!-- 5 -->
+<div><div class="label">5. Progress</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <h1>Progress</h1>
+    <div class="card score">
+      <div class="left"><svg viewBox="-80 -80 160 160"><use href="#track"/><use href="#s68"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#3B2A1A">68</text></svg><span>out of 100</span></div>
+      <div><b>Your score</b><br>3 higher than last week</div>
+    </div>
+    <div class="card nav"><b>Why your score moved</b><svg style="color:#A84E0C"><use href="#chev"/></svg></div>
+    <h2 style="margin:10px 4px 0">Past weekly reviews</h2>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <div class="week"><div><b>7 – 13 Dec</b><div class="sec">Activity</div></div><span class="n">65</span></div>
+      <div class="week"><div><b>30 Nov – 6 Dec</b><div class="sec">Sleep</div></div><span class="n">63</span></div>
+      <div class="week"><div><b>23 – 29 Nov</b><div class="sec">Food</div></div><span class="n">64</span></div>
+      <div class="week"><div><b>16 – 22 Nov</b><div class="sec">Activity</div></div><span class="n">61</span></div>
+    </div>
+  </div>
+  <div class="tabs"><div class="tab"><svg viewBox="0 0 28 28" fill="none"><use href="#home"/></svg>Home</div><div class="tab on"><svg viewBox="0 0 28 28"><use href="#prog"/></svg>Progress</div><div class="tab"><svg viewBox="0 0 28 28" fill="none"><use href="#me"/></svg>Me</div></div>
+</div></div>
+
+<!-- 6 -->
+<div><div class="label">6. Home, dark mode</div>
+<div class="phone dark">
+  <div class="status"><span>21:14</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div><h1>Good evening</h1><div class="sec">Thursday 17 December</div></div>
+    <div class="card score">
+      <div class="left"><svg viewBox="-80 -80 160 160"><use href="#trackd"/><circle r="50.9" fill="#F2B544"/><circle r="70" fill="none" stroke="#F0A04B" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="68 100" transform="rotate(-90)"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#241A12">68</text></svg><span>out of 100</span></div>
+      <div><b>Your score</b><br>3 higher than last week<div class="sec" style="font-size:15px;line-height:21px;margin-top:4px">8 of 11 areas · How it works</div></div>
+    </div>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="row"><svg style="color:#F0A04B"><use href="#todo"/></svg><span>Check-in</span><span>3 questions</span></div>
+      <div class="row"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#F0A04B"/><path d="M7.5 13.5 L11.5 17.5 L18.5 9.5" fill="none" stroke="#241A12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sleep</span><span>7 h 20 min</span></div>
+      <div class="row"><svg style="color:#F0A04B"><use href="#todo"/></svg><span>Steps</span><span>6,240 / 8,000</span></div>
+      <div class="btns"><div class="btn pri">Start check-in</div><div class="btn out">Snap or say a meal</div></div>
+    </div>
+    <div class="card"><div class="sec">This week's focus · Activity</div>A 10-minute walk after dinner<div class="bar"><i style="width:60%"></i></div>3 of 5 days</div>
+  </div>
+  <div class="tabs"><div class="tab on"><svg viewBox="0 0 28 28" fill="currentColor"><use href="#home"/></svg>Home</div><div class="tab"><svg viewBox="0 0 28 28"><use href="#prog"/></svg>Progress</div><div class="tab"><svg viewBox="0 0 28 28" fill="none"><use href="#me"/></svg>Me</div></div>
+</div></div>
+
+</div>
+
+<div class="strip">
+  <div><svg viewBox="-80 -80 160 160"><use href="#track"/><circle r="43.5" fill="#F2B544"/><circle r="70" fill="none" stroke="#BD5D14" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="22 100" transform="rotate(-90)"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#3B2A1A">22</text></svg>Score 22</div>
+  <div><svg viewBox="-80 -80 160 160"><use href="#track"/><circle r="50.4" fill="#F2B544"/><circle r="70" fill="none" stroke="#BD5D14" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="65 100" transform="rotate(-90)"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#3B2A1A">65</text></svg>Score 65</div>
+  <div><svg viewBox="-80 -80 160 160"><use href="#track"/><use href="#s68"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#3B2A1A">68</text></svg>Score 68</div>
+  <div><svg viewBox="-80 -80 160 160"><use href="#track"/><circle r="55.2" fill="#F2B544"/><circle r="70" fill="none" stroke="#BD5D14" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="95 100" transform="rotate(-90)"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#3B2A1A">95</text></svg>Score 95</div>
+  <div><svg viewBox="-80 -80 160 160"><use href="#track"/><rect x="-17" y="-22" width="11" height="44" rx="5.5" fill="#6B5744"/><rect x="6" y="-22" width="11" height="44" rx="5.5" fill="#6B5744"/></svg>Your score is paused</div>
+</div>
+</body>
+</html>
