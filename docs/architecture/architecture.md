@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.3 |
-| Last updated | 22 December 2026, RF-126 (5.3.3: design of the account gate, built the same day in two PRs; "As built" lists the differences). 22 December 2026 (new 5.3.11: F10 Family tab plan; 5.2, 5.3.2 decision 6 and section 8 point to it). 21 December 2026 (5.3.2 decision 1: the rekey order on the phone after RF-115 and RF-116, crash recovery and the accepted gaps; the old "acknowledge first" text replaced). 20 December 2026 (new 4.1: Japanese line breaks, no BudouX in Version 1; hand-placed word joiners stay). 18 December 2026, RF-111 follow-up (5.3.2 decision 7: what `sync_pull`'s `held_back` means and where it is absent; decision 4: reconcile only after a full pull whose last page held nothing back; 6.3 rule 1: the onboarding copies wait for the first complete pull that held nothing back, and the `settleHeld` pass at 12 s). 17 December 2026, RF-67 follow-up (5.3.2 decision 6: a buddy leaves a link with `leave_buddy_link`, ended is final, what the phone does with 42501 and `forbidden`, and re-inviting needs a new link). 17 December 2026, RF-73 (section 3: built and planned packages; 5.1: the 17 phone tables, planned rows marked; 5.2; new 5.3.10: every migration is forward-only, with server rollback files; 7.1 and 7.2: the item schema as built, no standard-drink estimate, no MET or sleep from the model). 12 December 2026 (7.2, with the diagram and sections 3, 4, 15 and 16: the app never records or sends audio; cloud speech fallback not built, out of scope for Version 1). 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 25 December 2026, RF-196 (new 11.2: crash reports, design with Dr. Fatima's ruling). 22 December 2026, RF-126 (5.3.3: design of the account gate, built the same day in two PRs; "As built" lists the differences). 22 December 2026 (new 5.3.11: F10 Family tab plan; 5.2, 5.3.2 decision 6 and section 8 point to it). 21 December 2026 (5.3.2 decision 1: the rekey order on the phone after RF-115 and RF-116, crash recovery and the accepted gaps; the old "acknowledge first" text replaced). 20 December 2026 (new 4.1: Japanese line breaks, no BudouX in Version 1; hand-placed word joiners stay). 18 December 2026, RF-111 follow-up (5.3.2 decision 7: what `sync_pull`'s `held_back` means and where it is absent; decision 4: reconcile only after a full pull whose last page held nothing back; 6.3 rule 1: the onboarding copies wait for the first complete pull that held nothing back, and the `settleHeld` pass at 12 s). 17 December 2026, RF-67 follow-up (5.3.2 decision 6: a buddy leaves a link with `leave_buddy_link`, ended is final, what the phone does with 42501 and `forbidden`, and re-inviting needs a new link). 17 December 2026, RF-73 (section 3: built and planned packages; 5.1: the 17 phone tables, planned rows marked; 5.2; new 5.3.10: every migration is forward-only, with server rollback files; 7.1 and 7.2: the item schema as built, no standard-drink estimate, no MET or sleep from the model). 12 December 2026 (7.2, with the diagram and sections 3, 4, 15 and 16: the app never records or sends audio; cloud speech fallback not built, out of scope for Version 1). 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -148,7 +148,7 @@ Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm 
 | Auth | Supabase Auth: Apple, Google, email magic link | Session tokens in secure storage |
 | App lock | expo-local-authentication | Blur app-switcher snapshot when lock is on |
 | i18n | i18next with ICU plurals; `Intl` for dates and numbers | Start/end layout props only |
-| Crash reporting | Sentry (EU region) with screenshots off and input scrubbing | No health values in breadcrumbs |
+| Crash reporting | Sentry (EU region), JavaScript errors only, allow-listed fields (11.2; not built) | No messages, breadcrumbs or native capture |
 | Product metrics | Own `events` table, pseudonymous IDs, neutral names | No third-party analytics SDK |
 
 ### Step-only devices
@@ -1576,6 +1576,62 @@ The hourly account-deletion retry (5.4.1; RF-19, #248 and #262) calls `delete-ac
 | Detection | pgTAP 28 has KNOWN GAP assertions that fail if Supabase closes the gap. Then we flip them and review this entry. |
 | Review | At each launch checklist review (row 19). |
 | Owner | Hirao. Sign-off: Dr. Fatima. |
+
+### 11.2 Crash reports without health data (RF-196; design, 25 Dec 2026, Hirao; ruled by Dr. Fatima; not built)
+
+**Decision.** Sentry (EU) for JavaScript errors only. Native crashes are left out at first: Apple's and Google's own reports cover people who share diagnostics.
+
+**Why native is left out.** Sentry's native reports can hold:
+- the exception text, and on iOS text found in memory near the crash;
+- all threads, registers and loaded libraries;
+- battery, memory, storage and time zone;
+- breadcrumbs and a lasting install ID.
+
+Our JavaScript filter never sees them, so they can't meet the listed-fields rule today. Adding them needs a native filter, test 1 on both systems and a new ruling.
+
+**Without a vendor (rejected).** Our own Supabase table: we would build grouping, alerts and readable traces.
+
+**What is sent.** We build a new event from this list only:
+
+| Field | Rule |
+|---|---|
+| App version | Version, build, variant |
+| Phone | iPhone or Android, and system version; no model |
+| Type of error | From a fixed list of built-in names (`TypeError`, `RangeError`…), otherwise `Error`; for a `StorageError`, also its code from a closed list that never names a health topic |
+| Where in our code | Function, bundle file name, line, column, source-map ID: fixed names, never values |
+| Time | When it happened |
+| Needed by Sentry | Random number per report, never reused (named only in the privacy policy); SDK name and version |
+
+Never the message, any other code, the cause, or a user, account or device ID.
+
+**Where it lives.** New package `platform-crash-reports`, the only one importing `@sentry/*`. `logStorageFailure` passes it errors.
+- `enableNative: false`; `defaultIntegrations: false` plus the error handler; no personal data, breadcrumbs, sessions or client reports.
+- `beforeSend` builds the event; our transport drops anything unlisted. If either fails, nothing is sent.
+- No queue on disk: offline reports are lost.
+
+**When it is on.** All three:
+1. A release build, team builds included.
+2. `EXPO_PUBLIC_CRASH_REPORT_DSN` with a host ending in `.de.sentry.io`. Empty means off.
+3. A separate yes, off by default, never bundled with health or product improvement.
+
+The text (Dr. Fatima, final; the lawyer confirms the internet address part):
+
+> Send crash reports? If the app crashes, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.
+
+Before the yes, nothing starts or is kept. "Off" in Me closes it at once and discards unsent reports. The yes is in secure storage on this phone only, so a database that won't open can be reported; a wipe or reinstall clears it.
+
+**Storage.** EU region, chosen at sign-up, permanent; account settings stay in the US. Retention is 30 days (Sentry's free plan; paid plans keep 90, which needs a text change first). Switch off IP address storage and remove `$user.geo.**`.
+
+**Before the first real report:** test 1 passes, the DPA is signed and the privacy texts are updated. The build task also changes the health agreement in English, Azerbaijani and Japanese to "…until you sign in, except crash reports if you turn them on", then runs `agreements:refresh`. It corrects a draft: no new version, nobody is asked again, everyone is asked at 1.0.
+
+**Tests that must exist**
+1. Marked values everywhere in an error, its name included: the final envelope holds only listed fields, and an unlisted name becomes `Error`. The storage codes match a closed, reviewed list with no health topic; an unlisted code is dropped.
+2. A failing filter sends nothing.
+3. No yes, no or non-EU address, or a development build: no start, storage or network call.
+4. "Off" and wipe stop it and discard unsent reports; a reinstall asks again.
+5. Health or product-improvement consent never turns it on.
+6. Fatal errors still reach React Native's handler, even offline.
+7. Exact settings, native off, a new random number per report; lint for `@sentry/*`; no upload key in the app or `eas.json`.
 
 ## 12. Testing and quality
 

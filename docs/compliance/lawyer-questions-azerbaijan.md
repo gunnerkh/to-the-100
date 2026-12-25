@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.2, for counsel |
 | Prepared by | The To-the-100 team |
-| Last updated | 25 December 2026: product summary, when the app tries again to delete a photo. 24 December 2026: shared question L16 added. 23 December 2026: shared questions L1 to L15 added; product summary, questions 6, 9 and 18 brought up to date. 1 December 2026: questions 17 to 20 |
+| Last updated | 25 December 2026: product summary, when the app tries again to delete a photo; question 14, planned crash reports. 24 December 2026: shared question L16 added. 23 December 2026: shared questions L1 to L15 added; product summary, questions 6, 9 and 18 brought up to date. 1 December 2026: questions 17 to 20 |
 | Attachments | A: intended-purpose memo. B: draft privacy text for Health Connect. D: consent texts, deletion texts and deletion by email. (Attachment C, the paywall, is only for other markets) |
 
 **This is not legal advice.** It is a list of questions for a qualified Azerbaijani lawyer. Items marked **(verify)** are our current understanding and may be wrong. There is no question 16.
@@ -62,7 +62,7 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 
 ### Processors and documents
 
-14. **Processor agreements.** What must a contract with a processor (cloud hosting, AI service, email, crash reporting (planned)) contain under Azerbaijani law? Are EU-style data processing agreements accepted, or is a local form needed? Must we appoint a local representative or responsible person?
+14. **Processor agreements.** What must a contract with a processor (cloud hosting, AI service, email, crash reporting (planned)) contain under Azerbaijani law? Are EU-style data processing agreements accepted, or is a local form needed? Must we appoint a local representative or responsible person? **Crash reports (planned, not built yet):** we plan to use Sentry, a US company, in its EU region. Reports are off until the person says yes to a separate text. That text lists what is sent: the time, app version, iPhone or Android, system version, type of error and where in our code it happened. It also says that the service sees the internet address during sending but doesn't store it, and that reports are deleted after 30 days. No answers, health information, name, account ID or device ID are sent. Is this personal data that must be stored in Azerbaijan (question 1)? If it may go to the EU, is that yes enough? We need the answer before we turn crash reports on for people in Azerbaijan.
 15. **Documents to prepare.** Which documents should we have before launch: privacy policy (in Azerbaijani?), terms of use, consent texts, internal data-protection policy, register of processing, breach plan, registration filings? Can one privacy policy cover Azerbaijan, the EU and Japan, with a local annex?
 
 ### Consent form, withdrawal and asking again (added 1 Dec 2026)

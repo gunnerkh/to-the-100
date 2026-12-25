@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.3, for counsel |
 | Prepared by | The To-the-100 team |
-| Last updated | 25 December 2026: product summary, when the app tries again to delete a photo. 24 December 2026: shared question L16 added. 23 December 2026: shared questions L1 to L15 added; product summary, questions 6, 7 and 21 brought up to date. 1 December 2026: questions 23 to 25. 29 November 2026: questions 13 to 22 |
+| Last updated | 25 December 2026: product summary, when the app tries again to delete a photo; question 12, planned crash reports. 24 December 2026: shared question L16 added. 23 December 2026: shared questions L1 to L15 added; product summary, questions 6, 7 and 21 brought up to date. 1 December 2026: questions 23 to 25. 29 November 2026: questions 13 to 22 |
 | Attachments | A: intended-purpose memo. B: draft privacy text for Health Connect. C: paywall layout and wording. D: consent texts, deletion texts and deletion by email |
 
 **This is not legal advice.** It is a list of questions for a qualified Japanese lawyer. Items marked **(verify)** are our current understanding and may be wrong. Questions 11 and 12 come after question 21.
@@ -73,7 +73,7 @@ These go deeper than question 10. Our paywall wording is in attachment C; please
 ### Breach and other rules
 
 11. **Breach reporting.** For a leak of special care-required information, what are the deadlines and content for the preliminary and final reports to the Personal Information Protection Commission and the notice to users **(verify: we understand a prompt preliminary report, a final report within 30 days, and that any leak of special care-required data must be reported regardless of number)**?
-12. **Other rules.** Does the Telecommunications Business Act rule on external transmission of user information (外部送信規律) apply to our app, given we plan to use crash reporting (not in the app yet) and have no advertising SDKs? Are there other rules we should know (for example on health-check data, 18+ age gates, or the age at which users can consent alone)?
+12. **Other rules.** Does the Telecommunications Business Act rule on external transmission of user information (外部送信規律) apply to our app, given we plan to use crash reporting (not in the app yet) and have no advertising SDKs? Planned: Sentry, a US company, in its EU region. Reports are off until the person says yes to a separate text. That text lists what is sent: the time, app version, iPhone or Android, system version, type of error and where in our code it happened. It also says that the service sees the internet address during sending but doesn't store it, and that reports are deleted after 30 days. No answers, health information, name, account ID or device ID are sent. Is that yes and that text enough under this rule and the APPI, or must we also name the company and the country? We need the answer before we turn crash reports on for people in Japan. Are there other rules we should know (for example on health-check data, 18+ age gates, or the age at which users can consent alone)?
 
 ### Privacy policy text (added 29 Nov 2026)
 
