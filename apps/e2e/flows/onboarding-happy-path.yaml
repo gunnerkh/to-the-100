@@ -209,18 +209,41 @@ env:
 - tapOn:
     id: onboarding.rhythm.continue
 
-# Screen 9b: Save your score, then Home.
+# Screen 9b (RF-192), then Home. Without a server: the information is only on this phone, no sign-in, no "Not now".
+# With a server: "Save your score" and "Not now"; which sign-in buttons show depends on the build, so none is expected.
 - extendedWaitUntil:
     visible:
       id: onboarding.save
     timeout: 5000
-- assertVisible:
-    id: onboarding.save.signIn.apple
-- assertVisible:
-    id: onboarding.save.signIn.google
 - scrollUntilVisible:
     element:
-      id: onboarding.save.signIn.email
+      id: onboarding\.save\.(continue|notNow)
+- runFlow:
+    when:
+      visible:
+        id: onboarding.save.continue
+    commands:
+      - assertVisible:
+          text: 'Your information is on this phone'
+      - assertVisible:
+          text: "Signing in isn't ready yet\\. We don't have a copy of your information\\."
+      - assertVisible:
+          text: "If you delete the app or lose this phone, we can't get it back for you\\."
+      - assertNotVisible:
+          id: onboarding\.save\.signIn\.(apple|google|email)
+      - assertNotVisible:
+          id: onboarding.save.notNow
+      - assertNotVisible:
+          id: onboarding.save.storage
+- runFlow:
+    when:
+      visible:
+        id: onboarding.save.notNow
+    commands:
+      - assertVisible:
+          text: 'Save your score'
+      - assertNotVisible:
+          text: 'Your information is on this phone'
 - takeScreenshot: onboarding-save-${LANGUAGE}
 - runFlow:
     file: subflows/finish-onboarding.yaml

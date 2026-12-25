@@ -151,7 +151,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open the app | "Habits for a longer, healthier life" (`onboarding.welcome.title`), "Step 1 of 9" (`onboarding.progress`), the question "What do you want to stay healthy for?" (`onboarding.why.question`) and the link "I already have an account" (`onboarding.welcome.signInLink`) | |
+| 1 | Open the app | "Habits for a longer, healthier life" (`onboarding.welcome.title`), "Step 1 of 9" (`onboarding.progress`), the question "What do you want to stay healthy for?" (`onboarding.why.question`). No link "I already have an account": it shows only in a build with a server (RF-192, MT-ONB-15) | |
 | 2 | Tap "Stay independent", then Continue | "What would you most like to improve?" (`onboarding.mainFocus.title`) with "Step 2 of 9" | |
 | 3 | Tap "Quit smoking", then Continue | "Your health data belongs to you" (`onboarding.consent.title`) with the three points (`pointUse`, `pointAds`, `pointDelete`) and the unticked box "I agree that To-the-100 may process my health information to calculate my score." (`onboarding.consent.checkbox.*`). From here the bar shows progress and no "Step N of 9" text | |
 | 4 | Tick the box, then tap "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`) | Health Connect's own permission sheet (steps, sleep, as listed). No second system prompt straight after it | |
@@ -162,8 +162,8 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 9 | Answer all four; Continue | The first check-in (onboarding's part 1 of screen 8) | |
 | 10 | Answer the mood face and the other cards; Continue | "Calculating your starting score…" (`onboarding.firstScore.loading`), then either the building ring with "Building your score" (`buildingLine`) or "Your starting score" with a number "out of 100" if 6 or more areas are measured; "Your first step this week" (`firstStepTitle`) with "Make it my focus" and "Choose later" | |
 | 11 | Tap "Make it my focus" | "Your rhythm" (`onboarding.rhythm.title`) | |
-| 12 | Choose "Morning (08:00)", review day Sunday, app lock No; Continue | The notification permission (see MT-NOT-01), then "Save your score" (`onboarding.save.title`); what that screen must say in this build is MT-ONB-18 | |
-| 13 | Finish onboarding (the way MT-ONB-18 says the screen offers) | Home opens. No error screen, no frightening text, no tab other than Home selected | |
+| 12 | Choose "Morning (08:00)", review day Sunday, app lock No; Continue | The notification permission (see MT-NOT-01), then "Your information is on this phone" (`onboarding.save.phoneOnly.title`); MT-ONB-18 checks that screen | |
+| 13 | Tap "Continue" | Home opens. No error screen, no frightening text, no tab other than Home selected | |
 | 14 | Note the time from step 1 to the first score in step 10 (a stopwatch) | Write the seconds. Across all runs the **median is under 2 minutes** (PRD F1) | |
 | 15 | On Home, look at the check-in row and open it | Screen 8's answers are day 1's check-in: they show as answered (the row says "Done" if every card was answered) and none of them is asked again today | |
 
@@ -214,7 +214,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 |---|---|---|---|
 | 1 | Tick the box, tap "Connect to Health Connect", deny everything | Back on the consent screen with "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) and a Continue button. See finding MF-03 ("in Me") | |
 | 1a | Tap Continue | "Check your details"; the consent is still recorded as given (the score is calculated) | |
-| 2 | Finish onboarding | Home works. The steps row shows "No step data" (`home.stepsNoData`) with "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`; "Check settings" in builds before RF-154), not 0 steps | |
+| 2 | Finish onboarding | Home works. The steps row shows "No step data" (`home.stepsNoData`) with "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`; "Check settings" in builds before RF-154; nothing after RF-192 when the phone is connected), not 0 steps | |
 | 3 | Answer the sleep card in a check-in | Sleep is asked with "Fell asleep" and "Woke up" (`checkIn.sleep.fellAsleep`, `wokeUp`), not a confirm line | |
 
 #### MT-ONB-06 · Health Connect not installed (Android 9 to 13) · **P1**
@@ -341,8 +341,8 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap "I already have an account" | "Sign in" (`onboarding.signIn.title`), "Sign in to the account you already have." (`body`) and "Signing in isn't ready yet. Go back and tap Continue to start on this phone." (`unavailable`) | |
-| 2 | Go back and tap Continue | Onboarding continues on the phone | |
+| 1 | Read screen 1, also with TalkBack | From the build with RF-192: no link "I already have an account" (`onboarding.welcome.signInLink`), because there is no account to sign in to. The link in a build with a server is MT-BE-02 | |
+| 2 | Tap Continue | Onboarding continues on the phone | |
 
 #### MT-ONB-16 · Turn on health information from screen 8 · **P1**
 
@@ -373,13 +373,16 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| onboarding.md 9b; `SaveStep.tsx`; RF-09; MF-08 and the G-03 ruling | On "Save your score" | AZ, JA, 200% | Partly |
+| onboarding.md 9b; `SaveStep.tsx`; RF-09; MF-08 and the G-03 ruling | The build with RF-192. On "Your information is on this phone", the last setup screen | AZ, JA, 200%, TalkBack, VoiceOver | Partly |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Read the screen | It says "Signing in isn't ready yet. Your information stays on this phone." (`account.signIn.unavailable`) and offers one clear way to continue on this phone. No "So it's safe if you change or lose your phone." (`onboarding.save.body`) and no "Your data is stored in the EU and encrypted." (`storageNote`). Until the fix: Fail, known MF-08 (today it shows "Continue with Google", "Apple", "email" and both promises) | |
-| 2 | Tap the way to continue on this phone | Home opens; no error; nothing on screen says the data is backed up. Until the fix: "Continue with email" opens Home with no message: Fail, known MF-08 | |
-| 3 | Fresh install; repeat with every other button the screen shows | Each one either continues on the phone with the "isn't ready" line or is not there. Until the fix: Fail, known MF-08 | |
+| 1 | Read the screen | "Your information is on this phone" (`onboarding.save.phoneOnly.title`), "Signing in isn't ready yet. We don't have a copy of your information." (`phoneOnly.body`) and "If you delete the app or lose this phone, we can't get it back for you." (`phoneOnly.noRecovery`). One button, "Continue" (`common.continue`). No sign-in button, no "Not now", no Skip. No "So it's safe if you change or lose your phone." (`onboarding.save.body`) and nothing about storage in the EU | |
+| 2 | Go Back, then Continue on "Your rhythm" | Back opens "Your rhythm" with its answers kept. Continue returns to this screen | |
+| 3 | At 200%, read to the end and scroll to the button | Every line is complete and nothing overlaps. "Continue" can be reached | |
+| 4 | With TalkBack or VoiceOver, swipe through the screen | The title first, then the two texts in order, then "Continue" | |
+| 5 | Tap "Continue" twice, quickly | Home opens once; no error; nothing says the information is backed up | |
+| 6 | Fresh install as Persona D (skip everything), then as Persona E (no agreement) | Both reach this screen and finish with "Continue" | |
 
 #### MT-ONB-19 · Language button on screen 1 (T7) · **P1** · Blocked (not built)
 
@@ -421,8 +424,8 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Home | The score card shows the segmented ring with "X" and "of 11" (`home.score.ringTotal`) and "Building your score · add N more areas" (`home.score.building`). **No number out of 100 anywhere on Home** | |
-| 2 | With TalkBack, focus the score card | "To-the-100 score not shown yet. X of 11 areas measured. Add N more areas to see your score." (`home.score.a11y.building`) | |
+| 1 | Open Home | The score card shows the segmented ring with "X" and "of 11" (`home.score.ringTotal`) and "Building your score · your check-ins and weekly review can add areas" (`home.score.buildingHome`, RF-192). With 0 areas measured: an empty ring with no number in it. **No number out of 100 anywhere on Home** | |
+| 2 | With TalkBack, focus the score card, then double-tap it | "To-the-100 score not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is not read as a button, and the double-tap does nothing. "How it works" is its own link | |
 | 3 | Look at "Your areas" (`home.areas.title`) | Areas not added show "—", never 0 and never a warning; TalkBack reads "{area}, not added yet" (`notAddedA11yLabel`) | |
 | 4 | Look for colours | No red on the score or any area; every colour has words next to it | |
 
@@ -447,7 +450,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Home | "Your score is off · Turn it on" (`home.score.off`). No number, no ring, no weekly review card, no focus card, no areas list. Today's Sleep and Steps rows are hidden; the check-in row and "Snap or say a meal" stay; the Family tab is still there | |
+| 1 | Open Home | "Your score is off · Turn it on" (`home.score.off`). No number, no ring, no weekly review card, no focus card, no areas list. Today's Sleep and Steps rows are hidden; the check-in row stays. No "Snap or say a meal" (this build can't read meals) and no Family tab (RF-192) | |
 | 2 | With TalkBack, focus it | "To-the-100 score is off. Turn it on" (`home.score.a11y.off`) | |
 | 3 | Tap it | The health-data consent screen "Your health data belongs to you" opens (MT-ME-03 continues from here) | |
 
@@ -459,9 +462,9 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Look at the "Today" card (`home.todayTitle`) | "Check-in" (`home.checkInLabel`) with "N questions" (`home.questions`) and the button "Start check-in" (`home.startCheckIn`); "Snap or say a meal" (`home.snapOrSay`) | |
+| 1 | Look at the "Today" card (`home.todayTitle`) | "Check-in" (`home.checkInLabel`) with "N questions" (`home.questions`) and the button "Start check-in" (`home.startCheckIn`). No "Snap or say a meal" (`home.snapOrSay`): this build can't read meals (RF-192). A development build or a build with a server shows it | |
 | 2 | Look at the Sleep row (`home.sleepLabel`) | Last night's sleep as "7 h 20 min" (`home.sleepValue`) with "Confirm in check-in" (`home.sleepConfirm`), or nothing if Health Connect has no sleep | |
-| 3 | Look at the Steps row (`home.stepsLabel`) | "6,240 / 8,000" style (`home.stepsValue`), or "Not in yet" (`stepsNotInYet`) early in the day, or "No step data" (`stepsNoData`) when steps are not shared: with "Connect to Health Connect" if this phone isn't connected (from the build with RF-154), with "Check settings" if it is. Never a blank or "0" for missing data | |
+| 3 | Look at the Steps row (`home.stepsLabel`) | "6,240 / 8,000" style (`home.stepsValue`), or "Not in yet" (`stepsNotInYet`) early in the day, or "No step data" (`stepsNoData`) when steps are not shared: with "Connect to Health Connect" if this phone isn't connected (from the build with RF-154), with nothing under it if it is ("Check settings" is hidden until its page is built, RF-192). Never a blank or "0" for missing data | |
 | 4 | Answer one card in a check-in, close it | The row says "N questions left" (`home.questionsLeft`) and the button "Finish check-in" (`home.finishCheckIn`) | |
 | 5 | Finish the check-in | The row says "Done" (`home.checkInDone`); TalkBack reads "Check-in, done. Change answers" (`checkInDoneA11yLabel`); "All done for today. See you tomorrow." (`home.doneMessage`) | |
 
@@ -476,7 +479,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | 1 | Open Home at 05:00, 11:59, 12:00, 17:59, 18:00 and 04:59 | "Good morning" (05:00-11:59), "Good afternoon" (12:00-17:59), "Good evening" (18:00-04:59) (`home.greeting.*`) | |
 | 2 | Do not open the app for 3 days (move the clock), then open it | "Welcome back" (`home.greeting.welcomeBack`). No "missed", no guilt, no lost streak | |
 
-#### MT-HOME-06 · Links to parts not built yet · **P2**
+#### MT-HOME-06 · No links to parts not built yet · **P2**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
@@ -484,8 +487,8 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the score card in the building state; "Check settings" (on a connected phone without step data); "See why" if shown | A plain page "This part isn't built yet" / "It comes in a later build." (`home.notBuilt.*`) with Back. Back returns to Home | |
-| 2 | Tap the Progress and Family tabs | Each opens a placeholder page; no crash; Back to Home works | |
+| 1 | Tap the score card in the building state. Look at the Steps row on a connected phone without step data | The card opens nothing. No "Check settings". No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
+| 2 | Look at the tab bar, then tap Progress | Three tabs: Home, Progress, Me. No Family tab. Progress opens a placeholder page; no crash; Back to Home works | |
 
 #### MT-HOME-07 · The first screen without scrolling · **P1**
 
@@ -497,9 +500,9 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 |---|---|---|---|
 | 1 | Open Home at default text, without scrolling | Items 1-4 in full (header, score card, the review card on review day, Today with "Start check-in") and the focus card's **title fully visible**; the rest of the focus card may continue below | |
 | 1a | The worst case that passes: review day in the baseline week (move the clock, section 0.6), open Home | The same as step 1; the focus title ends at about 651 dp and is still fully visible | |
-| 2 | Look at the Today buttons at default text | "Start check-in" and "Snap or say a meal" sit side by side | |
-| 3 | Set text to 150% and open Home | They stack, one above the other; nothing cut off | |
-| 4 | Set text to 200% and open Home | "Start check-in" is still on the first screen. Also run with 3-button navigation (648 dp tall): "Start check-in" must still be fully on the first screen; "Snap or say a meal" may sit on the fold | |
+| 2 | Look at the Today buttons at default text | "Start check-in" alone, as wide as the card (RF-192). In a build that shows "Snap or say a meal": the two side by side | |
+| 3 | Set text to 150% and open Home | "Start check-in" above the rows; nothing cut off. In a build that shows "Snap or say a meal": the two stack | |
+| 4 | Set text to 200% and open Home | "Start check-in" is still on the first screen. Also run with 3-button navigation (648 dp tall): "Start check-in" must still be fully on the first screen; "Snap or say a meal", in a build that shows it, may sit on the fold | |
 | 5 | Put the screen size back (`adb shell wm size reset`, `wm density reset`) | — | |
 | — | Known, accepted gap (don't file) | AZ + review day + baseline + offline may cut the focus title (home-and-pillars open question 3) | |
 
@@ -623,16 +626,16 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 | 2 | Answer them and tap Done | Saved on yesterday's date; today's Food stays unanswered | |
 | 3 | Open the check-in at 12:00 or later | Food and Alcohol ask about today ("What did you eat today?") | |
 
-#### MT-CHK-10 · Snap from the food card in this build · **P1**
+#### MT-CHK-10 · Snap from the food card · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| F4; decision 80; MF-13 (fixed in #277) | Check-in open on the food card | Offline, TalkBack | No (AI unavailable is release only) |
+| F4; decision 80; MF-13 (fixed in #277) | Check-in open on the food card. Step 1: take-home build. Steps 2 to 4: a development build or a build with a server | Offline, TalkBack | No (AI unavailable is release only) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap "Snap or say a meal" (`checkIn.food.snapOrSay`) | The Snap screen opens over the check-in (MT-SNAP-01 for what follows) | |
-| 2 | Tap "Choose foods instead" | Back on the check-in at the Food card, answers kept | |
+| 1 | Take-home build: look at the Food card and, as Persona A, the Drinks card | No "Snap or say a meal" and no microphone (RF-192). The foods and drinks can be chosen by tap | |
+| 2 | Tap "Snap or say a meal" (`checkIn.food.snapOrSay`), then "Choose foods instead" | The Snap screen opens over the check-in; then back on the check-in at the Food card, answers kept | |
 | 3 | Turn TalkBack on; open the check-in, then the Food card's "Snap or say a meal", then "Choose foods instead" | Focus lands on the Food card's title, not the top of the screen (Hirao) | |
 | 4 | Before 12:00, with yesterday's food already answered, Home → "Snap or say a meal" → "Choose foods instead" | Known limit: there is no Food card in the morning plan, so the sheet stays at the top. Record what you see; whether today's Food card should show is open (G-15) | |
 
@@ -664,9 +667,9 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Home → Your areas → each area in turn | Each opens its page; title is the area name (`term.pillar.*`); "Not added yet" (`pillar.detail.notAddedYet`) and "Areas you haven't added don't lower your score." (`addHelper`) for an area with no data | |
-| 2 | Check the next-step line per area | Activity: "Steps come from your phone or watch. None have arrived yet." · Food: "Answer the food question in today's check-in." · Alcohol: "Answer the drinks question in today's check-in." · Sleep: "Confirm last night's sleep in today's check-in." · Mood: "Tap how you feel in today's check-in." · Fitness and strength: "Tell us on how many days you did strength exercise this week." · Family and friends: "Answer one question about people you can count on." · Body: "Add your weight. It takes a few seconds." (or "Add your height and weight.") · Purpose: "Answer 2 short questions. About 30 seconds." · Smoke-free: "Answer one question about tobacco. About 10 seconds." (`pillar.<area>.add`) · Health numbers: see MT-AREA-06 | |
+| 2 | Check the next-step line per area | Activity: "Steps come from your phone or watch. None have arrived yet." · Food: "Answer the food question in today's check-in." · Alcohol: "Answer the drinks question in today's check-in." · Sleep: "Confirm last night's sleep in today's check-in." · Mood: "Tap how you feel in today's check-in." · Fitness and strength: "Tell us on how many days you did strength exercise this week." · Family and friends: "Answer one question about people you can count on." · Body: "Add your weight. It takes a few seconds." (or "Add your height and weight.") · Purpose: "Answer 2 short questions. About 30 seconds." · Smoke-free: "Answer one question about tobacco. About 10 seconds." (`pillar.<area>.add`) · Health numbers: see MT-AREA-06. Known gap, open since RF-192: Fitness and strength, Family and friends, Body, Purpose and Smoke-free show the line with no button and don't say where the question is asked. Persona D also gets no drinks question behind Alcohol's "Start check-in". Record it, don't file it again | |
 | 3 | Tap the Food next-step button | Today's check-in opens at the food card | |
-| 4 | Tap "Add now" on an area such as Purpose | "This part isn't built yet" page; Back returns to the area | |
+| 4 | Open Purpose, Body and Smoke-free, not added | No "Add now" on the card and no "Add" under a part (RF-192). Nothing opens "This part isn't built yet" | |
 | 5 | Look at every page | No "missing", "incomplete", "low"; no red; no 0 for an area not added | |
 
 #### MT-AREA-02 · An area with data: level, points, sources, "Why this matters" · **P1**
@@ -721,14 +724,14 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| F9; decision 54, 59; F7 (not built) | Persona A (smoker, no plan), Persona B (vaper), Persona C (never) | AZ, JA | Yes: `area-smoke-free.yaml` |
+| F9; decision 54, 59; F7 | Persona A (smoker, no plan), Persona B (vaper), Persona C (never) | AZ, JA | Yes: `area-smoke-free.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Persona A: open Smoke-free | "Currently smoking" (`tobaccoStatus.status.current`); "When you're ready, a quit plan helps one day at a time." (`quitBody`) and "Start a quit plan" (`startQuit`) | |
 | 2 | Persona B: open Smoke-free | "Vapes only, no tobacco" and "A quit plan works for vaping too, when you're ready." (`vapeQuit`) | |
 | 3 | Persona C: open Smoke-free | "Never used tobacco or nicotine"; no quit-plan button | |
-| 4 | Open Health numbers | No reading can be added in this build (F7 not built): "Add a reading" / "Add now" opens the "This part isn't built yet" page. Record what the page shows | |
+| 4 | Open Health numbers, no readings yet | "Add a reading" opens the page where a reading is typed, not "This part isn't built yet" | |
 
 #### MT-SCORE-01 · "How your score works" · **P1**
 
@@ -772,7 +775,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Home on the review day | The card "Your weekly review is ready · about 1 minute" (`home.review.card`) | |
-| 2 | Tap it | "Your week" (`weeklyReview.week.title`) with lines such as "Check-ins on 4 days" (`week.checkInDays`); a week with little data says "A quiet week. That's okay." (`week.quiet`). No Plus insight, only "See a personal insight here each week with Plus" (`insightTeaser`) | |
+| 2 | Tap it | "Your week" (`weeklyReview.week.title`) with lines such as "Check-ins on 4 days" (`week.checkInDays`); a week with little data says "A quiet week. That's okay." (`week.quiet`). No Plus insight and no line about Plus (`insightTeaser` is hidden until the paywall is built, RF-192) | |
 | 3 | Continue to "This week's questions · 1 of N" (`step.questions`) | Each question with a stepper or answer buttons; "Same as last week · {value}" (`sameAsLastWeek`) after the first week | |
 | 4 | Answer "On how many days this week did you have a real conversation with someone you care about?" with the stepper, then the follow-up | Saved; the next question | |
 | 5 | Reach "Next week's focus" (`focus.title`) | "Keep this week's focus" (`focus.keep`) and "Choose another area" (`focus.otherArea`); ideas "Ideas for {area}" | |
@@ -1253,7 +1256,7 @@ Coverage: in the take-home APK the only free-text field a tester can reach is on
 
 ## 11. Snap or say in the take-home build (MT-SNAP)
 
-Coverage: the take-home APK has no AI. Snap must say so plainly **before** any consent screen (G-02 ruling: "AI available" is checked first), never open the camera, never record a consent, and always offer "Choose foods instead". Snap with the fake AI, and both consent screens, run only on the in-room debug build (MT-BE-08, device checklist SM7).
+Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap or say a meal" on Home and in the check-in, so step 1 of each case checks that it is gone. The Snap screen itself can then be reached only by the link `tothe100://snap` (`adb shell am start -a android.intent.action.VIEW -d tothe100://snap`); the other steps use it. Snap must say so plainly **before** any consent screen (G-02 ruling: "AI available" is checked first), never open the camera, never record a consent, and always offer "Choose foods instead". Snap with the fake AI, and both consent screens, run only on the in-room debug build (MT-BE-08, device checklist SM7).
 
 #### MT-SNAP-01 · Snap says "not ready" at once and never opens the camera · **P0**
 
@@ -1263,7 +1266,7 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Home → "Snap or say a meal" | "Snap or say a meal" (`snap.screen.title`), "Take a photo", "Say it", "We'll pick out the foods. You check them." and "Choose foods instead" | |
+| 1 | Look at Home and the Food card. Then open `tothe100://snap` | No "Snap or say a meal" on either. The link opens "Snap or say a meal" (`snap.screen.title`), "Take a photo", "Say it", "We'll pick out the foods. You check them." and "Choose foods instead" | |
 | 2 | Tap "Take a photo" | Straight to "Photo and voice logging aren't ready on this phone yet. You can still choose the foods." (`snap.unavailable.line`), with "Choose foods instead" as the main button. **No** AI consent screen, no raw `{AI_VENDOR_NAME}` or `{AI_REGION}`, the camera never opens | |
 | 3 | Tap "Say it" | The same line; no consent screen, no voice screen | |
 | 4 | Tap "Choose foods instead" | Today's check-in opens with the Food card at the top (before 12:00, yesterday's Food card if it is still open) | |
@@ -1278,7 +1281,7 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Home → "Snap or say a meal" → "Take a photo" | Straight to `snap.unavailable.line` and "Choose foods instead". No health-data consent screen, no AI consent screen | |
+| 1 | No "Snap or say a meal" on Home. Open `tothe100://snap` → "Take a photo" | Straight to `snap.unavailable.line` and "Choose foods instead". No health-data consent screen, no AI consent screen | |
 | 2 | Me → Privacy and data | "Health information for your score" is still Off; nothing was turned on or recorded | |
 
 #### MT-SNAP-03 · Snap offline · **P1**
@@ -1289,7 +1292,7 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Snap or say and tap "Take a photo" | `snap.unavailable.line` ("Photo and voice logging aren't ready on this phone yet. You can still choose the foods."), never `snap.offline.line`, and no "Needs internet" on the buttons. No error, no consent screen. TalkBack reads the buttons as "Take a photo" and "Say it" | |
+| 1 | Open `tothe100://snap` and tap "Take a photo" | `snap.unavailable.line` ("Photo and voice logging aren't ready on this phone yet. You can still choose the foods."), never `snap.offline.line`, and no "Needs internet" on the buttons. No error, no consent screen. TalkBack reads the buttons as "Take a photo" and "Say it" | |
 | 2 | Tap "Choose foods instead" | The check-in food card works offline | |
 | 3 | In-room build only (AI on): open Snap or say offline | "Take a photo" and "Say it" each show "Needs internet" (`snap.offline.button`); TalkBack reads "Take a photo. Needs internet. Unavailable." (`snap.offline.a11yLabel`) | |
 
@@ -1321,7 +1324,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDelete`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
 | 2 | Tap "Keep on" | Nothing changes | |
 | 3 | Open the dialog again and tap "Turn off" | The row says "Off" | |
-| 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas. Today's Sleep and Steps rows are hidden; the check-in row and "Snap or say a meal" stay; the Family tab is still there | |
+| 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas. Today's Sleep and Steps rows are hidden; the check-in row stays. No "Snap or say a meal" and no Family tab in this build (RF-192) | |
 | 5 | Open a check-in | The check-in still works; no Alcohol, Food or Smoke-free scoring shown | |
 | 6 | Swipe the app away and reopen | Still off | |
 
@@ -1960,7 +1963,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Swipe through Home, the check-in, an area, focus detail, Need help, Me, both deletes | Every control is read with a name ("unlabelled" is a Fail); tabs read "{label}, tab, N of 4" (`tabs.a11y.label`) | |
+| 1 | Swipe through Home, the check-in, an area, focus detail, Need help, Me, both deletes | Every control is read with a name ("unlabelled" is a Fail); tabs read "{label}, tab, N of 3" (`tabs.a11y.label`) | |
 | 2 | Tap targets | Every button is at least about a fingertip (48 dp); none overlap at 200% | |
 | 3 | Known, not new | Focus on the automatic self-harm sheet (RF-88) waits for #255 | |
 
@@ -2022,6 +2025,9 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
 | 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the whole field comes into view by itself when it is tapped (RF-176), and the button can be scrolled into view (RF-141), for the email and for the code | |
+| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip | |
+| 5 | Airplane mode on, tap a Google or Apple sign-in | The screen stays and says "Signing in isn't ready yet. Your information stays on this phone." (`account.signIn.unavailable`), read out once. Home doesn't open by itself. Open question: offline, "isn't ready yet" is not the real reason | |
+| 6 | Tap "Not now", also with the email form open | Home opens. Me doesn't show "Sign out" | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 3** (form simulated, nothing sent). AZ at 200%: both fields and their buttons can be scrolled into view. The wrong-code message and steps 1 and 2 were not run.
 
@@ -2216,7 +2222,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10, MT-NOT-11 (Blocked) | Sulaman, Halimat. In scope first under G-01 |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
 | MF-07 | **Snap asks for consent in a build with no AI.** In the take-home APK, "Take a photo" shows the health consent (if off) and the AI consent with raw `{AI_VENDOR_NAME}` and records a consent (version 0.x) before saying AI isn't ready (`useSnapFlow.ts`: consent is checked before the backend). Me also offers AI reading | `useSnapFlow.ts:300-330`; MT-SNAP-01, 02, MT-ME-01, 04 | Hirao, Sulaman. **Fixed in #276** (`snap.test.tsx:203`, `aiConsentScreens.test.tsx:40`). Checked on the #276 release APK, 11 Dec. Follow-on: the offline buttons (G-13) |
-| MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only |
+| MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only. **Fixed by RF-192**, not yet seen on a device |
 | MF-09 | Self-harm SF3: whether the onboarding "why" text is stored and exported when it matched | self-harm plan SF3; MT-SAFE-04 | **Closed. Ruled: SF3, 4 Dec** (the text is kept as typed, `reasonOther`; nothing records the sheet) |
 | MF-10 | **An unanswered wheelchair answer is scored as "No".** `wheelchair === true` turns `null` into `false` in `AreaDetailScreen.tsx:120` (also `:215`, `:231`), `firstScore.ts:73`, `useFirstScore.ts:49` and `useFocusOffer.ts:17`. After "Delete my health information" a wheelchair user is scored on steps. There is no Activity key for the wheelchair question yet. A wheelchair answer skipped at onboarding may hit the same default | MT-PRIV-06 step 2 | Hirao, Gunduz; Halimat for the wording. **Beta blocker** (Dr. Fatima) |
 | MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 (Blocked) | Sulaman; second under G-01 |
@@ -2292,7 +2298,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | NT7 Me → Notifications | MT-NOT-11 (Blocked) |
 | WR1 Know when my review is ready | MT-WR-01, MT-NOT-05 |
 | WR2 See my week | MT-WR-01 |
-| WR3 One personal insight (Plus) | **none**: needs the paywall; only the teaser line in MT-WR-01 step 2 |
+| WR3 One personal insight (Plus) | **none**: needs the paywall; MT-WR-01 step 2 checks that its line is hidden |
 | WR4 Answer this week's questions | MT-WR-01, 04, 05, 10 |
 | WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build with the `monthlyReviewDue` seeds, built in #277); **WHO-5: none**, off until the licence |
 | WR6 Quarterly questions | MT-WR-09 (P1, due before the 15 Feb store submission) |
@@ -2313,7 +2319,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 |---|---|---|---|
 | G-01 | Me's missing rows (MF-02) | Kataoka | **Ruled:** all five in scope before 18 Jan, in this order: Notifications and NT6, then Language, then Profile with hide weight, then Connected data |
 | G-02 | Snap and consent in a build without AI (MF-07) | Dr. Fatima, Hirao | **Ruled and fixed in #276:** Snap checks "AI available" before consent. Dr. Fatima preferred, but did not require, a fix before Monday |
-| G-03 | Save screen sign-in buttons in the phone-only build (MF-08) | Kataoka, Dr. Fatima | **Ruled:** fixed in code before the next phone-only handout; for Monday, a script line only |
+| G-03 | Save screen sign-in buttons in the phone-only build (MF-08) | Kataoka, Dr. Fatima | **Ruled:** fixed in code before the next phone-only handout; for Monday, a script line only. **Fixed by RF-192** |
 | G-04 | "Offline · will sync" without sync (MF-01) | Hirao, Halimat | **Ruled:** hide the line when there is no backend |
 | G-05 | Reminder copy, NT1 vs `en.ts` (MF-04) | Kataoka, Dr. Fatima | **Ruled:** `en.ts` is right; NT1 and NT6 are stale (Kataoka fixes the stories) |
 | G-06 | SF3: is the onboarding "why" text stored and exported when it matched? | Dr. Fatima | **Closed. Ruled: SF3, 4 Dec** (MT-SAFE-04) |

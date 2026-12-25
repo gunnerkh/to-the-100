@@ -34,5 +34,4 @@ env:
       LANGUAGE: ${LANGUAGE}
       HOME_LABEL: Ana səhifə
       PROGRESS_LABEL: İrəliləyiş
-      FAMILY_LABEL: Yaxınlar
       ME_LABEL: Profil

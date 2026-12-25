@@ -8,8 +8,8 @@
 #   4. "Walked for 40 minutes" (the new read)                  counts (3)  - each new read after "Say it again" counts
 #   5. "Take a photo"                                          the limit sheet, before the camera opens
 # Expected on the limit sheet: the Free text (no number left, no counter anywhere before it), "Choose foods" (primary)
-# and "See Plus"; never on the confirm screen. "Say it" also gets the sheet before the voice screen. "See Plus"
-# opens the paywall (a "not built" stub today); "Choose foods" opens the check-in.
+# and no "See Plus" (hidden until the paywall is built, RF-192); never on the confirm screen. "Say it" also gets the
+# sheet before the voice screen. "Choose foods" opens the check-in.
 appId: com.tothe100.app
 name: Snap or say - Free limit sheet before the camera after 3 counted reads
 tags:
@@ -103,17 +103,16 @@ env:
     visible:
       id: snap.limit
     timeout: 5000
-# "3" and "30" are filled in from aiLogLimits (apps/mobile/src/consts/snap.ts: freeDaily, paidDaily); the string
-# itself has {count} and {paidCount}. Change both here if the limits change.
+# "3" is filled in from aiLogLimits (apps/mobile/src/consts/snap.ts: freeDaily); the string itself has {count}. Change it
+# here if the limit changes. The text doesn't offer Plus while there is no paywall (RF-192).
 - assertVisible:
     id: snap.limit.body
-    text: "You've used today's 3 AI logs\\. Choose the foods instead, or get up to 30 AI logs a day with Plus\\."
+    text: "You've used today's 3 AI logs\\. You can still choose the foods yourself\\."
 - assertVisible:
     id: snap.limit.chooseFoods
     text: 'Choose foods'
-- assertVisible:
+- assertNotVisible:
     id: snap.limit.seePlus
-    text: 'See Plus'
 - assertNotVisible:
     id: snap.cameraOff
 - assertNotVisible:
@@ -128,7 +127,7 @@ env:
       id: tabs.home
     timeout: 5000
 
-# "Say it" gets the sheet too, before the voice screen. "See Plus" opens the paywall stub.
+# "Say it" gets the sheet too, before the voice screen.
 - runFlow: subflows/snap-open.yaml
 - tapOn:
     id: snap.screen.sayIt
@@ -139,15 +138,7 @@ env:
 - assertNotVisible:
     id: snap.voice
 - tapOn:
-    id: snap.limit.seePlus
-- extendedWaitUntil:
-    visible:
-      id: home.notBuilt
-    timeout: 5000
-- assertVisible:
-    id: home.notBuilt.target.paywall
-- tapOn:
-    id: home.notBuilt.back
+    id: snap.limit.close
 - extendedWaitUntil:
     visible:
       id: tabs.home

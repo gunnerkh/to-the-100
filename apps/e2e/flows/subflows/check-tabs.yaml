@@ -1,5 +1,6 @@
-# Checks the four tab labels and screen titles (Home: the greeting) in one language, then returns to Home.
-# Inputs (env): LANGUAGE, and HOME_LABEL, PROGRESS_LABEL, FAMILY_LABEL, ME_LABEL (the expected translated text).
+# Checks the three tab labels and screen titles (Home: the greeting) in one language, then returns to Home.
+# The Family tab is hidden until buddies are built (RF-192, apps/mobile/src/consts/tabs.ts), so it must not show.
+# Inputs (env): LANGUAGE, and HOME_LABEL, PROGRESS_LABEL, ME_LABEL (the expected translated text).
 appId: com.tothe100.app
 ---
 - extendedWaitUntil:
@@ -7,7 +8,7 @@ appId: com.tothe100.app
       id: tabs.bar.home
     timeout: 30000
 
-# Tab bar labels. iOS reads the button's accessibility label ("Home, tab, 1 of 4" today), so the suffix is
+# Tab bar labels. iOS reads the button's accessibility label ("Home, tab, 1 of 3" today), so the suffix is
 # optional; Android shows the label as a text inside the button.
 - runFlow:
     when:
@@ -19,9 +20,6 @@ appId: com.tothe100.app
       - assertVisible:
           id: tabs.bar.progress
           text: "${PROGRESS_LABEL}(, .*)?"
-      - assertVisible:
-          id: tabs.bar.family
-          text: "${FAMILY_LABEL}(, .*)?"
       - assertVisible:
           id: tabs.bar.me
           text: "${ME_LABEL}(, .*)?"
@@ -38,13 +36,11 @@ appId: com.tothe100.app
           childOf:
             id: tabs.bar.progress
       - assertVisible:
-          text: ${FAMILY_LABEL}
-          childOf:
-            id: tabs.bar.family
-      - assertVisible:
           text: ${ME_LABEL}
           childOf:
             id: tabs.bar.me
+- assertNotVisible:
+    id: tabs.bar.family
 
 # Screen titles, one tab at a time.
 # Home has no screen title: its header is the greeting (home build spec 2), so only its presence is checked.
@@ -55,11 +51,6 @@ appId: com.tothe100.app
 - assertVisible:
     id: tabs.progress.title
     text: ${PROGRESS_LABEL}
-- tapOn:
-    id: tabs.bar.family
-- assertVisible:
-    id: tabs.family.title
-    text: ${FAMILY_LABEL}
 - tapOn:
     id: tabs.bar.me
 - assertVisible:
