@@ -2,6 +2,8 @@
 
 Chair: Kataoka. Sources: [eight reports and round 2](2026-12-25-team-review/). The plan is a proposal until you answer.
 
+> **The founder's answer, later on 25 December: finish first.** Design, then architecture, then all 16 features where possible, then Family, and only then real phones. The stages and dates in section 3 no longer apply, and neither does the pause on Family, subscriptions and lab photos in section 2. The findings still stand. The founder also chose the look: "Morning Garden".
+
 **Our plan was partly wrong.** We polished rare deletion and account cases before any real phone had run the app. I set that order.
 
 ## 1. Your questions
