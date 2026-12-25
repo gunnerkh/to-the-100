@@ -3,6 +3,7 @@ import { act, fireEvent, render, renderHook, screen, within } from '@testing-lib
 import { AccessibilityInfo, BackHandler, Platform } from 'react-native'
 import { createAccountGate } from './accountGate'
 import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
+import { colors, startOverTapDelayMs } from './consts'
 import { AppLockContext, ScreenHoldsContext, useAutoHelpSheet, type AppLockContextValue, type OnboardingServices, type SignInResult } from './hooks'
 import { createSavedCountryMemory } from './needHelp'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
@@ -348,6 +349,7 @@ describe('the key to what is saved here is gone', () => {
     await press('me.keyMissing.startOver')
     expect(onStartOver).not.toHaveBeenCalled()
 
+    await pass(startOverTapDelayMs)
     await press('me.keyMissing.confirm.delete')
     expect(onStartOver).toHaveBeenCalledTimes(1)
     await view.rerender(app(false, { ...keyMissing, isRetrying: true }))
@@ -357,13 +359,52 @@ describe('the key to what is saved here is gone', () => {
     expect(screen.getByTestId('me.keyMissing.confirm.title')).toBeOnTheScreen()
   })
 
-  it('a screen reader hears each step, the second with what is deleted, and Need help? comes back to the first', async () => {
-    jest.replaceProperty(Platform, 'OS', 'ios')
-    const { app } = setUpGate()
+  it('a double tap on "Start again" deletes nothing: Delete is there at once, and works after a second, each time', async () => {
+    const { app, onStartOver } = setUpGate()
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    const deleteButton = () => screen.getByRole('button', { name: 'Delete and start again' })
+    await press('me.keyMissing.startOver')
+    await fireEvent.press(deleteButton())
+    await pass(startOverTapDelayMs - 1)
+    await fireEvent.press(deleteButton())
+    expect(deleteButton()).toBeEnabled()
+    expect(onStartOver).not.toHaveBeenCalled()
+    await pass(1)
+    await press('me.keyMissing.confirm.cancel')
+    await press('me.keyMissing.startOver')
+    await fireEvent.press(deleteButton())
+    expect(onStartOver).not.toHaveBeenCalled()
+    await pass(startOverTapDelayMs)
+    await fireEvent.press(deleteButton())
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+  })
+
+  it('second step: Cancel comes first and is the filled button; only the title is a header; each paragraph is read by itself', async () => {
+    const { app } = setUpGate({}, true)
     await renderInApp(app(false, keyMissing))
     await pass(0)
     await press('me.keyMissing.startOver')
-    expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(/^Delete what is saved here and start again\?\nThis deletes everything/))
+    const [cancel, deleteButton] = within(screen.getByTestId('me.keyMissing.confirm.scroll')).getAllByRole('button')
+    expect(cancel).toHaveTextContent('Cancel')
+    expect(cancel).toHaveStyle({ backgroundColor: colors.light.accent })
+    expect(deleteButton).toHaveTextContent('Delete and start again')
+    expect(deleteButton).not.toHaveStyle({ backgroundColor: colors.light.accent })
+    expect(screen.getByTestId('me.keyMissing.confirm.heading')).toHaveTextContent('Delete what is saved here and start again?')
+    const body = within(screen.getByTestId('me.keyMissing.confirm.body'))
+    expect(body.queryByRole('header')).toBeNull()
+    expect(body.getByText('This deletes everything the app has saved on this phone.').parent).toHaveProp('accessibilityLiveRegion', 'polite')
+    expect(body.getByText(/^If you have an account, .* This can't be undone\.$/)).toBeOnTheScreen()
+    expect(body.getByText(/^If you recently asked .* delete it again\.$/)).toBeOnTheScreen()
+  })
+
+  it('a screen reader hears each step, the second with what is deleted, and Need help? comes back to the first', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const { app } = setUpGate({}, true)
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    await press('me.keyMissing.startOver')
+    expect(announce).toHaveBeenLastCalledWith('Delete what is saved here and start again?\nThis deletes everything the app has saved on this phone.')
     expect(focus).toHaveBeenLastCalledWith('me.keyMissing.confirm.heading')
     await press('me.keyMissing.confirm.needHelp')
     await press('needHelp.close')
