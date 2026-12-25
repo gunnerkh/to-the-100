@@ -105,7 +105,7 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
           {t('checkIn.food.fromPhotos')}
         </AppText>
       ) : null}
-      {pastDay ? null : <SecondaryButton label={t('checkIn.food.snapOrSay')} onPress={() => onSnapOrSay?.('choose')} testID={`${base}.snapOrSay`} />}
+      {pastDay || !onSnapOrSay ? null : <SecondaryButton label={t('checkIn.food.snapOrSay')} onPress={() => onSnapOrSay('choose')} testID={`${base}.snapOrSay`} />}
     </CheckInCard>
   )
 }

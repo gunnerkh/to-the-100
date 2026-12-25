@@ -154,12 +154,15 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
     />
   )
 
-  const buttons = (
+  // No Snap or say in a build that can't read a meal: the check-in button takes the full width.
+  const buttons = !(services.canReadMeals ?? true) ? (
+    primary
+  ) : (
     <View onLayout={onButtonAreaLayout} style={styles.buttonArea}>
       <View style={isSideBySide ? styles.buttonRow : styles.buttonStack}>
         <View style={[isSideBySide && styles.half, styles.doneSlot]}>{primary}</View>
         <View style={isSideBySide && styles.half}>
-          {/* Always secondary and never hidden, offline included (build spec 4.2): Snap or say shows its own offline state. */}
+          {/* Always secondary, and shown offline too (build spec 4.2): Snap or say shows its own offline state. */}
           <SecondaryButton label={t('home.snapOrSay')} onPress={open({ to: 'snapOrSay' })} testID="home.today.snapOrSay" />
         </View>
       </View>
@@ -213,11 +216,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
           />
         </View>
       ) : null}
-      {steps?.kind === 'noData' && healthLink === 'connected' ? (
-        <View style={styles.indented}>
-          <TextLink role="link" label={t('home.checkSettings')} onPress={open({ to: 'connectedData' })} testID="home.today.checkSettings" />
-        </View>
-      ) : null}
+      {/* TODO(Sulaman): "Check settings" while connected, once the Connected data screen exists. */}
     </View>
   )
 

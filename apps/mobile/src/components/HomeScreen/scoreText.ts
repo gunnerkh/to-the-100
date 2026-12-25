@@ -31,7 +31,7 @@ export const statusText = (t: TFunction, status: ScoreStatus): string | null => 
 // The one status line under the label, or null while loading.
 export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null => {
   if (card.kind === 'number') return statusText(t, card.status)
-  if (card.kind === 'building') return t('home.score.building', { missing: card.missing })
+  if (card.kind === 'building') return t('home.score.buildingHome')
   if (card.kind === 'off') return t('home.score.off')
   if (card.kind === 'paused') return t('home.score.paused')
   return null
@@ -128,7 +128,9 @@ export const scoreCardA11yLabel = (t: TFunction, card: ScoreCardView): string =>
     case 'paused':
       return t('home.score.a11y.paused')
     case 'building':
-      return t('home.score.a11y.building', { count: card.measured, total: card.total, missing: card.missing })
+      return card.measured === 0
+        ? t('home.score.a11y.buildingHomeNone')
+        : t('home.score.a11y.buildingHome', { count: card.measured, total: card.total })
     case 'number':
       return [
         t('home.score.a11y.number', { score: card.score }),

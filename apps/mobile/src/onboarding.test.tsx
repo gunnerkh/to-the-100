@@ -115,7 +115,7 @@ describe('onboarding flow', () => {
     await press('onboarding.rhythm.checkInTime.morning')
     await press('onboarding.rhythm.continue')
     await screen.findByTestId('onboarding.save')
-    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.notNow')
 
     await screen.findByTestId('tabs.home')
     expect(view.getPathname()).toBe('/')
@@ -848,7 +848,7 @@ describe('write failures', () => {
     const { repository } = await start({ step: 'save' })
     repository.saveProfile = failingWrite()
 
-    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.notNow')
 
     expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
     expect(repository.state?.completedAt).toBeNull()
@@ -859,10 +859,119 @@ describe('write failures', () => {
     const { repository } = await start({ step: 'save' })
     repository.saveState = failingWrite()
 
-    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.notNow')
 
     expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
     expect(screen.queryByTestId('tabs.home')).toBeNull()
+  })
+})
+
+describe('save and welcome in a build without a server', () => {
+  it.each([
+    ['en', 'GB'],
+    ['en', 'AZ'],
+    ['az', 'AZ'],
+    ['ja', 'JP'],
+  ] as const)('save, %s in %s: says the information is only on this phone; no sign-in and no storage note', async (language, region) => {
+    const { t } = createI18n({ language })
+    const { repository } = await start({ step: 'save', services: { hasBackend: false, region }, language })
+
+    expect(screen.getByText(t('onboarding.save.phoneOnly.title'))).toBeOnTheScreen()
+    expect(screen.getByText(t('onboarding.save.phoneOnly.body'))).toBeOnTheScreen()
+    expect(screen.getByText(t('onboarding.save.phoneOnly.noRecovery'))).toBeOnTheScreen()
+    expect(screen.queryByText(t('onboarding.save.title'))).toBeNull()
+    expect(screen.queryByText(t('onboarding.save.body'))).toBeNull()
+    expect(screen.queryByTestId('onboarding.save.storage')).toBeNull()
+    expect(screen.queryByTestId(/^onboarding\.save\.signIn\./)).toBeNull()
+    expect(screen.queryByTestId('onboarding.save.notNow')).toBeNull()
+
+    await press('onboarding.save.continue')
+    await screen.findByTestId('tabs.home')
+    expect(repository.state?.completedAt).toEqual(expect.any(String))
+  })
+
+  it('save: a failed finish says so and stays', async () => {
+    const { repository } = await start({ step: 'save', services: { hasBackend: false } })
+    repository.saveState = failingWrite()
+    await press('onboarding.save.continue')
+    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
+    expect(screen.queryByTestId('tabs.home')).toBeNull()
+  })
+
+  it('welcome: "I already have an account" shows only with a server', async () => {
+    const { view } = await start()
+    expect(screen.getByTestId('onboarding.welcome.haveAccount')).toBeOnTheScreen()
+    await view.unmount()
+    await start({ services: { hasBackend: false } })
+    expect(screen.getByTestId('onboarding.welcome.continue')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.welcome.haveAccount')).toBeNull()
+  })
+})
+
+describe('save: "Not now" and the ways to sign in', () => {
+  const buttons = () => screen.getAllByTestId(/^onboarding\.save\.(signIn\.\w+|notNow|continue)$/).map((button) => button.props.testID)
+
+  it('shows only the ways this build has, with "Not now" below them', async () => {
+    const { view } = await start({ step: 'save', services: { canSignInWith: (provider) => provider === 'email' } })
+    expect(buttons()).toEqual(['onboarding.save.signIn.email', 'onboarding.save.notNow'])
+    expect(screen.getByTestId('onboarding.save.storage')).toBeOnTheScreen()
+    await view.unmount()
+    await start({ step: 'save', services: { canSignInWith: (provider) => provider !== 'apple' } })
+    expect(buttons()).toEqual(['onboarding.save.signIn.google', 'onboarding.save.signIn.email', 'onboarding.save.notNow'])
+  })
+
+  it('"Not now" finishes on the phone, without a sign-in', async () => {
+    const signIn = jest.fn(async () => 'signedIn' as const)
+    const { repository } = await start({ step: 'save', services: { signIn } })
+    await press('onboarding.save.notNow')
+    await screen.findByTestId('tabs.home')
+    expect(repository.state?.completedAt).toEqual(expect.any(String))
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
+  it.each(['unavailable', 'throws'])('a sign-in that is unavailable (%s) says so and does not finish', async (way) => {
+    const signIn = jest.fn(async () => {
+      if (way === 'throws') throw new Error('no provider')
+      return 'unavailable' as const
+    })
+    const { repository, view } = await start({ step: 'save', services: { signIn } })
+    await press('onboarding.save.signIn.google')
+    expect(await screen.findByTestId('onboarding.save.unavailable')).toHaveTextContent(/Signing in isn't ready yet\. Your information stays on this phone\.$/)
+    expect(view.getPathname()).toBe('/onboarding/save')
+    expect(repository.state?.completedAt).toBeNull()
+    expect(screen.getByTestId('onboarding.save.notNow')).toBeEnabled()
+  })
+
+  it('is disabled while a sign-in runs, stays below the email form, and goes once signed in', async () => {
+    let answer: (result: 'cancelled') => void = () => undefined
+    let isSignedIn = false
+    let tell: () => void = () => undefined
+    const auth = { sendCode: jest.fn(async () => 'sent' as const), verifyCode: jest.fn(async () => 'signedIn' as const) }
+    await start({
+      step: 'save',
+      services: {
+        emailSignIn: auth,
+        signIn: jest.fn(() => new Promise<'cancelled'>((resolve) => (answer = resolve))),
+        isSignedIn: async () => isSignedIn,
+        onAccountChange: (listener) => {
+          tell = listener
+          return () => undefined
+        },
+      },
+    })
+    await press('onboarding.save.signIn.google')
+    expect(screen.getByTestId('onboarding.save.notNow')).toBeDisabled()
+    await act(async () => answer('cancelled'))
+    expect(screen.getByTestId('onboarding.save.notNow')).toBeEnabled()
+
+    await press('onboarding.save.signIn.email')
+    expect(screen.getByTestId('onboarding.save.email.address')).toBeOnTheScreen()
+    expect(buttons()).toEqual(['onboarding.save.notNow'])
+
+    isSignedIn = true
+    await act(async () => tell())
+    expect(await screen.findByTestId('onboarding.save.continue')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.save.notNow')).toBeNull()
   })
 })
 

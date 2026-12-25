@@ -1,5 +1,4 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
-import type { PillarId } from '@tothe100/core-scoring'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
@@ -30,12 +29,12 @@ const actionTestIDs: Record<AreaAction, string> = {
   openQuit: 'area.detail.nextStep.openQuit',
 }
 
-export const linkForAction = (action: AreaAction, pillar: PillarId, number: HealthNumberId | null = null): AreaLink => {
+// Null: the screen behind the action is not built yet (Areas to add, Connected data), so no button or link shows. The
+// texts around it stay.
+export const linkForAction = (action: AreaAction, number: HealthNumberId | null = null): AreaLink | null => {
   switch (action) {
     case 'checkIn':
       return { to: 'checkIn' }
-    case 'checkSettings':
-      return { to: 'connectedData' }
     case 'startQuit':
       return { to: 'quitSetup' }
     case 'openQuit':
@@ -43,7 +42,8 @@ export const linkForAction = (action: AreaAction, pillar: PillarId, number: Heal
     case 'addReading':
       return { to: 'healthNumberEntry', number }
     case 'addNow':
-      return { to: 'areasToAdd', pillar }
+    case 'checkSettings':
+      return null
   }
 }
 
@@ -55,7 +55,6 @@ const titleKeyFor = (kind: NextStep['kind']): TranslationKey => {
 
 export type NextStepCardProps = {
   step: NextStep
-  pillar: PillarId
   area: string
   // From localeFor: the day-start {time} follows the phone's region ("04:00" on a GB phone, "4:00 AM" on a US one; RF-108).
   locale: string
@@ -65,7 +64,7 @@ export type NextStepCardProps = {
 }
 
 // Slot D (section 5): the only card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHealth, onMakeFocus }: NextStepCardProps) => {
+export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
@@ -82,13 +81,13 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHeal
         />
       )
     }
-    // Nothing to check on a phone that can't share health data, or before the phone's status is known.
-    if (action === 'checkSettings' && healthLink !== 'connected') return null
+    const link = linkForAction(action, number)
+    if (!link) return null
     return (
       <PrimaryButton
         label={t(actionLabelKeys[action])}
         accessibilityLabel={label}
-        onPress={() => onOpen(linkForAction(action, pillar, number))}
+        onPress={() => onOpen(link)}
         testID={actionTestIDs[action]}
       />
     )
@@ -106,8 +105,9 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHeal
         />
       )
     }
-    if (action === 'checkSettings' && healthLink !== 'connected') return null
-    return <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(linkForAction(action, pillar))} testID="area.detail.nextStep.addNow" />
+    const link = linkForAction(action)
+    if (!link) return null
+    return <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(link)} testID="area.detail.nextStep.addNow" />
   }
 
   const body = (() => {

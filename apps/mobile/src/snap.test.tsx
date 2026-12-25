@@ -45,6 +45,8 @@ type Setup = {
   consent?: MemoryAiConsentGate
   // False: a build without AI reading (MF-07, a release build with no backend).
   isAvailable?: boolean
+  // False: `onSeePlus` is left out, as in the app until the paywall is built.
+  hasPaywall?: boolean
 }
 
 const renderSnap = async ({
@@ -54,6 +56,7 @@ const renderSnap = async ({
   checkIn = {},
   consent = createMemoryAiConsentGate(),
   isAvailable = true,
+  hasPaywall = true,
 }: Setup = {}) => {
   const fake: FakeAiExtractClient = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
   const { Providers, store } = setUpCheckIn(checkIn)
@@ -64,7 +67,7 @@ const renderSnap = async ({
   await render(
     <Providers>
       <MealLogProvider openStore={async () => mealStore}>
-        <SnapScreen services={services} needHelpServices={fakeNeedHelpServices()} startWith={startWith} {...handlers} />
+        <SnapScreen services={services} needHelpServices={fakeNeedHelpServices()} startWith={startWith} {...handlers} onSeePlus={hasPaywall ? handlers.onSeePlus : undefined} />
       </MealLogProvider>
     </Providers>,
   )
@@ -99,6 +102,13 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     expect(handlers.onSeePlus).toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('snap.limit.chooseFoods'))
     expect(handlers.onChooseFoods).toHaveBeenCalled()
+  })
+
+  it('the limit sheet without a paywall: no "See Plus", and "Choose foods" stays', async () => {
+    await renderSnap({ client: quotaClient('free', false), hasPaywall: false })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.limit.chooseFoods')).toBeTruthy()
+    expect(screen.queryByTestId('snap.limit.seePlus')).toBeNull()
   })
 
   it('the limit sheet takes both numbers from the limits config, not from the text (decisions 36 and 39)', async () => {
@@ -624,6 +634,19 @@ describe('the check-in cards', () => {
     expect(onSnapOrSay).toHaveBeenLastCalledWith('choose')
     await fireEvent.press(screen.getByTestId('checkIn.drinks.voice'))
     expect(onSnapOrSay).toHaveBeenLastCalledWith('voice')
+  })
+
+  it('a build that cannot read meals: no Snap or say on the Food card and no microphone on Drinks', async () => {
+    const { Providers } = setUpCheckIn({ services: { canReadMeals: false } })
+    await render(
+      <Providers>
+        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={jest.fn()} />
+      </Providers>,
+    )
+    expect(await screen.findByTestId('checkIn.food')).toBeTruthy()
+    expect(screen.getByTestId('checkIn.drinks.answer.none')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.food.snapOrSay')).toBeNull()
+    expect(screen.queryByTestId('checkIn.drinks.voice')).toBeNull()
   })
 
   it('show a meal logged on another phone once sync pulls it, without a restart', async () => {

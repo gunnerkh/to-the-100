@@ -1,10 +1,8 @@
 import type { Href } from 'expo-router'
 import type { AreaLink } from './components'
 import { connectStepHref } from './connectStepReturn'
-import { notBuiltHref } from './notBuiltTarget'
 
-// Where each area detail link goes (pillar-detail 2). Screens that are not built yet open the "not built" stub with
-// the link's name, so taps work in development builds and Maestro can follow them.
+// Where each area detail link goes (pillar-detail 2).
 export const hrefForAreaLink = (link: AreaLink): Href => {
   switch (link.to) {
     case 'checkIn':
@@ -29,8 +27,5 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/focus'
     case 'healthNumberEntry':
       return link.number ? { pathname: '/health-numbers/add', params: { number: link.number } } : '/health-numbers/add'
-    case 'areasToAdd':
-    case 'connectedData':
-      return notBuiltHref(link.to)
   }
 }

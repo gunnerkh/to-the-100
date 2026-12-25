@@ -126,7 +126,7 @@ describe('a delete on another phone arrives during setup (RF-160)', () => {
   it('"finish": setup is finished without the old answers, and the profile doesn\'t get the deleted wheelchair answer', async () => {
     const { phone, eraseHere, readAgain } = await openAt('save')
     await eraseHere()
-    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.notNow')
     await settle()
     await readAgain()
     await eventually(() => screen.getByTestId('home.today'))
@@ -205,13 +205,13 @@ describe('a delete on another phone arrives during setup (RF-160)', () => {
       }),
     })
     db = phone.db
-    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.notNow')
     await eventually(() => screen.getByTestId('onboarding.save.finishError'))
     expect(erases).toBe(0)
     expect(await stored(phone)).toMatchObject({ answers: cleared, isDone: false })
 
     await readAgain()
-    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.notNow')
     await eventually(() => screen.getByTestId('home.today'))
     expect(await stored(phone)).toMatchObject({ answers: cleared, isDone: true })
     expect(await phone.sync.profile.load()).toMatchObject({ wheelchair: null })

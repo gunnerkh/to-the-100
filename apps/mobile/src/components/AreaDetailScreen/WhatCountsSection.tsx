@@ -58,29 +58,26 @@ const PartRow = ({ testID, name, help, line }: RowProps) => (
 
 type GapLinkProps = {
   action: AreaAction
-  pillar: PillarId
   part: string
   onOpen: OpenAreaLink
   onConnectHealth: OpenConnectStep
   testID: string
 }
 
-const GapLink = ({ action, pillar, part, onOpen, onConnectHealth, testID }: GapLinkProps) => {
+const GapLink = ({ action, part, onOpen, onConnectHealth, testID }: GapLinkProps) => {
   const { t } = useTranslation()
   const { healthLink, services } = useOnboarding()
   const linkRef = useRef<ViewInstance>(null)
-  const isDevice = action === 'checkSettings'
-  // Nothing to check on a phone that can't share health data, or before the phone's status is known.
-  if (isDevice && healthLink !== 'connected' && healthLink !== 'notConnected') return null
-  const isConnect = isDevice && healthLink === 'notConnected'
-  const label = isConnect ? t(connectHealthLabelKeys[services.healthAdapter.platform]) : t(isDevice ? 'home.checkSettings' : 'pillar.detail.addPart')
+  const isConnect = action === 'checkSettings' && healthLink === 'notConnected'
+  const link = linkForAction(action)
+  if (!isConnect && !link) return null
   return (
     <View style={styles.addLink}>
       <TextLink
         ref={linkRef}
-        label={label}
-        accessibilityLabel={isDevice ? undefined : t('pillar.detail.addPartA11y', { part })}
-        onPress={() => (isConnect ? onConnectHealth(linkRef) : onOpen(linkForAction(action, pillar)))}
+        label={t(isConnect ? connectHealthLabelKeys[services.healthAdapter.platform] : 'pillar.detail.addPart')}
+        accessibilityLabel={isConnect ? undefined : t('pillar.detail.addPartA11y', { part })}
+        onPress={() => (link ? onOpen(link) : onConnectHealth(linkRef))}
         testID={testID}
       />
     </View>
@@ -112,7 +109,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       <View key={part.id} style={styles.gapRow}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={text(gap.line)} />
         {gap.action ? (
-          <GapLink action={gap.action} pillar={pillar} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
+          <GapLink action={gap.action} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
         ) : null}
       </View>
     )

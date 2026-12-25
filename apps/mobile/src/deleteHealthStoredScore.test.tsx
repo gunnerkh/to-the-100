@@ -78,7 +78,7 @@ const onboard = async () => {
   await press('onboarding.checkIn.continue')
   await press('onboarding.firstScore.makeFocus')
   await press('onboarding.rhythm.continue')
-  await press('onboarding.save.signIn.email')
+  await press('onboarding.save.notNow')
   await eventually(() => screen.getByTestId('home.today'))
 }
 

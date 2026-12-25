@@ -40,7 +40,13 @@ export type OnboardingServices = {
   signIn: (provider: SignInProvider) => Promise<SignInResult>
   // null when this build has no backend: the email button then behaves like the other unavailable ones.
   emailSignIn: EmailSignIn | null
-  // False when this build has no backend: Home then shows no "Offline · will sync" note (MF-07). Left out: true.
+  // Whether that way to sign in is set up in this build: the save step shows only those. Left out: all (tests).
+  canSignInWith?: (provider: SignInProvider) => boolean
+  // Whether Snap or say can read a meal: with a server, or in a development build (its fake reader). When false, the app
+  // doesn't offer Snap or say. Left out: true (tests).
+  canReadMeals?: boolean
+  // False when this build has no backend: Home then shows no "Offline · will sync" note (MF-07), the save step says the
+  // information is only on this phone, and Welcome has no sign-in link. Left out: true.
   hasBackend?: boolean
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>

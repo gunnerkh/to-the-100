@@ -11,6 +11,8 @@ export type ScoreRingCard =
   | { kind: 'off' }
   | { kind: 'paused' }
   | { kind: 'building'; measured: number; total: number }
+  // Home's building card with no area yet: the empty ring, without a number.
+  | { kind: 'empty' }
   | { kind: 'number'; score: number }
 
 export type ScoreRingBlockProps = {

@@ -175,7 +175,8 @@ export const FailedView = ({ reason, plan, onTryAgain, onChooseFoods, onTypeIt, 
 export type LimitViewProps = {
   limitKind: AiLimitKind
   onChooseFoods: () => void
-  onSeePlus: () => void
+  // Left out while the paywall is not built: no "See Plus".
+  onSeePlus?: () => void
   onClose: () => void
 }
 
@@ -194,7 +195,7 @@ export const LimitView = ({ limitKind, onChooseFoods, onSeePlus, onClose }: Limi
       footer={
         <>
           <PrimaryButton label={t('snap.chooseFoods')} onPress={onChooseFoods} testID={isFairUse ? 'snap.fairUse.chooseFoods' : 'snap.limit.chooseFoods'} />
-          {isFairUse ? null : <SecondaryButton label={t('snap.limit.seePlus')} onPress={onSeePlus} testID="snap.limit.seePlus" />}
+          {isFairUse || !onSeePlus ? null : <SecondaryButton label={t('snap.limit.seePlus')} onPress={onSeePlus} testID="snap.limit.seePlus" />}
         </>
       }
     >

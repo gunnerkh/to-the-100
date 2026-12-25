@@ -394,11 +394,10 @@ describe('Home links that are built never expect the "not built yet" stub', () =
   const homeRoute = readFileSync(join(mobileSource, 'app', '(tabs)', 'index.tsx'), 'utf8')
   const routedLinks = new Set([...homeRoute.matchAll(/link\.to === '([A-Za-z]+)'/g)].map((match) => match[1]))
 
-  it('reads the links the Home route handles (and the stub stays the fallback)', () => {
+  it('reads the links the Home route handles', () => {
     expect(routedLinks.has('checkIn')).toBe(true)
     expect(routedLinks.has('scoreConsent')).toBe(true)
-    // RF-30: every route to the stub goes through notBuiltHref (apps/mobile/src/notBuiltTarget.ts).
-    expect(homeRoute).toContain('notBuiltHref(')
+    // RF-30: a route to the stub goes through notBuiltHref (apps/mobile/src/notBuiltTarget.ts). Home has none now.
     expect(readFileSync(join(mobileSource, 'notBuiltTarget.ts'), 'utf8')).toContain("pathname: '/not-built'")
   })
 

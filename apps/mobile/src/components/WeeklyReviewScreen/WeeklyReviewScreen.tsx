@@ -61,7 +61,8 @@ export type WeeklyReviewScreenProps = {
   onClose: (exit: ReviewExit) => void
   onNeedHelp: () => void
   onOpenQuitPlan: () => void
-  onOpenPaywall: () => void
+  // Left out while the paywall is not built: step 1 then has no line about a personal insight.
+  onOpenPaywall?: () => void
   // Step 1's "See why" (section 4): Why your score moved, or How your score works at What changed this week.
   onOpenScoreReason: (link: ScoreReasonLink) => void
 }
@@ -180,6 +181,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       scoringUpdated: checkIn.scoringUpdated,
       language: languageOf(i18n.language),
       isOffline,
+      hasPaywall: onOpenPaywall !== undefined,
       quitMode,
       focusDays,
     }),
