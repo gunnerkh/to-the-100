@@ -31,11 +31,11 @@ Flags: **LEN** check length at 200% text.
 
 | # | Key | English | AZ | AZ back-translation | JA | JA back-translation | In the app | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | `snap.notSaved` | What you just logged wasn't saved. You can log it again. | Bir az əvvəlki qeydiniz yadda saxlanılmadı. Onu yenidən əlavə edə bilərsiniz. | Your entry from a little while ago wasn't saved. You can add it again. | 先ほどの記録を保存できませんでした。もう一度記録できます。 | The record from a moment ago couldn't be saved. You can record it again. | Yes | LEN | 1 |
+| 1 | `snap.notSaved` | What you just logged wasn't saved. You can log it again. | Bir az əvvəlki qeydiniz yadda saxlanılmadı. Onu yenidən əlavə edə bilərsiniz. | Your entry from a moment ago wasn't saved. You can add it again. | 先ほどの記録を保存できませんでした。もう一度記録できます。 | The record from a moment ago couldn't be saved. You can record it again. | Yes | LEN | 1 |
 
 ## 4. Questions for the native reviewer
 
-1. **Both:** does it sound like a final note, or like a task the person has to do? It should not sound like a task.
+1. **Both:** does it sound like a final note, or like a task the person has to do? It should sound like neither.
 2. **AZ:** is "qeyd" clearly the meal or drink they just logged, and not the daily check-in?
 
 ## 5. Comment sheet

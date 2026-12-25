@@ -359,7 +359,7 @@ export const ja: TranslationResource = {
       no: "確認を続ける",
     },
     saved: "今日の記録に保存しました。",
-    // Needs native review (batch 24).
+    // Needs native review (batch 25).
     notSaved: "先ほどの記録を保存できませんでした。もう一度記録できます。",
     limit: {
       trial: "Plusは最初の1か月無料です。",
