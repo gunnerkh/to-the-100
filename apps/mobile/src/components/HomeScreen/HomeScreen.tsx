@@ -94,6 +94,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenPadding,
     paddingTop: spacing.screenPadding,
     paddingBottom: spacing.section * 2,
-    gap: spacing.card,
+    gap: spacing.cardGap,
   },
 })

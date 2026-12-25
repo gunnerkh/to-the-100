@@ -135,7 +135,7 @@ describe('the rule', () => {
     await focusField()
     expect(isWhole()).toBe(true)
     // One line of body text and the space under it.
-    expect(fieldOnScreen().top - phone.top).toBeGreaterThanOrEqual(17 * 1.3 * fontScale + 8)
+    expect(fieldOnScreen().top - phone.top).toBeGreaterThanOrEqual(23 * fontScale + 8)
   })
 
   it('with little room the whole field goes before its label', async () => {
@@ -190,7 +190,7 @@ describe('the rule', () => {
   })
 
   describe('a field taller than the room', () => {
-    const lineHeight = 17 * 1.3
+    const lineHeight = 23
     const openTall = async () => {
       Object.assign(phone, { fieldTop: 50, fieldHeight: 700 })
       await openPlain()

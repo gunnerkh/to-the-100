@@ -61,13 +61,13 @@ Bottom tab bar, always visible on top-level screens:
 | Component | Use | Rules |
 |---|---|---|
 | Score ring | Home and Progress | Number 0-100 inside a ring; ring fill equals the score; no colour coding by value |
-| Card | Groups content on Home and in flows | One topic per card; 16 pt padding; 14 pt corner radius |
-| Level label | Pillar rows | Word plus tint: Getting started (neutral), Good (blue), Great (green); always with the word |
+| Card | Groups content on Home and in flows | One topic per card; 16 pt padding; 28 pt corner radius; its own fill, no border or shadow |
+| Level label | Pillar rows | Word plus tint: Getting started (neutral), Good (honey), Great (green); always with the word |
 | Checklist row | Today card | Tick circle + label + right-aligned value |
 | Choice chip | Check-in answers | Single or multi-select; selected state uses tint and a tick icon, not colour alone. **Picking never changes a chip's size** (MF-16, built in #283): the mark sits in a slot of the same size in both states (empty box or circle when not picked; the row of faces keeps an empty slot under the word), and the thicker picked border is taken back from the padding. The chips after it never move |
 | Answer button | Single choice with large targets (faces, yes/no) | Full-width or equal-width, at least 48 pt tall |
 | Stepper | Numbers (days, hours, drinks) | Minus and plus buttons with the value in the middle; replaces sliders |
-| Primary button | The one main action per screen | Full width, 52 pt tall |
+| Primary button | The one main action per screen | Full width, 56 pt tall; while busy: quiet fill, edge and label, never faded |
 | Secondary button | Other actions | Outline style, same height |
 | Bottom sheet | Confirm AI results, short choices | Drag handle, close button, never more than one at a time |
 | Progress bar | Focus progress | Thin bar with a text value ("3 of 5 days") |
@@ -95,7 +95,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
 - **What the person is working on stays in view (24 Dec 2026, Halimat; every screen, every text size).** Reaching it by scrolling is not enough in these three cases:
   - **Typing (RF-176):** when a text or number field gets focus, and again when the keyboard has opened, the screen scrolls just far enough to show the whole field above the keyboard and any fixed footer, with its label if there is room. In a field taller than that space, the place the person tapped stays in view: if it is still visible once the keyboard is open, nothing moves; if not, the screen scrolls just far enough to show that line. If they tapped the last line, or the field opened without a tap, its end shows. If the field grows while the person types at its end, the screen follows. (Accepted limit: it doesn't follow when someone corrects the middle of a very long text.) If the field is already in view, nothing moves. After that the person can scroll freely.
-  - **Tick boxes (RF-174):** the square stands beside the **middle** of its text, however many lines there are (changed 25 Dec 2026; it was the last line). The whole box stays tappable and starts empty.
+  - **Tick boxes (RF-174):** the square stands beside the **middle** of its text; from 150% text beside the **last** line, so the square, "Tick the box" and the main button are close together (changed 25 Dec 2026). The whole box stays tappable and starts empty.
   - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
   - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.

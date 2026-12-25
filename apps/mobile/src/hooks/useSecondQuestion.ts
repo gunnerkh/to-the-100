@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { TextInput, useWindowDimensions, type ScrollViewInstance, type Text } from 'react-native'
 import { focusNow } from '../accessibilityFocus'
-import { maxFontSizeMultiplier, spacing, typography } from '../consts'
+import { lineHeights, maxFontSizeMultiplier, spacing } from '../consts'
 import { measureSpan, type Span } from '../measureSpan'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -47,7 +47,7 @@ export const useSecondQuestion = (scrollRef: RefObject<ScrollViewInstance | null
   const checkSeen = async () => {
     if (isSeen.current) return
     const place = await measure()
-    const lineHeight = typography.sectionTitle * 1.3 * Math.min(fontScale, maxFontSizeMultiplier)
+    const lineHeight = lineHeights.sectionTitle * Math.min(fontScale, maxFontSizeMultiplier)
     if (place && isLastLineInView(place, lineHeight)) isSeen.current = true
   }
 

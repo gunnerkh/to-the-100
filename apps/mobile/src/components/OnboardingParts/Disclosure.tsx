@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useReadOnShow, useThemeColors, type Notice } from '../../hooks'
 
 export type DisclosureProps = {
@@ -35,7 +35,7 @@ export const Disclosure = ({ label, children, testID }: DisclosureProps) => {
           importantForAccessibility="no"
         />
       </Pressable>
-      {isOpen ? <View style={[styles.body, { borderColor: themeColors.border }]}>{children}</View> : null}
+      {isOpen ? <View style={[styles.body, { borderColor: themeColors.divider }]}>{children}</View> : null}
     </View>
   )
 }
@@ -106,12 +106,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.item,
     padding: spacing.card,
-    borderRadius: 14,
+    borderRadius: radius.card,
   },
   statusText: {
     flex: 1,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   hidden: {
     opacity: 0,

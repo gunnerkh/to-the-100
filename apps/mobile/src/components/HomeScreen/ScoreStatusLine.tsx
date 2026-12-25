@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { maxFontSizeMultiplier, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { ScoreStatus } from '../../homeState'
 import type { WhyTrend } from '../../whyScoreMoved'
@@ -16,7 +16,7 @@ export const trendIconFor = (status: ScoreStatus | WhyTrend): TrendIconName | nu
   return 'arrow-forward'
 }
 
-const statusLineHeight = typography.body * 1.3
+const statusLineHeight = lineHeights.body
 const trendIconSize = 18
 
 // The status line's text scale, capped like the text itself: the arrow and Home's placeholder bar follow it (Halimat, #423).

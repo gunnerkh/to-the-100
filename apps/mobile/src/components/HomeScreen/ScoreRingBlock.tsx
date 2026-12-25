@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native'
-import { largestTextFontScale, maxFontSizeMultiplier, scoreRing, spacing, typography } from '../../consts'
+import { largestTextFontScale, lineHeights, maxFontSizeMultiplier, scoreRing, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
 import { ScoreRing, type ScoreRingFill } from './ScoreRing'
@@ -161,12 +161,12 @@ const styles = StyleSheet.create({
     gap: spacing.card,
   },
   number: {
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   secondary: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
   invisible: {
     opacity: 0,

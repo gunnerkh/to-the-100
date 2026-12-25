@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
+import { crisisCountries, fallbackEmergencyNumber, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
 import {
   anotherCountry,
@@ -522,7 +522,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
         </ScrollView>
       </View>
       {onBackToLog ? (
-        <View style={[styles.autoFooter, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>
+        <View style={[styles.autoFooter, { borderColor: themeColors.divider, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>
           <SecondaryButton label={autoText(t, i18n.language, autoKind, 'back')} onPress={onBackToLog} testID="needHelp.auto.back" />
         </View>
       ) : null}
@@ -566,12 +566,12 @@ const styles = StyleSheet.create({
   },
   emergencyLabel: {
     fontSize: typography.body,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
   bigNumber: {
     fontSize: typography.screenTitle,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   autoFooter: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -580,6 +580,6 @@ const styles = StyleSheet.create({
   },
   footer: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.4,
+    lineHeight: lineHeights.secondary,
   },
 })

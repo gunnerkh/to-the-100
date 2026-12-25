@@ -126,7 +126,7 @@ export const ReviewFrame = ({
               testID="weeklyReview.progress"
               style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
             >
-              <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${Math.round(progress * 100)}%` }]} />
+              <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${Math.round(progress * 100)}%` }]} />
             </View>
           ) : null}
         </View>
@@ -182,14 +182,14 @@ export const ReviewFrame = ({
         <View
           accessible
           accessibilityLabel={t('weeklyReview.moreBelow')}
-          style={[styles.moreBelow, { borderColor: themeColors.surface }]}
+          style={[styles.moreBelow, { borderColor: themeColors.divider }]}
           testID={`${testID}.moreBelow`}
         >
           <AppText variant="secondary">{t('weeklyReview.moreBelow')}</AppText>
         </View>
       ) : null}
       {footer || saveError ? (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}>
           {saveError ? <StatusMessage text={t('weeklyReview.saveError')} notice={saveErrorNotice} testID="weeklyReview.saveError" /> : null}
           {footer ? <PrimaryButton label={footer.label} onPress={footer.onPress} testID={footer.testID} /> : null}
         </View>

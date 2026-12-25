@@ -92,7 +92,7 @@ export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemV
               setNeedsNameNotice(null)
             }}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
-            style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
+            style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
           />
         </View>
       ) : null}
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
     fontSize: typography.body,

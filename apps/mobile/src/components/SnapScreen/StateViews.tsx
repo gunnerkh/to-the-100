@@ -79,7 +79,7 @@ export const VoiceInputView = ({ initialText, fieldRef, onRead, onBack, onClose 
           autoFocus
           multiline
           maxFontSizeMultiplier={maxFontSizeMultiplier}
-          style={[styles.input, { color: themeColors.text, borderColor: themeColors.border }]}
+          style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
         />
         <AppText variant="secondary">{t('snap.voice.hint')}</AppText>
       </View>
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapTarget * 2,
     borderWidth: 1,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     padding: spacing.card,
     fontSize: typography.body,
     textAlignVertical: 'top',

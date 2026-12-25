@@ -64,7 +64,7 @@ One scrolling column, no sticky footer (the buttons sit next to the count they c
 
 - **Why the days line and not a 7-day strip:** a strip of 7 cells breaks at 200% text and in Azerbaijani, needs colour or icons per cell and invites reading the empty cells as "missed". A sentence of counted days wraps cleanly, reads well aloud, and never names a day not done.
 - **No "Why this matters", no score, no area level.** The area is one tap away on Home.
-- Buttons: full width, 52 pt tall, 8 pt apart; the Undo links are 48 pt tall touch targets even though the text is small.
+- Buttons: full width, 56 pt tall, 8 pt apart; the Undo links are 48 pt tall touch targets even though the text is small.
 - Ticks in F and G are decorative (the words carry the meaning); no colour change for counted states beyond the neutral tick.
 - **Bar colour (RF-56(c), 12 Dec 2026).** The spec used to say "neutral fill"; the build uses the accent blue on Home and here. Accent is fine: it is the app's one calm colour, not a judging one (no red, amber or green), it never changes with progress, and it passes 3:1 on the track. The words in E always carry the value. If the accent changes with the brand (design/brand/hale), the fill must pass 3:1 on `ringTrack` again.
 

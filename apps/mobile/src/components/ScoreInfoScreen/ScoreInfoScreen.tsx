@@ -14,6 +14,7 @@ import {
   evidenceByPillar,
   evidenceMeaningKeys,
   evidenceWordKeys,
+  lineHeights,
   maxFontSizeMultiplier,
   minTapTarget,
   pillarLabelKeys,
@@ -172,7 +173,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
                     ].join(' ')}
                     onPress={() => onOpen({ to: 'area', pillar: id })}
                     testID={`scoreInfo.area.${id}`}
-                    style={({ pressed }) => [styles.areaRow, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+                    style={({ pressed }) => [styles.areaRow, { borderColor: themeColors.divider, opacity: pressed ? 0.7 : 1 }]}
                   >
                     <View style={styles.areaText}>
                       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.areaName, { color: themeColors.text }]}>
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
   },
   areaName: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   evidence: {
     gap: 2,

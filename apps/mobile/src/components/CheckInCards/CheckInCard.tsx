@@ -22,7 +22,7 @@ export type CheckInCardProps = {
   headerRef?: RefObject<ViewInstance | null>
 }
 
-// One topic per card, 16 pt padding, 14 pt corners (design README 3). "Clear" shows once the card has an answer and
+// One topic per card, 16 pt padding, 28 pt corners (design README 3). "Clear" shows once the card has an answer and
 // is the one visible way back to "not answered". The title row wraps, so at 200% Clear moves under the title.
 export const CheckInCard = ({
   title,
@@ -39,7 +39,7 @@ export const CheckInCard = ({
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
-    <View testID={testID} onLayout={onLayout} style={[styles.card, { borderColor: themeColors.border, backgroundColor: themeColors.background }]}>
+    <View testID={testID} onLayout={onLayout} style={[styles.card, { backgroundColor: themeColors.card }]}>
       <View ref={headerRef} accessible accessibilityRole="header" style={styles.heading}>
         {eyebrow ? <AppText variant="secondary">{eyebrow}</AppText> : null}
         <AppText variant="question">{title}</AppText>
@@ -64,7 +64,6 @@ export const CheckInCard = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.card,

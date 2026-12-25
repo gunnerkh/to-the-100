@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
+import { baselineDays, levelLabelKeys, pillarLabelKeys, spacing, typography, type FocusIdea } from '../../consts'
 import { knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
 import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { lateConsentParam, stepPaths } from '../../onboardingFlow'
@@ -29,7 +29,7 @@ const NumberCard = ({ result }: ScoreCardProps) => {
       testID="onboarding.firstScore.score"
       style={styles.card}
     >
-      <View style={[styles.ring, { borderColor: themeColors.accent }]}>
+      <View style={[styles.ring, { borderColor: themeColors.scoreArc }]}>
         {/* The number is already 44 pt; it grows less than body text so it stays inside the ring. */}
         <Text maxFontSizeMultiplier={ringNumberMaxScale} style={[styles.number, { color: themeColors.text }]}>
           {result.score}
@@ -63,8 +63,8 @@ const BuildingCard = ({ result }: ScoreCardProps) => {
             key={index}
             style={[
               styles.segment,
-              { borderColor: themeColors.accent },
-              index < result.measuredCount && { backgroundColor: themeColors.accent },
+              { borderColor: themeColors.scoreArc },
+              index < result.measuredCount && { backgroundColor: themeColors.scoreArc },
             ]}
           />
         ))}
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   number: {
     fontSize: typography.scoreNumber,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   segments: {
     flexDirection: 'row',
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   segment: {
     width: 18,
     height: 18,
-    borderRadius: radius.button / 2,
+    borderRadius: 9,
     borderWidth: 2,
   },
   section: {

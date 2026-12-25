@@ -172,6 +172,6 @@ const styles = StyleSheet.create({
   hero: {
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 })

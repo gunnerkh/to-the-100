@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { largeTextFontScale, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import type { Span } from '../../measureSpan'
 
 export type ConsentCheckboxProps = {
   label: string
@@ -11,33 +12,38 @@ export type ConsentCheckboxProps = {
 }
 
 const squareSize = 30
-const labelLineHeight = typography.body * 1.4
+const boxBorderWidth = 1
 
-const borderWidth = 1
+// How far the square stands above the bottom of the text, in the middle of the last line.
+const lastLineSpace = (fontScale: number): number =>
+  Math.max(0, (lineHeights.body * Math.min(fontScale, maxFontSizeMultiplier) - squareSize) / 2)
 
-const lastLineHeight = (fontScale: number): number => labelLineHeight * Math.min(fontScale, maxFontSizeMultiplier)
+// Where the square starts in a measured tick box.
+export const consentSquareTop = (box: Span, fontScale: number): number =>
+  fontScale < largeTextFontScale
+    ? (box.top + box.bottom - squareSize) / 2
+    : box.bottom - boxBorderWidth - spacing.card - lastLineSpace(fontScale) - squareSize
 
-// From the top of the square, or of the last line where that is taller, to the bottom of the box.
-export const checkboxSquareReach = (fontScale: number): number => Math.max(squareSize, lastLineHeight(fontScale)) + spacing.card + borderWidth
-
-// Starts unticked; never pre-ticked (compliance 3.3). The whole row is the 48 pt target. The square stands beside the
-// last line, near the button: large text can be taller than the screen (RF-174).
+// Starts unticked; never pre-ticked (compliance 3.3). The whole row is the 48 pt target. The square stands beside
+// the middle of the text; from 150% text beside its last line, near the button, because the text can be taller than the
+// screen (RF-174, design README 5).
 export const ConsentCheckbox = ({ label, isChecked, onToggle, testID }: ConsentCheckboxProps) => {
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isChecked }}
       onPress={onToggle}
       testID={testID}
-      style={({ pressed }) => [styles.checkboxRow, { borderColor: themeColors.border, opacity: pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [styles.checkboxRow, isLarge && styles.besideLastLine, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.8 : 1 }]}
     >
       <Ionicons
         name={isChecked ? 'checkbox' : 'square-outline'}
         size={squareSize}
+        style={isLarge && { marginBottom: lastLineSpace(fontScale) }}
         color={themeColors.accent}
-        style={{ marginBottom: Math.max(0, (lastLineHeight(fontScale) - squareSize) / 2) }}
         accessibilityElementsHidden
         importantForAccessibility="no"
       />
@@ -77,11 +83,14 @@ const styles = StyleSheet.create({
   checkboxRow: {
     minHeight: minTapTarget,
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: spacing.card,
-    borderWidth,
+    borderWidth: boxBorderWidth,
     borderRadius: radius.card,
     padding: spacing.card,
+  },
+  besideLastLine: {
+    alignItems: 'flex-end',
   },
   toggleRow: {
     minHeight: minTapTarget,
@@ -94,6 +103,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 160,
     fontSize: typography.body,
-    lineHeight: labelLineHeight,
+    lineHeight: lineHeights.body,
   },
 })

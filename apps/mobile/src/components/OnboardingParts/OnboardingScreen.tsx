@@ -31,9 +31,9 @@ const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
         testID="onboarding.progress"
         accessibilityLabel={spokenLabel}
         accessibilityValue={{ min: 0, max: progress.total, now: progress.step }}
-        style={[styles.track, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
+        style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
       >
-        <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.accent }]} />
+        <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.scoreArc }]} />
       </View>
       {showsText ? (
         <AppText variant="secondary" accessibilityLabel={spokenLabel}>
@@ -122,7 +122,7 @@ export const OnboardingFrame = ({ title, children, footer, scrollRef, contentRef
     <View
       style={[
         styles.footer,
-        { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface, backgroundColor: themeColors.background },
+        { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider, backgroundColor: themeColors.background },
       ]}
     >
       {saveError && !hidesSaveError ? <StatusMessage isSilent text={t('onboarding.saveError')} /> : null}
@@ -167,9 +167,8 @@ const styles = StyleSheet.create({
     gap: spacing.item,
   },
   track: {
-    height: 6,
-    borderRadius: 3,
-    borderWidth: StyleSheet.hairlineWidth,
+    height: 8,
+    borderRadius: 4,
     overflow: 'hidden',
   },
   fill: {

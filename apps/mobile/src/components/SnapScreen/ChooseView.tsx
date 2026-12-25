@@ -27,8 +27,8 @@ type CaptureButtonProps = {
   testID: string
 }
 
-// Large button. Offline it stays visible and focusable, dimmed, with the words "Needs internet" on it
-// (snap-confirm 7.1), so the state never rests on colour or opacity alone.
+// Large button. Offline it stays visible and focusable, in the quiet colours of a busy button, with the words "Needs internet" on it
+// (snap-confirm 7.1), so the state never rests on colour alone.
 const CaptureButton = ({ label, icon, isOffline, onPress, testID }: CaptureButtonProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -40,16 +40,17 @@ const CaptureButton = ({ label, icon, isOffline, onPress, testID }: CaptureButto
       testID={testID}
       style={({ pressed }) => [
         styles.capture,
-        { borderColor: themeColors.accent, backgroundColor: themeColors.surface, opacity: isOffline ? 0.7 : pressed ? 0.8 : 1 },
+        isOffline ? { borderColor: themeColors.border, backgroundColor: themeColors.surface } : { borderColor: themeColors.accent, backgroundColor: themeColors.card },
+        { opacity: pressed ? 0.8 : 1 },
       ]}
     >
-      <Ionicons name={icon} size={32} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+      <Ionicons name={icon} size={32} color={isOffline ? themeColors.secondaryText : themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
       <View style={styles.captureText}>
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.captureLabel, { color: themeColors.text }]}>
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.captureLabel, { color: isOffline ? themeColors.secondaryText : themeColors.text }]}>
           {label}
         </Text>
         {isOffline ? (
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.captureNote, { color: themeColors.text }]} testID={`${testID}.offline`}>
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.captureNote, { color: themeColors.secondaryText }]} testID={`${testID}.offline`}>
             {t('snap.offline.button')}
           </Text>
         ) : null}

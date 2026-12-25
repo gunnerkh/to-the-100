@@ -13,7 +13,7 @@ import {
   type HealthNumberId,
   type Message,
 } from '../../areaDetail'
-import { maxFontSizeMultiplier, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, spacing, typography } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { AppText, TextLink } from '../OnboardingParts'
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
     fontWeight: '600',
   },
   addLink: {

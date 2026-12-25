@@ -4,6 +4,7 @@ import {
   faceGlyphs,
   largeFaceButtonHeight,
   largeTextFontScale,
+  lineHeights,
   maxFontSizeMultiplier,
   minTapTarget,
   radius,
@@ -53,7 +54,7 @@ export const FaceScale = <Value extends Face>({ question, options, selected, onS
               selectionFrame(isSelected, isList ? listPadding : facePadding),
               {
                 borderColor: isSelected ? themeColors.accent : themeColors.border,
-                backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
+                backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
                 opacity: pressed ? 0.8 : 1,
               },
             ]}
@@ -97,13 +98,13 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: minTapTarget,
     minHeight: minTapTarget + 24,
-    borderRadius: radius.button,
+    borderRadius: radius.face,
     alignItems: 'center',
     gap: 4,
   },
   listButton: {
     minHeight: largeFaceButtonHeight,
-    borderRadius: radius.button,
+    borderRadius: radius.answer,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
@@ -113,12 +114,12 @@ const styles = StyleSheet.create({
   },
   faceLabel: {
     fontSize: typography.secondary,
-    lineHeight: typography.secondary * 1.25,
+    lineHeight: lineHeights.secondary,
     textAlign: 'center',
   },
   listLabel: {
     flex: 1,
     fontSize: typography.body,
-    lineHeight: typography.body * 1.3,
+    lineHeight: lineHeights.body,
   },
 })

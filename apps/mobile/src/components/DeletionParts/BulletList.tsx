@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { maxFontSizeMultiplier, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
 // An item with its own test ID when a flow checks that one line (`me.deleteAccount.healthAppLine`).
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: typography.body,
-    lineHeight: typography.body * 1.4,
+    lineHeight: lineHeights.body,
   },
   itemText: {
     flex: 1,

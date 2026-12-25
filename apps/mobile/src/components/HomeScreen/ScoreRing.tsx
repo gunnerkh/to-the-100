@@ -82,7 +82,7 @@ export const ScoreRing = ({ size, stroke, fill, children, testID }: ScoreRingPro
               height: stroke,
               left: center + radius * Math.sin(radians) - piece.length / 2,
               top: center - radius * Math.cos(radians) - stroke / 2,
-              backgroundColor: piece.filled ? themeColors.accent : themeColors.ringTrack,
+              backgroundColor: piece.filled ? themeColors.scoreArc : themeColors.ringTrack,
               transform: [{ rotate: `${piece.angle}deg` }],
             }}
           />

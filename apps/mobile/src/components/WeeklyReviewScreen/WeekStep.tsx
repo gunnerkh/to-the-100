@@ -100,7 +100,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
       <AppText variant="title">{t('weeklyReview.week.title')}</AppText>
       {score ? (
         // Not a button here: no trip to How your score works in the middle of the review. Only "See why" is a link.
-        <View style={[styles.card, { borderColor: themeColors.border }]}>
+        <View style={[styles.card, { backgroundColor: themeColors.card }]}>
           <View accessible accessibilityLabel={a11yFor(t, score, status, trend)} style={scoreRowStyles[layout]} testID="weeklyReview.week.score">
             <ScoreRingBlock card={score} layout={layout} testID="weeklyReview.week.ring" />
             <View style={[styles.scoreText, layout === 'large' && styles.scoreTextLarge]}>
@@ -127,7 +127,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
       {view.isQuiet ? (
         <AppText testID="weeklyReview.week.quiet">{t('weeklyReview.week.quiet')}</AppText>
       ) : view.wentWell.length > 0 ? (
-        <View style={[styles.card, { borderColor: themeColors.border }]} testID="weeklyReview.week.wentWell">
+        <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="weeklyReview.week.wentWell">
           <AppText variant="question">{t('weeklyReview.week.wentWell')}</AppText>
           {view.wentWell.map((line, index) => (
             <View key={line.kind} style={styles.line} testID={`weeklyReview.week.wentWell.line${index}`}>
@@ -143,14 +143,14 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
         <TextLink role="link" label={t('weeklyReview.week.insightTeaser')} onPress={onOpenTeaser} testID="weeklyReview.week.teaser" />
       ) : null}
       {focus ? (
-        <View style={[styles.card, { borderColor: themeColors.border }]} testID="weeklyReview.week.focusResult">
+        <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="weeklyReview.week.focusResult">
           <AppText variant="secondary">{t('home.focus.title', { area: t(pillarLabelKeys[focus.pillar]) })}</AppText>
           {focus.actionKey ? <AppText>{t(focus.actionKey)}</AppText> : null}
           {/* "0 of 5" is never shown in the review: with 0 days only the action is shown. */}
           {focus.done > 0 ? (
             <>
               <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]} testID="weeklyReview.week.focusBar">
-                <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${(Math.min(focus.done, focus.target) / focus.target) * 100}%` }]} />
+                <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${(Math.min(focus.done, focus.target) / focus.target) * 100}%` }]} />
               </View>
               <AppText testID="weeklyReview.week.focusDays">
                 {focus.done >= focus.target
@@ -169,7 +169,6 @@ const barHeight = 8
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,

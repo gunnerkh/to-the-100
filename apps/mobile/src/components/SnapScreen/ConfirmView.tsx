@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: 72,
     height: 72,
-    borderRadius: radius.button,
+    borderRadius: radius.face,
   },
   thumbnailSmall: {
     width: 56,

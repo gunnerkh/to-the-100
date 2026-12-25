@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Modal, StyleSheet, View } from 'react-native'
-import { radius, spacing } from '../../consts'
+import { backdropColor, radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
 
@@ -17,7 +17,7 @@ export const ChangeFocusSheet = ({ currentAction, onConfirm, onKeep }: ChangeFoc
   return (
     <Modal transparent visible animationType="none" onRequestClose={onKeep}>
       <View style={styles.backdrop}>
-        <View testID="area.changeFocus" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.border }]}>
+        <View testID="area.changeFocus" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}>
           <View style={styles.close}>
             <TextLink label={t('common.close')} onPress={onKeep} testID="area.changeFocus.close" />
           </View>
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: backdropColor,
   },
   sheet: {
     borderTopLeftRadius: radius.card,
