@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { pillarLabelKeys, radius, spacing } from '../../consts'
 import { useCheckIn, useFinishedCheckIn, useLeaveInFront, useThemeColors } from '../../hooks'
+import { sentenceLines } from '../../sentenceLines'
 import { TeaDrawing } from '../Drawings'
 import { FocusProgress } from '../HomeScreen'
 import { AppText, PrimaryButton } from '../OnboardingParts'
@@ -45,7 +46,7 @@ export const CheckInFinishedScreen = ({ onClose }: CheckInFinishedScreenProps) =
       <ScrollView contentContainerStyle={styles.content} testID="checkIn.finished.scroll">
         <TeaDrawing testID="checkIn.finished.drawing" />
         <AppText variant="title" isCentred ref={titleRef} testID="checkIn.finished.title">
-          {t('home.doneMessage')}
+          {sentenceLines(t('home.doneMessage'))}
         </AppText>
         {hasWeek ? (
           <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="checkIn.finished.week">

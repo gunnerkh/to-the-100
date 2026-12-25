@@ -161,7 +161,7 @@ describe('onboarding flow', () => {
   it('resumes on the saved screen after a restart', async () => {
     await start({ step: 'tobacco', consent: 'granted' })
 
-    expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 5, max: 9 })
+    expect(screen.getByTestId('onboarding.progress').props.accessibilityValue).toEqual({ min: 0, max: 9, now: 5 })
     // Only screens 1 and 2 write the step out.
     expect(screen.queryByText('Step 5 of 9')).toBeNull()
   })

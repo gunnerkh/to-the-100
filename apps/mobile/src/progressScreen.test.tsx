@@ -76,13 +76,13 @@ const AccountProbe = () => {
   return null
 }
 
-type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean; weeks?: { weekStart: string; completedAt: string }[] }
+type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean; weeks?: { weekStart: string; completedAt: string }[]; at?: Date }
 
-const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false, weeks = [] }: Setup = {}) => {
-  const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt, language, consent })
+const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false, weeks = [], at = now }: Setup = {}) => {
+  const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now: at, completedAt, language, consent })
   const scoreSnapshots: ScoreSnapshotStore = {
     ...createScoreSnapshotStore(repository, {
-      now: () => now,
+      now: () => at,
       newId: () => `s-${(ids += 1)}`,
       readHealthImportFloor: async () => ({ canReadHealth: true, healthImportSince: importSince }),
       readStoredHealthImportSince: async () => importSince,
@@ -321,6 +321,19 @@ describe('Progress, past weeks', () => {
     expect(screen.getByTestId('progress.whyScoreMoved')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('progress.past.changeAnswers'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'changeAnswers' })
+  })
+
+  it('the error replaces only the list: "Continue" stays on the review day', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { onOpen } = await renderProgress({
+      at: new Date(2026, 10, 29, 15, 0),
+      store: { scoresBetween: async () => Promise.reject(new Error('cannot read')) },
+    })
+    await waitUntil(() => screen.queryByTestId('progress.past.error') !== null)
+
+    expect(screen.getByTestId('progress.score.state.number')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('progress.past.continue'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'continueReview' })
   })
 
   it('scores still being read are never shown as missing', async () => {

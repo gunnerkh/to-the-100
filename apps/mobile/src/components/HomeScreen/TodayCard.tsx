@@ -11,6 +11,7 @@ import { connectHealthLabelKeys } from '../../healthAccess'
 import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
 import type { SleepRow, StepsRow } from '../../homeToday'
+import { sentenceLines } from '../../sentenceLines'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import type { HomeLink, OpenHomeLink } from './types'
 
@@ -162,7 +163,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   // can't read a meal: the check-in button takes the full width.
   const buttons = checkIn.isDone ? (
     <View style={styles.doneArea}>
-      <AppText testID="home.today.doneMessage">{t('home.doneMessage')}</AppText>
+      <AppText testID="home.today.doneMessage">{sentenceLines(t('home.doneMessage'))}</AppText>
       {canReadMeals ? snapButton : null}
     </View>
   ) : !canReadMeals ? (

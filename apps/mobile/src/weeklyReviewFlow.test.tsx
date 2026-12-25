@@ -136,6 +136,8 @@ describe('weekly review flow', () => {
     await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
     await fireEvent.press(await screen.findByTestId('weeklyReview.sitting.sitting.increase'))
     await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ sittingHours: 4, tvHours: null }))
+    // As in the check-in: the word ends at the right edge of its 48 points.
+    expect(StyleSheet.flatten(screen.getByTestId('weeklyReview.sitting.sitting.clear').props.style)).toMatchObject({ alignItems: 'flex-end', paddingHorizontal: 0, minHeight: 48 })
     await fireEvent.press(screen.getByTestId('weeklyReview.sitting.sitting.clear'))
     await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ sittingHours: null }))
   })

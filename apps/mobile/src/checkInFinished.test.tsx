@@ -112,6 +112,11 @@ describe('the finished check-in screen', () => {
     expect(screen.queryByTestId('checkIn.finished.focus')).toBeNull()
   })
 
+  it('says "See you tomorrow." on its own line', async () => {
+    await renderFinished()
+    expect(screen.getByTestId('checkIn.finished.title').props.children).toBe('All done for today.\nSee you tomorrow.')
+  })
+
   it('says nothing about the score', async () => {
     await renderFinished({ daysDone: 3 })
     expect(screen.queryByText(/score|out of 100/i)).toBeNull()

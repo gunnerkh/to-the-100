@@ -251,6 +251,7 @@ describe('Home header, Today and below', () => {
   it('after Done: the message, then "Snap or say a meal" under it, not beside it', async () => {
     await renderHome({ records: [checkInRecord(today, { mood: 4, doneAt: 'done' })] })
     const message = screen.getByTestId('home.today.doneMessage')
+    expect(message.props.children).toBe('All done for today.\nSee you tomorrow.')
     expect(screen.getByTestId('home.today.snapOrSay')).toBeTruthy()
     expect(StyleSheet.flatten(message.parent?.props.style)?.flexDirection).toBeUndefined()
   })
