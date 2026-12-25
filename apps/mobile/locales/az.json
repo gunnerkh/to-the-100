@@ -1,8 +1,8 @@
 {
   "ios": {
-    "NSHealthShareUsageDescription": "Hale gündəlik vərdişlərinizi göstərmək üçün addım və yuxu məlumatlarınızı oxuyur. Tətbiq bu məlumatları yalnız oxuyur və heç vaxt dəyişmir.",
-    "NSCameraUsageDescription": "Hale kameradan yalnız yeməyin şəklini çəkəndə istifadə edir. Şəkil oxunur, sonra silinir.",
-    "NSPhotoLibraryUsageDescription": "Hale şəkillərinizi yalnız yemək şəkli seçəndə açır. Şəkil oxunur, sonra silinir.",
-    "NSFaceIDUsageDescription": "Hale Face ID-dən yalnız tətbiq kilidi üçün istifadə edir ki, tətbiqi yalnız siz aça biləsiniz."
+    "NSHealthShareUsageDescription": "Hale tətbiqi gündəlik vərdişlərinizi göstərmək üçün addım və yuxu məlumatlarınızı oxuyur. Tətbiq bu məlumatları yalnız oxuyur və heç vaxt dəyişmir.",
+    "NSCameraUsageDescription": "Hale tətbiqi kameradan yalnız yeməyin şəklini çəkəndə istifadə edir. Şəkil oxunur, sonra silinir.",
+    "NSPhotoLibraryUsageDescription": "Hale tətbiqi şəkillərinizi yalnız yemək şəkli seçəndə açır. Şəkil oxunur, sonra silinir.",
+    "NSFaceIDUsageDescription": "Hale tətbiqi Face ID-dən yalnız tətbiq kilidi üçün istifadə edir ki, tətbiqi yalnız siz aça biləsiniz."
   }
 }
