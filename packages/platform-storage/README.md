@@ -68,7 +68,16 @@ Every path, and `save` on a phone with no profile row, clears `profile.copyPendi
 
 ## Tests
 
-`pnpm test` runs the migration runner and the key logic against real SQLite compiled to WebAssembly (`sql.js`) behind the same `SqlDatabase` interface. That build has **no SQLCipher**, so encryption itself is not covered by these tests.
+`pnpm test` runs the migration runner and the key logic against real SQLite compiled to WebAssembly (`sql.js`) behind the same `SqlDatabase` interface. That build has **no SQLCipher**.
+
+**Upgrades run on real SQLCipher files** (`src/encryptedUpgrade.test.ts`, `src/encryptedUpgradeStopped.test.ts`; helpers in `testing/sqlcipher`). The first run compiles the SQLCipher source that expo-sqlite ships, with the flags in expo-sqlite's own build file (about 8 s, kept in `node_modules/.cache`); nothing is downloaded. It needs a C compiler: on a Mac the Xcode command line tools, on Linux also the OpenSSL headers. Without one these tests fail and say what to install; they are never skipped. `openEncryptedDatabase` itself runs, on a connection to that SQLCipher instead of expo-sqlite's native module. Covered:
+- every version, filled with invented rows (`testing/sqlcipher/inventedRows.ts`), to the newest and opened again, also when the app was killed and the last changes are only in the `-wal` file;
+- a stop at every file operation of each step, with unsynced writes kept, lost, or half lost;
+- a wrong key, a file from a newer version, and foreign keys.
+
+**A new migration** needs its new columns in `inventedRows.ts`, and in `testing/sqlcipher/nothingLost.ts` any change it makes to rows that are already there and any row it adds. A test fails until both are done.
+
+These tests don't cover expo-sqlite's native module, the keychain, Android's OpenSSL build (on a Mac), or how a phone's disk really behaves when the power goes.
 
 ## Must be tested on a device
 
