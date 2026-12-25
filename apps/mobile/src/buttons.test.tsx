@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react-native'
 import * as ReactNative from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { DeletionFrame } from './components/DeletionParts'
 import { PrimaryButton, SecondaryButton, TextLink } from './components/OnboardingParts'
 import { colors, type ColorScheme } from './consts'
 
@@ -24,6 +26,20 @@ describe('busy buttons (Morning Garden)', () => {
     }
     for (const label of ['First', 'Second', 'Link']) expect(screen.getByText(label)).toHaveStyle({ color: theme.secondaryText })
     expect(screen.getByTestId('link')).toHaveStyle({ opacity: 1 })
+  })
+
+  it.each(['light', 'dark'] as const)('the back arrow of the delete screens does the same, in %s', async (scheme) => {
+    setScheme(scheme)
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}>
+        <DeletionFrame onBack={jest.fn()} isBusy backTestID="me.deleteHealth.back" testID="me.deleteHealth">
+          {null}
+        </DeletionFrame>
+      </SafeAreaProvider>,
+    )
+    const back = screen.getByTestId('me.deleteHealth.back')
+    expect(back).toHaveStyle({ opacity: 1 })
+    expect(back.children[0]).toHaveStyle({ color: colors[scheme].secondaryText })
   })
 
   it('follow the phone: outlined and filled buttons in dark', async () => {

@@ -47,6 +47,16 @@ Layout order, one main button at most, no red, and words beside every colour.
    - After a later change the same day it doesn't open again: only the toast "Changes saved."
    - Screen reader: focus on the title; the drawing is hidden.
 
+After part 1 (colours, shapes, buttons, tab bar):
+
+7. **Tick box at large text:** below 150% beside the middle of its text. From 150% beside the **last** line, so the square, "Tick the box…" and the main button are close together. Not at the top: that moves the square further from the button. The same for every agreement with a tick box. Check on an iPhone SE at 200% that all three are in view after the tap.
+8. **Quit plan, big line:** "Day 5" is 44/50, as drawn, growing to at most 1.25 times (55 pt). Before the quit date, "Starts {date}" is a longer line: 29/36, at most 1.5 times as today.
+9. **Not drawn, approved as built:**
+   - Input fields: `card` fill, `radius.answer`, and always the `border` edge.
+   - Pop-ups keep a thin edge; it separates them from the page, above all in dark. Cards on a page still have none.
+   - Outlined buttons on the page have the `card` fill, in light and dark.
+10. **Sizes:** answer edges 1 and 3 points and tab label 14 are fine. Progress bars are 8 everywhere, also the setup bar, which is 6 today.
+
 ## New, not in the app today
 
 The finished check-in screen, the list of past weeks, drawn faces instead of emoji, and grouped rows in Me. The new person's Home line is the RF-192 proposal. Helpline details still need checking before release.

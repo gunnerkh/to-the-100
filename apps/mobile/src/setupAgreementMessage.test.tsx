@@ -20,17 +20,15 @@ const parts = { box: id('healthDataCheckbox'), message: id('tickBoxError.place')
 const saveErrorPlace = id('saveError.place')
 type Places = { view: number; box: Span; message: Span; button: Span }
 
-// 30 pt, in the middle of the box.
-const squareTop = (box: Span) => (box.top + box.bottom) / 2 - 15
+// 30 pt: in the middle of the box, and beside the last line from 150% (consentCheckbox.test.tsx).
+const squareTop = (box: Span, scale: number) => (scale < 1.5 ? (box.top + box.bottom) / 2 - 15 : box.bottom - 55)
 
 const phones = {
-  '100%': { scale: 1, view: 452, box: { top: 331, bottom: 480 }, message: { top: 488, bottom: 568 }, button: { top: 540, bottom: 592 }, showsButton: false, showsButtonWithSquare: false },
-  '135%': { scale: 1.35, view: 452, box: { top: 537, bottom: 699 }, message: { top: 707, bottom: 835 }, button: { top: 540, bottom: 592 }, showsButton: false, showsButtonWithSquare: false },
-  // The button fits below a message about saving, but not below the square in the middle of the box as well.
-  '200%': { scale: 2, view: 593, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 1701, bottom: 1799 }, showsButton: true, showsButtonWithSquare: false },
-  '200%, a taller phone': { scale: 2, view: 760, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 1701, bottom: 1799 }, showsButton: true, showsButtonWithSquare: true },
-  '200%, "Read more" open': { scale: 2, view: 593, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 2900, bottom: 2998 }, showsButton: false, showsButtonWithSquare: false },
-} satisfies Record<string, Places & { scale: number; showsButton: boolean; showsButtonWithSquare: boolean }>
+  '100%': { scale: 1, view: 452, box: { top: 331, bottom: 480 }, message: { top: 488, bottom: 568 }, button: { top: 540, bottom: 592 }, showsButton: false },
+  '135%': { scale: 1.35, view: 452, box: { top: 537, bottom: 699 }, message: { top: 707, bottom: 835 }, button: { top: 540, bottom: 592 }, showsButton: false },
+  '200%': { scale: 2, view: 593, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 1701, bottom: 1799 }, showsButton: true },
+  '200%, "Read more" open': { scale: 2, view: 593, box: { top: 919, bottom: 1334 }, message: { top: 1342, bottom: 1612 }, button: { top: 2900, bottom: 2998 }, showsButton: false },
+} satisfies Record<string, Places & { scale: number; showsButton: boolean }>
 
 type Answer = (...frame: number[]) => void
 const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }
@@ -76,7 +74,7 @@ const layOutMessage = async (testID = parts.message) => {
 afterEach(() => jest.restoreAllMocks())
 
 describe('the button without a tick, on an iPhone SE in Azerbaijani (RF-177)', () => {
-  it.each(Object.entries(phones))('at %s the square and the message come into view', async (_name, { scale, showsButtonWithSquare, ...places }) => {
+  it.each(Object.entries(phones))('at %s the square and the message come into view', async (_name, { scale, showsButton, ...places }) => {
     await open(places, scale)
     await press(parts.button)
     // Not before the message has its place.
@@ -85,13 +83,13 @@ describe('the button without a tick, on an iPhone SE in Azerbaijani (RF-177)', (
     await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1))
     const [{ y, animated }] = scrollTo.mock.calls[0]
     expect(animated).toBe(true)
-    expect(y).toBeLessThanOrEqual(squareTop(places.box))
+    expect(y).toBeLessThanOrEqual(squareTop(places.box, scale))
     expect(y + places.view).toBeGreaterThanOrEqual(places.message.bottom)
-    if (scale >= 1.5) expect(y + places.view >= places.button.bottom).toBe(showsButtonWithSquare)
+    if (scale >= 1.5) expect(y + places.view >= places.button.bottom).toBe(showsButton)
   })
 
   it('the square and the message do not fit together: the message comes into view', async () => {
-    const places = { ...phones['200%'], view: 500 }
+    const places = { ...phones['200%'], view: 330 }
     await open(places, 2)
     await press(parts.button)
     await layOutMessage()
@@ -227,8 +225,8 @@ describe('what is in view already stays still, at 200% (RF-179)', () => {
   })
 
   it.each([
-    ['the square and the message are in view', squareTop(box), 0],
-    ['only the message is in view', squareTop(box) + 1, 1],
+    ['the square and the message are in view', squareTop(box, 2), 0],
+    ['only the message is in view', squareTop(box, 2) + 1, 1],
   ])('"Tick the box" while %s', async (_name, scrolledTo, scrolls) => {
     await open(places, 2)
     scrolled = scrolledTo

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native'
-import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native'
+import { largeTextFontScale, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import type { Span } from '../../measureSpan'
 
 export type ConsentCheckboxProps = {
   label: string
@@ -10,23 +11,38 @@ export type ConsentCheckboxProps = {
   testID?: string
 }
 
-export const consentSquareSize = 30
+const squareSize = 30
+const boxBorderWidth = 1
+
+// How far the square stands above the bottom of the text, in the middle of the last line.
+const lastLineSpace = (fontScale: number): number =>
+  Math.max(0, (lineHeights.body * Math.min(fontScale, maxFontSizeMultiplier) - squareSize) / 2)
+
+// Where the square starts in a measured tick box.
+export const consentSquareTop = (box: Span, fontScale: number): number =>
+  fontScale < largeTextFontScale
+    ? (box.top + box.bottom - squareSize) / 2
+    : box.bottom - boxBorderWidth - spacing.card - lastLineSpace(fontScale) - squareSize
 
 // Starts unticked; never pre-ticked (compliance 3.3). The whole row is the 48 pt target. The square stands beside
-// the middle of the text, however many lines there are (RF-174, design README 5).
+// the middle of the text; from 150% text beside its last line, near the button, because the text can be taller than the
+// screen (RF-174, design README 5).
 export const ConsentCheckbox = ({ label, isChecked, onToggle, testID }: ConsentCheckboxProps) => {
   const themeColors = useThemeColors()
+  const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isChecked }}
       onPress={onToggle}
       testID={testID}
-      style={({ pressed }) => [styles.checkboxRow, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [styles.checkboxRow, isLarge && styles.besideLastLine, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.8 : 1 }]}
     >
       <Ionicons
         name={isChecked ? 'checkbox' : 'square-outline'}
-        size={consentSquareSize}
+        size={squareSize}
+        style={isLarge && { marginBottom: lastLineSpace(fontScale) }}
         color={themeColors.accent}
         accessibilityElementsHidden
         importantForAccessibility="no"
@@ -69,9 +85,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.card,
-    borderWidth: 1,
+    borderWidth: boxBorderWidth,
     borderRadius: radius.card,
     padding: spacing.card,
+  },
+  besideLastLine: {
+    alignItems: 'flex-end',
   },
   toggleRow: {
     minHeight: minTapTarget,
