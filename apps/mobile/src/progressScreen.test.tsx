@@ -15,7 +15,7 @@ import { expectFlushLink } from './linkTestHarness'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ProgressScreen } from './components'
-import { deletingLineDelayMs, minTapTarget, pastWeeksWaitMs } from './consts'
+import { deletingLineDelayMs, healthConsentPurpose, minTapTarget, pastWeeksWaitMs } from './consts'
 import { emptySnapshot, useOnboarding, WeeklyReviewContext, type WeeklyReviewContextValue } from './hooks'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
@@ -77,10 +77,16 @@ const AccountProbe = () => {
   return null
 }
 
-type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean; weeks?: { weekStart: string; completedAt: string }[]; at?: Date }
+type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean; weeks?: { weekStart: string; completedAt: string }[]; at?: Date; isPaused?: boolean }
 
-const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false, weeks = [], at = now }: Setup = {}) => {
-  const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now: at, completedAt, language, consent })
+const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false, weeks = [], at = now, isPaused = false }: Setup = {}) => {
+  const { Providers, store, repository: onboardingRepository } = setUpCheckIn({ onboarding, records: [...seeded], now: at, completedAt, language, consent, ...(isPaused ? { services: { region: 'GB' } } : null) })
+  if (isPaused) {
+    // A "yes" for another country: it waits for a new answer (scorePaused.test.tsx).
+    onboardingRepository.market = 'uk'
+    onboardingRepository.consents.length = 0
+    onboardingRepository.consents.push({ id: 'earlier', purpose: healthConsentPurpose, granted: true, recordedAt: 't0', version: '0.1-eu' })
+  }
   const scoreSnapshots: ScoreSnapshotStore = {
     ...createScoreSnapshotStore(repository, {
       now: () => at,
@@ -195,6 +201,84 @@ describe('Progress, past weeks', () => {
 
     expect(screen.queryByText('63')).toBeNull()
     expect(weekIDs()).toEqual([])
+  })
+
+  // The first read of the past scores answers only when `finishFirst` is called; what comes after is `later`.
+  const holdFirstRead = (later: ScoreSnapshotStore['scoresBetween']) => {
+    let finishFirst = () => undefined as void
+    let reads = 0
+    const scoresBetween: ScoreSnapshotStore['scoresBetween'] = (from, to) => {
+      reads += 1
+      if (reads > 1) return later(from, to)
+      return new Promise((resolve) => {
+        finishFirst = () => resolve(new Map([['2026-11-22', 63]]))
+      })
+    }
+    return { store: { scoresBetween }, finishFirst: () => act(async () => finishFirst()), reads: () => reads }
+  }
+  const expectNoOldScore = async () => {
+    for (let tick = 0; tick < 15; tick += 1) {
+      expect(screen.queryByText('63')).toBeNull()
+      await pause()
+    }
+  }
+
+  it('a read still running when the agreement is withdrawn brings no old score back, also after a new "yes"', async () => {
+    const held = holdFirstRead(() => new Promise(() => undefined))
+    await renderProgress({ store: held.store })
+    await waitUntil(() => held.reads() === 1)
+
+    await act(async () => {
+      await account!.recordHealthConsent(false, 'en')
+    })
+    await held.finishFirst()
+    await expectNoOldScore()
+    expect(screen.queryByTestId('progress.past')).toBeNull()
+
+    await act(async () => {
+      await account!.recordHealthConsent(true, 'en')
+    })
+    await waitUntil(() => held.reads() > 1)
+    await expectNoOldScore()
+  })
+
+  it('a read that finishes after a new "yes" brings no old score back', async () => {
+    const held = holdFirstRead(() => new Promise(() => undefined))
+    await renderProgress({ store: held.store })
+    await waitUntil(() => held.reads() === 1)
+    for (const granted of [false, true]) {
+      await act(async () => {
+        await account!.recordHealthConsent(granted, 'en')
+      })
+    }
+    await waitUntil(() => held.reads() > 1)
+    await held.finishFirst()
+    await expectNoOldScore()
+  })
+
+  it.each([
+    ['at once', false],
+    ['after the new read', true],
+  ])('a read still running when the health data is deleted brings no old score back: it finishes %s', async (_when, isLast) => {
+    const held = holdFirstRead(async () => new Map())
+    await renderProgress({ store: held.store })
+    await waitUntil(() => held.reads() === 1)
+
+    importSince = new Date(2026, 11, 1, 9, 0).toISOString()
+    await eraseHealthData(db, { at: importSince, serverErasePending: false })
+    await act(async () => eraseListeners.forEach((listener) => listener()))
+    if (isLast) await waitUntil(() => held.reads() > 1)
+    await held.finishFirst()
+    await expectNoOldScore()
+    expect(weekIDs()).toEqual([])
+  })
+
+  it('with the agreement paused no past score is shown', async () => {
+    await storeScore('2026-11-22', 63)
+    await renderProgress({ isPaused: true })
+    await waitUntil(() => screen.queryByTestId('progress.score.state.paused') !== null)
+    await expectNoOldScore()
+    expect(screen.queryByTestId('progress.past')).toBeNull()
   })
 
   it('scores that cannot be read show the message and "Try again", never "No score for that week"', async () => {
