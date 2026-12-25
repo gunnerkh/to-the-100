@@ -33,6 +33,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.food
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.food
 - extendedWaitUntil:
@@ -104,21 +106,38 @@ env:
 - scrollUntilVisible:
     element:
       id: focus.detail.changeFocus
+# The back button is in the scroll view's first row (TopBar), so go back up to it first.
+- scrollUntilVisible:
+    element:
+      id: focus.detail.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: focus.detail.back
 - extendedWaitUntil:
     visible:
       id: area.detail.pillar.food
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - extendedWaitUntil:
     visible:
       id: tabs.home
     timeout: 5000
+# Home keeps its scroll position, and the focus card is above the areas.
 - scrollUntilVisible:
     element:
       id: home.focus
+    direction: UP
 
 # Kept after a restart.
 - runFlow:
@@ -129,6 +148,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.focus
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.focus
 - extendedWaitUntil:

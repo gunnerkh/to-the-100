@@ -12,6 +12,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: me.privacy.deleteAccount
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.deleteAccount
 - extendedWaitUntil:

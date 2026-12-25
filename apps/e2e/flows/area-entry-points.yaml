@@ -33,6 +33,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.today.sleepRow
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.today.sleepRow
 - extendedWaitUntil:
@@ -67,9 +69,14 @@ env:
     timeout: 5000
 
 # The 11 area rows, in Home order. After Back the same row must be on screen without scrolling again.
+# Rows are looked for above the tab bar: Maestro also counts a row behind the bar as visible, and the tap opens a tab.
 - scrollUntilVisible:
     element:
       id: home.area.activity
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.activity
 - extendedWaitUntil:
@@ -88,6 +95,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.fitness
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.fitness
 - extendedWaitUntil:
@@ -111,6 +122,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.sleep
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.sleep
 - extendedWaitUntil:
@@ -123,6 +138,14 @@ env:
 - scrollUntilVisible:
     element:
       id: area.detail.data
+# The back button is in the scroll view's first row (AreaDetailScreen.tsx, TopBar), so go back up to it first.
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - extendedWaitUntil:
@@ -133,6 +156,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.body
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.body
 - extendedWaitUntil:
@@ -151,6 +178,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.food
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.food
 - extendedWaitUntil:
@@ -170,6 +201,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.smokeFree
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.smokeFree
 - extendedWaitUntil:
@@ -191,6 +226,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.alcohol
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.alcohol
 - extendedWaitUntil:
@@ -205,6 +244,13 @@ env:
     text: ".*You told us you don't drink.*"
 - assertNotVisible:
     id: area.detail.data
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - extendedWaitUntil:
@@ -216,6 +262,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.mood
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.mood
 - extendedWaitUntil:
@@ -236,6 +286,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.familyFriends
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.familyFriends
 - extendedWaitUntil:
@@ -255,6 +309,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.purpose
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.purpose
 - extendedWaitUntil:
@@ -273,6 +331,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.healthNumbers
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.healthNumbers
 - extendedWaitUntil:

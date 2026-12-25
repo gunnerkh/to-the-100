@@ -161,6 +161,8 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.aiReading
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.aiReading.off
     text: 'Off'

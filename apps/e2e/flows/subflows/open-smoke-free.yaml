@@ -5,9 +5,14 @@ appId: com.tothe100.app
     visible:
       id: tabs.home
     timeout: 10000
+# Above the tab bar: Maestro also counts a row behind the bar as visible, and the tap opens a tab.
 - scrollUntilVisible:
     element:
       id: home.area.smokeFree
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.smokeFree
 - extendedWaitUntil:

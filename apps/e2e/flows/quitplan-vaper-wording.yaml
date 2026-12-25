@@ -20,7 +20,7 @@ env:
   LOCALE: en_GB
 ---
 - runFlow:
-    file: subflows/home-keep-state.yaml
+    file: subflows/start-keep-state.yaml
     env:
       LANGUAGE: ${LANGUAGE}
       LOCALE: ${LOCALE}
@@ -46,14 +46,20 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     text: '.*Day 12 of your quit plan\..*'
-- assertVisible:
-    text: '.*\b6 of 13 points\b.*'
+# At the top of the page first, then again at the points.
+- runFlow: subflows/assert-no-smoker-days.yaml
+- scrollUntilVisible:
+    element:
+      text: '.*\b6 of 13 points\b.*'
 - runFlow: subflows/assert-no-smoker-days.yaml
 
 # Plan screen.
 - scrollUntilVisible:
     element:
       id: area.detail.nextStep.openQuit
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: area.detail.nextStep.openQuit
 - extendedWaitUntil:
@@ -79,12 +85,27 @@ env:
     text: '(?i).*\bbudd(y|ies)\b.*'
 - runFlow: subflows/assert-no-smoker-days.yaml
 - takeScreenshot: quitplan-vaper-wording-plan-${LANGUAGE}
+# The back button is in the scroll view's first row (TopBar), so go back up to it first.
+- scrollUntilVisible:
+    element:
+      id: quit.screen.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: quit.screen.back
 - extendedWaitUntil:
     visible:
       id: area.detail.pillar.smokeFree
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 

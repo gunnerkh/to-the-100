@@ -32,9 +32,14 @@ env:
       id: home.score.state.number
     timeout: 15000
 # Before: Sleep has its data list.
+# Rows are looked for above the tab bar: Maestro also counts a row behind the bar as visible, and the tap opens a tab.
 - scrollUntilVisible:
     element:
       id: home.area.sleep
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.sleep
 - extendedWaitUntil:
@@ -45,6 +50,14 @@ env:
     element:
       id: area.detail.data.row3
 - takeScreenshot: area-health-off-01-sleep-before-${LANGUAGE}
+# The back button is in the scroll view's first row (AreaDetailScreen.tsx, TopBar), so go back up to it first.
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 
@@ -58,6 +71,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.healthData
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.healthData
 - extendedWaitUntil:
@@ -74,10 +91,11 @@ env:
 # Home: Today keeps the check-in row, hides Sleep and Steps (F6).
 - tapOn:
     id: tabs.bar.home
-- extendedWaitUntil:
-    visible:
+# Home may still be scrolled down to the areas it showed before.
+- scrollUntilVisible:
+    element:
       id: home.score.state.off
-    timeout: 5000
+    direction: UP
 - scrollUntilVisible:
     element:
       id: home.today.checkInRow
@@ -92,6 +110,10 @@ env:
 - scrollUntilVisible:
     element:
       id: tabs.me.howScoreWorks
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: tabs.me.howScoreWorks
 - extendedWaitUntil:
@@ -104,11 +126,21 @@ env:
 - scrollUntilVisible:
     element:
       id: scoreInfo.section.addsUp
+    # Taller than the screen: a part of it is enough.
+    visibilityPercentage: 10
+# What changed would be right above the version line, at the end of the page.
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.screen.version
+    timeout: 60000
 - assertNotVisible:
     id: scoreInfo.section.whatChanged
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.sleep
+    direction: UP
+    timeout: 60000
+    centerElement: true
 - assertVisible:
     id: scoreInfo.area.sleep
     text: '.*Up to 8 points.*Research: Moderate.*'
@@ -128,9 +160,17 @@ env:
     text: 'Sleep'
 - assertNotVisible:
     id: area.detail.level
+# The card is a plain view without a text of its own (NextStepCard.tsx): its lines are found by their text, above its link.
 - assertVisible:
     id: area.detail.nextStep
-    text: '.*Your score is off.*Turn it on to see your level, points and next step for this area\..*'
+- assertVisible:
+    text: 'Your score is off'
+    above:
+      id: area.detail.nextStep.turnOn
+- assertVisible:
+    text: 'Turn it on to see your level, points and next step for this area\.'
+    above:
+      id: area.detail.nextStep.turnOn
 - assertVisible:
     id: area.detail.nextStep.turnOn
 - assertNotVisible:
@@ -142,6 +182,7 @@ env:
       id: area.detail.weight
 - assertVisible:
     id: area.detail.weight
+- assertVisible:
     text: 'Sleep is worth up to 8 of the 100 points in your score\.'
 - assertNotVisible:
     id: area.detail.data
@@ -156,6 +197,13 @@ env:
 - assertNotVisible:
     text: '.*\d+.h \d+.min.*'
 - takeScreenshot: area-health-off-03-sleep-off-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - extendedWaitUntil:
@@ -167,6 +215,8 @@ env:
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.mood
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: scoreInfo.area.mood
 - extendedWaitUntil:
@@ -189,6 +239,8 @@ env:
     element:
       id: scoreInfo.area.sleep
     direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: scoreInfo.area.sleep
 - extendedWaitUntil:

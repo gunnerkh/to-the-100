@@ -129,7 +129,7 @@ const expectedTexts: Record<string, (t: T) => string[]> = {
   'weeklyreview-focus-picker.yaml': (t) => [
     t('home.focus.pick'),
     t('home.focus.choose'),
-    t('weeklyReview.focus.title'),
+    t('home.focus.titleNone'),
     t('weeklyReview.focus.ideasFor', { area: t('term.pillar.sleep') }),
     t('weeklyReview.focus.saveFocus'),
     t('weeklyReview.areaPicker.title'),

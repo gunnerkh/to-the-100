@@ -64,6 +64,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.today.snapOrSay
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: home.today.startCheckIn
 - assertVisible:

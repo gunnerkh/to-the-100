@@ -7,7 +7,8 @@
 #     already counted for … stay counted."; "Keep current focus" changes nothing; "Change focus" saves, and the new
 #     focus starts at "0 of N days" with its normal target, never a target cut to the days left (K2).
 #   - Home's focus card shows the new focus.
-# Setup: a fresh install, then the `sixAreas` seed (no focus; Food and Sleep measured, not all points). Not pending
+# Setup: a fresh install, then the `sixAreas` seed (no focus; Food, and Family and friends, measured without all their
+# points; Sleep has all of them, so it rightly has no "Make it my focus"). Not pending
 # (T-RS4): F8 is on main (IDs: apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and
 # --dev-server. The days count "N" is the library target; compare it by hand with the idea in focusIdea.* (a
 # one-off idea is "0 of 1 day").
@@ -32,9 +33,14 @@ env:
     timeout: 15000
 
 # No focus yet: Food.
+# Rows are looked for above the tab bar: Maestro also counts a row behind the bar as visible, and the tap opens a tab.
 - scrollUntilVisible:
     element:
       id: home.area.food
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.food
 - extendedWaitUntil:
@@ -56,9 +62,17 @@ env:
     text: "This week's focus: .+"
 - assertVisible:
     id: area.detail.nextStep.isFocus
+# The card is a plain view without a text of its own (NextStepCard.tsx): its lines are found by their text, above its link.
 - assertVisible:
     id: area.detail.nextStep
-    text: ".*This week's focus.*0 of \\d+ days?.*"
+- assertVisible:
+    text: "This week's focus"
+    above:
+      id: area.detail.nextStep.seeFocus
+- assertVisible:
+    text: "0 of \\d+ days?"
+    above:
+      id: area.detail.nextStep.seeFocus
 - assertVisible:
     id: area.detail.nextStep.seeFocus
 - assertNotVisible:
@@ -67,15 +81,20 @@ env:
 - tapOn:
     id: area.back
 
-# A focus exists: Sleep opens the change sheet. Keep first, then Change.
+# A focus exists: Family and friends opens the change sheet. Keep first, then Change.
+# Home keeps its scroll position, and Family and friends is below Food.
 - scrollUntilVisible:
     element:
-      id: home.area.sleep
+      id: home.area.familyFriends
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
-    id: home.area.sleep
+    id: home.area.familyFriends
 - extendedWaitUntil:
     visible:
-      id: area.detail.pillar.sleep
+      id: area.detail.pillar.familyFriends
     timeout: 5000
 - tapOn:
     id: area.detail.nextStep.makeFocus
@@ -112,15 +131,19 @@ env:
     id: area.detail.nextStep.isFocus
 - assertVisible:
     id: area.detail.nextStep
-    text: ".*0 of \\d+ days?.*"
-- takeScreenshot: area-focus-03-sleep-saved-${LANGUAGE}
+- assertVisible:
+    text: "0 of \\d+ days?"
+    above:
+      id: area.detail.nextStep.seeFocus
+- takeScreenshot: area-focus-03-family-friends-saved-${LANGUAGE}
 - tapOn:
     id: area.back
 
-# Home's focus card has the new focus.
+# Home's focus card, above the areas, has the new focus.
 - scrollUntilVisible:
     element:
       id: home.focus
+    direction: UP
 - assertVisible:
     id: home.focus
-    text: '.*Sleep.*'
+    text: '.*Family and friends.*'

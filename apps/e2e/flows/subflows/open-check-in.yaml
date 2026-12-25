@@ -28,6 +28,8 @@ appId: com.tothe100.app
       - scrollUntilVisible:
           element:
             id: home.today.checkInRow
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: home.today.checkInRow
 - extendedWaitUntil:

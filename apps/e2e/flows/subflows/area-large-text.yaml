@@ -9,7 +9,7 @@
 appId: com.tothe100.app
 ---
 - runFlow:
-    file: home-keep-state.yaml
+    file: start-keep-state.yaml
     env:
       LANGUAGE: ${LANGUAGE}
       LOCALE: ${LOCALE}
@@ -59,6 +59,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.fitness
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.fitness
 - extendedWaitUntil:
@@ -92,6 +94,9 @@ appId: com.tothe100.app
     element:
       id: area.back
     direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 
@@ -99,6 +104,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.healthNumbers
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.healthNumbers
 - extendedWaitUntil:
@@ -119,6 +126,9 @@ appId: com.tothe100.app
     element:
       id: area.back
     direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 
@@ -126,6 +136,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.mood
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.mood
 - extendedWaitUntil:
@@ -146,6 +158,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: tabs.me.howScoreWorks
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: tabs.me.howScoreWorks
 - extendedWaitUntil:
@@ -153,18 +167,47 @@ appId: com.tothe100.app
       id: scoreInfo.screen
     timeout: 5000
 - takeScreenshot: area-large-text-07-score-info-top-${LANGUAGE}
+# At 200% the page is about 9 screens long, more than Maestro's 20 seconds of scrolling. A group or section can be too
+# tall to be on the screen as a whole between two swipes, so the pictures show its start and its end.
 - scrollUntilVisible:
     element:
-      id: scoreInfo.group.mindPeople
+      id: scoreInfo.area.mood
+    timeout: 60000
+- assertVisible:
+    id: scoreInfo.group.mindPeople
 - takeScreenshot: area-large-text-08-score-info-mind-people-${LANGUAGE}
 - scrollUntilVisible:
     element:
+      id: scoreInfo.area.purpose
+    timeout: 60000
+- takeScreenshot: area-large-text-08b-score-info-mind-people-end-${LANGUAGE}
+- scrollUntilVisible:
+    element:
       id: scoreInfo.section.levels
+    visibilityPercentage: 50
+    timeout: 60000
 - takeScreenshot: area-large-text-09-score-info-levels-${LANGUAGE}
 - scrollUntilVisible:
     element:
+      id: scoreInfo.section.evidence
+    visibilityPercentage: 10
+    timeout: 60000
+- takeScreenshot: area-large-text-09b-score-info-levels-end-${LANGUAGE}
+- scrollUntilVisible:
+    element:
       id: scoreInfo.screen.footer
+    timeout: 60000
 - takeScreenshot: area-large-text-10-score-info-end-${LANGUAGE}
+# The back button is in the scroll view's first row (ScoreInfoScreen.tsx).
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.back
+    direction: UP
+    speed: 80
+    timeout: 90000
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: scoreInfo.back
 - extendedWaitUntil:

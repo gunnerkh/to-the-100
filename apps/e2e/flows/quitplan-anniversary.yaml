@@ -23,7 +23,7 @@ env:
   LOCALE: en_GB
 ---
 - runFlow:
-    file: subflows/home-keep-state.yaml
+    file: subflows/start-keep-state.yaml
     env:
       LANGUAGE: ${LANGUAGE}
       LOCALE: ${LOCALE}
@@ -38,13 +38,25 @@ env:
       SLIPS: ""
       YES: "1,2,3"
 - runFlow: subflows/open-smoke-free.yaml
+# The pill's words are read with the area's name in the header, one element for screen readers; iOS shows no text of its
+# own for the pill (AreaDetailScreen.tsx).
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan(,| ·) day 366'
+- assertVisible:
+    text: 'Smoke-free\. Quit plan · day 366\.'
 - assertVisible:
     id: area.detail.nextStep.openQuit
-- assertVisible:
-    text: '.*\b6 of 13 points\b.*'
+- scrollUntilVisible:
+    element:
+      text: '.*\b6 of 13 points\b.*'
+# The back button is in the scroll view's first row (TopBar), so go back up to it first.
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 # The anniversary: move the clock only, then restart so the plan is read again.
@@ -58,16 +70,28 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     text: '.*Quit 1 year ago.*'
-- assertVisible:
-    text: '.*\b9 of 13 points\b.*'
 - assertNotVisible:
     id: area.detail.nextStep.openQuit
 - assertNotVisible:
     id: area.detail.nextStep.startQuit
+# At the top of the page first, then again at the points.
+- assertNotVisible:
+    id: area.detail.pointsFromQuit
+- runFlow: subflows/assert-no-anniversary-message.yaml
+- scrollUntilVisible:
+    element:
+      text: '.*\b9 of 13 points\b.*'
 - assertNotVisible:
     id: area.detail.pointsFromQuit
 - runFlow: subflows/assert-no-anniversary-message.yaml
 - takeScreenshot: quitplan-anniversary-vaper-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - openLink: tothe100://quit-plan
@@ -77,6 +101,13 @@ env:
     timeout: 5000
 - assertNotVisible:
     id: quit.screen
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - runFlow:
@@ -101,6 +132,13 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     id: area.detail.nextStep.openQuit
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - openLink: tothe100://debug/seed-quit-plan?today=2029-03-01
@@ -113,11 +151,21 @@ env:
 - runFlow: subflows/open-smoke-free.yaml
 - assertVisible:
     text: '.*Quit 1 year ago.*'
-- assertVisible:
-    text: '.*\b9 of 13 points\b.*'
 - assertNotVisible:
     id: area.detail.nextStep.openQuit
+# At the top of the page first, then again at the points.
 - runFlow: subflows/assert-no-anniversary-message.yaml
+- scrollUntilVisible:
+    element:
+      text: '.*\b9 of 13 points\b.*'
+- runFlow: subflows/assert-no-anniversary-message.yaml
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 
@@ -142,15 +190,28 @@ env:
     id: area.detail.nextStep.startQuit
 - assertNotVisible:
     id: area.detail.nextStep.openQuit
-- assertVisible:
-    text: '.*\b3 of 13 points\b.*'
 - assertNotVisible:
     text: '.*Quit 1 year ago.*'
+# At the top of the page first, then again at the points.
+- assertNotVisible:
+    text: '.*\b9 of 13 points\b.*'
+- runFlow: subflows/assert-no-anniversary-message.yaml
+- runFlow: subflows/assert-no-smoker-days.yaml
+- scrollUntilVisible:
+    element:
+      text: '.*\b3 of 13 points\b.*'
 - assertNotVisible:
     text: '.*\b9 of 13 points\b.*'
 - runFlow: subflows/assert-no-anniversary-message.yaml
 - runFlow: subflows/assert-no-smoker-days.yaml
 - takeScreenshot: quitplan-anniversary-vaper-slips-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 
@@ -176,9 +237,23 @@ env:
 - assertVisible:
     id: area.detail.state.quitPlan
 - assertNotVisible:
-    text: '.*\b\d+ of 13 points\b.*'
-- assertNotVisible:
     text: '.*Quit 1 year ago.*'
+# At the top of the page first, then again at the points.
+- assertNotVisible:
+    text: '.*\b\d+ of 13 points\b.*'
 - runFlow: subflows/assert-no-anniversary-message.yaml
+- scrollUntilVisible:
+    element:
+      id: area.detail.weight
+- assertNotVisible:
+    text: '.*\b\d+ of 13 points\b.*'
+- runFlow: subflows/assert-no-anniversary-message.yaml
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back

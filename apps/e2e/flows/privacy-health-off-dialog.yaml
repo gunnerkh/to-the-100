@@ -43,6 +43,8 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.healthData
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.healthData.on
 - tapOn:
@@ -111,6 +113,8 @@ env:
     element:
       id: me.privacy.healthData
     direction: UP
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.healthData.off
 - tapOn:

@@ -28,9 +28,14 @@ env:
       DRINKER: "false"
       SMOKER: "true"
 
+# Rows are looked for above the tab bar: Maestro also counts a row behind the bar as visible, and the tap opens a tab.
 - scrollUntilVisible:
     element:
       id: home.area.smokeFree
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.smokeFree
 - extendedWaitUntil:
@@ -39,9 +44,12 @@ env:
     timeout: 5000
 - assertVisible:
     id: area.detail.state.quitPlan
+# The pill is a plain view, and iOS shows no text of its own for it: its words are read with the area's name in the
+# header, which is one element for screen readers (AreaDetailScreen.tsx).
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan'
+- assertVisible:
+    text: 'Smoke-free\. Quit plan\.'
 # `area.detail.nextStep` is a plain view around the card (NextStepCard.tsx): it has no text of its own, and on
 # Android its lines are not its children in Maestro's tree, so the line is found by its text, above the button.
 - assertVisible:
@@ -94,8 +102,18 @@ env:
 - assertVisible:
     id: scoreInfo.area.smokeFree
     text: '.*For people who smoke, this area counts 0 points until the day after their quit date\. From then it gives part of the points, with more after 1, 5 and 15 years\. If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes\..*'
+# Also in its scroll view's first row (ScoreInfoScreen.tsx).
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.back
+    direction: UP
+    timeout: 40000
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: scoreInfo.back
+# Back walks the stack (pillar-detail.md 2.2): this page was opened from Smoke-free, so Back shows Smoke-free, not Home.
 - extendedWaitUntil:
     visible:
       id: area.detail.pillar.smokeFree
@@ -105,6 +123,9 @@ env:
     element:
       id: area.back
     direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 
@@ -113,6 +134,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.smokeFree
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.smokeFree
 - extendedWaitUntil:
@@ -123,7 +148,8 @@ env:
     id: quit.screen
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan( · day 1)?'
+- assertVisible:
+    text: 'Smoke-free\. Quit plan( · day 1)?\.'
 - takeScreenshot: area-smoke-free-quit-mode-${LANGUAGE}
 - tapOn:
     id: area.detail.nextStep.openQuit

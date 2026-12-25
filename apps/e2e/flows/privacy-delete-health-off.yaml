@@ -44,6 +44,8 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.healthData
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.healthData
 - extendedWaitUntil:

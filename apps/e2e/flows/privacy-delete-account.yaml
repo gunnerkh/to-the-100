@@ -44,6 +44,8 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.deleteAccount
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.deleteHealth
 
@@ -127,6 +129,8 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.deleteAccount
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.deleteAccount
 - extendedWaitUntil:
