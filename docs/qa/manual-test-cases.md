@@ -237,7 +237,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap "Read more" (`common.readMore`) | Four lines: "What we use: the answers you give in this app, and the health data you allow us to read." (`details.what`); "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in." (`details.where`); "How long: until you delete it." (`details.howLong`); "Your choice: you can turn this off, export your data or delete it at any time in Me." (`details.rights`) | |
+| 1 | Tap "Read more" (`common.readMore`) | Four lines: "What we use: the answers you give in this app, and the health data you allow us to read." (`details.what`); "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in, except crash reports if you turn them on." (`details.where`); "How long: until you delete it." (`details.howLong`); "Your choice: you can turn this off, export your data or delete it at any time in Me." (`details.rights`) | |
 | 2 | At 200%, scroll | The box and the buttons stay reachable; nothing is cut off | |
 
 #### MT-ONB-08 · "Check your details": limits and "Prefer not to say" · **P1**

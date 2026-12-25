@@ -38,6 +38,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'why-score-moved' },
   // The country for the health agreement (RF-130): pushed, Back and the edge swipe go to Me.
   { name: 'country' },
+  // The crash report question (RF-196): pushed, Back and the edge swipe go to Me.
+  { name: 'crash-reports' },
   // F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a delete runs.
   { name: 'delete-health', options: noSwipe },
   { name: 'delete-account', options: noSwipe },

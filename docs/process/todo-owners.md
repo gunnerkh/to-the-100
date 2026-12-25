@@ -15,7 +15,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/onboarding-happy-path.yaml:208` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
-| `apps/mobile/app.config.ts:97` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
+| `apps/mobile/app.config.ts:99` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
 | `apps/mobile/src/app/snap.tsx:31` | Sulaman | TODO(Sulaman): pass onSeePlus once the paywall is built. |
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
@@ -53,7 +53,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/hooks/useMealLogs.ts:126` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:42` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:49` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:135` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:136` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:56` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:171` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |

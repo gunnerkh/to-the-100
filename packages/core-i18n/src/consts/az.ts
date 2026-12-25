@@ -1276,7 +1276,7 @@ export const az: TranslationResource = {
       // LEGAL
       details: {
         what: 'Nədən istifadə edirik: bu tətbiqdə verdiyiniz cavablar və oxumağa icazə verdiyiniz sağlamlıq məlumatları.',
-        where: 'Harada saxlanılır: bu telefonda, şifrələnmiş şəkildə. Hesabınıza daxil olana qədər heç nə telefondan çıxmır.',
+        where: 'Harada saxlanılır: bu telefonda, şifrələnmiş şəkildə. Hesabınıza daxil olana qədər heç nə telefondan çıxmır. Yalnız nasazlıq hesabatları istisnadır, əgər onların göndərilməsini açsanız.',
         howLong: 'Nə qədər: siz silənə qədər.',
         rights: 'Seçim sizindir: Profil bölməsində istənilən vaxt bunu söndürə, məlumatlarınızı ixrac edə və ya silə bilərsiniz.',
       },
@@ -1837,6 +1837,12 @@ export const az: TranslationResource = {
       appLock: {
         row: 'Tətbiq kilidi',
         helper: 'Tətbiqi açanda və ya ondan çıxıb ən azı 1 dəqiqə sonra qayıdanda telefonunuzun ekran kilidini istəyir.',
+      },
+      // RF-196, DRAFT by Gunduz, 25 Dec 2026: for Seima, then NEEDS NATIVE REVIEW (LEGAL). `details.where` has the same words.
+      crashReports: {
+        row: 'Nasazlıq hesabatları',
+        title: 'Nasazlıq hesabatları göndərilsin?',
+        body: 'Tətbiq gözlənilmədən bağlansa, yaxud nəyisə yükləyə və ya yadda saxlaya bilməsə, bunları göndərir: vaxt, tətbiqin versiyası, telefonun iPhone və ya Android olması, sistemin versiyası, xətanın növü və xətanın kodumuzun harasında baş verdiyi. Cavablarınız və sağlamlıq məlumatlarınız heç vaxt göndərilmir. Avropa İttifaqındakı nasazlıq hesabatı xidmətimiz göndərmə zamanı internet ünvanınızı (IP ünvanını) görür, amma onu saxlamır. Hesabatlar 30 gündən sonra silinir. Bunu Profil bölməsində söndürə bilərsiniz.',
       },
       // Seima, 2 Dec 2026 (other-screens "Export my data"; AI draft, needs native review; `notProtected` LEGAL, HW).
       // "ixrac" as in onboarding `consent.rights`. Row in Siz imperative without "my", like `deleteHealth.row`.
