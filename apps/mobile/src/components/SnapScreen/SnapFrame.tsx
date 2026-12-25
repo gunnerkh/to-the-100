@@ -90,7 +90,7 @@ export const SnapFrame = ({ title, hasPageTitle = false, onClose, onBack, backTe
   const isCloseFixed = scrollsWhole && keepsCloseVisible
 
   const titleRow = (
-    <View style={styles.header}>
+    <View style={[styles.header, hasPageTitle && styles.pageHeader]}>
       <View ref={titleRef} accessible={titleRef ? true : undefined} accessibilityRole={titleRef ? 'header' : undefined} style={styles.title}>
         <AppText variant={hasPageTitle ? 'title' : 'question'} testID={`${testID}.title`}>
           {title}
@@ -139,6 +139,10 @@ const styles = StyleSheet.create({
     gap: spacing.item,
     paddingHorizontal: spacing.screenPadding,
     paddingVertical: spacing.item,
+  },
+  // 16 between a page title and what follows (looks-2026-12-25, notes.md 31).
+  pageHeader: {
+    paddingBottom: spacing.card,
   },
   backRow: {
     flexDirection: 'row',

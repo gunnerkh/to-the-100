@@ -90,9 +90,9 @@ const MeScreen = () => {
         <View style={styles.firstCard}>
           <DividedCard>
             {/* An open hand, not a cross, heart monitor or siren (need-help.md 2). */}
-            <MenuRow label={t('help.link')} icon="hand-left-outline" hasChevron onPress={() => router.push('/need-help')} testID="tabs.me.needHelp" />
+            <MenuRow label={t('help.link')} icon="hand-left-outline" onPress={() => router.push('/need-help')} testID="tabs.me.needHelp" />
             {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
-            <MenuRow label={t('scoreInfo.title')} icon="information-circle-outline" hasChevron onPress={() => router.push('/how-score-works')} testID="tabs.me.howScoreWorks" />
+            <MenuRow label={t('scoreInfo.title')} icon="information-circle-outline" onPress={() => router.push('/how-score-works')} testID="tabs.me.howScoreWorks" />
           </DividedCard>
         </View>
         <PrivacySection

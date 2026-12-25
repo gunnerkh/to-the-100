@@ -1,7 +1,8 @@
 import { createI18n } from '@tothe100/core-i18n'
-import { render, screen, within } from '@testing-library/react-native'
+import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import { NeedHelpScreen, type NeedHelpServices } from './components'
 import { formattersFor } from './components/AreaDetailScreen/areaFormat'
 import { setUpCheckIn } from './checkInTestHarness'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
@@ -19,7 +20,7 @@ const inJapanese = (children: ReactNode) => {
 }
 const asDrawn = { normalizer: (text: string) => text }
 
-describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24)', () => {
+describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 and later)', () => {
   it('only the word gets joiners, and the text is the same without them', () => {
     const text = '11項目中8項目・スコアのしくみ'
     expect(keepWordsWhole(text)).toBe(`11項目中8項目・${joinCharacters('スコアのしくみ')}`)
@@ -32,6 +33,30 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24)'
     const link = await screen.findByTestId('home.score.howItWorks')
     expect(within(link).getByText(joinCharacters('スコアのしくみ'), asDrawn)).toBeTruthy()
     expect(link.props.accessibilityLabel).toBe('スコアのしくみ')
+  })
+
+  it("Home's first week: （7日中） is drawn whole, and a screen reader gets the plain line", async () => {
+    await render(
+      inJapanese(<ScoreCard card={{ kind: 'number', score: 62, measured: 8, total: 11, status: { kind: 'baseline', day: 3, total: 7 } }} layout="default" failed={false} onRetry={jest.fn()} onOpen={jest.fn()} />),
+    )
+    expect(screen.getByText(`はじめの1週間・3日目${joinCharacters('（7日中）')}`, asDrawn)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /はじめの1週間、3日目（7日中）/ }).props.accessibilityLabel).not.toContain('\u2060')
+  })
+
+  it('Need help: 大丈夫です and ください are drawn whole; the number has nothing added, and a call goes to it', async () => {
+    const openUrl = jest.fn(async () => undefined)
+    const services: NeedHelpServices = {
+      region: 'JP', platform: 'ios', now: () => new Date(2026, 11, 2, 12, 0), openUrl, canMakeCalls: async () => true,
+      savedCountryNow: () => undefined, readSavedCountry: async () => null, saveCountry: async () => undefined, share: async () => undefined, copyText: async () => undefined,
+    }
+    await render(inJapanese(<NeedHelpScreen services={services} onClose={jest.fn()} showUnverified />))
+    expect(await screen.findByText(`ひとりで抱え込まなくて${joinCharacters('大丈夫です')}`, asDrawn)).toBeTruthy()
+    expect(screen.getByLabelText('ひとりで抱え込まなくて大丈夫です')).toBeTruthy()
+    const sentence = screen.getByTestId('needHelp.emergency.text')
+    expect(sentence.props.children).toBe(`身の危険が迫っているときは、119に電話して${joinCharacters('ください')}。`)
+    expect(sentence.props.accessibilityLabel).toBe('身の危険が迫っているときは、1 1 9に電話してください。')
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.call'))
+    expect(openUrl).toHaveBeenCalledWith('tel:119')
   })
 
   it('Sleep: the line about regular times is drawn whole, and a screen reader gets the plain line', async () => {

@@ -6,6 +6,7 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
+import { keepWordsWhole } from '../../japaneseBreaks'
 import {
   anotherCountry,
   clockFor,
@@ -213,7 +214,7 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLin
       <View style={styles.body} testID="needHelp.state.notCovered">
         <View style={styles.block}>
           {otherCountryLinks ? <AppText testID="needHelp.country.otherShowing">{t('help.country.otherShowing')}</AppText> : null}
-          <AppText>{t('help.fallback.text')}</AppText>
+          <AppText accessibilityLabel={t('help.fallback.text')}>{keepWordsWhole(t('help.fallback.text'))}</AppText>
           <AppText accessibilityLabel={t('help.fallback.usually112', { number: spokenDigits(fallbackEmergencyNumber) })}>
             {t('help.fallback.usually112', { number: unbreakable(fallbackEmergencyNumber) })}
           </AppText>
@@ -229,7 +230,7 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLin
   const emergency = (
     <>
       <AppText accessibilityLabel={t('help.emergency.text', { number: spokenDigits(content.emergency) })} testID="needHelp.emergency.text">
-        {t('help.emergency.text', { number: unbreakable(content.emergency) })}
+        {keepWordsWhole(t('help.emergency.text', { number: unbreakable(content.emergency) }))}
       </AppText>
       <EmergencyBlock number={content.emergency} canCall={canCall} actions={actions} secondEmergency={content.secondEmergency} />
     </>
@@ -482,9 +483,9 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
               <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText>
             </View>
           ) : null}
-          <View ref={titleRef} accessible accessibilityRole="header">
+          <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={t('help.title')}>
             <AppText variant="title" testID="needHelp.title">
-              {t('help.title')}
+              {keepWordsWhole(t('help.title'))}
             </AppText>
           </View>
           {isPickingCountry ? (

@@ -69,7 +69,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
         <View testID="home.score.status.pending">
           <View style={styles.invisible} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <ScoreStatusLine
-              text={waitingStatusSample(t, card)}
+              text={keepWordsWhole(waitingStatusSample(t, card))}
               icon={keepsSeeWhyRoom(card) ? 'arrow-down' : null}
               testID="home.score.status.sample"
               iconTestID="home.score.trendIcon.sample"
@@ -78,7 +78,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
           <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.skeleton" />
         </View>
       ) : (
-        <ScoreStatusLine text={statusLine} linkPart={statusLinkPartFor(t, card)} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
+        <ScoreStatusLine text={keepWordsWhole(statusLine)} linkPart={statusLinkPartFor(t, card)} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
       )}
       {thirdLine ? (
         <Text
