@@ -3,11 +3,23 @@ import type { PillarId } from '@tothe100/core-scoring'
 import { createFocusRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
+import { StyleSheet } from 'react-native'
 import { AreaDetailScreen, MealLogProvider, ScoreInfoScreen, WhyMattersScreen } from './components'
+import { colors } from './consts'
 import { useCheckIn } from './hooks'
+import { glyph } from './iconTestHarness'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
+
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}))
+beforeEach(() => {
+  mockFontScale = 1
+})
 
 // Monday 30 November 2026, 15:00 (the harness clock).
 const today = '2026-11-30'
@@ -113,6 +125,59 @@ describe('Area detail: Building (S4, tests 7 and 8)', () => {
     expect(screen.getByText('1 of 3 days so far. Food joins your score at 3.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.startCheckIn'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'checkIn' })
+  })
+})
+
+// looks-2026-12-25: screens-1.html 6 and notes.md 18.
+describe('Area detail: the Morning Garden look', () => {
+  const hidden = { includeHiddenElements: true }
+  const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style)
+  const threeDays = { records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)) }
+
+  it.each([
+    ['sleep', 'moon-outline'],
+    ['food', 'restaurant-outline'],
+    ['mood', 'happy-outline'],
+  ] as const)("%s: Home's icon in the same circle, hidden from the screen reader", async (pillar, icon) => {
+    await renderArea(pillar)
+    // iOS reads the first, Android the second.
+    expect(screen.getByTestId('area.detail.picture', hidden).props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' })
+    expect(styleOf('area.detail.picture')).toMatchObject({ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.light.areaCircle })
+    expect(screen.getByTestId('area.detail.picture.icon', hidden)).toHaveTextContent(glyph(icon))
+    expect(styleOf('area.detail.picture.icon')).toMatchObject({ fontSize: 28, color: colors.light.text })
+  })
+
+  it('beside the name, and above it from 150% text', async () => {
+    await renderArea('food')
+    expect(styleOf('area.detail.header').flexDirection).toBe('row')
+    mockFontScale = 1.5
+    await renderArea('food')
+    expect(styleOf('area.detail.header').flexDirection).toBe('column')
+  })
+
+  it('the points have a bar as long as their share, which the screen reader skips', async () => {
+    await renderArea('food', threeDays)
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+    const [, points, max] = /(\d+) of (\d+) points/.exec(screen.getByText(/^\d+ of 15 points$/).props.children as string)!
+    expect(screen.queryByTestId('area.detail.points.bar')).toBeNull()
+    const bar = screen.getByTestId('area.detail.points.bar', hidden)
+    expect(StyleSheet.flatten(bar.props.style).height).toBe(8)
+    const fill = StyleSheet.flatten((bar.children[0] as typeof bar).props.style)
+    expect(fill).toMatchObject({ width: `${Math.round((Number(points) / Number(max)) * 100)}%`, borderRadius: 4 })
+  })
+
+  it('no bar when weight numbers are hidden', async () => {
+    await renderArea('body', { onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: true } } })
+    await settle('area.detail.state.partial')
+    expect(screen.queryByTestId('area.detail.points.bar', hidden)).toBeNull()
+  })
+
+  it('the parts share one card, with a line only between them', async () => {
+    await renderArea('food', threeDays)
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+    const rows = screen.getByTestId('area.detail.whatCounts.card').children as ReturnType<typeof screen.getByTestId>[]
+    expect(rows.length).toBeGreaterThan(1)
+    expect(rows.map((row) => StyleSheet.flatten(row.props.style)?.borderTopWidth ?? 0)).toEqual(rows.map((_, index) => (index === 0 ? 0 : 1)))
   })
 })
 

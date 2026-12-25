@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import { en } from '@tothe100/core-i18n'
 import { createFocusDaysRepository, createFoodDayRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
@@ -63,6 +63,18 @@ describe('weekly review flow', () => {
     expect(screen.getByTestId('weeklyReview.stepLine')).toHaveTextContent('About 1 minute')
     expect(screen.queryByTestId('weeklyReview.skip')).toBeNull()
     expect(screen.getByText('Your week')).toBeTruthy()
+  })
+
+  it('Morning Garden: every bar is 8 high with a round end, and the tick rows are 40 or taller', async () => {
+    // Six check-ins this week: "What went well" has lines.
+    const records = [-5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays('2026-11-29', offset), { mood: 4, goodGroups: ['vegetables'], limitAnswer: false }))
+    await renderReview({ ...known, records })
+    const bar = await screen.findByTestId('weeklyReview.progress')
+    expect(StyleSheet.flatten(bar.props.style).height).toBe(8)
+    expect(StyleSheet.flatten((bar.children[0] as typeof bar).props.style)).toMatchObject({ height: 8, borderRadius: 4 })
+    const row = await screen.findByTestId('weeklyReview.week.wentWell.line0')
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ minHeight: 40, alignItems: 'center' })
+    expect(StyleSheet.flatten((row.children[0] as typeof row).props.style).fontSize).toBe(26)
   })
 
   it.each([

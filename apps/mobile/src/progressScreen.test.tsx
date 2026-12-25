@@ -76,9 +76,9 @@ const AccountProbe = () => {
   return null
 }
 
-type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean }
+type Setup = { focus?: FocusRecord[]; language?: string; consent?: boolean; weeklyStatus?: WeeklyReviewContextValue['status']; completedAt?: string; store?: Partial<ScoreSnapshotStore>; failsToLoad?: boolean; weeks?: { weekStart: string; completedAt: string }[] }
 
-const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false }: Setup = {}) => {
+const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStatus = 'ready', completedAt = '2026-11-02T10:00:00.000Z', store: change = {}, failsToLoad = false, weeks = [] }: Setup = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt, language, consent })
   const scoreSnapshots: ScoreSnapshotStore = {
     ...createScoreSnapshotStore(repository, {
@@ -96,7 +96,7 @@ const renderProgress = async ({ focus = [], language = 'en', consent, weeklyStat
     return () => eraseListeners.delete(listener)
   }
   const retryWeekly = jest.fn()
-  const weekly = { status: weeklyStatus, data: { ...emptySnapshot, focus }, retry: retryWeekly } as unknown as WeeklyReviewContextValue
+  const weekly = { status: weeklyStatus, data: { ...emptySnapshot, focus, weeks }, retry: retryWeekly } as unknown as WeeklyReviewContextValue
   const onOpen = jest.fn()
   // Only the tab's own count goes up: a new render of the providers would load everything again.
   let comeBack = () => undefined as void
@@ -307,6 +307,20 @@ describe('Progress, past weeks', () => {
     await act(async () => new Promise((resolve) => setTimeout(resolve, deletingLineDelayMs + 100)))
 
     expect(screen.queryByTestId('progress.past')).toBeNull()
+  })
+
+  it('the error replaces only the list: "Change answers" and the score stay', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { onOpen } = await renderProgress({
+      weeks: [{ weekStart: '2026-11-23', completedAt: '2026-11-29T10:00:00.000Z' }],
+      store: { scoresBetween: async () => Promise.reject(new Error('cannot read')) },
+    })
+    await waitUntil(() => screen.queryByTestId('progress.past.error') !== null)
+
+    expect(screen.getByTestId('progress.score.state.number')).toBeOnTheScreen()
+    expect(screen.getByTestId('progress.whyScoreMoved')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('progress.past.changeAnswers'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'changeAnswers' })
   })
 
   it('scores still being read are never shown as missing', async () => {

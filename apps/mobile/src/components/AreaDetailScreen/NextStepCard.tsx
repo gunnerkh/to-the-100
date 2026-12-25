@@ -63,7 +63,7 @@ export type NextStepCardProps = {
   onMakeFocus: (idea: FocusIdea) => void
 }
 
-// Slot D (section 5): the only card on the screen, and the only place a primary button can be.
+// Slot D (section 5): the first card on the screen, and the only place a primary button can be.
 export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -73,23 +73,27 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
   const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => {
     if (action === 'checkSettings' && healthLink === 'notConnected') {
       return (
-        <PrimaryButton
-          ref={connectRef}
-          label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
-          onPress={() => onConnectHealth(connectRef)}
-          testID="area.detail.nextStep.connectHealth"
-        />
+        <View style={styles.button}>
+          <PrimaryButton
+            ref={connectRef}
+            label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
+            onPress={() => onConnectHealth(connectRef)}
+            testID="area.detail.nextStep.connectHealth"
+          />
+        </View>
       )
     }
     const link = linkForAction(action, number)
     if (!link) return null
     return (
-      <PrimaryButton
-        label={t(actionLabelKeys[action])}
-        accessibilityLabel={label}
-        onPress={() => onOpen(link)}
-        testID={actionTestIDs[action]}
-      />
+      <View style={styles.button}>
+        <PrimaryButton
+          label={t(actionLabelKeys[action])}
+          accessibilityLabel={label}
+          onPress={() => onOpen(link)}
+          testID={actionTestIDs[action]}
+        />
+      </View>
     )
   }
 
@@ -174,12 +178,14 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
         return (
           <>
             <AppText>{action}</AppText>
-            <PrimaryButton
-              label={t('common.makeItMyFocus')}
-              accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
-              onPress={() => onMakeFocus(step.idea)}
-              testID="area.detail.nextStep.makeFocus"
-            />
+            <View style={styles.button}>
+              <PrimaryButton
+                label={t('common.makeItMyFocus')}
+                accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
+                onPress={() => onMakeFocus(step.idea)}
+                testID="area.detail.nextStep.makeFocus"
+              />
+            </View>
           </>
         )
       }
@@ -208,6 +214,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
+  },
+  // 14 between the text and the button, as drawn.
+  button: {
+    marginTop: 14 - spacing.item,
   },
   lines: {
     gap: spacing.item,

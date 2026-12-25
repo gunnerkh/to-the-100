@@ -102,7 +102,8 @@ One scrolling column. Slots, top to bottom:
 | **F. Your data** | Heading · one short list per area (section 7), each with its period ("Last 7 days") | Only when the area has a list and at least one value in it |
 | **G. Points and sources** | Small text (secondary size): heading "Points" · area points · one line per part · the area's weight · "From …" · "Latest data: …" · links "Why this matters" and "How your score works" (section 8) | Always; some lines hidden by state |
 
-- Cards: 16 pt padding, 28 pt corners. The next step card is the only card; E, F and G are plain sections with headings, so the page doesn't read as a stack of grades.
+- Cards: 16 pt padding, 28 pt corners. Since Morning Garden (25 Dec 2026, `looks-2026-12-25/screens-1.html` 6) E, F and the points in G are cards too, each under its own heading.
+- **Points:** the area points in bold with a neutral bar under them, hidden from the screen reader; the part lines follow in the card, the other lines and links below it.
 - **No charts in v1.** Lists read well with a screen reader and at 200%. Each list row may have a thin neutral bar after the value at default text (length = value ÷ the highest value in that list; decorative, hidden from the screen reader, no target line, no colour by value). No bars from 150%.
 - Level pill: the same component as the Home row (word in a tinted pill: neutral, blue, green with a tick; G24-G26), without the "›": the header opens nothing.
 
@@ -270,7 +271,7 @@ Area exceptions:
 
 ## 8. Points and the area's share of the score (slot G)
 
-Small text (secondary size, at least 15 pt), after everything else. Heading "Points" (`pillar.detail.pointsTitle`).
+After everything else. The area points are bold body text, the other lines secondary size (at least 15 pt). Heading "Points" (`pillar.detail.pointsTitle`).
 
 1. **Area points:** "{points} of {max} points" (`pillar.detail.points`, inventory 264, G03), where `max` is the area's **available** points (the parts measured). Example: "11 of 15 points".
 2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part): "Counted from the parts you've added. Parts not added don't lower this area." (`pillar.detail.pointsCounted`).

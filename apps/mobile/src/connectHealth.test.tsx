@@ -559,7 +559,7 @@ describe('the links on Home and Activity', () => {
     await press('me.connectHealth.connect')
     await press('me.connectHealth.done')
     expect(isShown('area.detail.nextStep.connectHealth')).toBe(false)
-    expect(await lastFocus()).toBe('header')
+    expect(await lastFocus()).toBe('area.detail.header')
   })
 
   // "Check settings" waits for the Connected data screen; the text stays.

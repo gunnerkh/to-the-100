@@ -28,6 +28,7 @@ For Sulaman, to apply as one change. The only theme file is `apps/mobile/src/con
 | `sun` | `#F2B544` | `#F2B544` |
 | `onSun` | `#3B2A1A` | `#241A12` |
 | `scoreArc` (also progress bars) | `#BD5D14` | `#F0A04B` |
+| `areaCircle` (behind an area's icon; decoration only) | `#DCEBF7` | `#2E3A5A` |
 
 Dark mode follows the phone. Busy or disabled buttons: `surface` fill, `border` edge, `secondaryText` label. Don't fade them to 40%: in dark that leaves the label at 2.4:1.
 

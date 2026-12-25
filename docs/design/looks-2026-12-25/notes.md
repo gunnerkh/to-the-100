@@ -73,6 +73,11 @@ After the first pictures of the real app (iPhone 17 simulator):
     - **Welcome:** the text is too spread out, which pushes the answers down. Gaps: drawing to "Hale" 12, "Hale" to the title 0, title to text 6, text to the question 12.
 17. **Small, may come later:** the filled part of a progress bar has a round end, as drawn. "Step N of 9" shows only on steps 1 and 2 (onboarding rules); my drawing of step 9 is wrong there.
 
+Area pages and Progress (Halimat, 25 Dec 2026):
+
+18. **Picture beside an area's name:** Home's outline icon for every area, Sleep too; the filled moon in the drawings isn't used, it would break the set. Icon 28 in a round 56 circle, in `text`. The circle is `areaCircle`, the same for every area, never a level colour. The icon is decoration and hidden from the screen reader.
+19. **Past weeks can't be loaded:** the error replaces only the list. The score card, "Continue" and "Change answers" stay visible.
+
 ## New, not in the app today
 
 The finished check-in screen, the list of past weeks, drawn faces instead of emoji, and grouped rows in Me. The new person's Home line is the RF-192 proposal. Helpline details still need checking before release.

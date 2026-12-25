@@ -39,7 +39,7 @@ Pushed screen without the tab bar, like How your score works ([pillar detail 2.2
 
 - Date in line 2: weekday, day, long month in the app language (`Intl.DateTimeFormat`): "Sunday 13 December"; AZ "13 dekabr, bazar"; JA 「12月13日（日）」.
 - Part 3 comes **before** part 4: an area added or paused explains more than small habit changes do. (From Home, row 8 sends those users to How your score works instead; part 3 shows here when the user arrives from row 7 with only a scoring update, or later from Progress.)
-- Area lines in parts 3 and 4 are buttons (48 pt or more, full width, chevron at the end, decorative) to that area's detail. The scoring update line is plain text.
+- Area lines in parts 3 and 4 are buttons in one card (56 pt or more, full width, chevron at the end, decorative) to that area's detail. The scoring update line is plain text.
 
 ## 3. The area lines (part 4)
 
@@ -135,7 +135,7 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 
 - Summary: each line on its own line, wrapping; the arrow sits at the start of the trend line's first line and scales with the text (as Home, #423).
 - **The score stays with its label.** A score never wraps alone onto a new line. EN/AZ: a no-break space before `{score}` in `progress.moved.now` and `progress.moved.then`, and no-break spaces inside the visible date, so "On your review day, Sunday 13 December: 68" wraps first before the date; if the date is still wider than a line, after its comma or, for dates with no comma (en-GB), after the weekday, never before the score. The date may break after its comma: the space after a comma stays a plain space, because an all-no-break "Monday, December 14: 97" is wider than a line at 200% and iOS then breaks it by force, just before the score (simulator, 20 Dec). So en-US wraps as "On your review day, Monday, / December 14: 97" and AZ as "(14 dekabr, / bazar ertəsi): 97". en-GB "Monday 14 December" has no comma, and kept all no-break it was again one piece wider than a line, so iOS left the score alone ("On your review day, / Monday 14 December: / 97", simulator, 20 Dec); the space after the weekday stays plain, so it wraps as "On your review day, / Monday / 14 December: 97" and "14 December" stays whole. JA: word joiners (U+2060) keep 「ふりかえり」 whole, 「：」 with the score, and the date whole and joined to 「の」, so 「12月13日（日）の / ふりかえり：68」 breaks only after 「の」. Visible text only: the screen reader label keeps plain spaces and no joiners. Layout only, no wording change.
-- Area lines: the area name on line 1 and "2 higher" on line 2 when they don't fit; the chevron stays at the end, top-aligned. 48 pt or taller.
+- Area lines: the area name on line 1 and "2 higher" on line 2 when they don't fit; the chevron stays at the end, top-aligned. 56 pt or taller.
 - Part 3 lines wrap freely (the paused line is 3-4 lines in AZ at 200% on 360 x 800).
 - Nothing truncates, no ellipsis. The screen scrolls; there is no button to keep on the first screen.
 - First screen at 200% on 360 x 800: the title and the whole summary. Malik checks AZ.

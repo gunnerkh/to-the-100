@@ -1,7 +1,7 @@
 import type { ComponentResult, PillarId, ScoringInput } from '@tothe100/core-scoring'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 import {
   partGapFor,
   partHelpKey,
@@ -13,10 +13,10 @@ import {
   type HealthNumberId,
   type Message,
 } from '../../areaDetail'
-import { lineHeights, maxFontSizeMultiplier, spacing, typography } from '../../consts'
+import { spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
-import { useOnboarding, useThemeColors } from '../../hooks'
-import { AppText, TextLink } from '../OnboardingParts'
+import { useOnboarding } from '../../hooks'
+import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { linkForAction } from './NextStepCard'
 import type { OpenAreaLink, OpenConnectStep } from './types'
 
@@ -35,24 +35,14 @@ export type WhatCountsSectionProps = {
   onConnectHealth: OpenConnectStep
 }
 
-// Part name: body size, bold (6.1).
-const PartName = ({ children }: { children: string }) => {
-  const themeColors = useThemeColors()
-  return (
-    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.name, { color: themeColors.text }]}>
-      {children}
-    </Text>
-  )
-}
-
 type RowProps = { testID: string; name: string; help: string | null; line: string | null }
 
 // One screen-reader element per part (16.1): "{part}. {help}. {status}."
 const PartRow = ({ testID, name, help, line }: RowProps) => (
   <View accessible accessibilityLabel={[name, help, line].filter(Boolean).join('. ')} testID={testID} style={styles.row}>
-    <PartName>{name}</PartName>
+    <AppText variant="strong">{name}</AppText>
     {help ? <AppText variant="secondary">{help}</AppText> : null}
-    {line ? <AppText>{line}</AppText> : null}
+    {line ? <AppText variant="quiet">{line}</AppText> : null}
   </View>
 )
 
@@ -106,7 +96,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
     hasGap = true
     const gap = partGapFor(pillar, part.id, heightCm)
     return (
-      <View key={part.id} style={styles.gapRow}>
+      <View key={part.id}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={text(gap.line)} />
         {gap.action ? (
           <GapLink action={gap.action} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
@@ -125,11 +115,15 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
 
   return (
     <View testID="area.detail.whatCounts" style={styles.section}>
-      <AppText variant="question">{t('pillar.detail.whatCounts')}</AppText>
-      {rows}
-      {homeLine}
+      <View style={styles.besideCard}>
+        <AppText variant="question">{t('pillar.detail.whatCounts')}</AppText>
+      </View>
+      <DividedCard testID="area.detail.whatCounts.card">
+        {rows}
+        {homeLine}
+      </DividedCard>
       {hasGap ? (
-        <View testID="area.detail.gapHelper">
+        <View testID="area.detail.gapHelper" style={styles.besideCard}>
           <AppText variant="secondary">{t('pillar.detail.gapHelper')}</AppText>
         </View>
       ) : null}
@@ -164,10 +158,10 @@ const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRo
     : [showStatus ? t('pillar.detail.notAddedYet') : null]
 
   return (
-    <View style={styles.gapRow}>
+    <View>
       <View accessible accessibilityLabel={[name, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={styles.row}>
-        <PartName>{name}</PartName>
-        {lines.map((line) => (line ? <AppText key={line}>{line}</AppText> : null))}
+        <AppText variant="strong">{name}</AppText>
+        {lines.map((line) => (line ? <AppText key={line} variant="quiet">{line}</AppText> : null))}
       </View>
       {showStatus ? (
         <View style={styles.addLink}>
@@ -185,18 +179,14 @@ const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRo
 
 const styles = StyleSheet.create({
   section: {
-    gap: spacing.card,
+    gap: spacing.cardGap,
+  },
+  besideCard: {
+    marginHorizontal: 4,
   },
   row: {
     gap: 2,
-  },
-  gapRow: {
-    gap: 2,
-  },
-  name: {
-    fontSize: typography.body,
-    lineHeight: lineHeights.body,
-    fontWeight: '600',
+    paddingVertical: 10,
   },
   addLink: {
     alignItems: 'flex-end',

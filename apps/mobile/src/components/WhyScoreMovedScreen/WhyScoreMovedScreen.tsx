@@ -7,14 +7,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { areaGroups, lineHeights, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, spacing, typography } from '../../consts'
+import { areaGroups, lineHeights, maxFontSizeMultiplier, pillarLabelKeys, primaryButtonHeight, radius, spacing, typography } from '../../consts'
 import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
 import { quitDateLabel } from '../../quitPlan'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
 import { TopBar } from '../AreaDetailScreen'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
-import { AppText, TextLink } from '../OnboardingParts'
+import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 
 export type WhyScoreMovedLink = { to: 'area'; pillar: PillarId } | { to: 'scoreConsent' } | { to: 'howScoreWorks' }
 
@@ -91,10 +91,11 @@ export const splitAreaLine = (label: string, area: string): readonly string[] =>
   return change ? [area + separator, change] : [label]
 }
 
-// An area line (parts 3 and 4): full width, 48 pt or taller, the chevron at the end, top-aligned and decorative.
+// An area line (parts 3 and 4): full width, 56 pt or taller, the chevron at the end, beside the first line, decorative.
 const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineButtonProps) => {
   const themeColors = useThemeColors()
   const parts = area ? splitAreaLine(label, area) : [label]
+  const { lineHeight } = useStatusLineHeight()
   return (
     <Pressable
       ref={lineRef}
@@ -102,7 +103,7 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
       accessibilityLabel={a11yLabel ?? label}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.line, { borderColor: themeColors.divider, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.line, { opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.lineParts}>
         {parts.map((part, index) => (
@@ -111,7 +112,7 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
           </Text>
         ))}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no" />
+      <Ionicons name="chevron-forward" size={chevronSize} color={themeColors.accent} style={{ marginTop: (lineHeight - chevronSize) / 2 }} accessibilityElementsHidden importantForAccessibility="no" />
     </Pressable>
   )
 }
@@ -193,6 +194,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
     else lineNodes.current.delete(testID)
   }
   const area = (id: PillarId) => t(pillarLabelKeys[id])
+  const cardStyle = [styles.card, { backgroundColor: themeColors.card }]
 
   // Part 3 (pillar-detail 14.4 items, same keys and order). The scoring-update item waits for its strings, as on How your
   // score works; the row 6 check itself is `useCheckIn`'s `scoringUpdated`.
@@ -204,12 +206,16 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
     if (items.length === 0) return null
     return (
       <View style={styles.section}>
-        <AppText variant="question" testID="progress.why.whatChanged">
-          {t('scoreInfo.whatChanged')}
-        </AppText>
-        {items.map((item) => (
-          <LineButton key={item.testID} label={item.text} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
-        ))}
+        <View style={styles.besideCard}>
+          <AppText variant="question" testID="progress.why.whatChanged">
+            {t('scoreInfo.whatChanged')}
+          </AppText>
+        </View>
+        <DividedCard>
+          {items.map((item) => (
+            <LineButton key={item.testID} label={item.text} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
+          ))}
+        </DividedCard>
       </View>
     )
   }
@@ -217,27 +223,33 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   // Part 4: at most two lines, biggest first. "·" is never read; no sign, no colour.
   const areaLines = (lines: readonly ScoreMove[]) => (
     <View style={styles.section}>
-      <AppText variant="question" testID="progress.why.moved">
-        {t('progress.moved.biggestTitle')}
-      </AppText>
-      {lines.map((move) => {
-        const testID = `progress.why.area.${move.pillarId}`
-        const params = { area: area(move.pillarId), count: Math.abs(move.points) }
-        return (
-          <LineButton
-            key={testID}
-            label={move.points > 0 ? t('progress.moved.higher', params) : t('progress.moved.lower', params)}
-            area={params.area}
-            a11yLabel={move.points > 0 ? t('progress.moved.higherA11y', params) : t('progress.moved.lowerA11y', params)}
-            onPress={() => openArea(move.pillarId, testID)}
-            testID={testID}
-            lineRef={keepLine(testID)}
-          />
-        )
-      })}
-      <AppText variant="secondary" testID="progress.why.pointsNote">
-        {t('progress.moved.pointsNote')}
-      </AppText>
+      <View style={styles.besideCard}>
+        <AppText variant="question" testID="progress.why.moved">
+          {t('progress.moved.biggestTitle')}
+        </AppText>
+      </View>
+      <DividedCard testID="progress.why.areas">
+        {lines.map((move) => {
+          const testID = `progress.why.area.${move.pillarId}`
+          const params = { area: area(move.pillarId), count: Math.abs(move.points) }
+          return (
+            <LineButton
+              key={testID}
+              label={move.points > 0 ? t('progress.moved.higher', params) : t('progress.moved.lower', params)}
+              area={params.area}
+              a11yLabel={move.points > 0 ? t('progress.moved.higherA11y', params) : t('progress.moved.lowerA11y', params)}
+              onPress={() => openArea(move.pillarId, testID)}
+              testID={testID}
+              lineRef={keepLine(testID)}
+            />
+          )
+        })}
+      </DividedCard>
+      <View style={styles.besideCard}>
+        <AppText variant="secondary" testID="progress.why.pointsNote">
+          {t('progress.moved.pointsNote')}
+        </AppText>
+      </View>
     </View>
   )
 
@@ -245,7 +257,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
     switch (view.kind) {
       case 'loading':
         return (
-          <View accessible accessibilityLabel={t('home.score.loadingA11yLabel')} testID="progress.why.state.loading" style={styles.section}>
+          <View accessible accessibilityLabel={t('home.score.loadingA11yLabel')} testID="progress.why.state.loading" style={cardStyle}>
             {[0.6, 0.8, 0.5].map((width) => (
               <View key={width} style={[styles.skeleton, { width: `${width * 100}%`, height: lineHeight, backgroundColor: themeColors.surface }]} />
             ))}
@@ -253,34 +265,36 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         )
       case 'scoreOff':
         return (
-          <View testID="progress.why.state.scoreOff">
-            <TextLink role="link" label={t('home.score.off')} accessibilityLabel={t('home.score.a11y.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.turnOn" />
+          <View testID="progress.why.state.scoreOff" style={cardStyle}>
+            <TextLink isFlush role="link" label={t('home.score.off')} accessibilityLabel={t('home.score.a11y.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.turnOn" />
           </View>
         )
       case 'scorePaused':
         return (
-          <View testID="progress.why.state.scorePaused">
-            <TextLink role="link" label={t('home.score.paused')} accessibilityLabel={t('home.score.a11y.paused')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.seeWhy" />
+          <View testID="progress.why.state.scorePaused" style={cardStyle}>
+            <TextLink isFlush role="link" label={t('home.score.paused')} accessibilityLabel={t('home.score.a11y.paused')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.seeWhy" />
           </View>
         )
       case 'building':
         return (
           <View testID="progress.why.state.building" style={styles.state}>
-            <AppText>{t('home.score.building', { missing: view.missing })}</AppText>
-            <AppText>{t('progress.moved.noNumber')}</AppText>
+            <View style={cardStyle}>
+              <AppText>{t('home.score.building', { missing: view.missing })}</AppText>
+              <AppText>{t('progress.moved.noNumber')}</AppText>
+            </View>
             {whatChanged(view.changes)}
           </View>
         )
       case 'baseline':
         return (
-          <View testID="progress.why.state.baseline" style={styles.state}>
+          <View testID="progress.why.state.baseline" style={cardStyle}>
             <AppText>{t('home.score.baseline', { day: view.day, total: view.total })}</AppText>
             <AppText>{t('progress.moved.notYet')}</AppText>
           </View>
         )
       case 'waiting':
         return (
-          <View testID="progress.why.state.waiting" style={styles.state}>
+          <View testID="progress.why.state.waiting" style={cardStyle}>
             <AppText>{t(`home.score.waiting.${view.reviewDay}`)}</AppText>
             <AppText>{t('progress.moved.notYet')}</AppText>
           </View>
@@ -297,15 +311,19 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
               accessible
               accessibilityLabel={t('progress.moved.summaryA11y', { now: view.now, then: view.then.score, date, trend: trendA11y(t, view.trend) })}
               testID="progress.why.summary"
-              style={styles.summary}
+              style={cardStyle}
             >
-              <AppText>{t('progress.moved.now', { score: view.now })}</AppText>
+              <AppText variant="question">{t('progress.moved.now', { score: view.now })}</AppText>
               <AppText>{t('progress.moved.then', { date: dateNoBreak, score: view.then.score })}</AppText>
               <ScoreStatusLine text={trendLine(t, view.trend)} icon={icon} testID="progress.why.trend" iconTestID="progress.why.trendIcon" />
             </View>
             {whatChanged(view.changes)}
             {view.lines.length > 0 ? areaLines(view.lines) : null}
-            {view.small ? <AppText testID="progress.why.small">{t('progress.moved.small')}</AppText> : null}
+            {view.small ? (
+              <View style={styles.besideCard}>
+                <AppText testID="progress.why.small">{t('progress.moved.small')}</AppText>
+              </View>
+            ) : null}
           </View>
         )
       }
@@ -320,14 +338,18 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
           {t('progress.moved.title')}
         </AppText>
         {stateContent()}
-        <TextLink role="link" label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="progress.why.howScoreWorks" />
-        <View testID="progress.why.footer">
-          <AppText variant="secondary">{t('scoreInfo.footer')}</AppText>
+        <View style={styles.links}>
+          <TextLink isFlush role="link" label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="progress.why.howScoreWorks" />
+          <View testID="progress.why.footer">
+            <AppText variant="secondary">{t('scoreInfo.footer')}</AppText>
+          </View>
         </View>
       </ScrollView>
     </View>
   )
 }
+
+const chevronSize = 20
 
 const styles = StyleSheet.create({
   screen: {
@@ -341,18 +363,29 @@ const styles = StyleSheet.create({
     gap: spacing.section,
   },
   section: {
+    gap: spacing.cardGap,
+  },
+  card: {
+    borderRadius: radius.card,
+    padding: spacing.card,
     gap: spacing.item,
   },
-  summary: {
+  // Headings and texts outside a card stand a little inside its edge.
+  besideCard: {
+    marginHorizontal: 4,
+  },
+  // 16 above, as drawn: less than the gap between the other parts.
+  links: {
+    marginHorizontal: 4,
+    marginTop: spacing.card - spacing.section,
     gap: 4,
   },
   line: {
-    minHeight: minTapTarget,
+    minHeight: primaryButtonHeight,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.item,
-    paddingVertical: spacing.item,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.card,
   },
   lineParts: {
     flex: 1,
@@ -363,9 +396,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: typography.body,
     lineHeight: lineHeights.body,
-  },
-  chevron: {
-    marginTop: 4,
   },
   skeleton: {
     borderRadius: 4,

@@ -12,29 +12,27 @@ import { FieldScrollView } from '../FieldScrollView'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
+import { ProgressBar } from './ProgressBar'
 
-type ProgressBarProps = { progress: Progress; showsText: boolean }
+type SetupProgressProps = { progress: Progress; showsText: boolean }
 
 // Thin bar on every numbered screen; the words "Step N of 9" only on screens 1 and 2 (onboarding rules).
-const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
+const SetupProgress = ({ progress, showsText }: SetupProgressProps) => {
   const { t } = useTranslation()
-  const themeColors = useThemeColors()
   const label = t('onboarding.progress', progress)
   // Spoken separately, so "3/9" is never read out as "3 slash 9".
   const spokenLabel = t('onboarding.progressA11yLabel', progress)
 
   return (
     <View style={styles.progress}>
-      <View
+      <ProgressBar
         accessible
         accessibilityRole="progressbar"
         testID="onboarding.progress"
         accessibilityLabel={spokenLabel}
         accessibilityValue={{ min: 0, max: progress.total, now: progress.step }}
-        style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
-      >
-        <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.scoreArc }]} />
-      </View>
+        share={progress.step / progress.total}
+      />
       {showsText ? (
         <AppText variant="secondary" accessibilityLabel={spokenLabel}>
           {label}
@@ -61,7 +59,7 @@ export type OnboardingFrameProps = {
   saveErrorReading?: 'now' | 'wait' | 'never'
   // Root test ID, `onboarding.<screen>` (docs/qa/e2e.md 4). Skip becomes `<testID>.skip`.
   testID: string
-  progress?: ProgressBarProps
+  progress?: SetupProgressProps
   onBack?: () => void
   onSkip?: () => void
   // A sign-in is running: Back, Skip and Android Back do nothing.
@@ -138,7 +136,7 @@ export const OnboardingFrame = ({ title, drawing, children, footer, scrollRef, c
         <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
         <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
       </View>
-      {progress ? <ProgressBar {...progress} /> : null}
+      {progress ? <SetupProgress {...progress} /> : null}
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
         <View ref={contentRef} collapsable={false} style={styles.content}>
           {drawing}
@@ -168,14 +166,6 @@ const styles = StyleSheet.create({
   progress: {
     paddingHorizontal: spacing.screenPadding,
     gap: spacing.item,
-  },
-  track: {
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
   },
   content: {
     padding: spacing.screenPadding,

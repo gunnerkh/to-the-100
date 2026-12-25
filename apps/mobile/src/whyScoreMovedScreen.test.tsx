@@ -9,7 +9,7 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen, WhyScoreMovedScreen, WhyScoreMovedView } from './components'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
-import { healthConsentPurpose } from './consts'
+import { colors, healthConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import type { ScoreCardView } from './homeState'
 import { glyph } from './iconTestHarness'
@@ -117,6 +117,17 @@ describe('Why your score moved: the number state (section 2)', () => {
     // No colour from the direction: a higher and a lower line look the same.
     const colourOf = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color
     expect(colourOf('2 higher')).toBe(colourOf('1 lower'))
+  })
+
+  it('Morning Garden: one card for the areas, 56 points or taller, a line only between them, arrows in the accent colour', async () => {
+    await renderView(numberView({ lines: [{ pillarId: 'activity', points: 2 }, { pillarId: 'sleep', points: -1 }] }))
+    const card = screen.getByTestId('progress.why.areas')
+    expect(StyleSheet.flatten(card.props.style).backgroundColor).toBe(colors.light.card)
+    expect((card.children as (typeof card)[]).map((row) => StyleSheet.flatten(row.props.style)?.borderTopWidth ?? 0)).toEqual([0, 1])
+    expect(StyleSheet.flatten(screen.getByTestId('progress.why.area.sleep').props.style).minHeight).toBe(56)
+    const [arrow] = within(card).getAllByText(glyph('chevron-forward'), { includeHiddenElements: true })
+    expect(StyleSheet.flatten(arrow!.props.style)).toMatchObject({ fontSize: 20, color: colors.light.accent })
+    expect(StyleSheet.flatten(screen.getByTestId('progress.why.summary').props.style).backgroundColor).toBe(colors.light.card)
   })
 
   it('part 6 when nothing explains the change; no area heading', async () => {
