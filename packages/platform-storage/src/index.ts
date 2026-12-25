@@ -34,7 +34,8 @@ export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, Wit
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'
-export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, expoSecureKeyStore, openEncryptedDatabase, readSecureItemNow } from './openEncryptedDatabase'
+export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
+export { expoSecureKeyStore, readSecureItemNow } from './secureStore'
 export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
 export {
   createHealthEraseStore,

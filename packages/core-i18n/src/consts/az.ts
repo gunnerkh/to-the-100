@@ -2164,11 +2164,13 @@ export const az: TranslationResource = {
     },
     // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
     keyMissing: {
-      title: 'To-the-100 bu telefonda saxlanılanları aça bilmir',
-      body: 'Saxlanılanlar kilidlidir və onları açan açar artıq bu telefonda deyil. Telefon ehtiyat nüsxədən bərpa ediləndən sonra belə ola bilər. Tətbiqdən burada istifadə etmək üçün yenidən başlamalısınız.',
+      title: 'Bu telefonda saxlanılanları açmaq mümkün deyil',
+      body: 'Saxlanılanlar kilidlidir və tətbiq onları açan açarı tapa bilmir. Yeni telefona keçəndən və ya telefonu ehtiyat nüsxədən bərpa edəndən sonra belə ola bilər. Köhnə telefonunuz hələ sizdədirsə, əvvəlcə ona baxın. Tətbiqdən burada istifadə etmək üçün yenidən başlamalısınız.',
       startOver: 'Yenidən başlayın',
       confirmTitle: 'Burada saxlanılanları silib yenidən başlamaq istəyirsiniz?',
-      confirmBody: 'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Hesabınız varsa, artıq orada olanlar serverlərimizdə qalır və yenidən daxil olanda qayıdır. Yalnız bu telefonda saxlanılanları bərpa etmək mümkün deyil. Bunu geri qaytarmaq mümkün deyil.',
+      confirmBody: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Bunu geri qaytarmaq mümkün deyil.',
+      // The build where people can sign in.
+      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Hesabınız varsa, artıq orada olanlar serverlərimizdə qalır və daxil olmaqla onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil. Bu yaxınlarda sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, daxil olandan sonra yoxlayın. Məlumatlar hələ də oradadırsa, onları yenidən silin.',
       confirm: 'Silin və yenidən başlayın',
       wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silinməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda silməyə yenidən cəhd ediləcək.',
     },

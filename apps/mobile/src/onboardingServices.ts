@@ -5,7 +5,6 @@ import {
   createEdgeFunctionCaller,
   createKeyOnlyEdgeFunctionCaller,
   createRequestDoor,
-  expoSecureKeyValueStore,
   readBackendConfig,
   readStoredUserId,
   withRequestTimeout,
@@ -140,7 +139,7 @@ if (backendWarning) console.warn(backendWarning)
 
 let backend: AppBackend | null | undefined
 
-const storedSession = createChunkedSessionStorage(expoSecureKeyValueStore)
+const storedSession = createChunkedSessionStorage(expoSecureKeyStore)
 
 let userAtStart: Promise<string | null> | null = null
 

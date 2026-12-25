@@ -856,21 +856,22 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 - **While a health deletion may still have to be sent from this phone (RF-183, Dr. Fatima, 25 Dec 2026; for counsel):** the same text without its last sentence, "Deleting the app also removes this information.": `account.signOut.wipeFailedServerPending`, `account.mismatch.wipeFailedServerPending`, `deleteAccount.wipeFailedBodyServerPending`. A waiting deletion of another account counts too, and so does "the app can't tell". It is decided before the screen shows and doesn't change on Try again. Nothing on the screen says why the sentence is missing: the reader may not be the person who asked for the deletion.
 - Test ID: `me.wipeFailed`.
 
-**When the key to what is saved here is gone (`keyMissing`, RF-191). DRAFT (Sulaman, 25 Dec 2026): Halimat, Dr. Fatima and Seima still check the texts and the layout.** The database is on the phone, but the key that opens it isn't, for example after a restore from a backup. "Try again" can't help, so this screen offers a way out. It never shows when the key only can't be read right now: then it is `unreadable` or the storage error, without a deletion.
+**When the key to what is saved here is gone (`keyMissing`, RF-191). English by Dr. Fatima, 25 Dec 2026; for counsel. Still open: Halimat (layout), Seima (AZ, JA).** The database is on the phone, but the key that opens it isn't, for example after a restore from a backup. "Try again" can't help, so this screen offers a way out. It never shows when the key only can't be read right now: then it is `unreadable` or the storage error, without a deletion.
 
 | Part | Key | English |
 |---|---|---|
-| Title | `account.keyMissing.title` | To-the-100 can't open what is saved on this phone |
-| Body | `account.keyMissing.body` | It is locked, and the key that unlocks it is no longer on this phone. This can happen after a phone is restored from a backup. To use the app here, you need to start again. |
+| Title | `account.keyMissing.title` | What is saved on this phone can't be opened |
+| Body | `account.keyMissing.body` | It is locked, and the app can't find the key that unlocks it. This can happen after moving to a new phone or restoring from a backup. If you still have your old phone, look there first. To use the app here, you need to start again. |
 | Primary | `account.keyMissing.startOver` | Start again |
 | Link | `common.tryAgain` | Try again |
 | Step 2: title | `account.keyMissing.confirmTitle` | Delete what is saved here and start again? |
-| Step 2: body | `account.keyMissing.confirmBody` | This deletes everything To-the-100 has saved on this phone. If you have an account, what is already in it stays there, on our servers, and comes back when you sign in again. Anything saved only on this phone can't be recovered. This can't be undone. |
+| Step 2: body, build without accounts | `account.keyMissing.confirmBody` | This deletes everything the app has saved on this phone. This can't be undone. |
+| Step 2: body, build with accounts | `account.keyMissing.confirmBodyWithAccounts` | This deletes everything the app has saved on this phone. If you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone. If you recently asked to delete your health information, check after you sign in. If it's still there, delete it again. |
 | Step 2: primary | `account.keyMissing.confirm` | Delete and start again |
 | Step 2: link | `account.signOut.cancel` | Cancel |
 | The deletion fails | `account.keyMissing.wipeFailed`, under `account.unreadable.title` | Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. |
 
-- **Layout, Need help?, Android Back and 200% text:** as on `unreadable`. Android Back leaves the app in both steps and deletes nothing. Need help? comes back to the first step.
+- **Layout, Need help?, Android Back and 200% text:** as on `unreadable`. Android Back goes from step 2 to the first step, and from the first step out of the app. It deletes nothing. Need help? comes back to the first step.
 - **After it:** the welcome screen, without a line about what was deleted. Signed out, also when a session was still there.
 - **Screen reader:** the first step announces its title; the second its title and body together.
 - Test IDs: `me.keyMissing`, `me.keyMissing.confirm`.
