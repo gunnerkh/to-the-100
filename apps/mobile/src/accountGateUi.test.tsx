@@ -191,7 +191,7 @@ const lock = (isLocked: boolean): AppLockContextValue => ({
 
 type AccountState = Awaited<ReturnType<Awaited<ReturnType<Parameters<typeof createAccountGate>[0]['openSync']>>['accountState']>>
 
-const noWipe = { failedMode: null, isRetrying: false }
+const noWipe = { failedMode: null, isRetrying: false, mayEraseWait: false }
 
 const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
   const accountState = jest.fn(async (): Promise<AccountState> => ({ state: 'open', isSignedIn: true }))
@@ -206,7 +206,7 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
   const needHelpServices = fakeNeedHelpServices(needHelp)
   const onRetryWipe = jest.fn()
   const onRestart = jest.fn()
-  const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying'> = noWipe, isRestartWaiting = false) => (
+  const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'> = noWipe, isRestartWaiting = false) => (
     <AppLockContext.Provider value={lock(isLocked)}>
       <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onClosingChange={jest.fn()}>
         {() => null}
@@ -230,7 +230,7 @@ describe('deleting from this phone failed (RF-145)', () => {
   it.each(Object.entries(texts))('%s: its own title and body, read together, with Try again and Need help', async (mode, [title, body]) => {
     jest.replaceProperty(Platform, 'OS', 'ios')
     const { app, onRetryWipe } = setUpGate()
-    const failed = { failedMode: mode as keyof typeof texts, isRetrying: false }
+    const failed = { failedMode: mode as keyof typeof texts, isRetrying: false, mayEraseWait: false }
     const view = await renderInApp(app())
     await pass(0)
     focus.mockClear()
@@ -258,6 +258,15 @@ describe('deleting from this phone failed (RF-145)', () => {
     expect(focus.mock.calls).toEqual([['me.wipeFailed.heading']])
   })
 
+  // RF-183 (Dr. Fatima, 25 Dec 2026): deleting the app could stop a health deletion that still has to be sent.
+  it.each(Object.entries(texts))('%s, a health deletion may still wait: the same text without its last sentence, and no reason given', async (mode, [title, body]) => {
+    const { app } = setUpGate()
+    await renderInApp(app(false, { failedMode: mode as keyof typeof texts, isRetrying: false, mayEraseWait: true }))
+    await pass(0)
+    expect(screen.getByTestId('me.wipeFailed.title')).toHaveTextContent(title)
+    expect(screen.getByTestId('me.wipeFailed.body')).toHaveTextContent(`${body} If you close the app instead, it tries again the next time you open it.`)
+  })
+
   it('comes before "can\'t open right now" and the check, and Android Back leaves the app', async () => {
     jest.replaceProperty(Platform, 'OS', 'android')
     const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
@@ -266,7 +275,7 @@ describe('deleting from this phone failed (RF-145)', () => {
     await pass(0)
     accountState.mockImplementation(noAnswer)
     await act(async () => void gate.recheck('user-b'))
-    await view.rerender(app(false, { failedMode: 'signOut', isRetrying: false }))
+    await view.rerender(app(false, { failedMode: 'signOut', isRetrying: false, mayEraseWait: false }))
     expect(screen.getByTestId('me.wipeFailed')).toBeOnTheScreen()
     expect(screen.queryByTestId('me.accountChecking')).toBeNull()
     await pass(10_000)
@@ -279,7 +288,7 @@ describe('deleting from this phone failed (RF-145)', () => {
 
   it('at the app start the app is mounted only after the reset, also when the account is known before it', async () => {
     const { gate, app, onRestart } = setUpGate()
-    const failed = { failedMode: 'deleteAccount', isRetrying: true } as const
+    const failed = { failedMode: 'deleteAccount', isRetrying: true, mayEraseWait: false } as const
     const view = await renderInApp(app(false, failed))
     await pass(0)
     expect(gate.state()).toBe('open')
@@ -294,7 +303,7 @@ describe('deleting from this phone failed (RF-145)', () => {
 
   it.each(['at the app start', 'in the running app'])('app lock comes first, %s; after the unlock focus goes to the title', async (when) => {
     const { app } = setUpGate()
-    const failed = { failedMode: 'deleteAccount', isRetrying: false } as const
+    const failed = { failedMode: 'deleteAccount', isRetrying: false, mayEraseWait: false } as const
     const view = await renderInApp(app(true, when === 'at the app start' ? failed : noWipe))
     await pass(0)
     await view.rerender(app(true, failed))
@@ -306,7 +315,7 @@ describe('deleting from this phone failed (RF-145)', () => {
 
   it('Need help? closes back to it, with focus on its link, and Try again scrolls while Need help? stays in place', async () => {
     const { app } = setUpGate()
-    await renderInApp(app(false, { failedMode: 'signOut', isRetrying: false }))
+    await renderInApp(app(false, { failedMode: 'signOut', isRetrying: false, mayEraseWait: false }))
     await pass(0)
     const scroll = screen.getByTestId('me.wipeFailed.scroll')
     expect(within(scroll).getByTestId('me.wipeFailed.tryAgain')).toBeOnTheScreen()

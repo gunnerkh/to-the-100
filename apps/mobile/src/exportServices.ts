@@ -20,15 +20,24 @@ const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
 
 let folderClears = 0
 
-/** Empties the export folder: on every app start (E14), and in `endExport`. A running export then makes no file. Never throws. */
-export const clearExportFolder = async (): Promise<void> => {
-  folderClears += 1
+// True once no file is left in it. False also when that can't be told.
+const emptyExportFolder = (): boolean => {
   try {
     const folder = exportFolder()
     if (folder.exists) folder.delete()
+    return !folder.exists || folder.list().length === 0
   } catch {
-    // Nothing to tell the person; the next start tries again.
+    return false
   }
+}
+
+/**
+ * Empties the export folder: on every app start (E14), and in `endExport`. A running export then makes no file. Tries twice,
+ * as for photos, and answers whether the folder is empty (RF-183). Never throws: the next start tries again.
+ */
+export const clearExportFolder = async (): Promise<boolean> => {
+  folderClears += 1
+  return emptyExportFolder() || emptyExportFolder()
 }
 
 // The export that runs or was made last can have the server's copy in it: it is being read, or it is in the file.

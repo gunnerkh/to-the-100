@@ -1917,9 +1917,17 @@ export const en = {
         // RF-08: signed in and offline, the server part is still to come (E2). RF-162: it needs the app open and signed
         // in, not only a connection (Dr. Fatima, 23 Dec 2026; signed for team builds, LEGAL until counsel).
         doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
-        // RF-158: a meal photo file that couldn't be deleted; also on onboarding screen 1 after a wipe. Dr. Fatima, 23 Dec
-        // 2026 (signed for team builds, LEGAL until counsel, L6).
-        donePhotoLeft: "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it.",
+        // RF-183: the app's copy of an export file that couldn't be deleted. Dr. Fatima, 25 Dec 2026 (signed for team
+        // builds, LEGAL until counsel, L6). `...ServerPending`: while a deletion still has to be sent from this phone, or
+        // the app can't tell. No "Deleting the app ..." then: it could stop that deletion.
+        doneExportLeft: "The app's copy of an export file with personal information couldn't be deleted from this phone yet. The app tries again the next time it starts. Deleting the app also removes this copy.",
+        doneExportLeftServerPending: "The app's copy of an export file with personal information couldn't be deleted from this phone yet. The app tries again the next time it starts.",
+        // RF-158, new ending RF-183: the same for a meal photo. Dr. Fatima, 25 Dec 2026 (LEGAL until counsel, L6).
+        donePhotoLeft: "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time it starts. Deleting the app also removes the photo.",
+        donePhotoLeftServerPending: "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time it starts.",
+        // RF-183: instead of `doneServerPending` when an export file or a photo is left: its first sentence would not be
+        // true then. Dr. Fatima, 25 Dec 2026 (LEGAL until counsel, L12).
+        doneServerPendingFileLeft: "Your health information will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too.",
         // Only while health information is off.
         doneOffLine: 'Your score stays off. You can turn it back on in Me.',
         done: 'Done',
@@ -1982,6 +1990,10 @@ export const en = {
         // LEGAL until counsel. "Tries again", never "finishes".
         wipeFailedBody:
           'Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information.',
+        // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+        // Change both together.
+        wipeFailedBodyServerPending:
+          'Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
         doneTitle: 'Your account is deleted',
         doneBody: 'Everything To-the-100 saved on this phone has been deleted.',
         doneBodySignedIn: 'Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days.',
@@ -2039,6 +2051,10 @@ export const en = {
       // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
         "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information.",
+      // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+      // Change both together.
+      wipeFailedServerPending:
+        "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it tries again the next time you open it.",
       doneNotice: "You're signed out.",
     },
     unsynced: {
@@ -2090,6 +2106,10 @@ export const en = {
       // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
         "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information.",
+      // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+      // Change both together.
+      wipeFailedServerPending:
+        "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.",
       doneNotice: "The earlier account's information is deleted from this phone.",
       // RF-126: these replace `title`, `body` and `deleteBody` when nobody is signed in. Dr. Fatima, 22 Dec 2026
       // (other-screens section 3, "RF-126 additions"). `deleteBodySignedOut` is LEGAL until counsel (W10).

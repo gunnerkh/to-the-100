@@ -70,6 +70,26 @@ export const carryHealthErase = async (store: CarriedStore, erase: CarriedHealth
 export const readCarriedHealthErase = async (store: CarriedStore, owner: string): Promise<CarriedHealthErase | null> =>
   (await readAll(store)).find((entry) => entry.owner === owner) ?? null
 
+/**
+ * Whether an erase, of any account, is waiting here (RF-183). `unknown`: the storage can't be read, or any entry is
+ * damaged. Ask before `dropCarriedHealthErase` too: it removes what is damaged. Never throws.
+ */
+export const carriedHealthEraseState = async (store: Pick<CarriedStore, 'getItem'>): Promise<'none' | 'waiting' | 'unknown'> => {
+  try {
+    const stored = await store.getItem(carriedHealthEraseKey)
+    if (stored === null) return 'none'
+    const parsed: unknown = JSON.parse(stored)
+    if (!Array.isArray(parsed) || parsed.some((entry) => carriedFrom(entry).length === 0)) return 'unknown'
+    return parsed.length > 0 ? 'waiting' : 'none'
+  } catch {
+    return 'unknown'
+  }
+}
+
+/** Whether one may be waiting here: also when that can't be told. */
+export const mayCarryHealthErase = async (store: Pick<CarriedStore, 'getItem'>): Promise<boolean> =>
+  (await carriedHealthEraseState(store)) !== 'none'
+
 /** Drops the carried erase of `owner`: it is back on the database as pending, or the account is deleted. */
 export const dropCarriedHealthErase = async (store: CarriedStore, owner: string): Promise<void> => {
   const entries = await readAll(store)

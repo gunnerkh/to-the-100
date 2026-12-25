@@ -1272,6 +1272,33 @@ describe('onboarding screen 1 after a sign-out or the account mismatch delete', 
       expect(await screen.findByTestId('onboarding.welcome.photoLeftNotice')).toHaveTextContent(photoLine)
     })
 
+    // RF-183: the export line comes after the notice and before the photo line.
+    it.each([true, false])('an export file is left too, photo left: %s', async (isPhotoLeft) => {
+      const files = { clearExportFolder: async () => false, clearPhotoFiles: () => !isPhotoLeft }
+      const lines = `${englishTexts.me.privacy.deleteHealth.doneExportLeft}${isPhotoLeft ? photoLine : ''}`
+      await start({ services: { takeWelcomeNotice: jest.fn(async () => 'signedOut' as const), ...files } })
+      expect(await screen.findByTestId('onboarding.welcome.signedOutNotice')).toHaveTextContent(`You're signed out.${lines}`)
+    })
+
+    it.each([true, false])('an export file is left after the mismatch delete, photo left: %s: never that everything is deleted', async (isPhotoLeft) => {
+      const files = { clearExportFolder: async () => false, clearPhotoFiles: () => !isPhotoLeft }
+      await start({ services: { takeWelcomeNotice: jest.fn(async () => 'mismatchDone' as const), ...files } })
+      expect(await screen.findByTestId('onboarding.welcome.exportLeftNotice')).toHaveTextContent(
+        `${englishTexts.me.privacy.deleteHealth.doneExportLeft}${isPhotoLeft ? photoLine : ''}`,
+      )
+      expect(screen.queryByText("The earlier account's information is deleted from this phone.")).toBeNull()
+    })
+
+    it.each(['signedOut', 'mismatchDone'] as const)('after %s, a deletion may still have to be sent: the shorter lines, and no reason given', async (kind) => {
+      const files = { clearExportFolder: async () => false, clearPhotoFiles: () => false, mayEraseWait: async () => true }
+      await start({ services: { takeWelcomeNotice: jest.fn(async () => kind), ...files } })
+      const { doneExportLeftServerPending, donePhotoLeftServerPending } = englishTexts.me.privacy.deleteHealth
+      const testID = kind === 'signedOut' ? 'onboarding.welcome.signedOutNotice' : 'onboarding.welcome.exportLeftNotice'
+      expect(await screen.findByTestId(testID)).toHaveTextContent(
+        `${kind === 'signedOut' ? "You're signed out." : ''}${doneExportLeftServerPending}${donePhotoLeftServerPending}`,
+      )
+    })
+
     it('every photo gone: no photo line', async () => {
       await start({ services: { takeWelcomeNotice: jest.fn(async () => 'signedOut' as const), clearPhotoFiles: () => true } })
       expect(await screen.findByTestId('onboarding.welcome.signedOutNotice')).toHaveTextContent("You're signed out.")

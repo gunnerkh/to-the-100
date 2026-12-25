@@ -93,7 +93,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
-import { carryHealthErase, dropCarriedHealthErase, readCarriedHealthErase } from './carriedHealthErase'
+import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
@@ -279,6 +279,11 @@ export type AppSyncDependencies = {
     onStart?: (mode: WipeMode) => void
     onFinish?: () => void
     onFail?: () => void
+    /**
+     * After `onStart`, and before a wipe can fail or finish: whether a health erase, of any account, may still have to be
+     * sent from this phone. True also when that can't be told (RF-183).
+     */
+    onEraseChecked?: (mayWait: boolean) => void
   }
   /**
    * Ends a running export: its file, and then its open sheet. Called after every health erase that changed this phone, its
@@ -1191,8 +1196,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   // Before the database goes: a sign-out (or the mismatch delete) keeps a pending health erase for the database's
   // owner; an account deletion has nothing left to erase, so it drops one. A retry after a half-done wipe may find
-  // the database gone: the first attempt already did this.
-  const keepPendingErase = async (marker: PendingWipeSteps['marker'], mode: WipeMode) => {
+  // the database gone: the first attempt already did this. False: it can't be told whether an erase was pending.
+  const keepPendingErase = async (marker: PendingWipeSteps['marker'], mode: WipeMode): Promise<boolean> => {
     let owner: string | null
     let request: PendingHealthErase | null
     let healthImportSince: string | null
@@ -1201,14 +1206,31 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       request = await eraseStore.pendingRequest()
       healthImportSince = (await eraseStore.getState()).healthImportSince
     } catch {
-      return
+      // A deleted account has nothing left to erase.
+      return mode === 'deleteAccount'
     }
-    if (owner === null) return
+    if (owner === null) return true
     if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner)
     else if (request !== null) {
       const { requestId, requestedAt, knownEpoch } = request
       await carryHealthErase(marker, { owner, at: healthImportSince ?? now().toISOString(), requestId, requestedAt, knownEpoch })
     }
+    return true
+  }
+
+  // A retry can't ask a closed database, so an answer it gave before stays.
+  let isEraseKept = false
+  let wasNoteUnreadable = false
+  const keepAndCheckErase = async (steps: NonNullable<AppSyncDependencies['localData']>, mode: WipeMode) => {
+    // Before keeping, which can replace or remove a damaged note.
+    if ((await carriedHealthEraseState(steps.marker)) === 'unknown') wasNoteUnreadable = true
+    try {
+      isEraseKept = (await keepPendingErase(steps.marker, mode)) || isEraseKept
+    } catch (error) {
+      steps.onEraseChecked?.(true)
+      throw error
+    }
+    steps.onEraseChecked?.(wasNoteUnreadable || !isEraseKept || (await mayCarryHealthErase(steps.marker)))
   }
 
   // The mode of a wipe that failed in this run. The database may be closed by then, so what finishes it must not
@@ -1247,7 +1269,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     localData.onStart?.(mode)
     // Before the marker: if that can't be written, no pass starts either (RF-145).
     stop()
-    await keepPendingErase(localData.marker, mode)
+    await keepAndCheckErase(localData, mode)
     await runLocalDataWipe(
       {
         ...localData,

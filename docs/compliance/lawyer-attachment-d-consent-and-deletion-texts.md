@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, 23 December 2026. For counsel in all markets |
+| Status | Draft, 25 December 2026. For counsel in all markets |
 | Goes with | The question lists for Azerbaijan, Japan, and the EU, UK and US |
 | What it is | The English texts as they are in the app today, except part 2, which is our draft for version 1.0. The Azerbaijani and Japanese versions can be sent on request (see question L15) |
 
@@ -90,7 +90,13 @@ The texts below are for a person who is signed in.
 
 **If the phone is offline, the sign-in has ended, or our servers can't be reached (question L12):** "Your health information is deleted from this phone. It will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too."
 
-**If a meal photo couldn't be deleted from the phone (question L6):** this line shows under "Your health information is deleted": "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it."
+**If a file couldn't be deleted from the phone (question L6):** one or both of these lines show directly under "Your health information is deleted", the export file first:
+- "The app's copy of an export file with personal information couldn't be deleted from this phone yet. The app tries again the next time it starts. Deleting the app also removes this copy."
+- "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time it starts. Deleting the app also removes the photo."
+
+**If our servers also still have to delete their copy (question L12):** both lines leave out their last sentence, because the deletion is sent from this phone and may not reach us if the app is deleted first. The text for our servers is then: "Your health information will be deleted from our servers the next time the app is open on this phone, signed in and with an internet connection, and from backup copies within 30 days after that. Health information you add on another phone before it's deleted from our servers will be deleted too."
+
+**Question (L6):** Is the title "Your health information is deleted" acceptable when an export file is still on the phone?
 
 **Not in the text:** our count of AI logs (part 2) isn't deleted with health information. It is deleted after 35 days or with the account.
 
@@ -111,6 +117,8 @@ The texts below are for a person who is signed in.
 - "Your information is deleted from this phone and our servers straight away, and from backup copies within 30 days. This can't be undone." Buttons: "Delete account" and "Keep account".
 
 **After it:** Title: "Your account is deleted" Text: "Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days."
+
+**If something couldn't be deleted from the phone:** the account is already deleted on our servers. Title: "Your account is deleted" Text: "Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. Deleting the app also removes this information." The last sentence is left out if a deletion of health information may still have to be sent from this phone, for example for another account used on it (question L12).
 
 **If the phone is offline:** "No internet connection" "To delete your account, connect to the internet and try again. Nothing was changed."
 

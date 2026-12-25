@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router'
 import { DeleteHealthScreenLoader } from '../components'
 import { useAppLock, useOnboarding } from '../hooks'
-import { openAppSync } from '../onboardingServices'
+import { mayHealthEraseWait, openAppSync } from '../onboardingServices'
 import { requestExportRowFocus } from '../exportRowFocus'
+import { clearExportFolder } from '../exportServices'
 import { clearPhotoFiles } from '../photoFiles'
 import { createAppDeleteHealthData, createAppHasHealthServerCopy } from '../privacyDeletionServices'
 
@@ -26,6 +27,8 @@ const DeleteHealthRoute = () => {
       hasServerCopy={appHasHealthServerCopy}
       deleteHealthData={appDeleteHealthData}
       clearPhotoFiles={clearPhotoFiles}
+      clearExportFolder={clearExportFolder}
+      mayEraseWait={mayHealthEraseWait}
       confirmIdentity={confirmIdentity}
       isHealthOn={healthConsent === 'granted'}
       onClose={close}

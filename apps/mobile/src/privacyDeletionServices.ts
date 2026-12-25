@@ -1,10 +1,13 @@
+import { expoSecureKeyStore } from '@tothe100/platform-storage'
 import { AccountDataError, deleteAccountOnServerResult, deleteHealthData } from '@tothe100/platform-sync'
 import type { DeleteAccountContext, DeleteAccountOnServer, KeepAccountOutcome, SignedInAccount } from './deleteAccountFlow'
 import type { DeleteHealthData } from './deleteHealthFlow'
+import { clearExportFolder } from './exportServices'
 import { clearPhotoFiles } from './photoFiles'
 import { appScreenLinks } from './screenLinks'
 import type { SignOutSync } from './signOutFlow'
 import type { AppSync, WipeMode } from './sync'
+import { mayCarryHealthErase } from './sync/carriedHealthErase'
 import { appWipeState } from './wipeState'
 
 // The app's wiring for the two F15 delete flows (Hirao's F15 plan sections 5 and 6) over Gunduz's platform-sync
@@ -98,16 +101,17 @@ export const createAppSignedInAccount =
     (await (await openSync()).accountBinding()) === 'bound' ? 'sameAccount' : 'otherAccount'
 
 /**
- * A wipe the person waits for (RF-158; Dr. Fatima, 23 Dec 2026). The wipe finishes also when a meal photo can't be deleted.
- * Then this rejects and the root layout shows the failed screen, so nothing says that everything is gone. "Try again"
- * only tries the photo: the finished wipe answers at once.
+ * A wipe the person waits for (RF-158; Dr. Fatima, 23 Dec 2026). The wipe finishes also when a meal photo or the export
+ * file (RF-183) can't be deleted. Then this rejects and the root layout shows the failed screen, so nothing says that
+ * everything is gone. "Try again" only tries the files: the finished wipe answers at once.
  */
-const wipeWithPhotos = async (sync: Pick<AppSync, 'wipe'>, mode?: WipeMode): Promise<void> => {
-  const answerPhotos = appWipeState.waitForPhotos()
+const wipeWithFiles = async (sync: Pick<AppSync, 'wipe'>, mode?: WipeMode): Promise<void> => {
+  const answerFiles = appWipeState.waitForFiles()
   await sync.wipe(mode)
-  const areGone = clearPhotoFiles()
-  answerPhotos(areGone)
-  if (!areGone) throw new Error('A meal photo is still on this phone')
+  const isExportGone = await clearExportFolder()
+  const areGone = clearPhotoFiles() && isExportGone
+  answerFiles(areGone)
+  if (!areGone) throw new Error('A meal photo or an export file is still on this phone')
 }
 
 /** "Try again" on the failed screen (RF-145): the same wipe again, however it was started. The screen shows the result. */
@@ -124,7 +128,7 @@ export const createAppRetryWipe =
     }
     try {
       const sync = await openSync()
-      if (appWipeState.includesPhotos()) await wipeWithPhotos(sync, failedMode)
+      if (appWipeState.includesFiles()) await wipeWithFiles(sync, failedMode)
       else await sync.wipe(failedMode)
       appWipeState.finish()
     } catch {
@@ -138,25 +142,26 @@ export const createAppOpenSignOutSync =
   (openSync: () => Promise<SignOutSync>) =>
   async (): Promise<SignOutSync> => {
     const sync = await openSync()
-    return { signOut: sync.signOut, wipe: (mode) => wipeWithPhotos(sync, mode) }
+    return { signOut: sync.signOut, wipe: (mode) => wipeWithFiles(sync, mode) }
   }
 
 /**
  * The phone part of account deletion: the existing wipe (architecture 5.3.3), which also removes the Health import
  * floor and the erase state with the database, and the app lock setting from secure storage (F12, plan E15), with the
- * export folder and the meal photo files. A photo that stays rejects, as in `wipeWithPhotos`.
+ * export folder and the meal photo files. A file that stays rejects, as in `wipeWithFiles`.
  */
 export const createAppWipePhone = (openSync: () => Promise<DeletionSync>) => async (): Promise<void> => {
-  const sync = await openSync().catch((error: unknown) => {
+  const sync = await openSync().catch(async (error: unknown) => {
     // The account is gone by now, so this is a failed wipe although no step of it ran.
     appScreenLinks.startWipe()
-    appWipeState.waitForPhotos()
+    appWipeState.waitForFiles()
     appWipeState.start('deleteAccount')
+    appWipeState.checkedErase(await mayCarryHealthErase(expoSecureKeyStore))
     appWipeState.fail()
     throw error
   })
   // `deleteAccount`: the same steps as a sign-out; a start-up finish also shows `deletedNotice` once.
-  await wipeWithPhotos(sync, 'deleteAccount')
+  await wipeWithFiles(sync, 'deleteAccount')
 }
 
 /**

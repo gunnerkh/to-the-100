@@ -6,6 +6,8 @@ import { createDeleteHealthFlow, type DeleteHealthPhase, type DeleteHealthServer
 
 // F15's two delete flows without the screens (Hirao's F15 plan 5 and 6; other-screens "Delete my health information").
 
+const noOtherErase = async () => false
+
 describe('createDeleteHealthFlow', () => {
   const setup = (outcomes: ('ok' | 'fails')[] = ['ok']) => {
     const phases: DeleteHealthPhase[] = []
@@ -13,7 +15,7 @@ describe('createDeleteHealthFlow', () => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
       return 'noAccount'
     })
-    const flow = createDeleteHealthFlow(deleteHealthData, () => true, (phase) => phases.push(phase))
+    const flow = createDeleteHealthFlow(deleteHealthData, () => true, async () => true, noOtherErase, (phase) => phases.push(phase))
     return { flow, phases, deleteHealthData }
   }
 
@@ -164,14 +166,14 @@ describe('device authentication before deleting (app lock on; B3, A12; architect
       if (outcomes.shift() === 'fails') throw new Error('disk')
       return 'noAccount'
     })
-    const flow = createDeleteHealthFlow(deleteHealthData, () => true, (phase) => phases.push(phase), confirmIdentity)
+    const flow = createDeleteHealthFlow(deleteHealthData, () => true, async () => true, noOtherErase, (phase) => phases.push(phase), confirmIdentity)
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'review' })
     expect(deleteHealthData).not.toHaveBeenCalled()
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'failed' })
     await flow.confirm()
-    expect(phases.at(-1)).toEqual({ kind: 'done', server: 'noAccount', isPhotoLeft: false })
+    expect(phases.at(-1)).toEqual({ kind: 'done', server: 'noAccount', isExportLeft: false, isPhotoLeft: false, mayEraseWait: false })
     expect(confirmIdentity).toHaveBeenCalledTimes(2)
   })
 

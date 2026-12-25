@@ -2145,15 +2145,18 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | RF-158 (Dr. Fatima, 23 Dec); other-screens 2 and 3, sign-out, mismatch; onboarding.md screen 1; snap-confirm 3 | A build with Snap (MT-BE-08) in which deleting the photo file is **forced to fail**: open `tothe100://debug/photo-fake?photoDelete=fail` (needs a development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; off by default, and a store build can't turn it on). It stays on after a restart and after a wipe. For the mismatch delete in step 4, open it before the other account signs in: debug links are closed on that screen. Steps 2 to 4 also need a signed-in backend build. 360 x 800 screen | AZ, JA, 200%, TalkBack | No (unit tests: `deleteScreens.test.tsx`, `onboarding.test.tsx`, `photoFiles.test.tsx`, `photoFake.test.tsx`) |
 
-The **photo line** is "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time you open it. Deleting the app also removes it." (`deleteHealth.donePhotoLeft`).
+The **photo line** is "A photo used for AI reading couldn't be deleted from this phone yet. The app tries again the next time it starts. Deleting the app also removes the photo." (`deleteHealth.donePhotoLeft`). While a deletion still has to be sent, it has no last sentence (`donePhotoLeftServerPending`), as in step 2.
+
+The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy of an export file with personal information couldn't be deleted from this phone yet. The app tries again the next time it starts. Deleting the app also removes this copy.") stands before the photo line, on the same screens. No debug link forces it yet, so only unit tests show it (`deleteScreens.test.tsx`, `onboarding.test.tsx`, `accountGateServices.test.ts`).
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Take a photo of a meal and wait for "Your meal" | The thumbnail without "Photo deleted after reading." (`snap.photoDeleted`); it looks normal, with no odd gap | |
-| 2 | Delete my health information in airplane mode | "Your health information is deleted", then the photo line, then the server line (`doneServerPending`), then `doneBody`. At 200% everything can be read and "Done" can be reached. TalkBack reads the photo line right after the title | |
+| 2 | Delete my health information in airplane mode | "Your health information is deleted", then the photo line **without** "Deleting the app also removes the photo.", then the shorter server line, which starts with "Your health information will be deleted from our servers" (`doneServerPendingFileLeft`), then `doneBody`. Repeat online: the photo line with its last sentence, and no server line. At 200% everything can be read and "Done" can be reached. TalkBack reads the photo line right after the title | |
 | 3 | Sign out; when it says "Signing out didn't finish…" (`account.signOut.wipeFailed`), tap "Try again", then close the app and open it again | "Try again" ends in the same text, and TalkBack reads it again. After the restart, onboarding screen 1 has the photo line above the title, after "You're signed out." if that shows. TalkBack reads the notice as one element. At 200% "Continue" can be reached | |
 | 4 | Repeat step 3 with "Delete my account", and with the account mismatch delete | Their own "still on this phone" texts (`deleteAccount.wipeFailedBody`, `account.mismatch.wipeFailed`). After the restart: the photo line, after "Your account is deleted." if that shows; **never** "The earlier account's information is deleted from this phone." | |
-| 5 | Open `tothe100://debug/photo-fake?photoDelete=work`, then close the app and open it again | No photo line on onboarding screen 1 | |
+| 5 | Delete my health information in airplane mode, then sign out anyway while still offline | The "still on this phone" text ends with "it tries again the next time you open it.", also after "Try again". It doesn't say "Deleting the app also removes this information.", and nothing says why. After the restart, the photo line on onboarding screen 1 has no last sentence either (RF-183) | |
+| 6 | Open `tothe100://debug/photo-fake?photoDelete=work`, then close the app and open it again | No photo line on onboarding screen 1 | |
 
 #### MT-BE-12 · A photo whose hidden data can't be removed isn't sent · **P0**
 

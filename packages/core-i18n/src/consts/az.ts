@@ -1932,8 +1932,17 @@ export const az: TranslationResource = {
         // information you add on another phone until it is deleted from our servers will be deleted too.
         doneServerPending:
           'Sağlamlıq məlumatlarınız bu telefondan silindi. Növbəti dəfə tətbiq bu telefonda açıq olanda məlumatlar serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
-        // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
-        donePhotoLeft: 'Süni intellektlə oxuma üçün istifadə edilmiş bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiqi növbəti dəfə açanda şəkli silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, şəkil də silinəcək.',
+        // RF-183 (Seima, 25 Dec 2026; batch 22 rows 1-2). Meaning checked by Dr. Fatima, 25 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. The short version is the same text without its last sentence; change both together.
+        doneExportLeft: 'Şəxsi məlumatların olduğu ixrac faylının tətbiqdəki nüsxəsini bu telefondan hələ silmək mümkün olmadı. Tətbiq növbəti dəfə işə düşəndə bu nüsxəni silməyə yenidən cəhd edəcək. Tətbiqin özünü telefondan silsəniz, bu nüsxə də silinəcək.',
+        doneExportLeftServerPending: 'Şəxsi məlumatların olduğu ixrac faylının tətbiqdəki nüsxəsini bu telefondan hələ silmək mümkün olmadı. Tətbiq növbəti dəfə işə düşəndə bu nüsxəni silməyə yenidən cəhd edəcək.',
+        // RF-158, RF-183 (Seima, 25 Dec 2026; batch 22 rows 3-4). Meaning checked by Dr. Fatima, 25 Dec 2026. NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. The short version is the same text without its last sentence; change both together.
+        donePhotoLeft: 'Süni intellektlə oxuma üçün istifadə edilmiş bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiq növbəti dəfə işə düşəndə şəkli silməyə yenidən cəhd edəcək. Tətbiqin özünü telefondan silsəniz, şəkil də silinəcək.',
+        donePhotoLeftServerPending: 'Süni intellektlə oxuma üçün istifadə edilmiş bir şəkli bu telefondan hələ silmək mümkün olmadı. Tətbiq növbəti dəfə işə düşəndə şəkli silməyə yenidən cəhd edəcək.',
+        // RF-183 (Seima, 25 Dec 2026; batch 22 row 5). Meaning checked by Dr. Fatima, 25 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. As `doneServerPending` without its first sentence; change both together.
+        doneServerPendingFileLeft: 'Növbəti dəfə tətbiq bu telefonda açıq olanda sağlamlıq məlumatlarınız serverlərimizdən silinəcək. Bunun üçün bu telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır. Serverlərimizdən silinəndən sonra 30 gün ərzində məlumatlar ehtiyat nüsxələrdən də silinəcək. Serverlərimizdən silinənə qədər başqa telefonda əlavə etdiyiniz sağlamlıq məlumatları da silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',
@@ -1992,6 +2001,10 @@ export const az: TranslationResource = {
         // LEGAL until counsel. "Tries again", never "finishes".
         wipeFailedBody:
           'Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, bu məlumatlar da silinəcək.',
+        // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+        // Change both together.
+        wipeFailedBodyServerPending:
+          'Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
         doneTitle: 'Hesabınız silindi',
         doneBody: 'To-the-100 tətbiqinin bu telefonda saxladığı hər şey silindi.',
         doneBodySignedIn: 'Məlumatlarınız bu telefondan və serverlərimizdən silindi. Ehtiyat nüsxələr 30 gün ərzində silinir.',
@@ -2056,6 +2069,10 @@ export const az: TranslationResource = {
       // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
         'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda hesabdan çıxmağa yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, bu məlumatlar da telefondan çıxarılacaq.',
+      // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+      // Change both together.
+      wipeFailedServerPending:
+        'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda hesabdan çıxmağa yenidən cəhd ediləcək.',
       doneNotice: 'Hesabdan çıxdınız.',
     },
     unsynced: {
@@ -2111,6 +2128,10 @@ export const az: TranslationResource = {
       // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
         'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək. Tətbiqin özünü telefondan silsəniz, bu məlumatlar da silinəcək.',
+      // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+      // Change both together.
+      wipeFailedServerPending:
+        'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
       // RF-126, nobody signed in (Seima, 22 Dec 2026; batch 16 rows 1-3). NEEDS NATIVE REVIEW; row 3 LEGAL until
       // counsel. Impersonal "daxil olunmazdan əvvəl": the reader may not be the one who signed in. Row 3 = `deleteBody`

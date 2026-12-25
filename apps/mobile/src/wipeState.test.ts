@@ -3,7 +3,7 @@
  */
 import { createWipeState } from './wipeState'
 
-const idle = { failedMode: null, isRetrying: false, needsRestart: false }
+const idle = { failedMode: null, isRetrying: false, mayEraseWait: false, needsRestart: false }
 
 describe('who starts the app again after a wipe (RF-145)', () => {
   it('a silent wipe that works: the root layout', () => {
@@ -32,9 +32,9 @@ describe('who starts the app again after a wipe (RF-145)', () => {
     wipe.claimRestart()
     wipe.start('deleteAccount')
     wipe.fail()
-    expect(wipe.snapshot()).toEqual({ failedMode: 'deleteAccount', isRetrying: false, needsRestart: false })
+    expect(wipe.snapshot()).toEqual({ failedMode: 'deleteAccount', isRetrying: false, mayEraseWait: true, needsRestart: false })
     wipe.start('deleteAccount')
-    expect(wipe.snapshot()).toEqual({ failedMode: 'deleteAccount', isRetrying: true, needsRestart: false })
+    expect(wipe.snapshot()).toEqual({ failedMode: 'deleteAccount', isRetrying: true, mayEraseWait: true, needsRestart: false })
     wipe.finish()
     expect(wipe.snapshot().needsRestart).toBe(true)
   })
@@ -43,21 +43,72 @@ describe('who starts the app again after a wipe (RF-145)', () => {
 describe('a wipe the person waits for (RF-158)', () => {
   it('is finished only once the photos are gone', () => {
     const wipe = createWipeState()
-    const answerPhotos = wipe.waitForPhotos()
+    const answerFiles = wipe.waitForFiles()
     wipe.start('signOut')
     wipe.finish()
     expect(wipe.snapshot().needsRestart).toBe(false)
-    answerPhotos(true)
+    answerFiles(true)
     expect(wipe.snapshot().needsRestart).toBe(true)
   })
 
   it('has failed when a photo stays, by its own kind', () => {
     const wipe = createWipeState()
-    const answerPhotos = wipe.waitForPhotos()
+    const answerFiles = wipe.waitForFiles()
     wipe.start('signOut')
     wipe.finish()
-    answerPhotos(false)
-    expect(wipe.snapshot()).toEqual({ failedMode: 'signOut', isRetrying: false, needsRestart: false })
-    expect(wipe.includesPhotos()).toBe(true)
+    answerFiles(false)
+    expect(wipe.snapshot()).toEqual({ failedMode: 'signOut', isRetrying: false, mayEraseWait: true, needsRestart: false })
+    expect(wipe.includesFiles()).toBe(true)
+  })
+})
+
+describe('whether a health erase may still wait to be sent (RF-183)', () => {
+  const mayEraseWait = (wipe: ReturnType<typeof createWipeState>) => wipe.snapshot().mayEraseWait
+
+  it.each([true, false])('answered before the failure: %s; Try again keeps the first answer, a new wipe asks again', (answer) => {
+    const wipe = createWipeState()
+    wipe.start('signOut')
+    wipe.checkedErase(answer)
+    expect(mayEraseWait(wipe)).toBe(false)
+    wipe.fail()
+    expect(mayEraseWait(wipe)).toBe(answer)
+    wipe.retry()
+    wipe.start('signOut')
+    wipe.checkedErase(!answer)
+    expect(mayEraseWait(wipe)).toBe(answer)
+    wipe.fail()
+    expect(mayEraseWait(wipe)).toBe(answer)
+    wipe.reset()
+    wipe.start('signOut')
+    wipe.checkedErase(!answer)
+    wipe.fail()
+    expect(mayEraseWait(wipe)).toBe(!answer)
+  })
+
+  it('no answer: it can’t be told, so it may', () => {
+    const wipe = createWipeState()
+    wipe.start('signOut')
+    wipe.fail()
+    expect(mayEraseWait(wipe)).toBe(true)
+  })
+
+  it('an answer about an earlier wipe doesn’t count for the next one', () => {
+    const wipe = createWipeState()
+    wipe.start('signOut')
+    wipe.checkedErase(false)
+    wipe.finish()
+    wipe.reset()
+    wipe.start('signOut')
+    wipe.fail()
+    expect(mayEraseWait(wipe)).toBe(true)
+  })
+
+  it.each([true, false])('at the app start: %s, and it stays on the next try', (answer) => {
+    const wipe = createWipeState()
+    wipe.failAtStart('signOut', answer)
+    expect(mayEraseWait(wipe)).toBe(answer)
+    wipe.retry()
+    wipe.failAtStart('signOut', !answer)
+    expect(mayEraseWait(wipe)).toBe(answer)
   })
 })

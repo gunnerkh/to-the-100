@@ -17,6 +17,8 @@ const welcomeNotices = {
   mismatchDone: { key: 'account.mismatch.doneNotice', testID: 'onboarding.welcome.mismatchDoneNotice' },
 } as const
 
+const noFilesLeft = { isExportLeft: false, isPhotoLeft: false, mayEraseWait: false }
+
 // Screen 1: welcome and "your why". Not scored; no Skip because Continue works with nothing chosen.
 export const WelcomeStep = () => {
   const { t } = useTranslation()
@@ -32,16 +34,19 @@ export const WelcomeStep = () => {
     goNext()
   }
   const [notice, setNotice] = useState<WelcomeNoticeShown | null>(null)
-  const [isPhotoLeft, setIsPhotoLeft] = useState(false)
+  const [{ isExportLeft, isPhotoLeft, mayEraseWait }, setFilesLeft] = useState(noFilesLeft)
   const noticeRef = useRef<ViewInstance | null>(null)
   const otherFieldRef = useRef<ComponentRef<typeof TextInput> | null>(null)
-  // A meal photo that couldn't be deleted (RF-158), also after a wipe that the app start finished. Never next to "The
-  // earlier account's information is deleted from this phone."
-  const shownNotice = isPhotoLeft && notice === 'mismatchDone' ? null : notice
+  // An export file (RF-183) or a meal photo (RF-158) that couldn't be deleted, also after a wipe that the app start
+  // finished. Never next to "The earlier account's information is deleted from this phone." The shorter lines: a deletion
+  // may still have to be sent from this phone.
+  const shownNotice = (isExportLeft || isPhotoLeft) && notice === 'mismatchDone' ? null : notice
   const noticeLines = [
     ...(shownNotice ? [t(welcomeNotices[shownNotice].key)] : []),
-    ...(isPhotoLeft ? [t('me.privacy.deleteHealth.donePhotoLeft')] : []),
+    ...(isExportLeft ? [t(mayEraseWait ? 'me.privacy.deleteHealth.doneExportLeftServerPending' : 'me.privacy.deleteHealth.doneExportLeft')] : []),
+    ...(isPhotoLeft ? [t(mayEraseWait ? 'me.privacy.deleteHealth.donePhotoLeftServerPending' : 'me.privacy.deleteHealth.donePhotoLeft')] : []),
   ]
+  const fileLeftTestID = isExportLeft ? 'onboarding.welcome.exportLeftNotice' : 'onboarding.welcome.photoLeftNotice'
   useAnnounceOnShow(noticeRef, noticeLines.length > 0 ? noticeLines.join(' ') : null, notice)
 
   // Once: after the start-up wipe finished an account deletion (other-screens 3; Dr. Fatima 9.5 item 6), or after a
@@ -52,13 +57,18 @@ export const WelcomeStep = () => {
       if (await services.takeDeletedNotice?.()) return 'deleted'
       return (await services.takeWelcomeNotice?.()) ?? null
     }
-    void takeNotice()
-      .catch(() => null)
-      .then((shown) => {
-        if (!isActive) return
-        if (shown) setNotice(shown)
-        setIsPhotoLeft(services.clearPhotoFiles?.() === false)
-      })
+    const checkFiles = async (): Promise<typeof noFilesLeft> => {
+      const isExportGone = await services.clearExportFolder?.()
+      const left = { isExportLeft: isExportGone === false, isPhotoLeft: services.clearPhotoFiles?.() === false }
+      if (!left.isExportLeft && !left.isPhotoLeft) return noFilesLeft
+      return { ...left, mayEraseWait: (await services.mayEraseWait?.()) ?? false }
+    }
+    // Together, so that the notice is read out once, whole.
+    void Promise.all([takeNotice().catch(() => null), checkFiles()]).then(([shown, filesLeft]) => {
+      if (!isActive) return
+      if (shown) setNotice(shown)
+      setFilesLeft(filesLeft)
+    })
     return () => {
       isActive = false
     }
@@ -82,7 +92,7 @@ export const WelcomeStep = () => {
           accessible
           accessibilityLiveRegion="polite"
           style={styles.notice}
-          testID={shownNotice ? welcomeNotices[shownNotice].testID : 'onboarding.welcome.photoLeftNotice'}
+          testID={shownNotice ? welcomeNotices[shownNotice].testID : fileLeftTestID}
         >
           {noticeLines.map((line) => (
             <AppText key={line}>{line}</AppText>
