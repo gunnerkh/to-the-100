@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 150 cases: 67 P0, 76 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 151 cases: 67 P0, 77 P1, 7 P2. 132 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -906,6 +906,21 @@ Always tap the button **straight away**, without closing the keyboard first.
 | 14 | At 200%, "Next week's focus": tick an idea, scroll down, tap "Choose another area". Scroll down there and tap Back. Then again, and choose an area. Repeat from "Choose a focus" on Home | Both lists open at their top each time. After Back, the idea is still ticked | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (EN, 100%). Steps 4 and 8 ran as written. Step 1 without the second "Continue"; step 2 without Android; step 3 without an earlier answer only for "Continue"; step 5 without 40 and Close; step 6 with Skip only without an earlier answer; step 7 only weight with Skip and "Continue". Not run: step 9, waist, AZ at 200%, VoiceOver, Android.
+
+#### MT-WR-11 · Past weeks on Progress · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| Look part 4; weekly-review.md | From the build with look part 4. Three finished weeks, one of them without a score on its review day | AZ, JA, 200%, TalkBack, Dark, Offline | None yet |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Progress | Finished weeks, newest first: dates, the focus if there was one, the score of the review day. This week isn't in the list | |
+| 2 | Find the week without a score | "—". TalkBack says "No score for that week" | |
+| 3 | Tap a week | Nothing opens | |
+| 4 | Withdraw health consent | The list is gone | |
+| 5 | Agree again, then delete health data | No old scores | |
+| 6 | New user, first week | No "Past weeks" heading | |
 
 ---
 
@@ -2243,7 +2258,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 1 | 5 | 0 | 6 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
-| MT-WR | 1 | 8 | 1 | 10 |
+| MT-WR | 1 | 9 | 1 | 11 |
 | MT-FOC | 1 | 4 | 0 | 5 |
 | MT-QP | 3 | 3 | 0 | 6 |
 | MT-HELP | 8 | 2 | 0 | 10 |
@@ -2255,7 +2270,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **67** | **76** | **7** | **150** |
+| **All** | **67** | **77** | **7** | **151** |
 
 ### 18.2 Stories and areas to cases
 
