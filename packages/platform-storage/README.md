@@ -75,7 +75,7 @@ Every path, and `save` on a phone with no profile row, clears `profile.copyPendi
 - a stop at every file operation of each step, with unsynced writes kept, lost, or half lost;
 - a wrong key, a file from a newer version, and foreign keys.
 
-**A new migration** needs its new columns in `inventedRows.ts`, and in `testing/sqlcipher/nothingLost.ts` any change it makes to rows that are already there and any row it adds. A test fails until both are done.
+**A new migration** needs its new columns in `inventedRows.ts`, and in `testing/sqlcipher/nothingLost.ts` any change it makes to rows that are already there and any row it adds. A test fails until both are done. Also test what a new column holds for old rows: these tests can't know the right value.
 
 These tests don't cover expo-sqlite's native module, the keychain, Android's OpenSSL build (on a Mac), or how a phone's disk really behaves when the power goes.
 
