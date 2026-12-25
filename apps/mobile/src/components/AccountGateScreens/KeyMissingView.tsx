@@ -20,7 +20,7 @@ export type KeyMissingViewProps = Pick<CoverRetryViewProps, 'isRetrying' | 'onTr
 // help then, so the person may start again. Both steps are inside the cover: a dialog could open behind it.
 export const KeyMissingView = ({ onStartOver, step, onStep, hasAccounts, isBackFromNeedHelp = false, ...props }: KeyMissingViewProps) => {
   const { t } = useTranslation()
-  const canDelete = useDelayedFlag(step === 'confirm', startOverTapDelayMs)
+  const takesTaps = useDelayedFlag(step === 'confirm', startOverTapDelayMs)
   if (step === 'confirm') {
     const testID = 'me.keyMissing.confirm'
     return (
@@ -30,12 +30,19 @@ export const KeyMissingView = ({ onStartOver, step, onStep, hasAccounts, isBackF
         title={t('account.keyMissing.confirmTitle')}
         body={t(hasAccounts ? 'account.keyMissing.confirmBodyWithAccounts' : 'account.keyMissing.confirmBody')}
         saysFirstParagraph
-        main={{ label: t('account.signOut.cancel'), onPress: () => onStep('cancelled'), testID: `${testID}.cancel` }}
-        // Not marked as disabled in the first second: a screen reader would say so and not take it back.
+        // Both ignore the second tap of a double tap on "Start again". Not marked as disabled in that second: a screen
+        // reader would say so and not take it back.
+        main={{
+          label: t('account.signOut.cancel'),
+          onPress: () => {
+            if (takesTaps) onStep('cancelled')
+          },
+          testID: `${testID}.cancel`,
+        }}
         secondButton={{
           label: t('account.keyMissing.confirm'),
           onPress: () => {
-            if (canDelete) onStartOver()
+            if (takesTaps) onStartOver()
           },
           testID: `${testID}.delete`,
         }}
