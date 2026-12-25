@@ -15,10 +15,9 @@ import { Toast } from './Toast'
 import { TodayCard } from './TodayCard'
 import type { OpenHomeLink } from './types'
 
-// Toasts on Home: check-in Done, changed answers, and a saved Snap or say log.
-const toastTextKey = { checkInDone: 'checkIn.doneToast', changesSaved: 'common.changesSaved', snapSaved: 'snap.saved' } as const
+// Toasts on Home: changed answers and a saved Snap or say log.
+const toastTextKey = { changesSaved: 'common.changesSaved', snapSaved: 'snap.saved' } as const
 const toastTestId = {
-  checkInDone: 'home.toast.checkInDone',
   changesSaved: 'home.toast.changesSaved',
   snapSaved: 'home.toast.snapSaved',
   weekSaved: 'home.toast.weekSaved',

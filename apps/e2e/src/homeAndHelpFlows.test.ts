@@ -184,7 +184,6 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'home.score.a11y.off' },
   ],
   'home-check-in-done.yaml': [
-    { language: 'en', key: 'checkIn.doneToast' },
     { language: 'en', key: 'home.doneMessage' },
     { language: 'en', key: 'home.checkInDoneA11yLabel' },
   ],

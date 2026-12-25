@@ -89,7 +89,6 @@ export const az: TranslationResource = {
       title: 'Gündəlik qeyd',
       closeA11yLabel: 'Gündəlik qeydi bağlayın',
     },
-    doneToast: 'Qeyd tamamlandı. Sabah görüşərik.',
     progress: 'Cavablanıb: {answered}/{total}',
     progressA11yLabel: 'Cavab verilən suallar: {answered}, cəmi {total}',
     nothingAnswered: 'Yadda saxlamaq üçün istənilən suala cavab verin və ya bağlayıb sonra qayıdın.',

@@ -133,7 +133,7 @@ describe('Home score card', () => {
     await render(
       <Providers>
         <HomeScreen onOpen={jest.fn()} />
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
       </Providers>,
     )
     await screen.findByTestId('home.score.state.building')

@@ -95,7 +95,7 @@ describe('finishing onboarding with screen 8 answered', () => {
     const { Providers } = setUpCheckIn(dayOne)
     await render(
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
       </Providers>,
     )
 
@@ -175,7 +175,7 @@ describe('Clear on day 1, then a reload', () => {
     if (failCopyClear) repository.saveState = async () => Promise.reject(new Error('disk full'))
     const sheet = (
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
       </Providers>
     )
     const first = await render(sheet)
@@ -216,7 +216,7 @@ describe('onboarding day: no morning window', () => {
     const { store, Providers } = setUpCheckIn(morningOnboarding)
     await render(
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
       </Providers>,
     )
 
@@ -239,7 +239,7 @@ describe('onboarding day: no morning window', () => {
     })
     await render(
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
       </Providers>,
     )
 

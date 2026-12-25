@@ -13,6 +13,10 @@ export const checkInTestIds = [
   'checkIn.sheet.close',
   'checkIn.footer.done',
   'checkIn.footer.answeredCount',
+  // The finished screen, after the day's first Done
+  'checkIn.finished',
+  'checkIn.finished.title',
+  'checkIn.finished.done',
   // Card A: sleep confirm, only when no sleep data arrived
   'checkIn.sleep',
   'checkIn.sleep.answer.yes',
@@ -51,7 +55,6 @@ export const checkInEntryTestIds = [
   'home.today.startCheckIn',
   'home.today.checkInRow',
   'home.today.checkInDone',
-  'home.toast.checkInDone',
   // K6 (decision 47): the Smoke-free row opens area detail, whose "Start a quit plan" starts the setup
   // (subflows/start-quit-plan.yaml; the area IDs are in areaTestIds.ts). Quit IDs: docs/design/quit-plan.md 10.
   'home.area.smokeFree',

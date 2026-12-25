@@ -3,14 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { pillarLabelKeys, radius, spacing } from '../../consts'
 import { useThemeColors, type FocusView } from '../../hooks'
 import { AppText, TextLink } from '../OnboardingParts'
+import { FocusProgress, focusProgressText } from './FocusProgress'
 import type { OpenHomeLink } from './types'
 
 export type FocusCardProps = {
   focus: FocusView
   onOpen: OpenHomeLink
 }
-
-const progressBarHeight = 8
 
 // This week's focus, slot E (build spec 5). Hidden with consent off (H1); the screen decides that.
 // No praise word, confetti or colour change when the target is reached.
@@ -30,21 +29,12 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
   }
 
   const area = t(pillarLabelKeys[focus.pillar])
-  const counts = { done: Math.min(focus.daysDone, focus.target), target: focus.target }
-  const isReached = focus.daysDone >= focus.target
-  const progress = focus.startsTomorrow
-    ? t('home.focus.startsTomorrow')
-    : isReached
-      ? t('home.focus.reached', counts)
-      : focus.startsToday && focus.daysDone === 0
-        ? t('home.focus.startsToday', counts)
-        : t('home.focus.days', counts)
   const action = t(focus.actionKey)
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('home.focus.a11yLabel', { area, progress: `${action}. ${progress}` })}
+      accessibilityLabel={t('home.focus.a11yLabel', { area, progress: `${action}. ${focusProgressText(t, focus)}` })}
       onPress={() => onOpen({ to: 'focusDetail' })}
       testID="home.focus"
       style={({ pressed }) => [styles.card, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
@@ -54,13 +44,7 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
       </AppText>
       {/* The action from the draft focus library (consts/weeklyReview.ts) until core-content exists. */}
       <AppText testID="home.focus.action">{action}</AppText>
-      {/* K5: "Starts tomorrow" replaces the bar until the focus week starts. */}
-      {focus.startsTomorrow ? null : (
-        <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]}>
-          <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${(counts.done / counts.target) * 100}%` }]} />
-        </View>
-      )}
-      <AppText testID="home.focus.progress">{progress}</AppText>
+      <FocusProgress focus={focus} testID="home.focus.progress" />
     </Pressable>
   )
 }
@@ -70,13 +54,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
-  },
-  track: {
-    height: progressBarHeight,
-    borderRadius: progressBarHeight / 2,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: progressBarHeight,
   },
 })

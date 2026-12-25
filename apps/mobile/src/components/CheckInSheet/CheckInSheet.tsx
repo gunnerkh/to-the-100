@@ -17,6 +17,8 @@ import { CatchUpCard } from '../WeeklyReviewScreen'
 export type CheckInSheetProps = {
   // Answers are saved on tap, and a number still being typed just before closing, so closing never loses anything.
   onClose: () => void
+  // The day's first Done: the finished screen takes this one's place. Every other way out is `onClose`.
+  onFinished: () => void
   onNeedHelp: () => void
   // Snap or say from the Food card ("choose") or the Drinks card microphone ("voice").
   onSnapOrSay?: (mode: 'choose' | 'voice') => void
@@ -54,7 +56,7 @@ export const CheckInSheet = (props: CheckInSheetProps) => {
   )
 }
 
-const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
+const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
   const { t, i18n } = useTranslation()
   const { services } = useOnboarding()
   const locale = localeFor(i18n.language, services.region)
@@ -168,8 +170,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       return
     }
     try {
-      if (await checkIn.finish(plan)) {
-        leaveOnce(onClose)
+      const finished = await checkIn.finish(plan)
+      if (finished) {
+        leaveOnce(finished === 'firstDone' ? onFinished : onClose)
         return
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.

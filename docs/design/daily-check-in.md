@@ -175,7 +175,11 @@ Once a card has an answer, a text button **"Clear"** (`checkIn.clear` **new**, 4
 | Day 1: mood (and drinks) answered on onboarding screen 8 | Those answers are today's check-in answers, stored once as the onboarding day's check-in (MF-15, #283). Check-in row "1 question left"; "Finish check-in". "Delete my health information" removes them like any check-in; they never come back |
 
 - Done with some cards unanswered is fine. Those cards stay "not answered"; nothing on Home or in a notification mentions them.
-- After Done: the sheet closes, Home's Today ticks update, and a toast says **"Check-in done. See you tomorrow."** (`checkIn.done.toast`, G39). This is the toast for the day's **first** Done, also when every card was already answered before it (MF-17, #283). Only an earlier Done that day makes a later Done an edit ("Changes saved.", section 5). No confetti. No food, drink, mood or smoking words in the toast (it can show over other apps' notifications).
+- **After the day's first Done, the finished screen opens** (Morning Garden, [notes 6](looks-2026-12-25/notes.md), replaces the toast "Check-in done. See you tomorrow." since 25 Dec 2026). Also when some cards are unanswered, and when every card was already answered before it (MF-17, #283). Only an earlier Done that day makes a later Done an edit ("Changes saved.", section 5).
+  - The tea drawing, the title "All done for today. See you tomorrow." (`home.doneMessage`), a card "Your week" (`weeklyReview.week.title`) and one main button "Done", always in view.
+  - The card: "Check-ins on 4 days" (`weeklyReview.week.checkInDays`), the days with an answer in the review week so far, counted as the weekly review counts them; and this week's focus with its bar and days, as on Home. No focus, or no health-data consent: no focus lines. Nothing about the score, no praise, no confetti.
+  - "Done" and Android Back show the screen the check-in was opened from, never the check-in. The screen also closes when today is no longer done (04:00, or the answers were deleted).
+  - Screen reader: focus on the title; the drawing is hidden.
 - The score is recalculated on the phone right after each save, and Home shows the new number when the sheet closes ([score display rules, rule 8](score-display-rules.md#rules-for-ties)).
 
 ### 4.3 Which day each card records
@@ -211,7 +215,7 @@ Strings for the yesterday wording (all **new**): `checkIn.food.questionYesterday
 - Until the check-in day ends (04:00, section 4.3), the user can reopen the check-in by tapping the **Check-in row** on Home's Today card (value "Done ›"; screen reader "Check-in, done. Change answers, button"). The done message stays where it is; there is no second button. Day cards answered for yesterday can be changed until the morning window ends (12:00).
 - The sheet opens with every answer in place and one extra line under the date: **"You can change these until tomorrow morning."** (`checkIn.editHint` **new**). In the morning window it reads "You can change these until 12:00." (`checkIn.editHintMorning` **new**, `{time}` from `Intl`). On the onboarding day the line also shows when screen 8's answers are already in place, before any Done (MF-15, Halimat).
 - Reopened after 12:00 by a morning user, the sheet also shows today's day cards (unanswered). Answering them doesn't change Home's "Done" state.
-- Any change saves on tap, as before. Done closes the sheet with the toast **"Changes saved."** (`checkIn.changesSaved` **new**) instead of "Check-in done".
+- Any change saves on tap, as before. Done closes the sheet with the toast **"Changes saved."** (`common.changesSaved`) instead of the finished screen.
 - Clearing every answer after Done makes the day "not answered" again: the Today card goes back to "3 questions" and "Start check-in". No message about it.
 - After that, the past day can't be opened from Home (except yesterday's day cards in the morning window, section 4.3). Food and drinks for older days are caught up in the weekly review step "Any days we missed?" ([weekly review](weekly-review.md)). Mood and sleep for past days are never asked later (a remembered mood isn't a mood tap).
 
@@ -229,7 +233,7 @@ Everything on this screen works offline: all answers are saved and scored on the
 
 | Part | Offline behaviour |
 |---|---|
-| All cards, Clear, Done, toast | Unchanged |
+| All cards, Clear, Done, finished screen, toast | Unchanged |
 | Home after Done | Ticks update as usual; the header shows "Offline · will sync" ([H13](score-display-rules.md#priority-table)) |
 | Microphone on the Alcohol card | Stays visible. Screen reader "Say your drinks. Needs internet." Tapping it shows one line in the card: **"Voice needs internet. Tap an answer instead."** (`checkIn.drinks.voiceOffline` **new**). No dialog |
 | "Snap or say a meal" in the Food card | Stays visible and opens the Snap or say screen, which shows its own offline state ("Needs internet" on the AI buttons, "Choose foods instead" as primary; [snap-confirm 7.1](snap-confirm.md#71-offline)). "Choose foods instead" returns to this card |
@@ -279,7 +283,6 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 | Snap or say (G47) | Snap or say a meal | Şəkil və ya səslə qeyd | 写真か声で記録 | Full-width secondary button, wraps to 2 lines |
 | Answered line | 2 of 3 answered | "{answered}/{total} cavablandı" (no suffix on a placeholder) | 「3問中2問に回答」 | ICU plural keys in all three languages |
 | Slip reply (G55) | That's okay. Every smoke-free day still counts. | 2 lines | 「大丈夫です。たばこを吸わなかった日は、ちゃんと記録に残っています。」 3 lines | Breaks after 「。」 when it wraps |
-| Toast (G39) | Check-in done. See you tomorrow. | Qeyd tamamlandı. Sabah görüşərik. | 今日のチェックが完了しました。また明日。 | Toast wraps to 2 lines; stays at least 4 seconds and is announced |
 | Clear | Clear | Seima (avoid "Sil", which reads as delete) | 取り消す (draft) | Text button, 48 pt |
 | Yesterday tag and wording (4.3) | Yesterday · Saturday 28 November; "What did you eat yesterday?" | "Dünən · {date}" (no suffix on the date); questions about +40% | 「昨日・{date}」; 「昨日は何を食べましたか？」 (drafts) | The tag wraps under itself, never truncates the date |
 | Water goal (Extras) | Water goal | Gündəlik su (Seima, PR #43) | 水分補給 (Seima, PR #43) | No "goal" word in AZ or JA |
@@ -331,7 +334,7 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 16. Consent off: no Alcohol or Smoke-free card; answers stay on the phone (no sync request).
 17. 200% text, AZ, 360 x 800: no truncation; faces as a vertical list; Done always visible; the footer line wraps.
 18. Screen reader: no automatic scrolling; focus moves to the next card title after each single-answer card.
-19. No red or amber anywhere (automated colour check), and no sensitive words in either toast.
+19. No red or amber anywhere (automated colour check), and no sensitive words in the toast or on the finished screen.
 20. Opened at 08:00 with yesterday's Food unanswered: Food, Alcohol and Smoke-free say "yesterday", carry the "Yesterday · {date}" line and save to yesterday; Mood saves to today. Opened at 08:00 with yesterday's day cards already answered: only Mood (and Sleep) show; Home counts "1 question".
 21. Morning user taps Done at 08:00, reopens at 18:00: today's day cards are there, unanswered; Home stays "Done".
 22. Quit date is today, opened at 08:00: no "Smoke-free yesterday?" card.
@@ -350,7 +353,7 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 - A tester aged 60+ completes a three-card check-in in under 30 seconds on first try.
 - No untapped chip or unanswered question is ever stored as "no", "none" or zero (Malik's tests 3, 7 and 16).
 - Closing the sheet never loses an answer that was tapped.
-- No sensitive words in either toast or in any notification.
+- No sensitive words in the toast, on the finished screen or in any notification.
 - At 200% text, nothing on the check-in is truncated and Done is always visible.
 
 ## Changes for Sulaman

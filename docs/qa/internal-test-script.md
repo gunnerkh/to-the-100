@@ -88,7 +88,7 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") â†
 
 **When:** every day, from the first day Home shows "Start check-in". If you answered the check-in during onboarding, day 1's check-in is already done, so start on day 2.
 
-**Do:** start the stopwatch as you tap **Start check-in** on Home. Answer every card. Stop it when "Check-in done. See you tomorrow." appears. Write the seconds, the number of cards (the footer shows "X of Y answered") and whether Health was connected.
+**Do:** start the stopwatch as you tap **Start check-in** on Home. Answer every card. Stop it when "All done for today. See you tomorrow." appears. Write the seconds, the number of cards (the footer shows "X of Y answered") and whether Health was connected.
 
 **Look for:**
 - **Under 20 seconds** on most days, once you know the cards. Write a note for any day over 20 seconds, with the card that took longest.

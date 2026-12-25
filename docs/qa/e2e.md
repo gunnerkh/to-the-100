@@ -415,7 +415,7 @@ Already in the app (`apps/mobile`):
 | Today | `home.today` | `.checkInRow` (the row button), wrapped by `.checkInCount` (not done) or `.checkInDone` (done): a plain view around the button, so iOS finds it, `.sleepRow`, `.stepsRow`, `.checkSettings` (hidden until Connected data is built, RF-192), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay` (only in a build that shows Snap, RF-192), `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
 | Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
-| Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
+| Toasts | | `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
 | Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
 | Seed link | `debug.seed` | `.state.seeding`, `.state.notOnboarded`, `.state.unknownScenario`, `.state.error` (development builds with the seed flag only, section 2) |
 | Snap or say scenario link | `debug.snapFake` | `.state.applying`, `.state.error` (development builds with the seed flag only, section 2) |

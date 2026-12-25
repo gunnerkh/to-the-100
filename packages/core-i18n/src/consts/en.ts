@@ -90,7 +90,6 @@ export const en = {
       title: 'Check-in',
       closeA11yLabel: 'Close check-in',
     },
-    doneToast: 'Check-in done. See you tomorrow.',
     progress: '{answered} of {total} answered',
     progressA11yLabel: '{answered} of {total} questions answered',
     nothingAnswered: 'Answer any question to save it, or close to come back later.',

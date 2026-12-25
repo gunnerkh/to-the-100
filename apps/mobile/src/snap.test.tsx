@@ -623,7 +623,7 @@ describe('the check-in cards', () => {
     await render(
       <Providers>
         <MealLogProvider openStore={async () => mealStore}>
-          <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={onSnapOrSay} />
+          <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={onSnapOrSay} />
         </MealLogProvider>
       </Providers>,
     )
@@ -639,7 +639,7 @@ describe('the check-in cards', () => {
     const { Providers } = setUpCheckIn({ services: { canReadMeals: false } })
     await render(
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={jest.fn()} />
       </Providers>,
     )
     expect(await screen.findByTestId('checkIn.food')).toBeTruthy()
@@ -654,7 +654,7 @@ describe('the check-in cards', () => {
     await render(
       <Providers>
         <MealLogProvider openStore={async () => mealStore}>
-          <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={jest.fn()} />
+          <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={jest.fn()} />
         </MealLogProvider>
       </Providers>,
     )

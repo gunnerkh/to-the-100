@@ -2,7 +2,7 @@
 # food) and taps Done. Expected: Done is never disabled, and tapped before any answer it keeps the sheet open with
 # "Answer any question to save it, or close to come back later."; "Need help?" is on the mood card
 # before any face is chosen; no smoke-free card outside quit mode; the whole check-in, from "Start check-in" to
-# Done, takes under 30 seconds; the sheet closes, the toast shows once and Home shows the check-in as done.
+# Done, takes under 30 seconds; the finished screen shows once and Home shows the check-in as done.
 # Card A (sleep confirm) shows because the simulator has no sleep data; it is left blank on purpose, so this is
 # also the spec's "three cards" case.
 # The 30-second check measures the app plus Maestro's own time per command (about 0.5-1.5 s), so it is a ceiling for
@@ -116,13 +116,20 @@ env:
 - assertTrue: ${Date.now() - output.checkInStartedAt < 30000}
 - extendedWaitUntil:
     visible:
-      id: home.toast.checkInDone
+      id: checkIn.finished
     timeout: 3000
-# The toast ID is on a plain view (HomeScreen/Toast.tsx); its text is a child without an ID, checked on its own.
 - assertVisible:
-    text: 'Check-in done\. See you tomorrow\.'
+    id: checkIn.finished.title
+    text: 'All done for today\. See you tomorrow\.'
 - assertNotVisible:
     id: checkIn.sheet
+- takeScreenshot: checkin-finished-${LANGUAGE}
+- tapOn:
+    id: checkIn.finished.done
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.finished
+    timeout: 5000
 - assertNotVisible:
     id: home.today.startCheckIn
 - assertVisible:

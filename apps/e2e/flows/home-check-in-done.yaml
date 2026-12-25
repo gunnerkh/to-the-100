@@ -1,6 +1,6 @@
 # Home after today's check-in (daily check-in "After Done"; home build spec 4.2).
-# Expected: before, Today shows "Start check-in" and the number of questions; after Done the sheet closes, the
-# toast shows once, "Start check-in" is replaced by "All done for today. See you tomorrow.", the Check-in row reads
+# Expected: before, Today shows "Start check-in" and the number of questions; after Done the
+# finished screen shows once and its Done returns to Home, where "Start check-in" is replaced by "All done for today. See you tomorrow.", the Check-in row reads
 # "Check-in, done. Change answers" and reopens the sheet with the answer kept; "Snap or say a meal" stays. The done
 # state survives a restart.
 # The row's state IDs (home.today.checkInCount before, home.today.checkInDone after) are on a plain view around
@@ -53,13 +53,20 @@ env:
 # After Done.
 - extendedWaitUntil:
     visible:
-      id: home.toast.checkInDone
+      id: checkIn.finished
     timeout: 5000
-# The toast ID is on a plain view (HomeScreen/Toast.tsx); its text is a child without an ID, checked on its own.
 - assertVisible:
-    text: 'Check-in done\. See you tomorrow\.'
+    id: checkIn.finished.title
+    text: 'All done for today\. See you tomorrow\.'
 - assertNotVisible:
     id: checkIn.sheet
+- takeScreenshot: home-check-in-finished-${LANGUAGE}
+- tapOn:
+    id: checkIn.finished.done
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.finished
+    timeout: 5000
 - scrollUntilVisible:
     element:
       id: home.today.doneMessage
@@ -81,7 +88,7 @@ env:
     id: home.today.snapOrSay
 - takeScreenshot: home-check-in-done-${LANGUAGE}
 
-# The done state is stored: still there after a restart, and no toast this time.
+# The done state is stored: still there after a restart, and no finished screen this time.
 - runFlow:
     file: subflows/launch-app.yaml
     env:
@@ -98,7 +105,7 @@ env:
 - assertNotVisible:
     id: home.today.startCheckIn
 - assertNotVisible:
-    id: home.toast.checkInDone
+    id: checkIn.finished
 
 # The row reopens the check-in with the answer kept; closing it changes nothing.
 - tapOn:
@@ -123,4 +130,4 @@ env:
     element:
       id: home.today.doneMessage
 - assertNotVisible:
-    id: home.toast.checkInDone
+    id: checkIn.finished

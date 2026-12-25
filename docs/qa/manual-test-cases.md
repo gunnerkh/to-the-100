@@ -526,7 +526,7 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 | 4 | Answer "Alcohol today" (`checkIn.drinks.title`) with "None" | Counts as an answer; the helper "1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)" is shown | |
 | 5 | Answer "What did you eat today?" (`checkIn.food.question`): Vegetables, Fruit; then "Any of these today?": none | Ticking food groups never moves the list; nothing jumps under the finger | |
 | 6 | Answer "Anything extra today?" (`checkIn.extras.question`): Water goal | Ticked | |
-| 7 | Tap Done | The sheet closes; the toast "Check-in done. See you tomorrow." (`checkIn.doneToast`) shows once; Home's row says "Done" | |
+| 7 | Tap Done | The finished screen "All done for today. See you tomorrow." (`home.doneMessage`) shows once, with "Your week". Its Done, and Android Back, go to Home, not to the check-in; Home's row says "Done". A later Done the same day only says "Changes saved." | |
 | 8 | Separately, time a check-in with three answers (sleep, mood, alcohol) from "Start check-in" to Done | **Under 30 seconds** (PRD F3). Write the seconds. Also see [internal-test-script](internal-test-script.md) step 3 (whole check-in, 20 s target) | |
 
 #### MT-CHK-02 · Done with nothing answered · **P1**

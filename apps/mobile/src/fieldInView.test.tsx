@@ -389,7 +389,7 @@ describe('every screen with typing', () => {
     })
     await render(
       <harness.Providers>
-        <CheckInSheet onClose={noop} onNeedHelp={noop} />
+        <CheckInSheet onClose={noop} onFinished={noop} onNeedHelp={noop} />
       </harness.Providers>,
     )
     await fireEvent.press(await screen.findByTestId('checkIn.catchUp.days.value'))

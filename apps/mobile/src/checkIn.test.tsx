@@ -27,15 +27,16 @@ const ScoreProbe = () => {
 const openSheet = async (setup: CheckInSetup = {}) => {
   const { store, Providers } = setUpCheckIn(setup)
   const onClose = jest.fn()
+  const onFinished = jest.fn()
   const onNeedHelp = jest.fn()
   await render(
     <Providers>
-      <CheckInSheet onClose={onClose} onNeedHelp={onNeedHelp} />
+      <CheckInSheet onClose={onClose} onFinished={onFinished} onNeedHelp={onNeedHelp} />
       <ScoreProbe />
     </Providers>,
   )
   await screen.findByTestId('checkIn.footer.done')
-  return { store, onClose, onNeedHelp }
+  return { store, onClose, onFinished, onNeedHelp }
 }
 
 const record = (store: MemoryCheckInStore, day: string) => store.records.find((entry) => entry.day === day)
@@ -107,20 +108,21 @@ describe('check-in sheet', () => {
   })
 
   it('never disables Done: with nothing answered it says what to do and stays open', async () => {
-    const { store, onClose } = await openSheet()
+    const { store, onClose, onFinished } = await openSheet()
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
 
     expect(await screen.findByText('Answer any question to save it, or close to come back later.')).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
+    expect(onFinished).not.toHaveBeenCalled()
     expect(store.records).toEqual([])
   })
 
-  it('marks the day done after Done with one answer and closes', async () => {
-    const { store, onClose } = await openSheet()
+  it('marks the day done after Done with one answer and finishes', async () => {
+    const { store, onFinished } = await openSheet()
     await fireEvent.press(screen.getByTestId('checkIn.mood.answer.3'))
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
 
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    await waitFor(() => expect(onFinished).toHaveBeenCalled())
     expect(record(store, today)?.doneAt).not.toBeNull()
   })
 
@@ -327,50 +329,59 @@ describe('the check-in as drawn in Morning Garden', () => {
   })
 })
 
-describe('toast after Done', () => {
+// docs/design/looks-2026-12-25/notes.md 6.
+describe('after Done', () => {
   const renderBoth = async (setup: CheckInSetup = {}) => {
-    const { Providers } = setUpCheckIn(setup)
+    const { store, Providers } = setUpCheckIn(setup)
+    const onClose = jest.fn()
+    const onFinished = jest.fn()
     await render(
       <Providers>
         <HomeScreen onOpen={jest.fn()} />
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={onClose} onFinished={onFinished} onNeedHelp={jest.fn()} />
       </Providers>,
     )
     await screen.findByTestId('checkIn.footer.done')
+    return { store, onClose, onFinished }
   }
+  const all = { mood: 4, rested: 3, drinks: 0, goodGroups: ['fruit'] }
 
-  it('says "Check-in done" the first time', async () => {
-    await renderBoth()
-    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+  it.each([
+    ['some cards unanswered', {}],
+    // MF-17: every card answered already counts as done for Home (4.2), but it is still the day's first Done.
+    ['every card already answered', all],
+  ])('the first Done opens the finished screen, with no toast: %s', async (_name, answers) => {
+    const { onClose, onFinished } = await renderBoth({ records: [checkInRecord(today, answers)] })
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.5'))
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-    expect(await screen.findByTestId('home.toast.checkInDone')).toBeTruthy()
-    expect(screen.getByText('Check-in done. See you tomorrow.')).toBeTruthy()
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByTestId(/^home\.toast\./)).toBeNull()
   })
 
-  it('says "Changes saved." after an edit', async () => {
-    await renderBoth({ records: [checkInRecord(today, { mood: 3, doneAt: 'done' })] })
-    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
-    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-    expect(await screen.findByTestId('home.toast.changesSaved')).toBeTruthy()
-  })
-
-  // MF-17: every card answered already counts as done for Home (4.2), but it is still the day's first Done.
-  it('says "Check-in done" on the first Done with every card answered', async () => {
-    await renderBoth({ records: [checkInRecord(today, { mood: 4, rested: 3, drinks: 0 })] })
-    await fireEvent.press(screen.getByTestId('checkIn.food.option.fruit'))
-    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-    expect(await screen.findByTestId('home.toast.checkInDone')).toBeTruthy()
-    expect(screen.getByText('Check-in done. See you tomorrow.')).toBeTruthy()
-    expect(screen.queryByTestId('home.toast.changesSaved')).toBeNull()
-  })
-
-  it('says "Changes saved." on a later Done after an edit, with every card answered', async () => {
-    const all = { mood: 4, rested: 3, drinks: 0, goodGroups: ['fruit'], doneAt: 'done' }
-    await renderBoth({ records: [checkInRecord(today, all)] })
+  it('a later Done the same day closes the check-in with "Changes saved."', async () => {
+    const { onClose, onFinished } = await renderBoth({ records: [checkInRecord(today, { ...all, doneAt: 'done' })] })
     await fireEvent.press(screen.getByTestId('checkIn.mood.answer.5'))
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
     expect(await screen.findByTestId('home.toast.changesSaved')).toBeTruthy()
-    expect(screen.queryByTestId('home.toast.checkInDone')).toBeNull()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onFinished).not.toHaveBeenCalled()
+  })
+
+  it('Close does not open the finished screen', async () => {
+    const { onClose, onFinished } = await renderBoth()
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+    await fireEvent.press(screen.getByTestId('checkIn.sheet.close'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onFinished).not.toHaveBeenCalled()
+  })
+
+  it('a first Done that could not be saved keeps the check-in open', async () => {
+    const { store, onFinished } = await renderBoth({ records: [checkInRecord(today, { mood: 4 })] })
+    store.failNextWrite = true
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByTestId('checkIn.footer.saveError')).toBeTruthy()
+    expect(onFinished).not.toHaveBeenCalled()
   })
 })
 
@@ -386,7 +397,7 @@ describe('"Saved to today." after a Snap or say log', () => {
     await render(
       <Providers>
         <HomeScreen onOpen={jest.fn()} />
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
         <SnapSaved place={place} />
       </Providers>,
     )
@@ -407,12 +418,12 @@ describe('"Saved to today." after a Snap or say log', () => {
     expect(screen.queryByTestId('checkIn.toast.snapSaved')).toBeNull()
   })
 
-  it('Done on the sheet afterwards puts its own toast back on Home', async () => {
+  it('the first Done afterwards takes it away', async () => {
     await renderBoth('checkInSheet')
     await fireEvent.press(screen.getByTestId('probe.snapSaved'))
     await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-    expect(await screen.findByTestId('home.toast.checkInDone')).toBeTruthy()
-    expect(screen.queryByTestId('checkIn.toast.snapSaved')).toBeNull()
+    await waitFor(() => expect(screen.queryByTestId('checkIn.toast.snapSaved')).toBeNull())
+    expect(screen.queryByTestId('home.toast.snapSaved')).toBeNull()
   })
 })

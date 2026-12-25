@@ -1,0 +1,28 @@
+import { currentReviewWeekFor, hasAnyAnswer } from '../weeklyReview'
+import { canCalculateScore } from '../onboardingFlow'
+import { useCheckIn } from './useCheckIn'
+import { useOptionalFocusDays } from './useFocusDays'
+import { focusViewFor, type FocusView } from './useHomeView'
+import { useOnboarding } from './useOnboarding'
+import { useOptionalWeeklyReview } from './useWeeklyReview'
+
+export type FinishedCheckIn = {
+  // Days with an answer in the review week so far, counted as the weekly review counts them.
+  checkInDays: number
+  focus: FocusView
+}
+
+// What the finished check-in screen says about the week. Both come from what is stored; the score isn't mentioned.
+export const useFinishedCheckIn = (): FinishedCheckIn => {
+  const { answers, healthConsent } = useOnboarding()
+  const { checkInDay, answersFor } = useCheckIn()
+  const weekly = useOptionalWeeklyReview()
+  const focusDays = useOptionalFocusDays()
+  const { days } = currentReviewWeekFor(checkInDay, answers.rhythm.reviewDay)
+  // Home hides the focus without the health-data consent (H1), so this screen does too.
+  const hasFocus = canCalculateScore(healthConsent) && weekly?.status === 'ready'
+  return {
+    checkInDays: days.filter((day) => hasAnyAnswer(answersFor(day))).length,
+    focus: hasFocus ? focusViewFor(weekly.data.focus, checkInDay, focusDays?.view?.done ?? 0) : { kind: 'none' },
+  }
+}
