@@ -1,5 +1,5 @@
 # Need help? in a country we have no list for (need-help.md 3.1, test T10): English, region Germany (en_DE).
-# Expected: "Call your local emergency number." and "In many countries this is 112.", one "Call 112" button, the
+# Expected: "Call your local emergency number." and "In many countries this is 112.", 112 (subflows/assert-emergency-number.yaml), the
 # "Find a helpline in your country" button with its note, and "Talk to someone you trust"; no crisis cards and no
 # second emergency button. The directory opens findahelpline.com/countries/de in the browser (unit tests; the flow
 # does not tap it, so no browser opens).
@@ -24,12 +24,14 @@ env:
 - assertVisible:
     text: 'Call your local emergency number\.'
 - assertVisible:
-    text: 'In many countries this is 112\.'
-- assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call (1 1 2|112)'
+    text: 'In many countries this is (1 1 2|112)\.'
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call (1 1 2|112)'
+      NUMBER_TEXT: '1 1 2|112'
 - assertNotVisible:
-    id: needHelp.emergency.second
+    id: needHelp\.emergency\.(second|secondNumber)
 - assertNotVisible:
     id: needHelp.lines
 - assertNotVisible:
@@ -46,7 +48,7 @@ env:
 - assertVisible:
     id: needHelp.directory
     below:
-      id: needHelp.emergency.call
+      id: needHelp\.emergency\.(call|number)
 - assertVisible:
     text: 'Opens findahelpline\.com in your browser\.'
 - scrollUntilVisible:
@@ -63,7 +65,7 @@ env:
     text: 'Change country'
 - takeScreenshot: needhelp-not-covered-02-bottom-${LANGUAGE}
 - tapOn:
-    id: needHelp.close
+    id: needHelp.back
 - extendedWaitUntil:
     visible:
       id: tabs.me

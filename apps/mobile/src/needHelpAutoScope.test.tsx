@@ -70,7 +70,7 @@ describe('T4: "Very low" mood every day for 14 days', () => {
     const onNeedHelp = jest.fn()
     await render(
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={onNeedHelp} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={onNeedHelp} />
       </Providers>,
     )
     await screen.findByTestId('checkIn.footer.done')
@@ -91,7 +91,7 @@ describe('T4: "Very low" mood every day for 14 days', () => {
     const onNeedHelp = jest.fn()
     await render(
       <Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={onNeedHelp} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={onNeedHelp} />
       </Providers>,
     )
     await screen.findByTestId('checkIn.footer.done')

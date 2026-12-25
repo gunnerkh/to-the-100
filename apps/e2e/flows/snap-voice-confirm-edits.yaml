@@ -227,6 +227,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.option.wholeGrains
+    centerElement: true
 - assertVisible:
     id: checkIn.food.option.wholeGrains
     selected: true
@@ -236,6 +237,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.option.healthyOils
+    centerElement: true
 - assertVisible:
     id: checkIn.food.option.healthyOils
     selected: false

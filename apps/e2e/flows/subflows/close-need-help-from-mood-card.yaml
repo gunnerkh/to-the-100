@@ -2,7 +2,7 @@
 appId: com.tothe100.app
 ---
 - tapOn:
-    id: needHelp.close
+    id: needHelp.back
 - extendedWaitUntil:
     visible:
       id: checkIn.sheet

@@ -89,7 +89,6 @@ export const ja: TranslationResource = {
       title: '今日のチェック',
       closeA11yLabel: '今日のチェックを閉じる',
     },
-    doneToast: '今日のチェックが完了しました。また明日。',
     progress: '{total}問中{answered}問に回答済み',
     progressA11yLabel: '{total}問中{answered}問に回答済み',
     nothingAnswered: 'どれか1問に答えると保存されます。あとで答える場合は閉じてください。',

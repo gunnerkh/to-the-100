@@ -25,11 +25,13 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.2
+    centerElement: true
 - tapOn:
     id: checkIn.mood.answer.2
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.1
+    centerElement: true
 - tapOn:
     id: checkIn.drinks.answer.1
 - runFlow:
@@ -41,12 +43,14 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.2
+    centerElement: true
 - assertVisible:
     id: checkIn.mood.answer.2
     selected: true
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.1
+    centerElement: true
 - assertVisible:
     id: checkIn.drinks.answer.1
     selected: true
@@ -55,6 +59,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.5
+    centerElement: true
 - tapOn:
     id: checkIn.mood.answer.5
 - assertVisible:
@@ -66,6 +71,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.answer.3plus
+    centerElement: true
 - tapOn:
     id: checkIn.drinks.answer.3plus
 - assertVisible:
@@ -92,6 +98,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.5
+    centerElement: true
 - assertVisible:
     id: checkIn.mood.answer.5
     selected: true

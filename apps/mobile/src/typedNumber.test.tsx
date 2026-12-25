@@ -98,7 +98,8 @@ const renderCheckIn = async (seed: Seed = {}) => {
   const onClose = jest.fn()
   await render(
     <harness.Providers>
-      <CheckInSheet onClose={onClose} onNeedHelp={jest.fn()} />
+      {/* Close, or Done to the finished screen: both leave the check-in. */}
+      <CheckInSheet onClose={onClose} onFinished={onClose} onNeedHelp={jest.fn()} />
     </harness.Providers>,
   )
   return { ...harness, onClose }

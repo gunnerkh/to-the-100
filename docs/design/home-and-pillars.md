@@ -151,7 +151,7 @@ Never show 0 while loading, in any case below.
 
 ### 4. Today card
 
-**4.1 Rows (slot D1).** Each row: tick circle (24 pt) · label · value at the end, at least 48 pt tall. At 150% and up the value wraps under the label, indented to the label.
+**4.1 Rows (slot D1).** Each row: tick circle (26 pt) · label · value at the end, at least 48 pt tall. At 150% and up the value wraps under the label, indented to the label.
 
 | Row | Value | Tick circle | Tap |
 |---|---|---|---|
@@ -172,7 +172,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 |---|---|---|
 | Not started | **"Start check-in"** (primary) and "Snap or say a meal" (secondary) **side by side**, half width each, primary at the start side | The two stack, full width, directly under the "Today" title (large-text layout) |
 | Partly answered, day 1 | **"Finish check-in"** (primary) beside "Snap or say a meal" | Stacked under the title |
-| Done | **"All done for today. See you tomorrow."** as text in the primary button's place (start half), "Snap or say a meal" beside it. No primary button on Home | The message takes the buttons' place under the title; "Snap or say a meal" follows, full width |
+| Done | **"All done for today. See you tomorrow."** as text under the rows, then "Snap or say a meal" at full width (Morning Garden, dark-1, 6; before 25 Dec 2026 side by side). No primary button on Home | The message takes the buttons' place under the title; "Snap or say a meal" follows, full width |
 
 - **Decided (founder decision 34, 29 Nov 2026):** side by side at default text, as in this table.
 - **Why side by side:** stacked, the two buttons take 112 pt. Side by side they take about 62 pt (one row; "Snap or say a meal" wraps to 2 lines). The 50 pt saved is what keeps the focus card's title on the first screen on 360 dp phones on review day in the baseline week, which every new user meets (fit check in 8). It is a narrow-screen fix, but I apply it on every phone at default text so Home looks the same everywhere.

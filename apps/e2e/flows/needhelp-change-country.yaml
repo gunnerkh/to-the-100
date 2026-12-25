@@ -75,7 +75,7 @@ env:
 - assertNotVisible:
     id: needHelp.country.change
 - assertNotVisible:
-    id: needHelp.emergency.call
+    id: needHelp\.emergency\.(call|number)
 - takeScreenshot: needhelp-country-list-${LANGUAGE}
 - scrollUntilVisible:
     element:
@@ -93,13 +93,15 @@ env:
     id: needHelp.country.list
 - scrollUntilVisible:
     element:
-      id: needHelp.emergency.call
+      id: needHelp\.emergency\.(call|number)
     direction: UP
-- assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call (1 1 2|112)'
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call (1 1 2|112)'
+      NUMBER_TEXT: '1 1 2|112'
 - assertNotVisible:
-    id: needHelp.emergency.second
+    id: needHelp\.emergency\.(second|secondNumber)
 - assertNotVisible:
     id: needHelp.lines
 
@@ -127,20 +129,13 @@ env:
     timeout: 5000
 - scrollUntilVisible:
     element:
-      id: needHelp.emergency.call
+      id: needHelp\.emergency\.(call|number)
     direction: UP
+- runFlow: subflows/assert-emergency-japan.yaml
 - assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call (1 1 9|119)'
-# The button's accessibility label reads the number digit by digit ("Call 1 1 0 (police)"), and that label is
-# what Maestro reads on Android (finding F4, e2e-run-2026-12-01.md); the visible text is "Call 110 (police)".
-- assertVisible:
-    id: needHelp.emergency.second
-    text: 'Call (1 1 0|110) \(police\)'
-- assertVisible:
-    id: needHelp.emergency.second
+    id: needHelp\.emergency\.(second|secondNumber)
     below:
-      id: needHelp.emergency.call
+      id: needHelp\.emergency\.(call|number)
 - runFlow:
     when:
       visible:
@@ -148,12 +143,17 @@ env:
     commands:
       - scrollUntilVisible:
           element:
-            id: needHelp.line.0.call
+            id: needHelp\.line\.0\.(call|copy)
+      # The number sits inside the card's one spoken element, which iOS doesn't open up; "Copy number" says it too.
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - assertVisible:
+                id: needHelp.line.0.number
       - assertVisible:
-          id: needHelp.line.0.number
-      - assertVisible:
-          id: needHelp.line.0.call
-          text: 'Call .+'
+          id: needHelp\.line\.0\.(call|copy)
+          text: 'Call .+|Copy number, .+[0-9]'
 - takeScreenshot: needhelp-country-jp-${LANGUAGE}
 
 # T14 (a): Japan is saved. Reopen from Me, from the check-in Mood card, then restart the app.
@@ -235,9 +235,11 @@ env:
     id: needHelp.state.notCovered
 - assertNotVisible:
     id: needHelp.country.otherShowing.links
-- assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call (1 1 2|112)'
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call (1 1 2|112)'
+      NUMBER_TEXT: '1 1 2|112'
 - scrollUntilVisible:
     element:
       id: needHelp.footer

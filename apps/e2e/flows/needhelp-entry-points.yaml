@@ -1,11 +1,11 @@
 # Need help? can be opened by hand from the check-in Mood card and from Me (need-help.md 2, rule 2; PRD F13).
 # Expected: "Need help?" is on the Mood card before any face is chosen; a "Very low" face never opens the screen by
 # itself (rule 1, test T4); the screen opens above the check-in and closing it returns to the sheet with the
-# answer kept; from Me it opens from the first row, without scrolling. Every time: the title, one emergency Call
-# button labelled with its number read digit by digit, "Talk to someone you trust" and the footer.
+# answer kept; from Me it opens from the first row, without scrolling. Every time: the title, the emergency number (a
+# Call button, or the number to copy on a device that can't call), "Talk to someone you trust" and the footer.
 # Region: en_GB on iOS (launch arguments). Android keeps the emulator's region here because the check-in user is
 # set up from a fresh install, which clears the app locale, so the layout is accepted for any covered country.
-# Calls cannot be placed from a test: the flow checks that the Call button exists and its label, never taps it.
+# Calls cannot be placed from a test: the flow never taps the Call button.
 appId: com.tothe100.app
 name: Need help - from the check-in Mood card and from Me
 tags:
@@ -28,6 +28,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.needHelp
+    centerElement: true
 - assertVisible:
     id: checkIn.mood.needHelp
     text: 'Need help\?'
@@ -52,11 +53,13 @@ env:
     text: 'You don.t have to go through this alone'
 - assertVisible:
     id: needHelp\.state\.(lines|noVerifiedLine|notCovered)
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call [0-9]+( [0-9]+)*'
+      NUMBER_TEXT: '[0-9]+( [0-9]+)*'
 - assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call \d+( \d+)*'
-- assertVisible:
-    id: needHelp.close
+    id: needHelp.back
 - scrollUntilVisible:
     element:
       id: needHelp.trust.message
@@ -73,7 +76,7 @@ env:
 - takeScreenshot: needhelp-from-check-in-${LANGUAGE}
 # Closing returns to the check-in, with the answer kept and nothing else changed.
 - tapOn:
-    id: needHelp.close
+    id: needHelp.back
 - extendedWaitUntil:
     visible:
       id: checkIn.sheet
@@ -83,6 +86,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.1
+    centerElement: true
 - assertVisible:
     id: checkIn.mood.answer.1
     selected: true
@@ -96,12 +100,14 @@ env:
 # 2. From Me.
 - runFlow:
     file: subflows/open-need-help-from-me.yaml
-- assertVisible:
-    id: needHelp.emergency.call
-    text: 'Call \d+( \d+)*'
+- runFlow:
+    file: subflows/assert-emergency-number.yaml
+    env:
+      CALL_TEXT: 'Call [0-9]+( [0-9]+)*'
+      NUMBER_TEXT: '[0-9]+( [0-9]+)*'
 - takeScreenshot: needhelp-from-me-${LANGUAGE}
 - tapOn:
-    id: needHelp.close
+    id: needHelp.back
 - extendedWaitUntil:
     visible:
       id: tabs.me

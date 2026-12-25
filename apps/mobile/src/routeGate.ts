@@ -19,6 +19,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: '(tabs)' },
   { name: 'onboarding' },
   { name: 'check-in', options: modal },
+  // Takes the check-in's place after the day's first Done.
+  { name: 'check-in-finished', options: modal },
   // Modals too, so they open above the check-in sheet.
   { name: 'snap', options: modal },
   // The AI reading consent from Me (snap-confirm 15.4); Snap or say shows it inside its own modal.

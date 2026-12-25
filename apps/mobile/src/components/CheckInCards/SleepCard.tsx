@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { focusOn } from '../../accessibilityFocus'
 import { changeSleepTime, clearPatch, isCardAnswered, sleepTimesOf, sleepWindowFor, type SleepTimes } from '../../checkInAnswers'
-import { defaultSleepTimes, largestTextFontScale, lastMinuteOfDay, restedFaceOptions, sleepTimeStepMinutes, spacing } from '../../consts'
+import { defaultSleepTimes, largestTextFontScale, largeTextFontScale, lastMinuteOfDay, minTapTarget, restedFaceOptions, sleepTimeStepMinutes, spacing } from '../../consts'
+import { useThemeColors } from '../../hooks'
 import { clockTimeFormat } from '../../locale'
-import { AppText, SingleChoice, Stepper } from '../OnboardingParts'
+import { AppText, SingleChoice, Stepper, TextLink } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import { FaceScale } from './FaceScale'
 import type { CardProps } from './types'
@@ -17,10 +20,15 @@ const formatTime = (locale: string, minutes: number): string =>
 
 // Card A (only when no sleep data arrived for last night; records today). The usual times are a suggestion,
 // never an answer: nothing is stored until "Yes" or a changed time. A rested face alone doesn't confirm the times.
+// Once confirmed, the times stand on one line with a tick and "Change" (Morning Garden, screens-1, 3). While the
+// steppers are open the question and its answers stay, so nothing moves under the finger.
 // TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider).
 export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout, headerRef }: CardProps) => {
   const { t } = useTranslation()
+  const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
+  const timesRef = useRef<ViewInstance | null>(null)
   const [isChanging, setIsChanging] = useState(false)
   const confirmed = sleepTimesOf(answers)
   const times: SleepTimes = confirmed ?? defaultSleepTimes
@@ -33,10 +41,18 @@ export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout
 
   const select = (next: SleepChoice) => {
     setIsChanging(next === 'change')
-    if (next === 'yes' && !confirmed) {
+    if (next !== 'yes') return
+    // The pressed answer goes away, so screen-reader focus needs a place: the times, or the next card the first time.
+    if (confirmed) focusOn(timesRef)
+    else {
       onAnswer(sleepWindowFor(day, times))
       onFinished()
     }
+  }
+
+  const change = () => {
+    setIsChanging(true)
+    focusOn(timesRef)
   }
 
   const timeStepper = (key: keyof SleepTimes, labelKey: 'checkIn.sleep.fellAsleep' | 'checkIn.sleep.wokeUp') => (
@@ -66,16 +82,34 @@ export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout
       onLayout={onLayout}
       headerRef={headerRef}
     >
-      <AppText>{question}</AppText>
-      <SingleChoice<SleepChoice>
-        options={[
-          { value: 'yes', label: t('common.yes'), testID: 'checkIn.sleep.answer.yes' },
-          { value: 'change', label: t('checkIn.sleep.change'), testID: 'checkIn.sleep.answer.change' },
-        ]}
-        selected={choice}
-        onSelect={select}
-        layout={fontScale >= largestTextFontScale ? 'fill' : 'chip'}
-      />
+      {confirmed && !isChanging ? (
+        <View style={isLarge ? null : styles.confirmedRow} testID="checkIn.sleep.confirmed">
+          <View ref={timesRef} accessible style={[styles.times, isLarge ? null : styles.timesBesideLink]}>
+            <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+            <View style={styles.timesText}>
+              <AppText>{question}</AppText>
+            </View>
+          </View>
+          <View style={isLarge ? styles.underTimes : null}>
+            <TextLink label={t('checkIn.sleep.change')} onPress={change} isFlush testID="checkIn.sleep.answer.change" />
+          </View>
+        </View>
+      ) : (
+        <>
+          <View ref={timesRef} accessible>
+            <AppText>{question}</AppText>
+          </View>
+          <SingleChoice<SleepChoice>
+            options={[
+              { value: 'yes', label: t('common.yes'), testID: 'checkIn.sleep.answer.yes' },
+              { value: 'change', label: t('checkIn.sleep.change'), testID: 'checkIn.sleep.answer.change' },
+            ]}
+            selected={choice}
+            onSelect={select}
+            layout={fontScale >= largestTextFontScale ? 'fill' : 'chip'}
+          />
+        </>
+      )}
       {isChanging ? (
         <View style={styles.group}>
           {timeStepper('fellAsleep', 'checkIn.sleep.fellAsleep')}
@@ -96,7 +130,31 @@ export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout
   )
 }
 
+// As on Home's Today card.
+const tickSize = 26
+
 const styles = StyleSheet.create({
+  confirmedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.cardGap,
+    minHeight: minTapTarget,
+  },
+  times: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.cardGap,
+  },
+  timesBesideLink: {
+    flex: 1,
+  },
+  timesText: {
+    flex: 1,
+  },
+  underTimes: {
+    alignItems: 'flex-start',
+    paddingStart: tickSize + spacing.cardGap,
+  },
   group: {
     gap: spacing.card,
   },

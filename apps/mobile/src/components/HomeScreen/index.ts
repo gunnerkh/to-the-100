@@ -1,3 +1,4 @@
+export { FocusProgress } from './FocusProgress'
 export { HomeScreen } from './HomeScreen'
 export type { HomeScreenProps } from './HomeScreen'
 export { ScoreRing } from './ScoreRing'

@@ -1,8 +1,8 @@
 # Taps Done on the check-in sheet and checks Home afterwards. Check-in sheet IDs are PROPOSED
 # (apps/e2e/src/checkInTestIds.ts); the Home IDs are real.
-# Expected (docs/design/daily-check-in.md, "After Done"): the sheet closes, Home's Today shows the check-in as done
-# and "Start check-in" is gone. The toast is checked in checkin-happy-path.yaml, right after Done, because it
-# disappears on its own.
+# Expected (docs/design/daily-check-in.md, "After Done"): the sheet closes, after the first Done the
+# finished screen shows, Home's Today shows the check-in as done and "Start check-in" is gone. The finished screen's
+# text is checked in checkin-happy-path.yaml.
 appId: com.tothe100.app
 ---
 - assertVisible:
@@ -14,12 +14,33 @@ appId: com.tothe100.app
     notVisible:
       id: checkIn.sheet
     timeout: 5000
+# After the day's first Done the finished screen takes the check-in's place; its Done returns to Home.
+- runFlow:
+    when:
+      visible:
+        id: checkIn.finished
+    commands:
+      - tapOn:
+          id: checkIn.finished.done
+      - extendedWaitUntil:
+          notVisible:
+            id: checkIn.finished
+          timeout: 5000
 - assertVisible:
     id: tabs.home
-- assertNotVisible:
-    id: home.today.startCheckIn
 # The done ID is on a plain view around the row button (apps/mobile/src/components/HomeScreen/TodayCard.tsx), so
 # iOS finds it too; the row button's label carries what a screen reader hears.
+# Home can still be scrolled down to the areas: back to the top first.
+- runFlow:
+    when:
+      notVisible:
+        id: home.today.checkInDone
+    commands:
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: home.today.checkInDone
@@ -28,3 +49,6 @@ appId: com.tothe100.app
 - assertVisible:
     id: home.today.checkInRow
     text: 'Check-in, done\. Change answers'
+# Last: with Home scrolled down the button is out of sight anyway.
+- assertNotVisible:
+    id: home.today.startCheckIn

@@ -17,6 +17,7 @@ const CheckInRoute = () => {
     <CheckInSheet
       focusFoodRequest={focusFoodRequest}
       onClose={() => router.back()}
+      onFinished={() => router.replace('/check-in-finished')}
       onNeedHelp={() => router.push('/need-help')}
       onSnapOrSay={(mode) => router.push({ pathname: '/snap', params: { mode, from: 'checkIn' } })}
     />

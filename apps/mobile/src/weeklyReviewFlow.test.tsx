@@ -594,7 +594,7 @@ describe('skipped week (12.1)', () => {
     const harness = await setUpWeeklyReview({ ...known, now: new Date(2026, 10, 30, 15, 0) })
     await render(
       <harness.Providers>
-        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
       </harness.Providers>,
     )
     expect(await screen.findByTestId('checkIn.catchUp')).toBeTruthy()

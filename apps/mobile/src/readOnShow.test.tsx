@@ -278,7 +278,7 @@ describe('daily screens', () => {
 
   it('check-in: each answer that is not saved is read, also while the message is still there', async () => {
     const { store, Providers } = setUpCheckIn()
-    await render(<Providers><CheckInSheet onClose={nothing} onNeedHelp={nothing} /></Providers>)
+    await render(<Providers><CheckInSheet onClose={nothing} onFinished={nothing} onNeedHelp={nothing} /></Providers>)
     for (const times of [1, 2]) {
       await screen.findByTestId('checkIn.footer.done')
       store.failNextWrite = true

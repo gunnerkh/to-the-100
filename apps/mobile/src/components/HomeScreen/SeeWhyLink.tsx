@@ -17,5 +17,5 @@ export type SeeWhyLinkProps = {
 export const SeeWhyLink = ({ trend, onOpen, testID }: SeeWhyLinkProps) => {
   const { t } = useTranslation()
   if (!trend.seeWhy) return null
-  return <TextLink role="link" label={t('home.score.seeWhy')} onPress={() => onOpen(seeWhyLinkFor(trend))} testID={testID} />
+  return <TextLink isFlush role="link" label={t('home.score.seeWhy')} onPress={() => onOpen(seeWhyLinkFor(trend))} testID={testID} />
 }

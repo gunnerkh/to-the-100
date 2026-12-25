@@ -78,7 +78,7 @@ const otherScreens: [name: string, testID: string, element: ReactElement][] = [
   ['Snap or say', 'snap.add', snapFrame],
   ['the weekly review', 'weeklyReview.weight', reviewFrame],
   ['adding a health number', 'healthNumbers.add', healthNumberScreen],
-  ['the daily check-in', 'checkIn.sheet', <CheckInSheet key="checkIn" onClose={noop} onNeedHelp={noop} />],
+  ['the daily check-in', 'checkIn.sheet', <CheckInSheet key="checkIn" onClose={noop} onFinished={noop} onNeedHelp={noop} />],
 ]
 
 describe.each(['ios', 'android'] as const)('the keyboard on %s', (os) => {
@@ -148,7 +148,7 @@ describe('the daily check-in at large text (RF-167)', () => {
     const { Providers } = setUpCheckIn({ records: [day] })
     await render(
       <Providers>
-        <CheckInSheet onClose={noop} onNeedHelp={noop} focusFoodRequest={1} />
+        <CheckInSheet onClose={noop} onFinished={noop} onNeedHelp={noop} focusFoodRequest={1} />
       </Providers>,
     )
     await screen.findByTestId('checkIn.footer.done')

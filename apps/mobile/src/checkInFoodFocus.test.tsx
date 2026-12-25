@@ -25,7 +25,7 @@ const openSheet = async (focusFoodRequest: number, setup: CheckInSetup = {}) => 
   const { store, Providers } = setUpCheckIn(setup)
   const sheet = (request: number) => (
     <Providers>
-      <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} focusFoodRequest={request} />
+      <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} focusFoodRequest={request} />
     </Providers>
   )
   const view = await render(sheet(focusFoodRequest))

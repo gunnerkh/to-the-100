@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { lineHeights, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, radius, scoreRing, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
@@ -97,6 +97,8 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   // The building card isn't tappable, and the consent-off and paused cards go elsewhere, so "How it works" is its own link.
   const ownHowItWorks = card.kind === 'building' || card.kind === 'off' || card.kind === 'paused'
 
+  const hasLinks = keepsSeeWhyRoom(card) || keepsSeeWhatChangedRoom(card) || seeWhatChanged || ownHowItWorks || (status?.kind === 'trend' && status.seeWhy)
+
   const content = (
     <>
       <ScoreRingBlock
@@ -128,37 +130,42 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
           {content}
         </Pressable>
       )}
-      {keepsSeeWhyRoom(card) ? (
-        // Room for "See why", which a fall or an added or paused area brings (rows 7 and 8): never shown, read, tapped or
-        // focused (a plain box and text, no Pressable, so an Android keyboard or D-pad cannot reach it either).
-        <View
-          style={styles.invisible}
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID="home.score.seeWhy.room"
-        >
-          <TextLinkRoom label={t('home.score.seeWhy')} testID="home.score.seeWhy.room.link" />
+      {/* The links start where the text above them starts, beside the ring; at large text that is the card's edge. */}
+      {hasLinks ? (
+        <View style={isLarge ? null : styles.besideRing}>
+          {keepsSeeWhyRoom(card) ? (
+            // Room for "See why", which a fall or an added or paused area brings (rows 7 and 8): never shown, read, tapped or
+            // focused (a plain box and text, no Pressable, so an Android keyboard or D-pad cannot reach it either).
+            <View
+              style={styles.invisible}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID="home.score.seeWhy.room"
+            >
+              <TextLinkRoom isFlush label={t('home.score.seeWhy')} testID="home.score.seeWhy.room.link" />
+            </View>
+          ) : null}
+          {keepsSeeWhatChangedRoom(card) ? (
+            // Room for "See what changed" when "Scoring updated" comes next (row 6), the same way.
+            <View
+              style={styles.invisible}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID="home.score.seeWhatChanged.room"
+            >
+              <TextLinkRoom isFlush label={t('home.score.seeWhatChanged')} testID="home.score.seeWhatChanged.room.link" />
+            </View>
+          ) : null}
+          {status?.kind === 'trend' ? <SeeWhyLink trend={status} onOpen={onOpen} testID="home.score.seeWhy" /> : null}
+          {seeWhatChanged ? (
+            <TextLink isFlush role="link" label={t('home.score.seeWhatChanged')} onPress={() => onOpen({ to: 'whatChanged' })} testID="home.score.seeWhatChanged" />
+          ) : null}
+          {ownHowItWorks ? (
+            <TextLink isFlush role="link" label={t('home.score.howItWorks')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="home.score.howItWorks" />
+          ) : null}
         </View>
-      ) : null}
-      {keepsSeeWhatChangedRoom(card) ? (
-        // Room for "See what changed" when "Scoring updated" comes next (row 6), the same way.
-        <View
-          style={styles.invisible}
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID="home.score.seeWhatChanged.room"
-        >
-          <TextLinkRoom label={t('home.score.seeWhatChanged')} testID="home.score.seeWhatChanged.room.link" />
-        </View>
-      ) : null}
-      {status?.kind === 'trend' ? <SeeWhyLink trend={status} onOpen={onOpen} testID="home.score.seeWhy" /> : null}
-      {seeWhatChanged ? (
-        <TextLink role="link" label={t('home.score.seeWhatChanged')} onPress={() => onOpen({ to: 'whatChanged' })} testID="home.score.seeWhatChanged" />
-      ) : null}
-      {ownHowItWorks ? (
-        <TextLink role="link" label={t('home.score.howItWorks')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="home.score.howItWorks" />
       ) : null}
     </View>
   )
@@ -169,6 +176,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
+  },
+  besideRing: {
+    paddingStart: scoreRing.default.size + spacing.card,
   },
   textColumn: {
     flex: 1,

@@ -36,7 +36,7 @@ export type ConfirmViewProps = {
   onLooksRight: (items: SnapItem[]) => Promise<void>
   // "Retake photo" or "Say it again": a new read (the replaced result has already counted).
   onRedo: () => void
-  // Closes without saving anything (rule 1).
+  // Closes without saving anything (rule 1). While "Looks right" is saving it only closes; the save goes on.
   onDiscard: () => void
   // "Type it" after a voice read that wasn't understood opens straight on "Add an item".
   startsAdding?: boolean
@@ -98,9 +98,11 @@ export const ConfirmView = ({
   }
 
   const close = () => {
+    // The log is being saved: "Discard" would be untrue.
+    if (isSaving) return onDiscard()
     // Close without edits discards straight away; after an edit, one small dialog (snap-confirm 7.3).
-    if (hasEdits) setShowsDiscard(true)
-    else onDiscard()
+    if (hasEdits) return setShowsDiscard(true)
+    onDiscard()
   }
 
   const looksRight = async () => {
@@ -180,6 +182,7 @@ export const ConfirmView = ({
             item={item}
             index={index}
             fontScale={fontScale}
+            isBusy={isSaving}
             onChange={() => setView({ name: 'edit', id: item.id })}
             onRemove={() => {
               change(setRemoved(items, item.id, true))
@@ -207,10 +210,11 @@ export const ConfirmView = ({
         ) : (
           <>
             {saveError ? <StatusMessage text={t('snap.error.saveFailed')} notice={saveError} testID="snap.confirm.saveError" /> : null}
-            <PrimaryButton label={t('common.looksRight')} onPress={() => void looksRight()} testID="snap.confirm.looksRight" />
+            <PrimaryButton label={t('common.looksRight')} onPress={() => void looksRight()} testID="snap.confirm.looksRight" isBusy={isSaving} />
             <SecondaryButton
               label={t(source === 'photo' ? 'snap.retake' : 'snap.sayAgain')}
               onPress={onRedo}
+              isBusy={isSaving}
               testID={source === 'photo' ? 'snap.confirm.retake' : 'snap.confirm.sayAgain'}
             />
           </>
@@ -233,7 +237,7 @@ export const ConfirmView = ({
           <AppText>{t('snap.empty')}</AppText>
         </View>
       ) : null}
-      <SecondaryButton ref={addButtonRef} label={t('snap.add.button')} onPress={() => setView({ name: 'add' })} testID="snap.confirm.add" />
+      <SecondaryButton ref={addButtonRef} label={t('snap.add.button')} onPress={() => setView({ name: 'add' })} testID="snap.confirm.add" isBusy={isSaving} />
       {isLarge ? thumbnail : null}
     </SnapFrame>
   )

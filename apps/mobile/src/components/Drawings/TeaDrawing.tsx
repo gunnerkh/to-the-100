@@ -4,7 +4,7 @@ import { useAppColorScheme, useThemeColors } from '../../hooks'
 import { Drawing } from './Drawing'
 import { Sprout } from './Sprout'
 
-// A finished check-in: a cup of tea beside a plant. TODO(Sulaman): used by the finished check-in screen (look, part 3).
+// A finished check-in: a cup of tea beside a plant.
 export const TeaDrawing = ({ testID }: { testID?: string }) => {
   const { sun } = useThemeColors()
   const { glow, shelf, tea } = drawingColors[useAppColorScheme()]

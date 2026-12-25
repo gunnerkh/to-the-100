@@ -71,6 +71,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.4
+    centerElement: true
 - tapOn:
     id: checkIn.mood.answer.4
 - runFlow:
@@ -100,6 +101,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.mood.answer.4
+    centerElement: true
     direction: UP
 - assertVisible:
     id: checkIn.mood.answer.4

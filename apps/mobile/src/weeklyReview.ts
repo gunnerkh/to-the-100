@@ -1,6 +1,6 @@
 import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
-import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { CheckInAnswers, CheckInRecord, FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
@@ -46,6 +46,9 @@ export const reviewWeekFor = (reviewDayKey: string): ReviewWeek => ({
   days: Array.from({ length: 7 }, (_, index) => addDays(reviewDayKey, index - 6)),
 })
 
+// The review week `day` is in, up to its coming review day.
+export const currentReviewWeekFor = (day: string, reviewDay: ReviewDay): ReviewWeek => reviewWeekFor(latestReviewDayOnOrBefore(addDays(day, 6), reviewDay))
+
 // The latest review day on or before `day`.
 export const latestReviewDayOnOrBefore = (day: string, reviewDay: ReviewDay): string => {
   const back = (dateOf(day).getDay() - weekdayOf(reviewDay) + 7) % 7
@@ -66,8 +69,7 @@ export const isFirstReview = (reviewDayKey: string, onboardingDay: string, revie
 
 // H2: the onboarding strength answer is stored for the week before the review week that contains the onboarding day.
 export const onboardingStrengthWeekStart = (onboardingDay: string, reviewDay: ReviewDay): string => {
-  const reviewDayOfWeek = latestReviewDayOnOrBefore(addDays(onboardingDay, 6), reviewDay)
-  return addDays(reviewWeekFor(reviewDayOfWeek).weekStart, -7)
+  return addDays(currentReviewWeekFor(onboardingDay, reviewDay).weekStart, -7)
 }
 
 export const monthOf = (day: string): string => day.slice(0, 7)
@@ -294,7 +296,7 @@ export const quarterlyDueFor = ({ reviewDay, firstReviewDay, periodic, state, on
 
 // ---- Fill in other days (5.6) ------------------------------------------------------------------------------
 
-const hasAnyAnswer = (record: CheckInRecord | undefined): boolean =>
+export const hasAnyAnswer = (record: CheckInAnswers | null | undefined): boolean =>
   !!record &&
   [record.mood, record.moodTags, record.rested, record.drinks, record.smokeFree, record.goodGroups, record.limitAnswer, record.extras, record.sleepStart].some(
     (value) => value !== null,

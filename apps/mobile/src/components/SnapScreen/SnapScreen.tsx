@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveOnce, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
+import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveInFront, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
 import { AutoHelpSheet, type NeedHelpServices, type ReturnFocusTarget } from '../NeedHelpScreen'
@@ -24,7 +24,7 @@ export type SnapScreenProps = {
   onChooseFoods: () => void
   // The paywall, from the Free limit sheet only. Left out: no "See Plus".
   onSeePlus?: () => void
-  // After "Looks right" saved the log.
+  // "Looks right" saved the log: says so, once. The screen closes with `onClose`, unless ✕ or Back closed it before.
   onSaved: () => void
 }
 
@@ -73,12 +73,13 @@ const SnapScreenContent = (props: SnapScreenProps) => {
   }
   return (
     <AutoHelpSheet services={props.needHelpServices} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close} returnFocusRef={returnFocusRef}>
-      <SnapFlowView {...props} checkText={helpSheet.check} setReturnFocus={setReturnFocus} />
+      <SnapFlowView {...props} isHelpSheetOpen={helpSheet.isOpen} checkText={helpSheet.check} setReturnFocus={setReturnFocus} />
     </AutoHelpSheet>
   )
 }
 
 type SnapFlowViewProps = SnapScreenProps & {
+  isHelpSheetOpen: boolean
   // need-help.md 4.1: the final voice transcript and "Type it" text, checked before the confirm sheet. True when it
   // opened the sheet now.
   checkText: (text: string) => boolean
@@ -86,9 +87,20 @@ type SnapFlowViewProps = SnapScreenProps & {
   setReturnFocus: (node: ReturnFocusTarget) => void
 }
 
-const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, checkText, setReturnFocus }: SnapFlowViewProps) => {
-  const leave = useLeaveOnce()
-  const onClose = () => leave(closeSnap)
+const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, isHelpSheetOpen, checkText, setReturnFocus }: SnapFlowViewProps) => {
+  const { leave } = useLeaveInFront()
+  const isClosed = useRef(false)
+  useEffect(() => {
+    isClosed.current = false
+    return () => {
+      isClosed.current = true
+    }
+  }, [])
+  const onClose = () =>
+    leave(() => {
+      isClosed.current = true
+      closeSnap()
+    })
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
@@ -100,10 +112,23 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
   const [isTyping, setIsTyping] = useState(false)
   const { phase } = flow
 
+  // A meal can finish saving under a reminder's check-in or the self-harm sheet. It never closes what is on top.
+  const [isSaved, setIsSaved] = useState(false)
+  useEffect(() => {
+    if (isSaved && !isHelpSheetOpen) {
+      leave(() => {
+        onSaved()
+        closeSnap()
+      })
+    }
+  }, [isSaved, isHelpSheetOpen, leave, onSaved, closeSnap])
+
   const save = async (items: SnapItem[], source: SnapSource) => {
     if (!mealLogs) throw new Error('MealLogProvider is missing')
     await mealLogs.confirm(day, items, source, i18n.language)
-    onSaved()
+    // Closed with ✕ or Back while it was saving: only the message is left.
+    if (isClosed.current) onSaved()
+    else setIsSaved(true)
   }
 
   if (isTyping) {

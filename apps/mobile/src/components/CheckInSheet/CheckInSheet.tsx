@@ -6,7 +6,7 @@ import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveOnce, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
+import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { FieldScrollView } from '../FieldScrollView'
@@ -17,6 +17,8 @@ import { CatchUpCard } from '../WeeklyReviewScreen'
 export type CheckInSheetProps = {
   // Answers are saved on tap, and a number still being typed just before closing, so closing never loses anything.
   onClose: () => void
+  // The day's first Done: the finished screen takes this one's place. Every other way out is `onClose`.
+  onFinished: () => void
   onNeedHelp: () => void
   // Snap or say from the Food card ("choose") or the Drinks card microphone ("voice").
   onSnapOrSay?: (mode: 'choose' | 'voice') => void
@@ -54,7 +56,7 @@ export const CheckInSheet = (props: CheckInSheetProps) => {
   )
 }
 
-const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
+const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
   const { t, i18n } = useTranslation()
   const { services } = useOnboarding()
   const locale = localeFor(i18n.language, services.region)
@@ -74,11 +76,13 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   const [footerHeight, setFooterHeight] = useState(0)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
   const cardTops = useRef<number[]>([])
+  const movedOn = useRef<{ index: number; at: number } | null>(null)
   const headerRefs = useMemo(() => plan.cards.map(() => createRef<ViewInstance>()), [plan])
   const footerLineRef = useRef<ViewInstance | null>(null)
 
   const typedNumbers = useTypedNumbers()
-  const leaveOnce = useLeaveOnce()
+  const { leave, openOnTop, isInFront } = useLeaveInFront()
+  const isFinishing = useRef(false)
   const runningCatchUpSaves = useRef(new Set<Promise<boolean>>())
   const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
   const onCatchUpSaving = (saving: Promise<boolean>) => {
@@ -100,7 +104,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
 
   const close = () => {
     typedNumbers.saveAll()
-    leaveOnce(onClose)
+    leave(onClose)
   }
 
   const answered = answeredCount(plan, checkIn.answersFor)
@@ -119,6 +123,15 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
     }
     const top = cardTops.current[next]
     if (top !== undefined) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
+    movedOn.current = { index: next, at: Date.now() }
+  }
+  // The answered card changes height in the same tap (Sleep's answers become one line, "Clear" comes at large text), so the next
+  // card's place is only right after that layout. A card that moves later (a list opened) doesn't scroll the screen.
+  const settleMoveOn = (index: number, top: number) => {
+    const moved = movedOn.current
+    if (moved?.index !== index) return
+    movedOn.current = null
+    if (Date.now() - moved.at < layoutSettleMs) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
   }
 
   // MF-13: land on the Food card. Its top may not be known yet (the sheet just opened), so the request waits for the
@@ -149,8 +162,19 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
     // Only a new request starts this; showFoodCard reads the latest refs.
   }, [focusFoodRequest])
 
+  // A second tap while Done is saving does nothing, or it would count as a later Done.
   const onDone = async () => {
     typedNumbers.saveAll()
+    if (isFinishing.current) return
+    isFinishing.current = true
+    try {
+      await finishOnce()
+    } finally {
+      isFinishing.current = false
+    }
+  }
+
+  const finishOnce = async () => {
     // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
     if ((await Promise.all(runningCatchUpSaves.current)).includes(false)) {
       // Also when the second of two numbers was saved after the first one failed.
@@ -158,13 +182,22 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       return
     }
     try {
-      if (await checkIn.finish(plan)) {
-        leaveOnce(onClose)
+      const finished = await checkIn.finish(plan)
+      if (finished) {
+        leave(() => {
+          if (finished === 'firstDone') {
+            onFinished()
+            return
+          }
+          // Only now: Home's toast goes away by itself, also while another screen is on top.
+          checkIn.showToast('changesSaved')
+          onClose()
+        })
         return
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.
       setShowsNothingAnswered(true)
-      focusOn(footerLineRef)
+      if (isInFront()) focusOn(footerLineRef)
     } catch {
       // The save error line is shown from checkIn.saveError; the sheet stays open.
     }
@@ -183,17 +216,18 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(locale, planned.day) }) : undefined,
       onLayout: (event) => {
         cardTops.current[index] = event.nativeEvent.layout.y
+        settleMoveOn(index, event.nativeEvent.layout.y)
         if (index === foodIndex) showFoodCard()
       },
       headerRef: headerRefs[index],
       // Neither the button nor the microphone in a build that can't read a meal.
-      onSnapOrSay: (services.canReadMeals ?? true) ? onSnapOrSay : undefined,
+      onSnapOrSay: (services.canReadMeals ?? true) && onSnapOrSay ? (mode) => openOnTop(() => onSnapOrSay(mode)) : undefined,
     }
     switch (planned.card) {
       case 'sleep':
         return <SleepCard key="sleep" {...cardProps} />
       case 'mood':
-        return <MoodCard key="mood" {...cardProps} onNeedHelp={onNeedHelp} />
+        return <MoodCard key="mood" {...cardProps} onNeedHelp={() => openOnTop(onNeedHelp)} />
       case 'drinks':
         return <DrinksCard key="drinks" {...cardProps} />
       case 'food':
@@ -221,14 +255,15 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   // of the weekly review's question (RF-167).
   return (
     <KeyboardAvoidingView behavior="padding" testID="checkIn.sheet" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderColor: themeColors.divider }]}>
+      <View style={[styles.header, isLarge && styles.headerLarge]}>
+        {isLarge ? null : titles}
         <TextLink
           label={t('common.close')}
           accessibilityLabel={t('checkIn.sheet.closeA11yLabel')}
           onPress={close}
+          isFlush
           testID="checkIn.sheet.close"
         />
-        {isLarge ? null : titles}
       </View>
       <FieldScrollView scrollRef={scrollRef} contentContainerStyle={styles.content} testID="checkIn.sheet.scroll">
         {isLarge ? titles : null}
@@ -254,9 +289,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
           {showsNothingAnswered && answered === 0 ? (
-            <AppText variant="secondary">{t('checkIn.nothingAnswered')}</AppText>
+            <AppText variant="secondary" isCentred>{t('checkIn.nothingAnswered')}</AppText>
           ) : (
-            <AppText variant="secondary" accessibilityLabel={t('checkIn.progressA11yLabel', { answered, total })}>
+            <AppText variant="secondary" isCentred accessibilityLabel={t('checkIn.progressA11yLabel', { answered, total })}>
               {t('checkIn.progress', { answered, total })}
             </AppText>
           )}
@@ -271,6 +306,9 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   )
 }
 
+// How long after a card is answered the next card's new place still counts as part of that tap.
+const layoutSettleMs = 500
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -283,16 +321,16 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: spacing.item,
-    paddingHorizontal: spacing.item,
+    paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.item,
-    borderBottomWidth: 1,
+  },
+  headerLarge: {
+    justifyContent: 'flex-end',
   },
   titles: {
     flex: 1,
-    minWidth: 200,
     gap: 2,
   },
   scrollingTitles: {
@@ -300,6 +338,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.screenPadding,
+    paddingTop: spacing.item,
     gap: spacing.cardGap,
   },
   footer: {

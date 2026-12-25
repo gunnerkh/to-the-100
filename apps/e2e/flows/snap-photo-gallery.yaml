@@ -142,6 +142,7 @@ env:
 - scrollUntilVisible:
     element:
       id: checkIn.food.limit.option.sugaryDrinks
+    centerElement: true
 - assertVisible:
     id: checkIn.food.limit.answer.yes
     selected: true

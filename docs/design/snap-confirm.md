@@ -244,7 +244,9 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 | Text in the photo telling the AI what to answer | Ignored by the pipeline; the screen shows only real food ([labelling guide 4.6](../ai/labelling-guide.md#4-general-rules)) |
 | App goes to the background | The result stays while the app is alive. If the system closes the app, it is gone (nothing was saved) |
 | Close after editing | One small dialog: "Discard this log?", "Nothing from this photo will be saved." (voice: "Nothing from this will be saved."), with "Keep checking" (primary) and "Discard" (outline, not red). Close without edits discards straight away, no dialog |
-| Saved | Sheet closes. Toast: "Saved to today." (no food or drink words, so nothing sensitive shows; design foundations 4). Back to where the user started: Home, or the check-in with the Food chips pre-selected and the note "From your meal photos" |
+| Saving, after "Looks right" | Add an item, Change, Remove, Undo, "Looks right" and "Retake photo" or "Say it again" are busy: same place and size, quiet colours, no taps ([design README 3](README.md)). ✕ works and closes directly, with no "Discard this log?", also after an edit: the log is already being saved. If saving fails while this screen is open, it says so and everything works again |
+| Closed while saving (✕ or Android Back) | The save goes on. "Saved to today." shows once, only after it succeeds: on the check-in if it was opened from there and is still open, otherwise on Home |
+| Saved | Sheet closes. If a reminder's check-in or the self-harm sheet is on top by then, it stays; this screen closes when it is in front again. Toast: "Saved to today." (no food or drink words, so nothing sensitive shows; design foundations 4). Back to where the user started: Home, or the check-in with the Food chips pre-selected and the note "From your meal photos" |
 
 ## 8. Accessibility and languages
 

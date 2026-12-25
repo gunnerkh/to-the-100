@@ -12,13 +12,14 @@ export type AppTextProps = {
   accessibilityLabel?: string
   // Long press to copy (the cap state's support address, other-screens 3).
   selectable?: boolean
+  isCentred?: boolean
   testID?: string
   // Lets a screen move screen-reader focus to this line (focus detail 5.1: the progress line as the fallback).
   ref?: Ref<ComponentRef<typeof Text>>
 }
 
 // Text that scales up to 200% and never truncates (design README 5).
-export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, testID, ref }: AppTextProps) => {
+export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, isCentred = false, testID, ref }: AppTextProps) => {
   const themeColors = useThemeColors()
   const color = variant === 'secondary' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
@@ -31,7 +32,7 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
       testID={testID}
       selectable={selectable}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
-      style={[styles[variant], { color }]}
+      style={[styles[variant], isCentred && styles.centred, { color }]}
     >
       {children}
     </Text>
@@ -39,6 +40,9 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
 }
 
 const styles = StyleSheet.create({
+  centred: {
+    textAlign: 'center',
+  },
   title: {
     fontSize: typography.screenTitle,
     lineHeight: lineHeights.screenTitle,

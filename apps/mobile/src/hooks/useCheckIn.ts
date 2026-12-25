@@ -63,7 +63,11 @@ export type StoredScore = { score: number; measured: number; total: number }
 const scoringAreaCount = Object.keys(currentScoringConfig.components).length
 
 // 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
-export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved' | 'weekSaved'
+// 'firstDone': today's first Done. 'changed': a later one the same day (MF-17), or a Done after 04:00 in a check-in
+// opened before it: "All done for today" would not be true.
+export type CheckInFinish = 'firstDone' | 'changed'
+
+export type CheckInToast = 'changesSaved' | 'snapSaved' | 'weekSaved'
 
 // Where the toast is drawn: on Home, or on the check-in sheet when that sheet is on top (a Snap or say log saved
 // from the check-in Food or Drinks card), so it never sits hidden under the sheet.
@@ -98,9 +102,10 @@ export type CheckInContextValue = {
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved.
   saveErrorNotice: Notice | null
-  // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered, or if a
+  // Done with at least one answer: marks the plan's day done. After the first Done the finished screen opens; after a
+  // later one, or when that day is over by now, the check-in says "Changes saved." (`showToast`). Resolves false if nothing is answered, or if a
   // health erase came after the answers on screen were read (RF-165).
-  finish: (plan: CheckInPlan) => Promise<boolean>
+  finish: (plan: CheckInPlan) => Promise<CheckInFinish | false>
   score: CheckInScoreState
   // While `score` is loading: the last stored daily score, or null (none stored, not read yet, from another scoring
   // config, or no snapshot store).
@@ -443,22 +448,26 @@ export const useCheckInState = (
   const isDone = status === 'ready' && isCheckInDone(planNow(), answersFor, doneAt)
 
   const finish = useCallback(
-    async (plan: CheckInPlan) => {
+    async (plan: CheckInPlan): Promise<CheckInFinish | false> => {
       const lookup = (day: string) => recordsRef.current.find((record) => record.day === day) ?? null
       if (answeredCount(plan, lookup) === 0) return false
       // Only an earlier Done makes this an edit (MF-17). Every card answered also counts as done for Home (4.2), but
-      // the first Done of the day still says "Check-in done".
+      // the first Done of the day still opens the finished screen.
       const wasDone = (lookup(plan.checkInDay)?.doneAt ?? null) !== null
       const doneTime = services.now().toISOString()
       const isMarked = await commit({
-        apply: (current) => current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)),
+        // In the morning only yesterday's cards may have an answer: today then gets its record here, as in the store.
+        apply: (current) => {
+          const marked = { ...emptyAnswers, id: '', updatedAt: doneTime, ...recordOf(current, plan.checkInDay), day: plan.checkInDay, doneAt: doneTime }
+          return [...current.filter((record) => record.day !== plan.checkInDay), marked].sort((a, b) => a.day.localeCompare(b.day))
+        },
         save: (store, _before, guard) => store.setDoneAt(plan.checkInDay, doneTime, guard),
         dropAfterErase: true,
       })
       if (!isMarked) return false
-      setToastPlace('home')
-      setToast(wasDone ? 'changesSaved' : 'checkInDone')
-      return true
+      // An older toast ("Saved to today.") goes.
+      setToast(null)
+      return wasDone || plan.checkInDay < checkInDayFor(services.now()) ? 'changed' : 'firstDone'
     },
     [commit, recordsRef, services],
   )
