@@ -62,6 +62,7 @@ export const HealthConsentView = ({ market, needsAppUpdate, reason, isSaving, fa
   return (
     <SnapFrame
       title={title}
+      hasPageTitle
       titleRef={isCountryChanged ? titleRef : undefined}
       onClose={onClose}
       testID="snap.healthConsent"

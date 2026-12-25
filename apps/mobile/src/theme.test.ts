@@ -17,7 +17,7 @@ const contrast = (front: string, back: string): number => {
 const pairs = (fronts: readonly Token[], backs: readonly Token[]): Pair[] => fronts.flatMap((front) => backs.map((back) => [front, back] as const))
 
 const textPairs: readonly Pair[] = [
-  ...pairs(['text'], ['background', 'card', 'surface', 'selectedBackground', 'levelNeutral', 'levelGood', 'levelGreat']),
+  ...pairs(['text'], ['background', 'card', 'surface', 'selectedBackground', 'levelNeutral', 'levelGood', 'levelGreat', 'highlight']),
   // `surface`: busy buttons. `selectedBackground`: the second line of a chosen answer.
   ...pairs(['secondaryText'], ['background', 'card', 'surface', 'selectedBackground']),
   // Links and outlined buttons.

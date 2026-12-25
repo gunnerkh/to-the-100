@@ -430,6 +430,7 @@ const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: Entry
       <View style={styles.group}>
         <AppText variant="question">{t('healthNumbers.entry.date')}</AppText>
         <TextLink
+          isFlush
           label={t('healthNumbers.when.value', { when: t(when === 'today' ? 'common.today' : 'common.yesterday') })}
           accessibilityLabel={`${t('healthNumbers.entry.date')}: ${t('healthNumbers.when.value', { when: t(when === 'today' ? 'common.today' : 'common.yesterday') })}`}
           onPress={() => {

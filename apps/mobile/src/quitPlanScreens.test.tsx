@@ -235,6 +235,26 @@ describe('Your quit plan (5)', () => {
     expect(screen.queryByText(/slipped 2|2 slips/i)).toBeNull()
   })
 
+  // Two limits (8): at 200% text the day is 55 pt and the date about 44, so neither breaks inside a word.
+  it.each([
+    ['the day', '2026-11-19', 44, 1.25],
+    ['the start date', '2026-12-01', 29, 1.5],
+  ])('the big line, %s, grows less than other text', async (_name, quitDate, fontSize, limit) => {
+    await renderPlan({ tobacco: planRow(quitDate) })
+    const hero = screen.getByTestId('quit.screen.hero')
+    expect(hero.props.maxFontSizeMultiplier).toBe(limit)
+    expect(hero).toHaveStyle({ fontSize })
+  })
+
+  it('the quit date is drawn under the day count, and a screen reader hears it once, with the day', async () => {
+    await renderPlan({ tobacco: planRow('2026-11-19'), records: yesDays('2026-11-20') })
+    await screen.findByTestId('quit.screen.freeDays')
+    const drawn = within(screen.getByTestId('quit.screen.dayCard')).getAllByText(/./, { includeHiddenElements: true }).map((line) => String(line.props.children))
+    expect(drawn).toEqual(['Day 12', '1 smoke-free day so far', 'Counted from your daily check-in.', 'Quit date: Thursday 19 November'])
+    expect(screen.getByLabelText('Day 12 of your quit plan. Quit date: Thursday 19 November.')).toBeOnTheScreen()
+    expect(screen.queryByTestId('quit.screen.quitDate')).toBeNull()
+  })
+
   it('day 12 with no "Yes" answers: no days block (missing is not bad)', async () => {
     await renderPlan({ tobacco: planRow('2026-11-19') })
     await waitFor(() => expect(screen.getByTestId('quit.screen.phase.dayN')).toBeOnTheScreen())

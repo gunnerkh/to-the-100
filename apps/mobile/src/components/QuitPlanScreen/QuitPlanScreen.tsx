@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dayStartTimeLabel } from '../../checkInAnswers'
-import { quitPlanHeroMaxFontScale, spacing } from '../../consts'
+import { lineHeights, quitPlanHeroMaxFontScales, radius, spacing, typography } from '../../consts'
 import { useOnboarding, useQuitPlan, useThemeColors, type QuitPlanStopAnswer, type QuitPlanWriteResult } from '../../hooks'
 import { quitDateLabel, type QuitPhase } from '../../quitPlan'
 import { localeFor } from '../../locale'
-import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
+import { AppText, DividedCard, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { StopPlanSheet } from './StopPlanSheet'
 
@@ -106,6 +106,11 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
     if (phase.kind === 'dayOne') return t(product === 'vape' ? 'pillar.smokeFree.pointsUpTomorrowVape' : 'pillar.smokeFree.pointsStartTomorrow', { time })
     return null
   })()
+  const howLines = [phase.kind === 'dayN' ? t('quitPlan.how.everyDay') : t('quitPlan.how.checkIn', { product }), t('quitPlan.how.slips', { product }), pointsLine].filter(
+    (line): line is string => line !== null,
+  )
+  const showsFreeDays = phase.kind === 'dayN' && freeDays > 0
+  const quitDateLine = <AppText testID="quit.screen.quitDate">{t('quitPlan.quitDateLine', { date })}</AppText>
 
   return (
     <View testID="quit.screen" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
@@ -116,41 +121,56 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
           </AppText>
         </TopBar>
 
-        {/* C: one element for the screen reader (9). */}
-        <View accessible accessibilityLabel={dayBlockLabel} style={styles.block}>
-          <Text testID="quit.screen.hero" maxFontSizeMultiplier={quitPlanHeroMaxFontScale} style={[styles.hero, { color: themeColors.text }]}>
-            {hero}
-          </Text>
-          {phase.kind === 'ahead' ? null : (
-            <AppText variant="secondary" testID="quit.screen.quitDate">
-              {t('quitPlan.quitDateLine', { date })}
-            </AppText>
-          )}
+        {/* C and D, one card. The screen reader hears C as one element, quit date included, then D (9). */}
+        <View style={[styles.dayCard, { backgroundColor: themeColors.highlight }]} testID="quit.screen.dayCard">
+          <View accessible accessibilityLabel={dayBlockLabel} style={styles.block}>
+            <Text
+              testID="quit.screen.hero"
+              maxFontSizeMultiplier={phase.kind === 'ahead' ? quitPlanHeroMaxFontScales.date : quitPlanHeroMaxFontScales.day}
+              style={[phase.kind === 'ahead' ? styles.startDate : styles.day, { color: themeColors.text }]}
+            >
+              {hero}
+            </Text>
+            {phase.kind === 'ahead' || showsFreeDays ? null : quitDateLine}
+          </View>
+          {/* D: day 2 and on, only with 1 or more. Never slips, "of n", a streak or a percentage. */}
+          {showsFreeDays ? (
+            <>
+              <View testID="quit.screen.freeDays" accessible style={styles.block}>
+                <AppText variant="strong">{t('quitPlan.freeDays', { product, count: freeDays })}</AppText>
+                <AppText>{t('quitPlan.freeDaysHelper')}</AppText>
+              </View>
+              {/* Read with the day above. */}
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                {quitDateLine}
+              </View>
+            </>
+          ) : null}
         </View>
 
-        {/* D: day 2 and on, only with 1 or more. Never slips, "of n", a streak or a percentage. */}
-        {phase.kind === 'dayN' && freeDays > 0 ? (
-          <View testID="quit.screen.freeDays" accessible style={styles.block}>
-            <AppText>{t('quitPlan.freeDays', { product, count: freeDays })}</AppText>
-            <AppText variant="secondary">{t('quitPlan.freeDaysHelper')}</AppText>
+        <View testID="quit.screen.how" style={styles.how}>
+          <View style={styles.besideCard}>
+            <AppText variant="question" accessibilityRole="header">
+              {t('quitPlan.howTitle')}
+            </AppText>
           </View>
-        ) : null}
-
-        <View testID="quit.screen.how" style={styles.block}>
-          <AppText variant="question" accessibilityRole="header">
-            {t('quitPlan.howTitle')}
-          </AppText>
-          <AppText>{phase.kind === 'dayN' ? t('quitPlan.how.everyDay') : t('quitPlan.how.checkIn', { product })}</AppText>
-          <AppText>{t('quitPlan.how.slips', { product })}</AppText>
-          {pointsLine ? <AppText>{pointsLine}</AppText> : null}
+          <DividedCard>
+            {howLines.map((line) => (
+              <View key={line} style={styles.howLine}>
+                <AppText>{line}</AppText>
+              </View>
+            ))}
+          </DividedCard>
         </View>
 
         <View testID="quit.screen.support">
-          <AppText variant="secondary">{t('quitPlan.support')}</AppText>
+          <AppText>{t('quitPlan.support')}</AppText>
         </View>
 
         <SecondaryButton label={t('quitPlan.changeDate')} onPress={onChangeDate} testID="quit.screen.changeDate" />
-        <TextLink ref={stopLink} label={t('quitPlan.stopLink')} onPress={() => setIsStopOpen(true)} testID="quit.screen.stop" />
+        <View style={styles.stop}>
+          <TextLink ref={stopLink} label={t('quitPlan.stopLink')} onPress={() => setIsStopOpen(true)} testID="quit.screen.stop" />
+        </View>
       </ScrollView>
       {stopSheet}
     </View>
@@ -174,9 +194,31 @@ const styles = StyleSheet.create({
   block: {
     gap: 4,
   },
-  hero: {
-    fontSize: 28,
-    lineHeight: 34,
+  dayCard: {
+    borderRadius: radius.card,
+    padding: 20,
+    gap: spacing.item,
+  },
+  day: {
+    fontSize: 44,
+    lineHeight: 50,
     fontWeight: '600',
+  },
+  startDate: {
+    fontSize: typography.screenTitle,
+    lineHeight: lineHeights.screenTitle,
+    fontWeight: '600',
+  },
+  how: {
+    gap: spacing.cardGap,
+  },
+  besideCard: {
+    marginHorizontal: 4,
+  },
+  howLine: {
+    paddingVertical: 12,
+  },
+  stop: {
+    alignItems: 'center',
   },
 })

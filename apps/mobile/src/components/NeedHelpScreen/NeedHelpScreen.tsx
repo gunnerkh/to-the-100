@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { crisisCountries, fallbackEmergencyNumber, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
+import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
 import {
   anotherCountry,
@@ -23,6 +23,7 @@ import { AppText, SecondaryButton, StatusMessage, TextLink } from '../Onboarding
 import { BackButton } from '../TopBar'
 import { CopyNumberButton } from './CopyNumberButton'
 import { CrisisLineCard } from './CrisisLineCard'
+import { PhoneNumber } from './PhoneNumber'
 import type { AutoHelpKind, NeedHelpPresentation, NeedHelpServices } from './types'
 
 export type NeedHelpScreenProps = {
@@ -112,15 +113,7 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
     return (
       <View style={styles.block}>
         <AppText testID="needHelp.noCalls">{t('help.noCalls.text')}</AppText>
-        <Text
-          selectable
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          accessibilityLabel={spokenDigits(number)}
-          testID="needHelp.emergency.number"
-          style={[styles.bigNumber, { color: themeColors.text }]}
-        >
-          {unbreakable(number)}
-        </Text>
+        <PhoneNumber number={number} accessibilityLabel={spokenDigits(number)} testID="needHelp.emergency.number" />
         <EmergencyCopy number={number} actions={actions} testID="needHelp.emergency.copy" />
         {/* Without the Call buttons the second number needs a plain label, not the button text (Japan: "Police: 110"). */}
         {secondEmergency ? (
@@ -132,15 +125,7 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
           </AppText>
         ) : null}
         {secondEmergency ? (
-          <Text
-            selectable
-            maxFontSizeMultiplier={maxFontSizeMultiplier}
-            accessibilityLabel={spokenDigits(secondEmergency.number)}
-            testID="needHelp.emergency.secondNumber"
-            style={[styles.bigNumber, { color: themeColors.text }]}
-          >
-            {unbreakable(secondEmergency.number)}
-          </Text>
+          <PhoneNumber number={secondEmergency.number} accessibilityLabel={spokenDigits(secondEmergency.number)} testID="needHelp.emergency.secondNumber" />
         ) : null}
         {secondEmergency ? <EmergencyCopy number={secondEmergency.number} actions={actions} testID="needHelp.emergency.secondCopy" /> : null}
       </View>
@@ -204,7 +189,7 @@ const DirectoryLink = ({ actions, url }: DirectoryProps) => {
         onPress={() => actions.openUrl(url)}
         testID="needHelp.directory"
       />
-      <AppText variant="secondary">{t('help.fallback.directoryNote')}</AppText>
+      <AppText variant="small">{t('help.fallback.directoryNote')}</AppText>
     </View>
   )
 }
@@ -518,9 +503,9 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
               }
             />
           )}
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
+          <AppText variant="small" testID="needHelp.footer">
             {t('help.footer')}
-          </Text>
+          </AppText>
           {isPickingCountry || isOtherCountry ? null : (
             <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
           )}
@@ -581,17 +566,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
-  bigNumber: {
-    fontSize: typography.screenTitle,
-    fontWeight: '600',
-  },
   autoFooter: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.screenPadding,
     paddingTop: spacing.card,
-  },
-  footer: {
-    fontSize: typography.secondary,
-    lineHeight: lineHeights.secondary,
   },
 })

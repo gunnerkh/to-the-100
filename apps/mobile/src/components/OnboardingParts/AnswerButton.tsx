@@ -1,7 +1,11 @@
+import { createContext, useContext } from 'react'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { SelectionMark, selectionFrame } from './SelectionMark'
+
+// Setup's answers are a little taller than the ones in the check-in and the review (looks-2026-12-25, notes.md 28).
+export const AnswerHeightContext = createContext<number>(minTapTarget)
 
 export type AnswerButtonProps = {
   label: string
@@ -28,6 +32,7 @@ export const AnswerButton = ({
   testID,
 }: AnswerButtonProps) => {
   const themeColors = useThemeColors()
+  const minHeight = useContext(AnswerHeightContext)
   return (
     <Pressable
       accessibilityRole={kind}
@@ -41,6 +46,7 @@ export const AnswerButton = ({
         layout === 'fill' ? styles.fill : styles.chip,
         selectionFrame(isSelected, framePadding),
         {
+          minHeight,
           borderColor: isSelected ? themeColors.accent : themeColors.border,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
           opacity: pressed ? 0.8 : 1,
@@ -59,7 +65,6 @@ const framePadding = { horizontal: spacing.card, vertical: spacing.item }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: minTapTarget,
     borderRadius: radius.answer,
     flexDirection: 'row',
     alignItems: 'center',

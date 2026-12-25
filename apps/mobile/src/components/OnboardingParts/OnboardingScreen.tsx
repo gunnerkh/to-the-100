@@ -10,6 +10,7 @@ import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors }
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
 import { BackButton } from '../TopBar'
+import { AnswerHeightContext } from './AnswerButton'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
@@ -72,6 +73,7 @@ export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onB
 // From this text size the footer scrolls with the content instead of being pinned, so large buttons
 // never cover the question (design README 7, "Large text").
 const largeTextFontScale = 1.5
+const setupAnswerHeight = 52
 export const doesFooterScroll = (fontScale: number): boolean => fontScale >= largeTextFontScale
 
 // A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
@@ -90,12 +92,14 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
   )
 
   return (
-    <OnboardingFrame
-      {...frame}
-      progress={{ progress: progressFor(step, healthConsent), showsText: showsStepText(step) }}
-      onBack={goBack}
-      onSkip={skip}
-    />
+    <AnswerHeightContext value={setupAnswerHeight}>
+      <OnboardingFrame
+        {...frame}
+        progress={{ progress: progressFor(step, healthConsent), showsText: showsStepText(step) }}
+        onBack={goBack}
+        onSkip={skip}
+      />
+    </AnswerHeightContext>
   )
 }
 

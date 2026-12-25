@@ -202,7 +202,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
   })()
 
   return (
-    <SnapFrame title={title} titleRef={titleRef} onClose={closeAction ?? undefined} testID={testID} footer={footer} largeTextStep={isMismatch ? phase.kind : undefined}>
+    <SnapFrame title={title} hasPageTitle={!isMismatch} titleRef={titleRef} onClose={closeAction ?? undefined} testID={testID} footer={footer} largeTextStep={isMismatch ? phase.kind : undefined}>
       {isMismatch && onNeedHelp && !isBusy ? (
         <View style={styles.needHelp}>
           <TextLink label={t('help.link')} onPress={onNeedHelp} testID="me.accountMismatch.needHelp" />

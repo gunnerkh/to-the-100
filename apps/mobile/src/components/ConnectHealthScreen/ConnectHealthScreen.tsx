@@ -118,6 +118,7 @@ export const ConnectHealthScreen = ({ onClose }: ConnectHealthScreenProps) => {
   return (
     <SnapFrame
       title={title}
+      hasPageTitle
       titleRef={titleRef}
       onClose={close}
       testID="me.connectHealth"

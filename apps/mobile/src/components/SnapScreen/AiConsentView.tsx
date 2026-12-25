@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text } from 'react-native'
-import { aiConsentPlaceholders } from '../../consts'
-import { useAgreementMessages } from '../../hooks'
+import { StyleSheet, Text, View } from 'react-native'
+import { aiConsentPlaceholders, radius, spacing } from '../../consts'
+import { useAgreementMessages, useThemeColors } from '../../hooks'
 import { AppText, ConsentCheckbox, PrimaryButton, SecondaryButton, StatusMessage, StatusMessageRoom, TextLink } from '../OnboardingParts'
 import { SnapFrame } from './SnapFrame'
 
@@ -50,6 +50,7 @@ const Paragraph = ({ lead, body, testID }: { lead: string; body: string; testID:
 // line or the save error may come between the agreement line and the button.
 export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasSaveError, onAgree, onDecline, onClose }: AiConsentViewProps) => {
   const { t } = useTranslation()
+  const themeColors = useThemeColors()
   const [showsMore, setShowsMore] = useState(false)
   const [isTicked, setIsTicked] = useState(false)
   const messages = useAgreementMessages(hasSaveError ? 'saveError' : null)
@@ -97,6 +98,7 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
     <SnapFrame
       key="agreement"
       title={t('aiConsent.title')}
+      hasPageTitle
       onClose={onClose}
       testID="snap.aiConsent"
       largeTextStep="aiConsent"
@@ -128,21 +130,28 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
       }
     >
       {isChanged ? <AppText testID="snap.aiConsent.changed">{t('aiConsent.changed')}</AppText> : null}
-      <AppText testID="snap.aiConsent.intro">{t('aiConsent.intro')}</AppText>
-      {paragraphs.map((name) => (
-        <Paragraph
-          key={name}
-          lead={t(`aiConsent.${name}.lead`)}
-          body={t(`aiConsent.${name}.body`, aiConsentPlaceholders)}
-          testID={`snap.aiConsent.paragraph.${name}`}
-        />
-      ))}
+      <View style={[styles.card, { backgroundColor: themeColors.card }]}>
+        <AppText testID="snap.aiConsent.intro">{t('aiConsent.intro')}</AppText>
+        {paragraphs.map((name) => (
+          <Paragraph
+            key={name}
+            lead={t(`aiConsent.${name}.lead`)}
+            body={t(`aiConsent.${name}.body`, aiConsentPlaceholders)}
+            testID={`snap.aiConsent.paragraph.${name}`}
+          />
+        ))}
+      </View>
       <TextLink label={t('aiConsent.readMore')} onPress={() => setShowsMore(true)} testID="snap.aiConsent.readMore" />
     </SnapFrame>
   )
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.card,
+    padding: spacing.card,
+    gap: spacing.card,
+  },
   lead: {
     fontWeight: '600',
   },

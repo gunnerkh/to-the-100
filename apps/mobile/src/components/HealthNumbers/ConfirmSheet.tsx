@@ -53,7 +53,7 @@ export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumbe
               hitSlop={spacing.item}
               style={styles.close}
             >
-              <Ionicons name="close" size={24} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
+              <Ionicons name="close" size={28} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
             </Pressable>
           </View>
           <AppText>{t('healthNumbers.check.confirmBody', { value, unit: unitSymbol })}</AppText>
