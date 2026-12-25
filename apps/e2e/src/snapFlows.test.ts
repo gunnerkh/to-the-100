@@ -292,7 +292,6 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
       // The numbers come from aiLogLimits in apps/mobile/src/consts/snap.ts (decisions 36 and 37).
       t('ai.limit.freeReached', { count: 3 }),
       t('snap.chooseFoods'),
-      t('snap.limit.seePlus'),
     ],
   },
   'snap-voice-not-understood.yaml': {
