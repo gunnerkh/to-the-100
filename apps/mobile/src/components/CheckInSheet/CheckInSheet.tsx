@@ -1,6 +1,6 @@
 import { createRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
@@ -9,6 +9,7 @@ import { largeTextFontScale, spacing } from '../../consts'
 import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveOnce, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
+import { FieldScrollView } from '../FieldScrollView'
 import { Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CatchUpCard } from '../WeeklyReviewScreen'
@@ -228,7 +229,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         />
         {isLarge ? null : titles}
       </View>
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} testID="checkIn.sheet.scroll">
+      <FieldScrollView scrollRef={scrollRef} contentContainerStyle={styles.content} testID="checkIn.sheet.scroll">
         {isLarge ? titles : null}
         {plan.cards.map(renderCard)}
         {/* Weekly review 12.1: a skipped review's question, after the last card and before Extras; not counted. */}
@@ -241,7 +242,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
             onAnswer={(change) => checkIn.answer(plan.checkInDay, change)}
           />
         ) : null}
-      </ScrollView>
+      </FieldScrollView>
       <View
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}

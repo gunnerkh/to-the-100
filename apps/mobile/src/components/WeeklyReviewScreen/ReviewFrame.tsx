@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
-import { useThemeColors, type Notice } from '../../hooks'
+import { useThemeColors, type Notice, type SecondQuestionPage } from '../../hooks'
+import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 export type ReviewFrameProps = {
@@ -16,6 +17,11 @@ export type ReviewFrameProps = {
   stepLineA11yLabel?: string
   stepLineRef?: RefObject<ViewInstance | null>
   scrollRef?: RefObject<ScrollViewInstance | null>
+  // Each page starts at its top.
+  pageKey?: string
+  // Two lists on one page (ideas and areas): each opens at its top. A new `pageKey` would lose what was picked.
+  listKey?: string
+  secondQuestionPage?: SecondQuestionPage
   hint?: string | null
   isLarge: boolean
   onBack: () => void
@@ -41,6 +47,9 @@ export const ReviewFrame = ({
   stepLineA11yLabel,
   stepLineRef,
   scrollRef,
+  pageKey,
+  listKey,
+  secondQuestionPage,
   hint,
   isLarge,
   onBack,
@@ -56,18 +65,42 @@ export const ReviewFrame = ({
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const [overflows, setOverflows] = useState(false)
+  const [contentHeight, setContentHeight] = useState(0)
   const [scrolled, setScrolled] = useState(false)
+  const [shownPage, setShownPage] = useState(pageKey)
   const [viewHeight, setViewHeight] = useState(0)
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    secondQuestionPage?.onMove()
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent
     if (contentOffset.y + layoutMeasurement.height >= contentSize.height - spacing.item) setScrolled(true)
   }
+  const overflows = viewHeight > 0 && contentHeight > viewHeight + spacing.item
   const showsMoreBelow = answerCount !== undefined && overflows && !scrolled
 
+  // Each visit counts, also a second one to the same page.
+  if (shownPage !== pageKey) {
+    setShownPage(pageKey)
+    setScrolled(false)
+    setContentHeight(0)
+  }
+
+  const ownScrollRef = useRef<ScrollViewInstance | null>(null)
+  const pageScrollRef = scrollRef ?? ownScrollRef
+  const shownList = useRef(listKey)
+  useLayoutEffect(() => {
+    if (shownList.current === listKey) return
+    shownList.current = listKey
+    pageScrollRef.current?.scrollTo({ y: 0, animated: false })
+  }, [listKey, pageScrollRef])
+
   return (
-    <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      testID={testID}
+      onTouchStart={secondQuestionPage?.onTouchStart}
+      style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
+    >
       <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
@@ -124,17 +157,27 @@ export const ReviewFrame = ({
           </AppText>
         </View>
       ) : null}
-      <ScrollView
-        ref={scrollRef}
-        keyboardShouldPersistTaps="handled"
+      <FieldScrollView
+        key={pageKey}
+        scrollRef={pageScrollRef}
+        testID="weeklyReview.scroll"
         contentContainerStyle={styles.content}
-        onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
-        onContentSizeChange={(_, height) => setOverflows(viewHeight > 0 && height > viewHeight + spacing.item)}
+        onLayout={(event) => {
+          setViewHeight(event.nativeEvent.layout.height)
+          secondQuestionPage?.onLayout()
+        }}
+        onContentSizeChange={(_, height) => {
+          setContentHeight(height)
+          secondQuestionPage?.onMove()
+        }}
         onScroll={onScroll}
         scrollEventThrottle={100}
+        // Where the scroll stops can fall between two events.
+        onScrollEndDrag={onScroll}
+        onMomentumScrollEnd={onScroll}
       >
         {children}
-      </ScrollView>
+      </FieldScrollView>
       {showsMoreBelow ? (
         <View
           accessible

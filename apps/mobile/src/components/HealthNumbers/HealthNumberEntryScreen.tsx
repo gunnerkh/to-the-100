@@ -43,6 +43,7 @@ import { useOnboarding, useThemeColors } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { TopBar } from '../AreaDetailScreen'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, SecondaryButton, SingleChoice, TextLink } from '../OnboardingParts'
 import { ConfirmSheet } from './ConfirmSheet'
 import { healthNumbersToast } from './healthNumbersToast'
@@ -486,9 +487,8 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
       behavior="padding"
       style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
     >
-      <ScrollView
+      <FieldScrollView
         keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
       >
         <View style={styles.topBar}>
@@ -498,7 +498,7 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
           </AppText>
         </View>
         {step === 1 ? stepOne : stepTwo}
-      </ScrollView>
+      </FieldScrollView>
 
       <WhenSheet
         visible={isWhenOpen}

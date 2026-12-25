@@ -52,17 +52,19 @@ export const TypicalDayQuestion = ({ value, onSelect }: { value: TypicalDay | nu
   )
 }
 
-// 5.2 Social days, with the follow-up under the stepper once it has a value of 1 or more.
-export type SocialQuestionProps = WeekQuestionProps & {
-  question?: string
-  followUpRef?: RefObject<ComponentRef<typeof Text> | null>
-  onFollowUpLayout?: () => void
+// The weekly review follows its second question (section 15); the check-in's card does not.
+type SecondQuestionProps = {
+  secondQuestionRef?: RefObject<ComponentRef<typeof Text> | null>
+  onSecondQuestionLayout?: () => void
 }
+
+// 5.2 Social days, with the follow-up under the stepper once it has a value of 1 or more.
+export type SocialQuestionProps = WeekQuestionProps & SecondQuestionProps & { question?: string }
 
 export const SocialQuestion = (props: SocialQuestionProps) => {
   const { t } = useTranslation()
   const format = useValueFormat()
-  const { record, answer, testIDPrefix = 'weeklyReview.social', question, followUpRef, onFollowUpLayout } = props
+  const { record, answer, testIDPrefix = 'weeklyReview.social', question, secondQuestionRef, onSecondQuestionLayout } = props
   const socialDays = record?.socialDays ?? null
   return (
     <View style={styles.group}>
@@ -76,8 +78,8 @@ export const SocialQuestion = (props: SocialQuestionProps) => {
         testID={`${testIDPrefix}.days`}
       />
       {socialDays !== null && socialDays > 0 ? (
-        <View style={styles.group} onLayout={onFollowUpLayout} testID={`${testIDPrefix}.followUp`}>
-          <AppText variant="question" ref={followUpRef}>
+        <View style={styles.group} onLayout={onSecondQuestionLayout} testID={`${testIDPrefix}.followUp`}>
+          <AppText variant="question" ref={secondQuestionRef}>
             {t('weeklyReview.q.inPersonOrPhone')}
           </AppText>
           <AnswerList
@@ -114,7 +116,7 @@ export const StrengthQuestion = (props: WeekQuestionProps & { question?: string 
   )
 }
 
-export type SittingQuestionProps = WeekQuestionProps & {
+export type SittingQuestionProps = WeekQuestionProps & SecondQuestionProps & {
   notWorking: boolean
   // At 150% and up, TV shows only after sitting has a value, or on its own after Skip/Continue (section 15).
   isLarge: boolean
@@ -126,7 +128,7 @@ export type SittingQuestionProps = WeekQuestionProps & {
 export const SittingQuestion = (props: SittingQuestionProps) => {
   const { t } = useTranslation()
   const format = useValueFormat()
-  const { record, answer, notWorking, isLarge, showTvAlone, testIDPrefix = 'weeklyReview.sitting', questions } = props
+  const { record, answer, notWorking, isLarge, showTvAlone, testIDPrefix = 'weeklyReview.sitting', questions, secondQuestionRef, onSecondQuestionLayout } = props
   const sitting = record?.sittingHours ?? null
   const showSitting = !showTvAlone
   const showTv = showTvAlone || !isLarge || sitting !== null
@@ -152,6 +154,8 @@ export const SittingQuestion = (props: SittingQuestionProps) => {
           onChange={(value, typedAtEraseCount) => answer({ tvHours: value }, typedAtEraseCount)}
           format={format.hours}
           lastWeek={lastWeekOf(props, 'tvHours')}
+          questionRef={secondQuestionRef}
+          onLayout={onSecondQuestionLayout}
           testID={`${testIDPrefix}.tv`}
         />
       ) : null}

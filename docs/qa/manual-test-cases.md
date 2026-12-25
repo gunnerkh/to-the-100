@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 149 cases: 67 P0, 75 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186 (added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 150 cases: 67 P0, 76 P1, 7 P2. 131 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -302,7 +302,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens. With the keyboard open, also at 200%, the field and "Continue" can be scrolled into view (RF-141) | |
+| 1 | Tap "Something else" (`onboarding.why.other`) | A text field labelled "Your reason" (`otherInputLabel`) opens. With the keyboard open, also at 200%, the whole field comes into view by itself when the keyboard opens (RF-176), and "Continue" can be scrolled into view (RF-141) | |
 | 2 | Type the reason and tap Continue | Screen 2 opens. No Need help sheet | |
 | 3 | Go Back | Screen 1 with "Something else" selected and the text kept | |
 
@@ -843,7 +843,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | On review day, don't open the review; move the clock to Monday 09:00 | Home: no review card and nothing saying it was missed; no second reminder | |
-| 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field can be seen, by itself or after a short scroll, with "Done" visible; only "Close" stays at the top (RF-167) | |
+| 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field comes into view by itself (RF-176), with "Done" visible; only "Close" stays at the top (RF-167) | |
 | 3 | Answer it, Done; move to Tuesday | A different weekly question, one a day | |
 | 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
@@ -859,7 +859,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open the review | "Monthly questions · 1 of N" (`weeklyReview.step.monthly`); "Your weight" (`weeklyReview.weight.title`) with a number pad and Skip; no WHO-5 statements | |
-| 2 | Enter 71 and continue | Saved; the Body area uses it. With the keyboard open, also at 200%, the field and the button can be reached (RF-167) | |
+| 2 | Enter 71 and continue | Saved; the Body area uses it. With the keyboard open, also at 200%, the whole field comes into view by itself (RF-176) and the button can be reached (RF-167) | |
 | 3 | Fresh install, seed `monthlyReviewDueHideWeight` (Persona C), repeat steps 1-2 | After entering, only "Saved" shows; no weight number on screen | |
 | 4 | Fresh install, seed `reviewDay` (a first review) | No monthly block | |
 
@@ -887,7 +887,7 @@ Always tap the button **straight away**, without closing the keyboard first.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there. On the question about real conversations, "Continue" first shows "Mostly in person, or by phone or video?" on the same page, in view; the next "Continue" moves on, also without an answer | |
+| 1 | Weekly review, a question in days: tap the number, type 5, tap "Continue". Go back | 5 is there. On the question about real conversations, "Continue" first shows "Mostly in person, or by phone or video?" on the same page, at the top or as far up as the page can scroll (RF-175), and it stays there when the keyboard has closed; the next "Continue" moves on, also without an answer | |
 | 2 | Repeat step 1 with Back, with Close and on Android with Back. On Android, the first Back can close only the keyboard; then press it again | 5 is there each time the question is opened again | |
 | 3 | Save 3. Then type 40 and leave with "Continue", Back and Close | 3 is still there. Without an earlier answer: "—". 40 doesn't become 7 | |
 | 4 | Type 40 and tap an empty place on the same page | 7 shows, without an error message | |
@@ -895,7 +895,12 @@ Always tap the button **straight away**, without closing the keyboard first.
 | 6 | Type 5, then tap Skip. Again with "Clear" (it shows only when an answer is saved), and with "Same as last week" | Skip: nothing new, an earlier answer stays. "Clear": "—". "Same as last week": last week's number. Nothing changes a moment later | |
 | 7 | Weight and waist: type an allowed number, then tap "Continue", Back and Close. Again with Skip | Saved after the first three. Not saved after Skip. The field always opens empty, so check in the Body area or the export file | |
 | 8 | Two open numbers on one page (sitting and TV): type both and leave | Both are saved | |
-| 9 | At 200%: type sitting hours and tap "Continue" | The hours are saved, and the TV question still comes | |
+| 9 | At 200%: type sitting hours and tap "Continue" | The hours are saved, and the TV question comes alone, at the top. The next "Continue" moves on | |
+| 10 | RF-175, from the build with it. At 200%, also in Azerbaijani and Japanese and on an iPhone SE: on the question about real conversations, and again on sitting, tap plus. Don't scroll. If the last line of the second question can't be seen, tap "Continue", then "Continue" again | Plus moves nothing. The first "Continue" brings the second question to the top (or as far up as the page can scroll), and VoiceOver reads it. The second one moves on, and the next page starts at its top. Going back, the second question is still without an answer: no 0 | |
+| 11 | As step 10, but scroll until the last line of the second question has been in view, then scroll back up; again with an answer to the second question | One "Continue" is enough both times | |
+| 12 | "Change answers", with one of these two pages as the last one: as step 10 with "Done" | The first "Done" shows the second question, the next one closes | |
+| 13 | At 200%, a page with a long list of answers (your typical day, as MT-WR-05; or Purpose, as MT-WR-09): scroll to the end, choose an answer, then Back | Each page opens at its top. The answer is still selected, and "More answers below" shows again until the list is scrolled to its end. On a page where all answers fit, it doesn't show | |
+| 14 | At 200%, "Next week's focus": tick an idea, scroll down, tap "Choose another area". Scroll down there and tap Back. Then again, and choose an area. Repeat from "Choose a focus" on Home | Both lists open at their top each time. After Back, the idea is still ticked | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (EN, 100%). Steps 4 and 8 ran as written. Step 1 without the second "Continue"; step 2 without Android; step 3 without an earlier answer only for "Continue"; step 5 without 40 and Close; step 6 with Skip only without an earlier answer; step 7 only weight with Skip and "Continue". Not run: step 9, waist, AZ at 200%, VoiceOver, Android.
 
@@ -1974,6 +1979,32 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 5 | Snap or say in airplane mode | The offline line is read once. Write it down if the page's title cuts it off | |
 | 6 | Sign out in airplane mode, then "Try again" | The failed line is read once each time, not twice | |
 
+#### MT-GEN-04 · The field being typed in stays in view · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-176; design README 5, "Typing" | A build with RF-176, on the smallest phones: iPhone SE simulator **with the on-screen keyboard shown**, and Android 360 x 800. Steps 3 and 10 to 12 need the in-room build, step 7 a backend build, steps 8 and 17 a real phone. Run steps 1 to 6 and 9 to 16 on both phones; step 13 is Android only. In every step, don't scroll by hand unless it says so | 100% and 200%; AZ at 200% | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Setup, first page: "Something else", then tap the field | The whole field stands above the keyboard and the bottom bar | |
+| 2 | In that field, write ten lines or more | The line being typed stays in view, also when the field is taller than the space | |
+| 3 | Snap or say → "Say it", then write ten lines. Also "Add an item" and the name when editing a food | As steps 1 and 2 | |
+| 4 | Scroll away from the field by hand while the keyboard is open | The page stays where you left it | |
+| 5 | Check-in, the question from the weekly review (as MT-WR-07): tap the number. Again for a number in the weekly review itself, and for weight | The whole number shows, not only its upper half | |
+| 6 | Tap a field that is already fully in view, with room for the keyboard under it | Nothing moves | |
+| 7 | Email sign-in, in setup and in "Delete my account": the email, then the code | The whole field shows | |
+| 8 | Add a blood pressure reading. At 200%, type the top number and tap "Next field" | The second box comes into view and the number pad **stays open**. A scroll by finger still closes it | |
+| 9 | Reduced motion on: repeat step 1 | The page jumps instead of gliding | |
+| 10 | "Say it" with a text taller than the space (from step 3), keyboard closed. Scroll to its beginning, tap a word there, then type a letter | Nothing moves: the word was still visible once the keyboard was open. The letter lands there | |
+| 11 | The same text, keyboard closed. Tap a word in the lower part of the screen, where the keyboard will come, then type a letter | The page scrolls just far enough: that line is in view with about one line below it. The letter lands there | |
+| 12 | The same text, keyboard closed. Scroll to its end, tap the last line, then type a letter, then more lines | The end of the text is in view and stays in view | |
+| 13 | Android: with a field open, also in the tall text of step 11, press Back once | The keyboard closes and nothing else moves | |
+| 14 | Check-in, the question from the weekly review with its number open (step 5): tap an answer in another card | The answer is taken, the page goes on as usual and doesn't come back to the number | |
+| 15 | While typing in a field near the bottom, switch to the emoji keyboard and back, then to a keyboard for another language. Then scroll by hand and switch once more | The line being typed stays in view. No jump to another place in the text | |
+| 16 | Repeat step 1 and watch closely while the keyboard opens (screen recording) | One movement, not two, and none back and forth | |
+| 17 | Real phones, VoiceOver and TalkBack: open the field of step 1 and the tall text by double tap | The field opens, the focus stays on it, and it is in view | |
+
 ---
 
 ## 16. Needs a backend build, not in the take-home APK (MT-BE)
@@ -1990,7 +2021,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
-| 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the field and the button can be scrolled into view, for the email and for the code (RF-141) | |
+| 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the whole field comes into view by itself when it is tapped (RF-176), and the button can be scrolled into view (RF-141), for the email and for the code | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 3** (form simulated, nothing sent). AZ at 200%: both fields and their buttons can be scrolled into view. The wrong-code message and steps 1 and 2 were not run.
 
@@ -2216,9 +2247,9 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
-| MT-GEN | 0 | 3 | 0 | 3 |
+| MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **67** | **75** | **7** | **149** |
+| **All** | **67** | **76** | **7** | **150** |
 
 ### 18.2 Stories and areas to cases
 
