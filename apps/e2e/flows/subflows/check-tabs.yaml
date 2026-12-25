@@ -9,20 +9,20 @@ appId: com.tothe100.app
     timeout: 30000
 
 # Tab bar labels. iOS reads the button's accessibility label ("Home, tab, 1 of 3" today), so the suffix is
-# optional; Android shows the label as a text inside the button.
+# optional (Japanese separates it with 「、」); Android shows the label as a text inside the button.
 - runFlow:
     when:
       platform: iOS
     commands:
       - assertVisible:
           id: tabs.bar.home
-          text: "${HOME_LABEL}(, .*)?"
+          text: "${HOME_LABEL}([,、] ?.*)?"
       - assertVisible:
           id: tabs.bar.progress
-          text: "${PROGRESS_LABEL}(, .*)?"
+          text: "${PROGRESS_LABEL}([,、] ?.*)?"
       - assertVisible:
           id: tabs.bar.me
-          text: "${ME_LABEL}(, .*)?"
+          text: "${ME_LABEL}([,、] ?.*)?"
 - runFlow:
     when:
       platform: Android

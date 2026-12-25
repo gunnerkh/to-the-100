@@ -32,6 +32,8 @@ const edgePairs: readonly Pair[] = [
   // Edges, ticks and icons.
   ...pairs(['accent'], ['background', 'card', 'surface', 'selectedBackground']),
   ['scoreArc', 'ringTrack'],
+  // An area's icon.
+  ['text', 'areaCircle'],
 ]
 
 const cases = (['light', 'dark'] as const).flatMap((scheme) => [

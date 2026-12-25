@@ -264,6 +264,11 @@ One question per screen. Copy is final English; AZ and JA from Seima (section 16
 - **Shown when** the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4) and at least one day qualifies.
 - **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **and** question 2 are both unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6.
 - Tapping a row opens it in place (one open at a time; opening another closes the first). The controls behave exactly like check-in cards D and C ([daily check-in 3](daily-check-in.md#3-cards-final-copy)): same answer rules, "Clear", nothing untapped stored. Answers already given for that day are shown in place.
+- **What each row shows (RF-203, not built yet):** existing texts only, normal colours, no warning.
+  - Nothing answered: "Add".
+  - Drinkers with only one of Food and Alcohol answered: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. The screen reader says the date and both lines.
+  - Everything asked for that day is answered (non-drinkers: Food only): "Added ✓".
+- **Opening the step again (RF-203, not built yet):** days filled in during this review stay listed with their row text, so a wrong answer can be corrected here, and the step stays even if those days bring the week to 4 check-in days. Days completed in the normal check-in stay hidden.
 - Answers save on tap to `checkins` for that day and trigger the past-date recalculation (scoring spec 10). Mood, sleep and smoke-free are never asked for past days.
 - Continue leaves at any time. This screen is outside the 1-minute budget (about 15 seconds a day).
 
@@ -774,7 +779,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | `weeklyReview.areaPicker` | `.area.<pillarId>` |
 | `weeklyReview.edit` | `.hint`, `.done` |
 | Toasts | `home.toast.weekSaved`, `home.toast.changesSaved` (exists) |
-| Progress | `progress.past.thisWeek`, `.continue`, `.changeAnswers` |
+| Progress | `progress.past.thisWeek`, `.continue`, `.changeAnswers`; past weeks: `progress.past`, `.title`, `.week.<review day>`, `.loading`, `.error`, `.tryAgain` |
 | Check-in extra card | `checkIn.catchUp` with `.tag` and the stepper IDs as above |
 
 ### Strings

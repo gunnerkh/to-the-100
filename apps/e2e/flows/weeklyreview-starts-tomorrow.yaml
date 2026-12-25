@@ -48,6 +48,8 @@ env:
 - scrollUntilVisible:
     element:
       id: weeklyReview.focus.otherArea
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: weeklyReview.focus.otherArea
 - extendedWaitUntil:

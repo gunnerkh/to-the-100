@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useThemeColors, type Notice, type SecondQuestionPage } from '../../hooks'
 import { FieldScrollView } from '../FieldScrollView'
-import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { AppText, PrimaryButton, ProgressBar, StatusMessage, TextLink } from '../OnboardingParts'
 
 export type ReviewFrameProps = {
   // Hidden on the standalone focus picker, which has no review around it.
@@ -119,15 +119,7 @@ export const ReviewFrame = ({
         </Pressable>
         <View style={styles.progressSlot}>
           {showProgress ? (
-            <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={progressLabel}
-              testID="weeklyReview.progress"
-              style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
-            >
-              <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${Math.round(progress * 100)}%` }]} />
-            </View>
+            <ProgressBar share={progress} accessible accessibilityRole="progressbar" accessibilityLabel={progressLabel} testID="weeklyReview.progress" />
           ) : null}
         </View>
         <Pressable
@@ -137,7 +129,7 @@ export const ReviewFrame = ({
           testID="weeklyReview.close"
           style={({ pressed }) => [styles.topButton, styles.close, { opacity: pressed ? 0.6 : 1 }]}
         >
-          <Ionicons name="close" size={28} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
+          <Ionicons name="close" size={28} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
       {stepLine !== null || onSkip ? (
@@ -200,8 +192,6 @@ export const ReviewFrame = ({
   )
 }
 
-const progressHeight = 6
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -227,14 +217,6 @@ const styles = StyleSheet.create({
   },
   progressSlot: {
     flex: 1,
-  },
-  track: {
-    height: progressHeight,
-    borderRadius: progressHeight / 2,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: progressHeight,
   },
   stepRow: {
     flexDirection: 'row',

@@ -1,0 +1,47 @@
+# First step of a flow that keeps the app's data: gets to Home like home-keep-state.yaml, and also copes with a setup that
+# an earlier flow left half-finished (it stopped on a failure). Such a setup is cleared and done again from Welcome.
+# Only for a flow's FIRST step. A restart in the middle of a flow stays on home-keep-state.yaml, which fails when the app
+# comes back inside setup: that would be a real fault, and this subflow would hide it.
+# On Android, clearing the data also clears the per-app language (docs/qa/e2e.md, section 2): only an English flow is sure
+# to continue in its own language after the reset.
+# Inputs (env): LANGUAGE, LOCALE.
+appId: com.tothe100.app
+---
+- runFlow:
+    file: launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs\.bar\.home|onboarding\.(welcome|progress)
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: onboarding.progress
+      # Welcome has the progress bar too.
+      notVisible:
+        id: onboarding.welcome
+    commands:
+      - takeScreenshot: start-keep-state-unfinished-setup
+      - runFlow:
+          file: launch-app.yaml
+          env:
+            LANGUAGE: ${LANGUAGE}
+            LOCALE: ${LOCALE}
+            CLEAR_STATE: "true"
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.welcome
+          timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: onboarding.welcome
+    file: complete-onboarding.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000

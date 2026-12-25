@@ -33,8 +33,8 @@ Layout order, one main button at most, no red, and words beside every colour.
 
 ## Answers for the build (Halimat, 25 Dec 2026)
 
-1. **Past weeks:** the first version is a list that doesn't open: no arrow, no button role. "This week's review · Continue" and "Change answers" stay above it, as today. The summary screen comes later.
-2. **A past week without a score:** "—" in secondary text where the number goes. No reason, no "missed". The screen reader says "No score for this week" (new string: Seima for AZ and JA). A week without a focus shows only its dates.
+1. **Past weeks:** the heading is "Past weeks", not "Past weekly reviews" as drawn: weeks without a review are in the list too (Dr. Fatima, 25 Dec). The first version is a list that doesn't open: no arrow, no button role. "This week's review · Continue" and "Change answers" stay above it, as today. The summary screen comes later. It lists 25 weeks at most. On a new signed-in phone it says "Loading…" until the first sync; offline, or after 30 seconds, "Couldn't load your past weeks." with "Try again", which starts the sync. When the sync succeeds, the list appears by itself.
+2. **A past week without a score:** "—" in secondary text where the number goes. No reason, no "missed". The screen reader says "No score for that week" (new string: Seima for AZ and JA). A week without a focus shows only its dates.
 3. **"All done for today. See you tomorrow."** stays on Home until the check-in day ends, as well as on the finished screen. The finished screen shows once; Home is where people look later.
 4. **Large text, from 150% (the rules we have already):**
    - Score card: the sun on top at 150 pt with "out of 100" beside it, then "Your score", the status line and "How it works" below at full width. If "out of 100" doesn't fit beside the sun, it goes under it. The number stays inside the sun.
@@ -72,6 +72,11 @@ After the first pictures of the real app (iPhone 17 simulator):
     - **Tab bar:** the chosen tab has a filled icon for Home and Me, as drawn. Today the icon changes only in colour. Progress is a line icon and has no filled form: its label is weight 600 when chosen, and so are the others.
     - **Welcome:** the text is too spread out, which pushes the answers down. Gaps: drawing to "Hale" 12, "Hale" to the title 0, title to text 6, text to the question 12.
 17. **Small, may come later:** the filled part of a progress bar has a round end, as drawn. "Step N of 9" shows only on steps 1 and 2 (onboarding rules); my drawing of step 9 is wrong there.
+
+Area pages and Progress (Halimat, 25 Dec 2026):
+
+18. **Picture beside an area's name:** Home's outline icon for every area, Sleep too; the filled moon in the drawings isn't used, it would break the set. Icon 28 in a round 56 circle, in `text`. The circle is `areaCircle`, the same for every area, never a level colour. The icon is decoration and hidden from the screen reader.
+19. **Past weeks can't be loaded:** the error replaces only the list. The score card, "Continue" and "Change answers" stay visible.
 
 ## New, not in the app today
 

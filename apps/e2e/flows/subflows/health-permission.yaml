@@ -74,6 +74,30 @@ appId: com.tothe100.app
                 timeout: 5000
       - waitForAnimationToEnd:
           timeout: 3000
+      # Accessibility text sizes only: the sheet is about two pages long and its buttons are below the visible part. Runs
+      # only while the sheet is up (its "Turn On All" row) and the button is not in view, so nothing
+      # changes at the default size. The sheet reports its elements about 62 pt higher than they are drawn, so
+      # "visible" can still be off the screen: scroll on to the end of the sheet.
+      # There the button is drawn at 86% to 92% of the height (run of 26 Dec: 748 to 802 of 874 pt), so the 93% taps below
+      # miss it and it gets its own point here. "OK" at these sizes is not measured yet.
+      - runFlow:
+          when:
+            visible:
+              text: "Turn On All|すべてオンにする"
+            notVisible:
+              text: "Don.t Allow|許可しない"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  text: "Don.t Allow|許可しない"
+            - scroll
+            - scroll
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - tapOn:
+                point: "50%,89%"
+            - waitForAnimationToEnd:
+                timeout: 3000
       - tapOn:
           text: "Don.t Allow|許可しない"
           optional: true
@@ -124,6 +148,29 @@ appId: com.tothe100.app
                 timeout: 3000
             - tapOn:
                 point: "50%,57%"
+      # Accessibility text sizes: the alert is taller, so "OK" is lower. Each tap runs only while "OK" is still there, and the
+      # alert has no other button.
+      - runFlow:
+          when:
+            visible:
+              text: "OK"
+          commands:
+            - tapOn:
+                point: "50%,61%"
+      - runFlow:
+          when:
+            visible:
+              text: "OK"
+          commands:
+            - tapOn:
+                point: "50%,65%"
+      - runFlow:
+          when:
+            visible:
+              text: "OK"
+          commands:
+            - tapOn:
+                point: "50%,69%"
 
 # Android. Allowing is only used in English flows. Denying uses the system Back button, which works in every
 # language and returns "denied" to the app. It is pressed only while our consent and profile screens are both

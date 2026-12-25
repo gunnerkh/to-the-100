@@ -4,8 +4,9 @@ import { StyleSheet, View } from 'react-native'
 import { dayStartTimeLabel } from '../../checkInAnswers'
 import { partNameKey, partPointsFor, quitPointsLineFor, roundHalfUp, showsQuitPlanPoints, type AreaQuitPlan, type AreaState } from '../../areaDetail'
 import type { QuitProduct } from '../../quitPlan'
-import { spacing } from '../../consts'
-import { AppText, TextLink } from '../OnboardingParts'
+import { radius, spacing } from '../../consts'
+import { useThemeColors } from '../../hooks'
+import { AppText, ProgressBar, TextLink } from '../OnboardingParts'
 import type { OpenAreaLink } from './types'
 
 export type PointsSectionProps = {
@@ -30,7 +31,7 @@ const Line = ({ text, testID }: { text: string; testID?: string }) => (
   </View>
 )
 
-// Slot G (section 8): small text after everything else. The area's weight and the user's points inside it (K1);
+// Slot G (section 8): after everything else. The area's weight and the user's points inside it (K1);
 // never the area's share of today's total.
 export const PointsSection = ({
   pillar,
@@ -46,18 +47,30 @@ export const PointsSection = ({
   onOpen,
 }: PointsSectionProps) => {
   const { t } = useTranslation()
+  const themeColors = useThemeColors()
   const time = dayStartTimeLabel(locale)
   const isMeasured = state === 'partial' || state === 'full' || showsQuitPlanPoints(state, quitPlan?.product ?? quitProduct)
   const quitLineKey = quitPointsLineFor(state, quitPlan)
   const partPoints = partPointsFor(parts)
   const measuredParts = parts.filter((part) => part.earned !== null)
 
+  const earned = roundHalfUp(pillar.earned)
   const pointLines = () => {
     if (!isMeasured) return null
-    if (hidePoints) return <Line text={t('pillar.body.pointsHidden')} testID="area.detail.pointsHidden" />
+    if (hidePoints) {
+      return (
+        <View style={styles.besideCard}>
+          <Line text={t('pillar.body.pointsHidden')} testID="area.detail.pointsHidden" />
+        </View>
+      )
+    }
     return (
-      <>
-        <Line text={t('pillar.detail.points', { points: roundHalfUp(pillar.earned), max: pillar.available })} />
+      <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="area.detail.points.card">
+        <AppText variant="strong">{t('pillar.detail.points', { points: earned, max: pillar.available })}</AppText>
+        {/* The words above say the same: screen readers skip it. */}
+        {pillar.available > 0 ? (
+          <ProgressBar share={earned / pillar.available} testID="area.detail.points.bar" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+        ) : null}
         {pillar.available < pillar.weight ? <Line text={t('pillar.detail.pointsCounted')} /> : null}
         {measuredParts.map((part) => (
           <Line
@@ -66,31 +79,42 @@ export const PointsSection = ({
             text={t('pillar.detail.partPoints', { part: t(partNameKey(pillar.id, part.id, wheelchair)), points: partPoints.get(part.id) ?? 0, max: part.max })}
           />
         ))}
-      </>
+      </View>
     )
   }
 
   return (
     <View testID="area.detail.points" style={styles.section}>
-      <AppText variant="secondary" accessibilityRole="header">
-        {t('pillar.detail.pointsTitle')}
-      </AppText>
+      <View style={styles.besideCard}>
+        <AppText variant="question">{t('pillar.detail.pointsTitle')}</AppText>
+      </View>
       {pointLines()}
-      <Line text={t('pillar.detail.weight', { area, weight: pillar.weight })} testID="area.detail.weight" />
-      {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start; vapers keep theirs
-          (quit-plan 4.1). One test ID on whichever line shows, so the checks don't depend on the language (section 11). */}
-      {quitLineKey ? <Line text={t(quitLineKey, { time })} testID="area.detail.pointsFromQuit" /> : null}
-      {state === 'notAdded' || state === 'building' ? <Line text={t('pillar.detail.notCounted')} /> : null}
-      {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
-      {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}
-      <TextLink label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar: pillar.id })} testID="area.detail.whyMatters" />
-      <TextLink label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+      <View style={styles.besideCard}>
+        <Line text={t('pillar.detail.weight', { area, weight: pillar.weight })} testID="area.detail.weight" />
+        {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start; vapers keep theirs
+            (quit-plan 4.1). One test ID on whichever line shows, so the checks don't depend on the language (section 11). */}
+        {quitLineKey ? <Line text={t(quitLineKey, { time })} testID="area.detail.pointsFromQuit" /> : null}
+        {state === 'notAdded' || state === 'building' ? <Line text={t('pillar.detail.notCounted')} /> : null}
+        {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
+        {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}
+        <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar: pillar.id })} testID="area.detail.whyMatters" />
+        <TextLink isFlush label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   section: {
+    gap: spacing.cardGap,
+  },
+  besideCard: {
+    marginHorizontal: 4,
+    gap: spacing.item,
+  },
+  card: {
+    borderRadius: radius.card,
+    padding: spacing.card,
     gap: spacing.item,
   },
 })

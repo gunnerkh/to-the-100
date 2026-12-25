@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1 (25 Dec 2026). **Don't send yet:** see section 1 |
+| Version | 0.1 (25 Dec 2026). **Ready to send,** together with batches 22 to 24: merged in #560 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 25 December 2026 |
 | Strings | **1 row:** a meal or drink the person logged couldn't be saved |
@@ -14,7 +14,7 @@
 | # | What | Who | Unblocks |
 |---|---|---|---|
 | 1 | **Done 25 Dec:** Dr. Fatima signed the English and confirmed the AZ and JA meaning, as Seima described it. Not legal or medical advice | Dr. Fatima | Sending |
-| 2 | The text is merged, so the row here is the text in the app | Kataoka | Sending |
+| 2 | **Done 25 Dec:** the text is merged (#560), so the row here is the text in the app | Kataoka | Sending |
 | 3 | Founder sends it, after the 14 files of Monday 28 December. It can go together with batches 22 to 24 | Founder | Answers |
 
 ## 2. Brief for the reviewers

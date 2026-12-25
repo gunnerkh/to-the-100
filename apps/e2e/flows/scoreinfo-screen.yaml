@@ -44,6 +44,8 @@ env:
 - scrollUntilVisible:
     element:
       id: tabs.me.howScoreWorks
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: tabs.me.howScoreWorks
     text: '.*How your score works.*'
@@ -56,8 +58,10 @@ env:
 - assertVisible:
     id: scoreInfo.screen.title
     text: 'How your score works'
+# Groups, sections and cards are plain views without a text of their own: their texts are checked on their own.
 - assertVisible:
     id: scoreInfo.screen.measured
+- assertVisible:
     text: '6 of 11 areas measured\.'
 - assertNotVisible:
     id: scoreInfo.turnOn
@@ -68,14 +72,14 @@ env:
       id: scoreInfo.section.whatItIsnt
 - assertVisible:
     id: scoreInfo.section.whatItIsnt
+- assertVisible:
     text: '.*It''s a habits score, not a medical test\. It doesn''t diagnose anything or predict how long you''ll live\. Talk to your doctor if you have questions about your health\..*'
 
 - scrollUntilVisible:
     element:
-      id: scoreInfo.group.physical
+      text: 'Physical · 39.points'
 - assertVisible:
     id: scoreInfo.group.physical
-    text: 'Physical · 39.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.activity
@@ -99,10 +103,9 @@ env:
       id: scoreInfo.area.body
 - scrollUntilVisible:
     element:
-      id: scoreInfo.group.dailyHabits
+      text: 'Daily habits · 34.points'
 - assertVisible:
     id: scoreInfo.group.dailyHabits
-    text: 'Daily habits · 34.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.food
@@ -127,10 +130,9 @@ env:
     text: '.*Research: Good.*'
 - scrollUntilVisible:
     element:
-      id: scoreInfo.group.mindPeople
+      text: 'Mind and people · 17.points'
 - assertVisible:
     id: scoreInfo.group.mindPeople
-    text: 'Mind and people · 17.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.mood
@@ -145,10 +147,9 @@ env:
     text: '.*Up to 3 points.*Research: Early.*'
 - scrollUntilVisible:
     element:
-      id: scoreInfo.group.healthNumbers
+      text: 'Health numbers · 10.points'
 - assertVisible:
     id: scoreInfo.group.healthNumbers
-    text: 'Health numbers · 10.points'
 - scrollUntilVisible:
     element:
       id: scoreInfo.area.healthNumbers
@@ -156,17 +157,22 @@ env:
 - scrollUntilVisible:
     element:
       id: scoreInfo.section.levels
+    visibilityPercentage: 50
 - scrollUntilVisible:
     element:
-      id: scoreInfo.section.evidence
+      text: '.*Large studies point the same way, with some open questions\..*'
 - assertVisible:
     id: scoreInfo.section.evidence
-    text: '.*Moderate.*Large studies point the same way, with some open questions\..*'
+- assertVisible:
+    text: '.*Research: Moderate.*'
+    below:
+      text: '.*Research: Strong.*'
 - scrollUntilVisible:
     element:
       id: scoreInfo.screen.footer
 - assertVisible:
     id: scoreInfo.screen.footer
+- assertVisible:
     text: 'A habits score, not a medical test\.'
 - assertVisible:
     id: scoreInfo.screen.version
@@ -182,6 +188,8 @@ env:
     element:
       id: scoreInfo.area.purpose
     direction: UP
+    timeout: 40000
+    centerElement: true
 - tapOn:
     id: scoreInfo.area.purpose
 - extendedWaitUntil:
@@ -195,7 +203,8 @@ env:
     text: 'Not added yet'
 - assertVisible:
     id: area.detail.nextStep
-    text: '.*Answer 2 short questions\. About 30 seconds\..*'
+- assertVisible:
+    text: 'Answer 2 short questions\. About 30 seconds\.'
 - assertNotVisible:
     id: area.detail.nextStep.addNow
 - assertNotVisible:
@@ -205,9 +214,11 @@ env:
       id: area.detail.weight
 - assertVisible:
     id: area.detail.weight
-    text: 'Purpose is worth up to 3 of the 100 points in your score\.'
 - assertVisible:
-    text: "Not counted yet\\. Areas you haven't added don't lower your score\\."
+    text: 'Purpose is worth up to 3 of the 100 points in your score\.'
+- scrollUntilVisible:
+    element:
+      text: "Not counted yet\\. Areas you haven't added don't lower your score\\."
 - assertNotVisible:
     id: area.detail.points.part.purpose
 - assertNotVisible:
@@ -225,6 +236,15 @@ env:
       id: scoreInfo.screen
     timeout: 5000
 # Popped, not pushed: one Back from here leaves How your score works for Me, not for a second copy or Purpose.
+# The page keeps its scroll position; the back button is in its first row (TopBar).
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.back
+    direction: UP
+    timeout: 60000
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: scoreInfo.back
 - extendedWaitUntil:

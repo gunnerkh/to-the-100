@@ -89,6 +89,8 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
             label={t('common.clear')}
             onPress={() => setInstead(null)}
             accessibilityLabel={`${t('common.clear')}: ${t(`weeklyReview.stepperLabel.${id}`)}`}
+            isFlush
+            isEndAligned
             testID={`${testID}.clear`}
           />
         ) : null}

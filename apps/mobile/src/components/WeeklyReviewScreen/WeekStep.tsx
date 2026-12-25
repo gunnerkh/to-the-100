@@ -3,8 +3,8 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { maxFontSizeMultiplier, pillarLabelKeys, radius, spacing, typography } from '../../consts'
+import { StyleSheet, View, useWindowDimensions } from 'react-native'
+import { pillarLabelKeys, radius, spacing } from '../../consts'
 import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { homeLayoutFor, type TrendStatus } from '../../homeState'
 import type { WentWellLine } from '../../weeklyReview'
@@ -18,7 +18,7 @@ import {
   trendIconFor,
   type ScoreReasonLink,
 } from '../HomeScreen'
-import { AppText, TextLink } from '../OnboardingParts'
+import { AppText, ProgressBar, TextLink } from '../OnboardingParts'
 
 /** Row 6: "Scoring updated" in the trend's place, as on Home. */
 export type ReviewTrend = TrendStatus | { kind: 'updated' }
@@ -96,7 +96,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
   const trend = score ? trendOf(score, view.isFirstReview) : null
 
   return (
-    <>
+    <View style={styles.step}>
       <AppText variant="title">{t('weeklyReview.week.title')}</AppText>
       {score ? (
         // Not a button here: no trip to How your score works in the middle of the review. Only "See why" is a link.
@@ -104,9 +104,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           <View accessible accessibilityLabel={a11yFor(t, score, status, trend)} style={scoreRowStyles[layout]} testID="weeklyReview.week.score">
             <ScoreRingBlock card={score} layout={layout} testID="weeklyReview.week.ring" />
             <View style={[styles.scoreText, layout === 'large' && styles.scoreTextLarge]}>
-              <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-                {t('home.score.label')}
-              </Text>
+              <AppText variant="strong">{t('home.score.label')}</AppText>
               {status ? (
                 <ScoreStatusLine text={status} icon={trend ? trendIconFor(trend) : null} testID="weeklyReview.week.status" iconTestID="weeklyReview.week.trendIcon" />
               ) : null}
@@ -116,6 +114,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           {trend?.kind === 'updated' ? (
             // Row 6: "See what changed" on its own line, as on Home's card.
             <TextLink
+              isFlush
               role="link"
               label={t('home.score.seeWhatChanged')}
               onPress={() => onOpenScoreReason({ to: 'whatChanged' })}
@@ -127,11 +126,11 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
       {view.isQuiet ? (
         <AppText testID="weeklyReview.week.quiet">{t('weeklyReview.week.quiet')}</AppText>
       ) : view.wentWell.length > 0 ? (
-        <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="weeklyReview.week.wentWell">
+        <View style={[styles.card, styles.wentWell, { backgroundColor: themeColors.card }]} testID="weeklyReview.week.wentWell">
           <AppText variant="question">{t('weeklyReview.week.wentWell')}</AppText>
           {view.wentWell.map((line, index) => (
             <View key={line.kind} style={styles.line} testID={`weeklyReview.week.wentWell.line${index}`}>
-              <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+              <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={styles.lineText}>
                 <AppText>{lineText(t, line, locale, isVaper)}</AppText>
               </View>
@@ -149,9 +148,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           {/* "0 of 5" is never shown in the review: with 0 days only the action is shown. */}
           {focus.done > 0 ? (
             <>
-              <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]} testID="weeklyReview.week.focusBar">
-                <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${(Math.min(focus.done, focus.target) / focus.target) * 100}%` }]} />
-              </View>
+              <ProgressBar share={focus.done / focus.target} testID="weeklyReview.week.focusBar" />
               <AppText testID="weeklyReview.week.focusDays">
                 {focus.done >= focus.target
                   ? t('home.focus.reached', { done: Math.min(focus.done, focus.target), target: focus.target })
@@ -161,13 +158,21 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           ) : null}
         </View>
       ) : null}
-    </>
+    </View>
   )
 }
 
-const barHeight = 8
+// As on Home's Today card.
+const tickSize = 26
+const tickRowHeight = 40
 
 const styles = StyleSheet.create({
+  step: {
+    gap: spacing.cardGap,
+  },
+  wentWell: {
+    gap: 4,
+  },
   card: {
     borderRadius: radius.card,
     padding: spacing.card,
@@ -180,24 +185,13 @@ const styles = StyleSheet.create({
   scoreTextLarge: {
     flex: 0,
   },
-  label: {
-    fontSize: typography.body,
-    fontWeight: '600',
-  },
   line: {
+    minHeight: tickRowHeight,
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.item,
+    alignItems: 'center',
+    gap: spacing.cardGap,
   },
   lineText: {
     flex: 1,
-  },
-  track: {
-    height: barHeight,
-    borderRadius: barHeight / 2,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: barHeight,
   },
 })

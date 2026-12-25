@@ -1114,6 +1114,13 @@ export const en = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    past: {
+      // Progress, the list of past weeks. EN signed by Dr. Fatima, 25 Dec 2026.
+      title: "Past weeks",
+      // Screen reader only, right after the week's dates. Never when the scores couldn't be loaded.
+      noScore: "No score for that week",
+      loadError: "Couldn't load your past weeks.",
+    },
     moved: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#425): Why your score moved (docs/design/why-score-moved.md 10). Changes
       // only, never today's shares (K1); "higher" and "lower", never a sign. `{date}` comes already formatted (`Intl`).

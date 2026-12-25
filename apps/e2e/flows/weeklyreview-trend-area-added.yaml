@@ -65,6 +65,15 @@ env:
     id: progress.why.state.number
 - takeScreenshot: weeklyreview-trend-area-added-02-what-changed-${LANGUAGE}
 
+# What changed is at the end of the page; the back button is in the scroll view's first row (TopBar).
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.back
+    direction: UP
+    timeout: 60000
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: scoreInfo.back
 - extendedWaitUntil:

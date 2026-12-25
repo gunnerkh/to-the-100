@@ -417,7 +417,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 271 | `progress.moved.title` | Why your score moved | Why your score moved, title | 30 | — | — | **Changed (#425, Dr. Fatima signed; in `en.ts` 20 Dec, Sulaman):** was "Why my score moved" (tone rule, second person). **AZ/JA drafted (Seima, 20 Dec 2026), NEEDS NATIVE REVIEW: section 7a.1 row 271** |
 | 272 | `progress.moved.higher` · `progress.moved.lower` | {area} · {count} higher · {area} · {count} lower | Why your score moved, part 4 | 30 | `{area}`, `{count}` | — | **Split (#425, Dr. Fatima signed; in `en.ts` 20 Dec, Sulaman):** was `progress.moved.change` "+2 Activity · +1 Sleep". No bare signs (score display rules). New keys with it, also signed on #425: `now`, `then`, `summaryA11y`, `biggestTitle`, `higherA11y`, `lowerA11y`, `pointsNote`, `small` (HW), `notYet`, `noNumber` ([why-score-moved 10](../design/why-score-moved.md#10-strings)). **AZ/JA drafted (Seima, 20 Dec 2026), NEEDS NATIVE REVIEW: section 7a.1 rows 272 and 272a-272i; `small` (272g): health wording checked by Dr. Fatima 20 Dec 2026 (back-translation, #425).** PZ, GL G08 |
 | 273 | `progress.moved.newArea` | Now counted in your score: Health numbers. | Note | 40 | `{area}` | — | PZ |
-| 274 | `progress.past.title` | Past weekly reviews | Progress section 3 | 30 | — | — | GL G40 |
+| 274 | `progress.past.title` | Past weeks | Progress section 3 | 30 | — | — | GL G40 |
 | 275 | `progress.empty` | Your progress appears after your first full week. | Empty state | wrap | — | Your progress will show here after your first full week. | — |
 
 ---

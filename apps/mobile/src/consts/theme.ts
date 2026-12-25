@@ -26,6 +26,8 @@ export const colors = {
     levelNeutral: '#F1E9DC',
     levelGood: '#FBE6C0',
     levelGreat: '#DDE9CC',
+    // Behind the icon beside an area's name, the same for every area. Decoration, never a level.
+    areaCircle: '#DCEBF7',
   },
   dark: {
     background: '#241A12',
@@ -45,6 +47,7 @@ export const colors = {
     levelNeutral: '#4A3B2D',
     levelGood: '#59431F',
     levelGreat: '#35472B',
+    areaCircle: '#2E3A5A',
   },
 } as const
 

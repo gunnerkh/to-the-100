@@ -1,0 +1,65 @@
+import type { PillarId } from '@tothe100/core-scoring'
+import type { FocusRecord } from '@tothe100/platform-storage'
+import { addDays, dateOf } from './checkInAnswers'
+import { pillarLabelKeys } from './consts'
+import { safeLocale } from './locale'
+import type { ReviewDay } from './onboardingAnswers'
+import { lastReviewDayBefore } from './scoreTrend'
+import { currentFocusFor, firstReviewDayFor } from './weeklyReview'
+
+// Progress, the list of past weeks (docs/design/looks-2026-12-25/notes.md 1 and 2). Read only.
+
+export type PastWeek = {
+  // The 7 days of the review week.
+  firstDay: string
+  // The review day.
+  lastDay: string
+  // The daily score stored for the review day, as it was stored. Null without one: never another day's, never worked
+  // out again.
+  score: number | null
+  pillar: PillarId | null
+}
+
+// The weekly review reads the focus rows of the last 182 days (weeklyReviewStore). Today can be 7 days after the newest
+// week's last day, so the 26th week can start before that, and would lose its focus.
+export const pastWeeksMax = 25
+
+export type PastWeeksInput = {
+  today: string
+  reviewDay: ReviewDay
+  // The first day anything counts from: onboarding, the first stored score, or the day after a health erase.
+  startDay: string | null
+  scores: ReadonlyMap<string, number>
+  focus: readonly FocusRecord[]
+}
+
+const isPillar = (pillar: string): pillar is PillarId => pillar in pillarLabelKeys
+
+// Newest first: every finished week, with or without a review. This week is not over, so it is never in the list.
+export const pastWeeksFor = ({ today, reviewDay, startDay, scores, focus }: PastWeeksInput): PastWeek[] => {
+  if (startDay === null) return []
+  const firstReviewDay = firstReviewDayFor(startDay, reviewDay)
+  const latest = lastReviewDayBefore(today, reviewDay)
+  return Array.from({ length: pastWeeksMax }, (_, index) => addDays(latest, -7 * index))
+    .filter((day) => day >= firstReviewDay)
+    .map((lastDay) => {
+      const pillar = currentFocusFor(focus, lastDay)?.pillar
+      return { firstDay: addDays(lastDay, -6), lastDay, score: scores.get(lastDay) ?? null, pillar: pillar && isPillar(pillar) ? pillar : null }
+    })
+}
+
+// "7 – 13 Dec", "30 Nov – 6 Dec"; US "Dec 7 – 13"; JA 「12月7日〜13日」. Written by hand: Hermes has no `formatRange`.
+export const weekDatesLabel = ({ firstDay, lastDay }: Pick<PastWeek, 'firstDay' | 'lastDay'>, locale: string, month: 'short' | 'long' = 'short'): string => {
+  const [first, last] = [dateOf(firstDay), dateOf(lastDay)]
+  const isOneMonth = first.getMonth() === last.getMonth()
+  if (locale.startsWith('ja')) {
+    const end = isOneMonth ? `${last.getDate()}日` : `${last.getMonth() + 1}月${last.getDate()}日`
+    return `${first.getMonth() + 1}月${first.getDate()}日〜${end}`
+  }
+  const format = new Intl.DateTimeFormat(safeLocale(locale), { day: 'numeric', month })
+  if (!isOneMonth) return `${format.format(first)} – ${format.format(last)}`
+  return format
+    .formatToParts(last)
+    .map((part) => (part.type === 'day' ? `${first.getDate()} – ${part.value}` : part.value))
+    .join('')
+}

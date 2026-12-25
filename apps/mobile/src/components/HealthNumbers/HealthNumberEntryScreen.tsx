@@ -91,6 +91,8 @@ const answerTestIds: Record<TargetRangeRowAnswer, string> = {
   not_sure: 'healthNumbers.add.target.notSure',
 }
 
+const defaultPreferences: HealthNumberEntryPreferences = { settings: defaultHealthNumberSettings, lastTypes: {} }
+
 // Add a reading by number pad (docs/design/health-numbers.md 4 and 5; F7 part 1). Two steps: the reading, then the
 // target question; the confirm sheet only for a confirm-band value. Nothing is saved until "Save reading".
 export const HealthNumberEntryScreen = ({ number: linkedNumber, services, onClose, onHome }: HealthNumberEntryScreenProps) => {
@@ -101,7 +103,10 @@ export const HealthNumberEntryScreen = ({ number: linkedNumber, services, onClos
 
   // E10: at open (a deep link) or while open.
   useEffect(() => {
-    if (!hasConsent) onHome()
+    if (hasConsent) return undefined
+    // A frame later: an open window closes first, and is not removed together with the screen (AppModal).
+    const frame = requestAnimationFrame(onHome)
+    return () => cancelAnimationFrame(frame)
   }, [hasConsent, onHome])
 
   useEffect(() => {
@@ -109,17 +114,20 @@ export const HealthNumberEntryScreen = ({ number: linkedNumber, services, onClos
     // A failed read is not a reason to stop someone typing a reading: the market defaults are used instead.
     services.loadPreferences().then(
       (loaded) => isActive && setPreferences(loaded),
-      () => isActive && setPreferences({ settings: defaultHealthNumberSettings, lastTypes: {} }),
+      () => isActive && setPreferences(defaultPreferences),
     )
     return () => {
       isActive = false
     }
   }, [services])
 
-  if (!hasConsent) return null
+  // What the person measured before is health information too.
+  if (!hasConsent && preferences !== null && preferences !== defaultPreferences) setPreferences(defaultPreferences)
+
+  if (!hasConsent && (number === null || preferences === null)) return null
   if (number === null) return <Chooser onChoose={setNumber} onBack={onClose} />
   if (preferences === null) return <Loading />
-  return <EntryFlow key={number} number={number} preferences={preferences} services={services} onClose={onClose} />
+  return <EntryFlow key={number} number={number} preferences={preferences} services={services} hasConsent={hasConsent} onClose={onClose} />
 }
 
 const Loading = () => {
@@ -155,13 +163,15 @@ type EntryFlowProps = {
   number: HealthNumberId
   preferences: HealthNumberEntryPreferences
   services: HealthNumberEntryServices
+  // Without it nothing shows and what was typed is gone; the windows stay mounted, closed (AppModal).
+  hasConsent: boolean
   onClose: () => void
 }
 
 type Blocked = { message: BlockedMessage; fields: readonly CheckedField[] }
 type Checked = { reading: HealthReading; confirmLines: readonly SafetyLine[] | null }
 
-const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) => {
+const EntryFlow = ({ number, preferences, services, hasConsent, onClose }: EntryFlowProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -174,10 +184,11 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
   // The calendar date of the reading (Q-H2), not the 04:00 check-in day. Read once: the screen is short-lived.
   const [today] = useState(() => dateKey(onboardingServices.now()))
 
-  const [form, setForm] = useState<EntryForm>(() => {
+  const emptyForm = (): EntryForm => {
     const type = number === 'bloodPressure' ? 'blood_pressure' : (preferences.lastTypes[number] ?? null)
     return { number, type, value: '', valueSecondary: '', unit: type ? unitFor(type, market, preferences.settings) : null, measuredOn: today }
-  })
+  }
+  const [form, setForm] = useState(emptyForm)
   const [step, setStep] = useState<1 | 2>(1)
   const [blocked, setBlocked] = useState<Blocked | null>(null)
   const [checked, setChecked] = useState<Checked | null>(null)
@@ -186,6 +197,19 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [isDiscardOpen, setDiscardOpen] = useState(false)
   const [saveError, setSaveError] = useState(false)
+  const [hadConsent, setHadConsent] = useState(hasConsent)
+  if (hasConsent !== hadConsent) {
+    setHadConsent(hasConsent)
+    setForm(emptyForm())
+    setStep(1)
+    setBlocked(null)
+    setChecked(null)
+    setAnswer(null)
+    setWhenOpen(false)
+    setConfirmOpen(false)
+    setDiscardOpen(false)
+    setSaveError(false)
+  }
   const isSaving = useRef(false)
   const topRef = useRef<TextInputInstance | null>(null)
   const bottomRef = useRef<TextInputInstance | null>(null)
@@ -482,23 +506,27 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
   )
 
   return (
-    <KeyboardAvoidingView
-      testID="healthNumbers.add"
-      behavior="padding"
-      style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
-    >
-      <FieldScrollView
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
-      >
-        <View style={styles.topBar}>
-          <TopBar onBack={back} testID="healthNumbers.add.back" />
-          <AppText variant="secondary" testID="healthNumbers.add.step">
-            {stepLine}
-          </AppText>
-        </View>
-        {step === 1 ? stepOne : stepTwo}
-      </FieldScrollView>
+    <>
+      {hasConsent ? (
+        <KeyboardAvoidingView
+          testID="healthNumbers.add"
+          behavior="padding"
+          style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
+        >
+          <FieldScrollView
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
+          >
+            <View style={styles.topBar}>
+              <TopBar onBack={back} testID="healthNumbers.add.back" />
+              <AppText variant="secondary" testID="healthNumbers.add.step">
+                {stepLine}
+              </AppText>
+            </View>
+            {step === 1 ? stepOne : stepTwo}
+          </FieldScrollView>
+        </KeyboardAvoidingView>
+      ) : null}
 
       <WhenSheet
         visible={isWhenOpen}
@@ -506,18 +534,16 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
         onChoose={(choice) => update({ measuredOn: choice === 'yesterday' ? addDays(today, -1) : today })}
         onDone={() => setWhenOpen(false)}
       />
-      {checked ? (
-        <ConfirmSheet
-          visible={isConfirmOpen}
-          value={formatReadingValue(checked.reading, language)}
-          unitSymbol={unitSymbols[checked.reading.unit]}
-          lines={checked.confirmLines ?? ['doctor']}
-          emergencyNumber={emergencyNumberFor(onboardingServices.region)}
-          onYes={() => void save()}
-          onChange={changeIt}
-          onCall={() => void services.openDialler(emergencyNumberFor(onboardingServices.region)).catch(() => undefined)}
-        />
-      ) : null}
+      <ConfirmSheet
+        visible={isConfirmOpen && checked !== null}
+        value={checked ? formatReadingValue(checked.reading, language) : ''}
+        unitSymbol={checked ? unitSymbols[checked.reading.unit] : ''}
+        lines={checked?.confirmLines ?? ['doctor']}
+        emergencyNumber={emergencyNumberFor(onboardingServices.region)}
+        onYes={() => void save()}
+        onChange={changeIt}
+        onCall={() => void services.openDialler(emergencyNumberFor(onboardingServices.region)).catch(() => undefined)}
+      />
       <ConfirmDialog visible={isDiscardOpen} onCancel={() => setDiscardOpen(false)} testID="healthNumbers.discard">
         <AppText variant="question">{t('healthNumbers.discard.title')}</AppText>
         <PrimaryButton label={t('healthNumbers.discard.keep')} onPress={() => setDiscardOpen(false)} testID="healthNumbers.discard.button.keep" />
@@ -530,7 +556,7 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
           testID="healthNumbers.discard.button.confirm"
         />
       </ConfirmDialog>
-    </KeyboardAvoidingView>
+    </>
   )
 }
 

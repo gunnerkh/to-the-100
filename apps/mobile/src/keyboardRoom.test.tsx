@@ -57,7 +57,7 @@ const reviewFrame = (
   </ReviewFrame>
 )
 const deletionFrame = (
-  <DeletionFrame onBack={noop} backTestID="me.deleteAccount.back" testID="me.deleteAccount">
+  <DeletionFrame dialog={null} onBack={noop} backTestID="me.deleteAccount.back" testID="me.deleteAccount">
     <AppText>Text</AppText>
   </DeletionFrame>
 )

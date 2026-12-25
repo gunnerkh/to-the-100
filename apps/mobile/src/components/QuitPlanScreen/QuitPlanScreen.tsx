@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dayStartTimeLabel } from '../../checkInAnswers'
 import { quitPlanHeroMaxFontScale, spacing } from '../../consts'
@@ -34,6 +34,7 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
   const { services } = useOnboarding()
   const [freeDays, setFreeDays] = useState(0)
   const [isStopOpen, setIsStopOpen] = useState(false)
+  const stopLink = useRef<ViewInstance>(null)
   const { phase, activeQuitDate, loadFreeDays } = quitPlan
   const language = i18n.language
   // RF-105, RF-108: the quit date and the day-start time follow the phone's region, as on Home and in the check-in (RF-103).
@@ -58,7 +59,28 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
     }
   }, [phase, loadFreeDays])
 
-  if (quitPlan.status !== 'ready' || !phase || !activeQuitDate) {
+  const stop = async (answer: QuitPlanStopAnswer) => {
+    const result = await quitPlan.stop(answer)
+    setIsStopOpen(false)
+    if (result !== 'unchanged') onClosed(result)
+  }
+
+  const isShown = quitPlan.status === 'ready' && phase !== null && activeQuitDate !== null
+  // In both returns at the same place: it must stay mounted when the plan ends under it (AppModal).
+  const stopSheet = (
+    <StopPlanSheet
+      key="stop"
+      visible={isStopOpen && isShown}
+      asksQuestion={phase?.kind === 'dayN'}
+      product={product}
+      quitDate={activeQuitDate ? quitDateLabel(activeQuitDate, locale) : ''}
+      onAnswer={stop}
+      onKeep={() => setIsStopOpen(false)}
+      returnFocusRef={stopLink}
+    />
+  )
+
+  if (!isShown) {
     return (
       <View testID="quit.screen" style={[styles.screen, styles.centered, { backgroundColor: themeColors.background }]}>
         {quitPlan.status === 'error' ? (
@@ -69,6 +91,7 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
         ) : (
           <ActivityIndicator color={themeColors.accent} />
         )}
+        {stopSheet}
       </View>
     )
   }
@@ -83,12 +106,6 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
     if (phase.kind === 'dayOne') return t(product === 'vape' ? 'pillar.smokeFree.pointsUpTomorrowVape' : 'pillar.smokeFree.pointsStartTomorrow', { time })
     return null
   })()
-
-  const stop = async (answer: QuitPlanStopAnswer) => {
-    const result = await quitPlan.stop(answer)
-    setIsStopOpen(false)
-    if (result !== 'unchanged') onClosed(result)
-  }
 
   return (
     <View testID="quit.screen" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
@@ -133,17 +150,9 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
         </View>
 
         <SecondaryButton label={t('quitPlan.changeDate')} onPress={onChangeDate} testID="quit.screen.changeDate" />
-        <TextLink label={t('quitPlan.stopLink')} onPress={() => setIsStopOpen(true)} testID="quit.screen.stop" />
+        <TextLink ref={stopLink} label={t('quitPlan.stopLink')} onPress={() => setIsStopOpen(true)} testID="quit.screen.stop" />
       </ScrollView>
-      {isStopOpen ? (
-        <StopPlanSheet
-          asksQuestion={phase.kind === 'dayN'}
-          product={product}
-          quitDate={date}
-          onAnswer={stop}
-          onKeep={() => setIsStopOpen(false)}
-        />
-      ) : null}
+      {stopSheet}
     </View>
   )
 }

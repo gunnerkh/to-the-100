@@ -1,7 +1,7 @@
 # The focus picker on its own, from Home's "Choose a focus" (weekly review 8; Home 5; test cases 21 and 22 in part).
 # Expected:
 #   - Home's focus card without a focus: "Pick one small step for this week." and the link "Choose a focus".
-#   - The picker: "Next week's focus", "Ideas for {area}", three ideas with nothing ticked, no "Keep this week's
+#   - The picker: "This week's focus" (it starts today; "Next week's focus" is the review's step, focus-detail.md), "Ideas for {area}", three ideas with nothing ticked, no "Keep this week's
 #     focus" (there is none), "Choose another area"; no step line, no progress bar, no Skip; footer "Save".
 #   - One tap ticks one idea; another moves the tick.
 #   - "Choose an area" lists only areas with data ("Only areas with data are listed. You can add more from Home.");
@@ -39,6 +39,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.focus.choose
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     text: 'Pick one small step for this week\.'
 - assertVisible:
@@ -55,6 +57,8 @@ env:
 - assertVisible:
     id: weeklyReview.focus
 - assertVisible:
+    text: "This week's focus"
+- assertNotVisible:
     text: "Next week's focus"
 - assertVisible:
     text: 'Ideas for .+'
@@ -101,6 +105,8 @@ env:
 - scrollUntilVisible:
     element:
       id: weeklyReview.focus.otherArea
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: weeklyReview.focus.otherArea
 - extendedWaitUntil:
@@ -134,6 +140,8 @@ env:
 - scrollUntilVisible:
     element:
       id: weeklyReview.focus.otherArea
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: weeklyReview.focus.otherArea
 - extendedWaitUntil:
@@ -166,6 +174,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.focus.choose
+    centerElement: true
+    timeout: 40000
 
 # Again, Sleep, first idea, Save: it starts today.
 - tapOn:
@@ -177,6 +187,8 @@ env:
 - scrollUntilVisible:
     element:
       id: weeklyReview.focus.otherArea
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: weeklyReview.focus.otherArea
 - extendedWaitUntil:

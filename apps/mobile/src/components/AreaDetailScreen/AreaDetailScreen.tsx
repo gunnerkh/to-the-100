@@ -1,7 +1,7 @@
 import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import {
@@ -18,7 +18,7 @@ import {
 } from '../../areaDetail'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { focusIdeaById, focusTargetDays, levelLabelKeys, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
 import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
@@ -30,6 +30,7 @@ import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
 import { NextStepCard } from './NextStepCard'
 import { PointsSection } from './PointsSection'
+import { AreaPicture } from './AreaPicture'
 import { TopBar } from './TopBar'
 import type { OpenAreaLink } from './types'
 import { WhatCountsSection } from './WhatCountsSection'
@@ -58,6 +59,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const checkIn = useCheckIn()
   const weekly = useOptionalWeeklyReview()
   const { answers, services } = useOnboarding()
@@ -66,6 +68,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const titleRef = useRef<ViewInstance>(null)
+  const makeFocusRef = useRef<ViewInstance>(null)
   const connectLink = useRef<FocusRef | null>(null)
   const openConnectStep = (link: FocusRef) => {
     connectLink.current = link
@@ -199,19 +202,27 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         <TopBar onBack={onBack} testID="area.back" />
         {/* For Maestro only: which area opened. Empty and not an accessibility element. */}
         <View testID={`area.detail.pillar.${pillarId}`} pointerEvents="none" style={styles.marker} />
-        <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={styles.header}>
-          <AppText variant="title" testID="area.detail.title">
-            {area}
-          </AppText>
-          {showPill && pillar ? (
-            <View testID="area.detail.level" style={styles.pillRow}>
-              <LevelPill level={pillar.level} quitPhase={quitPlan?.phase ?? null} showChevron={false} testID="area.detail.levelPill" />
+        <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={[styles.header, isLarge && styles.headerLarge]} testID="area.detail.header">
+          <AreaPicture pillar={pillarId} />
+          {/* The pill is at the right edge. When it doesn't fit beside the name it goes under it, at the left. */}
+          <View testID="area.detail.header.text" style={isLarge ? styles.headerTextLarge : styles.headerText}>
+            <View style={styles.name}>
+              <AppText variant="title" testID="area.detail.title">
+                {area}
+              </AppText>
             </View>
-          ) : levelLine ? (
-            <AppText variant="secondary" testID="area.detail.level">
-              {levelLine}
-            </AppText>
-          ) : null}
+            {showPill && pillar ? (
+              <View testID="area.detail.level">
+                <LevelPill level={pillar.level} quitPhase={quitPlan?.phase ?? null} showChevron={false} isLarge testID="area.detail.levelPill" />
+              </View>
+            ) : levelLine ? (
+              <View style={styles.levelLine}>
+                <AppText variant="secondary" testID="area.detail.level">
+                  {levelLine}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
         </View>
         {pillarId === 'mood' ? <SecondaryButton label={t('help.link')} onPress={() => onOpen({ to: 'needHelp' })} testID="area.detail.needHelp" /> : null}
 
@@ -222,20 +233,22 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         ) : null}
 
         {state === 'error' ? (
-          <View testID="area.detail.state.error" style={styles.section}>
+          <View testID="area.detail.state.error" style={[styles.card, { backgroundColor: themeColors.card }]}>
             <AppText>{t('pillar.detail.error')}</AppText>
-            <TextLink label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
+            <TextLink isFlush label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
           </View>
         ) : null}
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} /> : null}
+            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
-              <AppText variant="secondary" testID="area.detail.alcoholCaution">
-                {t('focusDetail.alcoholCaution')}
-              </AppText>
+              <View style={styles.besideCard}>
+                <AppText variant="secondary" testID="area.detail.alcoholCaution">
+                  {t('focusDetail.alcoholCaution')}
+                </AppText>
+              </View>
             ) : null}
             {whatCountsParts.length > 0 ? (
               <WhatCountsSection
@@ -273,13 +286,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           </View>
         ) : null}
       </ScrollView>
-      {pendingIdea && focus ? (
-        <ChangeFocusSheet
-          currentAction={focus.actionKey ? t(focus.actionKey) : t(pillarLabelKeys[focus.pillar])}
-          onConfirm={() => void saveFocus(pendingIdea)}
-          onKeep={() => setPendingIdea(null)}
-        />
-      ) : null}
+      <ChangeFocusSheet
+        visible={pendingIdea !== null && focus !== null}
+        currentAction={focus ? t(focus.actionKey ?? pillarLabelKeys[focus.pillar]) : ''}
+        onConfirm={() => {
+          if (pendingIdea) void saveFocus(pendingIdea)
+        }}
+        onKeep={() => setPendingIdea(null)}
+        returnFocusRef={makeFocusRef}
+      />
       {toast ? <Toast text={toast} onHide={() => setToast(null)} testID="home.toast.focusSaved" /> : null}
     </View>
   )
@@ -292,15 +307,13 @@ type ScoreOffPointsProps = { area: string; pillar: PillarId; onOpen: OpenAreaLin
 const ScoreOffPoints = ({ area, pillar, onOpen }: ScoreOffPointsProps) => {
   const { t } = useTranslation()
   return (
-    <View testID="area.detail.points" style={styles.section}>
-      <AppText variant="secondary" accessibilityRole="header">
-        {t('pillar.detail.pointsTitle')}
-      </AppText>
+    <View testID="area.detail.points" style={styles.besideCard}>
+      <AppText variant="question">{t('pillar.detail.pointsTitle')}</AppText>
       <View testID="area.detail.weight">
         <AppText variant="secondary">{t('pillar.detail.weight', { area, weight: currentScoringConfig.weights[pillar] })}</AppText>
       </View>
-      <TextLink label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar })} testID="area.detail.whyMatters" />
-      <TextLink label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+      <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar })} testID="area.detail.whyMatters" />
+      <TextLink isFlush label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
     </View>
   )
 }
@@ -318,13 +331,48 @@ const styles = StyleSheet.create({
     height: 1,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  // From 150% the picture stands above the name, so long words keep the full width.
+  headerLarge: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: spacing.item,
+  },
+  headerTextLarge: {
+    alignItems: 'flex-start',
     gap: 4,
   },
-  pillRow: {
+  headerText: {
+    flex: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    // Two on a line stand at its two edges; one alone on a line stands at its start.
+    justifyContent: 'space-between',
+    columnGap: spacing.item,
+    rowGap: 4,
+  },
+  name: {
+    flexShrink: 1,
+  },
+  // Plain text under the name, on a line of its own.
+  levelLine: {
+    width: '100%',
+  },
+  besideCard: {
+    marginHorizontal: 4,
+    gap: spacing.item,
   },
   section: {
     gap: spacing.section,
+  },
+  card: {
+    borderRadius: radius.card,
+    padding: spacing.card,
+    gap: spacing.item,
   },
   centered: {
     paddingVertical: spacing.section,

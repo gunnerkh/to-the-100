@@ -7,6 +7,8 @@ appId: com.tothe100.app
     visible:
       id: tabs.home
     timeout: 10000
+# A closing sheet or page still moves: wait, or the check below misses the button.
+- waitForAnimationToEnd
 - runFlow:
     when:
       visible:
@@ -25,9 +27,20 @@ appId: com.tothe100.app
       notVisible:
         id: checkIn.sheet
     commands:
+      # Home keeps its scroll position, and the row is near the top: first to the top, then down to it. No centerElement:
+      # a row this high can't reach the middle, so Maestro scrolls past it (26 Dec).
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                direction: DOWN
       - scrollUntilVisible:
           element:
             id: home.today.checkInRow
+            above:
+              id: tabs.bar.home
+          timeout: 40000
+      - waitForAnimationToEnd
       - tapOn:
           id: home.today.checkInRow
 - extendedWaitUntil:

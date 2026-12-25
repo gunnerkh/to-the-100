@@ -343,7 +343,7 @@ const healthNumberServices = {
 const frames: [name: string, testID: string, element: ReactElement][] = [
   ['setup and sign-in', 'field', <OnboardingFrame key="setup" testID="frame" footer={<AppText>Footer</AppText>}>{field}</OnboardingFrame>],
   ['Snap or say', 'field', <SnapFrame key="snap" title="Add" onBack={noop} testID="snap.add">{field}</SnapFrame>],
-  ['the delete flows', 'field', <DeletionFrame key="delete" onBack={noop} backTestID="me.deleteAccount.back" testID="me.deleteAccount">{field}</DeletionFrame>],
+  ['the delete flows', 'field', <DeletionFrame key="delete" dialog={null} onBack={noop} backTestID="me.deleteAccount.back" testID="me.deleteAccount">{field}</DeletionFrame>],
   [
     'the weekly review',
     'field',

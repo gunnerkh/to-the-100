@@ -81,6 +81,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    // A row that can wrap keeps its lines at the top of a taller box without this.
+    alignContent: 'center',
     justifyContent: 'space-between',
     gap: spacing.item,
     borderWidth: 1,

@@ -441,6 +441,7 @@ describe('T14: the saved Need help country', () => {
   const t14Steps = (text: string): string[] => {
     const lines = text.split('\n')
     return lines.flatMap((line, index) => {
+      if (/subflows\/start-keep-state\.yaml/.test(line)) return ['start']
       if (/subflows\/home-keep-state\.yaml/.test(line)) return ['restart']
       if (/subflows\/open-need-help-from-me\.yaml/.test(line)) return ['openFromMe']
       if (/subflows\/open-need-help-from-mood-card\.yaml/.test(line)) return ['openFromMoodCard']
@@ -454,7 +455,7 @@ describe('T14: the saved Need help country', () => {
 
   it('(a) Japan, (b) Another country, (c) Use my phone\'s region: reopened from Me and the Mood card, and after a restart', () => {
     expect(t14Steps(flow.text)).toEqual([
-      'restart',
+      'start',
       'openFromMe',
       // Clean start, in case an earlier run stopped half-way (the saved country outlives a flow).
       'pick:phoneRegion',

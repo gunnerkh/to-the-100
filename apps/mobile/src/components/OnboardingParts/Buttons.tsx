@@ -89,12 +89,14 @@ export type TextLinkProps = ButtonProps & {
   role?: 'button' | 'link'
   // In line with the text above it. The tap area still reaches `hitSlop` past the words.
   isFlush?: boolean
+  // The words end at the end of the tap area: a short word ("Clear") is narrower than 48 pt.
+  isEndAligned?: boolean
   // Lets a screen move screen-reader focus back to this link.
   ref?: Ref<ComponentRef<typeof Pressable>>
 }
 
 // Text-only action with a 48 pt target ("I already have an account", "Choose later", Back, Skip).
-export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isFlush = false, isBusy = false, testID, ref }: TextLinkProps) => {
+export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isFlush = false, isEndAligned = false, isBusy = false, testID, ref }: TextLinkProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
@@ -107,7 +109,7 @@ export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel
       onPress={onPress}
       testID={testID}
       hitSlop={spacing.item}
-      style={({ pressed }) => [styles.link, isFlush && styles.linkFlush, { opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.link, isFlush && styles.linkFlush, isEndAligned && styles.linkEnd, { opacity: pressed ? 0.6 : 1 }]}
     >
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkLabel, { color: isBusy ? themeColors.secondaryText : themeColors.accent }]}>
         {label}
@@ -116,12 +118,12 @@ export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel
   )
 }
 
-export type TextLinkRoomProps = { label: string; isFlush?: boolean; testID?: string }
+export type TextLinkRoomProps = { label: string; isFlush?: boolean; isEndAligned?: boolean; testID?: string }
 
 // The space a TextLink takes, with nothing to press or focus: same box and label styles, so the two cannot drift. Used
 // to keep room for a link that may appear (Home's score card, "See why"); the caller hides it.
-export const TextLinkRoom = ({ label, isFlush = false, testID }: TextLinkRoomProps) => (
-  <View style={[styles.link, isFlush && styles.linkFlush]} testID={testID}>
+export const TextLinkRoom = ({ label, isFlush = false, isEndAligned = false, testID }: TextLinkRoomProps) => (
+  <View style={[styles.link, isFlush && styles.linkFlush, isEndAligned && styles.linkEnd]} testID={testID}>
     <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={styles.linkLabel}>
       {label}
     </Text>
@@ -155,6 +157,9 @@ const styles = StyleSheet.create({
   },
   linkFlush: {
     paddingHorizontal: 0,
+  },
+  linkEnd: {
+    alignItems: 'flex-end',
   },
   linkLabel: {
     fontSize: typography.body,

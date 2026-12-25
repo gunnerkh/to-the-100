@@ -16,6 +16,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.today.snapOrSay
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.today.snapOrSay
 - extendedWaitUntil:

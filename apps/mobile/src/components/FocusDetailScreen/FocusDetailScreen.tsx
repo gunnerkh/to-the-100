@@ -10,7 +10,7 @@ import { useCheckIn, useFocusDays, useFocusOffer, useOnboarding, useThemeColors 
 import { canCalculateScore } from '../../onboardingFlow'
 import { TopBar } from '../AreaDetailScreen'
 import { Toast } from '../HomeScreen'
-import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
+import { AppText, PrimaryButton, ProgressBar, SecondaryButton, TextLink } from '../OnboardingParts'
 import { daysCountedLineFor, howItCountsFor, isCountedBySteps, progressLineFor, untilLineFor } from './focusDetailText'
 
 export type FocusDetailScreenProps = {
@@ -243,14 +243,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
         </AppText>
       ) : null}
       {isStartsTomorrow ? null : (
-        <View
-          testID="focus.detail.bar"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.track, { backgroundColor: themeColors.ringTrack }]}
-        >
-          <View style={[styles.fill, { backgroundColor: themeColors.scoreArc, width: `${fill * 100}%` }]} />
-        </View>
+        <ProgressBar share={fill} testID="focus.detail.bar" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
       )}
       <AppText ref={progressRef} testID="focus.detail.progress">{isStartsTomorrow ? t('home.focus.startsTomorrow') : progress}</AppText>
       {saveErrors > 0 ? (
@@ -354,12 +347,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     overflow: 'hidden',
   },
-  fill: {
-    height: progressBarHeight,
-  },
   counted: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignContent: 'center',
     flexWrap: 'wrap',
     gap: spacing.item,
     minHeight: 48,

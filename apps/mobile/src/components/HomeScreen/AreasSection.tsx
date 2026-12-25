@@ -13,7 +13,7 @@ import type { OpenHomeLink } from './types'
 type IconName = ComponentProps<typeof Ionicons>['name']
 
 // Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board.
-const areaIcons: Record<PillarId, IconName> = {
+export const areaIcons: Record<PillarId, IconName> = {
   activity: 'walk-outline',
   fitness: 'barbell-outline',
   sleep: 'moon-outline',

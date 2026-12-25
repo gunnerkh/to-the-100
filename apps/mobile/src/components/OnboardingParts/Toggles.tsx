@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
     minHeight: minTapTarget,
     flexDirection: 'row',
     alignItems: 'center',
+    alignContent: 'center',
     flexWrap: 'wrap',
     gap: spacing.card,
   },

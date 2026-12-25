@@ -20,6 +20,7 @@ import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSecti
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createHealthPhone, type HealthPhone } from './healthPhoneTestHarness'
 import { AppLockContext, type AppLockContextValue } from './hooks'
+import { expectEndFlushLink } from './linkTestHarness'
 import { parseAnswers, type HealthConnection } from './onboardingAnswers'
 
 // RF-154 (permissions 7.1): connecting Apple Health or Health Connect after setup. The real routes, gate and store run
@@ -519,6 +520,7 @@ describe('the links on Home and Activity', () => {
     }
     const link = await screen.findByTestId('area.detail.addPart.steps')
     expect(link).toHaveTextContent(label)
+    expectEndFlushLink('area.detail.addPart.steps')
     await fireEvent.press(link)
     expect(onConnectHealth).toHaveBeenCalledTimes(1)
     expect(onOpen).not.toHaveBeenCalled()
@@ -559,7 +561,7 @@ describe('the links on Home and Activity', () => {
     await press('me.connectHealth.connect')
     await press('me.connectHealth.done')
     expect(isShown('area.detail.nextStep.connectHealth')).toBe(false)
-    expect(await lastFocus()).toBe('header')
+    expect(await lastFocus()).toBe('area.detail.header')
   })
 
   // "Check settings" waits for the Connected data screen; the text stays.

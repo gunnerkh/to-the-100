@@ -1,11 +1,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { TobaccoInput } from '@tothe100/platform-storage'
 import type { ReactElement } from 'react'
-import { AppState, type AppStateStatus } from 'react-native'
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { AreaDetailScreen, QuitDateScreen, QuitPlanScreen } from './components'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
 
 // The quit plan (docs/design/quit-plan.md 1.1; Malik's quit-plan test plan). The harness clock is Monday 30 November
 // 2026, 15:00, so today's check-in day is 2026-11-30; onboarding finished on 20 November.
@@ -265,6 +269,66 @@ describe('Stop the quit plan (6.2; tests 11, 12, 20c)', () => {
     await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
     expect(quitPlanStore?.row).toMatchObject({ status: 'current', quitDate: null, answeredOn: '2026-11-20' })
     expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Quit plan stopped\./)
+  })
+
+  // On iOS the sheet has to stay mounted (AppModal); a mounted one keeps its state, so each opening must start clean.
+  it('opens again after "Keep my plan", without the error of the first time, and with nothing there while closed', async () => {
+    const windows = watchWindows()
+    const { quitPlanStore } = await renderPlan({ tobacco: planRow(today) })
+    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockRejectedValue(new Error('full'))
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    expect(await screen.findByTestId('quit.stop.error')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByTestId('quit.stop.keep'))
+    expect(screen.queryAllByTestId(/^quit\.stop/, { includeHiddenElements: true })).toEqual([])
+
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    expect(screen.getByTestId('quit.stop.keep')).toBeOnTheScreen()
+    expect(screen.queryByTestId('quit.stop.error')).toBeNull()
+    save.mockRestore()
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    await waitFor(() => expect(quitPlanStore?.row?.status).toBe('current'))
+    windows.expectNoneRemovedOpen()
+  })
+
+  it('an answer that fails after the sheet was closed says nothing in the next one, which can be answered', async () => {
+    const { quitPlanStore, onClosed } = await renderPlan({ tobacco: planRow(today) })
+    let fail = () => undefined as void
+    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockImplementation(
+      () => new Promise((_resolve, reject) => {
+        fail = () => reject(new Error('full'))
+      }),
+    )
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByTestId('quit.stop.keep'))
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await act(async () => fail())
+    expect(screen.queryByTestId('quit.stop.error')).toBeNull()
+
+    save.mockRestore()
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
+  })
+
+  it('an answer that fails after "Keep my plan" is not read out: the sheet is gone', async () => {
+    const { quitPlanStore } = await renderPlan({ tobacco: planRow(today) })
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    let fail = () => undefined as void
+    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockImplementation(
+      () => new Promise((_resolve, reject) => {
+        fail = () => reject(new Error('full'))
+      }),
+    )
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByTestId('quit.stop.keep'))
+    announce.mockClear()
+    await act(async () => fail())
+    expect(announce).not.toHaveBeenCalled()
   })
 
   it('day 12, "Yes, keep my quit date": finished, a fresh answer dated today, "Your quit date is kept."', async () => {

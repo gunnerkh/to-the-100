@@ -32,7 +32,7 @@ describe('busy buttons (Morning Garden)', () => {
     setScheme(scheme)
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}>
-        <DeletionFrame onBack={jest.fn()} isBusy backTestID="me.deleteHealth.back" testID="me.deleteHealth">
+        <DeletionFrame dialog={null} onBack={jest.fn()} isBusy backTestID="me.deleteHealth.back" testID="me.deleteHealth">
           {null}
         </DeletionFrame>
       </SafeAreaProvider>,

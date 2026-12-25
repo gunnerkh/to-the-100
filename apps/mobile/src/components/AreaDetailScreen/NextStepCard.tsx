@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
-import { useRef } from 'react'
+import { useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AreaAction, HealthNumberId, NextStep } from '../../areaDetail'
@@ -61,10 +61,12 @@ export type NextStepCardProps = {
   onOpen: OpenAreaLink
   onConnectHealth: OpenConnectStep
   onMakeFocus: (idea: FocusIdea) => void
+  // "Make it my focus": focus comes back here from the sheet it can open.
+  makeFocusRef?: Ref<ViewInstance>
 }
 
-// Slot D (section 5): the only card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus }: NextStepCardProps) => {
+// Slot D (section 5): the first card on the screen, and the only place a primary button can be.
+export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
@@ -73,23 +75,27 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
   const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => {
     if (action === 'checkSettings' && healthLink === 'notConnected') {
       return (
-        <PrimaryButton
-          ref={connectRef}
-          label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
-          onPress={() => onConnectHealth(connectRef)}
-          testID="area.detail.nextStep.connectHealth"
-        />
+        <View style={styles.button}>
+          <PrimaryButton
+            ref={connectRef}
+            label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
+            onPress={() => onConnectHealth(connectRef)}
+            testID="area.detail.nextStep.connectHealth"
+          />
+        </View>
       )
     }
     const link = linkForAction(action, number)
     if (!link) return null
     return (
-      <PrimaryButton
-        label={t(actionLabelKeys[action])}
-        accessibilityLabel={label}
-        onPress={() => onOpen(link)}
-        testID={actionTestIDs[action]}
-      />
+      <View style={styles.button}>
+        <PrimaryButton
+          label={t(actionLabelKeys[action])}
+          accessibilityLabel={label}
+          onPress={() => onOpen(link)}
+          testID={actionTestIDs[action]}
+        />
+      </View>
     )
   }
 
@@ -99,6 +105,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
       return (
         <TextLink
           ref={connectRef}
+          isFlush
           label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
           onPress={() => onConnectHealth(connectRef)}
           testID="area.detail.nextStep.connectHealth"
@@ -107,7 +114,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
     }
     const link = linkForAction(action)
     if (!link) return null
-    return <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(link)} testID="area.detail.nextStep.addNow" />
+    return <TextLink isFlush label={t('pillar.detail.addNow')} onPress={() => onOpen(link)} testID="area.detail.nextStep.addNow" />
   }
 
   const body = (() => {
@@ -116,14 +123,14 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
         return (
           <>
             <AppText>{t('pillar.detail.scoreOffBody')}</AppText>
-            <TextLink label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
+            <TextLink isFlush label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
           </>
         )
       case 'scorePaused':
         return (
           <>
             <AppText>{t('pillar.detail.scorePausedBody')}</AppText>
-            <TextLink label={t('pillar.detail.scorePausedSeeWhy')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.seeWhy" />
+            <TextLink isFlush label={t('pillar.detail.scorePausedSeeWhy')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.seeWhy" />
           </>
         )
       case 'add': {
@@ -159,7 +166,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
             <AppText variant="secondary">{t('home.focus.titleNone')}</AppText>
             <AppText>{t(step.actionKey)}</AppText>
             <AppText variant="secondary">{t('home.focus.days', { done: step.daysDone, target: step.target })}</AppText>
-            <TextLink label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
+            <TextLink isFlush label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
           </View>
         )
       case 'allPoints':
@@ -174,12 +181,15 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
         return (
           <>
             <AppText>{action}</AppText>
-            <PrimaryButton
-              label={t('common.makeItMyFocus')}
-              accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
-              onPress={() => onMakeFocus(step.idea)}
-              testID="area.detail.nextStep.makeFocus"
-            />
+            <View style={styles.button}>
+              <PrimaryButton
+                ref={makeFocusRef}
+                label={t('common.makeItMyFocus')}
+                accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
+                onPress={() => onMakeFocus(step.idea)}
+                testID="area.detail.nextStep.makeFocus"
+              />
+            </View>
           </>
         )
       }
@@ -208,6 +218,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: spacing.card,
     gap: spacing.item,
+  },
+  // 14 between the text and the button, as drawn.
+  button: {
+    marginTop: 14 - spacing.item,
   },
   lines: {
     gap: spacing.item,

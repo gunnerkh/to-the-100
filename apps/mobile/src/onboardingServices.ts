@@ -696,6 +696,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       readStoredHealthImportSince: () => sync.storedHealthImportSince(),
       // Home's baseline start waits for the first pull, then is read again (RF-113 14).
       onFirstPullFinished: sync.onFirstPullFinished,
+      requestFirstPull: () => sync.request('foreground'),
       // Past days wait while Health is connected but empty, at most 3 loads over 2 days (RF-113 12): one count for the
       // app, since a new store is opened on each load (#466).
       healthEmptyLoads: appHealthEmptyLoads,

@@ -1,17 +1,29 @@
-import { useRouter } from 'expo-router'
-import { PlaceholderScreen, ReviewProgressEntry } from '../../components'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { ProgressScreen, type ProgressLink } from '../../components'
 
-// Progress is still a placeholder; only "This week's review · Continue / Change answers" is built (weekly review 11).
-const ProgressScreen = () => {
-  const router = useRouter()
-  return (
-    <PlaceholderScreen titleKey="tabs.progress" testID="tabs.progress">
-      <ReviewProgressEntry
-        onContinue={() => router.push('/weekly-review')}
-        onChangeAnswers={() => router.push({ pathname: '/weekly-review', params: { mode: 'edit' } })}
-      />
-    </PlaceholderScreen>
-  )
+const hrefFor = (link: ProgressLink) => {
+  switch (link.to) {
+    case 'continueReview':
+      return '/weekly-review'
+    case 'changeAnswers':
+      return { pathname: '/weekly-review', params: { mode: 'edit' } } as const
+    case 'whyScoreMoved':
+      return '/why-score-moved'
+    case 'scoreConsent':
+      return '/health-consent'
+  }
 }
 
-export default ProgressScreen
+const ProgressRoute = () => {
+  const router = useRouter()
+  const [refreshKey, setRefreshKey] = useState(0)
+  useFocusEffect(
+    useCallback(() => {
+      setRefreshKey((key) => key + 1)
+    }, []),
+  )
+  return <ProgressScreen refreshKey={refreshKey} onOpen={(link) => router.push(hrefFor(link))} />
+}
+
+export default ProgressRoute

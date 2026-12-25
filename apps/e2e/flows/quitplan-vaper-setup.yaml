@@ -33,6 +33,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.smokeFree
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: home.area.smokeFree
 - extendedWaitUntil:
@@ -40,10 +42,19 @@ env:
       id: area.detail.pillar.smokeFree
     timeout: 5000
 - assertVisible:
-    text: '.*\b3 of 13 points\b.*'
-- assertVisible:
     id: area.detail.nextStep.startQuit
+# At the top of the page first, then again at the points.
 - runFlow: subflows/assert-no-smoker-days.yaml
+- scrollUntilVisible:
+    element:
+      text: '.*\b3 of 13 points\b.*'
+- runFlow: subflows/assert-no-smoker-days.yaml
+- scrollUntilVisible:
+    element:
+      id: area.detail.nextStep.startQuit
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: area.detail.nextStep.startQuit
 
@@ -95,11 +106,18 @@ env:
     timeout: 5000
 - assertVisible:
     id: area.detail.state.quitPlan
+# The pill's words are read with the area's name in the header, one element for screen readers; iOS shows no text of its
+# own for the pill (AreaDetailScreen.tsx).
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan'
 - assertVisible:
-    text: '.*\b3 of 13 points\b.*'
+    text: 'Smoke-free\. Quit plan\.'
+# At the top of the page first, then again at the points.
+- assertNotVisible:
+    text: '.*\b0 of 13\b.*'
+- scrollUntilVisible:
+    element:
+      text: '.*\b3 of 13 points\b.*'
 - assertNotVisible:
     text: '.*\b0 of 13\b.*'
 - scrollUntilVisible:
@@ -116,6 +134,9 @@ env:
 - scrollUntilVisible:
     element:
       id: area.detail.nextStep.openQuit
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: area.detail.nextStep.openQuit
 - extendedWaitUntil:
@@ -182,6 +203,13 @@ env:
 - assertVisible:
     text: 'Your Smoke-free points go up on day 2 of your quit plan, from .+\.'
 - runFlow: subflows/assert-no-smoker-days.yaml
+- scrollUntilVisible:
+    element:
+      id: quit.screen.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: quit.screen.back
 
@@ -192,11 +220,13 @@ env:
     timeout: 5000
 - assertVisible:
     id: area.detail.level
-    text: 'Quit plan(,| ·) day 1'
+- assertVisible:
+    text: 'Smoke-free\. Quit plan · day 1\.'
 - assertVisible:
     text: '.*Day 1 of your quit plan\. Your Smoke-free points go up on day 2, from .+\..*'
-- assertVisible:
-    text: '.*\b3 of 13 points\b.*'
+- scrollUntilVisible:
+    element:
+      text: '.*\b3 of 13 points\b.*'
 - scrollUntilVisible:
     element:
       id: area.detail.pointsFromQuit
@@ -211,6 +241,9 @@ env:
     element:
       id: area.back
     direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
 - tapOn:
     id: area.back
 - extendedWaitUntil:
@@ -220,6 +253,8 @@ env:
 - scrollUntilVisible:
     element:
       id: home.area.smokeFree
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: home.area.smokeFree
     text: '.*Quit plan(,| ·) day 1.*'
@@ -234,6 +269,8 @@ env:
 - scrollUntilVisible:
     element:
       id: area.detail.nextStep.openQuit
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: area.detail.nextStep.openQuit
 - extendedWaitUntil:
@@ -253,6 +290,11 @@ env:
     id: quit.stop.answer.yes
 - tapOn:
     id: quit.stop.keep
+# Keep closes the sheet (no closing animation: StopPlanSheet.tsx).
+- extendedWaitUntil:
+    notVisible:
+      id: quit.stop
+    timeout: 3000
 - assertVisible:
     id: quit.screen.phase.dayOne
 - tapOn:
@@ -273,6 +315,9 @@ env:
     timeout: 5000
 - assertVisible:
     id: area.detail.nextStep.startQuit
-- assertVisible:
-    text: '.*\b3 of 13 points\b.*'
+# At the top of the page first, then again at the points.
+- runFlow: subflows/assert-no-smoker-days.yaml
+- scrollUntilVisible:
+    element:
+      text: '.*\b3 of 13 points\b.*'
 - runFlow: subflows/assert-no-smoker-days.yaml

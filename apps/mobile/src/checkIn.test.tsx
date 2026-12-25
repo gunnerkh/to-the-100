@@ -343,6 +343,21 @@ describe('the check-in as drawn in Morning Garden', () => {
     expect(screen.getByTestId('checkIn.mood.needHelp')).toBeTruthy()
   })
 
+  // Halimat, after part 3: the 48-point tap area is the only room above "Need help?".
+  it.each([1, 1.5])('text size %s: no gap between the title and "Need help?", which keeps its 48 points', async (fontScale) => {
+    mockFontScale = fontScale
+    await openSheet({ records: [checkInRecord(today, { mood: 3 })] })
+    const header = screen.getByTestId('checkIn.mood.header')
+    expect(within(header).getByTestId('checkIn.mood.needHelp')).toBeTruthy()
+    expect(StyleSheet.flatten(header.props.style)?.gap ?? 0).toBe(0)
+    expect(StyleSheet.flatten(screen.getByTestId('checkIn.mood.needHelp').props.style).minHeight).toBe(48)
+  })
+
+  it('"Clear" ends at the right edge of its 48 points', async () => {
+    await openSheet({ records: [checkInRecord(today, { mood: 3 })] })
+    expect(StyleSheet.flatten(screen.getByTestId('checkIn.mood.clear').props.style)).toMatchObject({ alignItems: 'flex-end', paddingHorizontal: 0, minWidth: 48, minHeight: 48 })
+  })
+
   it('at 150% text "Clear" stands under the title', async () => {
     mockFontScale = 1.5
     await openSheet({ records: [checkInRecord(today, { mood: 3 })] })

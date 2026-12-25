@@ -1,8 +1,9 @@
 import { useContext, type ReactNode } from 'react'
-import { Modal, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-import { backdropColor, radius, spacing } from '../../consts'
+import { radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { AppModal } from '../AppModal'
 
 export type ConfirmDialogProps = {
   visible: boolean
@@ -23,30 +24,26 @@ export const ConfirmDialog = ({ visible, onCancel, testID, children }: ConfirmDi
     paddingBottom: Math.max(insets?.bottom ?? 0, spacing.screenPadding),
   }
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
-      <View style={[styles.backdrop, room]}>
-        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]} testID={testID}>
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            alwaysBounceVertical={false}
-            testID={`${testID}.scroll`}
-          >
-            {children}
-          </ScrollView>
-        </View>
+    <AppModal visible={visible} onRequestClose={onCancel} style={[styles.backdrop, room]}>
+      <View style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]} testID={testID}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical={false}
+          testID={`${testID}.scroll`}
+        >
+          {children}
+        </ScrollView>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.screenPadding,
-    backgroundColor: backdropColor,
   },
   // Shrinks to the room there is; the scroll view inside then scrolls.
   dialog: {

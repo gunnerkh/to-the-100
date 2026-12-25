@@ -3,7 +3,7 @@ import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
-export type AppTextVariant = 'title' | 'question' | 'body' | 'secondary'
+export type AppTextVariant = 'title' | 'question' | 'body' | 'strong' | 'quiet' | 'secondary'
 
 export type AppTextProps = {
   children: ReactNode
@@ -21,7 +21,7 @@ export type AppTextProps = {
 // Text that scales up to 200% and never truncates (design README 5).
 export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, isCentred = false, testID, ref }: AppTextProps) => {
   const themeColors = useThemeColors()
-  const color = variant === 'secondary' ? themeColors.secondaryText : themeColors.text
+  const color = variant === 'secondary' || variant === 'quiet' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
 
   return (
@@ -54,6 +54,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   body: {
+    fontSize: typography.body,
+    lineHeight: lineHeights.body,
+  },
+  // Body text in bold: a row's name, never a heading.
+  strong: {
+    fontSize: typography.body,
+    lineHeight: lineHeights.body,
+    fontWeight: '600',
+  },
+  // Body size in the secondary colour: what a row says about its name.
+  quiet: {
     fontSize: typography.body,
     lineHeight: lineHeights.body,
   },

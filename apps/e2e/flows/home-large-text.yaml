@@ -17,7 +17,7 @@ env:
 # install, with the subflow whose buttons are all reachable at 200% (skip links in the header, scrolled footers).
 # So the score card can be in any state here: off after a fresh install, or what the previous flow left.
 - runFlow:
-    file: subflows/home-keep-state.yaml
+    file: subflows/start-keep-state.yaml
     env:
       LANGUAGE: ${LANGUAGE}
       LOCALE: ${LOCALE}

@@ -33,36 +33,41 @@ export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) =>
   // The read is local and usually instant: no spinner that only flashes.
   const showsLoading = useDelayedFlag(setting.status === 'loading', deletingLineDelayMs)
 
-  if (isAsking) return <HealthConsentScreen gate={gate} onAgreed={() => leave(onAgreed)} onDone={close} />
-
   const isReady = setting.status === 'ready'
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
-      <ScrollView testID="me.country" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
-        <TopBar onBack={close} testID="me.country.back" />
-        <AppText variant="title" testID="me.country.title">
-          {t('me.privacy.country.row')}
-        </AppText>
-        <AppText testID="me.country.body">{t('me.privacy.country.body')}</AppText>
-        {showsLoading ? <LoadingLine testID="me.country.state.loading" /> : null}
-        {setting.status === 'error' ? (
-          <>
-            <StatusMessage text={t('me.privacy.loadError')} testID="me.country.state.error" />
-            <TextLink label={t('common.tryAgain')} onPress={reload} testID="me.country.tryAgain" />
-          </>
-        ) : null}
-        {isReady ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('me.privacy.country.row')} style={styles.options}>
-            {countryOptions.map(({ market, labelKey, testID }) => (
-              <Fragment key={market}>
-                <AnswerButton label={t(labelKey)} isSelected={setting.country === market} onPress={() => pick(market)} testID={testID} />
-                {setting.failed === market ? <StatusMessage text={t('common.saveError')} notice={setting.notice} testID="me.country.saveError" /> : null}
-              </Fragment>
-            ))}
-          </View>
-        ) : null}
-      </ScrollView>
-      <ConfirmDialog visible={isReady && setting.confirming !== null} onCancel={cancel} testID="me.countryDialog">
+    <>
+      {isAsking ? (
+        <HealthConsentScreen gate={gate} onAgreed={() => leave(onAgreed)} onDone={close} />
+      ) : (
+        <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+          <ScrollView testID="me.country" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
+            <TopBar onBack={close} testID="me.country.back" />
+            <AppText variant="title" testID="me.country.title">
+              {t('me.privacy.country.row')}
+            </AppText>
+            <AppText testID="me.country.body">{t('me.privacy.country.body')}</AppText>
+            {showsLoading ? <LoadingLine testID="me.country.state.loading" /> : null}
+            {setting.status === 'error' ? (
+              <>
+                <StatusMessage text={t('me.privacy.loadError')} testID="me.country.state.error" />
+                <TextLink label={t('common.tryAgain')} onPress={reload} testID="me.country.tryAgain" />
+              </>
+            ) : null}
+            {isReady ? (
+              <View accessibilityRole="radiogroup" accessibilityLabel={t('me.privacy.country.row')} style={styles.options}>
+                {countryOptions.map(({ market, labelKey, testID }) => (
+                  <Fragment key={market}>
+                    <AnswerButton label={t(labelKey)} isSelected={setting.country === market} onPress={() => pick(market)} testID={testID} />
+                    {setting.failed === market ? <StatusMessage text={t('common.saveError')} notice={setting.notice} testID="me.country.saveError" /> : null}
+                  </Fragment>
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
+        </View>
+      )}
+      {/* Outside both, so it stays mounted when the agreement takes the list's place (AppModal). */}
+      <ConfirmDialog visible={!isAsking && isReady && setting.confirming !== null} onCancel={cancel} testID="me.countryDialog">
         <AppText variant="question" testID="me.countryDialog.title">
           {t('me.privacy.country.confirmTitle')}
         </AppText>
@@ -71,7 +76,7 @@ export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) =>
         <PrimaryButton label={t('me.privacy.country.change')} onPress={confirm} testID="me.countryDialog.confirm" />
         <SecondaryButton label={t('me.privacy.country.cancel')} onPress={cancel} testID="me.countryDialog.cancel" />
       </ConfirmDialog>
-    </View>
+    </>
   )
 }
 

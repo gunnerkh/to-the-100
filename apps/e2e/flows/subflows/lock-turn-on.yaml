@@ -14,6 +14,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.off
 - tapOn:

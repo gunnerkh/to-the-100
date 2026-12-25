@@ -3,11 +3,30 @@ import type { PillarId } from '@tothe100/core-scoring'
 import { createFocusRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
+import { StyleSheet } from 'react-native'
 import { AreaDetailScreen, MealLogProvider, ScoreInfoScreen, WhyMattersScreen } from './components'
+import { NextStepCard } from './components/AreaDetailScreen/NextStepCard'
+import type { NextStep } from './areaDetail'
+import { colors } from './consts'
 import { useCheckIn } from './hooks'
+import { glyph } from './iconTestHarness'
+import { expectEndFlushLink, expectFlushLink } from './linkTestHarness'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
+
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}))
+beforeEach(() => {
+  mockFontScale = 1
+})
 
 // Monday 30 November 2026, 15:00 (the harness clock).
 const today = '2026-11-30'
@@ -49,6 +68,7 @@ describe('Area detail: Not added (S3, test 5)', () => {
     await settle('area.detail.state.notAdded')
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.addReading'))
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'bloodPressure' })
+    expectEndFlushLink('area.detail.readingAdd.cholesterol')
     await fireEvent.press(screen.getByTestId('area.detail.readingAdd.cholesterol'))
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'cholesterol' })
   })
@@ -113,6 +133,84 @@ describe('Area detail: Building (S4, tests 7 and 8)', () => {
     expect(screen.getByText('1 of 3 days so far. Food joins your score at 3.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.startCheckIn'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'checkIn' })
+  })
+})
+
+// looks-2026-12-25: screens-1.html 6 and notes.md 18.
+describe('Area detail: the Morning Garden look', () => {
+  const hidden = { includeHiddenElements: true }
+  const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style)
+  const threeDays = { records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)) }
+
+  it.each([
+    ['sleep', 'moon-outline'],
+    ['food', 'restaurant-outline'],
+    ['mood', 'happy-outline'],
+  ] as const)("%s: Home's icon in the same circle, hidden from the screen reader", async (pillar, icon) => {
+    await renderArea(pillar)
+    // iOS reads the first, Android the second.
+    expect(screen.getByTestId('area.detail.picture', hidden).props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' })
+    expect(styleOf('area.detail.picture')).toMatchObject({ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.light.areaCircle })
+    expect(screen.getByTestId('area.detail.picture.icon', hidden)).toHaveTextContent(glyph(icon))
+    expect(styleOf('area.detail.picture.icon')).toMatchObject({ fontSize: 28, color: colors.light.text })
+  })
+
+  it('beside the name, and above it from 150% text', async () => {
+    await renderArea('food')
+    expect(styleOf('area.detail.header').flexDirection).toBe('row')
+    mockFontScale = 1.5
+    await renderArea('food')
+    expect(styleOf('area.detail.header').flexDirection).toBe('column')
+  })
+
+  // Jest has no layout: this holds the rule that puts a pill alone on its line at the left, and beside the name at the right.
+  it('the pill wraps under the name to the left, with nothing pushing it to the right', async () => {
+    await renderArea('food', threeDays)
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+    expect(styleOf('area.detail.header.text')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' })
+    expect(styleOf('area.detail.level')?.marginStart).toBeUndefined()
+  })
+
+  it.each<[string, NextStep]>([
+    ['turnOn', { kind: 'scoreOff' }],
+    ['seeWhy', { kind: 'scorePaused' }],
+    ['seeFocus', { kind: 'focus', actionKey: 'common.yes', daysDone: 1, target: 5 }],
+    ['addNow', { kind: 'allPoints', points: 15, addPart: 'checkIn' }],
+    ['connectHealth', { kind: 'allPoints', points: 15, addPart: 'checkSettings' }],
+  ])('the next step link "%s" lines up with the text of its card', async (link, step) => {
+    const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
+    await render(
+      <Providers>
+        <NextStepCard step={step} area="Food" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+      </Providers>,
+    )
+    await screen.findByTestId(`area.detail.nextStep.${link}`)
+    expectFlushLink(`area.detail.nextStep.${link}`)
+  })
+
+  it('the points have a bar as long as their share, which the screen reader skips', async () => {
+    await renderArea('food', threeDays)
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+    const [, points, max] = /(\d+) of (\d+) points/.exec(screen.getByText(/^\d+ of 15 points$/).props.children as string)!
+    expect(screen.queryByTestId('area.detail.points.bar')).toBeNull()
+    const bar = screen.getByTestId('area.detail.points.bar', hidden)
+    expect(StyleSheet.flatten(bar.props.style).height).toBe(8)
+    const fill = StyleSheet.flatten((bar.children[0] as typeof bar).props.style)
+    expect(fill).toMatchObject({ width: `${Math.round((Number(points) / Number(max)) * 100)}%`, borderRadius: 4 })
+  })
+
+  it('no bar when weight numbers are hidden', async () => {
+    await renderArea('body', { onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: true } } })
+    await settle('area.detail.state.partial')
+    expect(screen.queryByTestId('area.detail.points.bar', hidden)).toBeNull()
+  })
+
+  it('the parts share one card, with a line only between them', async () => {
+    await renderArea('food', threeDays)
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+    const rows = screen.getByTestId('area.detail.whatCounts.card').children as ReturnType<typeof screen.getByTestId>[]
+    expect(rows.length).toBeGreaterThan(1)
+    expect(rows.map((row) => StyleSheet.flatten(row.props.style)?.borderTopWidth ?? 0)).toEqual(rows.map((_, index) => (index === 0 ? 0 : 1)))
   })
 })
 
@@ -229,6 +327,34 @@ describe('Area detail: measured', () => {
     await act(async () => undefined)
     const rows = await harness.db.getAll<{ action: string }>("SELECT action FROM focus WHERE week_start = '2026-11-30'")
     expect(rows.map(({ action }) => action)).toEqual([savedAction])
+  })
+
+  it('the "change focus" sheet opens again after "keep", with nothing there while closed', async () => {
+    const windows = watchWindows()
+    const harness = await setUpWeeklyReview({
+      now: new Date(2026, 10, 30, 15, 0),
+      onboarding: neverSmoker,
+      records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)),
+      seed: (db) =>
+        createFocusRepository(db).saveFocus(
+          { weekStart: '2026-11-30', pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] },
+          { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'seed-1' },
+        ),
+    })
+    await render(
+      <harness.Providers>
+        <AreaDetailScreen pillar="food" onOpen={jest.fn()} onBack={jest.fn()} />
+      </harness.Providers>,
+    )
+    await screen.findByTestId('area.detail.nextStep.makeFocus')
+    for (let time = 0; time < 2; time += 1) {
+      expect(screen.queryAllByTestId(/^area\.changeFocus/, { includeHiddenElements: true })).toEqual([])
+      await fireEvent.press(screen.getByTestId('area.detail.nextStep.makeFocus'))
+      expect(await screen.findByTestId('area.changeFocus.keep')).toBeOnTheScreen()
+      await fireEvent.press(screen.getByTestId('area.changeFocus.keep'))
+    }
+    expect(screen.queryAllByTestId(/^area\.changeFocus/, { includeHiddenElements: true })).toEqual([])
+    windows.expectNoneRemovedOpen()
   })
 
   it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {
@@ -364,7 +490,7 @@ describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {
     )
     await settle('area.detail.state.error')
     expect(screen.getByText("Couldn't load this area. Try again.")).toBeOnTheScreen()
-    expect(screen.getByTestId('area.detail.tryAgain')).toBeOnTheScreen()
+    expectFlushLink('area.detail.tryAgain')
     expect(screen.getByTestId('area.detail.needHelp')).toBeOnTheScreen()
   })
 
