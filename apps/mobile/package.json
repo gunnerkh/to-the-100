@@ -19,6 +19,13 @@
     "test:sync-integration": "bash scripts/test-sync-integration.sh",
     "test:ai-integration": "bash scripts/test-ai-integration.sh"
   },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "@sentry/react-native"
+      ]
+    }
+  },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@kingstinct/react-native-healthkit": "^16.2.0",
@@ -29,6 +36,7 @@
     "@tothe100/core-scoring": "workspace:*",
     "@tothe100/core-self-harm-check": "workspace:*",
     "@tothe100/platform-auth": "workspace:*",
+    "@tothe100/platform-crash-reports": "workspace:*",
     "@tothe100/platform-health": "workspace:*",
     "@tothe100/platform-notifications": "workspace:*",
     "@tothe100/platform-storage": "workspace:*",

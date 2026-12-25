@@ -1293,7 +1293,7 @@ export const en = {
       // new, LEGAL: the layered "Read more" text (what data, where stored, how long, rights)
       details: {
         what: 'What we use: the answers you give in this app, and the health data you allow us to read.',
-        where: 'Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in.',
+        where: 'Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in, except crash reports if you turn them on.',
         howLong: 'How long: until you delete it.',
         rights: 'Your choice: you can turn this off, export your data or delete it at any time in Me.',
       },
@@ -1833,6 +1833,13 @@ export const en = {
       appLock: {
         row: 'App lock',
         helper: "Asks for your phone's screen lock when you open the app, or come back after 1 minute away.",
+      },
+      // RF-196 (Dr. Fatima, final, 25 Dec 2026; LEGAL: counsel confirms the internet address sentence). Every field we send is
+      // named here, so a new field changes this text first (architecture 11.2).
+      crashReports: {
+        row: 'Crash reports',
+        title: 'Send crash reports?',
+        body: "If the app crashes, or can't load or save something, it sends the time, the app version, iPhone or Android, system version, type of error and where in our code it happened. Never your answers or health information. Our crash report service in the EU sees your internet address during sending but doesn't store it. Reports are deleted after 30 days. You can turn this off in Me.",
       },
       // F15 Export my data (PD4; Halimat, other-screens "Export my data", 2 Dec 2026; HW and LEGAL on `notProtected`,
       // signed off by Dr. Fatima, #144). `linkWords` must appear exactly once, word for word, in both `exportLine` values.
