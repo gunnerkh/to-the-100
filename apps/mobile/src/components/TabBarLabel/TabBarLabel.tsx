@@ -9,6 +9,7 @@ export type TabBarLabelProps = {
   color: ColorValue
   // From React Navigation: 'beside-icon' on iPad and in landscape, 'below-icon' otherwise.
   position: 'beside-icon' | 'below-icon'
+  isChosen: boolean
 }
 
 // Size the label is drawn at: 14 pt x the system text scale, capped at 1.2x (about 17 pt).
@@ -61,10 +62,10 @@ export const fittedTabLabelSize = ({ target, available, widthAtBase, gap = 0 }: 
 // fits at 14 pt on a 360 dp phone (widest: "Ana səhifə" 66 dp, "マイページ" 70 dp, in 80 dp), so nothing is cut.
 // The full title stays with the button: screen readers read it and the iOS long-press large-content viewer
 // shows it (React Navigation sets both from the screen's title).
-export const TabBarLabel = ({ title, color, position }: TabBarLabelProps) => {
+export const TabBarLabel = ({ title, color, position, isChosen }: TabBarLabelProps) => {
   const { fonts } = useTheme()
   const { fontScale } = useWindowDimensions()
-  const style = [styles.label, fonts.medium, position === 'beside-icon' && styles.besideIcon, { color }]
+  const style = [styles.label, fonts.medium, isChosen && styles.chosen, position === 'beside-icon' && styles.besideIcon, { color }]
 
   if (Platform.OS === 'android') {
     const gap = position === 'beside-icon' ? besideIconGap : 0
@@ -126,6 +127,8 @@ const besideIconGap = 5
 
 const styles = StyleSheet.create({
   label: { fontSize: typography.tabLabel, textAlign: 'center', backgroundColor: 'transparent' },
+  // Not by colour alone (looks notes, 16).
+  chosen: { fontWeight: '600' },
   besideIcon: { marginStart: besideIconGap },
   androidBox: { alignSelf: 'stretch', alignItems: 'center' },
   measure: { position: 'absolute', top: 0, start: 0, width: 1000, opacity: 0 },

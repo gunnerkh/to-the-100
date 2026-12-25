@@ -51,6 +51,13 @@ describe('illustrations', () => {
 })
 
 describe('the five faces', () => {
+  // The two lowest faces looked the same in the app (25 Dec, simulator).
+  it('only the lowest face rests its eyes', async () => {
+    await show(<FaceScale question="How do you feel today?" options={moodFaceOptions} selected={null} onSelect={jest.fn()} testIDPrefix="mood" />)
+    const resting = moodFaceOptions.map(({ id }) => within(screen.getByTestId(`mood.${id}.face`, hidden)).queryByTestId('drawing.face.restingEyes', hidden) !== null)
+    expect(resting).toEqual([true, false, false, false, false])
+  })
+
   it.each([1, 1.5, 2])('text size %p: a drawn face and its word in every answer, lowest first; only the answer is read', async (fontScale) => {
     mockFontScale = fontScale
     await show(<FaceScale question="How do you feel today?" options={moodFaceOptions} selected={null} onSelect={jest.fn()} testIDPrefix="mood" />)
