@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, View } from 'react-native'
-import { agreementMessageOffset, type Span } from './hooks'
+import { agreementMessageOffset } from './hooks'
+import type { Span } from './measureSpan'
 import { emptyAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, createRouteMap } from './onboardingTestHarness'
 

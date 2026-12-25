@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useThemeColors, type Notice } from '../../hooks'
+import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 export type ReviewFrameProps = {
@@ -124,9 +125,8 @@ export const ReviewFrame = ({
           </AppText>
         </View>
       ) : null}
-      <ScrollView
-        ref={scrollRef}
-        keyboardShouldPersistTaps="handled"
+      <FieldScrollView
+        scrollRef={scrollRef}
         contentContainerStyle={styles.content}
         onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
         onContentSizeChange={(_, height) => setOverflows(viewHeight > 0 && height > viewHeight + spacing.item)}
@@ -134,7 +134,7 @@ export const ReviewFrame = ({
         scrollEventThrottle={100}
       >
         {children}
-      </ScrollView>
+      </FieldScrollView>
       {showsMoreBelow ? (
         <View
           accessible

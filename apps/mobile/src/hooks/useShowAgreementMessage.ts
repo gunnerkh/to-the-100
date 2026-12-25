@@ -1,9 +1,8 @@
-import { useRef, type RefObject } from 'react'
+import { useRef } from 'react'
 import type { LayoutChangeEvent, ScrollViewInstance, ViewInstance } from 'react-native'
 import { spacing } from '../consts'
+import { measureSpan, type Span } from '../measureSpan'
 import { useReducedMotion } from './useReducedMotion'
-
-export type Span = { top: number; bottom: number }
 
 type OffsetInput = {
   viewHeight: number
@@ -24,12 +23,6 @@ export const agreementMessageOffset = ({ viewHeight, content, first, message, bu
   const last = button && fits(button) ? button : message
   return Math.max(0, Math.min(start, last.bottom + spacing.item - viewHeight) - content.top)
 }
-
-const measure = (ref: RefObject<ViewInstance | null>): Promise<Span | null> =>
-  new Promise((resolve) => {
-    if (!ref.current) resolve(null)
-    else ref.current.measureInWindow((_x, top, _width, height) => resolve({ top, bottom: top + height }))
-  })
 
 // "Tick the box" and "Your choice wasn't saved": only one of them shows at a time.
 export type AgreementMessage = 'tickBox' | 'saveError'
@@ -62,7 +55,7 @@ export const useShowAgreementMessage = ({ squareReach, doesButtonScroll }: ShowA
   const messageRefs = { tickBox: tickBoxRef, saveError: saveErrorRef }
 
   const scroll = async (kind: AgreementMessage) => {
-    const [view, content, box, message, button] = await Promise.all([scrollRef, contentRef, boxRef, messageRefs[kind], buttonRef].map(measure))
+    const [view, content, box, message, button] = await Promise.all([scrollRef, contentRef, boxRef, messageRefs[kind], buttonRef].map((ref) => measureSpan(ref.current)))
     if (!content || !box || !message) return
     const first = kind === 'tickBox' ? { top: box.bottom - squareReach, bottom: box.bottom } : message
     // Already in view: a page that moves brings one button to where the other was (RF-179).
