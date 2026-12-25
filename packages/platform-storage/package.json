@@ -12,7 +12,8 @@
     "expo": "*",
     "expo-crypto": "*",
     "expo-secure-store": "*",
-    "expo-sqlite": "*"
+    "expo-sqlite": "*",
+    "react-native": "*"
   },
   "dependencies": {
     "@tothe100/core-scoring": "workspace:*"

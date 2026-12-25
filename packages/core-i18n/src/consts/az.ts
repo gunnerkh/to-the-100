@@ -2165,14 +2165,14 @@ export const az: TranslationResource = {
     // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
     keyMissing: {
       title: 'Bu telefonda saxlanılanları açmaq mümkün deyil',
-      body: 'Saxlanılanlar kilidlidir və tətbiq onları açan açarı tapa bilmir. Yeni telefona keçəndən və ya telefonu ehtiyat nüsxədən bərpa edəndən sonra belə ola bilər. Köhnə telefonunuz hələ sizdədirsə, əvvəlcə ona baxın. Tətbiqdən burada istifadə etmək üçün yenidən başlamalısınız.',
-      startOver: 'Yenidən başlayın',
-      confirmTitle: 'Burada saxlanılanları silib yenidən başlamaq istəyirsiniz?',
+      body: 'Onlar kilidlidir və tətbiq bu kilidi açan açarı tapa bilmir. Yeni telefona keçəndən və ya telefonu ehtiyat nüsxədən bərpa edəndən sonra belə ola bilər. Köhnə telefonunuz hələ də sizdədirsə, əvvəlcə orada yoxlayın. Tətbiqdən burada istifadə etmək üçün əvvəldən başlamalısınız.',
+      startOver: 'Əvvəldən başlayın',
+      confirmTitle: 'Burada saxlanılanları silib əvvəldən başlamaq istəyirsiniz?',
       confirmBody: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Bunu geri qaytarmaq mümkün deyil.',
-      // The build where people can sign in.
-      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Hesabınız varsa, artıq orada olanlar serverlərimizdə qalır və daxil olmaqla onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil. Bu yaxınlarda sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, daxil olandan sonra yoxlayın. Məlumatlar hələ də oradadırsa, onları yenidən silin.',
-      confirm: 'Silin və yenidən başlayın',
-      wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silinməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda silməyə yenidən cəhd ediləcək.',
+      // The build where people can sign in. A blank line starts a new paragraph.
+      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir.\n\nHesabınız varsa, artıq orada olanlar serverlərimizdə qalır və hesabınıza daxil olub onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil.\n\nSon vaxtlar sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, hesabınıza daxil olandan sonra yoxlayın. Bu məlumatlar hələ də oradadırsa, onları yenidən silin.',
+      confirm: 'Silin və əvvəldən başlayın',
+      wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).

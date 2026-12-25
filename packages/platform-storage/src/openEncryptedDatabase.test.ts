@@ -11,11 +11,7 @@ const native = vi.hoisted(() => ({ openDatabaseAsync: vi.fn(), deleteDatabaseAsy
 
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: native.openDatabaseAsync, deleteDatabaseAsync: native.deleteDatabaseAsync }))
 vi.mock('expo-crypto', () => ({ getRandomBytes: (length: number) => new Uint8Array(length).fill(7) }))
-vi.mock('expo-secure-store', () => ({
-  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 0,
-  getItemAsync: vi.fn(),
-  setItemAsync: vi.fn(),
-}))
+vi.mock('./secureStore', () => ({ expoSecureKeyStore: {} }))
 
 const memoryKeyStore = (items = new Map<string, string>()): SecureKeyStore => ({
   getItem: async (key) => items.get(key) ?? null,

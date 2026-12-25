@@ -11,7 +11,7 @@ import TabLayout from './app/(tabs)/_layout'
 import NeedHelpRoute from './app/need-help'
 import OnboardingLayout from './app/onboarding/_layout'
 import WelcomeRoute from './app/onboarding/welcome'
-import { closeScreensMs } from './consts'
+import { closeScreensMs, startOverTapDelayMs } from './consts'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { emptyAnswers, serializeAnswers } from './onboardingAnswers'
 import { resetAppServices } from './onboardingServices'
@@ -223,6 +223,7 @@ it('the database’s key is gone: nothing is deleted until the second step, and 
   expect(mockFiles.get('tothe100.db')).toBe(saved)
   expect(mockSecureItems.has(databaseKey)).toBe(false)
 
+  await act(async () => void (await jest.advanceTimersByTimeAsync(startOverTapDelayMs)))
   await press('me.keyMissing.confirm.delete')
   await settleAfterRestart()
   expect(screen).toHavePathname('/onboarding/welcome')

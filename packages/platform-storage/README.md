@@ -29,7 +29,7 @@ const profile = await db.getFirst<ProfileRow>('SELECT * FROM profile WHERE delet
 4. checks the key matches the file, turns on foreign keys and WAL;
 5. runs pending migrations.
 
-A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable. For the same reason a missing key with a database already on the phone throws `keyMissing` and makes nothing (RF-191); the app passes `databaseExists`. A key that can't be read right now rejects with the store's own error, never `keyMissing`.
+A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable. For the same reason a missing key with a database already on the phone throws `keyMissing` and makes nothing (RF-191); the app passes `databaseExists`. A key that can't be read right now rejects with the store's own error, never `keyMissing`. On Android `secureStore.ts` makes sure of that: it tests the Keystore before every read and write and throws `secureStoreUnavailable` (architecture 11). Don't call expo-secure-store anywhere else.
 
 ## Migrations
 

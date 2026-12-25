@@ -2148,8 +2148,8 @@ export const en = {
       startOver: 'Start again',
       confirmTitle: 'Delete what is saved here and start again?',
       confirmBody: "This deletes everything the app has saved on this phone. This can't be undone.",
-      // The build where people can sign in.
-      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone. If you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone. If you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.",
+      // The build where people can sign in. A blank line starts a new paragraph.
+      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.",
       confirm: 'Delete and start again',
       wipeFailed: 'Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
     },
