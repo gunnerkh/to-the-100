@@ -172,8 +172,7 @@ const render = ({ language, key, values, then = [] }: Expected): string => {
 // The strings each flow asserts, rendered by core-i18n with sample values. A copy change fails here first.
 const expectedTexts: Record<string, Expected[]> = {
   'home-building.yaml': [
-    { language: 'en', key: 'home.score.a11y.building', values: { count: 2, total: 11, missing: 4 } },
-    { language: 'en', key: 'home.score.a11y.building', values: { count: 5, total: 11, missing: 1 } },
+    { language: 'en', key: 'home.score.a11y.buildingHome', values: { count: 2, total: 11 } },
     { language: 'en', key: 'home.score.loadingA11yLabel' },
     { language: 'en', key: 'home.checkInRowA11yLabel', values: { value: '3 questions' } },
   ],
@@ -252,7 +251,8 @@ const expectedTexts: Record<string, Expected[]> = {
   ],
   'home-large-text.yaml': [
     { language: 'az', key: 'home.score.a11y.off' },
-    { language: 'az', key: 'home.score.a11y.building', values: { count: 2, total: 11, missing: 4 } },
+    { language: 'az', key: 'home.score.a11y.buildingHome', values: { count: 2, total: 11 } },
+    { language: 'az', key: 'home.score.a11y.buildingHomeNone' },
   ],
   'needhelp-entry-points.yaml': [
     { language: 'en', key: 'help.link' },

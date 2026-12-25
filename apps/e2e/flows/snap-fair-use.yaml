@@ -39,6 +39,8 @@ env:
     text: 'Choose foods'
 - assertNotVisible:
     id: snap.limit
+# "See Plus" is hidden in every build until the paywall is built (RF-192), so its ID proves nothing today. The text check
+# below still does: the fair-use sheet never names Plus.
 - assertNotVisible:
     id: snap.limit.seePlus
 - assertNotVisible:

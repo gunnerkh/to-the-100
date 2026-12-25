@@ -43,6 +43,8 @@ env:
 - assertVisible:
     id: weeklyReview.week.score
     text: "To-the-100 score ([1-9][0-9]? out of 100\\. Your first week · here's your baseline|not shown yet\\. .*)"
+# No build shows the teaser until the paywall is built (RF-192), so this passes everywhere today. It starts to prove
+# "never in the first review" when the paywall comes.
 - assertNotVisible:
     id: weeklyReview.week.teaser
 - assertNotVisible:
