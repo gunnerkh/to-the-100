@@ -22,11 +22,20 @@ describe('the score sun (Morning Garden tokens)', () => {
     }
   })
 
-  it('the arc is the exact score: 65 and 68 differ, 100 is the whole ring, 0 has none', () => {
-    expect(scoreArcFor(65)).toEqual({ start: 0, sweep: 234 })
-    expect(scoreArcFor(68)?.sweep).toBeCloseTo(244.8)
-    expect(scoreArcFor(100)).toEqual({ start: 0, sweep: 360 })
-    expect(scoreArcFor(0)).toBeNull()
+  it.each(layouts)('%s: what shows of the arc, round ends included, is the exact score', (layout) => {
+    const { size } = scoreRing[layout]
+    const cap = (scoreRing.stroke / 2 / ringRadiusFor(size)) * (180 / Math.PI)
+    for (const score of [1, 2, 3, 65, 68, 98, 99, 100]) {
+      const arc = scoreArcFor(score, size)
+      if (!arc) throw new Error('no arc')
+      const end = arc.isRound ? cap : 0
+      expect(arc.start - end).toBeCloseTo(0)
+      expect(arc.start + arc.sweep + end).toBeCloseTo(score * 3.6)
+      expect(arc.sweep).toBeGreaterThan(0)
+    }
+    expect([1, 98, 99, 100].map((score) => scoreArcFor(score, size)?.isRound)).toEqual([false, true, true, false])
+    expect(scoreArcFor(100, size)).toMatchObject({ start: 0, sweep: 360 })
+    expect(scoreArcFor(0, size)).toBeNull()
   })
 
   it.each(layouts)('%s: the building ring has 11 equal pieces with 2 pt between them', (layout) => {

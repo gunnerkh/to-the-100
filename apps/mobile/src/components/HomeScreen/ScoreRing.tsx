@@ -54,11 +54,11 @@ const Inside = ({ fill, size, testID }: InsideProps) => {
 
   switch (fill.kind) {
     case 'score': {
-      const arc = scoreArcFor(fill.score)
+      const arc = scoreArcFor(fill.score, size)
       return (
         <>
           <Circle r={sunRadiusFor(fill.score, size)} fill={themeColors.sun} testID={testID ? `${testID}.sun` : undefined} />
-          {arc ? <Arc arc={arc} radius={radius} color={themeColors.scoreArc} isRound testID={testID ? `${testID}.arc` : undefined} /> : null}
+          {arc ? <Arc arc={arc} radius={radius} color={themeColors.scoreArc} isRound={arc.isRound} testID={testID ? `${testID}.arc` : undefined} /> : null}
         </>
       )
     }
