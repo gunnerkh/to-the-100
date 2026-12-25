@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
 import { connectStepHref, noConnectStepReturn, takeConnectStepShown } from '../../connectStepReturn'
+import { appCrashReports } from '../../crashReportServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
@@ -37,6 +38,13 @@ const MeScreen = () => {
   // However the country screen was left (Back, a swipe, an answered agreement), its row gets focus.
   const isCountryOpen = useRef(false)
   const [focusCountryRequest, setFocusCountryRequest] = useState(0)
+  // The same for the crash report question (RF-196).
+  const isCrashReportsOpen = useRef(false)
+  const [focusCrashReportsRequest, setFocusCrashReportsRequest] = useState(0)
+  const openCrashReports = () => {
+    isCrashReportsOpen.current = true
+    router.push('/crash-reports')
+  }
   // After the Connect step (permissions 7.1): its row, or the health row when that is gone.
   const [connectStepReturn, setConnectStepReturn] = useState(noConnectStepReturn)
   const openCountry = () => {
@@ -52,6 +60,8 @@ const MeScreen = () => {
       if (openedFrom && !isCountryOpen.current) setConnectStepReturn(({ count }) => ({ count: count + 1, openedFrom }))
       if (isCountryOpen.current) setFocusCountryRequest((value) => value + 1)
       isCountryOpen.current = false
+      if (isCrashReportsOpen.current) setFocusCrashReportsRequest((value) => value + 1)
+      isCrashReportsOpen.current = false
     }, [onScreenFocus]),
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
@@ -111,6 +121,9 @@ const MeScreen = () => {
           onConnectHealth={() => router.push(connectStepHref)}
           connectStepReturn={connectStepReturn}
           reloadKey={reloadKey}
+          crashReports={appCrashReports()}
+          onOpenCrashReports={openCrashReports}
+          focusCrashReportsRequest={focusCrashReportsRequest}
           onDeleteHealth={() => router.push('/delete-health')}
           onDeleteAccount={() => router.push('/delete-account')}
           exportMyData={exportMyData}

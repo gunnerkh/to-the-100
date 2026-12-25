@@ -20,6 +20,7 @@ import {
   WeeklyReviewProvider,
 } from '../components'
 import { createAppLockServices } from '../appLockServices'
+import { appCrashReports } from '../crashReportServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
@@ -59,6 +60,9 @@ import { appWipeState } from '../wipeState'
 const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
 const checkPendingDeletion = async () => (await openAppSync()).checkPendingAccountDeletion()
 const retryWipe = createAppRetryWipe(openAppSync, openAppDatabase)
+
+// Only after an earlier yes (RF-196). Before the database opens, so a failed open can be reported.
+void appCrashReports().start()
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {

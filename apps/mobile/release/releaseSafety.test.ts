@@ -83,7 +83,7 @@ const releaseBuildProfiles = ['team', ...releaseProfiles] as const
 const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
 // EXPO_PUBLIC_* values that are build configuration, not debug switches.
 // The support address and the web deletion page: "Delete my account" cap state (other-screens 3, `support.email`).
-const configurationFlags = ['EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
+const configurationFlags = ['EXPO_PUBLIC_CRASH_REPORT_DSN', 'EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
 
 describe('eas.json release profiles', () => {
   it.each(releaseBuildProfiles)('%s is a release build: no development client, no debug configuration', (name) => {
@@ -775,5 +775,26 @@ describe('photo fake', () => {
     expect(read(join(srcRoot, 'photoFakeStore.ts'))).toContain('photoFakeFor(appSeedFlags(), readStoredPhotoFake)')
     const writers = shippedSources.filter((path) => /\bstorePhotoFake\b/.test(read(path))).map(shortPath)
     expect(writers.sort()).toEqual([join('src', 'app', 'debug', 'photo-fake.tsx'), join('src', 'photoFakeStore.ts')])
+  })
+})
+
+describe('crash reports (RF-196, architecture 11.2)', () => {
+  const configuration = ['eas.json', 'app.config.ts', 'package.json', '.env.example', 'react-native.config.js'].map((name) => join(appRoot, name))
+
+  it('no Sentry upload key in the app or its build settings', () => {
+    const withKey = [...sourceFilesUnder(srcRoot), ...configuration].filter((path) => /SENTRY_AUTH_TOKEN|sntrys_|sntryu_/.test(read(path)))
+    expect(withKey.map(shortPath)).toEqual([])
+  })
+
+  it('no real address in the code: it comes from the build', () => {
+    expect(read(join(appRoot, '.env.example'))).toMatch(/^EXPO_PUBLIC_CRASH_REPORT_DSN=$/m)
+    expect(JSON.stringify(easConfig)).not.toContain('sentry.io')
+    expect(shippedSources.filter((path) => read(path).includes('sentry.io')).map(shortPath)).toEqual([])
+  })
+
+  it('Sentry’s native part is not in the app', () => {
+    const sentry = '@sentry/react-native'
+    expect(JSON.parse(read(join(appRoot, 'package.json'))).expo.autolinking.exclude).toContain(sentry)
+    expect(jest.requireActual('../react-native.config.js').dependencies[sentry].platforms).toEqual({ ios: null, android: null })
   })
 })

@@ -16,7 +16,7 @@
     "button": "Read more",
     "paragraphs": [
       "What we use: the answers you give in this app, and the health data you allow us to read.",
-      "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in.",
+      "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in, except crash reports if you turn them on.",
       "How long: until you delete it.",
       "Your choice: you can turn this off, export your data or delete it at any time in Me."
     ]

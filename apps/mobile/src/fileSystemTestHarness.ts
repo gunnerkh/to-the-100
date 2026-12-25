@@ -1,6 +1,7 @@
 // The phone's files in tests: `expo-file-system` in memory (jest.setup.js), only what the app uses.
 
 export const cacheUri = 'file:///cache/'
+export const documentUri = 'file:///documents/'
 
 type PhoneFiles = {
   contents: Map<string, string>
@@ -66,4 +67,4 @@ class FakeDirectory {
   }
 }
 
-export const fakeFileSystem = { File: FakeFile, Directory: FakeDirectory, Paths: { cache: { uri: cacheUri } } }
+export const fakeFileSystem = { File: FakeFile, Directory: FakeDirectory, Paths: { cache: { uri: cacheUri }, document: { uri: documentUri } } }

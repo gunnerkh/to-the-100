@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import type { CrashReports } from '@tothe100/platform-crash-reports'
 import { useCallback, useEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
@@ -8,7 +9,7 @@ import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepRe
 import type { ExportMyData } from '../../exportFlow'
 import { aiConsentPlaceholders, countryOptions, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, storeNameKeys, typography } from '../../consts'
 import { connectHealthLabelKeys, type HealthLink } from '../../healthAccess'
-import { useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue } from '../../hooks'
+import { newNotice, useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue, type Notice } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { appStoreUrl, AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ExportRow } from './ExportRow'
@@ -31,6 +32,11 @@ export type PrivacySectionProps = {
   connectStepReturn?: ConnectStepReturn
   // Changes when Me comes back into view, so the rows show what the consent screens stored.
   reloadKey: number
+  // RF-196: the row shows only where reports can be sent (an address in a release build). Off opens the question.
+  crashReports?: CrashReports
+  onOpenCrashReports?: () => void
+  // Above 0 and changed: the person comes back from the question, so its row gets focus.
+  focusCrashReportsRequest?: number
   // F15: the two delete rows, last and in this order (other-screens, Me tab 5). Each opens its step 1 screen.
   onDeleteHealth: () => void
   onDeleteAccount: () => void
@@ -47,12 +53,12 @@ export type PrivacySectionProps = {
 
 type SettingRowProps = {
   label: string
-  helper: string
+  helper?: string
   state: 'on' | 'off' | 'paused'
   onPress: () => void
   ref?: Ref<ViewInstance>
   // Literal, so the e2e ID check sees it, as the endings are; the state text gets `.on`, `.off` or `.paused`.
-  testID: 'me.privacy.aiReading' | 'me.privacy.healthData' | 'me.privacy.appLock'
+  testID: 'me.privacy.aiReading' | 'me.privacy.healthData' | 'me.privacy.appLock' | 'me.privacy.crashReports'
 }
 
 const stateKeys = { on: 'me.privacy.on', off: 'me.privacy.off', paused: 'me.privacy.paused' } as const
@@ -83,9 +89,11 @@ const SettingRow = ({ label, helper, state, onPress, testID, ref }: SettingRowPr
           {t(stateKeys[state])}
         </Text>
       </View>
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
-        {helper}
-      </Text>
+      {helper ? (
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
+          {helper}
+        </Text>
+      ) : null}
     </Pressable>
   )
 }
@@ -130,6 +138,64 @@ const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
         </View>
       ) : null}
       {hasSaveError ? <StatusMessage text={t('common.saveError')} testID="me.privacy.appLock.saveError" /> : null}
+    </>
+  )
+}
+
+type CrashReportsRowProps = {
+  crashReports: CrashReports
+  onOpen: () => void
+  reloadKey: number
+  focusRequest: number
+}
+
+// RF-196: off opens the question; on turns it off at once, without asking.
+const CrashReportsRow = ({ crashReports, onOpen, reloadKey, focusRequest }: CrashReportsRowProps) => {
+  const { t } = useTranslation()
+  const [isOn, setIsOn] = useState<boolean | null>(null)
+  const [saveErrorNotice, setSaveErrorNotice] = useState<Notice | null>(null)
+  const rowRef = useRef<ViewInstance>(null)
+  useEffect(() => {
+    let isActive = true
+    crashReports.isOn().then(
+      (value) => {
+        if (isActive) setIsOn(value)
+      },
+      // The app start couldn't read it either, so nothing is sent.
+      () => {
+        if (isActive) setIsOn((current) => current ?? false)
+      },
+    )
+    return () => {
+      isActive = false
+    }
+  }, [crashReports, reloadKey])
+  useEffect(() => {
+    if (focusRequest === 0) return undefined
+    const frame = focusOn(rowRef)
+    return () => cancelAnimationFrame(frame)
+  }, [focusRequest])
+
+  if (isOn === null) return null
+  const turnOff = async () => {
+    try {
+      await crashReports.turnOff()
+      setIsOn(false)
+      setSaveErrorNotice(null)
+    } catch {
+      setSaveErrorNotice(newNotice())
+    }
+  }
+  return (
+    <>
+      <SettingRow
+        ref={rowRef}
+        label={t('me.privacy.crashReports.row')}
+        state={isOn ? 'on' : 'off'}
+        onPress={isOn ? () => void turnOff() : onOpen}
+        testID="me.privacy.crashReports"
+      />
+      {saveErrorNotice ? <StatusMessage text={t('common.saveError')} notice={saveErrorNotice} testID="me.privacy.crashReports.saveError" /> : null}
     </>
   )
 }
@@ -206,6 +272,9 @@ export const PrivacySection = ({
   onConnectHealth = () => undefined,
   connectStepReturn = noConnectStepReturn,
   reloadKey,
+  crashReports,
+  onOpenCrashReports = () => undefined,
+  focusCrashReportsRequest = 0,
   onDeleteHealth,
   onDeleteAccount,
   exportMyData,
@@ -339,6 +408,9 @@ export const PrivacySection = ({
       ) : null}
       {/* App lock is a phone setting, not a consent: it doesn't wait for the consent rows. */}
       {appLock ? <AppLockRow appLock={appLock} reloadKey={reloadKey} /> : null}
+      {crashReports?.isAvailable ? (
+        <CrashReportsRow crashReports={crashReports} onOpen={onOpenCrashReports} reloadKey={reloadKey} focusRequest={focusCrashReportsRequest} />
+      ) : null}
       {/* Export and the delete rows don't depend on the consent rows loading: they work with health on or off (E13).
           Export comes after "Phone permissions" (not built yet) and before the delete rows (Me tab item 5). */}
       <ExportRow

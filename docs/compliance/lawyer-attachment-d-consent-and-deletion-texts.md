@@ -14,7 +14,7 @@
 - **Three points:** "We use it only to build your score and suggestions." "We never use it for ads, and we never sell it." "You can delete everything at any time."
 - **"Read more":**
   - "What we use: the answers you give in this app, and the health data you allow us to read."
-  - "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in."
+  - "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in, except crash reports if you turn them on."
   - "How long: until you delete it."
   - "Your choice: you can turn this off, export your data or delete it at any time in Me."
 - **Checkbox, not ticked in advance:** "I agree that To-the-100 may process my health information to calculate my score."
