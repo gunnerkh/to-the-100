@@ -219,7 +219,7 @@ export const az: TranslationResource = {
       line: "Şəkil və səslə qeyd bu telefonda hələ hazır deyil. Yeməkləri yenə də özünüz seçə bilərsiniz.",
     },
     cameraOff: {
-      title: "{app} üçün kamera bağlıdır",
+      title: "{app} tətbiqi üçün kamera bağlıdır",
       body: "Əvəzində qalereyadan şəkil və ya yeməkləri özünüz seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",
       gallery: "Qalereyadan seçin",
       openSettings: "Ayarları açın",
@@ -2039,7 +2039,7 @@ export const az: TranslationResource = {
         capBodyWeb:
           'Hesabın silinməsini tətbiqdən başa çatdırmaq mümkün deyil və heç nə dəyişmədi. Hesabınızı saytımızda silə və ya {supportEmail} ünvanına yaza bilərsiniz.',
         emailUs: 'Bizə e-poçtla yazın',
-        emailSubject: '{app} hesabımın silinməsi',
+        emailSubject: '{app} tətbiqindəki hesabımın silinməsi',
         openWebDelete: 'Hesabı silmə səhifəsini açın',
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',

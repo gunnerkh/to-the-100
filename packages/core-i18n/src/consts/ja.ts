@@ -2041,7 +2041,7 @@ export const ja: TranslationResource = {
         capBodyWeb:
           'アプリからは削除を完了できません。何も変更されていません。アカウントは当社のウェブサイトで削除できます。{supportEmail}までメールでご連絡いただくこともできます。',
         emailUs: 'メールで連絡する',
-        emailSubject: '{app}アカウントの削除依頼',
+        emailSubject: 'アプリ「{app}」のアカウント削除依頼',
         openWebDelete: 'アカウント削除のページを開く',
         retry: 'もう一度試す',
         notNow: 'あとで',
