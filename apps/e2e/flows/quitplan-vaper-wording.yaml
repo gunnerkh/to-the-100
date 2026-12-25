@@ -122,7 +122,7 @@ env:
     id: checkIn.smokeFree
 # In the morning the day stands in front of the question: "Yesterday · Tuesday 9 March, Vape-free yesterday?".
 - assertVisible:
-    text: '(Yesterday · .+, )?Vape-free (today|yesterday)\?'
+    text: '(Yesterday · .+, Vape-free yesterday\?|Vape-free (today|yesterday)\?)'
 - tapOn:
     id: checkIn.smokeFree.answer.slipped
 - scrollUntilVisible:
