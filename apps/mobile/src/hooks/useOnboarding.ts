@@ -98,6 +98,8 @@ export type OnboardingContextValue = {
   healthLink: HealthLink | null
   // Goes up when what the phone allows changed: read Health again.
   healthAccessVersion: number
+  // Goes up each time the phone's health permission was checked, at start and on each return to the app (RF-190).
+  healthCheckCount: number
   // Asks the phone and saves its answer, also when it comes after the screen closed. Only after a stored "yes".
   connectHealth: () => Promise<HealthConnectAnswer>
   // Whether this phone is connected, asked now: straight after a "yes", when `healthLink` may not know yet.
@@ -295,7 +297,7 @@ export const useOnboardingState = (
     (connection: HealthConnection) => update((answers) => ({ ...answers, healthConnection: connection })),
     [update],
   )
-  const { healthLink, healthAccessVersion, connectHealth, checkHealthLink, dropPendingAnswers } = useHealthAccess({
+  const { healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, dropPendingAnswers } = useHealthAccess({
     adapter: services.healthAdapter,
     isOn: status === 'ready' && healthConsent === 'granted',
     saved: snapshot.answers.healthConnection,
@@ -395,6 +397,7 @@ export const useOnboardingState = (
       pauseReason,
       healthLink,
       healthAccessVersion,
+      healthCheckCount,
       connectHealth,
       checkHealthLink,
       currentStep: snapshot.currentStep,
@@ -410,6 +413,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

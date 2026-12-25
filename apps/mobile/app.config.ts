@@ -1,6 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 import englishLocale from './locales/en.json'
 import { appVariantFrom, bundleIdFor } from './release/appIdentity.ts'
+import { withoutPushEntitlement } from './release/withoutPushEntitlement.ts'
 
 // TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for
 // example com.<company>.<neutral word>. It goes in ONE place: APP_BUNDLE_ID in eas.json (build.base.env). EAS
@@ -18,14 +19,15 @@ const androidMinSdkVersion = 28
 const healthConnectReadPermissions = ['android.permission.health.READ_STEPS', 'android.permission.health.READ_SLEEP']
 
 // The exact-alarm permissions (Android 12 and later). Never asked for (permissions 6.1, stories NT1).
-// The expo-notifications config plugin is not used either: it is for push (the iOS aps-environment entitlement), and
-// Version 1 reminders are local only (notifications rule 5).
+// The expo-notifications config plugin is not listed below, but `expo prebuild` applies it anyway because the package is
+// installed. It adds the iOS push entitlement, and Version 1 reminders are local only (notifications rule 5), so
+// `withoutPushEntitlement` takes it out again (RF-197).
 export const exactAlarmPermissions = ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM']
 
 // One value for iOS and Android, read when the config loads so `eas build` sees the profile's env (eas.json).
 const appBundleId = (): string => bundleIdFor(appVariantFrom(process.env.APP_VARIANT), process.env.APP_BUNDLE_ID)
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+const createConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'To-the-100',
   slug: 'tothe100',
@@ -93,3 +95,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   // TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here.
 })
+
+export default (context: ConfigContext): ExpoConfig => withoutPushEntitlement(createConfig(context))
