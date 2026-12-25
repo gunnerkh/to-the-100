@@ -366,7 +366,7 @@ export const en = {
   },
   ai: {
     limit: {
-      freeReached: "You've used today's {count} AI logs. Choose the foods instead, or get up to {paidCount} AI logs a day with Plus.",
+      freeReached: "You've used today's {count} AI logs. You can still choose the foods yourself.",
       fairUseReached: "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods.",
     },
     read: {
@@ -399,6 +399,9 @@ export const en = {
       // Inside the segmented ring, under the big number: "5" then "of 11"
       ringTotal: 'of {total}',
       building: 'Building your score · add {missing, plural, one {# more area} other {# more areas}}',
+      // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
+      // score moved. EN signed by Dr. Fatima, 25 Dec 2026.
+      buildingHome: 'Building your score · your check-ins and weekly review can add areas',
       baseline: 'Building your baseline · day {day} of {total}',
       waiting: {
         sat: 'First comparison after your review on Saturday',
@@ -432,6 +435,10 @@ export const en = {
         areas: '{count} of {total} areas measured.',
         building:
           'To-the-100 score not shown yet. {count} of {total} areas measured. Add {missing, plural, one {# more area} other {# more areas}} to see your score.',
+        // Home's card; `buildingHomeNone` with 0 areas: the same without the count sentence.
+        buildingHome:
+          'To-the-100 score not shown yet. {count} of {total} areas measured. Your check-ins and weekly review can add areas.',
+        buildingHomeNone: 'To-the-100 score not shown yet. Your check-ins and weekly review can add areas.',
         off: 'To-the-100 score is off. Turn it on',
         paused: 'To-the-100 score is paused. See why',
       },
@@ -1425,6 +1432,13 @@ export const en = {
       storageNoteAz: 'Your data is encrypted.',
       // new: finishing onboarding could not be stored
       finishError: "We couldn't finish saving. Your answers are still on this phone. Try again.",
+      // A build without a server: no sign-in, and the information is only on this phone.
+      // EN signed by Dr. Fatima, 25 Dec 2026.
+      phoneOnly: {
+        title: 'Your information is on this phone',
+        body: "Signing in isn't ready yet. We don't have a copy of your information.",
+        noRecovery: "If you delete the app or lose this phone, we can't get it back for you.",
+      },
     },
     // new: "I already have an account" (sign-in is not built yet)
     signIn: {

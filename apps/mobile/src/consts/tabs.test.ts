@@ -2,13 +2,13 @@ import { createI18n, supportedLanguages } from '@tothe100/core-i18n'
 import { tabs } from './tabs'
 
 describe('tabs', () => {
-  it('are Home, Progress, Family and Me in that order', () => {
-    expect(tabs.map((tab) => tab.name)).toEqual(['index', 'progress', 'family', 'me'])
+  it('are Home, Progress and Me in that order (Family waits for its screen)', () => {
+    expect(tabs.map((tab) => tab.name)).toEqual(['index', 'progress', 'me'])
   })
 
   // Maestro flows in apps/e2e select tabs by these IDs; renaming one breaks the end-to-end tests.
   it('have the stable end-to-end test IDs', () => {
-    expect(tabs.map((tab) => tab.buttonTestID)).toEqual(['tabs.bar.home', 'tabs.bar.progress', 'tabs.bar.family', 'tabs.bar.me'])
+    expect(tabs.map((tab) => tab.buttonTestID)).toEqual(['tabs.bar.home', 'tabs.bar.progress', 'tabs.bar.me'])
   })
 
   it.each(supportedLanguages)('have a translated title in %s', (language) => {

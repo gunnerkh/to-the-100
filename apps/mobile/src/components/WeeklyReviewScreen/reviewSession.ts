@@ -45,6 +45,8 @@ export type ReviewSessionInput = {
   scoringUpdated: boolean
   language: SupportedLanguage
   isOffline: boolean
+  // The insight line opens the paywall; without one it isn't shown, and its month isn't marked as shown.
+  hasPaywall: boolean
   quitMode: boolean
   // The live focus_days rows of the review's focus week (architecture 5.3.6): the same rows Home and focus detail count.
   focusDays: readonly FocusDay[]
@@ -122,7 +124,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   const startIndex = mode === 'review' && reached ? Math.max(0, screens.indexOf(reached)) : 0
 
   const month = monthOf(today)
-  const showsTeaser = mode === 'review' && !isFirstReview && !input.isOffline && data.state.teaserShownMonth !== month
+  const showsTeaser = input.hasPaywall && mode === 'review' && !isFirstReview && !input.isOffline && data.state.teaserShownMonth !== month
   const nightHours = nightlyHours(week.days, records, health)
   const facts: WeekFacts = {
     days: week.days,

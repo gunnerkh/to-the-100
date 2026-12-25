@@ -40,7 +40,7 @@ apps/e2e/
     snap-offline.yaml              ANDROID ONLY: offline on the confirm screen still saves; "Needs internet" before capture
     snap-large-text.yaml           200% text, Azerbaijani: AI label first, chip controls under the text, footer stacked, screenshots
     snap-fake-scenarios.yaml       SEED: notFound, couldNotRead, connectionLost, hang (slow line, Cancel, 15 s), none counted
-    snap-fair-use.yaml             SEED: Plus, 31st read: the fair-use sheet, no "See Plus"
+    snap-fair-use.yaml             SEED: Plus, 31st read: the fair-use sheet, no word about Plus
     snap-paid-ceiling-24h.yaml     SEED, BACKEND: test 6d, Plus, 30 reads then a time zone change, 30 more, the 61st: fair-use sheet
     snap-upgrade-same-day.yaml     SEED, BACKEND: test 6e, Free 3 reads, upgrade, 27 more, the 31st: fair-use sheet, no count shown
     weeklyreview-focus-picker.yaml    Home "Choose a focus": nothing ticked, single choice, Choose an area and Back, Save with nothing, then "starts today"
@@ -65,11 +65,11 @@ apps/e2e/
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch), then keeps the dev menu's "Tools button" (gear) off Skip: Android turns the switch off and closes the menu with Back; iOS adds `__expo_disable_fab=1&__expo_disable_onboarding=1&__expo_disable_auto_launch=1` to the link and closes the menu with "Close", or a swipe down, if it still opens (RF-118)
-      check-tabs.yaml            Checks the four tabs in one language
+      check-tabs.yaml            Checks the three tabs in one language, and that Family is hidden (RF-192)
       consent-give.yaml          Screen 3: tick the box, Connect, answer the system Health screen; on iOS, Connect unticked first shows the tick-box error (RF-122)
       assert-consent-checkbox.yaml  Screen 3: the consent box is ticked or not (`TICKED`); `checked:` on Android, the accessibility value on iOS (RF-122)
       health-permission.yaml     Allows or denies the system Health screen (iOS sheet, Health Connect); on iOS it waits up to 5 s for the sheet, taps each button by text, then by screen point while the button is still there, and after "Don't Allow" closes iOS 26's "OK" alert (RF-122)
-      finish-onboarding.yaml     Screen 9b to Home (sign-in is a stub today)
+      finish-onboarding.yaml     Screen 9b to Home: "Continue" without a server, "Not now" with one (RF-192)
       complete-onboarding.yaml   Setup only: Welcome to Home quickly, for the language flows
       home-keep-state.yaml       Launch keeping data; finish onboarding only on a fresh install (Home and Need help flows)
       open-need-help-from-me.yaml  Me, then the "Need help?" row (checked visible without scrolling)
@@ -111,8 +111,8 @@ apps/e2e/
 | language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
-| home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
-| home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
+| home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
+| home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. Needs a build that shows Snap (below, RF-192). |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | home-trend-up, -down, -waiting, -old-config | home, seed | Only with `--dev-server` | RF-23 reader 1, score display rules rows 4b and 7: "3 higher than last week" (no See why), "2 lower than last week" with See why, the waiting line, and an old-config row recalculated in memory ("Same as last week"). Fresh install, then the trend seeds (section 2, "Home trend scenarios"). English only; for large text and AZ/JA see "Trend states at large text and in AZ/JA" there. Not run on a device yet. |
 | home-why-moved-areas | home, seed | Only with `--dev-server` | RF-23, Why your score moved part 4: the `trendDownAreas` seed, Home "6 lower than last week", See why, then exactly two area lines read from their labels, "Family and friends, 4 points lower." then "Food, 3 points lower.", no Sleep line and no "Small changes added up". Fresh install; English only. The wrap split ("Family and friends · " and "4 lower" as two texts) is checked on the 200% screenshots (section 2, "Trend states at large text and in AZ/JA") and in `apps/mobile/src/debugSeedTrend.test.tsx`. Not run on a device yet. |
@@ -129,7 +129,7 @@ apps/e2e/
 | weeklyreview-trend, -trend-area-added | weeklyReview, seed | Only with `--dev-server` | RF-23, #447: weekly review step 1 shows Home's trend line and "See why". The `reviewDayTrendDown` and `reviewDayAreaAdded` seeds (section 2, "Seed link"): the `reviewDay` clock plus a score row for the review day a week back. Step 1's row label "To-the-100 score N out of 100. 2 lower than last week."; See why opens Why your score moved (row 7) or How your score works at What changed this week (row 8, Mood added); Back returns to step 1. The status line sits inside the labelled score row, so `weeklyReview.week.status` is asserted on Android only (iOS hides it). Fresh install; English only. Jest twin: `apps/mobile/src/debugSeedTrend.test.tsx`. Not run on a device yet. |
 | journey-main | journey, seed, ai | Only with `--dev-server` | RF-42: one person from onboarding (with consent) through check-in, Say it, the weekly review (the `reviewDay` seed) to Delete my health information, with no reset in between. `journeyFlows.test.ts` checks the order and that nothing clears the app. Not run on a device yet. |
 | focus-detail | focus, seed | Only with `--dev-server` | RF-42: the `sixAreas` seed, Make it my focus, then Done today, Undo, Done today again and a restart. "Done yesterday" is left to app tests (it depends on the time of the run). Not run on a device yet. |
-| checkin-happy-path, -unanswered-vs-no, -edit-after-done, -quit-mode | checkIn | Yes | The check-in is on main; not `pending` since RF-41 (T-RS4). `checkInFlows.test.ts` checks every ID they select against `apps/mobile/src`. First device run still to do. |
+| checkin-happy-path, -unanswered-vs-no, -edit-after-done, -quit-mode | checkIn | Yes | The check-in is on main; not `pending` since RF-41 (T-RS4). `checkInFlows.test.ts` checks every ID they select against `apps/mobile/src`. First device run still to do. `-happy-path` and `-quit-mode` need a build that shows Snap (below, RF-192). |
 | area-entry-points, area-building, area-smoke-free, area-health-off, area-focus, scoreinfo-screen | area (+ seed, except area-smoke-free) | Yes (`--dev-server` for seed) | F8 is on main; not `pending` since RF-41 (T-RS4). IDs in `apps/e2e/src/areaTestIds.ts`; `areaFlows.test.ts` keeps them in step with [pillar detail 19](../design/pillar-detail.md#19-test-ids) and the app, and keeps the ruling copy (K4, K5 as worded in #94, F1, F2). Three section 19 IDs are not in the app (`scoreInfo.section.whatChanged`, `area.detail.latest`, `scoreInfo.screen.methodLink`, listed in `areaIdsAwaitingApp`); the flows only assert them as not visible, and the test holds that. First device run still to do. |
 | area-large-text-az, -ja | area, largeText | Yes | 200% text on 390 x 844 and 360 x 800; a person checks the screenshots. |
 | onboarding-consent-declined | onboarding | Yes | Sulaman's change is on main (declined consent leaves out screens 5-7, "Continue without agreeing" never gives consent; `apps/mobile/src/onboarding.test.tsx`). Not `pending` since RF-41. First device run still to do. |
@@ -139,6 +139,15 @@ apps/e2e/
 | quitplan-vaper-setup, quitplan-vaper-scores, quitplan-vaper-wording, quitplan-anniversary | quitPlan (+ seed, except -vaper-setup) | Yes (`--dev-server` for seed) | Decisions 59, 61, 62. The quit-plan screen and the `seed-quit-plan` link are on main; not `pending` since RF-41 (T-RS4). `quitPlanFlows.test.ts` checks the IDs against quit-plan.md 10 and the app, Dr. Fatima's ruling tests 13-18, the anniversary dates (`firstAnniversary`) and scans EN, AZ and JA so no vaper string says "smoke-free days". Plan: [quit-plan-test-plan.md](quit-plan-test-plan.md) |
 | export-share, export-lock-auth, export-links-on-deletes | export, seed | Only with `--dev-server` | Story PD4. The Export row and the delete links are on main; not `pending` since RF-41 (T-RS4). `exportFlows.test.ts` checks the IDs, app lock first, that the links never delete, and the copy. `pnpm --filter @tothe100/e2e export:check <file>` checks a pulled export file against F15 plan 4, including `phone.settings` (EF4: exactly `appLock`, `needHelpCountry`, `checkInTime`). Plan: [export-test-plan.md](export-test-plan.md) |
 | export-failure | export, seed, pending | No (`--include-pending --dev-server`) | **Still pending:** needs the development-only `export-fake` link (EF6) to make the file build fail; not in the app. `exportFlows.test.ts` fails once `app/debug/export-fake.tsx` exists, until it loses `pending`. |
+
+**Builds that hide Snap (RF-192).** "Snap or say a meal" shows only where a meal can be read: in a development build (fake AI) or in a build with a server. A release build without a server, such as the take-home APK, hides it on Home, on the Food card and on the Drinks card. These flows need a build that shows it:
+
+| Flows | In a release build without a server |
+|---|---|
+| All `snap-*` flows, `journey-main`, `health-off-promise` (tag `ai`) | The runner skips them and says why |
+| `home-building`, `home-check-in-done`, `home-consent-off`, `home-large-text`, `checkin-happy-path`, `checkin-quit-mode` (no `ai` tag) | **The runner starts them and they fail** at the step that looks for `snapOrSay`. That failure is not a fault in the app. Run them with `--dev-server`, or on a release build made with a server |
+
+No other flow taps or expects a Snap button. The save screen also depends on the build: `finish-onboarding.yaml` takes whichever button shows.
 
 **What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, the language flows expect exactly the tab titles in `packages/core-i18n`, and only the flows on `stillPendingFlows` (`apps/e2e/src/flows.ts`, each with its reason) are tagged `pending` (team decision T-RS4, RF-41). A copy change in `core-i18n` without the flow change fails here, not on a simulator.
 
@@ -391,7 +400,7 @@ Already in the app (`apps/mobile`):
 
 | Test ID | Where |
 |---|---|
-| `tabs.bar.home`, `tabs.bar.progress`, `tabs.bar.family`, `tabs.bar.me` | Tab bar buttons (`src/consts/tabs.ts`, `buttonTestID`) |
+| `tabs.bar.home`, `tabs.bar.progress`, `tabs.bar.family`, `tabs.bar.me` | Tab bar buttons (`src/consts/tabs.ts`, `buttonTestID`). `tabs.bar.family` is hidden until buddies are built (RF-192) |
 | `tabs.home`, `tabs.progress`, `tabs.family`, `tabs.me` | Tab screen roots (`PlaceholderScreen` `testID`; Home's own `ScrollView`) |
 | `tabs.progress.title` ... `tabs.me.title` | Tab screen titles. Home has no title: its header is the greeting, `home.header.greeting` |
 | `tabs.me.needHelp` | "Need help?" row on Me (opens `needHelp.screen`) |
@@ -403,7 +412,7 @@ Already in the app (`apps/mobile`):
 | Home header | `home.header` | `.greeting`, `.date` (default text only), `.offline` (offline note) |
 | Score card | `home.score` | One of `.state.loading`, `.state.off`, `.state.building`, `.state.number` (the card's button, with the screen reader label), `.state.error`; `.ring`, `.number` (number states only; hidden from screen readers, so Maestro may need `includeHiddenElements`-style matching), `.status` (the one status line), `.areas` (third line); links `.seeWhy`, `.seeWhatChanged`, `.howItWorks` (building and consent off) |
 | Review card | `home.review` | Review day only |
-| Today | `home.today` | `.checkInRow` (the row button), wrapped by `.checkInCount` (not done) or `.checkInDone` (done): a plain view around the button, so iOS finds it, `.sleepRow`, `.stepsRow`, `.checkSettings` (no step data), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay`, `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
+| Today | `home.today` | `.checkInRow` (the row button), wrapped by `.checkInCount` (not done) or `.checkInDone` (done): a plain view around the button, so iOS finds it, `.sleepRow`, `.stepsRow`, `.checkSettings` (hidden until Connected data is built, RF-192), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay` (only in a build that shows Snap, RF-192), `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
 | Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
 | Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
@@ -420,7 +429,7 @@ Opened by `home.today.snapOrSay`, `checkIn.food.snapOrSay` and `checkIn.drinks.v
 |---|---|---|
 | Snap or say screen | `snap.screen` | `.takePhoto`, `.sayIt` (each with `.offline`, the "Needs internet" words, when offline), `.chooseFoods`, `.offlineLine`; while loading the check-in: `.state.error`, `.tryAgain` |
 | Checking the limit | `snap.checking` | |
-| Free limit sheet | `snap.limit` | `.body`, `.chooseFoods`, `.seePlus` |
+| Free limit sheet | `snap.limit` | `.body`, `.chooseFoods`, `.close`; `.seePlus` is hidden until the paywall is built (RF-192) |
 | Plus fair-use sheet | `snap.fairUse` | `.body`, `.chooseFoods` (no See Plus) |
 | Camera off | `snap.cameraOff` | `.chooseFoods`, `.gallery`, `.openSettings` |
 | Say it | `snap.voice` | `.field` (type or dictate), `.continue`, `.empty`, `.back` |
@@ -559,14 +568,14 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 | 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.checkIn.mood.1` to `.mood.5`; for drinkers only `onboarding.checkIn.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
 | 8b First score | `onboarding.firstScore` | `.score` (ring with a number) or `.building` ("Building your score"), `.state.noConsent` (no consent: no score at all), `.firstStep`; buttons `.makeFocus` and `.chooseLater` when there is a first step, otherwise `.continue`. **No `.skip`** |
 | 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock` |
-| 9b Save your score | `onboarding.save` | The sign-in buttons still carry the `rhythm` prefix: `onboarding.save.signIn.apple`, `onboarding.save.signIn.google`, `onboarding.save.signIn.email`. With a backend in the build, email opens `.email` with `.email.address`, `.email.sendCode`, `.email.code`, `.email.verify`, `.email.resend`, `.email.error`; when already signed in only `.continue` shows. **No `.skip`** |
-| Sign-in ("I already have an account") | `onboarding.signIn` | `.apple`, `.google`, `.email`, `.state.unavailable`; with a backend, email opens `.emailForm` (same children as the save screen's `.email`) and a sign-in continues to `onboarding.focus` |
+| 9b Save your score | `onboarding.save` | RF-192. **Without a server:** only `.continue`. **With a server:** `.notNow`, `.storage`, and `.signIn.apple`, `.signIn.google`, `.signIn.email` for the ways to sign in that the build has; a sign-in that isn't ready stays here and shows `.unavailable`. Both: `.busy`, `.finishError`. Email opens `.email` with `.email.address`, `.email.sendCode`, `.email.code`, `.email.verify`, `.email.resend`, `.email.error`; when already signed in only `.continue` shows. **No `.skip`** |
+| Sign-in ("I already have an account") | `onboarding.signIn` | Its link on Welcome, `onboarding.welcome.haveAccount`, shows only in a build with a server (RF-192). `.apple`, `.google`, `.email`, `.state.unavailable`; with a backend, email opens `.emailForm` (same children as the save screen's `.email`) and a sign-in continues to `onboarding.focus` |
 
 Elements in the table are written relative to the root: `.why.travel` on Welcome is `onboarding.welcome.why.travel`.
 
 **Open for Sulaman** (not blocking; rename in one PR together with the flows): the answers on 8a should be `onboarding.checkIn.mood.*` and `onboarding.checkIn.drinks.*`, and the buttons on 9b `onboarding.save.signIn.*`, so every element starts with its screen's root. The loading and "couldn't open your answers" views have no test ID yet; proposed `onboarding.loading` and `onboarding.storageError` (with `.tryAgain`).
 
-**Sign-in.** Every sign-in button returns "unavailable" today and onboarding finishes on the phone, so `finish-onboarding.yaml` taps the email button to reach Home. When sign-in is built (Gunduz), Apple and Google cannot be automated on a simulator, and email sign-in needs a test account on the local Supabase.
+**Sign-in.** No flow signs in. `finish-onboarding.yaml` taps the one button that finishes on the phone: "Continue" in a build without a server, "Not now" in a build with one (RF-192). When sign-in is built (Gunduz), Apple and Google cannot be automated on a simulator, and email sign-in needs a test account on the local Supabase.
 
 **Health permission.** `consent-give.yaml` answers the system screen through `health-permission.yaml`. In practice the sheet appeared on every run on the iPhone 17 simulator (21 Dec), because every flow that reaches it starts with `launchApp clearState: true` (`launch-app.yaml`, `CLEAR_STATE: "true"`), which on the iOS simulator reinstalls the app and so drops its Health answer. If it ever stops appearing, the flows still pass (iOS never tells the app whether read access was allowed); erase the simulator (`xcrun simctl erase <device>`) to see it again. On iOS 26 the Health sheet and its follow-up "OK" alert are drawn by a separate system process: Maestro finds their buttons by text, but a text tap lands in the wrong place and does nothing (RF-122). So `health-permission.yaml` taps each button by text once, then retries with a point tap only while the button's text is still visible. The points are for an iPhone 17 at the default text size: all four are verified: "Don't Allow" 50%,93% and "OK" 50%,57% (`home-building`, `onboarding-consent-declined`), and "Turn On All" 50%,51% and "Allow" 50%,86% (`onboarding-happy-path`, 21 Dec). At accessibility text sizes or on another device the buttons can move: if a flow stops on the sheet, measure the button on the failure screenshot and adjust the point. It is one of the system-screen exceptions to "select by test ID" (section 3), and the only place the flows tap by screen coordinates. When the sheet does not appear, each wait costs 5 s and nothing is tapped.
 
@@ -585,13 +594,29 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 ## 6. Known limits
 
 - The flows have been **syntax-checked** with Maestro 2.6.0 but have **not yet run on a simulator or emulator**: the first attempt (section 7) stopped at the device setup. Expect small fixes on the first run, especially the Android tab-label check (`childOf` the tab button) and the per-app language reset.
-- On iOS, React Navigation reads each tab as "Home, tab, 1 of 4", with "tab, 1 of 4" always in English, also in Azerbaijani and Japanese. The flow accepts any suffix so it keeps passing when this is fixed (Sulaman and Seima; tracked in the PR).
+- On iOS, React Navigation reads each tab as "Home, tab, 1 of 3", with "tab, 1 of 3" always in English, also in Azerbaijani and Japanese. The flow accepts any suffix so it keeps passing when this is fixed (Sulaman and Seima; tracked in the PR).
 - The onboarding flows answer the system Health screen, but only on simulators without health data. Real health data, the profile pre-fill from Health, and turning access off afterwards stay on the [device test sheet](device-test-sheet.md).
 - No default age (an empty birth year until the first tap) is not asserted by the flows: the stepper's empty value is a dash that Maestro reads differently on iOS and Android. It belongs in the mobile unit tests (Sulaman) and is on the device test sheet.
 - 200% text: the flow proves every button is reachable; truncation is judged by a person from the screenshots (section 2, "Large text").
 - Snap or say: no real camera, dictation or airplane mode on iOS; the photo comes from the gallery, speech is typed, offline runs on Android only, and the failure states other than "Didn't catch that" wait for the scenario link ([Snap or say flows](#snap-or-say-flows-malik-30-nov-2026)). The stepper value (`checkIn.drinks.count.value`) is an accessibility value; whether Maestro reads it as the element's text on iOS is still to be confirmed on the first run.
 
 ## 7. Device run results
+
+### 25 December 2026 (Malik): flows corrected for RF-192, not run
+
+RF-192 changed the save screen, hid the Family tab and hid links to screens that are not built. The flows below are corrected from the code and pass the static checks in `pnpm test`. **None has run on a simulator or phone in its present form.**
+
+| Flow | Corrected |
+|---|---|
+| `subflows/finish-onboarding.yaml` (nearly every flow uses it) | "Continue" or "Not now", never a sign-in button |
+| `onboarding-happy-path` | The save screen's texts, with and without a server |
+| `subflows/check-tabs.yaml`, `language-en`, `-az`, `-ja` | Three tabs, Family hidden |
+| `home-building`, `home-large-text` | The new screen-reader text; a tap on the building card opens nothing |
+| `area-entry-points`, `scoreinfo-screen`, `subflows/area-large-text.yaml` | No "Add now", no "Check settings" |
+| `snap-free-limit` | No "See Plus"; the second sheet is closed with its close button |
+| `weeklyreview-home-card`, `snap-fair-use` | One check in each proves nothing until the paywall is built; a comment says so |
+
+Run first: `onboarding-skip-all` (it proves `finish-onboarding.yaml`), then `onboarding-happy-path`, `language-az` and `home-building`.
 
 ### 25 December 2026 (Malik): flows corrected after run 4, not run again as they are now
 

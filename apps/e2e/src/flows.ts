@@ -228,6 +228,13 @@ export const extractTextPatterns = (text: string): string[] =>
     .map((match) => unquoteYaml(match[1] ?? ''))
     .filter((value) => value.length > 0 && !value.includes('${'))
 
-/** True when one of the flow's `text:` patterns matches `expected` in full, as Maestro does. */
+/**
+ * The flow without its wide `assertNotVisible` patterns: '.*AI logs.*' must not count as the flow expecting every text
+ * about AI logs. An absence check on one exact string stays, so a copy change still fails there.
+ */
+const withoutWideAbsenceChecks = (text: string): string =>
+  text.replace(/^( *)- assertNotVisible:[^\n]*\n(?:\1 +[^\n]*(?:\n|$))*/gm, (step) => (step.includes('.*') ? '' : step))
+
+/** True when one of the flow's `text:` patterns (wide absence checks left out) matches `expected` in full, as Maestro does. */
 export const flowMatchesText = (text: string, expected: string): boolean =>
-  extractTextPatterns(text).some((pattern) => new RegExp(`^(?:${pattern})$`, 's').test(expected))
+  extractTextPatterns(withoutWideAbsenceChecks(text)).some((pattern) => new RegExp(`^(?:${pattern})$`, 's').test(expected))

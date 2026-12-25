@@ -78,6 +78,14 @@ describe.each(supportedLanguages)('tab bar labels in %s (RF-109)', (language) =>
   })
 })
 
+// The Family screen isn't built. Its route file stays, and must not bring a tab by itself.
+it('the tab bar has no Family tab', async () => {
+  await renderTabs('en')
+  expect(screen.getAllByTestId(/^tabs\.bar\./).map((button) => button.props.testID)).toEqual(['tabs.bar.home', 'tabs.bar.progress', 'tabs.bar.me'])
+  expect(screen.queryByText(/family/i)).toBeNull()
+  expect(screen.queryByLabelText(/family/i)).toBeNull()
+})
+
 // 24 Dec, iPhone SE simulator: the bottoms of "g" and "y" were cut by the edge of the screen. The bar is 49 pt plus the
 // phone's bottom inset, and the label needs more than 49 pt.
 describe('tab bar height (RF-173)', () => {

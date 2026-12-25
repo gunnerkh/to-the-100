@@ -43,6 +43,7 @@ import { Linking } from 'react-native'
 import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+import { isAiReadingAvailable } from './supabaseAiExtractClient'
 import {
   checkDeletionReceiptOnStart,
   createAppDeletionReceiptCrypto,
@@ -273,6 +274,7 @@ export const createAppEmailSignIn = (): EmailSignIn | null => {
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
+  const emailSignIn = createAppEmailSignIn()
   return {
     // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
     // information" never come back, and signed in, nothing is read until the server's erase time is known.
@@ -298,13 +300,15 @@ export const createAppOnboardingServices = (): OnboardingServices => {
       )
     },
     // Apple and Google need the developer accounts (platform-auth README); until then they are unavailable.
-    // A failed provider sign-in is treated like an unavailable one: onboarding finishes on the phone.
+    // A failed provider sign-in is treated like an unavailable one: the screen says so and stays.
     signIn: async (provider) => {
       if (!auth || provider === 'email' || !auth.hasProvider(provider)) return 'unavailable'
       const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
       return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
     },
-    emailSignIn: createAppEmailSignIn(),
+    emailSignIn,
+    canSignInWith: (provider) => (provider === 'email' ? emailSignIn !== null : (auth?.hasProvider(provider) ?? false)),
+    canReadMeals: isAiReadingAvailable({ backend: auth, isDevelopment: __DEV__ }),
     hasBackend: auth !== null,
     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
     isSignedIn: async () => appAccountGate().isSignedIn(),

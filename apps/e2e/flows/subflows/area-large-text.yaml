@@ -2,8 +2,8 @@
 # F8 test plan L1-L6), shared by area-large-text-az.yaml and area-large-text-ja.yaml.
 # Keeps the app's data (Android keeps the app language the runner set) and turns health information on in Me if it
 # is off, so the areas show their own states (a fresh user's areas are Not added). Checks, without scrolling first,
-# that the next step button is on the first screen for Fitness and strength and Health numbers (the longest AZ area
-# names), and that Mood shows "Need help?" and the next step card. Saves screenshots for the truncation review: a
+# that the next step card is on the first screen for Fitness and strength, with its button when it has one (Not added and
+# Building have none, RF-192), and the button for Health numbers (the longest AZ area names), and that Mood shows "Need help?" and the next step card. Saves screenshots for the truncation review: a
 # person checks them for cut-off or overlapping words (Maestro cannot see a cut-off word).
 # Inputs (env): LANGUAGE, LOCALE.
 appId: com.tothe100.app
@@ -65,13 +65,18 @@ appId: com.tothe100.app
     visible:
       id: area.detail.pillar.fitness
     timeout: 5000
-# No scroll before this: name, level line and the whole next step card with its button on the first screen.
+# No scroll before this: name, level line and the next step card on the first screen; its button too, when the state has one.
 - assertVisible:
     id: area.detail.title
 - assertVisible:
     id: area.detail.nextStep
-- assertVisible:
-    id: area\.detail\.nextStep\.(addNow|makeFocus|startCheckIn|seeFocus)
+- runFlow:
+    when:
+      visible:
+        id: area\.detail\.state\.(partial|full)
+    commands:
+      - assertVisible:
+          id: area\.detail\.nextStep\.(makeFocus|seeFocus|allPoints)
 - takeScreenshot: area-large-text-01-fitness-top-${LANGUAGE}
 - scrollUntilVisible:
     element:

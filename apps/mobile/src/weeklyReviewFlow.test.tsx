@@ -43,12 +43,12 @@ const known: WeeklyReviewSetup = {
   },
 }
 
-const renderReview = async (setup: WeeklyReviewSetup = known, mode: 'review' | 'edit' = 'review') => {
+const renderReview = async (setup: WeeklyReviewSetup = known, mode: 'review' | 'edit' = 'review', hasPaywall = true) => {
   const harness = await setUpWeeklyReview(setup)
   const onClose = jest.fn()
   await render(
     <harness.Providers>
-      <WeeklyReviewScreen mode={mode} onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={jest.fn()} />
+      <WeeklyReviewScreen mode={mode} onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={hasPaywall ? jest.fn() : undefined} onOpenScoreReason={jest.fn()} />
     </harness.Providers>,
   )
   return { ...harness, onClose }
@@ -63,6 +63,23 @@ describe('weekly review flow', () => {
     expect(screen.getByTestId('weeklyReview.stepLine')).toHaveTextContent('About 1 minute')
     expect(screen.queryByTestId('weeklyReview.skip')).toBeNull()
     expect(screen.getByText('Your week')).toBeTruthy()
+  })
+
+  it.each([
+    [true, 'shows it, once a month'],
+    [false, 'leaves it out, and does not mark the month as shown'],
+  ])('the line about a personal insight opens the paywall. Paywall built: %s, so step 1 %s', async (hasPaywall) => {
+    // The second review: the first never has the line.
+    const { db } = await renderReview({ ...known, completedAt: new Date(2026, 9, 20, 10, 0).toISOString() }, 'review', hasPaywall)
+    await screen.findByTestId('weeklyReview.week')
+    expect(screen.queryByTestId('weeklyReview.week.teaser') !== null).toBe(hasPaywall)
+    // The review stores what it showed in one document (the plan, and the month of the line).
+    let saved = ''
+    await waitFor(async () => {
+      saved = JSON.stringify(await db.getAll('SELECT value FROM weekly_review_state'))
+      expect(saved).toContain('screens')
+    })
+    expect(/teaserShownMonth\W+2026-11/.test(saved)).toBe(hasPaywall)
   })
 
   it('test 5: Close at once stores nothing and creates no weekly_answers row', async () => {

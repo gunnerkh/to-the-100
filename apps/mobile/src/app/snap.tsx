@@ -5,7 +5,6 @@ import { requestCheckInFoodCard } from '../checkInFoodFocus'
 import { useCheckIn } from '../hooks'
 import { createNeedHelpServices } from '../needHelpServices'
 import { createAppSnapServices } from '../snapServices'
-import { notBuiltHref } from '../notBuiltTarget'
 
 // Snap or say, a full-screen modal. Opened from Home ("Snap or say a meal"), the check-in Food card, or the Drinks
 // card microphone (`mode=voice`). `from=checkIn` returns to the check-in, which shows what the log filled in.
@@ -29,8 +28,7 @@ const SnapRoute = () => {
         if (isFromCheckIn) router.back()
         else router.replace('/check-in')
       }}
-      // TODO(Sulaman): the paywall is not built; the stub says so.
-      onSeePlus={() => router.replace(notBuiltHref('paywall'))}
+      // TODO(Sulaman): pass onSeePlus once the paywall is built.
       onSaved={() => {
         // From the check-in, "Saved to today." shows on the sheet the user goes back to, not on Home under it.
         showToast('snapSaved', isFromCheckIn ? 'checkInSheet' : 'home')

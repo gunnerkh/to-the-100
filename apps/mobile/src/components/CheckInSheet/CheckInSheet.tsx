@@ -186,7 +186,8 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         if (index === foodIndex) showFoodCard()
       },
       headerRef: headerRefs[index],
-      onSnapOrSay,
+      // Neither the button nor the microphone in a build that can't read a meal.
+      onSnapOrSay: (services.canReadMeals ?? true) ? onSnapOrSay : undefined,
     }
     switch (planned.card) {
       case 'sleep':

@@ -81,8 +81,10 @@ export const WelcomeStep = () => {
       footer={
         <>
           <PrimaryButton label={t('common.continue')} onPress={continueOn} testID="onboarding.welcome.continue" />
-          {/* Opens sign-in, outside the numbered steps (Kataoka, 29 Nov). */}
-          <TextLink label={t('onboarding.welcome.signInLink')} onPress={() => router.push(signInPath)} testID="onboarding.welcome.haveAccount" />
+          {/* Opens sign-in, outside the numbered steps (Kataoka, 29 Nov). Without a server there is nothing to sign in to. */}
+          {(services.hasBackend ?? true) ? (
+            <TextLink label={t('onboarding.welcome.signInLink')} onPress={() => router.push(signInPath)} testID="onboarding.welcome.haveAccount" />
+          ) : null}
         </>
       }
     >

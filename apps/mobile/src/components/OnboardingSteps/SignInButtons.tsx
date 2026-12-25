@@ -17,10 +17,12 @@ export type SignInButtonsProps = {
   onSignIn: (provider: SignInProvider) => Promise<SignInResult | null>
   // Literal at the caller, so the e2e ID check sees them.
   testIDs: Record<SignInProvider | 'busy', string>
+  // Leaves out a way to sign in that this build doesn't have. Left out: all three show.
+  canSignInWith?: (provider: SignInProvider) => boolean
 }
 
-// The three sign-in buttons of onboarding's sign-in, its save step and the sign-in screen outside onboarding.
-export const SignInButtons = ({ platform, isBusy, onSignIn, testIDs }: SignInButtonsProps) => {
+// The sign-in buttons of onboarding's sign-in, its save step and the sign-in screen outside onboarding.
+export const SignInButtons = ({ platform, isBusy, onSignIn, testIDs, canSignInWith = () => true }: SignInButtonsProps) => {
   const { t } = useTranslation()
   const showsLoading = useDelayedFlag(isBusy, deletingLineDelayMs)
   const appleRef = useRef<ButtonRef | null>(null)
@@ -33,16 +35,18 @@ export const SignInButtons = ({ platform, isBusy, onSignIn, testIDs }: SignInBut
     if ((await onSignIn(provider)) === 'cancelled') focusOn(refs[provider])
   }
 
-  const apple = { label: t('onboarding.save.apple'), onPress: () => void press('apple'), testID: testIDs.apple, ref: appleRef }
-  const google = { label: t('onboarding.save.google'), onPress: () => void press('google'), testID: testIDs.google, ref: googleRef }
-  const [first, second] = platform === 'ios' ? [apple, google] : [google, apple]
+  const apple = { provider: 'apple' as const, label: t('onboarding.save.apple'), onPress: () => void press('apple'), testID: testIDs.apple, ref: appleRef }
+  const google = { provider: 'google' as const, label: t('onboarding.save.google'), onPress: () => void press('google'), testID: testIDs.google, ref: googleRef }
+  const email = { provider: 'email' as const, label: t('onboarding.save.email'), onPress: () => void press('email'), testID: testIDs.email, ref: emailRef }
+  const inOrder = platform === 'ios' ? [apple, google, email] : [google, apple, email]
+  const shown = inOrder.filter(({ provider }) => canSignInWith(provider))
 
   return (
     <>
       {showsLoading ? <LoadingLine testID={testIDs.busy} /> : null}
-      <PrimaryButton {...first} isBusy={isBusy} />
-      <SecondaryButton {...second} isBusy={isBusy} />
-      <SecondaryButton label={t('onboarding.save.email')} onPress={() => void press('email')} testID={testIDs.email} ref={emailRef} isBusy={isBusy} />
+      {shown.map(({ provider, ...button }, index) =>
+        index === 0 ? <PrimaryButton key={provider} {...button} isBusy={isBusy} /> : <SecondaryButton key={provider} {...button} isBusy={isBusy} />,
+      )}
     </>
   )
 }
