@@ -51,11 +51,24 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
     phase.kind === 'done' ? t('me.privacy.deleteHealth.doneTitle') : phase.kind === 'failed' ? t('me.privacy.deleteHealth.failedTitle') : null
   useAnnounceOnShow(titleRef, announcedTitle, phase)
 
+  // Step 2. On every state's frame, so it stays mounted while the screen under it changes (AppModal).
+  const dialog = (
+    <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteHealthConfirm">
+      <AppText variant="question" testID="me.deleteHealthConfirm.title">
+        {t('me.privacy.deleteHealth.confirmTitle')}
+      </AppText>
+      <AppText testID="me.deleteHealthConfirm.body">{t(isSignedIn ? 'me.privacy.deleteHealth.confirmBodySignedIn' : 'me.privacy.deleteHealth.confirmBody')}</AppText>
+      <PrimaryButton label={t('me.privacy.deleteHealth.confirm')} onPress={() => void flow.confirm()} testID="me.deleteHealthConfirm.confirm" />
+      <SecondaryButton label={t('me.privacy.deleteHealth.keep')} onPress={flow.keep} testID="me.deleteHealthConfirm.keep" />
+    </ConfirmDialog>
+  )
+
   if (phase.kind === 'done') {
     // After a line about a file that is still here, "deleted from this phone" would not be true (Dr. Fatima, RF-183).
     const serverPendingKey = phase.isExportLeft || phase.isPhotoLeft ? 'doneServerPendingFileLeft' : 'doneServerPending'
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={onClose}
         backTestID="me.deleteHealth.back"
         testID="me.deleteHealth"
@@ -84,6 +97,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
   if (phase.kind === 'failed') {
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={onClose}
         backTestID="me.deleteHealth.back"
         testID="me.deleteHealth"
@@ -110,7 +124,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
 
   if (isWorking) {
     return (
-      <DeletionFrame onBack={null} backTestID="me.deleteHealth.back" testID="me.deleteHealth">
+      <DeletionFrame dialog={dialog} onBack={null} backTestID="me.deleteHealth.back" testID="me.deleteHealth">
         <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteHealth.state.working">
           {showsWorkingLine ? (
             <>
@@ -126,6 +140,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
   // Step 1, with the step 2 dialog over it.
   return (
     <DeletionFrame
+      dialog={dialog}
       onBack={onClose}
       backTestID="me.deleteHealth.back"
       testID="me.deleteHealth"
@@ -155,14 +170,6 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExp
       {/* W8: a link, not a step. */}
       <ExportLine onPress={onOpenExport} screen="deleteHealth" />
       <AppText testID="me.deleteHealth.undoLine">{t('me.privacy.deleteHealth.undoLine')}</AppText>
-      <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteHealthConfirm">
-        <AppText variant="question" testID="me.deleteHealthConfirm.title">
-          {t('me.privacy.deleteHealth.confirmTitle')}
-        </AppText>
-        <AppText testID="me.deleteHealthConfirm.body">{t(isSignedIn ? 'me.privacy.deleteHealth.confirmBodySignedIn' : 'me.privacy.deleteHealth.confirmBody')}</AppText>
-        <PrimaryButton label={t('me.privacy.deleteHealth.confirm')} onPress={() => void flow.confirm()} testID="me.deleteHealthConfirm.confirm" />
-        <SecondaryButton label={t('me.privacy.deleteHealth.keep')} onPress={flow.keep} testID="me.deleteHealthConfirm.keep" />
-      </ConfirmDialog>
     </DeletionFrame>
   )
 }

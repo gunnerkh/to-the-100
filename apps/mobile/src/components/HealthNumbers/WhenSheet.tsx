@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Modal, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { backdropColor, radius, spacing } from '../../consts'
+import { radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { AppModal } from '../AppModal'
 import { AppText, PrimaryButton, SingleChoice } from '../OnboardingParts'
 
 export type WhenChoice = 'today' | 'yesterday'
@@ -22,35 +23,27 @@ export const WhenSheet = ({ visible, choice, onChoose, onDone }: WhenSheetProps)
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onDone}>
-      <View style={styles.backdrop}>
-        <View
-          accessibilityViewIsModal
-          testID="healthNumbers.when.sheet"
-          style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider, paddingBottom: insets.bottom + spacing.card }]}
-        >
-          <AppText variant="question">{t('healthNumbers.entry.date')}</AppText>
-          <SingleChoice<WhenChoice>
-            options={[
-              { value: 'today', label: t('common.today'), testID: 'healthNumbers.when.option.today' },
-              { value: 'yesterday', label: t('common.yesterday'), testID: 'healthNumbers.when.option.yesterday' },
-            ]}
-            selected={choice}
-            onSelect={onChoose}
-          />
-          <PrimaryButton label={t('common.done')} onPress={onDone} testID="healthNumbers.when.done" />
-        </View>
+    <AppModal visible={visible} onRequestClose={onDone}>
+      <View
+        testID="healthNumbers.when.sheet"
+        style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider, paddingBottom: insets.bottom + spacing.card }]}
+      >
+        <AppText variant="question">{t('healthNumbers.entry.date')}</AppText>
+        <SingleChoice<WhenChoice>
+          options={[
+            { value: 'today', label: t('common.today'), testID: 'healthNumbers.when.option.today' },
+            { value: 'yesterday', label: t('common.yesterday'), testID: 'healthNumbers.when.option.yesterday' },
+          ]}
+          selected={choice}
+          onSelect={onChoose}
+        />
+        <PrimaryButton label={t('common.done')} onPress={onDone} testID="healthNumbers.when.done" />
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: backdropColor,
-  },
   sheet: {
     gap: spacing.card,
     padding: spacing.card,

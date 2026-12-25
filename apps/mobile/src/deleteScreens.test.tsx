@@ -16,6 +16,10 @@ import {
   type SignedInAccount,
 } from './deleteAccountFlow'
 import { appScreenLinks } from './screenLinks'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
 
 // The export line's link isn't tapped in these tests; exportLine.test.tsx covers it.
 const openExportNotUsed = () => undefined
@@ -97,6 +101,15 @@ describe('Delete my health information', () => {
     )
     return { deleteHealthData, onClose }
   }
+
+  it('the dialog is closed, not removed, when deleting starts (AppModal)', async () => {
+    const windows = watchWindows()
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.state.done')).toBeOnTheScreen()
+    windows.expectNoneRemovedOpen()
+  })
 
   it('step 1 lists what is deleted and what stays, in order, ending with "This can\'t be undone."', async () => {
     await renderScreen()
@@ -534,6 +547,14 @@ describe('Delete my account', () => {
     await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.confirm'))
   }
+
+  it('the dialog is closed, not removed, when deleting starts (AppModal)', async () => {
+    const windows = watchWindows()
+    await renderScreen()
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeOnTheScreen()
+    windows.expectNoneRemovedOpen()
+  })
 
   const listText = (testID: string) => screen.getByTestId(testID).children.length
 

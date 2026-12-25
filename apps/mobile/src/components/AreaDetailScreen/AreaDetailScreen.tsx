@@ -68,6 +68,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const titleRef = useRef<ViewInstance>(null)
+  const makeFocusRef = useRef<ViewInstance>(null)
   const connectLink = useRef<FocusRef | null>(null)
   const openConnectStep = (link: FocusRef) => {
     connectLink.current = link
@@ -240,7 +241,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} /> : null}
+            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>
@@ -285,13 +286,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           </View>
         ) : null}
       </ScrollView>
-      {pendingIdea && focus ? (
-        <ChangeFocusSheet
-          currentAction={focus.actionKey ? t(focus.actionKey) : t(pillarLabelKeys[focus.pillar])}
-          onConfirm={() => void saveFocus(pendingIdea)}
-          onKeep={() => setPendingIdea(null)}
-        />
-      ) : null}
+      <ChangeFocusSheet
+        visible={pendingIdea !== null && focus !== null}
+        currentAction={focus ? t(focus.actionKey ?? pillarLabelKeys[focus.pillar]) : ''}
+        onConfirm={() => {
+          if (pendingIdea) void saveFocus(pendingIdea)
+        }}
+        onKeep={() => setPendingIdea(null)}
+        returnFocusRef={makeFocusRef}
+      />
       {toast ? <Toast text={toast} onHide={() => setToast(null)} testID="home.toast.focusSaved" /> : null}
     </View>
   )

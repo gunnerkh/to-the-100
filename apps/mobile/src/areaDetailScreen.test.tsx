@@ -14,6 +14,10 @@ import { expectEndFlushLink, expectFlushLink } from './linkTestHarness'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
 
 let mockFontScale = 1
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -323,6 +327,34 @@ describe('Area detail: measured', () => {
     await act(async () => undefined)
     const rows = await harness.db.getAll<{ action: string }>("SELECT action FROM focus WHERE week_start = '2026-11-30'")
     expect(rows.map(({ action }) => action)).toEqual([savedAction])
+  })
+
+  it('the "change focus" sheet opens again after "keep", with nothing there while closed', async () => {
+    const windows = watchWindows()
+    const harness = await setUpWeeklyReview({
+      now: new Date(2026, 10, 30, 15, 0),
+      onboarding: neverSmoker,
+      records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)),
+      seed: (db) =>
+        createFocusRepository(db).saveFocus(
+          { weekStart: '2026-11-30', pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] },
+          { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'seed-1' },
+        ),
+    })
+    await render(
+      <harness.Providers>
+        <AreaDetailScreen pillar="food" onOpen={jest.fn()} onBack={jest.fn()} />
+      </harness.Providers>,
+    )
+    await screen.findByTestId('area.detail.nextStep.makeFocus')
+    for (let time = 0; time < 2; time += 1) {
+      expect(screen.queryAllByTestId(/^area\.changeFocus/, { includeHiddenElements: true })).toEqual([])
+      await fireEvent.press(screen.getByTestId('area.detail.nextStep.makeFocus'))
+      expect(await screen.findByTestId('area.changeFocus.keep')).toBeOnTheScreen()
+      await fireEvent.press(screen.getByTestId('area.changeFocus.keep'))
+    }
+    expect(screen.queryAllByTestId(/^area\.changeFocus/, { includeHiddenElements: true })).toEqual([])
+    windows.expectNoneRemovedOpen()
   })
 
   it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {

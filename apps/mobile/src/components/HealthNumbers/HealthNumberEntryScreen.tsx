@@ -506,18 +506,16 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
         onChoose={(choice) => update({ measuredOn: choice === 'yesterday' ? addDays(today, -1) : today })}
         onDone={() => setWhenOpen(false)}
       />
-      {checked ? (
-        <ConfirmSheet
-          visible={isConfirmOpen}
-          value={formatReadingValue(checked.reading, language)}
-          unitSymbol={unitSymbols[checked.reading.unit]}
-          lines={checked.confirmLines ?? ['doctor']}
-          emergencyNumber={emergencyNumberFor(onboardingServices.region)}
-          onYes={() => void save()}
-          onChange={changeIt}
-          onCall={() => void services.openDialler(emergencyNumberFor(onboardingServices.region)).catch(() => undefined)}
-        />
-      ) : null}
+      <ConfirmSheet
+        visible={isConfirmOpen && checked !== null}
+        value={checked ? formatReadingValue(checked.reading, language) : ''}
+        unitSymbol={checked ? unitSymbols[checked.reading.unit] : ''}
+        lines={checked?.confirmLines ?? ['doctor']}
+        emergencyNumber={emergencyNumberFor(onboardingServices.region)}
+        onYes={() => void save()}
+        onChange={changeIt}
+        onCall={() => void services.openDialler(emergencyNumberFor(onboardingServices.region)).catch(() => undefined)}
+      />
       <ConfirmDialog visible={isDiscardOpen} onCancel={() => setDiscardOpen(false)} testID="healthNumbers.discard">
         <AppText variant="question">{t('healthNumbers.discard.title')}</AppText>
         <PrimaryButton label={t('healthNumbers.discard.keep')} onPress={() => setDiscardOpen(false)} testID="healthNumbers.discard.button.keep" />

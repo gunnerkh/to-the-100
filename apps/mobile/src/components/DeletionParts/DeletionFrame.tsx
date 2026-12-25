@@ -17,12 +17,14 @@ export type DeletionFrameProps = {
   children: ReactNode
   // Sticky footer, primary first; it grows at 200% text while the body scrolls.
   footer?: ReactNode
+  // The step 2 dialog. The frame stays from one state to the next, and so does the dialog.
+  dialog: ReactNode
   testID: 'me.deleteHealth' | 'me.deleteAccount'
 }
 
 // The pushed screen of both F15 delete flows: back arrow top left, a scrolling body and a sticky footer. It ends above the
 // keyboard, as `OnboardingFrame` does (RF-167).
-export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, footer, testID }: DeletionFrameProps) => {
+export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, footer, dialog, testID }: DeletionFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -52,6 +54,7 @@ export const DeletionFrame = ({ onBack, isBusy = false, backTestID, children, fo
       {footer ? (
         <View style={[styles.footer, { borderColor: themeColors.divider, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
       ) : null}
+      {dialog}
     </KeyboardAvoidingView>
   )
 }

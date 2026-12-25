@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
-import { useRef } from 'react'
+import { useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AreaAction, HealthNumberId, NextStep } from '../../areaDetail'
@@ -61,10 +61,12 @@ export type NextStepCardProps = {
   onOpen: OpenAreaLink
   onConnectHealth: OpenConnectStep
   onMakeFocus: (idea: FocusIdea) => void
+  // "Make it my focus": focus comes back here from the sheet it can open.
+  makeFocusRef?: Ref<ViewInstance>
 }
 
 // Slot D (section 5): the first card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus }: NextStepCardProps) => {
+export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
@@ -181,6 +183,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
             <AppText>{action}</AppText>
             <View style={styles.button}>
               <PrimaryButton
+                ref={makeFocusRef}
                 label={t('common.makeItMyFocus')}
                 accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
                 onPress={() => onMakeFocus(step.idea)}

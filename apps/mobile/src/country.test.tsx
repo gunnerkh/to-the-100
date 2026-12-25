@@ -8,6 +8,10 @@ import { createAiConsentGate } from './aiConsent'
 import { AiConsentScreen, CountryScreen, HealthConsentScreen, PrivacySection } from './components'
 import { aiLoggingConsentPurpose, appStoreUrls, healthConsentPurpose, healthConsentText, type ConsentMarket } from './consts'
 import { createMemoryRepository, type MemoryRepository } from './onboardingTestHarness'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
 
 // The test renderer has no native views, so here findNodeHandle answers the testID: a test then sees what got focus.
 jest.mock('react-native', () =>
@@ -78,6 +82,16 @@ const change = async (market: ConsentMarket) => {
 }
 
 afterEach(() => jest.restoreAllMocks())
+
+describe('the window (AppModal)', () => {
+  it('is closed, not removed, when the agreement takes the place of the list', async () => {
+    const windows = watchWindows()
+    await openCountry(createPhone())
+    await change('eu')
+    expect(screen.queryByTestId('me.country')).toBeNull()
+    windows.expectNoneRemovedOpen()
+  })
+})
 
 describe('the country screen', () => {
   it('shows the six agreement areas, the saved one selected; a tap on it changes nothing', async () => {

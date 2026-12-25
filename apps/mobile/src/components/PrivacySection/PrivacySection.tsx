@@ -307,6 +307,9 @@ export const PrivacySection = ({
     sectionTop.current = event.nativeEvent.layout.y
   }
 
+  const healthSetting = health.setting.status === 'ready' ? health.setting : null
+  const aiSetting = ai.setting.status === 'ready' ? ai.setting : null
+
   return (
     <View style={styles.section} testID="me.privacy" onLayout={onLayout}>
       <AppText variant="question" testID="me.privacy.title">
@@ -381,31 +384,32 @@ export const PrivacySection = ({
             focusRequest={focusCountryRequest}
             testID="me.privacy.country"
           />
-          <ConfirmDialog visible={health.setting.isConfirmingOff} onCancel={health.cancelOff} testID="me.healthOff">
-            <AppText variant="question" testID="me.healthOff.title">
-              {t('me.privacy.healthOff.title')}
-            </AppText>
-            {/* Gate G1: both delete rows are built, so the body says the saved data can be deleted in Me. */}
-            <AppText testID="me.healthOff.body">
-              {t('me.privacy.healthOff.bodyWithDelete', { healthApp: t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') })}
-            </AppText>
-            {/* Its own paragraph, only while AI reading is on (consent ruling 3). */}
-            {health.setting.isAiOn ? <AppText testID="me.healthOff.aiLine">{t('me.privacy.healthOff.aiLine')}</AppText> : null}
-            {health.setting.saveErrorNotice ? <StatusMessage text={t('common.saveError')} notice={health.setting.saveErrorNotice} testID="me.healthOff.saveError" /> : null}
-            <PrimaryButton label={t('me.privacy.healthOff.confirm')} onPress={health.confirmOff} testID="me.healthOff.confirm" />
-            <SecondaryButton label={t('me.privacy.healthOff.cancel')} onPress={health.cancelOff} testID="me.healthOff.cancel" />
-          </ConfirmDialog>
-          <ConfirmDialog visible={ai.setting.isConfirmingOff} onCancel={ai.cancelOff} testID="me.aiOff">
-            <AppText variant="question" testID="me.aiOff.title">
-              {t('me.privacy.aiOff.title')}
-            </AppText>
-            <AppText>{t('me.privacy.aiOff.body')}</AppText>
-            {ai.setting.saveErrorNotice ? <StatusMessage text={t('aiConsent.saveError')} notice={ai.setting.saveErrorNotice} testID="me.aiOff.saveError" /> : null}
-            <PrimaryButton label={t('me.privacy.aiOff.confirm')} onPress={ai.confirmOff} testID="me.aiOff.confirm" />
-            <SecondaryButton label={t('me.privacy.aiOff.cancel')} onPress={ai.cancelOff} testID="me.aiOff.cancel" />
-          </ConfirmDialog>
         </>
       ) : null}
+      {/* Outside the rows, so they stay mounted when the rows are read again (AppModal). */}
+      <ConfirmDialog visible={healthSetting?.isConfirmingOff ?? false} onCancel={health.cancelOff} testID="me.healthOff">
+        <AppText variant="question" testID="me.healthOff.title">
+          {t('me.privacy.healthOff.title')}
+        </AppText>
+        {/* Gate G1: both delete rows are built, so the body says the saved data can be deleted in Me. */}
+        <AppText testID="me.healthOff.body">
+          {t('me.privacy.healthOff.bodyWithDelete', { healthApp: t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') })}
+        </AppText>
+        {/* Its own paragraph, only while AI reading is on (consent ruling 3). */}
+        {healthSetting?.isAiOn ? <AppText testID="me.healthOff.aiLine">{t('me.privacy.healthOff.aiLine')}</AppText> : null}
+        {healthSetting?.saveErrorNotice ? <StatusMessage text={t('common.saveError')} notice={healthSetting.saveErrorNotice} testID="me.healthOff.saveError" /> : null}
+        <PrimaryButton label={t('me.privacy.healthOff.confirm')} onPress={health.confirmOff} testID="me.healthOff.confirm" />
+        <SecondaryButton label={t('me.privacy.healthOff.cancel')} onPress={health.cancelOff} testID="me.healthOff.cancel" />
+      </ConfirmDialog>
+      <ConfirmDialog visible={aiSetting?.isConfirmingOff ?? false} onCancel={ai.cancelOff} testID="me.aiOff">
+        <AppText variant="question" testID="me.aiOff.title">
+          {t('me.privacy.aiOff.title')}
+        </AppText>
+        <AppText>{t('me.privacy.aiOff.body')}</AppText>
+        {aiSetting?.saveErrorNotice ? <StatusMessage text={t('aiConsent.saveError')} notice={aiSetting.saveErrorNotice} testID="me.aiOff.saveError" /> : null}
+        <PrimaryButton label={t('me.privacy.aiOff.confirm')} onPress={ai.confirmOff} testID="me.aiOff.confirm" />
+        <SecondaryButton label={t('me.privacy.aiOff.cancel')} onPress={ai.cancelOff} testID="me.aiOff.cancel" />
+      </ConfirmDialog>
       {/* App lock is a phone setting, not a consent: it doesn't wait for the consent rows. */}
       {appLock ? <AppLockRow appLock={appLock} reloadKey={reloadKey} /> : null}
       {crashReports?.isAvailable ? (

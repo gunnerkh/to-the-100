@@ -209,9 +209,23 @@ export const DeleteAccountScreen = ({
     />
   )
 
+  // Step 2. On every state's frame, so it stays mounted while the screen under it changes (AppModal).
+  const dialog = (
+    <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteAccountConfirm">
+      <AppText variant="question" testID="me.deleteAccountConfirm.title">
+        {t('me.privacy.deleteAccount.confirmTitle')}
+      </AppText>
+      <AppText testID="me.deleteAccountConfirm.body">
+        {t(context?.isSignedIn ? 'me.privacy.deleteAccount.confirmBodySignedIn' : 'me.privacy.deleteAccount.confirmBody')}
+      </AppText>
+      <PrimaryButton label={t('me.privacy.deleteAccount.confirm')} onPress={confirm} testID="me.deleteAccountConfirm.confirm" />
+      <SecondaryButton label={t('me.privacy.deleteAccount.keep')} onPress={flow.keep} testID="me.deleteAccountConfirm.keep" />
+    </ConfirmDialog>
+  )
+
   if (context === null) {
     return (
-      <DeletionFrame onBack={onClose} backTestID="me.deleteAccount.back" testID="me.deleteAccount">
+      <DeletionFrame dialog={dialog} onBack={onClose} backTestID="me.deleteAccount.back" testID="me.deleteAccount">
         <View style={styles.state} testID="me.deleteAccount.state.loading">
           <ActivityIndicator color={themeColors.accent} accessibilityLabel={t('common.loading')} />
         </View>
@@ -227,6 +241,7 @@ export const DeleteAccountScreen = ({
     // Back and Android back do the same as Done: the data is gone, there is nothing to go back to.
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={onDeleted}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
@@ -257,6 +272,7 @@ export const DeleteAccountScreen = ({
     const end: EndState = phase.kind
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={onClose}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
@@ -282,6 +298,7 @@ export const DeleteAccountScreen = ({
     // TODO(Sulaman): Apple and Google here too, once those sign-ins exist (platform-auth README).
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={() => setIsSigningIn(false)}
         isBusy={isSignInBusy}
         backTestID="me.deleteAccount.back"
@@ -304,6 +321,7 @@ export const DeleteAccountScreen = ({
     // "session", "token" or "expired" (W3, W9). No Try again: a 401 never loops back to unknown.
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={onClose}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
@@ -338,6 +356,7 @@ export const DeleteAccountScreen = ({
     }
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={onClose}
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
@@ -384,6 +403,7 @@ export const DeleteAccountScreen = ({
     const isStacked = fontScale >= largeTextFontScale
     return (
       <DeletionFrame
+        dialog={dialog}
         onBack={leaveUnknown}
         isBusy={isKeeping}
         backTestID="me.deleteAccount.back"
@@ -438,7 +458,7 @@ export const DeleteAccountScreen = ({
 
   if (isWorking) {
     return (
-      <DeletionFrame onBack={null} backTestID="me.deleteAccount.back" testID="me.deleteAccount">
+      <DeletionFrame dialog={dialog} onBack={null} backTestID="me.deleteAccount.back" testID="me.deleteAccount">
         <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteAccount.state.working">
           {showsWorkingLine ? (
             <>
@@ -455,6 +475,7 @@ export const DeleteAccountScreen = ({
   // "What's deleted", items, "What stays", items, undo line, then the footer.
   return (
     <DeletionFrame
+      dialog={dialog}
       onBack={onClose}
       backTestID="me.deleteAccount.back"
       testID="me.deleteAccount"
@@ -496,16 +517,6 @@ export const DeleteAccountScreen = ({
       />
       <ExportLine onPress={onOpenExport} screen="deleteAccount" />
       <AppText testID="me.deleteAccount.undoLine">{t('me.privacy.deleteAccount.undoLine')}</AppText>
-      <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteAccountConfirm">
-        <AppText variant="question" testID="me.deleteAccountConfirm.title">
-          {t('me.privacy.deleteAccount.confirmTitle')}
-        </AppText>
-        <AppText testID="me.deleteAccountConfirm.body">
-          {t(context.isSignedIn ? 'me.privacy.deleteAccount.confirmBodySignedIn' : 'me.privacy.deleteAccount.confirmBody')}
-        </AppText>
-        <PrimaryButton label={t('me.privacy.deleteAccount.confirm')} onPress={confirm} testID="me.deleteAccountConfirm.confirm" />
-        <SecondaryButton label={t('me.privacy.deleteAccount.keep')} onPress={flow.keep} testID="me.deleteAccountConfirm.keep" />
-      </ConfirmDialog>
     </DeletionFrame>
   )
 }
