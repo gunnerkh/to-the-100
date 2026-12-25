@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
+import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, isDatabaseKeyMissing } from './databaseKey'
 import type { SecureKeyStore } from './types'
 
 const createMemoryStore = (initial: Record<string, string> = {}): SecureKeyStore & { values: Map<string, string> } => {
@@ -18,11 +18,13 @@ const createMemoryStore = (initial: Record<string, string> = {}): SecureKeyStore
 
 const sequentialBytes = (byteCount: number): Uint8Array => Uint8Array.from({ length: byteCount }, (_, index) => index)
 
+const noDatabase = () => false
+
 describe('getOrCreateDatabaseKey', () => {
   it('creates a 256-bit hex key on first launch and stores it', async () => {
     const store = createMemoryStore()
 
-    const key = await getOrCreateDatabaseKey(store, sequentialBytes)
+    const key = await getOrCreateDatabaseKey(store, sequentialBytes, noDatabase)
 
     expect(key).toMatch(/^[0-9a-f]{64}$/)
     expect(key.startsWith('000102030405')).toBe(true)
@@ -34,19 +36,39 @@ describe('getOrCreateDatabaseKey', () => {
     const store = createMemoryStore({ [databaseKeyStorageKey]: existing })
     const randomBytes = vi.fn(sequentialBytes)
 
-    expect(await getOrCreateDatabaseKey(store, randomBytes)).toBe(existing)
+    expect(await getOrCreateDatabaseKey(store, randomBytes, noDatabase)).toBe(existing)
     expect(randomBytes).not.toHaveBeenCalled()
   })
 
   it('throws instead of replacing a malformed stored key', async () => {
     const store = createMemoryStore({ [databaseKeyStorageKey]: 'not-a-key' })
 
-    await expect(getOrCreateDatabaseKey(store, sequentialBytes)).rejects.toMatchObject({ code: 'invalidStoredKey' })
+    await expect(getOrCreateDatabaseKey(store, sequentialBytes, noDatabase)).rejects.toMatchObject({ code: 'invalidStoredKey' })
     expect(store.values.get(databaseKeyStorageKey)).toBe('not-a-key')
   })
 
+  // RF-191: a phone restored from a backup.
+  it('no key but a database: says so, and stores no new key that could never open it', async () => {
+    const store = createMemoryStore()
+    const randomBytes = vi.fn(sequentialBytes)
+
+    await expect(getOrCreateDatabaseKey(store, randomBytes, () => true)).rejects.toMatchObject({ code: 'keyMissing' })
+    expect(store.values.size).toBe(0)
+    expect(randomBytes).not.toHaveBeenCalled()
+  })
+
+  it('a store that can not be read right now is never "missing"', async () => {
+    const busy = new Error('User interaction is not allowed')
+    const store = { ...createMemoryStore(), getItem: async () => Promise.reject(busy) }
+
+    await expect(getOrCreateDatabaseKey(store, sequentialBytes, () => true)).rejects.toBe(busy)
+    await expect(isDatabaseKeyMissing(store)).rejects.toBe(busy)
+    expect(await isDatabaseKeyMissing(createMemoryStore())).toBe(true)
+    expect(await isDatabaseKeyMissing(createMemoryStore({ [databaseKeyStorageKey]: 'ab'.repeat(32) }))).toBe(false)
+  })
+
   it('throws when the random source returns too few bytes', async () => {
-    await expect(getOrCreateDatabaseKey(createMemoryStore(), () => new Uint8Array(8))).rejects.toMatchObject({
+    await expect(getOrCreateDatabaseKey(createMemoryStore(), () => new Uint8Array(8), noDatabase)).rejects.toMatchObject({
       code: 'invalidStoredKey',
     })
   })

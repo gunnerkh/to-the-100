@@ -1,6 +1,7 @@
 import type * as NodeFs from 'node:fs'
 import type * as NodePath from 'node:path'
 import type { ReactElement } from 'react'
+import type * as ReactNative from 'react-native'
 import type * as Storage from '@tothe100/platform-storage'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
@@ -34,7 +35,12 @@ const mockShare = jest.fn<Promise<void>, [string]>(async () => undefined)
 const mockCloseShare = jest.fn()
 const mockReadSteps = jest.fn<Promise<{ date: string; steps: number | null }[]>, []>()
 const mockEvents: string[] = []
-const mockKeychain = { fails: false, hidesWipeMarker: false }
+const mockKeychain = { fails: false, hidesWipeMarker: false, hidesDatabaseKey: false, isKeystoreFaulty: false }
+// What expo-secure-store was asked for in a Keystore fault, except the test value.
+const mockTouchedInFault: string[] = []
+const mockTouch = (what: string, key: string) => {
+  if (mockKeychain.isKeystoreFaulty && !key.includes('keystore-test')) mockTouchedInFault.push(`${what} ${key}`)
+}
 const mockBuild = { hasBackend: true }
 const mockDatabaseOpen = { fails: false }
 const mockPhone = { isOnline: true }
@@ -61,20 +67,26 @@ const mockWaitFor = async (hold: MockHold | null, what: string) => {
 jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockSecureItems.get(key) ?? null,
   getItemAsync: async (key: string) => {
+    mockTouch('read', key)
+    // As on Android: the item is deleted, and the answer is that there is none.
+    if (mockKeychain.isKeystoreFaulty) mockSecureItems.delete(key)
     if (key.startsWith('tothe100.auth')) {
       mockEvents.push('session read')
       if (mockKeychain.fails) throw new Error('keychain')
     }
     if (mockKeychain.hidesWipeMarker && key === 'tothe100.wipe-pending.v1') throw new Error('keychain')
+    if (mockKeychain.hidesDatabaseKey && key === 'tothe100.database-key.v1') throw new Error('keychain')
     return mockSecureItems.get(key) ?? null
   },
   setItemAsync: async (key: string, value: string) => {
+    mockTouch('write', key)
     if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
     if (key === 'tothe100.wipe-pending.v1') mockStep('write the marker')
     if (key === 'tothe100.carried-health-erase.v1') mockStep('write the note')
     mockSecureItems.set(key, value)
   },
   deleteItemAsync: async (key: string) => {
+    mockTouch('delete', key)
     if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
     mockStep(`remove ${key}`)
     mockSecureItems.delete(key)
@@ -108,6 +120,7 @@ jest.mock('expo-sqlite', () => {
   const openConnections = new Map<string, number>()
   const countOpen = (name: string, change: number) => openConnections.set(name, (openConnections.get(name) ?? 0) + change)
   return {
+    defaultDatabaseDirectory: '/documents/SQLite',
     openDatabaseAsync: async (name: string) => {
       mockEvents.push('database opened')
       const sqlJs = await jest.requireActual('sql.js')()
@@ -163,10 +176,12 @@ jest.mock('expo-file-system', () => {
   class File {
     uri: string
     constructor(folder: { uri: string } | string, name?: string) {
-      this.uri = typeof folder === 'string' ? folder : `${folder.uri}/${name}`
+      const uri = typeof folder === 'string' ? folder : folder.uri
+      this.uri = name === undefined ? uri : `${uri}/${name}`
     }
     get exists() {
-      return mockFiles.has(this.uri)
+      const database = this.uri.replace('file:///documents/SQLite/', '')
+      return mockFiles.has(this.uri) || mockSqlFiles.has(database)
     }
     create() {
       mockFiles.set(this.uri, '')
@@ -422,6 +437,9 @@ beforeEach(() => {
   networkHold = null
   mockKeychain.fails = false
   mockKeychain.hidesWipeMarker = false
+  mockKeychain.hidesDatabaseKey = false
+  mockKeychain.isKeystoreFaulty = false
+  mockTouchedInFault.length = 0
   mockBuild.hasBackend = true
   mockDatabaseOpen.fails = false
   mockPhone.isOnline = true
@@ -443,6 +461,15 @@ afterEach(async () => {
   jest.useRealTimers()
   globalThis.fetch = realFetch
 })
+
+// supabase-js's constructor listens to its own auth and lets a failed first read go unhandled. A development build
+// shows a warning; nothing else follows. Jest fails a test for it, so only that listener is left out here: any other
+// unhandled failure still fails the test.
+const ignoreSupabaseOwnListener = () => {
+  const platformAuth = jest.requireActual<typeof NodePath>('node:path').dirname(require.resolve('@tothe100/platform-auth'))
+  const { SupabaseClient } = jest.requireActual(require.resolve('@supabase/supabase-js', { paths: [platformAuth] }))
+  jest.spyOn(SupabaseClient.prototype, '_listenForAuthEvents').mockReturnValue(undefined)
+}
 
 const track = (work: Promise<unknown>) => {
   let isDone = false
@@ -1251,15 +1278,6 @@ describe('who gets in at app start', () => {
     expect(gate.state()).toBe('open')
     expect(isMarked()).toBe(false)
   })
-
-  // supabase-js's constructor listens to its own auth and lets a failed first read go unhandled. A development build
-  // shows a warning; nothing else follows. Jest fails a test for it, so only that listener is left out here: any other
-  // unhandled failure still fails the test.
-  const ignoreSupabaseOwnListener = () => {
-    const platformAuth = jest.requireActual<typeof NodePath>('node:path').dirname(require.resolve('@tothe100/platform-auth'))
-    const { SupabaseClient } = jest.requireActual(require.resolve('@supabase/supabase-js', { paths: [platformAuth] }))
-    jest.spyOn(SupabaseClient.prototype, '_listenForAuthEvents').mockReturnValue(undefined)
-  }
 
   const firstUses: [string, () => unknown][] = [
     ['_layout.tsx', () => app.services.createAppOnboardingServices()],
@@ -2215,7 +2233,7 @@ describe('Try again after a wipe that failed', () => {
     const databaseOpens = () => mockEvents.filter((event) => event === 'database opened').length
 
     const startCases = builds.flatMap(([build, hasBackend]) =>
-      (Object.keys(notices) as Sync.WipeMode[]).flatMap((mode) =>
+      (Object.keys(notices) as (keyof typeof notices)[]).flatMap((mode) =>
         [steps.file, steps.key, steps.reminders, steps.settings, steps.marker].map((step) => [build, mode, step, hasBackend] as const),
       ),
     )
@@ -2341,6 +2359,195 @@ describe('Try again after a wipe that failed', () => {
       await settle()
       expect(mockReadSteps).not.toHaveBeenCalled()
       expect(dataCalls()).toEqual([])
+    })
+  })
+
+  // RF-191: a phone restored from a backup has the database, but not its key.
+  describe('the database is there and its key is gone', () => {
+    const databaseKey = 'tothe100.database-key.v1'
+    const builds = [['with a backend', true], ['phone-only', false]] as const
+    const startOver = () => app.services.startOverWithoutKey()
+    const savedConsents = () => everyRow('SELECT * FROM consents').length
+    const startWithoutKey = async (hasBackend = true) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.delete(databaseKey)
+      mockBuild.hasBackend = hasBackend
+      coldStart()
+      const restarted = watchRestarts()
+      await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: 'keyMissing' })
+      return restarted
+    }
+
+    it.each(['works', 'fails'])('the database is left out of backups before anything opens it, also an unfinished wipe; it opens when that %s', async (how) => {
+      const { modules } = (globalThis as unknown as { expo: { modules: Record<string, { excludeFolder: (uri: string) => Promise<void> }> } }).expo
+      const before = modules.BackupExclusion
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      modules.BackupExclusion = {
+        excludeFolder: async (uri) => {
+          await settle(1)
+          mockEvents.push(`left out ${uri}`)
+          if (how === 'fails') throw new Error('not allowed')
+        },
+      }
+      try {
+        mockSecureItems.set('tothe100.wipe-pending.v1', 'signOut')
+        coldStart()
+        mockEvents.length = 0
+        await app.services.openAppDatabase()
+        const events = mockEvents.filter((event) => /^left out|^database/.test(event))
+        expect(events).toEqual(['left out file:///documents/SQLite', 'database opened', 'database opened'])
+      } finally {
+        if (before) modules.BackupExclusion = before
+        warn.mockRestore()
+      }
+    })
+
+    it.each(builds)('%s: it says so, and nothing is deleted or replaced, however often Try again is tapped', async (_build, hasBackend) => {
+      await startWithoutKey(hasBackend)
+      for (let tap = 0; tap < 3; tap += 1) {
+        expect(failedMode()).toBe('keyMissing')
+        await retry()
+      }
+      expect(failedMode()).toBe('keyMissing')
+      expect(links().isBlocked()).toBe(true)
+      expect(savedConsents()).toBeGreaterThan(0)
+      expect(mockSecureItems.has(databaseKey)).toBe(false)
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+    })
+
+    it.each(builds)('%s: once confirmed, the app starts again with an empty database and nobody signed in', async (_build, hasBackend) => {
+      const restarted = await startWithoutKey(hasBackend)
+      await startOver()
+      await settle()
+      if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(wipeState().snapshot().failedMode).toBeNull()
+      expect(links().isBlocked()).toBe(false)
+      expect(marker()).toBeUndefined()
+      expect(mockSecureItems.has(databaseKey)).toBe(true)
+      expect(mockSecureItems.has('tothe100.welcome-notice.v1')).toBe(false)
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+      if (hasBackend) expect(await app.services.isSignedIn()).toBe(false)
+    })
+
+    it.each(builds)('%s: a key that can not be read right now never offers a deletion, also when it was missing before', async (_build, hasBackend) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockBuild.hasBackend = hasBackend
+      coldStart()
+      mockKeychain.hidesDatabaseKey = true
+      await expect(app.services.openAppDatabase()).rejects.toThrow('keychain')
+      expect(failedMode()).toBeNull()
+      await startOver()
+      expect(marker()).toBeUndefined()
+      expect(savedConsents()).toBeGreaterThan(0)
+
+      mockKeychain.hidesDatabaseKey = false
+      const key = mockSecureItems.get(databaseKey) ?? ''
+      mockSecureItems.delete(databaseKey)
+      await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: 'keyMissing' })
+      expect(failedMode()).toBe('keyMissing')
+      mockSecureItems.set(databaseKey, key)
+      mockKeychain.hidesDatabaseKey = true
+      await startOver()
+      expect(failedMode()).toBeNull()
+      expect(marker()).toBeUndefined()
+      expect(savedConsents()).toBeGreaterThan(0)
+    })
+
+    it('the whole keychain can not be read on Try again: the screen that offers a deletion goes', async () => {
+      await startWithoutKey()
+      mockKeychain.hidesWipeMarker = true
+      await retry()
+      expect(failedMode()).toBe('unknown')
+    })
+
+    describe('a short Keystore fault on Android', () => {
+      const asAndroid = () => {
+        const { Platform } = jest.requireActual<typeof ReactNative>('react-native')
+        jest.replaceProperty(Platform, 'OS', 'android')
+        ignoreSupabaseOwnListener()
+        // supabase-js logs the session it can't read.
+        logged = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      }
+      let logged: jest.SpyInstance | undefined
+      afterEach(() => logged?.mockRestore())
+      const items = () => [...mockSecureItems].filter(([key]) => !key.includes('keystore-test'))
+
+      it.each([
+        ['with the key there', undefined],
+        ['with an unfinished wipe', 'signOut'],
+      ])('%s: "can’t open right now", no offer to delete, and all is there when it is over', async (_name, wipe) => {
+        await openAsOwner()
+        app.services.appLifecycle.onBackground()
+        if (wipe) mockSecureItems.set('tothe100.wipe-pending.v1', wipe)
+        coldStart()
+        asAndroid()
+        const before = items()
+        mockKeychain.isKeystoreFaulty = true
+        await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: 'secureStoreUnavailable' })
+        await settle()
+        expect(failedMode()).toBe('unknown')
+        expect(mockTouchedInFault).toEqual([])
+        expect(items()).toEqual(before)
+        expect(savedConsents()).toBeGreaterThan(0)
+
+        mockKeychain.isKeystoreFaulty = false
+        const db = await app.services.openAppDatabase()
+        expect(await db.getAll('SELECT * FROM consents')).toHaveLength(wipe ? 0 : 1)
+      })
+
+      it('when the person confirms "Delete and start again": nothing is deleted, and the offer goes', async () => {
+        await startWithoutKey()
+        asAndroid()
+        const before = items()
+        mockKeychain.isKeystoreFaulty = true
+        await startOver()
+        await settle()
+        expect(failedMode()).toBe('unknown')
+        expect(mockTouchedInFault).toEqual([])
+        expect(items()).toEqual(before)
+        expect(mockSteps).not.toContain(steps.file)
+        expect(savedConsents()).toBeGreaterThan(0)
+      })
+    })
+
+    it('the key is back when the person confirms: nothing is deleted and the app opens', async () => {
+      await openAsOwner()
+      const key = mockSecureItems.get(databaseKey) ?? ''
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.delete(databaseKey)
+      coldStart()
+      await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: 'keyMissing' })
+      mockSecureItems.set(databaseKey, key)
+      await startOver()
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).not.toEqual([])
+    })
+
+    it('confirmed while a start still runs: the deletion happens once, in the start after it', async () => {
+      await startWithoutKey()
+      const running = app.services.openAppDatabase().catch(() => undefined)
+      await startOver()
+      await running
+      await settle()
+      expect(wipeState().snapshot().needsRestart).toBe(true)
+      expect(mockSteps.filter((step) => step === steps.file)).toHaveLength(1)
+    })
+
+    it('the deletion fails: its own screen, and the next start of the app finishes it', async () => {
+      await startWithoutKey()
+      mockFailingStep = steps.file
+      await startOver()
+      expect(failedMode()).toBe('startOver')
+      expect(marker()).toBe('startOver')
+      coldStart()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+      expect(marker()).toBeUndefined()
+      expect(mockSecureItems.has('tothe100.welcome-notice.v1')).toBe(false)
     })
   })
 

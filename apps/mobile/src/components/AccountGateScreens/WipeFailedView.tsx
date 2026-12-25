@@ -15,6 +15,7 @@ export type WipeFailedViewProps = Pick<CoverRetryViewProps, 'isRetrying' | 'onTr
 const textKeys = {
   deleteAccount: { title: 'me.privacy.deleteAccount.wipeFailedTitle', body: 'me.privacy.deleteAccount.wipeFailedBody', shortBody: 'me.privacy.deleteAccount.wipeFailedBodyServerPending' },
   signOut: { title: 'account.unreadable.title', body: 'account.signOut.wipeFailed', shortBody: 'account.signOut.wipeFailedServerPending' },
+  startOver: { title: 'account.unreadable.title', body: 'account.keyMissing.wipeFailed', shortBody: 'account.keyMissing.wipeFailed' },
   keepSession: { title: 'account.unreadable.title', body: 'account.mismatch.wipeFailed', shortBody: 'account.mismatch.wipeFailedServerPending' },
 } as const
 

@@ -15,6 +15,8 @@ jest.mock('expo-screen-capture', () => ({}))
 // loading: tests pass a fake ExportMyData.
 jest.mock('expo-file-system', () => jest.requireActual('./src/fileSystemTestHarness').fakeFileSystem)
 jest.mock('expo-sharing', () => ({}))
+// The app's own iPhone module that leaves the database out of backups (RF-191): databaseFile.test.ts has its own.
+globalThis.expo.modules.BackupExclusion = { excludeFolder: async () => undefined }
 // Local reminders' native module. Tests pass a fake ExpoNotificationsApi or a memory notifier; the enums are the
 // adapter's only direct use of the module, with the id of a plain tap on a notification.
 jest.mock('expo-notifications', () => ({

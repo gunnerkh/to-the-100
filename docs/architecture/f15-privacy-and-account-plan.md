@@ -77,7 +77,7 @@ export type PrivacyActions = { deleteHealthData: DeleteHealthData; deleteAccount
 
 **Decision: the database key is not bound to biometrics.** The SQLCipher key (#77) stays in the Keychain and Keystore without `requireAuthentication`.
 - Reason: background sync, scheduled notification planning and the health-off cascade need the database while the app is locked. A biometric-bound key is also invalidated by the OS when the user adds a fingerprint or face, which would make the database unreadable, with no recovery for unsynced data.
-- Trade-off: app lock protects against someone using the unlocked phone, not against someone who already has the phone's passcode. That is the threat the PRD names ("optional app lock"). The data at rest is still encrypted, the files have protection `complete` on iOS, and they are excluded from backups (section 11).
+- Trade-off: app lock protects against someone using the unlocked phone, not against someone who already has the phone's passcode. That is the threat the PRD names ("optional app lock"). The data at rest is still encrypted, the files have iOS's default protection (until the first unlock after a restart), and they are excluded from backups (section 11; corrected 25 Dec 2026, RF-191).
 
 **Platform setup.** iOS `NSFaceIDUsageDescription` (localised in the InfoPlist strings, Seima). Android `USE_BIOMETRIC` through the config plugin. Both are added to the release-safety test, so a build without them fails.
 
@@ -108,7 +108,7 @@ export type PrivacyActions = { deleteHealthData: DeleteHealthData; deleteAccount
 
 **Flow.** Me → Privacy and data → Export my data → device authentication when app lock is on → "Preparing…" → the system share sheet. Allowed with the health consent off: the right of access doesn't depend on that consent, and building the file isn't scoring.
 
-**File handling.** Written to `cacheDirectory/export/` (not backed up on iOS; Android backups are off), with iOS file protection `complete`. Deleted when the share sheet closes, and the folder is emptied on every app start, in case the app was killed in between, in every wipe (E15) and after every health erase (E24). The sheet says once that the file isn't encrypted once it leaves the app (Halimat's copy).
+**File handling.** Written to `cacheDirectory/export/` (not backed up on iOS; Android backups are off), with iOS's default file protection, not `complete` (corrected 25 Dec 2026, RF-191). Deleted when the share sheet closes, and the folder is emptied on every app start, in case the app was killed in between, in every wipe (E15) and after every health erase (E24). The sheet says once that the file isn't encrypted once it leaves the app (Halimat's copy).
 
 **Server.** `export-data`: user JWT only, calls `export_user_data(auth.uid())` with the service role, answers `application/json`. Gunduz: about 1 day with tests.
 

@@ -35,9 +35,10 @@ export const needHelpCountryKey = 'tothe100.need-help-country.v1'
  * finish it, onboarding screen 1 says once that the account is deleted (`deletedNoticeKey`). `keepSession`: the account
  * mismatch screen's "Delete the data on this phone": the earlier account's data goes, the account that just signed in
  * stays signed in and adopts the new database. Stored as the marker's value, so an interrupted wipe finishes the same
- * way (an older build reads `deleteAccount` as a sign-out, which is the safe way to finish).
+ * way (an older build reads `deleteAccount` as a sign-out, which is the safe way to finish). `startOver`: "Start again"
+ * when the database's key is gone (RF-191), only from the app start: the steps of a sign-out, without a notice.
  */
-export type WipeMode = 'signOut' | 'deleteAccount' | 'keepSession'
+export type WipeMode = 'signOut' | 'deleteAccount' | 'keepSession' | 'startOver'
 
 /**
  * Set in secure storage when the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
@@ -127,7 +128,7 @@ export const readPendingWipe = async (marker: Pick<WipeMarkerStore, 'getItem'>):
   const pending = await marker.getItem(wipePendingKey)
   if (pending === null) return null
   // Anything but `keepSession` (including a marker from a future version) signs out: the safer way to finish.
-  return pending === 'keepSession' || pending === 'deleteAccount' ? pending : 'signOut'
+  return pending === 'keepSession' || pending === 'deleteAccount' || pending === 'startOver' ? pending : 'signOut'
 }
 
 /**
@@ -145,7 +146,7 @@ export const finishPendingWipe = async (steps: PendingWipeSteps): Promise<boolea
     return true
   }
   await finishBeforeMarker(steps, mode)
-  await steps.marker.setItem(welcomeNoticeKey, mode === 'keepSession' ? 'mismatchDone' : 'signedOut')
+  if (mode !== 'startOver') await steps.marker.setItem(welcomeNoticeKey, mode === 'keepSession' ? 'mismatchDone' : 'signedOut')
   await steps.marker.removeItem(wipePendingKey)
   return true
 }

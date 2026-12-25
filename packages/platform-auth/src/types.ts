@@ -1,6 +1,6 @@
 /**
  * A small string store, so the session storage can be tested without the Keychain. The app uses
- * `expoSecureKeyValueStore` (Keychain / Keystore through expo-secure-store).
+ * platform-storage's `expoSecureKeyStore` (Keychain / Keystore, with the Android check).
  */
 export type SecureKeyValueStore = {
   getItem: (key: string) => Promise<string | null>

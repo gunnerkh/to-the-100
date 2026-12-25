@@ -1,7 +1,10 @@
 import type { WipeMode } from './sync'
 
-/** `unknown`: at the start the phone can't tell whether a wipe is unfinished, so the screen never says what was deleted. */
-export type FailedWipe = WipeMode | 'unknown'
+/**
+ * `unknown`: at the start the phone can't tell whether a wipe is unfinished, so the screen never says what was deleted.
+ * `keyMissing`: no wipe is unfinished, but the database's key is gone, so the person may start again (RF-191).
+ */
+export type FailedWipe = WipeMode | 'unknown' | 'keyMissing'
 
 export type WipeSnapshot = {
   /** Which wipe failed. It stays until the app has reset, also while "Try again" runs. */
@@ -100,7 +103,8 @@ export const createWipeState = (): WipeState => {
     fail,
     failAtStart: (failed, mayWait) => {
       if (phase !== 'idle' && !isFromStart) return
-      if (mode === null || failed !== 'unknown') mode = failed
+      // `keyMissing` never outlives a start that couldn't tell: its screen offers a deletion.
+      if (mode === null || mode === 'keyMissing' || failed !== 'unknown') mode = failed
       isFromStart = true
       checkedErase(mayWait)
       phase = 'failed'
