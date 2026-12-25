@@ -137,7 +137,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DH28 | E5 | Check-in sheet open in the background (tab switch), then delete | Sheet closed, unsaved answers dropped, Home reset | H7 | H |
 | DH29 | E6 | Unsynced consent rows at delete time | Consent outbox entries kept | K3 | U (`healthErase.test.ts`) |
 | DH30 | E16 | Phone-only beta | No pending flag; nothing tries to reach a server | B1 | U (`accountData.test.ts`, "without an account"); H after the wiring |
-| DH31 | B5 | iOS: the database file is excluded from iCloud backup; Android: `allowBackup` off | Confirmed on the build | B5 | H |
+| DH31 | B5 | iOS: the database folder (`Documents/SQLite`) is excluded from backups (RF-191); Android: `allowBackup` off | Confirmed on the build. iOS: after a start, `xattr -l` on the folder in the simulator's app container shows `com_apple_backup_excludeItem`, also after "Sign out"; on an iPhone, a restored backup starts at the welcome screen | B5 | H |
 | DH32 | E2 | Offline, signed in (hosted only) | Phone erase at once, `healthErasePending`, no sync pass until the server erase | H-S5 | U (`accountData.test.ts`, done); local stack after F13 (section 9) |
 | DH33 | — | App lock on, delete | Device authentication before anything is deleted; cancelled: step 1, nothing deleted, no message. Exactly when: [app lock L2](app-lock-test-plan.md#1-findings-and-asks-please-read-first) | B3 | M `lock-deletes-ask-auth` (AL19, AL20), H |
 

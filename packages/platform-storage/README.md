@@ -29,7 +29,7 @@ const profile = await db.getFirst<ProfileRow>('SELECT * FROM profile WHERE delet
 4. checks the key matches the file, turns on foreign keys and WAL;
 5. runs pending migrations.
 
-A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable.
+A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable. For the same reason a missing key with a database already on the phone throws `keyMissing` and makes nothing (RF-191); the app passes `databaseExists`. A key that can't be read right now rejects with the store's own error, never `keyMissing`. On Android `secureStore.ts` makes sure of that: it tests the Keystore before every read and write and throws `secureStoreUnavailable` (architecture 11). Don't call expo-secure-store anywhere else.
 
 ## Migrations
 
@@ -89,6 +89,8 @@ The native side cannot be checked in CI or on a laptop. On a development build (
 - [ ] Second launch reuses the same key; data written before is still there.
 - [ ] App update keeps the key and data; uninstall and reinstall starts empty (Android Keystore entries go with the app; iOS Keychain items can survive reinstall, so check what happens and decide with Hirao).
 - [ ] With the device locked, a background task does not crash on the key read (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
+- [ ] iPhone backups: the database folder is marked as excluded after a start, and a phone restored from a backup starts empty (RF-191).
+- [ ] The key removed while the database stays (iPhone: Keychain item, Android: Keystore key): the "start again" screen shows. With the phone locked it never does.
 - [ ] Android backups: `allowBackup=false`, and the secure-store backup rules are present after prebuild.
 
 ## Not done yet

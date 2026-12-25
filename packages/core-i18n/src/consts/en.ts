@@ -2140,6 +2140,19 @@ export const en = {
       title: "To-the-100 can't open right now",
       body: "The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
+    // RF-191: the information saved on this phone is there, but its key is gone (a restored phone). Dr. Fatima, 25 Dec 2026.
+    // LEGAL until counsel (both `confirmBody` versions, with RF-189). As in `unreadable`, never "your information".
+    keyMissing: {
+      title: "What is saved on this phone can't be opened",
+      body: "It is locked, and the app can't find the key that unlocks it. This can happen after moving to a new phone or restoring from a backup. If you still have your old phone, look there first. To use the app here, you need to start again.",
+      startOver: 'Start again',
+      confirmTitle: 'Delete what is saved here and start again?',
+      confirmBody: "This deletes everything the app has saved on this phone. This can't be undone.",
+      // The build where people can sign in. A blank line starts a new paragraph.
+      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.",
+      confirm: 'Delete and start again',
+      wipeFailed: 'Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
+    },
   },
   // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's
   // signed English, byte for byte: ruling 8 (entry, checks, safety lines) and ruling 11 (the design's H strings, signed

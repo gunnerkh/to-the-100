@@ -3,6 +3,7 @@ import { act, fireEvent, render, renderHook, screen, within } from '@testing-lib
 import { AccessibilityInfo, BackHandler, Platform } from 'react-native'
 import { createAccountGate } from './accountGate'
 import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
+import { colors, startOverTapDelayMs } from './consts'
 import { AppLockContext, ScreenHoldsContext, useAutoHelpSheet, type AppLockContextValue, type OnboardingServices, type SignInResult } from './hooks'
 import { createSavedCountryMemory } from './needHelp'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
@@ -193,7 +194,7 @@ type AccountState = Awaited<ReturnType<Awaited<ReturnType<Parameters<typeof crea
 
 const noWipe = { failedMode: null, isRetrying: false, mayEraseWait: false }
 
-const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
+const setUpGate = (needHelp: Partial<NeedHelpServices> = {}, hasAccounts = true) => {
   const accountState = jest.fn(async (): Promise<AccountState> => ({ state: 'open', isSignedIn: true }))
   const gate = createAccountGate({
     hasBackend: true,
@@ -205,15 +206,16 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}) => {
   const startNeedHelp = createStartNeedHelp()
   const needHelpServices = fakeNeedHelpServices(needHelp)
   const onRetryWipe = jest.fn()
+  const onStartOver = jest.fn()
   const onRestart = jest.fn()
   const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'> = noWipe, isRestartWaiting = false) => (
     <AppLockContext.Provider value={lock(isLocked)}>
-      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onClosingChange={jest.fn()}>
+      <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onStartOver={onStartOver} hasAccounts={hasAccounts} onClosingChange={jest.fn()}>
         {() => null}
       </AccountGateScreens>
     </AppLockContext.Provider>
   )
-  return { accountState, gate, startNeedHelp, app, onRetryWipe, onRestart }
+  return { accountState, gate, startNeedHelp, app, onRetryWipe, onStartOver, onRestart }
 }
 const noAnswer = () => new Promise<never>(() => undefined)
 
@@ -326,6 +328,140 @@ describe('deleting from this phone failed (RF-145)', () => {
     await press('needHelp.close')
     await pass(50)
     expect(focus.mock.calls).toEqual([['me.wipeFailed.needHelp']])
+  })
+})
+
+// RF-191: the database is there, its key is gone.
+describe('the key to what is saved here is gone', () => {
+  const keyMissing = { failedMode: 'keyMissing', isRetrying: false, mayEraseWait: false } as const
+
+  it('deletes only after a second step; Cancel and Try again delete nothing', async () => {
+    const { app, onRetryWipe, onStartOver } = setUpGate()
+    const view = await renderInApp(app(false, keyMissing))
+    await pass(0)
+    expect(screen.getByTestId('me.keyMissing.title')).toHaveTextContent("What is saved on this phone can't be opened")
+    await press('me.keyMissing.tryAgain')
+    expect(onRetryWipe).toHaveBeenCalledTimes(1)
+    await press('me.keyMissing.startOver')
+    expect(screen.getByTestId('me.keyMissing.confirm.title')).toHaveTextContent('Delete what is saved here and start again?')
+    await pass(startOverTapDelayMs)
+    await press('me.keyMissing.confirm.cancel')
+    expect(screen.getByTestId('me.keyMissing.title')).toBeOnTheScreen()
+    await press('me.keyMissing.startOver')
+    expect(onStartOver).not.toHaveBeenCalled()
+
+    await pass(startOverTapDelayMs)
+    await press('me.keyMissing.confirm.delete')
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+    await view.rerender(app(false, { ...keyMissing, isRetrying: true }))
+    await press('me.keyMissing.confirm.delete')
+    await press('me.keyMissing.confirm.cancel')
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('me.keyMissing.confirm.title')).toBeOnTheScreen()
+  })
+
+  it('a double tap on "Start again" stays on the second step: Delete and Cancel are there at once, and work after a second, each time', async () => {
+    const { app, onStartOver } = setUpGate()
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    const deleteButton = () => screen.getByRole('button', { name: 'Delete and start again' })
+    await press('me.keyMissing.startOver')
+    await fireEvent.press(deleteButton())
+    await press('me.keyMissing.confirm.cancel')
+    await pass(startOverTapDelayMs - 1)
+    await fireEvent.press(deleteButton())
+    await press('me.keyMissing.confirm.cancel')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    expect(deleteButton()).toBeEnabled()
+    expect(onStartOver).not.toHaveBeenCalled()
+    await pass(1)
+    await press('me.keyMissing.confirm.cancel')
+    await press('me.keyMissing.startOver')
+    await fireEvent.press(deleteButton())
+    expect(onStartOver).not.toHaveBeenCalled()
+    await pass(startOverTapDelayMs)
+    await fireEvent.press(deleteButton())
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+  })
+
+  it('second step: Cancel comes first and is the filled button; only the title is a header; each paragraph is read by itself', async () => {
+    const { app } = setUpGate({}, true)
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    await press('me.keyMissing.startOver')
+    const [cancel, deleteButton] = within(screen.getByTestId('me.keyMissing.confirm.scroll')).getAllByRole('button')
+    expect(cancel).toHaveTextContent('Cancel')
+    expect(cancel).toHaveStyle({ backgroundColor: colors.light.accent })
+    expect(deleteButton).toHaveTextContent('Delete and start again')
+    expect(deleteButton).not.toHaveStyle({ backgroundColor: colors.light.accent })
+    expect(screen.getByTestId('me.keyMissing.confirm.heading')).toHaveTextContent('Delete what is saved here and start again?')
+    const body = within(screen.getByTestId('me.keyMissing.confirm.body'))
+    expect(body.queryByRole('header')).toBeNull()
+    expect(body.getByText('This deletes everything the app has saved on this phone.').parent).toHaveProp('accessibilityLiveRegion', 'polite')
+    expect(body.getByText(/^If you have an account, .* This can't be undone\.$/)).toBeOnTheScreen()
+    expect(body.getByText(/^If you recently asked .* delete it again\.$/)).toBeOnTheScreen()
+  })
+
+  it('a screen reader hears each step, the second with what is deleted, and Need help? comes back to the first', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const { app } = setUpGate({}, true)
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    await press('me.keyMissing.startOver')
+    expect(announce).toHaveBeenLastCalledWith('Delete what is saved here and start again?\nThis deletes everything the app has saved on this phone.')
+    expect(focus).toHaveBeenLastCalledWith('me.keyMissing.confirm.heading')
+    await press('me.keyMissing.confirm.needHelp')
+    await press('needHelp.close')
+    await pass(50)
+    expect(focus).toHaveBeenLastCalledWith('me.keyMissing.needHelp')
+    await press('me.keyMissing.startOver')
+    await pass(startOverTapDelayMs)
+    await press('me.keyMissing.confirm.cancel')
+    expect(focus).toHaveBeenLastCalledWith('me.keyMissing.heading')
+  })
+
+  it.each(['at the app start', 'in the running app'])('Android Back on the second step goes back one step, %s; then it leaves the app', async (when) => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
+    const { app, onStartOver } = setUpGate()
+    const isAtStart = when === 'at the app start'
+    const view = await renderInApp(app(false, isAtStart ? keyMissing : noWipe))
+    await pass(0)
+    await view.rerender(app(false, keyMissing))
+    // The cover gets Back itself; before the start the phone leaves the app when nobody answers.
+    const goBack = () =>
+      act(async () => {
+        if (isAtStart) return void (isAndroidBackIgnored() || BackHandler.exitApp())
+        screen.getByTestId('me.accountGate.cover').props.onRequestClose()
+      })
+    await press('me.keyMissing.startOver')
+    await goBack()
+    expect(exitApp).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('me.keyMissing.confirm')).toBeNull()
+    expect(screen.getByTestId('me.keyMissing.title')).toBeOnTheScreen()
+    expect(onStartOver).not.toHaveBeenCalled()
+    if (!isAtStart) {
+      await goBack()
+      expect(exitApp).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it.each([true, false])('the second step speaks of an account only in a build that has them: %s', async (hasAccounts) => {
+    const { app } = setUpGate({}, hasAccounts)
+    await renderInApp(app(false, keyMissing))
+    await pass(0)
+    await press('me.keyMissing.startOver')
+    const body = screen.getByTestId('me.keyMissing.confirm.body')
+    if (hasAccounts) expect(body).toHaveTextContent(/If you have an account, .* delete it again\.$/)
+    else expect(body).toHaveTextContent("This deletes everything the app has saved on this phone. This can't be undone.")
+  })
+
+  it('a key that can not be read right now never offers a deletion', async () => {
+    const { app } = setUpGate()
+    await renderInApp(app(false, { ...keyMissing, failedMode: 'unknown' }))
+    await pass(0)
+    expect(screen.getByTestId('me.accountUnreadable.tryAgain')).toBeOnTheScreen()
+    expect(screen.queryByText(/start again/i)).toBeNull()
   })
 })
 

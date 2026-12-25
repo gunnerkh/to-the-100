@@ -2168,6 +2168,18 @@ export const ja: TranslationResource = {
       title: '今はTo-the-100を開けません',
       body: 'このスマートフォンに保存されている内容を、アプリが読み込めませんでした。もう一度試すか、アプリを閉じてから開き直してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
+    // RF-191. DRAFTS (Sulaman, 25 Dec 2026) for Seima. NEEDS NATIVE REVIEW; LEGAL until counsel.
+    keyMissing: {
+      title: 'このスマートフォンに保存されている内容を開けません',
+      body: 'この内容はロックされていて、ロックを外す鍵をアプリが見つけられません。新しいスマートフォンに移行したあとや、バックアップから復元したあとに、起こることがあります。以前のスマートフォンがまだお手元にある場合は、先にそちらを確認してください。ここでアプリを使うには、最初からはじめる必要があります。',
+      startOver: '最初からはじめる',
+      confirmTitle: 'ここに保存されている内容を削除して、最初からはじめますか？',
+      confirmBody: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。この操作は取り消せません。',
+      // The build where people can sign in. A blank line starts a new paragraph.
+      confirmBodyWithAccounts: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。\n\nアカウントをお持ちの場合、すでにアカウントにあるものは当社のサーバーに残り、ログインすれば取り戻せます。アカウントに保存されていないものは、すべて失われます。この操作は取り消せません。\n\n最近、健康情報の削除を依頼した場合は、ログインしたあとに、健康情報が残っていないか確認してください。まだ残っている場合は、もう一度削除してください。',
+      confirm: '削除して最初からはじめる',
+      wipeFailed: 'このスマートフォンに保存された情報の一部が、まだ残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
+    },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
   // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety

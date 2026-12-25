@@ -9,7 +9,6 @@ export { defaultRequestTimeoutMs, withRequestTimeout } from './requestTimeout'
 export type { RequestTimeoutOptions } from './requestTimeout'
 export { createRequestDoor, RequestCutOffError } from './requestDoor'
 export type { RequestDoor } from './requestDoor'
-export { expoSecureKeyValueStore } from './expoSecureKeyValueStore'
 export type {
   AuthService,
   AuthSession,

@@ -11,7 +11,9 @@ const toHex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.to
 
 // Returns the 256-bit database key as 64 lowercase hex characters, creating and storing it on first launch.
 // A stored key in the wrong format is an error, never silently replaced: a new key would lock the user out of their data.
-export const getOrCreateDatabaseKey = async (store: SecureKeyStore, randomBytes: RandomBytes): Promise<string> => {
+// The same for a missing key when a database is already there (RF-191): a new key could never open it. A store that can't
+// be read right now (phone locked, keychain busy) rejects, and that error goes on as it is.
+export const getOrCreateDatabaseKey = async (store: SecureKeyStore, randomBytes: RandomBytes, databaseExists: () => boolean): Promise<string> => {
   const storedKey = await store.getItem(databaseKeyStorageKey)
   if (storedKey !== null) {
     if (!hexKeyPattern.test(storedKey)) {
@@ -19,6 +21,7 @@ export const getOrCreateDatabaseKey = async (store: SecureKeyStore, randomBytes:
     }
     return storedKey
   }
+  if (databaseExists()) throw new StorageError('keyMissing', 'There is a database, but no key for it')
 
   const bytes = randomBytes(keyByteLength)
   if (bytes.length !== keyByteLength) {
@@ -28,6 +31,9 @@ export const getOrCreateDatabaseKey = async (store: SecureKeyStore, randomBytes:
   await store.setItem(databaseKeyStorageKey, newKey)
   return newKey
 }
+
+/** Whether the key is really gone. Rejects when that can't be told right now, so the answer is never a guess (RF-191). */
+export const isDatabaseKeyMissing = async (store: SecureKeyStore): Promise<boolean> => (await store.getItem(databaseKeyStorageKey)) === null
 
 // SQLCipher raw-key syntax: the hex key is used directly, without passphrase derivation.
 export const buildKeyPragma = (hexKey: string): string => {

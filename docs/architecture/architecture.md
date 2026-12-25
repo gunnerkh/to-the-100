@@ -966,7 +966,7 @@ The start check runs once per app start when a receipt is stored, after the wipe
 
 **Client changes (Gunduz in `platform-sync`, wiring in `apps/mobile`)**
 - `platform-sync`: a `DeletionReceiptStore` port (`read`, `save`, `remove`) and a `createReceipt` port (random bytes and SHA-256 come from the app, so the package stays free of Expo); `createSupabaseAccountServer` gains `deletionStatus(receipt)` calling `account-deletion-status`; `deleteAccount` follows the decision table; a new `finishAccountDeletionOnStart` export for the start check. No new result kind: `unknown` already exists in the app (#119).
-- `apps/mobile`: the secure-storage adapter (`expoSecureKeyValueStore` from `platform-auth`), `expo-crypto` for the receipt and hash, the start check in `_layout.tsx` next to the wipe marker, receipt removal in `createAppWipePhone`, and `accountDeletionDeps` on `syncedUserId`. `deleteAccountFlow.ts` needs no new phase; its `isServerDone` flag stays as a shortcut within one screen visit.
+- `apps/mobile`: the secure-storage adapter (`expoSecureKeyStore` from `platform-storage`), `expo-crypto` for the receipt and hash, the start check in `_layout.tsx` next to the wipe marker, receipt removal in `createAppWipePhone`, and `accountDeletionDeps` on `syncedUserId`. `deleteAccountFlow.ts` needs no new phase; its `isServerDone` flag stays as a shortcut within one screen visit.
 
 **Tests**
 - Deno, `account-deletion-status`: 405; 413; 400 for a missing, extra, short or non-base64url receipt; `deleted` and `not_found` with a fake store; works with no `authorization` header; store failure 503; the logger never receives the receipt or its hash (assert on every logged value); same status code and keys for both answers.
@@ -991,7 +991,7 @@ Wires #130 into `apps/mobile` for Sulaman, next round. It also meets Dr. Fatima'
 
 #### 1. Where the receipt is created and saved
 
-- **Store:** `createKeyValueDeletionReceiptStore(expoSecureKeyValueStore)` (platform-auth: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, not in iCloud or backups, not restored to another device). Key `tothe100.account-deletion-receipt.v1`, outside the database, because the wipe deletes the database.
+- **Store:** `createKeyValueDeletionReceiptStore(expoSecureKeyStore)` (platform-storage: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, not in iCloud or backups, not restored to another device). Key `tothe100.account-deletion-receipt.v1`, outside the database, because the wipe deletes the database.
 - **Crypto:** `expo-crypto` (already a dependency): `randomBytes: (n) => Crypto.getRandomBytesAsync(n)`, `sha256: async (data) => new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, data))`.
 - **When:** `platform-sync` creates and saves it inside `deleteAccountOnServer`. The order is: online check, Apple sheet (when needed), **receipt saved, receipt hash registered** with the signed-in account (`register_account_deletion` through `boundRpc`, section 8; since #142), and only then `delete-account` with `receiptHash`. A failed save means nothing is sent and the result is `failed` (reason `receipt`). A failed registration removes the receipt and sends no delete: `offline` when there was no answer, otherwise `failed` (reason `auth` or `server`). Both are true, because nothing changed. The app adds one step **before** all of this: device authentication when app lock is on (section 7 below), so a cancelled prompt never leaves a receipt.
 - **Owner:** `userId` in the receipt is the database's bound owner (`syncedUserId`, section 4), never the session's user.
@@ -1089,7 +1089,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 
 | File | Change |
 |---|---|
-| `src/deletionReceipts.ts` (new) | `appDeletionReceiptCrypto` (expo-crypto) and `appDeletionReceiptStore` (over `expoSecureKeyValueStore`) |
+| `src/deletionReceipts.ts` (new) | `appDeletionReceiptCrypto` (expo-crypto) and `appDeletionReceiptStore` (over `expoSecureKeyStore`) |
 | `src/onboardingServices.ts` | `anonEdgeFunctionCaller` and routing by function name; `deletionReceipts` into `createAppSync`; the receipt check in `openAppDatabase` (section 2) |
 | `src/sync/appSync.ts` | `accountDeletionDeps` on the bound owner with `receipts`; the server built with `rpc: boundRpc(...)` so `register_account_deletion` goes only when the session's user is the bound owner (otherwise 401 without a request, so the result is `failed` (auth) and nothing is sent), and `invoke: boundInvoke(...)` for `delete-account`; remove `requestUnanswered`; `checkPendingAccountDeletion()` on `AppSync`; export `readBoundOwner(db)` |
 | `src/sync/index.ts` | export `readBoundOwner` |
@@ -1133,6 +1133,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 
 - **What logs it:** Sulaman's development-only log (this round) prints only how long the read took in milliseconds, never the country. Because it is development-only, the run needs a **development build** (EAS development profile) on a real phone. A release internal build will not show the log.
 - **Phones:** one low-end Android (Android Go class or 2 GB RAM, for example a Samsung Galaxy A03 Core or Nokia C-series) and one older iPhone (iPhone 8 or SE 2nd gen). Use the slowest ones we can borrow. Simulators and emulators don't count: they use the Mac's keychain and CPU.
+- **On Android the time includes the RF-191 test before the read** (one write and one more read).
 - **Set-up:** save a country in Need help first, so the read finds a value. Write down the first launch after install on its own line (on Android it also sets up the Keystore key) and leave it out of the median.
 - **Runs:** 10 cold starts per phone. A cold start means the app is fully closed first: swipe it away, and on Android also Force stop (or `adb shell am force-stop`). Report the median and the worst of the 10.
 - **Where to read it:** the Metro terminal the dev build is connected to. If Metro drops, use `adb logcat` on Android or the Xcode device console on iPhone.
@@ -1557,7 +1558,11 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 
 ## 11. Security
 - TLS everywhere; certificate pinning is not used (operational risk), but HSTS and modern TLS on the backend.
-- Database encryption key in Keychain / Keystore; iOS file protection `complete`; local data excluded from iCloud and Android backups (`allowBackup=false`, backup rules).
+- Database encryption key in Keychain / Keystore, on this phone only: it never goes into iCloud Keychain or to another phone.
+- **iOS file protection (corrected 25 Dec 2026, RF-191):** the app sets none, so iOS's default applies: `completeUntilFirstUserAuthentication` (unreadable from a restart until the first unlock). Not `complete`, as this section said before. SQLCipher protects the database itself, and its key can only be read while the phone is unlocked. `complete` for every file needs the entitlement `com.apple.developer.default-data-protection`, which waits for the Apple developer account.
+- **Backups (corrected 25 Dec 2026, RF-191):** iOS backs up `Documents`, where the database is, so before RF-191 it was in iCloud and computer backups, without its key. `keepDatabaseOutOfBackups` (`apps/mobile/src/databaseFile.ts`) now marks its folder on every start, before the database opens; `-wal` and `-shm` are in that folder. If that fails, the app still opens. Exports and meal photos are in the cache folder, which iOS doesn't back up. The session, the deletion receipt and the app's settings are in the Keychain, on this phone only. Android: `allowBackup=false`, and expo-secure-store's backup rules let neither the database nor the secure store go to a new phone.
+- **A database without its key (RF-191):** no new key is made for a database that is already there (`keyMissing`). The person can start again, in two steps: that writes the wipe marker `startOver`, and the start finishes it like any interrupted wipe (5.3.3). The key is read once more just before. A key that can't be read right now (phone locked, keychain busy) never leads to this offer. On iPhone the Keychain itself fails then. **On Android this is true only because of a guard** (Hirao's review): in a short Keystore fault Android answers "no such key", and expo-secure-store then deletes its stored copy and returns null, so the key would be gone for good. A write would make a new Keystore key, which loses every other item.
+- **The Android guard:** before every read and write, `expoSecureKeyStore` and `readSecureItemNow` (`packages/platform-storage/src/secureStore.ts`) write a random test value under a Keystore key of its own and read it back. If that fails, they throw `secureStoreUnavailable` and don't touch the real item. All secure storage goes through them, the session too. **What remains:** a fault that starts in the moment between the test and the real call still gets through. A fault while the session's chunks are being written can leave them mixed; the person may then have to sign in again, and nothing saved on the phone is lost. Only a change in expo-secure-store can close that.
 - Secrets only in edge functions; the app holds only the public Supabase anon key.
 - Admin access with two-factor authentication; audit logs on.
 - Dependency scanning in CI; penetration test before launch.

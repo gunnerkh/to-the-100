@@ -260,7 +260,7 @@ let appStateListeners: ((state: AppStateStatus) => void)[] = []
 // A phone whose information belongs to user-a, with onboarding finished or waiting on its last step.
 const seededAnswers = { value: '{}' }
 const seedPhoneOfUserA = async ({ completed = true, currentStep = 'save' }: { completed?: boolean; currentStep?: 'save' | 'welcome' } = {}) => {
-  const { db } = await openEncryptedDatabase()
+  const { db } = await openEncryptedDatabase({ databaseExists: () => false })
   await bindAccount(db, 'user-a', 'email')
   const onboarding = createOnboardingRepository(db)
   const at = new Date().toISOString()
@@ -606,7 +606,7 @@ describe("another account's tap in the check-in (RF-126)", () => {
   // User A: onboarding finished 45 days ago, 40 answered days, today's mood 5.
   const seedScoredPhone = async () => {
     await seedPhoneOfUserA()
-    const { db } = await openEncryptedDatabase()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
     const finishedAt = new Date(Date.now() - 45 * 86_400_000).toISOString()
     const answers = {
       ...emptyAnswers,
@@ -1506,7 +1506,7 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
     await wipe.finish()
     await expectFreshStart()
 
-    const { db } = await openEncryptedDatabase()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
     const state = await createOnboardingRepository(db).loadState()
     expect(parseAnswers(state?.answers).healthConnection).toBeNull()
   })
@@ -2200,7 +2200,7 @@ describe('the owner loses nothing, and another person changes nothing (RF-126)',
     })
   const comeToFront = () => act(async () => appStateListeners.forEach((listener) => listener('active')))
   const everyRow = async () => {
-    const { db } = await openEncryptedDatabase()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
     const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
     return Object.fromEntries(await Promise.all(tables.map(async ({ name }) => [name, await db.getAll(`SELECT * FROM "${name}"`)])))
   }
@@ -2250,7 +2250,7 @@ describe('the owner loses nothing, and another person changes nothing (RF-126)',
     await settle()
     expect(screen.queryByTestId('me.accountChecking')).toBeNull()
     expect(screen).toHavePathname('/check-in')
-    const { db } = await openEncryptedDatabase()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
     expect(await db.getAll('SELECT mood FROM checkins')).toEqual([{ mood: 3 }])
   })
 

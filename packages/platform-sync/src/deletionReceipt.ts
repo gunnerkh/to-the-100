@@ -82,7 +82,7 @@ export const parseStoredDeletionReceipt = (text: string | null): StoredDeletionR
 }
 
 /**
- * The store over a key-value secure store (platform-auth's `expoSecureKeyValueStore` fits: `getItem`, `setItem`,
+ * The store over a key-value secure store (platform-storage's `expoSecureKeyStore` fits: `getItem`, `setItem`,
  * `removeItem`). The app's store must keep the item on this device only and out of backups.
  */
 export const createKeyValueDeletionReceiptStore = (store: {
