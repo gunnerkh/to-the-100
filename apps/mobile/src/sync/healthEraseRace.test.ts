@@ -907,8 +907,8 @@ describe('after an erase, later ones are followed and Health is read again (RF-1
     const phases: DeleteHealthPhase[] = []
     const clearPhotoFiles = jest.fn(() => true)
     const deleteHere = async () => (await sync.deleteHealthData()).server
-    await createDeleteHealthFlow(deleteHere, clearPhotoFiles, (phase) => phases.push(phase)).confirm()
-    expect(phases).toEqual([{ kind: 'working' }, { kind: 'done', server: 'erased', isPhotoLeft: false }])
+    await createDeleteHealthFlow(deleteHere, clearPhotoFiles, async () => true, async () => true, (phase) => phases.push(phase)).confirm()
+    expect(phases).toEqual([{ kind: 'working' }, { kind: 'done', server: 'erased', isExportLeft: false, isPhotoLeft: false, mayEraseWait: false }])
     expect(clearPhotoFiles).toHaveBeenCalledTimes(1)
     expect(await liveDays()).toEqual([])
     expect(server.calls).toContain('erase_my_health_data')

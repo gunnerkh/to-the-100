@@ -56,6 +56,11 @@ export type OnboardingServices = {
   // Tries to delete left-over meal photo files; false: one is still on the phone, and onboarding screen 1 says so (RF-158).
   // Left out: none (tests).
   clearPhotoFiles?: () => boolean
+  // The same for the app's copy of an export file (RF-183).
+  clearExportFolder?: () => Promise<boolean>
+  // Whether a health deletion may still have to be sent from this phone: the lines about those files are then shorter
+  // (RF-183). Asked only when one is left. Left out: no (tests).
+  mayEraseWait?: () => Promise<boolean>
   // A product event (RF-22): the first score reveal sends `first_score_seen`, at most once per install, only with the
   // product-improvement consent. Left out: nothing is recorded (tests).
   recordProductEvent?: (name: ProductEventName) => void

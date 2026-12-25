@@ -23,14 +23,15 @@ const identityNotAsked: ConfirmIdentity = async () => true
 /**
  * The steps of "Delete my health information" (other-screens, "Delete my health information").
  * `review`: step 1, what's deleted and what stays. `confirm`: step 2, the dialog over step 1.
- * `working`: the delete. `done` (with the server copy's state, RF-08, and whether a meal photo file is
- * left, RF-158) and `failed`: the end states on the step 1 screen.
+ * `working`: the delete. `done` and `failed`: the end states on the step 1 screen. `done` has the server copy's state
+ * (RF-08) and whether an export file (RF-183) or a meal photo file (RF-158) is left. `mayEraseWait`, only with a file
+ * left: a deletion may still have to be sent from this phone, so its line doesn't say that deleting the app helps.
  */
 export type DeleteHealthPhase =
   | { kind: 'review' }
   | { kind: 'confirm' }
   | { kind: 'working' }
-  | { kind: 'done'; server: DeleteHealthServer; isPhotoLeft: boolean }
+  | { kind: 'done'; server: DeleteHealthServer; isExportLeft: boolean; isPhotoLeft: boolean; mayEraseWait: boolean }
   | { kind: 'failed' }
 
 export type DeleteHealthFlow = {
@@ -49,6 +50,10 @@ export const createDeleteHealthFlow = (
   deleteHealthData: DeleteHealthData,
   /** After the delete: the meal photo files. False: one is still on the phone, and the done state says so. */
   clearPhotoFiles: () => boolean,
+  /** The same for the app's copy of an export file (RF-183). */
+  clearExportFolder: () => Promise<boolean>,
+  /** Whether another deletion, such as an earlier account's, may still have to be sent from this phone. Never throws. */
+  mayOtherEraseWait: () => Promise<boolean>,
   setPhase: (phase: DeleteHealthPhase) => void,
   confirmIdentity: ConfirmIdentity = identityNotAsked,
 ): DeleteHealthFlow => {
@@ -73,7 +78,10 @@ export const createDeleteHealthFlow = (
         setPhase({ kind: 'failed' })
         return
       }
-      setPhase({ kind: 'done', server, isPhotoLeft: !clearPhotoFiles() })
+      const isExportLeft = !(await clearExportFolder())
+      const isPhotoLeft = !clearPhotoFiles()
+      const mayEraseWait = (isExportLeft || isPhotoLeft) && (server === 'pending' || (await mayOtherEraseWait()))
+      setPhase({ kind: 'done', server, isExportLeft, isPhotoLeft, mayEraseWait })
     },
   }
 }

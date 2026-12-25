@@ -71,6 +71,7 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: async (key: string, value: string) => {
     if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
     if (key === 'tothe100.wipe-pending.v1') mockStep('write the marker')
+    if (key === 'tothe100.carried-health-erase.v1') mockStep('write the note')
     mockSecureItems.set(key, value)
   },
   deleteItemAsync: async (key: string) => {
@@ -951,8 +952,8 @@ describe('an export and a health erase (RF-178)', () => {
   describe('while the server still has to delete (RF-181)', () => {
     const eraseAt = () => requests.findIndex(({ path }) => path.endsWith('/erase_my_health_data'))
     const exportAt = () => requests.findIndex(({ path }) => path.endsWith('/export-data'))
-    const deleteOffline = async () => {
-      await openWithMood()
+    const deleteOffline = async (open = openWithMood) => {
+      await open()
       isOffline = true
       const deleting = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices').createAppDeleteHealthData(app.services.openAppSync)()
       expect(await deleting).toBe('pending')
@@ -961,14 +962,22 @@ describe('an export and a health erase (RF-178)', () => {
       requests.length = 0
     }
 
-    it('an export sends the waiting delete first, and then has the server’s part', async () => {
-      await deleteOffline()
+    const serveServerCopy = (ready = Promise.resolve()) => {
       const account = { email: null, createdAt: null, lastSignInAt: null, providers: [] }
       const serverCopy = { format: 'tothe100-server-export', formatVersion: 1, exportedAt: '', userId: '', account, healthErase: { erasedAt: null }, tables: {} }
       serveWith(async (input, init) => {
         const usual = await network(input, init)
-        return String(input).endsWith('/export-data') ? answer(serverCopy) : usual
+        if (!String(input).endsWith('/export-data')) return usual
+        await ready
+        return answer(serverCopy)
       })
+    }
+
+    it.each([false, true])('an export sends the waiting delete first, and then has the server’s part; an export before it: %s', async (hasEarlierExport) => {
+      await openWithMood()
+      serveServerCopy()
+      if (hasEarlierExport) expect(await startExport()).toBe('shared')
+      await deleteOffline(async () => undefined)
       const written = jest.spyOn(mockFiles, 'set')
       expect(await startExport()).toBe('shared')
       const contents = written.mock.calls.map(([, text]) => text).join('')
@@ -988,6 +997,7 @@ describe('an export and a health erase (RF-178)', () => {
 
     it('the server doesn’t answer: the export goes on after 5 seconds, and the answer that comes later ends it', async () => {
       await deleteOffline()
+      serveServerCopy()
       const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
       networkHold = held
       const filesAtClose = openSheet()
@@ -1004,6 +1014,41 @@ describe('an export and a health erase (RF-178)', () => {
       expect(filesAtClose).toEqual([0])
       expect(await work).toBe('shared')
       expect(serverHealthEpoch).toBe(1)
+    })
+
+    it('the answer comes while the export still reads the server’s part: it makes no file', async () => {
+      await deleteOffline()
+      let sendCopy = () => undefined as void
+      serveServerCopy(new Promise<void>((resolve) => (sendCopy = resolve)))
+      const { held, release } = hold((request) => request.includes('/erase_my_health_data'))
+      networkHold = held
+      const work = startExport()
+      await settleUntil(() => held.wasReached)
+      jest.advanceTimersByTime(5_000)
+      await settleUntil(() => exportAt() !== -1)
+      release()
+      await settleUntil(() => serverHealthEpoch === 1)
+      await settle()
+      sendCopy()
+      expect(await work).toBe('failed')
+      expect(mockFiles.size).toBe(0)
+      expect(mockShare).not.toHaveBeenCalled()
+    })
+
+    it('a file made offline has no server part: the answer that comes later leaves it and its sheet alone', async () => {
+      await deleteOffline()
+      isOffline = true
+      const filesAtClose = openSheet()
+      const work = startExport()
+      await settleUntil(() => mockShare.mock.calls.length === 1)
+      isOffline = false
+      await (await app.services.openAppSync()).syncNow()
+      await settle()
+      expect(serverHealthEpoch).toBe(1)
+      expect(mockFiles.size).toBe(1)
+      expect(filesAtClose).toEqual([])
+      mockCloseShare()
+      expect(await work).toBe('shared')
     })
 
     it('the server refuses: the export goes on with what it has', async () => {
@@ -1023,6 +1068,27 @@ describe('an export and a health erase (RF-178)', () => {
       release()
       expect(await work).toBe('failed')
       expect(mockShare).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('clearing the export folder (RF-183)', () => {
+    beforeEach(() => {
+      coldStart()
+      mockFiles.set(leftFile, 'x')
+    })
+
+    it('says that it is empty, also when the second try did it', async () => {
+      const stuck = jest.spyOn(mockStuckFiles, 'has').mockReturnValueOnce(true)
+      expect(await app.exports.clearExportFolder()).toBe(true)
+      stuck.mockRestore()
+      expect(mockFiles.size).toBe(0)
+      expect(await app.exports.clearExportFolder()).toBe(true)
+    })
+
+    it('says when a file stays', async () => {
+      mockStuckFiles.add(leftFile)
+      expect(await app.exports.clearExportFolder()).toBe(false)
+      expect(mockFiles.size).toBe(1)
     })
   })
 
@@ -1644,7 +1710,7 @@ describe('Try again after a wipe that failed', () => {
     expect(mockSecureItems.has('tothe100.app-lock.v1')).toBe(false)
     expect(mockSecureItems.has('tothe100.auth.count')).toBe(mode === 'keepSession')
     expect(links().isBlocked()).toBe(false)
-    expect(wipeState().snapshot()).toEqual({ failedMode: null, isRetrying: false, needsRestart: false })
+    expect(wipeState().snapshot()).toEqual({ failedMode: null, isRetrying: false, mayEraseWait: false, needsRestart: false })
   }
 
   it('a wipe closes the export share sheet after the file is gone, and does not wait for it (RF-138)', async () => {
@@ -1968,9 +2034,144 @@ describe('Try again after a wipe that failed', () => {
     await expectEmptyPhone('deleteAccount')
   })
 
+  // RF-183: while a "Delete my health information" may still have to be sent, no text says that deleting the app helps.
+  describe('a health deletion that may still have to be sent', () => {
+    const otherNote = JSON.stringify([{ owner: 'someone-else', at: '2026-12-01T10:00:00.000Z' }])
+    const mayWait = () => wipeState().snapshot().mayEraseWait
+    const welcomeSays = async () => app.services.createAppOnboardingServices().mayEraseWait?.()
+    const deleteOffline = async () => {
+      const sync = await app.services.openAppSync()
+      await sync.scheduler.settled()
+      isOffline = true
+      expect(await sync.deleteHealthData()).toMatchObject({ server: 'pending' })
+    }
+    const kinds = Object.entries(kindsOfWipe)
+    const failOnce = async ({ startFlow }: Kind) => {
+      mockFailingStep = steps.file
+      await startFlow(() => undefined).start()
+    }
+
+    it.each(kinds)('nothing waits: %s that fails says so, and Welcome too', async (_name, kind) => {
+      await kind.openPhone()
+      watchRestarts()
+      await failOnce(kind)
+      expect(failedMode()).toBe(kind.mode)
+      expect(mayWait()).toBe(false)
+      await retry()
+      expect(failedMode()).toBeNull()
+      expect(await welcomeSays()).toBe(false)
+    })
+
+    it.each(kinds)('deleted offline, then %s fails: it waits, except for a deleted account', async (_name, kind) => {
+      await openAsOwner()
+      await deleteOffline()
+      isOffline = false
+      if (kind.mode === 'keepSession') {
+        serveWith((input, init) => (String(input).includes('/erase_my_health_data') ? Promise.reject(new TypeError('Network request failed')) : network(input, init)))
+        expect(await signInByEmail()).toBe('otherAccount')
+        await settle()
+      } else isOffline = true
+      watchRestarts()
+      await failOnce(kind)
+      expect(failedMode()).toBe(kind.mode)
+      expect(mayWait()).toBe(kind.mode !== 'deleteAccount')
+      await retry()
+      expect(failedMode()).toBeNull()
+      expect(await welcomeSays()).toBe(kind.mode !== 'deleteAccount')
+    })
+
+    const notes = kinds.flatMap(([name, kind]) => [[name, 'another account’s note', otherNote, kind], [name, 'a damaged note', 'damaged', kind], [name, 'one damaged entry', '[{"owner":"a"}]', kind]] as const)
+    it.each(notes)('%s, %s: it may wait', async (_name, _what, note, kind) => {
+      await kind.openPhone()
+      mockSecureItems.set(carriedHealthEraseKey, note)
+      watchRestarts()
+      await failOnce(kind)
+      expect(failedMode()).toBe(kind.mode)
+      expect(mayWait()).toBe(true)
+      await retry()
+      expect(failedMode()).toBeNull()
+      expect(await welcomeSays()).toBe(true)
+    })
+
+    it.each(['signOut', 'deleteAccount'] as const)('the database can’t say whether one waits: %s', async (mode) => {
+      await openAsOwner()
+      const sync = await app.services.openAppSync()
+      await sync.scheduler.settled()
+      const db = await app.services.openAppDatabase()
+      jest.spyOn(db, 'getFirst').mockRejectedValue(new Error('disk'))
+      watchRestarts()
+      mockFailingStep = steps.file
+      await expect(sync.wipe(mode)).rejects.toThrow()
+      expect(mockSecureItems.has(carriedHealthEraseKey)).toBe(false)
+      // A deleted account has nothing left to erase.
+      expect(mayWait()).toBe(mode === 'signOut')
+      await retry()
+      expect(failedMode()).toBeNull()
+      expect(await welcomeSays()).toBe(mode === 'signOut')
+    })
+
+    it('the note can’t be written: the sign-out fails, and it may wait', async () => {
+      await openAsOwner()
+      await deleteOffline()
+      mockFailingStep = 'write the note'
+      await signOutFlow('signOut', () => undefined).start()
+      expect(failedMode()).toBe('signOut')
+      expect(mayWait()).toBe(true)
+    })
+
+    it.each([
+      [null, false],
+      [otherNote, true],
+    ])('at the app start, the note is %s', async (note, expected) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.set('tothe100.wipe-pending.v1', 'signOut')
+      if (note) mockSecureItems.set(carriedHealthEraseKey, note)
+      coldStart()
+      mockFailingStep = steps.file
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      expect(failedMode()).toBe('signOut')
+      expect(mayWait()).toBe(expected)
+    })
+
+    it.each([
+      [null, false],
+      [otherNote, true],
+    ])('a deletion whose database does not open, the note is %s', async (note, expected) => {
+      await openAsOwner()
+      if (note) mockSecureItems.set(carriedHealthEraseKey, note)
+      const { createAppWipePhone } = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices')
+      await expect(createAppWipePhone(async () => Promise.reject(new Error('locked')))()).rejects.toThrow('locked')
+      expect(failedMode()).toBe('deleteAccount')
+      expect(mayWait()).toBe(expected)
+    })
+
+    it('a note from an earlier run of the app, or a damaged one: Welcome’s lines are the shorter ones', async () => {
+      await openAsOwner()
+      expect(await welcomeSays()).toBe(false)
+      for (const note of [otherNote, 'damaged']) {
+        mockSecureItems.set(carriedHealthEraseKey, note)
+        expect(await welcomeSays()).toBe(true)
+      }
+    })
+
+    it('no note, but one waits in the open database, or it can’t be read', async () => {
+      await openAsOwner()
+      expect(await app.services.mayHealthEraseWait()).toBe(false)
+      await deleteOffline()
+      expect(mockSecureItems.has(carriedHealthEraseKey)).toBe(false)
+      expect(await app.services.mayHealthEraseWait()).toBe(true)
+      isOffline = false
+      await (await app.services.openAppSync()).syncNow()
+      expect(await app.services.mayHealthEraseWait()).toBe(false)
+      jest.spyOn(await app.services.openAppDatabase(), 'getFirst').mockRejectedValue(new Error('disk'))
+      expect(await app.services.mayHealthEraseWait()).toBe(true)
+    })
+  })
+
   // RF-158: every wipe takes the meal photo files with it. One that can't be deleted doesn't stop it, and is not kept quiet.
   describe('at the app start (RF-145)', () => {
-    const idle = { failedMode: null, isRetrying: false, needsRestart: false }
+    const idle = { failedMode: null, isRetrying: false, mayEraseWait: false, needsRestart: false }
     const builds = [['with a backend', true], ['phone-only', false]] as const
     const notices = {
       signOut: ['tothe100.welcome-notice.v1', 'signedOut'],
@@ -2164,6 +2365,27 @@ describe('Try again after a wipe that failed', () => {
       await expectEmptyPhone(mode)
     })
 
+    // RF-183: "Your information has been deleted from this phone" would not be true.
+    it.each(Object.entries(kindsOfWipe))('%s with an export file that stays: the screen says so, Try again deletes it', async (_name, { mode, openPhone, startFlow }) => {
+      const exportFile = 'file:///cache/export/tothe100-export-2026-12-23.json'
+      await openPhone()
+      const restarted = watchRestarts()
+      mockFiles.set(exportFile, 'x')
+      mockStuckFiles.add(exportFile)
+      await startFlow(() => undefined).start()
+      expect(failedMode()).toBe(mode)
+      expect(restarted).not.toHaveBeenCalled()
+      expect(marker()).toBeUndefined()
+      expect(await app.services.createAppOnboardingServices().clearExportFolder?.()).toBe(false)
+      await retry()
+      expect(failedMode()).toBe(mode)
+      mockStuckFiles.clear()
+      await retry()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(photosLeft()).toEqual([])
+      await expectEmptyPhone(mode)
+    })
+
     it.each([false, true])('a wipe finished at the next start, a photo that stays: %s', async (isStuck) => {
       await openAsOwner()
       const sync = await app.services.openAppSync()
@@ -2204,7 +2426,7 @@ describe('Try again after a wipe that failed', () => {
       }
       await render(React.createElement(routes[route]().default))
       const wipe = route === 'delete-account' ? mockAccountDeletionScreen?.wipePhone : async () => (await mockSignOutScreen?.openSync())?.wipe()
-      await expect(wipe?.()).rejects.toThrow('A meal photo is still on this phone')
+      await expect(wipe?.()).rejects.toThrow('still on this phone')
     })
   })
 

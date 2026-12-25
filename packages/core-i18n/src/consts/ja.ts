@@ -1934,8 +1934,17 @@ export const ja: TranslationResource = {
         // another phone before it is deleted from our servers is deleted too.
         doneServerPending:
           '健康情報をこのスマートフォンから削除しました。次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
-        // RF-158 (Seima, 23 Dec 2026; batch 21 row 13). Meaning checked by Dr. Fatima. NEEDS NATIVE REVIEW, LEGAL until counsel.
-        donePhotoLeft: 'AIによる読み取りに使った写真を、まだこのスマートフォンから削除できていません。次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、写真は削除されます。',
+        // RF-183 (Seima, 25 Dec 2026; batch 22 rows 1-2). Meaning checked by Dr. Fatima, 25 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. The short version is the same text without its last sentence; change both together.
+        doneExportLeft: '個人情報を書き出したファイルの、アプリ内のコピーを、まだこのスマートフォンから削除できていません。次に起動したときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、このコピーは削除されます。',
+        doneExportLeftServerPending: '個人情報を書き出したファイルの、アプリ内のコピーを、まだこのスマートフォンから削除できていません。次に起動したときに、アプリがもう一度削除を試みます。',
+        // RF-158, RF-183 (Seima, 25 Dec 2026; batch 22 rows 3-4). Meaning checked by Dr. Fatima, 25 Dec 2026. NEEDS NATIVE
+        // REVIEW, LEGAL until counsel. The short version is the same text without its last sentence; change both together.
+        donePhotoLeft: 'AIによる読み取りに使った写真を、まだこのスマートフォンから削除できていません。次に起動したときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、写真は削除されます。',
+        donePhotoLeftServerPending: 'AIによる読み取りに使った写真を、まだこのスマートフォンから削除できていません。次に起動したときに、アプリがもう一度削除を試みます。',
+        // RF-183 (Seima, 25 Dec 2026; batch 22 row 5). Meaning checked by Dr. Fatima, 25 Dec 2026. NEEDS NATIVE REVIEW,
+        // LEGAL until counsel. As `doneServerPending` without its first sentence; change both together.
+        doneServerPendingFileLeft: '健康情報は、次に、このスマートフォンで、ログインした状態でアプリが開いていて、インターネットにつながっているときに、当社のサーバーから削除されます。その後30日以内に、バックアップからも削除されます。当社のサーバーから削除される前に、ほかのスマートフォンで追加した健康情報も削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
@@ -1994,6 +2003,10 @@ export const ja: TranslationResource = {
         // LEGAL until counsel. "Tries again", never "finishes".
         wipeFailedBody:
           '一部の情報が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、この情報は削除されます。',
+        // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+        // Change both together.
+        wipeFailedBodyServerPending:
+          '一部の情報が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
         doneTitle: 'アカウントを削除しました',
         doneBody: 'To-the-100がこのスマートフォンに保存していたデータは、すべて削除されました。',
         doneBodySignedIn: 'データは、このスマートフォンと当社のサーバーから削除されました。バックアップは30日以内に削除されます。',
@@ -2060,6 +2073,10 @@ export const ja: TranslationResource = {
       // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
         'ログアウトを完了できませんでした。一部の情報が、まだこのスマートフォンに残っています。完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度ログアウトを試みます。アプリそのものをスマートフォンから削除した場合も、この情報はスマートフォンから取り除かれます。',
+      // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+      // Change both together.
+      wipeFailedServerPending:
+        'ログアウトを完了できませんでした。一部の情報が、まだこのスマートフォンに残っています。完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度ログアウトを試みます。',
       doneNotice: 'ログアウトしました。',
     },
     unsynced: {
@@ -2116,6 +2133,10 @@ export const ja: TranslationResource = {
       // LEGAL until counsel. "Tries again", never "finishes".
       wipeFailed:
         '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。アプリそのものをスマートフォンから削除した場合も、この情報は削除されます。',
+      // RF-183: the same without its last sentence, while a health deletion may still have to be sent from this phone.
+      // Change both together.
+      wipeFailedServerPending:
+        '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
       // RF-126, nobody signed in (Seima, 22 Dec 2026; batch 16 rows 1-3). NEEDS NATIVE REVIEW; row 3 LEGAL until
       // counsel. Impersonal 「別のアカウントでのログイン」 (as `methodHint`): the reader may not be the one who signed in.

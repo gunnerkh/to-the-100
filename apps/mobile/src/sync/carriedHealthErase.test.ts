@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { carriedHealthEraseKey, carryHealthErase, dropCarriedHealthErase, readCarriedHealthErase } from './carriedHealthErase'
+import { carriedHealthEraseKey, carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 
 const memoryStore = () => {
   const items = new Map<string, string>()
@@ -38,6 +38,24 @@ describe('carried health erase (F15 E2, the offline-erase gap)', () => {
     expect(await readCarriedHealthErase(store, 'a')).not.toBeNull()
     await dropCarriedHealthErase(store, 'a')
     expect(store.items.has(carriedHealthEraseKey)).toBe(false)
+  })
+
+  // RF-183: decides whether a text may say that deleting the app helps.
+  it('may be waiting: an entry of any account, a damaged value, or storage that can’t be read', async () => {
+    const store = memoryStore()
+    expect(await mayCarryHealthErase(store)).toBe(false)
+    await carryHealthErase(store, { owner: 'someone else', at: '2026-12-01T10:00:00.000Z', requestId: 'request-a', ...tap })
+    expect(await mayCarryHealthErase(store)).toBe(true)
+    await dropCarriedHealthErase(store, 'someone else')
+    expect(await mayCarryHealthErase(store)).toBe(false)
+    for (const damaged of ['not json', '', '{}', 'null', '[{"owner":"a"}]']) {
+      store.items.set(carriedHealthEraseKey, damaged)
+      expect(await mayCarryHealthErase(store)).toBe(true)
+      expect(await carriedHealthEraseState(store)).toBe('unknown')
+    }
+    store.items.set(carriedHealthEraseKey, '[]')
+    expect(await mayCarryHealthErase(store)).toBe(false)
+    expect(await mayCarryHealthErase({ getItem: async () => Promise.reject(new Error('keychain')) })).toBe(true)
   })
 
   it('reads an unreadable or foreign value as nothing carried, and a new carry replaces it', async () => {

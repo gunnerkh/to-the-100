@@ -25,7 +25,7 @@ export type AccountGateScreensProps = {
   isRestartWaiting: boolean
   onRestart: (hasScreens: boolean) => void
   /** A failed wipe covers everything until the app starts again, whatever the gate says (RF-145). */
-  wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying'>
+  wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'>
   onRetryWipe: () => void
   /** True while the open screens close; false once the app is mounted again. */
   onClosingChange: (isClosing: boolean) => void
@@ -130,7 +130,7 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
       return <AccountUnreadableView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
     if (failedWipe) {
-      return <WipeFailedView mode={failedWipe} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
+      return <WipeFailedView mode={failedWipe} mayEraseWait={wipe.mayEraseWait} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
     if (shownLayer === 'checking') return <AccountCheckingCover isSlow={isSlow} isBackFromNeedHelp={returnedTo === 'checking'} onNeedHelp={openNeedHelp} />
     if (shownLayer === 'unreadable') {

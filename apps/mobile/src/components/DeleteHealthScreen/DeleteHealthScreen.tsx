@@ -12,6 +12,10 @@ export type DeleteHealthScreenProps = {
   deleteHealthData: DeleteHealthData
   // Meal photo files left on the phone go with the health information (RF-158). False: one couldn't be deleted yet.
   clearPhotoFiles: () => boolean
+  // The same for the app's copy of an export file (RF-183).
+  clearExportFolder: () => Promise<boolean>
+  // Whether any deletion may still have to be sent from this phone (RF-183). Asked only when a file is left.
+  mayEraseWait: () => Promise<boolean>
   // App lock's check before deleting (`useAppLock().confirmIdentity`): true straight away while app lock is off.
   confirmIdentity: (reason: string) => Promise<boolean>
   // The health-data consent right now: on shows `restartLine` on step 1, off shows `doneOffLine` when done.
@@ -28,14 +32,14 @@ export type DeleteHealthScreenProps = {
 // Me → Privacy and data → "Delete my health information" (F15, decision 51; other-screens "Delete my health
 // information"). Step 1 is this screen, step 2 the dialog; working, done and failed replace the content here.
 // Turning health off never comes here: that keeps the data.
-export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, confirmIdentity, isHealthOn, isSignedIn, onClose, onOpenExport }: DeleteHealthScreenProps) => {
+export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, clearExportFolder, mayEraseWait, confirmIdentity, isHealthOn, isSignedIn, onClose, onOpenExport }: DeleteHealthScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteHealthPhase>({ kind: 'review' })
   // The prompt's reason is the dialog's own question.
   const flow = useMemo(
-    () => createDeleteHealthFlow(deleteHealthData, clearPhotoFiles, setPhase, () => confirmIdentity(t('me.privacy.deleteHealth.confirmTitle'))),
-    [deleteHealthData, clearPhotoFiles, confirmIdentity, t],
+    () => createDeleteHealthFlow(deleteHealthData, clearPhotoFiles, clearExportFolder, mayEraseWait, setPhase, () => confirmIdentity(t('me.privacy.deleteHealth.confirmTitle'))),
+    [deleteHealthData, clearPhotoFiles, clearExportFolder, mayEraseWait, confirmIdentity, t],
   )
   const isWorking = phase.kind === 'working'
   const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
@@ -48,6 +52,8 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, confirmI
   useAnnounceOnShow(titleRef, announcedTitle, phase)
 
   if (phase.kind === 'done') {
+    // After a line about a file that is still here, "deleted from this phone" would not be true (Dr. Fatima, RF-183).
+    const serverPendingKey = phase.isExportLeft || phase.isPhotoLeft ? 'doneServerPendingFileLeft' : 'doneServerPending'
     return (
       <DeletionFrame
         onBack={onClose}
@@ -62,10 +68,11 @@ export const DeleteHealthScreen = ({ deleteHealthData, clearPhotoFiles, confirmI
               {t('me.privacy.deleteHealth.doneTitle')}
             </AppText>
           </View>
-          {phase.isPhotoLeft ? <AppText testID="me.deleteHealth.done.photoLeft">{t('me.privacy.deleteHealth.donePhotoLeft')}</AppText> : null}
+          {phase.isExportLeft ? <AppText testID="me.deleteHealth.done.exportLeft">{t(phase.mayEraseWait ? 'me.privacy.deleteHealth.doneExportLeftServerPending' : 'me.privacy.deleteHealth.doneExportLeft')}</AppText> : null}
+          {phase.isPhotoLeft ? <AppText testID="me.deleteHealth.done.photoLeft">{t(phase.mayEraseWait ? 'me.privacy.deleteHealth.donePhotoLeftServerPending' : 'me.privacy.deleteHealth.donePhotoLeft')}</AppText> : null}
           {/* Offline or the server call failed: the phone's copy is gone, the server's goes on the next sync (E2). */}
           {phase.server === 'pending' ? (
-            <AppText testID="me.deleteHealth.done.serverPending">{t('me.privacy.deleteHealth.doneServerPending')}</AppText>
+            <AppText testID="me.deleteHealth.done.serverPending">{t(`me.privacy.deleteHealth.${serverPendingKey}`)}</AppText>
           ) : null}
           <AppText testID="me.deleteHealth.done.body">{t('me.privacy.deleteHealth.doneBody')}</AppText>
           {isHealthOn ? null : <AppText testID="me.deleteHealth.done.offLine">{t('me.privacy.deleteHealth.doneOffLine')}</AppText>}

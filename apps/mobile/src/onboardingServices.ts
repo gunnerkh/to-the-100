@@ -22,6 +22,7 @@ import {
   createWeeklyReviewStateRepository,
   deleteEncryptedDatabase,
   expoSecureKeyStore,
+  healthEraseStateKeys,
   openEncryptedDatabase,
   readHealthEraseCount,
   readLastAppOpenDay,
@@ -48,7 +49,7 @@ import {
   createAppDeletionReceiptStore,
   createRefreshSession,
 } from './deletionReceipts'
-import { endExport } from './exportServices'
+import { clearExportFolder, endExport } from './exportServices'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
@@ -64,6 +65,7 @@ import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
 import { appScreenLinks } from './screenLinks'
+import { mayCarryHealthErase } from './sync/carriedHealthErase'
 import { appWipeState } from './wipeState'
 import {
   boundRpc,
@@ -311,6 +313,8 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     needHelp: createNeedHelpServices(),
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
     clearPhotoFiles,
+    clearExportFolder,
+    mayEraseWait: mayHealthEraseWait,
     // RF-53: in `sync_state` on this phone only (platform-storage appOpenMark.ts).
     lastAppOpenDay: {
       read: async () => readLastAppOpenDay(await openPersonalDatabase()),
@@ -371,10 +375,28 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   removeDeviceSettings: async () => {
     await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
     forgetNeedHelpCountry()
-    // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithPhotos`), or Welcome (RF-158).
+    // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithFiles`), or Welcome (RF-158).
     clearPhotoFiles()
   },
 })
+
+// The last wipe of this run left an erase waiting, or couldn't tell. The note alone doesn't show the second (RF-183).
+let mayEraseWaitAfterWipe = false
+
+/**
+ * Whether a "Delete my health information", of any account, may still have to be sent from this phone: noted in secure
+ * storage by a wipe, or pending in the app's own open database. Then no text says that deleting the app helps, because it
+ * could stop that erase (RF-183). True also when it can't be told. Never throws.
+ */
+export const mayHealthEraseWait = async (): Promise<boolean> => {
+  // The note first: after a sign-in it moves to the database, so this order can't miss it.
+  if (mayEraseWaitAfterWipe || (await mayCarryHealthErase(expoSecureKeyStore))) return true
+  try {
+    return (await createSyncStateRepository(await openPersonalDatabase()).get(healthEraseStateKeys.serverErasePending)) !== null
+  } catch {
+    return true
+  }
+}
 
 // The connection of a start whose receipt check has not ended. A wipe that failed there can leave it open, and then the
 // file can't be deleted by the next try.
@@ -385,7 +407,7 @@ const reportFailedStart = async (): Promise<void> => {
   const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
   if (failed !== null) {
     appScreenLinks.startWipe()
-    appWipeState.failAtStart(failed)
+    appWipeState.failAtStart(failed, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
   if (!appWipeState.isFromStart()) return
@@ -477,6 +499,10 @@ export const openAppSync = (): Promise<AppSync> => {
         onStart: (mode) => {
           appScreenLinks.startWipe()
           appWipeState.start(mode)
+        },
+        onEraseChecked: (mayWait) => {
+          mayEraseWaitAfterWipe = mayWait
+          appWipeState.checkedErase(mayWait)
         },
         onFinish: appWipeState.finish,
         onFail: appWipeState.fail,

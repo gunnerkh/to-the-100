@@ -74,6 +74,8 @@ describe('Delete my health information', () => {
     outcomes = ['ok'] as ('ok' | 'fails')[],
     server = 'noAccount' as DeleteHealthServer,
     clearPhotoFiles = noPhotoLeft,
+    isExportLeft = false,
+    mayEraseWait = jest.fn(async () => false),
   } = {}) => {
     const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
@@ -86,6 +88,8 @@ describe('Delete my health information', () => {
         confirmIdentity={identityConfirmed}
         deleteHealthData={deleteHealthData}
         clearPhotoFiles={clearPhotoFiles}
+        clearExportFolder={async () => !isExportLeft}
+        mayEraseWait={mayEraseWait}
         isHealthOn={isHealthOn}
         isSignedIn={isSignedIn}
         onClose={onClose}
@@ -245,7 +249,7 @@ describe('Delete my health information', () => {
           finish = () => resolve('noAccount')
         }),
     )
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} clearPhotoFiles={noPhotoLeft} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} clearPhotoFiles={noPhotoLeft} clearExportFolder={async () => true} mayEraseWait={async () => false} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
@@ -272,8 +276,50 @@ describe('Delete my health information', () => {
     await renderScreen({ clearPhotoFiles: () => false, server })
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
-    expect(await screen.findByTestId('me.deleteHealth.done.photoLeft')).toHaveTextContent(en.me.privacy.deleteHealth.donePhotoLeft)
+    expect(await screen.findByTestId('me.deleteHealth.done.photoLeft')).toHaveTextContent(
+      en.me.privacy.deleteHealth[server === 'pending' ? 'donePhotoLeftServerPending' : 'donePhotoLeft'],
+    )
     expect(screen.getByTestId('me.deleteHealth.done.title')).toBeTruthy()
+  })
+
+  // RF-183 (Dr. Fatima and Halimat, 25 Dec 2026).
+  it.each([
+    [true, false, 'pending'],
+    [false, true, 'pending'],
+    [true, true, 'pending'],
+    [false, false, 'pending'],
+    [true, false, 'erased'],
+    [false, true, 'erased'],
+    [true, true, 'erased'],
+    [false, false, 'erased'],
+    // Another account's deletion waits on this phone, or the app can't tell.
+    [true, true, 'erased', true],
+    [true, true, 'noAccount', true],
+  ] as [boolean, boolean, DeleteHealthServer, boolean?][])('done, export file left: %s, photo left: %s, server: %s, another deletion waits: %s', async (isExportLeft, isPhotoLeft, server, isOtherWaiting = false) => {
+    const texts = en.me.privacy.deleteHealth
+    const mayEraseWait = jest.fn(async () => isOtherWaiting)
+    await renderScreen({ isExportLeft, clearPhotoFiles: () => !isPhotoLeft, server, mayEraseWait })
+    const isShort = server === 'pending' || isOtherWaiting
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    await screen.findByTestId('me.deleteHealth.state.done')
+    const lines = screen.getAllByTestId(/^me\.deleteHealth\.done\.(title|exportLeft|photoLeft|serverPending|body)$/)
+    lines.forEach((line, index) =>
+      expect(line).toHaveTextContent(
+        [
+          texts.doneTitle,
+          ...(isExportLeft ? [isShort ? texts.doneExportLeftServerPending : texts.doneExportLeft] : []),
+          ...(isPhotoLeft ? [isShort ? texts.donePhotoLeftServerPending : texts.donePhotoLeft] : []),
+          ...(server === 'pending' ? [isExportLeft || isPhotoLeft ? texts.doneServerPendingFileLeft : texts.doneServerPending] : []),
+          texts.doneBody,
+        ][index] ?? 'no more lines',
+      ),
+    )
+    expect(lines).toHaveLength(2 + Number(isExportLeft) + Number(isPhotoLeft) + Number(server === 'pending'))
+    // Deleting the app could stop the deletion that still has to be sent.
+    if (isShort) expect(screen.queryByText('Deleting the app', { exact: false })).toBeNull()
+    // Never next to a line that says a file is still on this phone.
+    expect(screen.queryByText('is deleted from this phone.', { exact: false }) !== null).toBe(server === 'pending' && !isExportLeft && !isPhotoLeft)
   })
 
   it('done, every photo gone: no photo line; the photos go only after the delete worked', async () => {
@@ -326,7 +372,7 @@ describe('Delete my health information, signed in: the texts about other phones 
             onOpenExport={openExportNotUsed}
             confirmIdentity={identityConfirmed}
             deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'pending')}
-            clearPhotoFiles={noPhotoLeft}
+            clearPhotoFiles={noPhotoLeft} clearExportFolder={async () => true} mayEraseWait={async () => false}
             isHealthOn={isHealthOn}
             isSignedIn={isSignedIn}
             onClose={jest.fn()}
@@ -424,7 +470,7 @@ describe('Delete my health information: before the server-copy read answers', ()
         onOpenExport={openExportNotUsed}
         confirmIdentity={identityConfirmed}
         deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')}
-        clearPhotoFiles={noPhotoLeft}
+        clearPhotoFiles={noPhotoLeft} clearExportFolder={async () => true} mayEraseWait={async () => false}
         isHealthOn
         onClose={jest.fn()}
       />,
@@ -719,7 +765,7 @@ describe('Delete my account', () => {
 // The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts), the export line included (W8).
 describe('F15 test IDs used by the Maestro flows', () => {
   it('step 1 and step 2 of both flows carry them', async () => {
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')} clearPhotoFiles={noPhotoLeft} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')} clearPhotoFiles={noPhotoLeft} clearExportFolder={async () => true} mayEraseWait={async () => false} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
     for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'exportLine', 'undoLine', 'continue', 'cancel']) {
       expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
     }

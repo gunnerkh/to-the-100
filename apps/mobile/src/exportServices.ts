@@ -20,29 +20,38 @@ const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
 
 let folderClears = 0
 
-/** Empties the export folder: on every app start (E14), and in `endExport`. A running export then makes no file. Never throws. */
-export const clearExportFolder = async (): Promise<void> => {
-  folderClears += 1
+// True once no file is left in it. False also when that can't be told.
+const emptyExportFolder = (): boolean => {
   try {
     const folder = exportFolder()
     if (folder.exists) folder.delete()
+    return !folder.exists || folder.list().length === 0
   } catch {
-    // Nothing to tell the person; the next start tries again.
+    return false
   }
 }
 
-// The running export is still sending a waiting health erase and has read nothing yet.
-let isSendingErase = false
+/**
+ * Empties the export folder: on every app start (E14), and in `endExport`. A running export then makes no file. Tries twice,
+ * as for photos, and answers whether the folder is empty (RF-183). Never throws: the next start tries again.
+ */
+export const clearExportFolder = async (): Promise<boolean> => {
+  folderClears += 1
+  return emptyExportFolder() || emptyExportFolder()
+}
+
+// The export that runs or was made last can have the server's copy in it: it is being read, or it is in the file.
+let mayHoldServerCopy = false
 
 /**
  * For when what an export holds must go: every wipe (E15) and every health erase (RF-178). The file goes first, so a sheet
  * that stays open has nothing to give, and then the sheet (RF-138), which nobody waits for. Never throws.
  *
- * `serverErased`: the server took this phone's own erase, so a server copy read before is old (RF-181). An export that has
- * just sent that erase itself, and has read nothing yet, goes on.
+ * `serverErased`: the server took this phone's own erase, so a server copy read before is old (RF-181). An export without
+ * one goes on: it has just sent that erase itself and has read nothing yet, or its file has no server part.
  */
 export const endExport = async (cause?: 'serverErased'): Promise<void> => {
-  if (cause === 'serverErased' && isSendingErase) return
+  if (cause === 'serverErased' && !mayHoldServerCopy) return
   await clearExportFolder()
   closeExportShareSheet()
 }
@@ -78,12 +87,10 @@ const sendErasePromptly = async (sendWaitingErase: () => Promise<unknown>): Prom
   const limit = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, eraseSendLimitMs)
   })
-  isSendingErase = true
   try {
     await Promise.race([sendWaitingErase().catch(() => undefined), limit])
   } finally {
     clearTimeout(timer)
-    isSendingErase = false
   }
 }
 
@@ -97,6 +104,7 @@ export const createBuildExportDocument =
   async (): Promise<ExportDocument> => {
     const { db, invoke, sendWaitingErase } = await openSources()
     await sendErasePromptly(sendWaitingErase)
+    mayHoldServerCopy = invoke !== null
     const [tables, serverSection, appLock, needHelpCountry, firstScoreSeenDay, lastOpenDay] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
@@ -105,6 +113,7 @@ export const createBuildExportDocument =
       readFirstScoreMark(db),
       readLastAppOpenDay(db),
     ])
+    mayHoldServerCopy = serverSection.serverIncluded
     const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables) }
     return buildExportDocument({ tables, serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
@@ -120,7 +129,11 @@ export const createAppExportMyData = (
 ): ExportMyData =>
   createExportMyData({
     gate,
-    confirmIdentity,
+    // A new export: what the last one held no longer counts.
+    confirmIdentity: () => {
+      mayHoldServerCopy = false
+      return confirmIdentity()
+    },
     buildDocument: createBuildExportDocument(openSources),
     writeFile: writeExportFile,
     share: shareExportFile,
