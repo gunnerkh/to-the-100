@@ -8,12 +8,15 @@ Last updated: 26 December 2026: the new look is finished (part 5, #562); [plan w
 
 **Where we are.** The new look, Morning Garden, is finished: part 5 was merged on 26 December (#562). The founder decided on 25 December: "No, finish first" (decision 88). So all 16 features come first, where possible, and real phones after that.
 
-**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Thu 31 December, late Mon 4 January. Steps 1 to 4 are likely done by Mon 11 January, and everything is ready for real phones by Wed 27 January (late: Sun 21 February). Step 1 has started (decision 92); the questions in section 5 are still open.
+**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Sat 2 January, late Wed 6 January. Steps 1 to 4 are likely done by Tue 12 January, and everything is ready for real phones by Thu 28 January (late: Tue 23 February). **That is one day later than the first plan (late: two),** because of RF-210: some setup answers are lost when a person signs out or changes phones. It must be fixed before the profile screens and before anyone outside the team.
+
+**Step 1 today:** started (decision 92), screens approved (decision 93). Language is built and in review. The logic of Areas to add is built, and its screens are in progress. Nothing from step 1 is merged yet. Questions 2 to 5 in section 5 of the plan are still open.
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 
 **The most urgent things for the founder:**
-- By **Mon 28 Dec:** send the native-review batches and the message to the Russian reviewer (items 7 and 6), and look at the pictures for step 1.
+- By **Mon 28 Dec:** send the native-review batches and the message to the Russian reviewer (items 7 and 6).
+- By **Wed 30 Dec:** may we remove three setup questions that nothing uses?
 - By **Thu 31 Dec:** the alcohol questions and the blood pressure rule ([plan, section 5](feature-plan-2026-12-26.md#5-what-only-you-can-decide)).
 - By **Mon 4 Jan:** sign both advisors (item 8); hire the lawyers and send them the files (items 4 and g). **The lawyer files are ready.**
 
@@ -328,13 +331,13 @@ These don't hold up the beta (Kataoka, 23 Dec). Dr. Fatima agrees for RF-151, if
 
 | Step | Likely | Late |
 |---|---|---|
-| 1. Areas to add, language choice, reminder settings, profile | Thu 31 Dec | Mon 4 Jan |
-| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Wed 6 Jan | Wed 13 Jan |
-| 3. Progress and Extras | Fri 8 Jan | Sun 17 Jan |
-| 4. Subscriptions with a stand-in store | Mon 11 Jan | Thu 21 Jan |
-| 5. Family | Sun 24 Jan | Sun 14 Feb |
-| 6. Lab photos | Mon 25 Jan | Mon 15 Feb |
-| Full check, then real phones | Wed 27 Jan | Sun 21 Feb |
+| 1. Areas to add, language choice, RF-210, reminder settings, profile | Sat 2 Jan | Wed 6 Jan |
+| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Thu 7 Jan | Fri 15 Jan |
+| 3. Progress and Extras | Sat 9 Jan | Tue 19 Jan |
+| 4. Subscriptions with a stand-in store | Tue 12 Jan | Sat 23 Jan |
+| 5. Family | Mon 25 Jan | Tue 16 Feb |
+| 6. Lab photos | Tue 26 Jan | Wed 17 Feb |
+| Full check, then real phones | Thu 28 Jan | Tue 23 Feb |
 
 **Two parts of step 2 wait for the founder's yes:** our alcohol questions and the blood pressure rule. Dr. Fatima agrees to both for team builds only (26 Dec). Preview and production builds refuse until the outside signatures are there.
 
