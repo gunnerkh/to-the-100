@@ -14,6 +14,7 @@ import { firstStep, withSyncedProfile, type HealthAgreement, type LoadedOnboardi
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
+import type { UnitChoiceSetting } from './useUnits'
 import { useHealthAccess, type HealthConnectAnswer } from './useHealthAccess'
 import { newNotice, type Notice } from './useReadOnShow'
 
@@ -60,6 +61,8 @@ export type OnboardingServices = {
   needHelp?: NeedHelpServices
   // The app's language, for the button on onboarding screen 1. Left out: no button (tests only).
   language?: Pick<LanguageSetting, 'language' | 'choose'>
+  // kg or lb, cm or ft and in. Left out: the region's units, and no choice under the number fields (tests only).
+  units?: UnitChoiceSetting
   // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
   // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
   takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>

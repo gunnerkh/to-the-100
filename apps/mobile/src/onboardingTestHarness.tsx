@@ -25,6 +25,7 @@ import { OnboardingProvider } from './components'
 import { healthConsentPurpose, healthConsentVersionFor } from './consts'
 import { healthConsentStatusOf } from './healthConsent'
 import type { OnboardingServices } from './hooks'
+import { createMemoryUnits } from './unitTestHarness'
 import { createOnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 
 export type MemoryRepository = OnboardingRepository & {
@@ -128,6 +129,7 @@ export const createFakeServices = (overrides: Partial<OnboardingServices> = {}):
   signIn: jest.fn(async () => 'unavailable' as const),
   emailSignIn: null,
   isSignedIn: jest.fn(async () => false),
+  units: createMemoryUnits(overrides.region === undefined ? 'GB' : overrides.region).setting,
   ...overrides,
 })
 

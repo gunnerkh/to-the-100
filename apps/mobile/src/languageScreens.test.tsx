@@ -5,7 +5,8 @@ import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { LanguageButton, LanguageScreen } from './components'
 import { createLanguageSetting } from './languageChoice'
-import { languageChoiceKey } from './sync'
+import { languageChoiceKey, lengthUnitKey, weightUnitKey } from './sync'
+import { createMemoryUnits } from './unitTestHarness'
 
 // The language on onboarding screen 1 and in Me (docs/design/language-and-units.md; step 1, 1c).
 
@@ -34,15 +35,15 @@ const setUp = ({ phone = 'en', stored }: { phone?: SupportedLanguage; stored?: S
     phoneLanguage: () => phone,
     onLanguage: (language) => void i18n.changeLanguage(language),
   })
-  return { items, storage, i18n, setting }
+  return { items, storage, i18n, setting, units: createMemoryUnits() }
 }
 type App = ReturnType<typeof setUp>
 
-const show = ({ i18n, setting }: App, place: 'window' | 'me', onDone = jest.fn()) =>
+const show = ({ i18n, setting, units }: App, place: 'window' | 'me', onDone = jest.fn()) =>
   render(
     <SafeAreaProvider initialMetrics={metrics}>
       <I18nextProvider i18n={i18n}>
-        {place === 'window' ? <LanguageButton setting={setting} /> : <LanguageScreen setting={setting} onDone={onDone} />}
+        {place === 'window' ? <LanguageButton setting={setting} /> : <LanguageScreen setting={setting} units={units.setting} onDone={onDone} />}
       </I18nextProvider>
     </SafeAreaProvider>,
   )
@@ -82,7 +83,7 @@ describe.each(['window', 'me'] as const)('the three answers (%s)', (place) => {
     await press('language.answer.az')
     await waitFor(() => expect(app.i18n.language).toBe('az'))
     expect(app.items.get(languageChoiceKey)).toBe('az')
-    const title = app.i18n.getFixedT('az')(place === 'window' ? 'onboarding.welcome.title' : 'settings.language.heading')
+    const title = app.i18n.getFixedT('az')(place === 'window' ? 'onboarding.welcome.title' : 'settings.language.title')
     expect(announce.mock.calls).toEqual([[title, { queue: true }]])
   })
 
@@ -176,11 +177,10 @@ describe('the button on onboarding screen 1', () => {
 })
 
 describe('Me → Language', () => {
-  it('has a title and no unit anywhere; Back leaves once', async () => {
+  it('has the title of both choices; Back leaves once', async () => {
     const onDone = jest.fn()
     await show(setUp(), 'me', onDone)
-    expect(screen.getByTestId('me.language.title')).toHaveTextContent('Language')
-    expect(screen.queryByText(/unit|kg|cm|lb/)).toBeNull()
+    expect(screen.getByTestId('me.language.title')).toHaveTextContent('Language and units')
     await press('me.language.back')
     await press('me.language.back')
     expect(onDone).toHaveBeenCalledTimes(1)
@@ -218,5 +218,38 @@ describe.each(languages)('195%% text in %s', (language) => {
     await window.unmount()
     await show(app, 'me')
     screen.getAllByText(/./).forEach((text) => expect(text.props.numberOfLines).toBeUndefined())
+  })
+})
+
+// language-and-units.md 5: the units under the language, each tap saved at once.
+describe('the units in Me', () => {
+  const unitIDs = ['weight.kg', 'weight.lb', 'length.cm', 'length.ftIn'] as const
+  const tickedUnits = () => unitIDs.filter((id) => screen.getByTestId(`me.language.${id}`).props.accessibilityState.selected)
+
+  it('start with the units of the phone region, and a tap saves the unit and ticks it', async () => {
+    const app = setUp()
+    await show(app, 'me')
+    expect(tickedUnits()).toEqual(['weight.kg', 'length.cm'])
+    await press('me.language.weight.lb')
+    await waitFor(() => expect(tickedUnits()).toEqual(['weight.lb', 'length.cm']))
+    await press('me.language.length.ftIn')
+    await waitFor(() => expect(tickedUnits()).toEqual(['weight.lb', 'length.ftIn']))
+    expect(Object.fromEntries(app.units.items)).toEqual({ [weightUnitKey]: 'lb', [lengthUnitKey]: 'ftIn' })
+    expect(announce).not.toHaveBeenCalled()
+  })
+
+  it('that can not be saved: the old unit stays, and the line says so', async () => {
+    const app = setUp()
+    await show(app, 'me')
+    app.units.storage.isBroken = true
+    await press('me.language.weight.lb')
+    expect(await screen.findByTestId('me.language.weight.saveError')).toHaveTextContent(/That wasn't saved\. Try again\.$/)
+    expect(screen.queryByTestId('me.language.length.saveError')).toBeNull()
+    expect(tickedUnits()).toEqual(['weight.kg', 'length.cm'])
+  })
+
+  it('are read in words', async () => {
+    await show(setUp(), 'me')
+    expect(unitIDs.map((id) => screen.getByTestId(`me.language.${id}`).props.accessibilityLabel)).toEqual(['kilograms', 'pounds', 'centimetres', 'feet and inches'])
   })
 })

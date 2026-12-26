@@ -42,15 +42,17 @@ export type StatusMessageProps = {
   notice?: Notice | null
   // On iPhone: the screen already says it another way.
   isSilent?: boolean
+  // On Android: false for a message that stands with another one, when only that one is read.
+  isLive?: boolean
 }
 
 // A short state message with an icon and words, read out when it appears: by the live region on Android, by
 // `useReadOnShow` on iPhone (RF-186). Never red (design README 1).
-export const StatusMessage = ({ text, testID, notice, isSilent }: StatusMessageProps) => {
+export const StatusMessage = ({ text, testID, notice, isSilent, isLive = true }: StatusMessageProps) => {
   const themeColors = useThemeColors()
   useReadOnShow(text, { notice, isSilent })
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" testID={testID} style={[styles.status, { backgroundColor: themeColors.surface }]}>
+    <View accessibilityLiveRegion={isLive ? 'polite' : 'none'} accessibilityRole="alert" testID={testID} style={[styles.status, { backgroundColor: themeColors.surface }]}>
       <Ionicons
         name="information-circle"
         size={24}

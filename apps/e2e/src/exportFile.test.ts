@@ -11,7 +11,8 @@ const classes = readLocalTableClasses(healthErase)
 const options = optionsFromClasses(classes)
 const name = 'tothe100-export-2026-12-02.json'
 
-const reminders = { checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false }
+const units = { weightUnit: null, lengthUnit: null }
+const reminders = { ...units, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false }
 
 const goodFile = (): Record<string, unknown> => ({
   format: 'tothe100-export',
@@ -202,6 +203,18 @@ describe('EF4: phone.settings in every export', () => {
     expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', language, ...reminders })).toEqual([
       `phone.settings.language ${JSON.stringify(language)} is none of en, az, ja and null`,
     ])
+  })
+
+  it('takes each unit, and nothing else', () => {
+    const base = { appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', language: null, ...reminders }
+    expect(settingsProblems({ ...base, weightUnit: 'kg', lengthUnit: 'cm' })).toEqual([])
+    expect(settingsProblems({ ...base, weightUnit: 'lb', lengthUnit: 'ftIn' })).toEqual([])
+    expect(settingsProblems({ ...base, weightUnit: 'st', lengthUnit: 'in' })).toEqual([
+      'phone.settings.weightUnit "st" is none of kg, lb and null',
+      'phone.settings.lengthUnit "in" is none of cm, ftIn and null',
+    ])
+    const { weightUnit: _weight, lengthUnit: _length, ...without } = base
+    expect(settingsProblems(without)).toEqual(['phone.settings has no weightUnit (EF4)', 'phone.settings has no lengthUnit (EF4)'])
   })
 
   it.each([['true'], [1], [null]])('rejects appLock %j', (appLock) => {

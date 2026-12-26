@@ -244,18 +244,18 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| onboarding.md screen 4 (wireframe O4); `profileSteppers` | Consent given; on "Check your details" | AZ, JA, 200%, TalkBack | Candidate |
+| onboarding.md screen 4 (wireframe O4); profile.md 5.1 and ruling 3.1 | Consent given; on "Check your details" | AZ, JA, 200%, TalkBack | Candidate |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the birth year stepper once from empty | Jumps to 1965 (the start value) | |
-| 2 | Hold "Less" until it stops | Stops at 1920; "Less" no longer goes lower | |
-| 3 | Hold "More" until it stops | Stops at this year minus 18 (2008 in 2026) | |
-| 4 | Height: go to both ends | 120 cm and 220 cm, shown as "120 cm" (`onboarding.profile.heightValue`) | |
-| 5 | Weight: go to both ends | 30 kg and 250 kg (`weightValue`) | |
+| 1 | Type birth year 2015, height 400 cm and weight 900 kg, then "Looks right" | A line under each of the three fields, no window; the first field has the focus. The next page doesn't open | |
+| 2 | Birth year: the year someone turns 18 this year, then "Looks right" | "Are you 18 or older?" with two outline buttons. "No": the line under the birth year, the year stays in the field | |
+| 3 | Height 240 cm, then "Looks right" | "Is this right?" with 240 cm. "Change it" goes back to the field with 240 in it | |
+| 4 | Weight 72, then tap a wheelchair answer and close the app | On reopening the weight is 72 | |
+| 5 | Weight 159, then tap "lb" | The field still says 159; it is saved as 159 lb | |
 | 6 | Tap Sex → "Prefer not to say" | "We'll use averages to set your targets." (`sexNotSayHint`) | |
-| 7 | With TalkBack, focus a stepper button | "Less: Birth year" / "More: Birth year" (`common.stepper.decrease`, `increase`); an empty stepper reads "Not set" | |
-| 8 | Look for a keyboard or slider | Neither: only steppers (no sliders, PRD 11) | |
+| 7 | With TalkBack, focus a number field | The label and the unit in words, for example "Weight, kilograms" | |
+| 8 | Look for a slider or a stepper | Neither: only number fields and answers | |
 
 #### MT-ONB-09 · Tobacco branches and "Why we ask" · **P1**
 

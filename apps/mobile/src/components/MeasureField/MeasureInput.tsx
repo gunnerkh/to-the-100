@@ -1,0 +1,97 @@
+import { useEffect, useRef, type Ref } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View, type TextInputInstance } from 'react-native'
+import { spacing } from '../../consts'
+import { cleanInchesText, cleanMainText, unitA11yKeys, unitLabelKeys, type MeasureUnit, type TypedMeasure } from '../../measureUnits'
+import { MeasureField, type MeasureFieldProps } from './MeasureField'
+
+export type MeasureInputProps = Pick<MeasureFieldProps, 'label' | 'isHidden' | 'isOutlined' | 'autoFocus' | 'testID'> & {
+  typed: TypedMeasure
+  unit: MeasureUnit
+  onChange: (typed: TypedMeasure) => void
+  // The person left the number: with feet and inches, both boxes.
+  onLeave?: () => void
+  ref?: Ref<TextInputInstance>
+}
+
+// A height, weight or waist in the unit in use: one box, or two for feet and inches.
+export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, autoFocus, ...field }: MeasureInputProps) => {
+  const { t, i18n } = useTranslation()
+  const focused = useRef<'feet' | 'inches' | null>(null)
+  const frame = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
+  const changeMain = (text: string) => onChange({ ...typed, main: cleanMainText(text, unit, i18n.language) })
+
+  if (unit !== 'ftIn') {
+    return (
+      <MeasureField
+        {...field}
+        ref={ref}
+        testID={testID}
+        autoFocus={autoFocus}
+        unitLabel={t(unitLabelKeys[unit])}
+        unitA11y={t(unitA11yKeys[unit])}
+        value={typed.main}
+        onChangeText={changeMain}
+        onLeave={onLeave}
+      />
+    )
+  }
+  // Going from one box to the other isn't leaving: the next box has the focus a moment later.
+  const leaveBox = (box: 'feet' | 'inches') => {
+    if (focused.current === box) focused.current = null
+    if (frame.current !== null) cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null
+      if (focused.current === null) onLeave?.()
+    })
+  }
+  return (
+    <View style={styles.row}>
+      <View style={styles.box}>
+        <MeasureField
+          {...field}
+          ref={ref}
+          testID={testID}
+          autoFocus={autoFocus}
+          unitLabel={t('settings.units.ft')}
+          value={typed.main}
+          onChangeText={changeMain}
+          onFocus={() => {
+            focused.current = 'feet'
+          }}
+          onLeave={() => leaveBox('feet')}
+        />
+      </View>
+      <View style={styles.box}>
+        <MeasureField
+          {...field}
+          testID={`${testID}.inches`}
+          unitLabel={t('weeklyReview.waist.unitIn')}
+          unitA11y={t('settings.units.inA11y')}
+          value={typed.inches}
+          onChangeText={(text) => onChange({ ...typed, inches: cleanInchesText(text) })}
+          onFocus={() => {
+            focused.current = 'inches'
+          }}
+          onLeave={() => leaveBox('inches')}
+        />
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    gap: spacing.card,
+  },
+  box: {
+    flex: 1,
+  },
+})

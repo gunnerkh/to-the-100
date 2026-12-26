@@ -793,10 +793,21 @@ export const az: TranslationResource = {
     weightRefused: 'Bu rəqəm {unit} ilə göstərilən çəkiyə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
     heightRefused: 'Bu rəqəm {unit} ilə göstərilən boya oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
     waistRefused: 'Bu rəqəm {unit} ilə göstərilən bel ölçüsünə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+    yearRefused: 'Doğum ilini yoxlayın.',
+  },
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  ageCheck: {
+    title: '18 yaşınız tamam olub?',
+    adultsOnly: '{app} tətbiqi 18 yaşı tamam olanlar üçündür.',
   },
   // NEEDS NATIVE REVIEW (batch 27, step 1).
   profile: {
     needValue: 'Əvvəlcə rəqəmi yazın.',
+    title: 'Şəxsi məlumatlar',
+    rowEmptyA11y: '{label}, hələ əlavə olunmayıb',
+    wheelchair: {
+      row: 'Əlil arabası',
+    },
     tobacco: {
       needAnswer: 'Əvvəlcə hər suala cavab seçin.',
     },
@@ -2148,9 +2159,9 @@ export const az: TranslationResource = {
     signOut: {
       title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
       body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır.',
-      // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
+      // Seima, 26 Dec 2026, step1-strings.md row 89. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
-        'Tətbiq kilidi, dil seçiminiz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+        'Tətbiq kilidi, dil və ölçü vahidi seçimləriniz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
       // RF-210, NEEDS NATIVE REVIEW: step1-strings.md rows 96 to 103 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
       onlyHere: {
         heading: 'Yalnız bu telefonda saxlanılır',
@@ -2379,13 +2390,23 @@ export const az: TranslationResource = {
   settings: {
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     units: {
+      weight: 'Çəki',
+      length: 'Boy və bel ölçüsü',
+      ftIn: 'fut və düym',
+      ft: 'fut',
+      feetInches: '{feet}\u00A0fut {inches}\u00A0düym',
       kgA11y: 'kiloqram',
+      lbA11y: 'funt',
       cmA11y: 'santimetr',
+      ftInA11y: 'fut və düym',
+      inA11y: 'düym',
     },
     // Language (step 1, 1c). Seima, 26 Dec 2026, step1-strings.md rows 34 and 36. NEEDS NATIVE REVIEW (batch 27).
     language: {
       heading: 'Dil',
       buttonA11y: 'Dil: {language}',
+      title: 'Dil və ölçü vahidləri',
+      summary: '{language} · {weightUnit} · {lengthUnit}',
     },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).

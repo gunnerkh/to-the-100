@@ -36,6 +36,10 @@ export const needHelpCountryKey = 'tothe100.need-help-country.v1'
  */
 export const languageChoiceKey = 'tothe100.language.v1'
 
+/** The units chosen in the app (language-and-units.md 3), one key each. Like the language: no key means the phone's region. */
+export const weightUnitKey = 'tothe100.weight-unit.v1'
+export const lengthUnitKey = 'tothe100.length-unit.v1'
+
 /**
  * `signOut`: sign-out. `deleteAccount`: "Delete my account", the same steps as a sign-out; when the next start has to
  * finish it, onboarding screen 1 says once that the account is deleted (`deletedNoticeKey`). `keepSession`: the account
@@ -80,7 +84,7 @@ export type PendingWipeSteps = {
   cancelNotifications: () => Promise<void>
   /**
    * Removes the phone-only things kept outside the database: the notices of an earlier wipe, the app lock setting
-   * (`appLockSettingKey`), the Need help country (`needHelpCountryKey`), the language (`languageChoiceKey`) and the export folder (`cacheDirectory/export/`,
+   * (`appLockSettingKey`), the Need help country (`needHelpCountryKey`), the language (`languageChoiceKey`), the units (`weightUnitKey`, `lengthUnitKey`) and the export folder (`cacheDirectory/export/`,
    * F15 plan 4 and E15). Removing one that isn't there is not an error.
    */
   removeDeviceSettings: () => Promise<void>
@@ -106,6 +110,8 @@ export const removeDeviceSettingsFrom =
     await secureStore.removeItem(appLockSettingKey)
     await secureStore.removeItem(needHelpCountryKey)
     await secureStore.removeItem(languageChoiceKey)
+    await secureStore.removeItem(weightUnitKey)
+    await secureStore.removeItem(lengthUnitKey)
     await secureStore.removeItem(deletionReceiptStorageKey)
     await secureStore.removeItem(deletePendingShownKey)
     await endExport()

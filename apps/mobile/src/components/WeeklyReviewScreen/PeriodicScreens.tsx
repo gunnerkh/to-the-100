@@ -1,11 +1,12 @@
-import { useRef, useState, type ComponentRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, type Text } from 'react-native'
 import { purposeAnswerOptions, purposeStatementKeys, reviewClosePeopleOptions, who5AnswerOptions, who5StatementKeys } from '../../consts'
-import { cleanNumberText, decimalSeparatorFor } from '../../healthNumberEntry'
-import { useOptionalWeeklyReview, useTypedNumber, type EntryMessage } from '../../hooks'
-import { MeasureField } from '../MeasureField'
+import { useOptionalWeeklyReview, useTypedNumber, useUnits, type EntryMessage } from '../../hooks'
+import { emptyTypedMeasure, measureUnitFor, metricOf, type TypedMeasure } from '../../measureUnits'
+import { MeasureInput } from '../MeasureField'
 import { AppText, StatusMessage, TextLink, type QuestionVariant } from '../OnboardingParts'
+import { EntryUnitChoice } from '../UnitChoice'
 import { AnswerList } from './AnswerList'
 
 type ItemProps = {
@@ -96,53 +97,75 @@ export const GroupsQuestion = ({ value, onSelect, showIntro, questionVariant = '
   )
 }
 
+export type CommittedMeasure = {
+  typed: TypedMeasure
+  // In kg or cm.
+  metric: number
+  typedAtEraseCount?: number
+  // The same number in another unit: it replaces the one just saved, so it isn't compared with that.
+  isUnitCorrection: boolean
+}
+
 export type MeasureQuestionProps = {
   kind: 'weight' | 'waist'
-  unitLabel: string
   // "Hide weight numbers" (6.2): dots while typing, only "Saved" after; no number anywhere.
   hideNumbers: boolean
   saved: boolean
   showIntro: boolean
-  // Called with the typed number (in the shown unit) when the field is left.
-  onCommit: (value: number, typedAtEraseCount?: number) => void
+  // Called when the field is left, and again when the unit of a saved number changes.
+  onCommit: (number: CommittedMeasure) => void
   // Why Continue stayed here: the number can't be right.
   refusal: EntryMessage | null
   onEdit: () => void
 }
 
 // 6.2 weight and 7 waist: a number pad, no last value, no comparison, no BMI.
-export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro, onCommit, refusal, onEdit }: MeasureQuestionProps) => {
-  const { t, i18n } = useTranslation()
-  const [typed, setTyped] = useState('')
+export const MeasureQuestion = ({ kind, hideNumbers, saved, showIntro, onCommit, refusal, onEdit }: MeasureQuestionProps) => {
+  const { t } = useTranslation()
+  const unit = measureUnitFor(kind, useUnits())
+  const [typed, setTyped] = useState<TypedMeasure>(emptyTypedMeasure)
   const eraseCountNow = useOptionalWeeklyReview()?.eraseCountNow
   // A number typed before a health erase is dropped, one typed after it is saved.
   const typedAtEraseCount = useRef<number | undefined>(undefined)
   // The phone can still send `onBlur` while a skipped screen closes.
   const isDropped = useRef(false)
-  const commit = () => {
+  const commit = (isUnitCorrection = false) => {
     if (isDropped.current) return
     // Only an empty field passes: 0 or a lone "." is refused by the check, with its message.
-    if (typed !== '') onCommit(Number(typed.replace(',', '.')), typedAtEraseCount.current)
+    if (typed.main !== '') onCommit({ typed, metric: metricOf(typed, unit), typedAtEraseCount: typedAtEraseCount.current, isUnitCorrection })
   }
   const drop = () => {
     isDropped.current = true
   }
-  useTypedNumber({ save: commit, drop })
+  useTypedNumber({ save: () => commit(), drop })
+  // The typed number stays, in the new unit (language-and-units.md 3, rule 5).
+  const changeUnit = () => {
+    onEdit()
+    if (saved) commit(true)
+  }
+  const latestChangeUnit = useRef(changeUnit)
+  latestChangeUnit.current = changeUnit
+  const seenUnit = useRef(unit)
+  useEffect(() => {
+    if (seenUnit.current === unit) return
+    seenUnit.current = unit
+    latestChangeUnit.current()
+  }, [unit])
   const title = t(kind === 'weight' ? 'weeklyReview.weight.title' : 'weeklyReview.waist.title')
   return (
     <>
       {showIntro ? <AppText variant="secondary">{t('weeklyReview.quarterly.intro')}</AppText> : null}
       <AppText variant="question">{title}</AppText>
-      <MeasureField
+      <MeasureInput
         label={title}
-        unitLabel={unitLabel}
-        value={typed}
-        onChangeText={(text) => {
-          setTyped(cleanNumberText(text, null, decimalSeparatorFor(i18n.language)))
+        unit={unit}
+        typed={typed}
+        onChange={(next) => {
+          setTyped(next)
           typedAtEraseCount.current = eraseCountNow?.()
           onEdit()
         }}
-        onLeave={commit}
+        onLeave={() => commit()}
         isHidden={hideNumbers}
         isOutlined={refusal !== null}
         testID={`weeklyReview.${kind}.field`}
@@ -153,6 +176,7 @@ export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro
           <AppText variant="secondary">{t('common.saved')}</AppText>
         </View>
       ) : null}
+      <EntryUnitChoice kind={kind} />
     </>
   )
 }

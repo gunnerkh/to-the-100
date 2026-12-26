@@ -88,13 +88,19 @@ env:
     env:
       HEALTH: allow
 
-# Screen 4: Confirm your profile. The first tap on an empty stepper sets its start value.
+# Screen 4: Confirm your profile. The numbers are typed.
 - extendedWaitUntil:
     visible:
       id: onboarding.profile
     timeout: 5000
 - tapOn:
-    id: onboarding.profile.birthYear.increase
+    id: onboarding.profile.birthYear.field
+- inputText: "1965"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - scrollUntilVisible:
     element:
       id: onboarding.profile.sex.preferNotToSay

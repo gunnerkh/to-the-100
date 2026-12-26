@@ -4,7 +4,7 @@
 import { clearFirstScoreMark, storeFirstScoreMark, storeLastAppOpenDay, type SqlDatabase } from '@tothe100/platform-storage'
 import { buildExportDocument, checkInTimeFrom, reminderSettingsFrom, type ExportSettings } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
-import { appLockSettingKey, languageChoiceKey, needHelpCountryKey } from './sync'
+import { appLockSettingKey, languageChoiceKey, lengthUnitKey, needHelpCountryKey, weightUnitKey } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -64,12 +64,12 @@ describe('buildExportDocument settings', () => {
     }).phone.settings
 
   it('writes every setting', () => {
-    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', ...reminderDefaults })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', ...reminderDefaults })
+    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', weightUnit: null, lengthUnit: null, ...reminderDefaults })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', weightUnit: null, lengthUnit: null, ...reminderDefaults })
   })
 
   it('writes the nulls as null, not as missing keys', () => {
-    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults })
-    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults })
+    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults })
+    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults })
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('needHelpCountry', null)
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('checkInTime', null)
   })
@@ -101,14 +101,16 @@ describe('createBuildExportDocument (the app wiring)', () => {
       [appLockSettingKey, 'on'],
       [needHelpCountryKey, 'JP'],
       [languageChoiceKey, 'az'],
+      [weightUnitKey, 'lb'],
+      [lengthUnitKey, 'ftIn'],
     ])
-    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az', ...reminderDefaults, weeklyReviewReminderOn: false, weeklyReviewTime: '10:00' })
+    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az', weightUnit: 'lb', lengthUnit: 'ftIn', ...reminderDefaults, weeklyReviewReminderOn: false, weeklyReviewTime: '10:00' })
     expect(document.serverIncluded).toBe(false)
   })
 
   it('a fresh phone: no saved country, no onboarding answers, app lock off', async () => {
     const document = await buildWith([])
-    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults })
+    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults })
   })
 
   it('"Another country" (ZZ) is written as "ZZ", still a two-letter code', async () => {
@@ -157,7 +159,7 @@ describe('the first score seen mark in the export (RF-100)', () => {
     const parts = {
       tables: {},
       serverSection: { serverIncluded: false as const, server: null, reason: 'noAccount' as const },
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults },
       appVersion: '1.0.0',
       now: new Date(2026, 11, 17, 9, 0),
     }

@@ -6,6 +6,8 @@ export { busyState, PrimaryButton, SecondaryButton, TextLink, TextLinkRoom } fro
 export type { ButtonProps, PrimaryButtonProps, TextLinkProps, TextLinkRoomProps } from './Buttons'
 export { MultiChoice, SingleChoice } from './ChoiceGroup'
 export type { ChoiceItem, MultiChoiceProps, SingleChoiceProps } from './ChoiceGroup'
+export { FittingChoice } from './FittingChoice'
+export type { FittingChoiceProps } from './FittingChoice'
 export { Disclosure, StatusMessage, StatusMessageRoom } from './Disclosure'
 export type { DisclosureProps, StatusMessageProps } from './Disclosure'
 export { HealthConsentDetails, HealthConsentPoints } from './HealthConsentText'

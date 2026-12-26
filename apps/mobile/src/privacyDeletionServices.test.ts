@@ -28,6 +28,8 @@ import {
   finishPendingWipe,
   HealthErasePendingError,
   languageChoiceKey,
+  lengthUnitKey,
+  weightUnitKey,
   needHelpCountryKey,
   removeDeviceSettingsFrom,
   takeDeletedNotice,
@@ -296,6 +298,8 @@ describe('Delete my health information', () => {
     const secure = new Map<string, string>([
       [needHelpCountryKey, 'AZ'],
       [languageChoiceKey, 'az'],
+      [weightUnitKey, 'lb'],
+      [lengthUnitKey, 'ftIn'],
       [appLockSettingKey, 'on'],
     ])
     const marker = {
@@ -313,6 +317,8 @@ describe('Delete my health information', () => {
     expect(await sync.checkIns.loadDay(day)).toBeNull()
     expect(secure.get(needHelpCountryKey)).toBe('AZ')
     expect(secure.get(languageChoiceKey)).toBe('az')
+    expect(secure.get(weightUnitKey)).toBe('lb')
+    expect(secure.get(lengthUnitKey)).toBe('ftIn')
     expect(secure.get(appLockSettingKey)).toBe('on')
   })
 })
@@ -663,6 +669,8 @@ describe('Delete my account', () => {
       [appLockSettingKey, 'on'],
       [needHelpCountryKey, 'JP'],
       [languageChoiceKey, 'ja'],
+      [weightUnitKey, 'kg'],
+      [lengthUnitKey, 'cm'],
     ])
     let exportFolderCleared = false
     const marker = {
@@ -688,6 +696,8 @@ describe('Delete my account', () => {
     expect(secure.has(appLockSettingKey)).toBe(false)
     expect(secure.has(needHelpCountryKey)).toBe(false)
     expect(secure.has(languageChoiceKey)).toBe(false)
+    expect(secure.has(weightUnitKey)).toBe(false)
+    expect(secure.has(lengthUnitKey)).toBe(false)
     expect(secure.has(wipePendingKey)).toBe(false)
   })
 

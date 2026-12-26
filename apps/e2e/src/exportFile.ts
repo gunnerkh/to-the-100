@@ -34,12 +34,13 @@ const walk = (value: unknown, path: string, visit: (path: string, key: string, v
 }
 
 /**
- * EF4 (export test plan; architecture 5.4.2 section 8a, decision 63): the phone-only settings, exactly these four keys.
+ * EF4 (export test plan; architecture 5.4.2 section 8a, decision 63): the phone-only settings, exactly these keys.
  * - `appLock`: true or false.
  * - `needHelpCountry`: an ISO 3166-1 alpha-2 code in capitals (`ZZ` = "Another country"), or null for "Use my phone's
  *   region". Nothing else: no name, no lower case, no three-letter code.
  * - `checkInTime`: `HH:MM` (00:00-23:59), or null when it was never set.
  * - `language`: `en`, `az` or `ja`, or null when none was chosen (section 8b).
+ * - `weightUnit`: `kg` or `lb`; `lengthUnit`: `cm` or `ftIn`; null when none was chosen (language-and-units.md 3).
  * - `checkInReminderOn`, `weeklyReviewReminderOn`, `notificationDetails`: true or false (NT7).
  * - `weeklyReviewTime`: `HH:MM`, 08:00 to 21:29, never null: the app has a default (NT3, NT7).
  * Part of every `exportFileProblems` run since #171 put both new keys in the app's file.
@@ -49,6 +50,8 @@ export const exportSettingsKeys = [
   'needHelpCountry',
   'checkInTime',
   'language',
+  'weightUnit',
+  'lengthUnit',
   'checkInReminderOn',
   'weeklyReviewReminderOn',
   'weeklyReviewTime',
@@ -61,6 +64,8 @@ const countryCode = /^[A-Z]{2}$/
 const checkInTime = /^([01]\d|2[0-3]):[0-5]\d$/
 
 const appLanguages: readonly unknown[] = ['en', 'az', 'ja']
+
+const unitChoices = { weightUnit: ['kg', 'lb'], lengthUnit: ['cm', 'ftIn'] } as const
 
 const settingsProblems = (settings: unknown): string[] => {
   if (!isRecord(settings)) return ['phone.settings is missing']
@@ -77,6 +82,12 @@ const settingsProblems = (settings: unknown): string[] => {
   if (!('language' in settings)) problems.push('phone.settings has no language (EF4)')
   else if (settings.language !== null && !appLanguages.includes(settings.language)) {
     problems.push(`phone.settings.language ${JSON.stringify(settings.language)} is none of en, az, ja and null`)
+  }
+  for (const [key, choices] of Object.entries(unitChoices)) {
+    if (!(key in settings)) problems.push(`phone.settings has no ${key} (EF4)`)
+    else if (settings[key] !== null && !(choices as readonly unknown[]).includes(settings[key])) {
+      problems.push(`phone.settings.${key} ${JSON.stringify(settings[key])} is none of ${choices.join(', ')} and null`)
+    }
   }
   for (const key of reminderSwitches) {
     if (typeof settings[key] !== 'boolean') problems.push(`phone.settings.${key} is not true or false (NT7)`)

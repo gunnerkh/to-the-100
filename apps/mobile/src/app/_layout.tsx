@@ -27,6 +27,7 @@ import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { ScreenHoldsContext, useAccountGateState, useLanguageRefresh, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
 import { appLanguage, i18n } from '../i18n'
+import { appUnits } from '../units'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
 import {
@@ -95,6 +96,7 @@ const RootLayout = () => {
     clearPhotoFiles()
   }, [])
   useLanguageRefresh(appLanguage)
+  useLanguageRefresh(appUnits)
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname

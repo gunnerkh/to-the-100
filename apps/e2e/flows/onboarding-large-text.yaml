@@ -81,11 +81,18 @@ env:
 - takeScreenshot: large-text-04-profile-${LANGUAGE}
 - scrollUntilVisible:
     element:
-      id: onboarding.profile.height.increase
+      id: onboarding.profile.height.field
 - tapOn:
-    id: onboarding.profile.height.increase
+    id: onboarding.profile.height.field
+- inputText: "168"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - assertVisible:
-    id: onboarding.profile.height.value
+    id: onboarding.profile.height.field
+    text: "168"
 - scrollUntilVisible:
     element:
       id: onboarding.profile.continue

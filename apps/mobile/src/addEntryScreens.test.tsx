@@ -8,6 +8,7 @@ import { AddEntryScreen, healthNumbersToast, type EntryQuestion } from './compon
 import { colors } from './consts'
 import { emptyAnswers, emptyTobacco } from './onboardingAnswers'
 import { openTestDatabase } from './sync/testDatabase'
+import { createMemoryUnits } from './unitTestHarness'
 import type * as WindowHarness from './windowTestHarness'
 import { watchWindows } from './windowTestHarness'
 
@@ -475,5 +476,55 @@ describe('every entry screen', () => {
     const dialog = await screen.findByTestId('valueCheck.window')
     expect(within(dialog).getByText(title)).toBeOnTheScreen()
     expect(within(dialog).getByText(body)).toBeOnTheScreen()
+  })
+})
+
+// language-and-units.md 3 and its test 7.
+describe('units on the entry screens', () => {
+  it('a typed weight stays when the unit changes, and is saved in the new one', async () => {
+    const { setting } = createMemoryUnits()
+    const app = await open('weight', { ...profileWith({}), services: { units: setting } })
+    await type('159')
+    await press('area.add.unit.lb')
+    await waitFor(() => expect(screen.getByTestId('area.add.unit.lb').props.accessibilityState.selected).toBe(true))
+    expect(screen.getByTestId('area.add.field').props.value).toBe('159')
+    expect(screen.getByTestId('area.add.field').props.accessibilityLabel).toMatch(/pounds/)
+    await press('area.add.save')
+    await isClosed(app)
+    const { periodic } = await app.weekly.load(today)
+    expect(periodic.find(({ answerType }) => answerType === 'weight')?.value).toBe(72.1)
+  })
+
+  it('a waist is in inches with feet and inches chosen', async () => {
+    const { setting } = createMemoryUnits('US')
+    const app = await open('waist', { services: { units: setting } })
+    await type('34')
+    await press('area.add.save')
+    await isClosed(app)
+    const { periodic } = await app.weekly.load(today)
+    expect(periodic.find(({ answerType }) => answerType === 'waist')?.value).toBe(86.4)
+  })
+
+  it('a height in feet and inches: 12 inches is refused, 5 is saved', async () => {
+    const { setting } = createMemoryUnits('US')
+    const app = await open('height', { services: { units: setting } })
+    await type('5')
+    await fireEvent.changeText(screen.getByTestId('area.add.field.inches'), '12')
+    await press('area.add.save')
+    expect(await screen.findByTestId('area.add.message')).toBeOnTheScreen()
+    expect(app.onClose).not.toHaveBeenCalled()
+    await fireEvent.changeText(screen.getByTestId('area.add.field.inches'), '5')
+    await press('area.add.save')
+    await isClosed(app)
+    expect((await app.profile.load())?.heightCm).toBe(165.1)
+  })
+
+  it('that can not be saved: the old unit stays, and the line is under the choice', async () => {
+    const { setting, storage } = createMemoryUnits()
+    storage.isBroken = true
+    await open('weight', { ...profileWith({}), services: { units: setting } })
+    await press('area.add.unit.lb')
+    expect(await screen.findByTestId('area.add.unit.saveError')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.add.unit.kg').props.accessibilityState.selected).toBe(true)
   })
 })

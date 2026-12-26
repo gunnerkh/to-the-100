@@ -64,7 +64,9 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   await createOnboardingRepository(db).saveState({ currentStep: 'save', answers: serializeAnswers(stored), completedAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' })
   await storeHealthDecision(db, { granted: consent })
   const profile = createProfileRepository(db)
-  await profile.save({ heightCm: stored.profile.heightCm, hideWeight: stored.profile.hideWeight }, { updatedAt: now.toISOString(), newId: newTestId })
+  // The weight stays in the setup answers.
+  const { weightKg: _setupWeight, ...synced } = stored.profile
+  await profile.save(synced, { updatedAt: now.toISOString(), newId: newTestId })
   await seed?.(db)
   await db.run('DELETE FROM sync_outbox')
 

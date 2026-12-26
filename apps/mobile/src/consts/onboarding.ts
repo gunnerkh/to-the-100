@@ -110,14 +110,6 @@ export const levelLabelKeys = {
   great: 'term.level.great',
 } as const satisfies Record<string, TranslationKey>
 
-// Stepper ranges for screen 4. The first tap on an empty stepper jumps to the start value (wireframe O4).
-// TODO(Halimat): start values should be age and sex averages; these are placeholders. Units are metric only.
-export const profileSteppers = {
-  birthYear: { min: 1920, maxAgeOffset: 18, start: 1965, step: 1 },
-  heightCm: { min: 120, max: 220, start: 165, step: 1 },
-  weightKg: { min: 30, max: 250, start: 70, step: 1 },
-} as const
-
 export const tobaccoPerDayStepper = { min: 1, max: 80, start: 10, step: 1 } as const
 
 // Screen 9a check-in times, local "HH:MM". "Choose a time" opens a stepper in 30-minute steps.

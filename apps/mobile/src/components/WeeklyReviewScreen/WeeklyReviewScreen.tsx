@@ -6,8 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { focusNow, type FocusTarget } from '../../accessibilityFocus'
-import { numberText } from '../../healthNumberEntry'
 import type { LastWeeklyScore } from '../../homeState'
+import { measureText, measureUnitFor, unitLabelKeys, type TypedMeasure } from '../../measureUnits'
 import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureCheck'
 import { addDays } from '../../checkInAnswers'
 import { nextReviewWeekday } from '../../reviewDays'
@@ -32,6 +32,7 @@ import {
   useSecondQuestion,
   useThemeColors,
   useTypedNumbers,
+  useUnits,
   useWeeklyReview,
   unreadNotice,
   type EntryMessage,
@@ -40,13 +41,10 @@ import {
   blockOf,
   currentFocusFor,
   dismissedPillarsFor,
-  inchesToCm,
   monthOf,
-  poundsToKg,
   quitOfferFor,
   reviewMinutesFor,
   stepLineFor,
-  usesImperial,
   type ReviewWeek,
   type ScreenId,
 } from '../../weeklyReview'
@@ -55,7 +53,7 @@ import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingPa
 import { ValueCheckDialog } from '../ValueCheckDialog'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
 import { OtherDaysQuestion } from './OtherDaysQuestion'
-import { ClosePeopleQuestion, GroupsQuestion, MeasureQuestion, PurposeQuestion, Who5Question } from './PeriodicScreens'
+import { ClosePeopleQuestion, GroupsQuestion, MeasureQuestion, PurposeQuestion, Who5Question, type CommittedMeasure } from './PeriodicScreens'
 import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion, TypicalDayQuestion } from './QuestionScreens'
 import { ReviewFrame } from './ReviewFrame'
 import { asksCigarettesFor, buildReviewSession, fallbackFocusPillar, type ReviewSession } from './reviewSession'
@@ -79,7 +77,7 @@ const answerButtonScreens = (screen: ScreenId) =>
   screen === 'typicalDay' || screen.startsWith('who5') || screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups'
 
 // A weight or waist that isn't saved yet: `checkMeasure` refused it or wants to ask first.
-type OpenMeasure = { kind: 'weight' | 'waist'; typed: number; check: MeasureCheck; typedAtEraseCount?: number }
+type OpenMeasure = { kind: 'weight' | 'waist'; typed: TypedMeasure; check: MeasureCheck; typedAtEraseCount?: number }
 
 const refusedKeys = { weight: 'valueCheck.weightRefused', waist: 'valueCheck.waistRefused' } as const
 
@@ -278,11 +276,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     [finish, mode, screens, startVisit, updateState, week.weekStart, weekly.data.state.reached],
   )
 
-  const imperial = usesImperial(services.region)
-  const measureUnits = {
-    weight: t(imperial ? 'weeklyReview.weight.unitLb' : 'weeklyReview.weight.unitKg'),
-    waist: t(imperial ? 'weeklyReview.waist.unitIn' : 'weeklyReview.waist.unitCm'),
-  }
+  const units = useUnits()
 
   const saveMeasure = async ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
     const editsAtStart = measureEdits.current[kind]
@@ -297,9 +291,9 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     setSavedMeasures((saved) => ({ ...saved, [kind]: false }))
   }
 
-  const commitMeasure = (kind: 'weight' | 'waist', typed: number, typedAtEraseCount?: number) => {
-    const metric = kind === 'weight' ? (imperial ? poundsToKg(typed) : typed) : imperial ? inchesToCm(typed) : typed
-    const lastWeight = lastWeightFor(today, { periodic: weekly.data.periodic, setupWeightKg: answers.profile.weightKg, completedAt })
+  const commitMeasure = (kind: 'weight' | 'waist', { typed, metric, typedAtEraseCount, isUnitCorrection }: CommittedMeasure) => {
+    const periodic = isUnitCorrection ? weekly.data.periodic.filter(({ answeredOn }) => answeredOn !== today) : weekly.data.periodic
+    const lastWeight = lastWeightFor(today, { periodic, setupWeightKg: answers.profile.weightKg, completedAt })
     const measure = { kind, typed, check: checkMeasure(kind, metric, lastWeight), typedAtEraseCount }
     if (measure.check.outcome === 'save') void saveMeasure(measure)
     else openMeasure.current = measure
@@ -307,7 +301,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const stopForMeasure = (measure: OpenMeasure | null): boolean => {
     if (!measure) return false
-    if (measure.check.outcome === 'refused') setRefusal({ text: t(refusedKeys[measure.kind], { unit: measureUnits[measure.kind] }), notice: newNotice() })
+    if (measure.check.outcome === 'refused') setRefusal({ text: t(refusedKeys[measure.kind], { unit: t(unitLabelKeys[measureUnitFor(measure.kind, units)]) }), notice: newNotice() })
     else {
       Keyboard.dismiss()
       afterWindowRef.current = continueRef.current
@@ -514,11 +508,10 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         return (
           <MeasureQuestion
             kind="weight"
-            unitLabel={measureUnits.weight}
             hideNumbers={answers.profile.hideWeight}
             saved={savedMeasures.weight}
             showIntro={false}
-            onCommit={(value, typedAtEraseCount) => commitMeasure('weight', value, typedAtEraseCount)}
+            onCommit={(number) => commitMeasure('weight', number)}
             refusal={refusal}
             onEdit={() => editMeasure('weight')}
           />
@@ -561,11 +554,10 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         return (
           <MeasureQuestion
             kind="waist"
-            unitLabel={measureUnits.waist}
             hideNumbers={answers.profile.hideWeight}
             saved={savedMeasures.waist}
             showIntro={firstQuarterly}
-            onCommit={(value, typedAtEraseCount) => commitMeasure('waist', value, typedAtEraseCount)}
+            onCommit={(number) => commitMeasure('waist', number)}
             refusal={refusal}
             onEdit={() => editMeasure('waist')}
           />
@@ -632,7 +624,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       </ReviewFrame>
       <ValueCheckDialog
         visible={isAsking}
-        shownValue={askedMeasure && !answers.profile.hideWeight ? `${numberText(askedMeasure.typed, i18n.language)} ${measureUnits[askedMeasure.kind]}` : null}
+        shownValue={askedMeasure && !answers.profile.hideWeight ? measureText(t, askedMeasure.typed, measureUnitFor(askedMeasure.kind, units), i18n.language) : null}
         onConfirm={confirmMeasure}
         onChange={() => setAsking(false)}
         returnFocusRef={afterWindowRef}

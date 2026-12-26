@@ -463,6 +463,42 @@ describe('weight and waist', () => {
   })
 })
 
+// language-and-units.md 3, rule 5: the number stays, and now is in the other unit.
+describe('weight and waist: another unit', () => {
+  const type = async (kind: 'weight' | 'waist', typed: string) => {
+    const harness = await renderReview({ screens: ['week', kind, 'focus'] })
+    const field = await screen.findByTestId(`weeklyReview.${kind}.field`)
+    await fireEvent.changeText(field, typed)
+    await fireEvent(field, 'blur')
+    return harness
+  }
+
+  it('159 in kg would be asked about; in lb it is saved as 72.1 kg without a question', async () => {
+    const harness = await type('weight', '159')
+    expect(await loadMeasures(harness)).toEqual([])
+    await press('area.add.unit.lb')
+    expect(screen.getByTestId('weeklyReview.weight.field').props.value).toBe('159')
+    await press('weeklyReview.continue')
+    expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 72.1 }])
+  })
+
+  it('a number that was saved is saved again in the new unit', async () => {
+    const harness = await type('waist', '60')
+    await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'waist', value: 60 }]))
+    await press('area.add.unit.in')
+    await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'waist', value: 152.4 }]))
+  })
+
+  it('a refusal goes with the unit it was about', async () => {
+    await type('waist', '29')
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.waist.refused')).toBeOnTheScreen()
+    await press('area.add.unit.in')
+    await waitFor(() => expect(screen.queryByTestId('weeklyReview.waist.refused')).toBeNull())
+  })
+})
+
 describe('weight and waist: a typed number never goes away without a word on Continue (Hirao, step 1a)', () => {
   const open = async (typed: string, hideWeight = false) => {
     const harness = await renderReview({ screens: ['week', 'weight', 'focus'], hideWeight })

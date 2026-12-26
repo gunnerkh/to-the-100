@@ -1,6 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import type { PeriodicAnswer } from '@tothe100/platform-storage'
-import { measureLimits, type MeasureKind } from './consts'
+import { birthYearLimits, measureLimits, type MeasureKind } from './consts'
 import { daysBetween } from './homeState'
 
 // The one check for a height, weight or waist, whatever screen it is typed on (Dr. Fatima's step 1 rulings, 3.1). It says
@@ -43,3 +43,19 @@ export const checkMeasure = (kind: MeasureKind, typed: number, lastWeight: LastW
   if (kind === 'weight' && lastWeight && isFarFromLast(value, lastWeight)) return { value, outcome: 'ask' }
   return { value, outcome: 'save' }
 }
+
+/** `adultsOnly` and `year`: never saved, each with its own line. `age`: "Are you 18 or older?" first. */
+export type BirthYearCheck = 'save' | 'ask' | 'age' | 'adultsOnly' | 'year'
+
+/** By the age the person reaches this year: the day of birth is never asked. */
+export const checkBirthYear = (year: number, now: Date): BirthYearCheck => {
+  if (!Number.isInteger(year)) return 'year'
+  const age = now.getFullYear() - year
+  if (age > birthYearLimits.oldest) return 'year'
+  if (age > birthYearLimits.oldestUnasked) return 'ask'
+  if (age > birthYearLimits.adult) return 'save'
+  return age === birthYearLimits.adult ? 'age' : 'adultsOnly'
+}
+
+/** What a window asks before a number is saved. `shownValue`: null while weight numbers are hidden. */
+export type NumberQuestion = { kind: 'age' } | { kind: 'value'; shownValue: string | null }
