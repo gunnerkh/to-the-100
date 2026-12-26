@@ -11,6 +11,7 @@ apps/e2e/
     language-en.yaml             Tab labels and screen titles in English
     language-az.yaml             ... in Azerbaijani
     language-ja.yaml             ... in Japanese
+    language-switch.yaml         Japanese and back on the first screen and in Me, kept after a restart, removed by "Delete my account"
     onboarding-happy-path.yaml                    Answers on every screen, consent and Health allowed, Back keeps answers
     onboarding-skip-all.yaml                      Consent given, everything else skipped: "Building your score"
     onboarding-consent-declined.yaml              "Continue without agreeing" (also ticked) gives no consent, no screens 5-7, no score
@@ -111,6 +112,7 @@ apps/e2e/
 |---|---|---|---|
 | smoke-launch | smoke | Yes | Ready. Accepts Home or the onboarding welcome screen as the first screen. |
 | language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
+| language-switch | language | Yes | Added 26 Dec 2026 (1c). The parts up to Me ran on the iPhone simulator in a trial version; the whole flow hasn't run yet. `languageFlows.test.ts` checks the IDs, the titles and that the choice is removed at the end. Azerbaijani, large text, screen readers and Android are by hand (MT-ONB-19, 21, 22, MT-ME-22). |
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
@@ -339,12 +341,12 @@ Flows that open the link carry the tag `seed`; without `--dev-server` the runner
 
 ### How the language is set
 
-The app follows the device language (`apps/mobile/src/i18n.ts`); there is no in-app language setting yet (planned under Me, "Language and units").
+The app follows the device language (`apps/mobile/src/i18n.ts`) until a language is chosen on the first screen or in Me. After that it keeps the choice, and the settings below do nothing.
 
 - **iOS:** `subflows/launch-app.yaml` launches the app with `-AppleLanguages (az) -AppleLocale az_AZ`. This changes the language for the app only; the simulator stays as it is.
 - **Android:** launch arguments do not change the language, so the runner calls `adb shell cmd locale set-app-locales com.tothe100.app --locales az-AZ` before each flow tagged `language`, `largeText` or `needHelp` and resets it afterwards. Needs Android 13 or newer. On an older emulator, start one in that locale instead: `maestro start-device --platform android --device-locale az_AZ`.
 
-When the in-app language setting exists, add a flow that switches language there and checks the change without a restart.
+**A chosen language stays in secure storage, and on iPhone it outlives `clearState` and a reinstall.** So a flow that chooses one must remove the choice at the end, with "Delete my account" (`language-switch.yaml`); choosing English again isn't enough, because the Azerbaijani and Japanese flows would then run in English. If such a flow stops half-way, delete the account in Me by hand before the next run.
 
 **Region (Need help).** The crisis list follows the phone's region, not the app language (`apps/mobile/src/app/need-help.tsx`, `getLocales()[0].regionCode`). The flows pick it with `LOCALE`: `az_AZ` for Azerbaijan, `en_DE` for a country with no list (English text, region Germany). On iOS `-AppleLocale` sets it; on Android the per-app locale does. Clearing the app data also clears the Android per-app locale, so the region flows keep state (`subflows/home-keep-state.yaml`) and `needhelp-entry-points.yaml`, which starts from a fresh install, accepts any covered or uncovered layout.
 
@@ -535,7 +537,7 @@ Proposed before the screens (#111); Sulaman's screens (#112) set them. The pendi
 | App lock row in Me | `me.privacy.appLock` | `.on`, `.off`, `.needsScreenLock` | Same |
 | Crash reports, row and question (hidden without an address) | `me.privacy.crashReports`; `me.crashReports` | `.saveError`; `.back`, `.title`, `.body`, `.yes`, `.no`, `.saveError` | RF-196, [architecture 11.2](../architecture/architecture.md) |
 | Language (1c), row and screen | `tabs.me.language`; `me.language` | `.back`, `.title`, `.saveError`; answers `language.answer.en`, `.az`, `.ja` | [Language and units 9](../design/language-and-units.md#9-test-ids) |
-| Language, window on onboarding screen 1 | `language.window` | `.close`, `.saveError`; the same answers | Same. A flow that chooses a language must choose the first one again at the end: from then on the app ignores the language the runner starts it with, and on iPhone the choice may outlive `clearState` |
+| Language, window on onboarding screen 1 | `language.window` | `.close`, `.saveError`; the same answers | Same. A flow that chooses a language must remove the choice at the end ([How the language is set](#how-the-language-is-set)) |
 | Smoke-free points line (decision 54) | `area.detail.pointsFromQuit` | One ID on whichever S2 points line shows (`pointsFromQuit` or `pointsStartTomorrow`) | Halimat, pillar detail 11 and 19 (branch `halimat-answers-day1`). Added to `areaTestIds.ts` and `area-smoke-free.yaml` once that branch is on main: `areaFlows.test.ts` checks every area ID against section 19 on main |
 
 The `lock` IDs are used by the pending `lock-*` flows (2 Dec 2026), listed in `apps/e2e/src/appLockTestIds.ts` and checked against the design line by `appLockFlows.test.ts`. Until Sulaman's app lock PR adds them, they sit in `appLockIdsAwaitingApp`; each entry goes in the change that adds the ID. Maestro can't answer a Face ID or fingerprint prompt, so the flows use a development-only `app-lock-fake` link (ask L1); the real prompts are manual cases ([app-lock-test-plan.md](app-lock-test-plan.md)).
