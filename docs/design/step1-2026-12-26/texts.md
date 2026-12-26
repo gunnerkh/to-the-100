@@ -1,32 +1,17 @@
-# Step 1: new English for Dr. Fatima
+# Step 1: new English texts
 
-26 Dec 2026, Halimat. **Everything here is a draft until Dr. Fatima signs it.** Seima translates after that. Texts she signed on 26 Dec ([rulings](../../compliance/step1-rulings-2026-12-26.md)) and texts already in the app are not listed again.
+26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)), **except the one text in section 2.** Seima can translate everything in section 1.
 
-## 1. First: tobacco and alcohol in Profile
+The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight, the paused review and so on) are signed too. They are listed there and need translating as well.
 
-**The proposal** ([profile.md 7](../profile.md#7-tobacco-and-alcohol-proposal-for-dr-fatima)):
+## 1. Signed: ready for Seima
 
-- Each row opens the setup question again, with the saved answer filled in. Any change saves without a comment, praise or "are you sure".
-- **While a quit plan is running, a change here never stops, moves or restarts it.** The person can change what they use, how many a day, and smoking at home. "Do you use tobacco or nicotine?" isn't asked; the plan's own "Stop" is the only way out. Quit date, day number and smoke-free days stay.
-- The words and points follow what they use: adding cigarettes to a vape-only plan gives the smoker rules, and the other way round.
-- **Alcohol:** "Yes" brings the drinks question into the check-in. "No or rarely" takes it out and stops the alcohol ideas at once. The safety note still looks at logged drinks.
-
-**Questions**
-
-1. **Tobacco:** is this right for a running plan? Two cases to check: (a) vape only to cigarettes can lower the points on the same day; (b) cigarettes to vape only can raise them, before the quit date and after 3 slips in 7 days.
-2. **Alcohol:** someone with drinks on 6 or 7 of the last 7 days changes to "No or rarely". The Alcohol page keeps the note for as long as those days count. Is that enough, or should the answer screen show the note as well? I propose that it is enough.
-3. **Clearing:** these two answers can be changed but not cleared one by one; "Delete my health information" removes them. Is that all right?
-4. **Health information off:** Profile then shows only birth year, sex and height. Is that right?
-5. **Delete a weight:** I put "Keep it" first, as the main button, and "Delete" second, as in Health numbers. I also show the weight and its date in the question. Your ruling lists "Delete · Keep it". Is my order all right?
-6. **Waist:** the ruling has no limits for "Is this right?" and for refusing. Which ones?
-7. **Health numbers is now one line in Areas to add**, so that the count is a count of areas. Your two signed lines for the single numbers are not used there. Is the new line below all right?
-
-## 2. The texts
-
-| Key | English (draft) | Where it shows |
+| Key | English | Where it shows |
 |---|---|---|
 | **Health-related** | | |
 | `profile.tobacco.planRunning` | Your quit plan is running. Changes here don't stop it. | Profile → Tobacco, while a plan is running |
+| `profile.tobacco.quitting` | What are you quitting? | The same screen, above the products |
+| `profile.tobacco.newDate` | If you've started using something new since your quit date, you can choose a new date in your quit plan. | The same screen, under the products, from the day after the quit date |
 | `profile.tobacco.row` | Tobacco or nicotine | Profile, row |
 | `profile.alcohol.row` | Alcohol | Profile, row (the area's name, `term.pillar.alcohol`, may be reused) |
 | `profile.tobacco.needAnswer` | Choose an answer for each question first. | Profile → Tobacco and `/add/tobacco`, Save with an open question |
@@ -34,23 +19,26 @@
 | `pillar.alcohol.buildingLater` | The drinks question comes back at {time}. | Alcohol page, morning, yesterday answered (RF-208) |
 | `pillar.food.buildingLater` | The food question comes back at {time}. | Food page, the same case (RF-208) |
 | `areasToAdd.line.healthNumbers` | Blood pressure, blood sugar or cholesterol, if you have a recent reading. | Areas to add: Home card and list |
+| `areasToAdd.line.healthNumbersNoSugar` | Blood pressure or cholesterol, if you have a recent reading. | The same, with "Leave blood sugar out of my score" on |
 | `pillar.body.addHeight` | Add your height. | Body page and Areas to add, only the height missing (RF-198) |
 | `profile.wheelchair.row` | Wheelchair | Profile, row |
 | `profile.weights.add` | Add weight | List of weights, main button |
 | `profile.waists.add` | Add waist measurement | List of waists, main button |
 | `profile.weights.deleteA11y` | Delete {value}, {date} | Screen reader, list of weights and waists |
 | `profile.weights.deleteHiddenA11y` | Delete weight from {date} | Screen reader, weights hidden |
+| `profile.weights.deleteSetupA11y` | Delete {value}, from setup | Screen reader, the weight from setup |
+| `profile.weights.deleteSetupHiddenA11y` | Delete weight from setup | The same, weights hidden |
 | `profile.waists.deleteHiddenA11y` | Delete waist measurement from {date} | Screen reader, weights hidden |
 | **Other** | | |
 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | Fitness and strength, Family and friends, this week answered (RF-198) |
-| `areasToAdd.fillingIn` | Filling in over time | Areas to add, second heading. **Replaces** the signed "Filling in from your check-ins", which isn't true for steps and weekly answers |
+| `areasToAdd.fillingIn` | Filling in over time | Areas to add, second heading. Replaces "Filling in from your check-ins" |
 | `profile.title` | Profile | Me row and screen title |
 | `profile.needValue` | Enter a number first. | Number fields, Save with nothing typed |
 | `profile.rowEmptyA11y` | {label}, not added yet | Screen reader, a row with "—" |
-| `settings.language.title` | Language and units | Me row and screen title |
-| `settings.language.heading` | Language | First screen (window title) and Me |
+| `settings.language.heading` | Language | First screen (window title). In 1c also the Me row and screen title. From 1e a heading on the Me screen |
+| `settings.language.title` | Language and units | Me row and screen title, from 1e |
 | `settings.language.buttonA11y` | Language: {language} | Screen reader, first screen |
-| `settings.language.summary` | {language} · {weightUnit} · {lengthUnit} | Me, under the row |
+| `settings.language.summary` | {language} · {weightUnit} · {lengthUnit} | Me, under the row, from 1e. In 1c only the language's name |
 | `settings.units.weight` | Weight | Language and units, heading |
 | `settings.units.length` | Height and waist | Language and units, heading |
 | `settings.units.ftIn` | ft and in | Unit choice |
@@ -62,7 +50,14 @@ English, Azərbaycanca and 日本語 are names and are never translated.
 
 **Retired:** `pillar.body.bmi.gapHeight` ("Add your height in Me").
 
-## 3. Not for Dr. Fatima
+## 2. NOT signed: don't translate or build yet
 
+| Key | English (draft) | Where it shows | Why it is needed |
+|---|---|---|---|
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last recorded drink. | Alcohol page and "Filling in over time", after a change to "No or rarely", while Alcohol isn't measured | Ruling 5.3 can leave Alcohol unmeasured for some days. The usual line, "2 of 4 days so far", would ask for answers the person can no longer give |
+
+## 3. Still open
+
+- **Dr. Fatima:** the text in section 2.
 - **Founder:** leave out "Show details in notifications" until it does something? It would change decision 65 ([notifications](../notifications.md#answered-pr-245-review-6-dec-2026)).
-- **Hirao:** architecture 6.3 says a tobacco change in Me removes the quit date. The proposal keeps it. Also: does a chosen language move to a second phone?
+- **Hirao:** the Alcohol points rule in ruling 5.3, before the Alcohol row is merged; architecture 6.3 for a running plan.

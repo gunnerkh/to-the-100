@@ -119,7 +119,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 6. Notifications: daily check-in reminder (on or off, time), weekly review (day, reminder on or off, time), "Show details in notifications". Shows "Reminders are off in your phone's settings" when the permission is off. Build spec: [notifications, NT7](notifications.md#me--notifications-nt7-build-spec). No nudge setting (the app's own nudge is Coming soon, decision 71). Quit-plan and sleep reminders, buddy cheers (off until turned on) and the free-month notice get a switch here when they are built.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
-9. Language and units: [language-and-units.md](language-and-units.md).
+9. Language and units: [language-and-units.md](language-and-units.md). Until the units are built (1e) the row and its screen are called "Language".
 10. Help and contact; About; Terms.
 11. **Sign out** (signed in only; last row; [below](#sign-out-and-the-account-mismatch-screen-architecture-533-4-dec-2026)).
 

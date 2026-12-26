@@ -50,7 +50,7 @@
   - Every other permission state (Health Connect needs an update, cancelled twice, the Health Connect rationale screen, iOS read permissions that can't be checked): [permissions.md](permissions.md#3-health-connect-android).
 
 ## Screen 4: Confirm your profile
-- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty. **Since 26 Dec 2026: number fields, not steppers, for birth year, height and weight, with the units, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens).**
+- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty. **Since 26 Dec 2026: number fields, not steppers, for birth year, height and weight, with the units, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). When each field is checked and saved, and the order of the questions: [Profile 5.1](profile.md#51-setup-several-fields-on-one-page-1e). Built with 1e; steppers until then.**
 - Sex options: Female · Male · Prefer not to say ("We'll use averages for targets").
 - Toggle: "Hide weight numbers from me" (default off).
 - Short note: "We use these to set fair targets for your age."

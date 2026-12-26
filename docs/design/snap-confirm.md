@@ -239,7 +239,7 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 | AI consent not given, declined earlier, withdrawn, or given at an older major version | AI consent screen first ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
 | Server answers `consent_required` (consent withdrawn on another phone, or not yet synced) | No error. The result is not shown; the AI consent screen opens; the read doesn't count (it never reached the vendor) |
 | Camera off | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery or "Choose foods". ("Say it" has no off state: it uses the keyboard's dictation, permissions 5) |
-| "Hide weight numbers" on | Open question 5. Until Dr. Fatima decides, build per [intended purpose](../compliance/intended-purpose.md): "Take a photo" is not offered; "Say it" and "Choose foods instead" stay. One line on the Snap or say screen: "Meal photos are off while weight numbers are hidden. You can change this in Me → Privacy." |
+| "Hide weight numbers" on | **Nothing changes: meal photos stay on** (Dr. Fatima, 26 Dec 2026, [step 1 rulings 5.2](../compliance/step1-rulings-2026-12-26.md#52-meal-photos-with-weight-hidden-they-stay-on)). For everyone: no calories, no portion weights, no judgement, and body weight is never mentioned. The mental-health advisor confirms before anyone outside the team uses photos |
 | Explicit self-harm words in a voice transcript | The [Need help](need-help.md) sheet opens (wireframe N2). "Back to my log" returns to this screen unchanged |
 | Text in the photo telling the AI what to answer | Ignored by the pipeline; the screen shows only real food ([labelling guide 4.6](../ai/labelling-guide.md#4-general-rules)) |
 | App goes to the background | The result stays while the app is alive. If the system closes the app, it is gone (nothing was saved) |
@@ -332,7 +332,7 @@ AI consent and its Me row: keys, English and AZ/JA drafts in [15.2 and 15.6](#15
 | 2 | ~~Safety cap on vendor calls when discards don't count?~~ **Decided:** not needed. A discarded result now counts (section 14), so the 3-a-day limit caps vendor calls | — |
 | 3 | ~~Food amounts?~~ **Decided:** food is yes/no per food group only; no amounts in v1, portion sizes go to "Coming soon". Drinks keep size and count; activity keeps minutes (section 14) | — |
 | 4 | Is text typed in "Type it" after a failed voice read sent to the AI (and counted), or matched only against the on-phone dish list? This spec says the dish list only | Kataoka, Gunduz |
-| 5 | "Hide weight numbers" switches meal photos off (intended purpose). Should it, or should the user choose separately ("Don't track food")? Removing photos could feel like a penalty | Dr. Fatima |
+| 5 | **Resolved (Dr. Fatima, 26 Dec 2026).** "Hide my weight numbers" doesn't switch meal photos off (7.3) | — |
 | 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day. **Decided:** a logged drink fills the day's answer only after the user confirms the log, and the card answer wins if they differ (section 14). **Still open:** does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
 | 7 | Default container sizes and strengths in 5.2 | Dr. Fatima (verify) |
 | 8 | Per-item AI output (section 9) and the "unsure" and "drop" thresholds | Gunduz |

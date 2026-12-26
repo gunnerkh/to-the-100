@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 26 Dec 2026 (Halimat). New English is a draft until Dr. Fatima signs it: [texts.md](step1-2026-12-26/texts.md) |
+| Status | **1.0 for build**, 26 Dec 2026 (Halimat). All new English is signed by Dr. Fatima, 26 Dec: [texts.md](step1-2026-12-26/texts.md) |
 | Drawings | [screens-1.html](step1-2026-12-26/screens-1.html) 4 and 5; the unit choice on the weight screen: [screens-2.html](step1-2026-12-26/screens-2.html) 9 |
 | Builds on | [Onboarding, screen 1 and T7](onboarding.md#screen-1-welcome-and-your-why), [Me row 9](other-screens.md#me-tab) |
 
@@ -16,6 +16,16 @@
 
 Blood sugar and cholesterol units stay on their own entry screens, as today.
 
+**What comes when (Hirao, 26 Dec 2026):**
+
+| Part of step 1 | Language | Units |
+|---|---|---|
+| 1a, first number fields | — | `/add/weight` and `/add/height` in kg and cm only, the unit written beside the field, no choice. `/add/waist` in cm. The weekly review stays as it is |
+| 1c, language | First screen and Me | None. The Me row and the screen title both say **"Language"** (`settings.language.heading`); the helper is only "English". The screen has the three answers straight under the title, with no headings |
+| 1e, profile | — | All of section 3. The Me row and title become "Language and units", the helper "English · kg · cm", and the screen gets its three headings, as drawn |
+
+There is never an empty or grey "units" part, and no "coming soon". Route and test IDs stay the same, so 1e only adds to the screen.
+
 ## 2. Language rules
 
 1. **Until the person chooses, the app follows the phone.** Phone in English, Azerbaijani or Japanese: that language. Any other: English. If the phone's language changes, the app follows the next time it starts or returns to the front.
@@ -26,14 +36,16 @@ Blood sugar and cholesterol units stay on their own entry screens, as today.
 6. A tap changes the whole app at once, without a restart, a question or a message. Dates, times and reminders change with it: reminders already planned are planned again in the new language, never twice.
 7. Language names are always in their own language: English, Azərbaycanca, 日本語. They are never translated.
 8. Answers the person typed stay as they are.
+9. **The choice belongs to this phone.** It isn't sent to the account and never comes from it. A second phone, or a new one after signing in, follows its own phone until the person chooses there.
+10. **If the choice can't be saved, the language doesn't change.** Save first, then switch.
 
-## 3. Unit rules
+## 3. Unit rules (from 1e)
 
 1. Before a choice, units follow the phone's region ([README 6](README.md#6-localisation)), and that unit is ticked.
 2. The first choice is kept, whatever the region or the language does.
 3. A change is a change of display only. Weights stay stored in kg and heights and waists in cm, so nothing is converted twice and the score doesn't move.
 4. Shown values: kg and lb with at most one decimal; cm whole; feet and inches whole ("5 ft 5 in").
-5. On an entry screen, changing the unit with a number typed **keeps the typed number** and changes only the unit beside it. The usual reason is "I typed pounds". The check in [Profile 5](profile.md#5-entry-screens) runs on Save.
+5. On an entry screen, changing the unit with a number typed **keeps the typed number** and changes only the unit beside it. The usual reason is "I typed pounds". A saved number the person hasn't touched is shown converted instead. The check in [Profile 5](profile.md#5-entry-screens) runs on Save.
 6. Height in feet has two fields, "ft" and "in". Inches 0 to 11.
 
 ## 4. First screen
@@ -42,7 +54,7 @@ Blood sugar and cholesterol units stay on their own entry screens, as today.
 - A tap opens a window in the `ConfirmDialog` frame: title "Language", three answer rows, outline button "Close". A tap on a row applies it and closes the window. Focus returns to the button.
 - The button shows only on this screen in setup. Later it is in Me.
 
-## 5. Me → Language and units
+## 5. Me → Language and units (as from 1e; in 1c language only, see 1)
 
 - Row in the second card on Me, after Notifications: label "Language and units", helper "English · kg · cm" (language in its own name, then the two units; "lb", "ft").
 - Route `/language`, deep link `tothe100://language`. Pushed screen, Back, no tab bar, no Save button: each tap saves at once.
@@ -54,7 +66,7 @@ Blood sugar and cholesterol units stay on their own entry screens, as today.
 |---|---|
 | Nothing chosen yet | The language and units in use are ticked |
 | Chosen | The chosen ones are ticked |
-| Not saved | The old choice stays ticked and in use; "That wasn't saved. Try again." (`common.saveError`) under that group, read aloud |
+| Not saved | The old choice stays ticked and in use; "That wasn't saved. Try again." (`common.saveError`) under that group, read aloud in the old language. On the first screen the window stays open and the line stands above "Close" |
 | Offline, signed out, score off or paused | Works the same |
 
 No loading state: the values are on the phone.
@@ -83,8 +95,8 @@ Reading order: Back, title, then each heading with its rows.
 
 ## 10. For the build (Gunduz)
 
-- Language and both units go into the export and are cleared by "Delete my account" and a wipe.
-- `profile` already has a language column (architecture 5). **Hirao decides** whether a choice moves to the person's second phone. My wish: a choice made on this phone always wins here; a new phone without a choice may take the account's.
+- The language (1c) and both units (1e) go into the export and are cleared by "Delete my account" and a wipe.
+- The language choice is stored on the phone only (Hirao, 26 Dec 2026). A language in the account's `profile` never changes the app's language.
 
 ## 11. Tests (Malik)
 
@@ -93,6 +105,9 @@ Reading order: Back, title, then each heading with its rows.
 3. Open the list, "Close", change the phone's language: the app still follows.
 4. Tap the ticked "English", then change the phone: the app stays English.
 5. Change to Azerbaijani in Me: Home, tabs, dates and the next reminder are Azerbaijani; one reminder, not two.
-6. Change kg to lb in Me: Profile, the weight screen, the review and Body show lb. The score is the same. Back to kg: the first number again, no drift.
-7. Type 159, change kg to lb: the field still says 159, saved as 72.1 kg.
+5a. Saving fails, on the first screen and in Me: the old language stays on the whole screen and stays ticked, and the line shows. Restart: still the old one.
+5b. Azerbaijani chosen on phone A, sign in on phone B in Japanese: B stays Japanese. A sync never changes either.
+5c. In 1c: the Me row and title say "Language", the helper "English", and no unit appears anywhere on the screen.
+6. (1e) Change kg to lb in Me: Profile, the weight screen, the review and Body show lb. The score is the same. Back to kg: the first number again, no drift.
+7. (1e) Type 159, change kg to lb: the field still says 159, saved as 72.1 kg.
 8. 195% text, 390 x 844 and 360 x 800, all three languages, light and dark: nothing cut.

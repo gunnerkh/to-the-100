@@ -298,9 +298,9 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
 
 | Item id | Area | Shown when | Line (exists unless marked) | Button | Opens |
 |---|---|---|---|---|---|
-| `healthNumbers` | Health numbers | No counted reading of any of the three. One is enough to start the area; the others are then added on its own page | "Blood pressure, blood sugar or cholesterol, if you have a recent reading." (**draft**, `areasToAdd.line.healthNumbers`; the two lines signed for single numbers are no longer used here) | "Add a reading" | `/health-numbers/add`, the chooser |
-| `body` | Body | No weight, no height, or neither | `pillar.body.add` / `pillar.body.addHeight` (**draft**) / `pillar.body.addWithHeight` | "Add now" | `/add/weight`; only the height missing: `/add/height`; both: height, then weight |
-| `alcohol` | Alcohol | Alcohol question skipped in setup (RF-198) | "Answer one question about alcohol." (**draft**, `pillar.alcohol.addQuestion`) | "Add now" | `/add/alcohol` |
+| `healthNumbers` | Health numbers | No counted reading of any of the three. One is enough to start the area; the others are then added on its own page | "Blood pressure, blood sugar or cholesterol, if you have a recent reading." (`areasToAdd.line.healthNumbers`). With "Leave blood sugar out of my score" on: "Blood pressure or cholesterol, if you have a recent reading." (`areasToAdd.line.healthNumbersNoSugar`). Both signed 26 Dec | "Add a reading" | `/health-numbers/add`, the chooser |
+| `body` | Body | No weight, no height, or neither | `pillar.body.add` / `pillar.body.addHeight` (signed 26 Dec) / `pillar.body.addWithHeight` | "Add now" | `/add/weight`; only the height missing: `/add/height`; both: height, then weight |
+| `alcohol` | Alcohol | Alcohol question skipped in setup (RF-198) | "Answer one question about alcohol." (signed 26 Dec, `pillar.alcohol.addQuestion`) | "Add now" | `/add/alcohol` |
 | `strength` | Fitness and strength | Not added | `pillar.fitness.add` | "Add now" | `/add/strength` |
 | `closePeople` | Family and friends | Not added | `pillar.familyFriends.add` | "Add now" | `/add/closePeople` |
 | `purpose` | Purpose | Not added | `pillar.purpose.add` | "Add now" | `/add/purpose` |
@@ -336,7 +336,7 @@ Route `/add` (`app/add/index.tsx`), deep link `tothe100://add`. Pushed screen wi
 2. Measured line: "{count} of 11 areas measured." (`scoreInfo.measuredCount`), or in the building state "{count} of 11 areas measured. Add {missing} more to see your score." (`scoreInfo.measuredBuilding`).
 3. Helper: `pillar.detail.addHelper`.
 4. **Items** in A1 order. **The first has its own card with a primary button**: name (bold), line, button. The others share one card: name, line and an arrow, and the whole row is the button (changed 26 Dec; was a secondary button in each row). So there is one clear next step and a short list. Screen reader: "Purpose. Answer 2 short questions. About 30 seconds. Button."
-5. **"Filling in over time"** (`areasToAdd.fillingIn`, **changed draft**; the signed "Filling in from your check-ins" is not true for steps or for weekly answers). One row for each area in the "Filling in" group (A1): name and its building line (`pillar.detail.buildingLine`) or, with no days yet, its next-step line (`pillar.food.add` and so on). The row opens area detail, which has the button. Hidden when the group is empty.
+5. **"Filling in over time"** (`areasToAdd.fillingIn`, signed 26 Dec; the earlier "Filling in from your check-ins" is not true for steps or for weekly answers). One row for each area in the "Filling in" group (A1): name and its building line (`pillar.detail.buildingLine`) or, with no days yet, its next-step line (`pillar.food.add` and so on). The row opens area detail, which has the button. Hidden when the group is empty.
 6. **Empty** (no items and nothing filling in): "Nothing to add right now." (`areasToAdd.empty`, **new**). No button.
 
 Loading, error and app lock: as area detail 4.4. Score off: the screen closes to Home at once, with no message (health-numbers 3 pattern).
@@ -351,9 +351,9 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 | `/add/closePeople` | Weekly review 7: close-people question (F4 wording) and its 4 answers | Tapping an answer saves it and closes. `periodic_answers 'close_people'` |
 | `/add/groups` | Weekly review 7: groups question, Yes · No | Tap saves and closes. `periodic_answers 'groups'` |
 | `/add/purpose` | Weekly review 7: the two purpose statements, one per screen, with their helper | Statement 1: tap moves to statement 2. Statement 2: tap saves both and closes. Leaving before statement 2 saves nothing. Back from 2 shows 1's answer ticked |
-| `/add/weight`, `/add/height` | The fields, units, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). Height is asked first if it is missing too | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. With weights hidden: dots, then "Saved" |
-| `/add/alcohol` | Onboarding 6: question, "Why we ask", Yes · No or rarely | Tap saves and closes. After "Yes" the area moves to "Filling in over time": the drinks question is in the check-in. After "No or rarely" it is measured |
-| `/add/waist` | Weekly review 7: waist screen (illustration, number pad, cm or in) | Primary "Save". `periodic_answers 'waist'` |
+| `/add/weight`, `/add/height` | The fields, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). **In 1a kg and cm only; lb and ft come with 1e.** Height is asked first if it is missing too | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. With weights hidden: dots, then "Saved" |
+| `/add/alcohol` | Onboarding 6: question, "Why we ask", Yes · No or rarely, and the safety note when it applies ([Profile 7.4](profile.md#74-alcohol)) | Tap saves and closes. After "Yes" the area moves to "Filling in over time": the drinks question is in the check-in. After "No or rarely" it is measured, unless drinks were logged in the last 7 days (Profile 7.4) |
+| `/add/waist` | Weekly review 7: waist screen (illustration, number pad, cm; in with 1e), with the check of [Profile 5](profile.md#5-entry-screens) | Primary "Save". `periodic_answers 'waist'` |
 | `/add/tobacco` | Onboarding 5: question, follow-ups and "Why we ask". **Without** the quit plan offer: Smoke-free area detail already shows "Start a quit plan" | Primary "Save" after the last follow-up. Same storage as onboarding 5 |
 
 - Answers save on the phone at once and the score recalculates on save (scoring spec 8). They sync like the same answer from the review or onboarding.
@@ -375,10 +375,11 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 |---|---|---|
 | `home.areasToAdd.title` | Areas to add · {count} left | `{count}` formatted for the locale. An ICU plural if AZ or JA needs one (Seima) |
 | `areasToAdd.title` | Areas to add | List screen title |
-| `areasToAdd.line.healthNumbers` | Blood pressure, blood sugar or cholesterol, if you have a recent reading. | **Draft**, 26 Dec |
+| `areasToAdd.line.healthNumbers` | Blood pressure, blood sugar or cholesterol, if you have a recent reading. | Signed 26 Dec |
+| `areasToAdd.line.healthNumbersNoSugar` | Blood pressure or cholesterol, if you have a recent reading. | Blood sugar left out. Signed 26 Dec |
 | `areasToAdd.line.bloodPressure`, `.labTest` | | **Not used** since 26 Dec (one item for the area). Don't add them |
-| `areasToAdd.fillingIn` | Filling in over time | List heading. **Draft**, 26 Dec |
-| `pillar.alcohol.addQuestion`, `pillar.body.addHeight` | Answer one question about alcohol. / Add your height. | **Drafts**, 26 Dec. Also on area detail 5.1 |
+| `areasToAdd.fillingIn` | Filling in over time | List heading. Signed 26 Dec |
+| `pillar.alcohol.addQuestion`, `pillar.body.addHeight` | Answer one question about alcohol. / Add your height. | Signed 26 Dec. Also on area detail 5.1 |
 | `areasToAdd.empty` | Nothing to add right now. | |
 | `areasToAdd.needValue` | Choose a number of days first. | Strength, Save with "—" |
 | `common.save` | Save | Shared |
