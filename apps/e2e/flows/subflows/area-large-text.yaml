@@ -63,6 +63,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.fitness
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -112,9 +114,12 @@ appId: com.tothe100.app
     id: area.back
 
 # Health numbers.
+# Rows on Home are looked for above the tab bar: Maestro counts a row behind it as visible, and the tap then hits a tab.
 - scrollUntilVisible:
     element:
       id: home.area.healthNumbers
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -143,10 +148,14 @@ appId: com.tothe100.app
 - tapOn:
     id: area.back
 
+# Mood is above Health numbers on Home, and Home keeps its place: look upwards.
 # Mood: Need help? and the next step card's title on the first screen (the button may be below the fold).
 - scrollUntilVisible:
     element:
       id: home.area.mood
+      above:
+        id: tabs.bar.home
+    direction: UP
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -166,10 +175,12 @@ appId: com.tothe100.app
 # How your score works: group headings and area rows wrap, nothing truncates.
 - tapOn:
     id: tabs.bar.me
+# Upwards: Me keeps its place, and the health switch step at the start may have scrolled down. Not centred: it is the
+# second row of Me, so it can't reach the middle, and Maestro then scrolls past it.
 - scrollUntilVisible:
     element:
       id: tabs.me.howScoreWorks
-    centerElement: true
+    direction: UP
     timeout: 40000
 - tapOn:
     id: tabs.me.howScoreWorks

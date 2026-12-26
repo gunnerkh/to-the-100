@@ -47,6 +47,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.off
 - assertVisible:
@@ -88,6 +92,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.on
 
@@ -102,6 +110,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.appLock
 - extendedWaitUntil:
@@ -120,6 +132,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.appLock
 - extendedWaitUntil:
@@ -138,6 +154,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.appLock
 - extendedWaitUntil:

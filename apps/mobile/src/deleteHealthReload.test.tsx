@@ -19,7 +19,7 @@ import { storeHealthDecision } from './healthConsentTestHarness'
 import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HomeScreen, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
-import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewToday, type OnboardingServices } from './hooks'
+import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewDays, useReviewToday, type OnboardingServices } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
@@ -109,8 +109,9 @@ const Probe = () => {
   const checkIn = useCheckIn()
   const weekly = useOptionalWeeklyReview()
   const { review } = useReviewToday()
+  const { history } = useReviewDays()
   const weekStart = reviewWeekFor(today).weekStart
-  const sameAsLastWeek = weekly?.status === 'ready' ? [lastWeekValue(weekly.data.weeks, weekStart, 'strengthDays'), lastWeekValue(weekly.data.weeks, weekStart, 'sittingHours')] : null
+  const sameAsLastWeek = weekly?.status === 'ready' ? [lastWeekValue(weekly.data.weeks, history, weekStart, 'strengthDays'), lastWeekValue(weekly.data.weeks, history, weekStart, 'sittingHours')] : null
   const pillar = (id: string) =>
     checkIn.score.status === 'ready' && checkIn.score.result.pillars.find((entry) => entry.id === id)?.measured ? 'measured' : 'not'
   return (

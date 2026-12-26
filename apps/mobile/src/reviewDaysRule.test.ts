@@ -180,12 +180,61 @@ describe('the weeks around a changed day', () => {
     expect(weeks(sooner)).toEqual([['2026-12-20', '2026-12-26', null], ['2026-12-13', '2026-12-19', null], ['2026-12-07', '2026-12-13', 60], ['2026-11-30', '2026-12-06', null]])
   })
 
+  const sunday = historyFromSetup('sun')
+  // Strength days added on Wednesday 16 December, for the week that ends on Sunday 20; then the review day changes.
+  const early = week('2026-12-14', 3)
+
   it('"Same as last week" is the week of the review before, 6 to 8 days earlier', () => {
     const before = week('2026-12-07', 3)
-    expect(lastWeekValue([before], currentReviewWeekFor('2026-12-16', later).weekStart, 'strengthDays')).toBe(3)
-    expect(lastWeekValue([week('2026-11-30', 1), before], currentReviewWeekFor('2026-12-16', sooner).weekStart, 'strengthDays')).toBe(3)
-    // Skipped: never the one two weeks back.
-    expect(lastWeekValue([week('2026-11-30', 1)], '2026-12-14', 'strengthDays')).toBeNull()
+    expect(lastWeekValue([before], later, currentReviewWeekFor('2026-12-16', later).weekStart, 'strengthDays')).toBe(3)
+    expect(lastWeekValue([week('2026-11-30', 1), before], sooner, currentReviewWeekFor('2026-12-16', sooner).weekStart, 'strengthDays')).toBe(3)
+  })
+
+  it('"Same as last week" is never this week\'s own answer, given in Areas to add before the day moved to Monday', () => {
+    const lastWeek = { ...week('2026-12-07', 2), socialDays: 4 }
+    const { weekStart } = currentReviewWeekFor('2026-12-16', later)
+    expect([currentReviewWeekFor('2026-12-16', sunday).weekStart, weekStart]).toEqual([early.weekStart, '2026-12-15'])
+    expect(lastWeekValue([lastWeek, early], later, weekStart, 'socialDays')).toBe(4)
+    expect(lastWeekValue([lastWeek, early], later, weekStart, 'strengthDays')).toBe(2)
+    expect(lastWeekValue([early], later, weekStart, 'strengthDays')).toBeNull()
+  })
+
+  it('"Same as last week" is the last review, not the half-filled week that ends after it, when the day moved to Saturday', () => {
+    const reviewed = { ...week('2026-12-13', 5), socialDays: 4 }
+    const { weekStart } = currentReviewWeekFor('2026-12-20', sooner)
+    expect(weekStart).toBe('2026-12-20')
+    expect(lastWeekValue([reviewed, early], sooner, weekStart, 'strengthDays')).toBe(5)
+    expect(lastWeekValue([reviewed, early], sooner, weekStart, 'socialDays')).toBe(4)
+    expect(lastWeekValue([{ ...reviewed, strengthDays: null }, early], sooner, weekStart, 'strengthDays')).toBeNull()
+  })
+
+  it('"Same as last week" gives nothing after a skipped review, whatever other weeks are stored', () => {
+    expect(lastWeekValue([week('2026-12-07', 2), early], sooner, '2026-12-20', 'strengthDays')).toBeNull()
+    const others = daysFrom('2026-11-20', 40).filter((weekStart) => weekStart !== '2026-12-07').map((weekStart) => week(weekStart, 1))
+    expect(lastWeekValue(others, sunday, '2026-12-14', 'strengthDays')).toBeNull()
+  })
+
+  it('"Same as last week" has the strength answer from setup in the first review', () => {
+    for (const day of choices) {
+      const history = historyFromSetup(day)
+      for (const onboardingDay of todays) {
+        const { reviewDay, weekStart } = currentReviewWeekFor(onboardingDay, history)
+        // Set up on the review day or the day before: that week has no review.
+        if (reviewDay !== firstReviewDayFor(onboardingDay, history)) continue
+        expect(lastWeekValue([week(onboardingStrengthWeekStart(onboardingDay, history), 2)], history, weekStart, 'strengthDays')).toBe(2)
+      }
+    }
+  })
+
+  it('the strength answer from setup goes to the week of the last review day, also when the day changed before it was stored', () => {
+    expect([later, sooner].map((history) => onboardingStrengthWeekStart('2026-12-16', history))).toEqual(['2026-12-07', '2026-12-07'])
+  })
+
+  it('"Same as last week" has the strength answer from setup when the day changed in the week of setup', () => {
+    for (const history of [later, sooner]) {
+      const row = week(onboardingStrengthWeekStart('2026-12-16', history), 2)
+      expect(lastWeekValue([row], history, currentReviewWeekFor('2026-12-16', history).weekStart, 'strengthDays')).toBe(2)
+    }
   })
 
   it("a skipped week's questions come for 6 days, also when the next review is later", () => {

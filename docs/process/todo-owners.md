@@ -13,7 +13,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/e2e/flows/language-az.yaml:21` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-en.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
-| `apps/e2e/flows/onboarding-happy-path.yaml:225` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
+| `apps/e2e/flows/onboarding-happy-path.yaml:231` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
 | `apps/mobile/app.config.ts:121` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
@@ -43,7 +43,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/privacy.ts:34` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
-| `apps/mobile/src/consts/weeklyReview.ts:153` | Sulaman | TODO(Sulaman): our own three drinking questions join both once they are built. |
+| `apps/mobile/src/consts/weeklyReview.ts:152` | Sulaman | TODO(Sulaman): our own three drinking questions join both once they are built. |
 | `apps/mobile/src/exportServices.ts:18` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
 | `apps/mobile/src/hooks/useCheckIn.ts:88` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/hooks/useMealLogs.ts:129` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |

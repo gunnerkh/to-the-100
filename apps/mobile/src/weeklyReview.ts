@@ -54,9 +54,9 @@ export const firstReviewDayFor = (onboardingDay: string, history: ReviewDayHisto
 export const isFirstReview = (reviewDayKey: string, onboardingDay: string, history: ReviewDayHistory): boolean =>
   reviewDayKey === firstReviewDayFor(onboardingDay, history)
 
-// H2: the onboarding strength answer is stored for the week before the review week that contains the onboarding day.
+// H2: the onboarding strength answer is stored for the week of the last review day before the onboarding day.
 export const onboardingStrengthWeekStart = (onboardingDay: string, history: ReviewDayHistory): string =>
-  addDays(currentReviewWeekFor(onboardingDay, history).weekStart, -7)
+  reviewWeekFor(lastReviewDay(history, addDays(onboardingDay, -1))).weekStart
 
 export const monthOf = (day: string): string => day.slice(0, 7)
 
@@ -396,14 +396,14 @@ export const weekChangeFor = (weeks: readonly WeeklyAnswersRecord[], weekStart: 
   return Object.keys(rest).length > 0 ? rest : null
 }
 
-// Two reviews are at most 10 days apart: 7, or up to 3 more after a changed review day (weekly review 2).
-const reviewGapMaxDays = 10
-
-// "Same as last week · 6 hours": the previous review week's value for this question.
-export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, key: keyof WeeklyAnswers): number | null =>
-  weeks
-    .filter((record) => record.weekStart < weekStart && daysBetween(record.weekStart, weekStart) <= reviewGapMaxDays)
-    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0]?.[key] ?? null
+// "Same as last week · 6 hours": this question's value in the week of the review before this one (RF-201). Only the row that
+// ends on that review day: after a changed day, one from Areas to add can lie between the two reviews. Null when that
+// review was skipped or has no answer.
+export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], history: ReviewDayHistory, weekStart: string, key: keyof WeeklyAnswers): number | null => {
+  const dayBeforeReview = addDays(weekStart, 5)
+  const previous = reviewWeekFor(lastReviewDay(history, dayBeforeReview))
+  return weeks.find((record) => record.weekStart === previous.weekStart)?.[key] ?? null
+}
 
 export type QuitOfferInput = {
   answer: number | null

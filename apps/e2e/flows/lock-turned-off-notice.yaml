@@ -71,6 +71,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.off
 

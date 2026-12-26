@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 168 cases: 67 P0, 94 P1, 7 P2. 149 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-15. Per area: section 18.1 |
+| Case count | 172 cases: 70 P0, 95 P1, 7 P2. 150 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -2026,7 +2026,7 @@ Step 8 needs a signed-in account or a forced state.
 
 ## 14. Notifications (MT-NOT)
 
-Coverage: the permission at onboarding, the daily and weekly reminders, neutral text, quiet hours, a tap with app lock, and cancelling on delete. Me → Notifications (NT7) is MT-NOT-11 to 15; changing the review day there waits for RF-210 R3. The "Turn on reminders?" card is not built (finding MF-05). Local only: no server. Android schedules inexactly; a few minutes late is a pass.
+Coverage: the permission at onboarding, the daily and weekly reminders, neutral text, quiet hours, a tap with app lock, and cancelling on delete. Me → Notifications (NT7) is MT-NOT-11 to 15 (15: the review day). The "Turn on reminders?" card is not built (finding MF-05). Local only: no server. Android schedules inexactly; a few minutes late is a pass.
 
 #### MT-NOT-01 · Permission asked once, at "Your rhythm" · **P0**
 
@@ -2205,18 +2205,22 @@ Coverage: the permission at onboarding, the daily and weekly reminders, neutral 
 | 4 | With the screen reader, change a time (swipe up or down on the value), then Done | The new time is read. After Done the focus is on the time row, which says the new time | |
 | 5 | Set the region to one with a 12-hour clock, for example the United States, and open the app again | Times read "8:00 PM" in the row, on the screen and in the window (RF-108) | |
 
-#### MT-NOT-15 · Changing the review day in Me · **P1** · Blocked (waits for RF-210 R3)
+#### MT-NOT-15 · Changing the review day in Me · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| NT7; notifications.md NT7 3 "Review day changed", 9 case 4; weekly review 2 (the 4-day rule) | A build where the review day can be stored. Review day Sunday, today Friday | AZ (the three days stacked at 100% text), JA, 200% | No: until then the flow checks that the choice doesn't show |
+| NT7; notifications.md NT7 2 and 3, 9 case 4; weekly review 2 (the 4-day rule); RF-201 | A build with RF-210 R3. Onboarding finished at least 2 weeks ago with consent, notifications allowed, review day Sunday, last Sunday's review done. Today is Friday. Steps 5 to 7 need clock moves: automatic time off, only on a test phone | AZ (the three days stacked at 100% text), JA, 200%, TalkBack, Dark, Offline | Partly: `reminder-settings.yaml` (Sunday to Monday and back, the line, Me's row, a restart) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → Notifications → choose Monday | Monday is ticked. "Your next review is on {date}." with the date by the 4-day rule | |
-| 2 | Look at Home and wait for the reminder | Home's review card and the reminder follow that same date | |
-| 3 | Change it again before that date, then back to Sunday | One date at a time, never two reviews in one week, never a week without a day for its review | |
-| 4 | Run today | **Blocked:** the day shows in words and can't be tapped | |
+| 1 | Me → Notifications → tap Monday | Monday is ticked at once, no Save button. "Your next review is on {date}." names the Monday after this Sunday (`settings.notifications.review.nextOn`). The switch and the time haven't changed | |
+| 2 | Tap Monday again, then go back to Me | Nothing changes. Me's row says "Review on Monday" | |
+| 3 | Close the app fully and open it | Monday is still ticked, with the same line | |
+| 4 | Tap Sunday, then Monday, then Sunday | One day is ticked each time. With Sunday the line is gone, and the review is this Sunday. Leave it on Monday for the next steps | |
+| 5 | Sunday: open Home, and wait past the review time | No review card and no review reminder. Everything from the weeks before is still in Progress, with the same dates | |
+| 6 | Monday: open Home, and wait past the review time | The review card and one reminder. The review is about the 7 days up to today. After it, the line in Notifications is gone | |
+| 7 | The day has already passed: review day Monday, last review Monday 21 December. On Sunday 27 December choose Saturday | "Your next review is on Monday 28 December." Home, the reminder and Me's row follow: Monday on 27 and 28 December, then Saturday (2 January). No review is lost | |
+| 8 | With the screen reader, go to the days | "Review day" is read, then each day with its full name and "selected" on the ticked one | |
 
 ---
 
@@ -2504,6 +2508,63 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 | 2 | For any other new file you can't explain: `adb exec-out run-as com.tothe100.app cat <file> > check.bin`, then `file check.bin` | Not a picture (JPEG, PNG or WebP). Delete `check.bin` | |
 | 3 | Note the newest picture in the phone's gallery, all albums. Take a photo in the app, save the meal and look again after a minute | No new picture. If there is one, write down the phone and its camera app: the phone saved it, but our text says that no copy is kept, so it goes to Dr. Fatima | |
 
+#### MT-BE-15 · Answers and review day come back after signing out · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-210 (`docs/architecture/rf210-answers-sync.md` 1, 3 and 7); Dr. Fatima, ruling 4 | A backend build with RF-210 R3. Setup finished with consent: main focus Sleep, alcohol "Yes", a weight, "3 to 5" close people, review day Saturday; a reason ticked. Signed in, online. A few check-ins | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Wait for sync. Note the score, the measured areas and the weight on the Body page. In Me → Notifications change the day to Monday and note the line. Set the check-in time to 19:00 | Saved | |
+| 2 | Me → "Sign out". Read the screen, then sign out | No warning about changes. "Saved only on this phone" names "Some setup answers: …". Then the welcome screen with "You're signed out." and no reminders | |
+| 3 | Sign in on the welcome screen, agree to the health information, and go through setup again without changing anything | The main focus and the alcohol answer are filled in with yours, and "Your rhythm" has Monday, not Sunday. If the download is still running, they can appear later; then check them in step 4 | |
+| 4 | Look at Home, the Body page, Family and friends, and Me → Notifications | The same measured areas and the same score as in step 1 (same day). The weight has its old date. Monday is ticked, with the same line. Only the answers from the list in step 2 are gone | |
+| 5 | Look at the check-in time, app lock, language and the Need help country | As on a new phone: these are saved only on the phone, as the sign-out screen says | |
+| 6 | Sign out and in again. In setup tap Skip on every screen that has it | Still your answers and Monday. Skip never puts Sunday or an empty answer over them | |
+
+#### MT-BE-16 · Setup answers and the review day on two phones · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-210 3 (two phones); RF-201 | A backend build with RF-210 R3. Phones 1 and 2 on one account, health information on, review day Sunday, both online and showing the same. Not on a Sunday | — | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Phone 1: change the review day to Monday. Open the app on phone 2 | Phone 2 shows Monday ticked, the same "Your next review is on {date}.", and "Review on Monday" in Me, without a restart. Its reminder follows | |
+| 2 | Airplane mode on both. Phone 1: Saturday. A minute later phone 2: Sunday. Then both online, and open each app twice | Both show the same day: the last choice, Sunday. Earlier weeks in Progress keep their dates on both | |
+| 3 | Phone 1: Me → Notifications: turn the review reminder off and change its time | Nothing changes on phone 2: reminder switches and times are per phone | |
+| 4 | Phone 2: set the date one month ahead and change the review day. Then the right date again, online, and open the app several times | Phone 1 never shows a day from that change. In the end phone 2 shows the account's day too | |
+
+#### MT-BE-17 · Review day and setup answers with the health agreement off and on · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-210 2 and 3; notifications.md NT7 3; F15 (health delete) | A backend build with RF-210 R3. Phones 1 and 2 on one account, health information on, review day Sunday | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Phone 1 in airplane mode: change the review day to Monday, then turn health information off in Me. Online again | In Notifications only "The weekly review is off while your score is off."; no day to tap. Phone 2 still has Sunday: nothing is sent while it is off | |
+| 2 | Phone 1: turn health information on again and wait for sync | Monday is ticked on phone 1, and phone 2 gets Monday too. The weekly review is back with its switch and time | |
+| 3 | Phone 1: "Delete my health information". Then turn health information on again | The alcohol answer, main focus, weight and close people are gone on both phones and don't come back. The review day is still Monday: it is a setting | |
+| 4 | A new account: in setup choose a main focus and "Continue without agreeing". Finish and sign in | Nothing of the focus or the review day reaches the account: on a second phone, signed in to the same account, neither is there | |
+| 5 | On the first phone turn health information on and wait for sync | Now both are in the account and on the second phone | |
+
+#### MT-BE-18 · Sign-out warning with a changed review day · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-210 3 (sign-out check); Dr. Fatima, ruling 4.2; architecture 5.3.3 | A backend build with RF-210 R3. Signed in, health information on, everything sent. Start each step from this state. Tap "Cancel" at the end of each step except the last | AZ, JA, 200%, TalkBack | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Airplane mode. Change the review day. Me → "Sign out" → "Sign out" | "Some changes aren't in your account yet" with a count of at least 1, "Try again" as the main button, "Sign out anyway" and "Cancel" | |
+| 2 | Airplane mode off, "Try again" | The change is sent and the sign-out goes on without a warning. After signing in, the new day is there | |
+| 3 | Airplane mode. Change the review day, turn health information off, then online. "Sign out" | "Some changes can't reach your account" with the line that some details are saved only on this phone because health information is off (`account.unsynced.heldLine`). No count for the day and no "Try again"; "Sign out anyway" is the main button | |
+| 4 | With everything sent, turn health information off. "Sign out" | No warning: the day is in the account | |
+| 5 | A new account: in setup continue without agreeing, skip the main focus, and choose Saturday as the review day. Sign in, then "Sign out" | The same warning as in step 3. With Sunday instead of Saturday, and nothing else answered: no warning | |
+| 6 | Step 3 again, with "Sign out anyway". Sign in and agree | The day from before the change is ticked: what the warning said is true | |
+
 ---
 
 ## 17. Findings from writing these cases
@@ -2513,10 +2574,10 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14; the review day can't be changed yet, MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). Open: weight, waist, hide weight, tobacco and alcohol in Profile (1e-2), phone permissions, Connected data |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). Open: weight, waist, hide weight, tobacco and alcohol in Profile (1e-2), phone permissions, Connected data |
 | MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
-| MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. **Open:** NT6's card on Home, and the review day (RF-210 R3) |
+| MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. The review day: RF-210 R3. **Open:** NT6's card on Home |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
 | MF-07 | **Snap asks for consent in a build with no AI.** In the take-home APK, "Take a photo" shows the health consent (if off) and the AI consent with raw `{AI_VENDOR_NAME}` and records a consent (version 0.x) before saying AI isn't ready (`useSnapFlow.ts`: consent is checked before the backend). Me also offers AI reading | `useSnapFlow.ts:300-330`; MT-SNAP-01, 02, MT-ME-01, 04 | Hirao, Sulaman. **Fixed in #276** (`snap.test.tsx:203`, `aiConsentScreens.test.tsx:40`). Checked on the #276 release APK, 11 Dec. Follow-on: the offline buttons (G-13) |
 | MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only. **Fixed by RF-192**, not yet seen on a device |
@@ -2551,8 +2612,8 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
-| MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **67** | **94** | **7** | **168** |
+| MT-BE | 11 | 7 | 0 | 18 |
+| **All** | **70** | **95** | **7** | **172** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2574,11 +2635,11 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 14 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 18 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | AI reading agreement (RF-169) | MT-ME-21 |
-| PRD F16 Notifications | MT-NOT-01 to 15 (10, 15 Blocked) |
+| PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, MT-WR-12 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
@@ -2593,7 +2654,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | NT4 Neutral text, in the app's language | MT-NOT-03 steps 1, 4, 5 |
 | NT5 Cancel on sign-out and wipe | MT-NOT-08, MT-PRIV-07 step 6, MT-BE-04 |
 | NT6 Permission at the right moment | MT-NOT-01, 02, 10 (10 Blocked) |
-| NT7 Me → Notifications | MT-NOT-11 to 15 (15 Blocked) |
+| NT7 Me → Notifications | MT-NOT-11 to 15 |
 | WR1 Know when my review is ready | MT-WR-01, MT-NOT-05 |
 | WR2 See my week | MT-WR-01 |
 | WR3 One personal insight (Plus) | **none**: needs the paywall; MT-WR-01 step 2 checks that its line is hidden |
