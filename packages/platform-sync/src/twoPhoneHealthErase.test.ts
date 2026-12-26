@@ -27,10 +27,11 @@ import type { FullPullState, SyncCursor, SyncRecord, SyncStore, SyncTable } from
 type Row = SyncRecord<{ day?: string; mood?: number | null; purpose?: string; granted?: boolean }>
 type WireRow = Record<string, unknown> & { id: string; updated_at: string }
 
-// private.user_data_tables.erase_with_health (migrations 20261209100000, 20261216100000 and 20261217100000).
+// private.user_data_tables.erase_with_health (migrations 20261209100000, 20261216100000,
+// 20261217100000 and 20270106100000).
 const serverHealthTables: ReadonlySet<string> = new Set([
   'checkins', 'food_days', 'activities', 'health_daily', 'health_numbers', 'health_number_settings', 'weekly_answers',
-  'periodic_answers', 'tobacco', 'extras', 'focus', 'focus_days', 'score_snapshots',
+  'periodic_answers', 'tobacco', 'extras', 'focus', 'focus_days', 'score_snapshots', 'setup_answers',
 ])
 
 // platform-storage localTableClasses, class `health`, that sync (weekly_review_state is local only).

@@ -30,6 +30,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 - **Access:** both use `private.secure_user_table`: row-level security, own rows only, registered for export and account deletion. Nothing goes to buddies.
 - **Agreement:** both sync only while the health agreement is valid. That is already the rule for every table that isn't listed as an exception, so neither joins that list.
 - **Health delete:** `setup_answers` gets `erase_with_health = true`; `review_days` doesn't. A phone that hasn't seen the delete can't send old answers back.
+- **Built:** migration `20270106100000_setup_answers_and_review_days`, pgTAP 40, wire records in `platform-sync`. `day` is `sat`, `sun` or `mon`, the days the app offers.
 - **Rollback:** drop the tables. Phones keep their rows. The server goes live before the phone part. Nothing is tied to one region.
 
 ## 3. Phone
