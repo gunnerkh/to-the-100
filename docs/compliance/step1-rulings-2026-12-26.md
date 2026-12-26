@@ -1,0 +1,245 @@
+# Rulings for step 1 of the feature plan, 26 Dec 2026 (Dr. Fatima)
+
+| | |
+|---|---|
+| Covers | 1. Areas to add. 2. Reminder settings (NT7). 3. Profile: limits, "Hide my weight numbers", deleting a weight. 5. Second round: tobacco, alcohol, meal photos, and Halimat's [texts](../design/step1-2026-12-26/texts.md) |
+| Builds on | [Home, A1-A6](../design/home-and-pillars.md#areas-to-add-build-spec), [NT7](../design/notifications.md#me--notifications-nt7-build-spec), [compliance 6.3](compliance.md#63-eating-disorders-and-weight), [scoring spec 6.9](../scoring/scoring-spec.md) |
+| Basis | Read from the specs and the code. Nothing was run |
+| Status | English for the build. **(physician)** and **(counsel)** mark what must be confirmed before anyone outside the team uses it |
+
+**This is guidance, not legal or medical advice.**
+
+## 1. Areas to add: signed
+
+The open line, `areasToAdd.line.labTest`, is **signed as written**: "From a recent blood test, if you have one." It doesn't tell anyone to get a test.
+
+The other new lines in A6 are signed too: `home.areasToAdd.title`, `areasToAdd.title`, `areasToAdd.fillingIn` (replaced in [5.5](#55-the-texts)), `areasToAdd.empty`, `areasToAdd.needValue`, `common.save`. `areasToAdd.line.bloodPressure` was already my wording.
+
+**One line changes.** `pillar.detail.gapExpired`: "Last added {monthYear}. **You can add a new one.**" (was "Add a new one."). It also shows for weight, where an instruction is too strong. Health numbers keep their own line, signed on 12 Dec. The AZ and JA drafts change with it.
+
+**Rules for the build**
+- **With "Hide my weight numbers" on, Body never shows on the Home card.** It stays in the list and on the Body page. The count still includes it.
+- Until RF-193 is built, adding a reading with "No" or "Not sure" can lower the score. That is acceptable inside the team only.
+- The words for RF-198 and RF-208 are in [5.5](#55-the-texts).
+
+## 2. Reminder settings: signed, with one added line
+
+**Signed as written** (all `settings.notifications.*`): `title`, `summary`, `summaryOff`, `checkIn.heading`, `checkIn.switch`, `time`, `checkIn.timeA11y`, `review.heading`, `review.day`, `review.switch`, `review.timeA11y`, `review.nextOn`, `review.scoreOff`, `quietHours`, `askBody`, `turnOn`, `blockedTitle`. Signed earlier: `showDetails`, `detailsHelper`, `review.timeHelper`, `review.timeOutside`.
+
+**Added:** `settings.notifications.review.scorePaused`: "The weekly review is paused while your score is paused." It replaces `review.scoreOff` when the score is paused (RF-156), because "off" isn't true then.
+
+**Rule:** while the score is off or paused, the summary on Me leaves out "Review on {day}".
+
+**Locked screen: passes.** Only these can appear there, apart from the app's name:
+
+| Text | Health information? |
+|---|---|
+| "Your check-in is ready when you are." | No |
+| "Your week is ready to look back on." | No |
+
+- They are the same for everyone, and "Show details in notifications" changes nothing.
+- None of the settings strings above may be used in a notification.
+- Any new reminder text comes to me first.
+
+## 3. Profile
+
+### 3.1 Limits
+
+Weight is changed to kg, rounded to 0.1, and then checked. Height is changed to cm and checked the same way. The pound and foot values below are rounded, for the designs only.
+
+| Field | Saved without a question | "Is this right?" | Refused | Kind of limit |
+|---|---|---|---|---|
+| **Birth year** | Turning 19 to 100 this year | Turning 101 to 120 this year | Turning more than 120 this year | Plausibility |
+| | | Turning 18 this year: "Are you 18 or older?" instead | Turning 17 or younger this year | **Safety and legal: adults only** |
+| **Height** | 130 to 210 cm (4 ft 3 in to 6 ft 11 in) | 50 to under 130 cm, and over 210 to 260 cm | Under 50 or over 260 cm | Plausibility |
+| **Weight** | 35 to 200 kg (77 to 441 lb) | 20 to under 35 kg, and over 200 to 400 kg | Under 20 or over 400 kg | Plausibility |
+| | | Also when it differs by more than a quarter from the last weight of the past 90 days | | Plausibility: catches kg and lb mixed up |
+| **Waist** | 50 to 180 cm (20 to 71 in) | 30 to under 50 cm, and over 180 to 250 cm | Under 30 or over 250 cm | Plausibility. Most cm and inch mix-ups land outside 50 to 180 |
+
+- The refusal limits for height and weight are the ones the database already has. For the waist, they are the ones the weekly review already uses.
+- **The setup screen changes too.** Today it stops at 120 to 220 cm, 30 to 250 kg and birth year 1920. That shuts out real adults. It must use the limits above. The weekly review and `/add/weight` use the same check, in one place in the code.
+- **These limits say nothing about health.** The app never shows them, and never says "healthy", "too low" or "too high". The question is the same at both ends and gives no reason.
+- Every field may stay empty or be cleared. We never guess an age.
+- The values of the "Is this right?" limits are my judgement, not from a guideline **(physician)**.
+
+### 3.2 What touches safety
+
+- **Age.** The birth year is the only place I found where the app keeps out people under 18, and it can be skipped. I found no text in the app that says it is for adults. **Before outsiders:** Kataoka and counsel decide how we ask everyone **(counsel)**. The question in 3.1 doesn't replace that.
+- **Birth year, height and weight together** decide whether Body ideas are held back at a low BMI (under 18.5, or under 22 from age 65). After each change, work this out again at once, for new ideas and at the next review. The limits themselves are still for the **(physician)**.
+- **Very low weight.** A weight that passes the check is saved with no comment. The app adds no warning and no praise. Whether a gentle line is needed, and where, is for the **(physician)** (advisor brief D4). Don't invent one.
+- **Sex** also changes the alcohol limits in the score. No message is needed.
+
+### 3.3 Exact English: signed
+
+| Use | English |
+|---|---|
+| Question, title | Is this right? |
+| Question, text | You entered {value}. |
+| Question, text with weight hidden | You chose to hide weight numbers, so the number isn't shown. If you're not sure, enter it again. |
+| Buttons | Yes, save it · Change it |
+| Weight refused | This doesn't look like a weight in {unit}. Check the number and the unit. |
+| Height refused | This doesn't look like a height in {unit}. Check the number and the unit. |
+| Waist refused | This doesn't look like a waist measurement in {unit}. Check the number and the unit. |
+| Birth year refused, too early | Check the year. |
+| Turning 18 this year | Are you 18 or older? (Yes · No) |
+| Answer "No", or a later year | {app} is for people aged 18 and over. |
+
+`{value}` includes its unit; a birth year has none. After "No", the year isn't saved and the answer isn't stored.
+
+### 3.4 "Hide my weight numbers"
+
+**Signed:** the label stays as it is. With it on, no weight **or waist** number appears anywhere in the app:
+
+- setup, Profile, `/add/weight`, `/add/waist` and the weekly review: dots while typing, then "Saved";
+- the "Is this right?" question, the list of weights and the delete question;
+- the Body page (no points either), "Why my score moved", Progress and, later, Connected data;
+- everything the screen reader says, notifications, and anything shared with family.
+
+**To fix:** the waist question in the weekly review always shows its number (`WeeklyReviewScreen.tsx`, `hideNumbers={false}`).
+
+**Changing it:** works at once in both directions, with no question and no "Are you sure?". The app never suggests turning it off. The setting is not health information being deleted: weights stay saved and still count in the score.
+
+**Helper under the switch, signed:** "Your weight and waist still count in your score. The numbers just aren't shown."
+
+**Export.** The file keeps the numbers, because it is the person's full copy of their data **(counsel)**. With the setting on, the export screen shows this line before the file is made: "The file can include your weight and waist numbers, even though they're hidden in the app." Signed.
+
+**Meal photos:** ruled in [5.2](#52-meal-photos-with-weight-hidden-they-stay-on).
+
+### 3.5 Deleting a wrong weight
+
+**Signed with these rules:**
+- Weights the person typed can be deleted, **the one from setup included**. Each row shows the number and its date; with weight hidden, only the date. The weight from setup has no date of its own, so it shows "From setup".
+- No change since last time, no arrows, no chart and no colour.
+- Deleting asks once. A weight added after setup then goes from the phone, the account and the person's other phones, and from later exports.
+- **The weight from setup is different** (corrected 26 Dec): it is saved only on the phone where it was typed and never syncs, so deleting it removes it from that phone and its later exports. A weight typed in setup on another phone stays there until it is deleted on that phone. If setup weights ever sync, the rule above applies to them too.
+- The score is worked out again from the latest weight still valid. If none is left, that part is **not measured**, never 0.
+- A weight from Apple Health or Health Connect can't be deleted here, because the app only reads it.
+- The same rules apply to a waist.
+
+| Use | English |
+|---|---|
+| Question, title | Delete this weight? |
+| Question, text | Your score will be worked out again without it. |
+| Buttons | Keep it (main button, first) · Delete |
+| After | Weight deleted. |
+| If it fails | Couldn't delete it. Try again. |
+| Weight from the phone's health app (step 2) | This weight comes from {healthApp}. You can delete it there. |
+
+For a waist, "weight" becomes "waist measurement".
+
+**For the physician:** with no weight left, the app can't tell that a BMI is low, so Body ideas can come back. That follows the rule of 6 Dec ("unknown means no guard"). Please confirm it for someone who deletes a low weight **(physician)**.
+
+### 3.6 Tobacco and alcohol answers
+
+Ruled in [5.1](#51-tobacco-while-a-quit-plan-is-running) and [5.3](#53-alcohol-changing-the-answer).
+
+## 4. Before anyone outside the team
+
+| Who | What |
+|---|---|
+| Physician | The "Is this right?" limits, waist included; the low BMI limits; whether a very low weight needs a line; Body ideas after a low weight is deleted; the alcohol note on the answer screen (5.3) |
+| Mental-health advisor | Meal photos while weight is hidden (5.2) |
+| Counsel | How we make sure users are adults; hidden numbers in the export; no way to clear only the tobacco or alcohol answer (5.4) |
+| Native reviewers | All AZ and JA |
+
+## 5. Second round: Halimat's questions and texts
+
+### 5.1 Tobacco while a quit plan is running
+
+**Halimat is right: a change in Profile never stops, moves or restarts a running plan.** Only the plan's own "Stop" ends it. Correcting a product isn't a decision to give up, and removing someone's plan without asking could discourage them.
+
+This changes architecture 6.3 (the "Changed in Me" row, and "the question in Me replaces the row, plan included"). For a **finished** plan nothing changes: a later answer in Me still wins ([vape ruling 6, item 3](vape-quit-plan-ruling-2026-12-02.md#6-sign-off-quit-plan-screen-health-wording-hw-2-dec-2026)).
+
+**Two changes, for honesty.** After the quit date, "What do you use?" has no true answer for someone who has stopped. And someone who has started cigarettes since then would keep the points of a person who quit, until they report slips.
+
+1. While a plan runs, before and after the quit date, the question is **"What are you quitting?"** (new: `profile.tobacco.quitting`). "About how many a day?" shows only up to the quit date.
+2. After the quit date, this line always shows under the question, not as a reaction to an answer: **"If you've started using something new since your quit date, you can choose a new date in your quit plan."** (new: `profile.tobacco.newDate`). The link to the plan is already there.
+
+**The two cases**
+
+| Case | Ruling |
+|---|---|
+| Vape only to any tobacco: points can fall the same day | **Right.** They now follow what the person says they use. The rule "starting a plan never lowers the score" is about starting a plan, not about this |
+| Any tobacco to vape only: points can rise, also after 3 slips in 7 days | **Right.** Every Smoke-free answer is the person's own. No comment and no praise, and nothing that suggests switching to vaping |
+
+- Slips, smoke-free days and past scores stay as they were.
+- If the 13-month question falls due while a plan runs, it waits until the plan has ended. It never removes the plan. **Hirao** checks how the score reads the answer in that time.
+
+### 5.2 Meal photos with weight hidden: they stay on
+
+**Hiding weight numbers does not turn meal photos off.** Hiding a number is a different choice from not taking photos. Losing a feature would punish people for protecting themselves, and could stop them from using the switch. Photos are always the person's own choice, and "Choose foods instead" stays beside them.
+
+**Conditions, for everyone:** a meal photo result never shows calories, portion weights or a judgement about the food, and never mentions body weight. No reminder asks for a photo.
+
+- **This is less strict than the [intended-purpose memo](intended-purpose.md),** which says "meal photos off when weight is hidden". I found nothing in the app that does that. The memo's words must be removed in the same PR as the switch. I will make that change when the coordinator tells me which PR.
+- The line "Meal photos are off while weight numbers are hidden…" in snap-confirm 7.3 is **not signed** and isn't built.
+- **(mental-health advisor)** confirms this before anyone outside the team can use meal photos. If the answer is no, photos go off with the switch.
+
+### 5.3 Alcohol: changing the answer
+
+**The note on the Alcohol page alone isn't enough.** Someone who drinks almost every day and now answers "No or rarely" may be stopping suddenly. That is the person the note is for, and they may never open the Alcohol page.
+
+- **On the answer screen,** in Profile and in `/add/alcohol`, the signed note (`focusDetail.alcoholCaution`, unchanged) shows under the answers when there were drinks on 6 or 7 of today and the 6 days before. It uses the same check as the Alcohol page.
+- It is there **before** the tap, as plain text. It isn't a warning window, and it doesn't react to the answer. **(physician, with D4)**
+
+**The points must stay honest too.** In the code, "No or rarely" gives the full 6 Alcohol points at once, whatever was logged. Someone with drinks on 6 of the last 7 days could go from 0 to 6 with one tap. New rule, for **Hirao**, before this row is merged:
+
+- While any of the last 7 days has a drinks answer above 0, Alcohol is worked out from those answers as for anyone who drinks. With fewer than 4 answered days it is **not measured**, never 0.
+- Full points come once 7 days have passed since the last check-in with drinks.
+- For someone who has no drinks saved, nothing changes.
+
+The rest of the proposal in profile.md 7.4 is right.
+
+### 5.4 The other questions
+
+| # | Question | Answer |
+|---|---|---|
+| 3 | No clearing of one answer | **All right for the build.** The answer can be corrected, and "Delete my health information" removes it. **(counsel)** confirms that this is enough when someone asks to delete only that answer |
+| 4 | Health information off: only birth year, sex and height | **Right.** The rest stays in the export and can be deleted |
+| 5 | "Keep it" first | **Right, and better than my order.** 3.5 is corrected. Showing the weight and its date is right; with weight hidden, only the date |
+| 6 | Waist limits | In 3.1, with the refusal text in 3.3 |
+| 7 | One Health numbers line | **Right,** with one addition below for people who leave blood sugar out |
+
+### 5.5 The texts
+
+**Signed with changes or additions**
+
+| Key | English | Why |
+|---|---|---|
+| `profile.tobacco.quitting` (new) | What are you quitting? | 5.1 |
+| `profile.tobacco.newDate` (new) | If you've started using something new since your quit date, you can choose a new date in your quit plan. | 5.1 |
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts check-in answers. A drink logged with Snap or say is recorded too, but doesn't count here |
+| `areasToAdd.line.healthNumbers` | Signed as written. With "Leave blood sugar out of my score" on, use: "Blood pressure or cholesterol, if you have a recent reading." (new: `areasToAdd.line.healthNumbersNoSugar`) | We don't bring up what someone chose to leave out |
+| `profile.weights.deleteA11y` | Signed as written. For the weight from setup, which has no date: "Delete {value}, from setup" (new: `profile.weights.deleteSetupA11y`) | The date would be missing |
+| `profile.weights.deleteHiddenA11y` | Signed as written. For the weight from setup: "Delete weight from setup" (new: `profile.weights.deleteSetupHiddenA11y`) | The same |
+
+**Signed as written**
+
+- `profile.tobacco.planRunning`, `profile.tobacco.row`, `profile.tobacco.needAnswer`, `profile.alcohol.row`
+- **RF-198:** `pillar.alcohol.addQuestion`, `pillar.body.addHeight`, `pillar.detail.buildingWeekly`
+- **RF-208:** `pillar.food.buildingLater`, `pillar.alcohol.buildingLater`. They say when the question returns and don't suggest that the person missed something
+- `areasToAdd.fillingIn`: **"Filling in over time"**. It is truer than the heading I signed this morning
+- `profile.title`, `profile.needValue`, `profile.rowEmptyA11y`, `profile.wheelchair.row`, `profile.weights.add`, `profile.waists.add`, `profile.waists.deleteHiddenA11y`
+- All `settings.language.*` and `settings.units.*` in the list
+
+**Not signed:** none of the texts in the list.
+
+**Sign-out line** (`account.signOut.settingsLine`): **signed as written.** "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop."
+- If the units are also saved only on the phone (1e), "your language choice" becomes "your language and unit choices". Signed too.
+- **Open:** if signing out also removes answers that never sync (alcohol, cigarettes a day, the setup weight), the question must say so before the person signs out. That needs its own line, because losing answers is not the same as setting a preference again. It comes to me once Gunduz has checked.
+
+### 5.6 AZ and JA: meaning check (26 Dec)
+
+Checked: every row marked HW in [batch 27](../localisation/native-review-batch-27.md), against [step1-strings.md](../localisation/step1-strings.md) 0.1. **All approved for meaning, no changes.** I judged meaning only, not how natural the language is. Every row stays a draft until native review.
+
+- **Refusal and "Is this right?" lines (72 to 82):** no reason given, and no hint of a healthy or unhealthy number.
+- **Quit plan (83 to 87):** no blame, and the plan clearly goes on.
+- **Hidden weight (52, 71, 74):** both say that the numbers still count, and that the file can include them.
+- **Alcohol (11, 12, 14):** row 14 is clearer than my English. It can't be read as checking in while drinking.
+
+**Added later the same day: rows 88, 89 (sign-out) and 90 ("Added {date}") are approved for meaning, no changes.** Row 89 replaces 88 only if the units are saved only on the phone. Both name everything on the English list, and both say that it has to be set again and that reminders stop until then.
+
+**"Added {date}"** (`pillar.body.bmi.statusHidden`): **no objection, signed** for weights and waists the person typed. AZ "Əlavə olunub: {date}" and JA 「{date}に追加」 keep the meaning.
+- The weight from setup has no date, so it shows "From setup" instead, also with weight hidden.
+- From step 2, a weight from the phone's health app must not say "Added": the date is when it was measured. Show the date alone.
+- A different line from Halimat comes back to me.

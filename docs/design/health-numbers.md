@@ -47,7 +47,8 @@
 
 | From | Element (test ID) | Opens | After saving, returns to |
 |---|---|---|---|
-| Home, Areas to add, a health number suggestion | "Add a reading" (`home.areasToAdd.add`) | Entry for **that number** (no chooser) | Home; the card shows the next suggestion or hides |
+| Home, Areas to add, Health numbers | "Add a reading" (`home.areasToAdd.add`) | Chooser (changed 26 Dec 2026: one item for the area, [Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item)) | Home; the card shows the next suggestion or hides |
+| Areas to add list, Health numbers | The row, or "Add a reading" when it is first | Chooser | The list |
 | Area detail Health numbers, next step card | "Add a reading" (`area.detail.nextStep.addReading`, exists) | Entry for the number the card names (area detail 10) | Area detail, new state at once (area detail 2.2) |
 | Area detail, a reading row | "Add a reading" (`area.detail.reading.<number>.add`, **new**) | Entry for that number | Area detail |
 | Area detail, a reading row | The target line | Existing target sheet (area detail 10), unchanged | Area detail |
