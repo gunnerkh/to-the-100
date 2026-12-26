@@ -19,7 +19,7 @@ The other new lines in A6 are signed too: `home.areasToAdd.title`, `areasToAdd.t
 
 **Rules for the build**
 - **With "Hide my weight numbers" on, Body never shows on the Home card.** It stays in the list and on the Body page. The count still includes it.
-- Until RF-193 is built, adding a reading with "No" or "Not sure" can lower the score. That is acceptable inside the team only.
+- Until the new rule (2g, RF-193) is built, a saved reading doesn't count in the score at all. The app must say so ([5.7](#57-hiraos-check-four-answers-26-dec)). This replaces my earlier line that a reading could lower the score.
 - The words for RF-198 and RF-208 are in [5.5](#55-the-texts).
 
 ## 2. Reminder settings: signed, with one added line
@@ -137,7 +137,7 @@ Ruled in [5.1](#51-tobacco-while-a-quit-plan-is-running) and [5.3](#53-alcohol-c
 
 | Who | What |
 |---|---|
-| Physician | The "Is this right?" limits, waist included; the low BMI limits; whether a very low weight needs a line; Body ideas after a low weight is deleted; the alcohol note on the answer screen (5.3) |
+| Physician | The "Is this right?" limits, waist included; the low BMI limits; whether a very low weight needs a line; Body ideas after a low weight is deleted; the alcohol note on the answer screen (5.3); the low-weight protection with an old weight (5.7); logged drinks after "No or rarely" (5.10) |
 | Mental-health advisor | Meal photos while weight is hidden (5.2) |
 | Counsel | How we make sure users are adults; hidden numbers in the export; no way to clear only the tobacco or alcohol answer (5.4) |
 | Native reviewers | All AZ and JA |
@@ -208,7 +208,7 @@ The rest of the proposal in profile.md 7.4 is right.
 |---|---|---|
 | `profile.tobacco.quitting` (new) | What are you quitting? | 5.1 |
 | `profile.tobacco.newDate` (new) | If you've started using something new since your quit date, you can choose a new date in your quit plan. | 5.1 |
-| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts check-in answers. A drink logged with Snap or say is recorded too, but doesn't count here |
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts the drinks answers in check-ins. Drinks logged with Snap or say: see [5.7](#57-hiraos-check-four-answers-26-dec) |
 | `areasToAdd.line.healthNumbers` | Signed as written. With "Leave blood sugar out of my score" on, use: "Blood pressure or cholesterol, if you have a recent reading." (new: `areasToAdd.line.healthNumbersNoSugar`) | We don't bring up what someone chose to leave out |
 | `profile.weights.deleteA11y` | Signed as written. For the weight from setup, which has no date: "Delete {value}, from setup" (new: `profile.weights.deleteSetupA11y`) | The date would be missing |
 | `profile.weights.deleteHiddenA11y` | Signed as written. For the weight from setup: "Delete weight from setup" (new: `profile.weights.deleteSetupHiddenA11y`) | The same |
@@ -226,7 +226,7 @@ The rest of the proposal in profile.md 7.4 is right.
 
 **Sign-out line** (`account.signOut.settingsLine`): **signed as written.** "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop."
 - If the units are also saved only on the phone (1e), "your language choice" becomes "your language and unit choices". Signed too.
-- **Open:** if signing out also removes answers that never sync (alcohol, cigarettes a day, the setup weight), the question must say so before the person signs out. That needs its own line, because losing answers is not the same as setting a preference again. It comes to me once Gunduz has checked.
+- **Answers that never sync** get their own lines before sign-out. They are signed in the RF-210 ruling, section 4 (`rf210-answers-ruling-2026-12-26.md`).
 
 ### 5.6 AZ and JA: meaning check (26 Dec)
 
@@ -243,3 +243,95 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 - The weight from setup has no date, so it shows "From setup" instead, also with weight hidden.
 - From step 2, a weight from the phone's health app must not say "Added": the date is when it was measured. Show the date alone.
 - A different line from Halimat comes back to me.
+
+### 5.7 Hirao's check: four answers (26 Dec)
+
+**1. Cigarettes a day.** The setup number isn't used in the score. It stays on the phone. Ruled in RF-210, section 1.
+
+**2. Alcohol: the signed text is right.** "This area updates by itself 7 days after your last check-in with drinks."
+- While the answer is "Yes", a logged drink fills in that day's check-in, unless the person answered the drinks card differently. That day is then a check-in with drinks, and the text is true.
+- **Until step 2:** after "No or rarely", a logged drink doesn't change the check-in or the points. The text stays true, because it speaks only of check-ins.
+- **From step 2 (RF-211):** a logged drink fills in that day's check-in after "No or rarely" too. Ruled in [5.10](#510-logged-drinks-after-no-or-rarely-rf-211-26-dec). It must be in before anyone outside the team, because until then the full 6 points stay whatever was logged.
+- The safety note already looks at logged drinks as well as check-ins. It must stay that way, also on the answer screen (5.3).
+
+**3. Setup weight and close people as dated answers: no objection.** They count for 90 days and 6 months, as the scoring spec says. Conditions:
+- **An expired answer is not measured, never 0.** The area says "Last added {monthYear}. You can add a new one." and nothing suggests that a habit got worse. "Why my score moved" gives the age of the answer as the reason.
+- The date is the day setup finished, or the day of a later change. If it isn't known, use the first check-in day, never today.
+- Scores already saved for past days don't change.
+- **The low-weight protection must not end just because a weight expired.** It holds back Body ideas for people with a low BMI. Under my rule of 6 December it would stop after 90 days without a new weight. **Changed:** it keeps using the last known weight, however old, until there is a newer one or the person deletes it. This is for the protection only, never for the score, and it is the same on every screen. With no weight at all, there is still no protection. Hirao builds this in the same pull request as the expiry; compliance 6.3, item 1, changes with it. **(physician)**
+- Once the setup weight has a date, it may show that date like any other weight, instead of "From setup".
+
+**4. Areas to add: both lines corrected**
+
+| Where | English, signed | Why |
+|---|---|---|
+| A saved reading, until readings count | "Your reading is saved. It doesn't count in your score right now." (Draft: "…yet.") | "Yet" promises that it will count. Under the new rule, a reading with "No" or "Not sure" will not |
+| Strength, after an answer | "Your answer counts from your review day. This area is measured once you have 2 weekly answers." | Full sentences, the same facts |
+
+- The reading line is the same for blood pressure, blood sugar and cholesterol, and whatever the person answered about their doctor's target. Otherwise it could look like a comment on the reading.
+- **Until readings count,** Health numbers is never on the Home card and never first in the list. Otherwise someone told "Add 1 more to see your score" could add a reading and still see no score.
+- When the new rule (2g) is in, the reading line comes back to me.
+- AZ and JA of both lines come to me for a meaning check.
+
+### 5.8 Saved but not measured: what the screen reader says (26 Dec)
+
+No objection to a new label: "not added yet" is untrue here. My wording for Halimat's label:
+
+| Case | Screen reader on Home, signed |
+|---|---|
+| A saved reading; strength before the review day; alcohol after "No or rarely" with recent drinks | "{area}, saved, not measured right now" |
+| Any other area with some answers, but not enough yet (such as Mood) | "{area}, not measured yet" |
+| Nothing saved | "{area}, not added yet" (unchanged) |
+
+- **"Saved", not "answer saved":** a reading isn't an answer. **"Right now", not "yet",** in the first row: some readings will never count (5.7, item 4).
+- The label never gives the reading, the number of drinks or the answer about the doctor's target.
+- **The same mistake is visible on the area's own page:** it says "Not added yet" for every area that isn't measured and isn't building. In the first case it should say "Saved, not measured right now". Signed. Change both together.
+- A different wording from Halimat comes back to me. AZ and JA come to me for a meaning check.
+
+### 5.9 AZ and JA of rows 91 to 110: meaning check (26 Dec)
+
+Checked against [step1-strings.md](../localisation/step1-strings.md). I judged meaning only. Every row stays a draft until native review.
+
+**Approved, no changes:** rows 91 to 93 ("Save your score") in both languages, rows 94 to 104, 106 and 110, and JA of rows 105 and 107. "Not in your score" in JA rows 105 to 107 is right: it says what is true and doesn't deny that something was saved.
+
+**Must change**
+
+| Row | Now | Change to | Why |
+|---|---|---|---|
+| 105, AZ | {area}: yadda saxlanılıb, hazırda ölçülmür | {area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır | Beside a saved blood pressure reading, "ölçülmür" can be heard as "your blood pressure isn't being measured". These are the words of row 94, and the same solution as in JA |
+| 107, AZ | Yadda saxlanılıb, hazırda ölçülmür | Yadda saxlanılıb, hazırda balınızda nəzərə alınmır | The same |
+| 14, JA | 「お酒を飲んだ」と答えた最後の「今日のチェック」から7日後に… | お酒の記録がある最後の「今日のチェック」から7日後に… (the rest stays) | I approved this before 5.7. A logged drink can fill in the check-in, so the person may not have "answered" anything |
+
+**Rows 108 and 109, JA: approved for team builds only.** 「記録済み」 ("recorded") counts one too few for someone with a saved reading. Before anyone outside the team, all these count lines change to words that mean "counted in your score", together, as Seima proposes. The native reviewer confirms the words.
+
+Seima may improve the AZ and JA of my changes if the meaning stays.
+
+### 5.10 Logged drinks after "No or rarely" (RF-211, 26 Dec)
+
+**Hirao's proposal is accepted, with the trade-off and the card.** A confirmed drink above 0 g fills in that day's drinks answer after "No or rarely", as it already does after "Yes". The 7-day rule (5.3) then works unchanged.
+
+**The trade-off is fair.** One logged drink can leave Alcohol "not measured" for up to 7 days. We then don't know enough, and saying so is more honest than full points. It is never 0 and never described as something bad. If too few areas are left for a score, the existing "Building your score" text shows.
+
+**Conditions**
+1. **The drinks card shows only for the day that has a logged drink.** On other days, "No or rarely" is still not asked about drinks.
+2. The card shows the filled-in number and can be corrected, to 0 too. The person's own answer wins over the log. After a correction to 0, that day no longer counts as a day with drinks.
+3. If the log is removed and the person hasn't changed the card, the filled-in answer goes too.
+4. **No comment:** nothing says "you told us you don't drink", asks why, or suggests changing the setup answer. While that week has a day with drinks, the Alcohol page doesn't show "You told us you don't drink".
+5. The setup answer stays "No or rarely", so there are still no alcohol ideas. The safety note works as before.
+6. Only with a valid health agreement, as today. Drinks logged before this rule aren't filled in afterwards.
+
+**(physician)** confirms this before anyone outside the team uses it. The spec texts that say no drinks answer is written after "No or rarely" change in the same pull request.
+
+### 5.11 "Save your score": signed in, but finishing setup failed (26 Dec)
+
+Once sign-in has worked, neither "Create your account" nor "Save your score" fits. **With health information on or off,** the screen then shows only signed texts:
+
+| Part | English | Key |
+|---|---|---|
+| Title | Your information is on this phone | `onboarding.save.phoneOnly.title` (signed 25 Dec, AZ and JA exist) |
+| Text | We couldn't finish saving. Your answers are still on this phone. Try again. | `onboarding.save.finishError` |
+| Button | Try again | `common.tryAgain` |
+
+- Nothing else from the screen shows: no "Sign in to keep…", no sign-in buttons, no storage line. The other `phoneOnly` texts must not show either, because "Signing in isn't ready yet" would be untrue.
+- The same three parts show when the screen was skipped for someone already signed in and finishing failed (RF-210, section 5).
+- The title makes no promise about the account, so it is true in every one of these cases.
