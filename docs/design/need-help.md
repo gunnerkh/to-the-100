@@ -22,7 +22,7 @@
 | From | Where | Label |
 |---|---|---|
 | **Me tab** | Row 2, directly under the name and plan, above Profile. At 200% text it stays on Me's first screen. Icon: a simple open hand or speech bubble (not a cross, heart monitor or siren) | "Need help?" (G44) |
-| Me → Help and contact | First row in that section, same screen | "Need help?" |
+| Me → [Help and contact](other-screens.md#help-and-contact-1f-26-dec-2026-halimat) | First row on that screen, directly under the text about emails | "Need help?" |
 | Mood area detail | Top of the screen, under the title, before any mood content | "Need help?" |
 | Daily check-in, Mood card | Link on the same row as "What's affecting it?", always visible, never depends on the face chosen | "Need help?" |
 | Weekly review, WHO-5 steps | Small link under the question, the same on every answer | "Need help?" |

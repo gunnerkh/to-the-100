@@ -120,8 +120,90 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units: [language-and-units.md](language-and-units.md). Until the units are built (1e) the row and its screen are called "Language".
-10. Help and contact; About; Terms.
+10. **Help and contact**: a row that opens its own screen with Email us, Privacy policy, Terms of use and the app version ([below](#help-and-contact-1f-26-dec-2026-halimat)).
 11. **Sign out** (signed in only; last row; [below](#sign-out-and-the-account-mismatch-screen-architecture-533-4-dec-2026)).
+
+### Help and contact (1f, 26 Dec 2026, Halimat)
+
+| | |
+|---|---|
+| Status | **Draft for the founder.** Picture: [screens-3.html](step1-2026-12-26/screens-3.html) 11 to 14. Not built until the founder has seen it |
+| Rules | [Dr. Fatima's ruling 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec) |
+| Waits for | **Dr. Fatima:** the four new texts below. **Founder and counsel:** the support address, the policy and the terms |
+
+**One row in Me, "Help and contact", that opens its own screen.** A card in Me was the first idea. With the signed text and the way to Need help?, it would put a paragraph and five lines in the middle of Me, and everyone would scroll past them each time. On its own screen the text is read at the right moment: just before someone writes.
+
+**The row in Me:** in the last card, above "Sign in" or "Sign out"; alone in that card when there is no such row. No icon, with a chevron. It shows for everyone, signed in or not, also with the score off. "Need help?" stays where it is, in Me's first card.
+
+**The screen:** route `/help-and-contact`, pushed, with Back and no tab bar. Back returns to Me with the focus on the row. No primary button: nothing here has to be done. The [paywall](paywall.md)'s "Help and contact" link opens this screen too.
+
+| Order | Part | What it does |
+|---|---|---|
+| 1 | Title "Help and contact" | — |
+| 2 | Plain text, 17 pt: "Please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help?" | Always the same for everyone. Not a warning: no icon, no colour. The words "Need help?" in it aren't a link, because a link inside a sentence is a small target |
+| 3 | Card: "Need help?" with the open hand and a chevron, directly under the text | Opens the Need help screen; Back returns here. Works without internet or an account |
+| 4 | Card: "Email us", under it the support address in secondary text, with a chevron | Opens the phone's mail app with only the address filled in: no subject, text, version, phone model, language or account ID |
+| | Same card: "Copy address", in the link colour, no chevron | Copies the whole address. "Address copied" shows under it and is announced. If the copy fails, nothing is claimed |
+| 5 | Card: "Privacy policy" and "Terms of use", each with a chevron | Open the web page in the phone's browser, in the app's language. The address holds nothing about the person |
+| | Same card, last: "App version: 1.0.0" | Plain secondary text, not a button. Only the version number |
+
+- **The address always shows**, so a person can also use it from another phone or a computer. It can be selected with a long press only if that doesn't get in the way of the tap; "Copy address" is the real way.
+- **Team builds:** a row without a real address is hidden. While the support address is the placeholder, the whole email card is hidden and so is the text (part 2), which is only about writing to us. "Need help?" and the version always show. Preview and production builds refuse (ruling 5.12).
+
+**States**
+
+| State | What the person sees |
+|---|---|
+| **No mail app, or it can't be opened** | Under the address: "No email app opened. You can copy the address." It is announced, and the focus stays on "Email us". No window and no red. The line goes when the person leaves the screen or a mail app opens |
+| **No internet** | "Email us" works as normal: the mail app keeps the message. Under "Privacy policy" and "Terms of use": "Needs internet". The rows stay visible, and a tap does nothing. When the internet is back, the line goes |
+| **The browser can't be opened** | Nothing changes on the screen |
+
+**Large text, Azerbaijani and Japanese**
+- Everything wraps, nothing is cut, and the page scrolls. The chevron stays on the label's line. A long address breaks at any character, never with "…" and never with an added hyphen.
+- **Azerbaijani:** all rows fit on one line at 100% on 360. At 200% "Bizə e-poçtla yazın" takes 2 lines; keep "e-poçtla" together when it is drawn.
+- **Japanese:** all fit on one line at 100%. At 200% on 360, 「プライバシーポリシー」 is too long for one line: allow the break after 「プライバシー」 only. 「アプリのバージョン：1.0.0」 breaks after 「アプリの」.
+
+**Screen reader**
+- Order: title, text, "Need help?", "Email us, {address}, button", "Copy address, button", "Privacy policy, link", "Terms of use, link", the version as plain text. Offline, the two links have the hint "Needs internet".
+- The focus starts on the title. When the person comes back from Need help, the mail app or the browser, it is on the row they used.
+
+**Texts**
+
+| Key | English | Status |
+|---|---|---|
+| `me.privacy.deleteAccount.emailUs` | Email us | In the app, reuse. Never with that screen's `emailSubject` |
+| `help.link` | Need help? | In the app, reuse |
+| `help.chat.offline` | Needs internet | In the app, reuse |
+| `settings.help.privacyPolicy` | Privacy policy | New key, words approved (5.12). AZ and JA from [batch 2](../localisation/native-review-batch-2.md) row 181 |
+| `settings.help.terms` | Terms of use | New key, words approved (5.12). Batch 2 row 180 |
+| `settings.help.appVersion` | App version: {version} | New key, words approved (5.12). AZ and JA drafts are in `debugHealth.details.appVersion` |
+| `settings.help.beforeEmail` | Please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | **Signed** (5.12). Seima translates; "Need help?" must match `help.link` in each language |
+| `settings.help.title` | Help and contact | **Not signed yet.** Me row and screen title. String 362 in the [inventory](../localisation/string-inventory.md), never in the app |
+| `settings.help.copyAddress` | Copy address | **Not signed yet, new** |
+| `settings.help.addressCopied` | Address copied | **Not signed yet, new.** No full stop, like "Number copied" |
+| `settings.help.noEmailApp` | No email app opened. You can copy the address. | **Not signed yet, new** |
+
+**Test IDs:** `tabs.me.helpAndContact`; `me.helpContact` (root), `.back`, `.title`, `.beforeEmail`, `.needHelp`, `.emailUs`, `.noEmailApp`, `.copyAddress`, `.addressCopied`, `.privacyPolicy`, `.terms`, `.appVersion`.
+
+**Test cases (Malik)**
+1. "Email us" opens the mail app with the right address and nothing else: no subject, no text.
+2. Phone with no mail app: the line under the address. "Copy address", then paste it somewhere: it is the whole address. A failed copy says nothing.
+3. Airplane mode: "Email us" and "Need help?" work; the two web rows say "Needs internet" and don't open.
+4. Placeholder support address in a team build: no text and no email card. No policy or terms address: that row is hidden. "Need help?" and the version still show. Preview and production builds refuse.
+5. Signed out, and with the score off: the row and the whole screen are there. The text is the same for everyone.
+6. 200% in EN, AZ and JA on 360 x 800, light and dark, with a long address: nothing cut, everything reachable.
+7. VoiceOver and TalkBack: the order and labels above, and the focus back on the row.
+
+#### The privacy policy before the health agreement (separate piece, later)
+
+**Not part of 1f. It must be in before the first build for anyone outside the team** (ruling 5.12, condition 4): people must be able to read the policy before they agree, and Me comes too late for that.
+
+- **Where:** onboarding screen 3 and the health agreement screen, which asks the same question later. A text link "Privacy policy" (`settings.help.privacyPolicy`) on its own line after the explanation ("Read more") and **above the tick box**. At least 48 pt tall. Also when the agreement is asked again after a change.
+- **It opens the web page in the phone's browser.** When the person comes back, everything is as they left it: the same step, the tick, "Read more" open or closed, the scroll position. The focus is on the link. Opening it never counts as agreeing, and it is never required.
+- **Offline:** "Needs internet" under the link, and a tap does nothing. The space for that line is always kept, so the tick box doesn't move ([onboarding, screen 3](onboarding.md#screen-3-your-data-your-choice), RF-179).
+- **Team builds without an address:** no link and no space.
+- **Open, Dr. Fatima and counsel:** may someone agree while offline, when the link can't open? "Read more" is in the app and always works.
+- **No new text.** The picture and the exact place are drawn when this piece is planned.
 
 ### Your country (22 Dec 2026, Halimat)
 
