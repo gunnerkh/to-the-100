@@ -120,7 +120,7 @@ The phone's own time picker needs a native build, so step 1 uses our stepper in 
 Top to bottom:
 1. Title: the section's name, "Daily check-in" or "Weekly review".
 2. **Check-in only:** the two answer buttons from setup, "Morning (08:00)" and "Evening (20:00)" (`onboarding.rhythm.morning`, `onboarding.rhythm.evening`, existing texts). A tap saves that time and the window stays open. The one that equals the saved time is ticked; with another time, neither is. Without them, 20:00 to 08:00 is 24 taps.
-3. The stepper, label "Time", 30-minute steps. Check-in: 00:00 to 23:30. Review: 08:00 to 21:00. It stops at the ends.
+3. The stepper, label "Time", 30-minute steps. Check-in: 00:00 to 23:30. Review: 08:00 to 21:00. It stops at the ends: **at the last time plus is switched off, at the first time minus** (26 Dec 2026). A switched-off button keeps its size and place, in the quiet colours of a switched-off primary button (`surface` background, `border` edge, `secondaryText` sign), never faded. It takes no taps, and a screen reader says it is dimmed or disabled. The same in every stepper ([components](README.md#3-components)).
 4. **Review only:** the helper line.
 5. "Done" (`common.done`), a **secondary** button: every step has already saved, so it only closes. Android's Back does the same. There is no "Cancel".
 
@@ -142,12 +142,15 @@ If a step can't be saved, "That wasn't saved. Try again." shows in the window ab
 
 - The permission state is read when the screen opens and again when the app comes back to the front (the user may come back from the phone's settings). A change updates the card in place, with no message.
 - No red, no warning icon, no "missed". The card uses the normal card style; the words carry the message.
+- **Space in the card (26 Dec 2026):** 16 between the text and the button, in both cards; 8 between the title and the path.
+- **The path stays in the card, also with the button.** In the iOS 26 simulator "Open settings" opened the first page of Settings, not Hale's page, and there the path is what helps. Don't replace it with a shorter sentence before the button is checked on a real iPhone (section 10). iPhones older than iOS 18 may show another path; not checked.
 
 ### 4. Large text, Azerbaijani and Japanese
 
-- **150% and up:** the time value moves under its label, start-aligned. The switch stays at the end of the label's first line. The day buttons stack, full width. Nothing truncates; labels wrap.
-- **Day buttons, every language (26 Dec 2026):** side by side only when all three names fit on one line, each with room for its tick. If one doesn't fit, **all three stack**, full width, in the same order. From 150% they always stack. The room for the tick is counted on all three, so choosing a day never changes the layout. Names are never shortened, broken or made smaller. Expect Azerbaijani and English to stack at 100% on a 390-wide phone (Sulaman's estimate for English; the pictures confirm it), and that is fine: stacked is the normal look, side by side is for wider phones and for Japanese. Don't make the text or the padding smaller to force a row. Check on 360 x 800 at 100% and 200%.
-- **Japanese:** lines break between any two characters; bad splits are fixed by hand per [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao); the quiet hours note may need 3 lines at 200%.
+- **150% and up:** the time value moves under its label, start-aligned. The day buttons stack, full width. Nothing truncates; labels wrap.
+- **Switch rows, every text size (26 Dec 2026):** the switch stays at the end of the row, beside the middle of the label's **first** line, also when the label takes more lines. 10 above and below, so the text never touches the card's edge or the line between rows; one line at 100% makes 48. The row is shared (`ToggleRow`), so "hide weight" and "lock app" in setup follow it too.
+- **Day buttons, every language (26 Dec 2026):** side by side only when all three names fit on one line, each with room for its tick. If one doesn't fit, **all three stack**, full width, in the same order. From 150% they always stack. The room for the tick is counted on all three, so choosing a day never changes the layout. Names are never shortened, broken or made smaller. In the iPhone pictures of 26 Dec 2026 (about 400 wide, 100%) all three languages stand side by side. On narrower phones they may stack, and that is fine. Don't make the text or the padding smaller to force a row. Check on 360 x 800 at 100% and 200%.
+- **Japanese:** lines break between any two characters; bad splits are fixed by hand per [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao); the quiet hours note needs 4 lines at 200%. お知らせ stays whole in the two switch labels (26 Dec 2026): only the drawn text has the word joiners, the screen reader gets the plain label. Still to fix: お / 知らせ and ただ / し in the quiet hours note, お / 好きな in the review time helper.
 - Times and dates use the app language's format (`Intl.DateTimeFormat`), not the phone's.
 
 ### 5. Screen reader
@@ -210,7 +213,7 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 
 1. Turn the check-in reminder off: the pending list has no check-in reminder; the time still shows. Turn it on: one reminder at the kept time, never two.
 2. Change the check-in time to 22:00: the next reminder is at 22:00 (quiet hours exception); the old one is cancelled. "Morning (08:00)" in the window saves 08:00 in one tap and gets the tick; one step on, neither button is ticked.
-3. Weekly review time, both phones: the stepper stops at 08:00 and at 21:00, and the helper says "Any time between 08:00 and 21:00". For the planner, not the screen: a stored 21:29 fires, 21:30 doesn't.
+3. Weekly review time, both phones: the stepper stops at 08:00 (minus switched off) and at 21:00 (plus switched off), and the helper says "Any time between 08:00 and 21:00". For the planner, not the screen: a stored 21:29 fires, 21:30 doesn't.
 4. Change the review day 2 days before the next review: "Your next review is on {date}." shows; Home's review card and the reminder follow the same date. Last review Monday 21 December, changed to Saturday on Sunday 27: "Your next review is on Monday 28 December.", with the review and its reminder that day, then Saturday 2 January. The same change on Saturday 26: the review is that day, and no line.
 5. Permission refused in onboarding: the card shows with the right button for the platform; returning from the phone's settings with reminders allowed removes the card without reopening the screen. Android 13 or later, refused once: "Turn on" stays, and a tap asks again; refused twice: "Open settings". iPhone, refused once: "Open settings", with the focus on the card's title.
 6. Score off: the Weekly review section shows the one line; the check-in reminder still works.
@@ -218,6 +221,14 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 8. At 200% on 390 x 844 and 360 x 800, in EN, AZ and JA: nothing truncated, day buttons stacked, every switch and row reachable.
 9. Offline: every change saves and reschedules.
 10. No banned words or numbers about health on the screen; no red; no badge.
+
+### 10. Open checks on real phones (Halimat, 26 Dec 2026)
+
+Not done yet. None of them held up the merge.
+
+1. **iPhone, "Open settings":** does it open Hale's own page? Check it here and for the camera ([permissions 4.2](permissions.md#42-if-the-camera-is-off)). Check too that the path in words matches the phone.
+2. **iPhone, VoiceOver:** in the review window, step up to 21:00 with the plus button. The focus stays on plus, and it is read as dimmed. The same with minus at 08:00.
+3. **Android, switch rows:** at 100% and 200% the switch stands beside the middle of the label's first line. Its position is worked out from the iPhone's switch, 28 high; Android's may differ.
 
 ### Answered (PR #245 review, 6 Dec 2026)
 
