@@ -90,13 +90,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
-  // Alcohol also waits for the logged alcohol: its next step and safety note depend on it (RF-147).
+  // Alcohol also waits for the logged alcohol: its next step and safety note depend on it (RF-147). Body waits for the
+  // weekly answers: until they are read, the low-weight protection hides its idea. After a failed read it doesn't wait.
+  const isWaiting = (pillarId === 'alcohol' && offer.isLoadingAlcoholLogs) || (pillarId === 'body' && weekly?.status === 'loading')
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
       : checkIn.status === 'error'
         ? { status: 'error' }
-        : pillar && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
+        : pillar && !isWaiting
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
