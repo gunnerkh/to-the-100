@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, AppState, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, AppState, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { lineHeights, maxFontSizeMultiplier, spacing, typography, webPageIn } from '../../consts'
-import { useIsOffline, useLeaveOnce, useThemeColors } from '../../hooks'
+import { useIsOffline, useLeaveOnce, useOptionalAppLock, useThemeColors } from '../../hooks'
 import { keepHelpContactWhole } from '../../japaneseBreaks'
 import { CardRowButton, MenuRow } from '../CardRow'
 import { AppText, DividedCard } from '../OnboardingParts'
@@ -27,6 +27,9 @@ export type HelpContactScreenProps = {
   onBack: () => void
 }
 
+// 「お問い合わせ」, the longest word of the Japanese title.
+const longestTitleWord = 6
+
 // Me → Help and contact (other-screens, 1f). The same for everyone. The app sends nothing: the mail app and the browser
 // get the address and nothing else (rulings 5.12).
 export const HelpContactScreen = ({ services, onNeedHelp, onBack }: HelpContactScreenProps) => {
@@ -34,6 +37,10 @@ export const HelpContactScreen = ({ services, onNeedHelp, onBack }: HelpContactS
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const isOffline = useIsOffline()
+  const { width, fontScale } = useWindowDimensions()
+  // At 200% on 360 the word is wider than the line. Kept whole it would leave its last character alone on a third line;
+  // broken freely the title takes two.
+  const isTitleWordFitting = longestTitleWord * typography.screenTitle * Math.min(fontScale, maxFontSizeMultiplier) <= width - 2 * spacing.screenPadding
   const leave = useLeaveOnce()
   const [hasMailFailed, setHasMailFailed] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
@@ -42,37 +49,52 @@ export const HelpContactScreen = ({ services, onNeedHelp, onBack }: HelpContactS
   const emailRef = useRef<ViewInstance>(null)
   const privacyPolicyRef = useRef<ViewInstance>(null)
   const termsRef = useRef<ViewInstance>(null)
-  // Where focus goes when the screen is back in front: the title first, then the row that was used.
+  // Where focus goes when the screen is back in front: the title first, then the row that was used. Kept while app lock is
+  // on top, so that it is not lost under the lock screen.
   const nextFocus = useRef<FocusRef | null>(titleRef)
   // An answer that comes after the person has left says nothing.
   const isInFront = useRef(false)
+  const isAppActive = useRef(AppState.currentState !== 'background')
+  const lock = useOptionalAppLock()?.snapshot
+  const isUncovered = !lock || lock.setting === 'off' || (lock.setting === 'on' && !lock.isLocked && !lock.isCovered)
+  const isUncoveredNow = useRef(isUncovered)
+  isUncoveredNow.current = isUncovered
 
   const { contactEmail, privacyPolicyUrl, termsUrl } = services
+
+  const moveFocus = useCallback((): number | null => {
+    const target = nextFocus.current
+    if (!target || !isInFront.current || !isAppActive.current || !isUncoveredNow.current) return null
+    nextFocus.current = null
+    return focusOn(target)
+  }, [])
 
   useFocusEffect(
     useCallback(() => {
       isInFront.current = true
-      const target = nextFocus.current
-      nextFocus.current = null
-      const frame = target ? focusOn(target) : null
+      const frame = moveFocus()
       return () => {
         isInFront.current = false
         if (frame !== null) cancelAnimationFrame(frame)
         setHasMailFailed(false)
         setIsCopied(false)
       }
-    }, []),
+    }, [moveFocus]),
   )
 
   // Back from the mail app or the browser.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || !isInFront.current || !nextFocus.current) return
-      focusOn(nextFocus.current)
-      nextFocus.current = null
+      isAppActive.current = state === 'active'
+      moveFocus()
     })
     return () => subscription.remove()
-  }, [])
+  }, [moveFocus])
+
+  // App lock opened.
+  useEffect(() => {
+    if (isUncovered) moveFocus()
+  }, [isUncovered, moveFocus])
 
   const openOutside = async (url: string, row: RefObject<ViewInstance | null>): Promise<boolean> => {
     nextFocus.current = row
@@ -123,6 +145,7 @@ export const HelpContactScreen = ({ services, onNeedHelp, onBack }: HelpContactS
     />
   )
 
+  const title = t('settings.help.title')
   const emailLabel = t('me.privacy.deleteAccount.emailUs')
   const version = t('settings.help.appVersion', { version: services.appVersion })
 
@@ -131,8 +154,8 @@ export const HelpContactScreen = ({ services, onNeedHelp, onBack }: HelpContactS
       <ScrollView testID="me.helpContact" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         <View style={styles.heading}>
           <TopBar onBack={() => leave(onBack)} testID="me.helpContact.back">
-            <AppText ref={titleRef} variant="title" testID="me.helpContact.title">
-              {t('settings.help.title')}
+            <AppText ref={titleRef} variant="title" accessibilityLabel={title} testID="me.helpContact.title">
+              {isTitleWordFitting ? keepHelpContactWhole(title) : title}
             </AppText>
           </TopBar>
           {contactEmail ? <AppText testID="me.helpContact.beforeEmail">{t('settings.help.beforeEmail')}</AppText> : null}

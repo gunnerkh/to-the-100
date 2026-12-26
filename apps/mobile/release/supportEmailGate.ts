@@ -1,4 +1,4 @@
-import { looksLikeAnAddress, supportEmailPlaceholder, webPageFrom } from '../src/consts/support'
+import { looksLikeAnAddress, supportEmailPlaceholder, webPageFrom, webPageIn } from '../src/consts/support'
 import type { AppVariant } from './appIdentity'
 
 // Names that can never be ours (RFC 2606 and 6761): `help@example.com` and `https://example.com/privacy` are what the team
@@ -34,17 +34,22 @@ const hostOf = (address: string): string | null => {
 
 /**
  * The same gate for the two web pages of Help and contact (rulings 5.12): a preview or production build refuses while the
- * address of the privacy policy or the terms is empty, a reserved test name, not `https://` or not a web address. Local
- * and development builds hide the row. What the pages say is checked by a person.
+ * address of the privacy policy or the terms is empty, a reserved test name, not `https://` or not a web address. It
+ * also needs `{language}`, so that nobody gets a page in another language by mistake (one page for all can use
+ * `?lang={language}`), and no other brace: a misspelled `{Language}` would stay in the address. Local and development
+ * builds hide the row. What the pages say is checked by a person.
  */
 export const webPageReleaseProblem = (variant: AppVariant, setting: WebPageSetting, configured: string | undefined): string | null => {
   if (variant === 'local' || variant === 'development') return null
   const needs = `A ${variant} build needs the real page.`
   const address = (configured ?? '').trim()
   if (address === '') return `${setting} is empty. ${needs}`
-  const host = hostOf(address)
+  const filledIn = webPageIn(address, 'en')
+  const host = hostOf(filledIn)
   if (host !== null && reservedHost.test(host)) return `${setting} (${address}) is a placeholder or test address. ${needs}`
   if (!/^https:\/\//i.test(address)) return `${setting} (${address}) does not start with https://. ${needs}`
-  if (host === null || webPageFrom(address) === null) return `${setting} (${address}) is not a web address. ${needs}`
+  if (host === null || webPageFrom(filledIn) === null) return `${setting} (${address}) is not a web address. ${needs}`
+  if (/[{}]/.test(filledIn)) return `${setting} (${address}) has a brace that is not part of {language}. ${needs}`
+  if (filledIn === address) return `${setting} (${address}) has no {language}. One page for all languages can use ?lang={language}. ${needs}`
   return null
 }
