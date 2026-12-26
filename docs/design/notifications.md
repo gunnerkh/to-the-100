@@ -67,9 +67,9 @@ Both are choices the user makes, so the onboarding line "Only the reminders you 
 
 For the Me → Notifications spec (time row of the weekly review reminder):
 - Allowed: **08:00 up to 21:29**. 21:30 is quiet hours (NT3 boundary: 21:29 fires, 21:30 does not).
-- A helper line always shows under the time: **"Any time between {from} and {to}"** (`settings.notifications.review.timeHelper`, **new key, Sulaman adds to en.ts**; `{from}` 08:00 and `{to}` 21:30, formatted with the locale's time format).
-- iPhone: the native time wheel gets a minimum of 08:00 and a maximum of 21:29, so a time outside can't be picked.
-- Android: the clock dialog can't be limited. If a time outside is picked, the old time stays, and the helper line is replaced by **"Choose a time between {from} and {to}."** (`settings.notifications.review.timeOutside`, **new key, Sulaman adds to en.ts**), announced by the screen reader. No colour change, no red; the words carry it. The line goes back to the helper after a valid pick.
+- **Step 1 (26 Dec 2026):** the time is picked with the 30-minute stepper in the [time window](#the-time-window-step-1-26-dec-2026), which goes from **08:00 to 21:00** and stops there. A time outside can't be picked on either phone.
+- A helper line always shows under the time, on the row and in the window: **"Any time between {from} and {to}"** (`settings.notifications.review.timeHelper`). `{from}` is 08:00 and **`{to}` is the last time the picker offers: 21:00 with the stepper**, in the locale's time format. A plus button that stops at 21:00 under a line that says 21:30 would look broken.
+- **Later, only if the phone's own time picker replaces the stepper:** iPhone's wheel gets a minimum of 08:00 and a maximum of 21:29. Android's clock can't be limited, so after a pick outside, the old time stays and the helper is replaced by **"Choose a time between {from} and {to}."** (`settings.notifications.review.timeOutside`), announced by the screen reader, until a valid pick. No red. `{to}` is then 21:30 in both lines. `timeOutside` isn't used, and isn't in the app, until then.
 - The default 18:00 is inside the window. Onboarding doesn't ask for the review time.
 - `outsideQuietHours` in the package (moves a review time in quiet hours to 08:00 the same day) stays as a safety net for a stored value that didn't come from this picker.
 - The two keys above (`timeHelper`, `timeOutside`) were signed off by Dr. Fatima on 4 Dec 2026 under their old names `notifications.weeklyReview.timeHelper` / `.timeOutside` ([self-harm sheet rulings 5.1](../compliance/self-harm-sheet-rulings-2026-12-04.md)); the F7Q1 rename (12 Dec) changed only the keys.
@@ -88,7 +88,7 @@ Asked at the end of onboarding, after the user has seen their first score, with 
 
 ### 1. Entry and route
 
-- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a summary: "Check-in at 20:00 · Review on Sunday", made of two keys (section 6), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off or the phone blocks them.
+- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a summary: "Check-in at 20:00 · Review on Sunday", made of two keys (section 6), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off, or when the phone doesn't show them: blocked, or not allowed yet (`canAsk`). "Check-in at 20:00" must never stand there for a reminder that can't come. If the app can't read the permission, the row shows the summary.
 - Route `/notifications` (`app/notifications.tsx`), deep link `tothe100://notifications`. Pushed screen without the tab bar, with Back (same as area detail 2.2). Back returns to Me.
 - Onboarding not finished: onboarding first. App lock: unlock first.
 
@@ -100,11 +100,12 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 2. **Phone permission card** (only when reminders can't show; section 3). This is the only place a primary button can be.
 3. **Section "Daily check-in"** (`settings.notifications.checkIn.heading`, **new**)
    - Switch row: "Check-in reminder" (`settings.notifications.checkIn.switch`, **new**). On by default after onboarding.
-   - Time row: "Time" (`settings.notifications.time`, **new**) with the value at the end ("20:00", in the locale's time format). Tapping it opens the phone's own time picker in a sheet. Any time of day is allowed: a check-in time inside quiet hours still fires (rule 3).
+   - Time row: "Time" (`settings.notifications.time`, **new**) with the value at the end ("20:00", in the locale's time format). Tapping it opens the [time window](#the-time-window-step-1-26-dec-2026). Any time of day is allowed: a check-in time inside quiet hours still fires (rule 3).
 4. **Section "Weekly review"** (`settings.notifications.review.heading`, **new**)
    - Day row: "Review day" (`settings.notifications.review.day`, **new**), then three answer buttons with full day names: Saturday · Sunday · Monday (the selected one has a tick and `selected` state). Not short names, so screen readers and older readers get the whole word.
    - Switch row: "Weekly review reminder" (`settings.notifications.review.switch`, **new**). On by default.
-   - Time row: "Time", value "18:00" by default. Limited to 08:00-21:29, with the helper line "Any time between 08:00 and 21:30" (`settings.notifications.review.timeHelper`) and the Android rule in [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
+   - Time row: "Time", value "18:00" by default. 08:00 to 21:00 in step 1, with the helper line "Any time between 08:00 and 21:00" (`settings.notifications.review.timeHelper`); see [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
+   - **Until the review day can be stored (R3):** the day row is plain text, "Review day" with "Sunday" at the end, no chevron and nothing to tap. The day buttons come with R3.
 5. **Quiet hours note**, secondary text: "No reminders between 21:30 and 08:00, unless you chose a check-in time then." (`settings.notifications.quietHours`, **new**; times formatted for the locale).
 6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, **new key, Sulaman adds to en.ts**. Decision 65 and inventory string 357 treat it as an existing translated string, but it isn't in `en.ts`, so it needed Dr. Fatima's check and needs Seima's AZ and JA like the other new strings; **signed by Dr. Fatima, 12 Dec 2026**, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)), off by default, with the helper "Your notifications stay neutral either way. Nothing about your health shows on your lock screen." (`settings.notifications.detailsHelper`, **new**; changed and signed by Dr. Fatima, 12 Dec 2026, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
 
@@ -112,13 +113,27 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 
 **Review day is not only a reminder.** It decides when the weekly review runs. The day row is shown and works whether the reminder switch is on or off.
 
+#### The time window (step 1, 26 Dec 2026)
+
+The phone's own time picker needs a native build, so step 1 uses our stepper in the normal small dialog. The phone's picker may replace it later; nothing else on the screen changes then.
+
+Top to bottom:
+1. Title: the section's name, "Daily check-in" or "Weekly review".
+2. **Check-in only:** the two answer buttons from setup, "Morning (08:00)" and "Evening (20:00)" (`onboarding.rhythm.morning`, `onboarding.rhythm.evening`, existing texts). A tap saves that time and the window stays open. The one that equals the saved time is ticked; with another time, neither is. Without them, 20:00 to 08:00 is 24 taps.
+3. The stepper, label "Time", 30-minute steps. Check-in: 00:00 to 23:30. Review: 08:00 to 21:00. It stops at the ends.
+4. **Review only:** the helper line.
+5. "Done" (`common.done`), a **secondary** button: every step has already saved, so it only closes. Android's Back does the same. There is no "Cancel".
+
+If a step can't be saved, "That wasn't saved. Try again." shows in the window above "Done". When the window closes, the focus goes back to the time row, which reads its new time. At 200% the window scrolls, with "Done" last.
+
 ### 3. States
 
 | State | What shows |
 |---|---|
 | **Allowed** (permission granted; Android 12 and lower by default) | No card. Sections as above |
 | **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
-| **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`settings.notifications.askBody`, **new**) and primary "Turn on" (`settings.notifications.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
+| **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`settings.notifications.askBody`, **new**) and primary "Turn on" (`settings.notifications.turnOn`, **new**), which opens the system prompt. **After a refusal, what the phone says decides (26 Dec 2026):** if it can still ask (Android, refused once, or the prompt closed without an answer), this card stays as it is, with no message. If it can't ask any more (iPhone after one refusal, Android after two), the card changes to the row above, and the screen reader's focus goes to the new card's title. Never shown right after another system prompt (permissions rule 2) |
+| **The app can't read the permission** | No card and no message |
 | **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7). Me's summary leaves out "Review on {day}" (Dr. Fatima, 26 Dec 2026) |
 | **Score paused** (RF-156) | As score off, with "The weekly review is paused while your score is paused." (`settings.notifications.review.scorePaused`, **new**, signed 26 Dec 2026) |
 | **Both switches off** | Nothing extra. Me's summary says "Reminders are off" |
@@ -131,7 +146,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 ### 4. Large text, Azerbaijani and Japanese
 
 - **150% and up:** the time value moves under its label, start-aligned. The switch stays at the end of the label's first line. The day buttons stack, full width. Nothing truncates; labels wrap.
-- **Day buttons, every language (26 Dec 2026):** side by side only when all three names fit on one line, each with room for its tick. If one doesn't fit, **all three stack**, full width, in the same order. From 150% they always stack. The room for the tick is counted on all three, so choosing a day never changes the layout. Names are never shortened, broken or made smaller. In Azerbaijani "Bazar ertəsi" doesn't fit, so expect them stacked at 100%; English and Japanese stay side by side where they fit. Check on 360 x 800 at 100% and 200%.
+- **Day buttons, every language (26 Dec 2026):** side by side only when all three names fit on one line, each with room for its tick. If one doesn't fit, **all three stack**, full width, in the same order. From 150% they always stack. The room for the tick is counted on all three, so choosing a day never changes the layout. Names are never shortened, broken or made smaller. Expect Azerbaijani and English to stack at 100% on a 390-wide phone (Sulaman's estimate for English; the pictures confirm it), and that is fine: stacked is the normal look, side by side is for wider phones and for Japanese. Don't make the text or the padding smaller to force a row. Check on 360 x 800 at 100% and 200%.
 - **Japanese:** lines break between any two characters; bad splits are fixed by hand per [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao); the quiet hours note may need 3 lines at 200%.
 - Times and dates use the app language's format (`Intl.DateTimeFormat`), not the phone's.
 
@@ -166,9 +181,12 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | `settings.notifications.askBody` | Reminders need your OK to show on this phone. | Card body when the phone can still ask |
 | `settings.notifications.turnOn` | Turn on | Primary in that card |
 | `settings.notifications.blockedTitle` | Reminders are off in your phone's settings | **New key, Sulaman adds to en.ts.** Card title when the phone blocks reminders; permissions 6.2 uses the same line |
-| `settings.notifications.review.timeHelper` | Any time between {from} and {to} | **New key, Sulaman adds to en.ts.** Helper under the review time |
-| `settings.notifications.review.timeOutside` | Choose a time between {from} and {to}. | **New key, Sulaman adds to en.ts.** Android, time outside the window |
-| Reused | "Open settings" (already in `en.ts` as an `openSettings` value, as on the camera-off sheet), day names | Exist in `en.ts` |
+| `settings.notifications.iosPath` | Settings → {appIcon} → Notifications | Card body on iPhone when the phone blocks reminders |
+| `settings.notifications.androidPath` | Settings → Apps → {appIcon} → Notifications | The same on Android |
+| `settings.notifications.summarySeparator` | " · " | Between the two halves of the Me summary; 「・」 in Japanese |
+| `settings.notifications.review.timeHelper` | Any time between {from} and {to} | Helper under the review time. `{to}` is the last time the picker offers, 21:00 in step 1 |
+| `settings.notifications.review.timeOutside` | Choose a time between {from} and {to}. | **Not used in step 1, not in the app.** Only for Android's own clock, if it comes later |
+| Reused | "Open settings" (`snap.cameraOff.openSettings`), "Morning ({time})" and "Evening ({time})" (`onboarding.rhythm.*`), "Done" (`common.done`), "That wasn't saved. Try again." (`common.saveError`), day names | Exist in `en.ts` |
 
 All **new** strings go to Dr. Fatima (neutral wording) before Seima writes AZ and JA. AZ uses formal "Siz"; JA polite form.
 
@@ -176,7 +194,7 @@ All **new** strings go to Dr. Fatima (neutral wording) before Seima writes AZ an
 
 ### 7. Test IDs
 
-Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.notifications.back`; `me.notifications.state.allowed`, `.state.blocked`, `.state.canAsk` (one, on the card or an empty marker view); `me.notifications.openSettings`, `me.notifications.turnOn`; `me.notifications.checkIn.switch`, `me.notifications.checkIn.time`; `me.notifications.review.day.saturday`, `.review.day.sunday`, `.review.day.monday`; `me.notifications.review.switch`, `me.notifications.review.time`, `me.notifications.review.timeHelper`, `me.notifications.review.nextOn`, `me.notifications.review.scoreOff`; `me.notifications.details`. Me row: `tabs.me.notifications`. The strings use the prefix `settings.notifications.*` (F7Q1) and the IDs `me.notifications.*`, so no test ID equals a translation key (e2e 3).
+Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.notifications.back`; `me.notifications.state.allowed`, `.state.blocked`, `.state.canAsk` (one, on the card or an empty marker view); `me.notifications.openSettings`, `me.notifications.turnOn`; `me.notifications.checkIn.switch`, `me.notifications.checkIn.time`; `me.notifications.review.day.saturday`, `.review.day.sunday`, `.review.day.monday`; `me.notifications.review.switch`, `me.notifications.review.time`, `me.notifications.review.timeHelper`, `me.notifications.review.nextOn`, `me.notifications.review.scoreOff`, `me.notifications.review.scorePaused`; `me.notifications.details`. Time window: `.window`, `.picker`, `.done` and `.saveError` after `me.notifications.checkIn.time` or `me.notifications.review.time`, and `me.notifications.checkIn.time.morning`, `.evening`. Me row: `tabs.me.notifications`. The strings use the prefix `settings.notifications.*` (F7Q1) and the IDs `me.notifications.*`, so no test ID equals a translation key (e2e 3).
 
 ### 8. Build notes (Sulaman, reviewed by Hirao)
 
@@ -191,12 +209,12 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 ### 9. Test cases (for Malik)
 
 1. Turn the check-in reminder off: the pending list has no check-in reminder; the time still shows. Turn it on: one reminder at the kept time, never two.
-2. Change the check-in time to 22:15: the next reminder is at 22:15 (quiet hours exception); the old one is cancelled.
-3. Weekly review time: iPhone can't pick 21:30 or 07:59; Android picking 22:00 keeps the old time and shows "Choose a time between 08:00 and 21:30." (screen reader announces it); 21:29 fires, 21:30 doesn't.
+2. Change the check-in time to 22:00: the next reminder is at 22:00 (quiet hours exception); the old one is cancelled. "Morning (08:00)" in the window saves 08:00 in one tap and gets the tick; one step on, neither button is ticked.
+3. Weekly review time, both phones: the stepper stops at 08:00 and at 21:00, and the helper says "Any time between 08:00 and 21:00". For the planner, not the screen: a stored 21:29 fires, 21:30 doesn't.
 4. Change the review day 2 days before the next review: "Your next review is on {date}." shows; Home's review card and the reminder follow the same date.
-5. Permission refused in onboarding: the card shows with the right button for the platform; returning from the phone's settings with reminders allowed removes the card without reopening the screen.
+5. Permission refused in onboarding: the card shows with the right button for the platform; returning from the phone's settings with reminders allowed removes the card without reopening the screen. Android 13 or later, refused once: "Turn on" stays, and a tap asks again; refused twice: "Open settings". iPhone, refused once: "Open settings", with the focus on the card's title.
 6. Score off: the Weekly review section shows the one line; the check-in reminder still works.
-7. Me row summary in each state: both on, one on, both off, blocked.
+7. Me row summary in each state: both on, one on, both off, blocked, and not allowed yet ("Reminders are off" in the last three).
 8. At 200% on 390 x 844 and 360 x 800, in EN, AZ and JA: nothing truncated, day buttons stacked, every switch and row reachable.
 9. Offline: every change saves and reschedules.
 10. No banned words or numbers about health on the screen; no red; no badge.
