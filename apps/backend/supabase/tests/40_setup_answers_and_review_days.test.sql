@@ -188,11 +188,11 @@ alter table public.setup_answers enable trigger user;
 alter table public.review_days enable trigger user;
 set local role authenticated;
 select set_eq(
-  $$ select r ->> 'question', r ->> 'answer' from jsonb_array_elements(public.sync_pull('setup_answers', null, 100) -> 'records') as r $$,
+  $$ select r ->> 'question' as question, r ->> 'answer' as answer from jsonb_array_elements(public.sync_pull('setup_answers', null, 100) -> 'records') as r $$,
   $$ values ('alcohol', null), ('alcohol', 'noOrRarely'), ('main_focus', 'stress') $$,
   'a new phone gets A''s answers and the deleted row, nothing of B');
 select set_eq(
-  $$ select r ->> 'from_day', r ->> 'day' from jsonb_array_elements(public.sync_pull('review_days', null, 100) -> 'records') as r $$,
+  $$ select r ->> 'from_day' as from_day, r ->> 'day' as day from jsonb_array_elements(public.sync_pull('review_days', null, 100) -> 'records') as r $$,
   $$ values ('2026-11-20', null), ('2027-01-04', 'sat') $$,
   'a new phone gets A''s review days, nothing of B');
 
@@ -216,11 +216,11 @@ set local role service_role;
 create temporary table export_a on commit drop as
   select public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables' as tables;
 select set_eq(
-  $$ select r ->> 'question', r ->> 'answer' from export_a, jsonb_array_elements(tables -> 'setup_answers') as r $$,
+  $$ select r ->> 'question' as question, r ->> 'answer' as answer from export_a, jsonb_array_elements(tables -> 'setup_answers') as r $$,
   $$ values ('alcohol', 'noOrRarely'), ('main_focus', 'stress') $$,
   'the export has A''s live setup answers only');
 select set_eq(
-  $$ select r ->> 'from_day', r ->> 'day' from export_a, jsonb_array_elements(tables -> 'review_days') as r $$,
+  $$ select r ->> 'from_day' as from_day, r ->> 'day' as day from export_a, jsonb_array_elements(tables -> 'review_days') as r $$,
   $$ values ('2027-01-04', 'sat') $$,
   'the export has A''s live review days only');
 reset role;
