@@ -783,9 +783,19 @@ export const en = {
     weightRefused: "This doesn't look like a weight in {unit}. Check the number and the unit.",
     heightRefused: "This doesn't look like a height in {unit}. Check the number and the unit.",
     waistRefused: "This doesn't look like a waist measurement in {unit}. Check the number and the unit.",
+    yearRefused: 'Check the year.',
+  },
+  ageCheck: {
+    title: 'Are you 18 or older?',
+    adultsOnly: '{app} is for people aged 18 and over.',
   },
   profile: {
     needValue: 'Enter a number first.',
+    title: 'Profile',
+    rowEmptyA11y: '{label}, not added yet',
+    wheelchair: {
+      row: 'Wheelchair',
+    },
     tobacco: {
       needAnswer: 'Choose an answer for each question first.',
     },
@@ -2117,7 +2127,7 @@ export const en = {
       title: 'Sign out on this phone?',
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
       settingsLine:
-        "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
+        "App lock, your language and unit choices, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
       // RF-210 (Dr. Fatima, 26 Dec 2026, ruling 4.1): what a sign-out deletes for good. `export` holds the words of
       // `me.privacy.export.linkWords` once.
       onlyHere: {
@@ -2315,13 +2325,24 @@ export const en = {
   // only. Me -> Notifications (NT7); signed by Dr. Fatima 12 Dec 2026 (notifications.md item 6). The screen comes later.
   settings: {
     units: {
+      weight: 'Weight',
+      length: 'Height and waist',
+      ftIn: 'ft and in',
+      ft: 'ft',
+      feetInches: '{feet}\u00A0ft {inches}\u00A0in',
       kgA11y: 'kilograms',
+      lbA11y: 'pounds',
       cmA11y: 'centimetres',
+      ftA11y: 'feet',
+      ftInA11y: 'feet and inches',
+      inA11y: 'inches',
     },
-    // Language (step 1, 1c). English signed by Dr. Fatima, 26 Dec 2026 (step1-2026-12-26/texts.md). The units come with 1e.
+    // Language (step 1, 1c). English signed by Dr. Fatima, 26 Dec 2026 (step1-2026-12-26/texts.md). With the units since 1e.
     language: {
       heading: 'Language',
       buttonA11y: 'Language: {language}',
+      title: 'Language and units',
+      summary: '{language} · {weightUnit} · {lengthUnit}',
     },
     notifications: {
       showDetails: 'Show details in notifications',

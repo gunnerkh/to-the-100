@@ -11,6 +11,10 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: me.privacy.export
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.export
     text: '.*Export my data.*'

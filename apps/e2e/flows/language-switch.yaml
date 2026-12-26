@@ -96,23 +96,10 @@ env:
 
 # 5. Finish setup, then Me → Language.
 - runFlow: subflows/complete-onboarding.yaml
-- waitForAnimationToEnd
-- tapOn:
-    id: tabs.bar.me
-- extendedWaitUntil:
-    visible:
-      id: tabs.me
-    timeout: 5000
-- scrollUntilVisible:
-    element:
-      id: tabs.me.language
-- tapOn:
-    id: tabs.me.language
-- extendedWaitUntil:
-    visible:
-      id: me.language.title
-      text: 'Language'
-    timeout: 5000
+- runFlow: subflows/open-language.yaml
+- assertVisible:
+    id: me.language.title
+    text: 'Language and units'
 - assertVisible:
     id: language.answer.en
     selected: true
@@ -123,7 +110,7 @@ env:
 - extendedWaitUntil:
     visible:
       id: me.language.title
-      text: '言語'
+      text: '言語と単位'
     timeout: 10000
 - assertVisible:
     id: language.answer.ja
@@ -133,7 +120,7 @@ env:
 - extendedWaitUntil:
     visible:
       id: me.language.title
-      text: 'Language'
+      text: 'Language and units'
     timeout: 10000
 - tapOn:
     id: me.language.back

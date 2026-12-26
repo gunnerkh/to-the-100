@@ -62,6 +62,7 @@ import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
+import { appUnits } from './units'
 import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
@@ -327,6 +328,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
     language: appLanguage,
+    units: appUnits,
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
     clearPhotoFiles,
     clearExportFolder,
@@ -394,6 +396,7 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
     await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
     forgetNeedHelpCountry()
     appLanguage.forgetSaved()
+    appUnits.forget()
     // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithFiles`), or Welcome (RF-158).
     clearPhotoFiles()
   },

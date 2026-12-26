@@ -5,6 +5,7 @@ import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type He
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
 import { defaultRhythm, parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
 import { isOnboardingStep, type OnboardingStep } from './onboardingFlow'
+import type { ProfileChange } from './profileFields'
 import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { accountReviewDays } from './reviewDaysStore'
 
@@ -57,9 +58,9 @@ export type OnboardingStore = {
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
   recordHealthDecision: (decision: HealthDecision) => Promise<void>
   saveProfile: (answers: OnboardingAnswers, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
-  // One height given after setup: only that field of the synced profile changes, queued for sync. A setting, so a health
-  // erase keeps it. Absent without a synced profile (tests): the answers alone then hold it.
-  saveHeight?: (heightCm: number) => Promise<void>
+  // Answers given or cleared after setup: only those fields of the synced profile change, queued for sync. Unlike
+  // `saveProfile` it can clear one. Absent without a synced profile (tests): the answers alone then hold them.
+  editProfile?: (change: ProfileChange) => Promise<void>
 }
 
 export type OnboardingStoreDependencies = {
@@ -75,7 +76,7 @@ export type OnboardingStoreDependencies = {
   // The synced profile (RF-89, platform-storage `ProfileRepository`). Left out: the answers alone, as before sync.
   profile?: {
     load: () => Promise<SyncedProfile | null>
-    save?: (changes: Pick<ProfileFields, 'heightCm'>, options: WriteOptions) => Promise<void>
+    save?: (changes: ProfileChange, options: WriteOptions) => Promise<void>
   }
   // This phone's id, stored with a profile edit, and what to do after one: ask sync for a pass.
   deviceId?: string
@@ -266,8 +267,8 @@ export const createOnboardingStore = (
 
     // A profile row that already exists (pulled from the account mid-onboarding) keeps its values for what the person
     // left unanswered: finishing onboarding never blanks the account's profile.
-    // Onboarding only: it fills blanks and can never clear a field. A future Me edit screen must not reuse this merge,
-    // or a field the person deliberately clears would be refilled from the account (Kataoka, #273).
+    // Onboarding only: it fills blanks and can never clear a field. `editProfile` is for
+    // changes in Me: with this merge a field the person clears would be refilled from the account (Kataoka, #273).
     saveProfile: async (answers, guard) => {
       const { profile } = withSyncedProfile(answers, await loadProfile?.(), false)
       await repository.saveProfile(
@@ -286,9 +287,9 @@ export const createOnboardingStore = (
       )
     },
 
-    saveHeight: syncedProfile?.save
-      ? async (heightCm) => {
-          await syncedProfile.save?.({ heightCm }, { updatedAt: now().toISOString(), newId, deviceId })
+    editProfile: syncedProfile?.save
+      ? async (change) => {
+          await syncedProfile.save?.(change, { updatedAt: now().toISOString(), newId, deviceId })
           onProfileSaved?.()
         }
       : undefined,

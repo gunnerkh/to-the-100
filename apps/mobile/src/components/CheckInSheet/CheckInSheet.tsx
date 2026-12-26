@@ -6,7 +6,7 @@ import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
+import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useOnboarding, useReducedMotion, useSaveOnAppLeave, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { localeFor } from '../../locale'
 import { FieldScrollView } from '../FieldScrollView'
@@ -82,6 +82,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   const footerLineRef = useRef<ViewInstance | null>(null)
 
   const typedNumbers = useTypedNumbers()
+  useSaveOnAppLeave(typedNumbers)
   const { leave, openOnTop, isInFront } = useLeaveInFront()
   const isFinishing = useRef(false)
   const runningCatchUpSaves = useRef(new Set<Promise<boolean>>())

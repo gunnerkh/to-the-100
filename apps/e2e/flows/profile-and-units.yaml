@@ -1,0 +1,286 @@
+# Me → Profile and Me → Language and units (docs/design/profile.md 1, 5; language-and-units.md 3, 5; its tests 6 and 7c, the
+# parts a screen can show).
+# Setup: a fresh install with the health agreement given and the profile questions skipped.
+# Expected:
+#   - Profile starts with "not added yet". A birth year and a height are saved with Save and show on their rows; opened
+#     again, the field has the saved number, and another one replaces it.
+#   - kg to lb and cm to ft and in: Me's row says so at once, and the height on Profile changes its unit (165 cm is 5 ft 5 in).
+#   - A height typed as 5 ft 6 in comes back as 5 ft 6 in. After a restart both answers and both units are still there.
+#   - Back to cm: 167.6 cm, converted and not tidied up.
+# kg and lb show here only as the choice: Profile has no weight yet (1e-2), so MT-ME-24 checks a weight by hand.
+# The delete at the end is needed, not only a check: the units are in secure storage, which on iPhone outlives clearState and
+# a reinstall. Left behind, every flow after this one that types a height or a weight would do it in the wrong unit
+# (profileFlows.test.ts checks the order). If this flow stops half-way: "Delete my account" in Me by hand, or
+# privacy-delete-account.yaml.
+# Not here, by hand (MT-ME-23, 24): the questions and lines about unusual numbers, Clear, sex, wheelchair, the health
+# agreement off, large text, AZ, JA, screen readers.
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Profile and units - change them in Me, kept after a restart
+tags:
+  - profile
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# 1. Start from kg and cm, also on a phone whose region uses pounds.
+- runFlow: subflows/open-language.yaml
+- scrollUntilVisible:
+    element:
+      id: me.language.weight.kg
+- tapOn:
+    id: me.language.weight.kg
+- extendedWaitUntil:
+    visible:
+      id: me.language.weight.kg
+      selected: true
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: me.language.length.cm
+- tapOn:
+    id: me.language.length.cm
+- extendedWaitUntil:
+    visible:
+      id: me.language.length.cm
+      selected: true
+    timeout: 3000
+- tapOn:
+    id: me.language.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: '(Language and units,? )?English · kg · cm'
+    timeout: 5000
+
+# 2. Birth year: add it, then change it. Save stays above the keyboard, so nothing hides the keyboard here.
+- runFlow: subflows/open-profile.yaml
+- assertVisible:
+    id: me.profile.birthYear
+    text: 'Birth year, not added yet'
+- assertVisible:
+    id: me.profile.height
+    text: 'Height, not added yet'
+- takeScreenshot: profile-units-01-empty-${LANGUAGE}
+- tapOn:
+    id: me.profile.birthYear
+- extendedWaitUntil:
+    visible:
+      id: profile.edit.birthYear.field
+    timeout: 5000
+- tapOn:
+    id: profile.edit.birthYear.field
+- inputText: '1965'
+- tapOn:
+    id: profile.edit.birthYear.save
+- extendedWaitUntil:
+    visible:
+      id: me.profile.birthYear
+      text: 'Birth year, 1965'
+    timeout: 5000
+- tapOn:
+    id: me.profile.birthYear
+- extendedWaitUntil:
+    visible:
+      id: profile.edit.birthYear.field
+    timeout: 5000
+- assertVisible:
+    id: profile.edit.birthYear.field
+    text: '1965'
+- tapOn:
+    id: profile.edit.birthYear.field
+- eraseText: 6
+- inputText: '1962'
+- tapOn:
+    id: profile.edit.birthYear.save
+- extendedWaitUntil:
+    visible:
+      id: me.profile.birthYear
+      text: 'Birth year, 1962'
+    timeout: 5000
+
+# 3. Height in cm. The dot stands for the space that keeps a number and its unit on one line.
+- tapOn:
+    id: me.profile.height
+- extendedWaitUntil:
+    visible:
+      id: profile.edit.height.field
+    timeout: 5000
+- tapOn:
+    id: profile.edit.height.field
+- inputText: '165'
+- tapOn:
+    id: profile.edit.height.save
+- extendedWaitUntil:
+    visible:
+      id: me.profile.height
+      text: 'Height, 165.cm'
+    timeout: 5000
+- takeScreenshot: profile-units-02-filled-${LANGUAGE}
+- tapOn:
+    id: me.profile.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+# 4. Pounds, and feet and inches.
+- runFlow: subflows/open-language.yaml
+- scrollUntilVisible:
+    element:
+      id: me.language.weight.lb
+- tapOn:
+    id: me.language.weight.lb
+- extendedWaitUntil:
+    visible:
+      id: me.language.weight.lb
+      selected: true
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: me.language.length.ftIn
+- tapOn:
+    id: me.language.length.ftIn
+- extendedWaitUntil:
+    visible:
+      id: me.language.length.ftIn
+      selected: true
+    timeout: 3000
+- takeScreenshot: profile-units-03-units-${LANGUAGE}
+- tapOn:
+    id: me.language.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: '(Language and units,? )?English · lb · ft'
+    timeout: 5000
+
+# 5. The same height in the new unit, then another one typed in it.
+- runFlow: subflows/open-profile.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.profile.height
+      text: 'Height, 5.ft 5.in'
+    timeout: 5000
+- tapOn:
+    id: me.profile.height
+- extendedWaitUntil:
+    visible:
+      id: profile.edit.height.field
+    timeout: 5000
+- assertVisible:
+    id: profile.edit.height.field
+    text: '5'
+- assertVisible:
+    id: profile.edit.height.field.inches
+    text: '5'
+- tapOn:
+    id: profile.edit.height.field.inches
+- eraseText: 6
+- inputText: '6'
+- tapOn:
+    id: profile.edit.height.save
+- extendedWaitUntil:
+    visible:
+      id: me.profile.height
+      text: 'Height, 5.ft 6.in'
+    timeout: 5000
+- tapOn:
+    id: me.profile.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+# 6. A restart keeps both answers and both units.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/open-profile.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.profile.birthYear
+      text: 'Birth year, 1962'
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.profile.height
+      text: 'Height, 5.ft 6.in'
+    timeout: 5000
+- takeScreenshot: profile-units-04-restarted-${LANGUAGE}
+- tapOn:
+    id: me.profile.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- runFlow: subflows/open-language.yaml
+- scrollUntilVisible:
+    element:
+      id: me.language.weight.lb
+- assertVisible:
+    id: me.language.weight.lb
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: me.language.length.ftIn
+- assertVisible:
+    id: me.language.length.ftIn
+    selected: true
+
+# 7. Back to cm.
+- scrollUntilVisible:
+    element:
+      id: me.language.length.cm
+- tapOn:
+    id: me.language.length.cm
+- extendedWaitUntil:
+    visible:
+      id: me.language.length.cm
+      selected: true
+    timeout: 3000
+- tapOn:
+    id: me.language.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: '(Language and units,? )?English · lb · cm'
+    timeout: 5000
+- runFlow: subflows/open-profile.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.profile.height
+      text: 'Height, 167\.6.cm'
+    timeout: 5000
+- tapOn:
+    id: me.profile.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+# 8. Remove the choice of units (see the top).
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000

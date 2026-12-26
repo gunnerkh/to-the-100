@@ -100,7 +100,7 @@ describe('onboarding flow', () => {
     await screen.findByTestId('onboarding.consent.state.denied')
     await press('onboarding.consent.continue')
     await screen.findByTestId('onboarding.profile')
-    await press('onboarding.profile.birthYear.increase')
+    await fireEvent.changeText(screen.getByTestId('onboarding.profile.birthYear.field'), '1965')
     await press('onboarding.profile.sex.female')
     await press('onboarding.profile.continue')
     await screen.findByTestId('onboarding.tobacco')

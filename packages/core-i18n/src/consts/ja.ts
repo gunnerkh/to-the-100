@@ -794,10 +794,21 @@ export const ja: TranslationResource = {
     weightRefused: '{unit}で表した体重ではないようです。数値と単位を確認してください。',
     heightRefused: '{unit}で表した身長ではないようです。数値と単位を確認してください。',
     waistRefused: '{unit}で表した腹囲ではないようです。数値と単位を確認してください。',
+    yearRefused: '生まれた年を確認してください。',
+  },
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  ageCheck: {
+    title: '18歳以上ですか？',
+    adultsOnly: '{app}は、18歳以上の方のためのアプリです。',
   },
   // NEEDS NATIVE REVIEW (batch 27, step 1).
   profile: {
     needValue: '先に数値を入力してください。',
+    title: 'プロフィール',
+    rowEmptyA11y: '{label}、まだ追加していません',
+    wheelchair: {
+      row: '車いす',
+    },
     tobacco: {
       needAnswer: '先に、それぞれの質問の答えを選んでください。',
     },
@@ -2152,9 +2163,9 @@ export const ja: TranslationResource = {
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
-      // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
+      // Seima, 26 Dec 2026, step1-strings.md row 89. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
-        'アプリのロック、言語の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
+        'アプリのロック、言語と単位の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
       // RF-210, NEEDS NATIVE REVIEW: step1-strings.md rows 96 to 103 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
       onlyHere: {
         heading: 'このスマートフォンにだけ保存されているもの',
@@ -2385,13 +2396,24 @@ export const ja: TranslationResource = {
   settings: {
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     units: {
+      weight: '体重',
+      length: '身長と腹囲',
+      ftIn: 'フィートとインチ',
+      ft: 'フィート',
+      feetInches: '{feet}フィート{inches}インチ',
       kgA11y: 'キログラム',
+      lbA11y: 'ポンド',
       cmA11y: 'センチメートル',
+      ftA11y: 'フィート',
+      ftInA11y: 'フィートとインチ',
+      inA11y: 'インチ',
     },
     // Language (step 1, 1c). Seima, 26 Dec 2026, step1-strings.md rows 34 and 36. NEEDS NATIVE REVIEW (batch 27).
     language: {
       heading: '言語',
       buttonA11y: '言語：{language}',
+      title: '言語と単位',
+      summary: '{language}・{weightUnit}・{lengthUnit}',
     },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).

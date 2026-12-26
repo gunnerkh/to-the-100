@@ -1,5 +1,5 @@
 import { Link, useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
@@ -11,10 +11,10 @@ import { accountRowFor } from '../../accountRow'
 import { appLanguage } from '../../i18n'
 import { appReminderPermission } from '../../notificationServices'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
-import { DividedCard, MenuRow, NotificationsRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
+import { DividedCard, LanguageRow, MenuRow, NotificationsRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { isAppAiReadingAvailable } from '../../snapServices'
-import { languageNames, maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
+import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useExportMyData, useExportRowFocus, useOnboarding, useThemeColors } from '../../hooks'
 
 const openExportSources = async () => (await openAppSync()).exportSources()
@@ -47,11 +47,16 @@ const MeScreen = () => {
     isCrashReportsOpen.current = true
     router.push('/crash-reports')
   }
-  // The same for the language screen.
-  const isLanguageOpen = useRef(false)
+  // The same for Profile and for the language screen.
+  const openedRow = useRef<RefObject<ViewInstance | null> | null>(null)
+  const profileRowRef = useRef<ViewInstance | null>(null)
   const languageRowRef = useRef<ViewInstance | null>(null)
+  const openProfile = () => {
+    openedRow.current = profileRowRef
+    router.push('/profile')
+  }
   const openLanguage = () => {
-    isLanguageOpen.current = true
+    openedRow.current = languageRowRef
     router.push('/language')
   }
   // After the Connect step (permissions 7.1): its row, or the health row when that is gone.
@@ -71,9 +76,10 @@ const MeScreen = () => {
       isCountryOpen.current = false
       if (isCrashReportsOpen.current) setFocusCrashReportsRequest((value) => value + 1)
       isCrashReportsOpen.current = false
-      if (!isLanguageOpen.current) return undefined
-      isLanguageOpen.current = false
-      const frame = focusOn(languageRowRef)
+      const rowRef = openedRow.current
+      openedRow.current = null
+      if (!rowRef) return undefined
+      const frame = focusOn(rowRef)
       return () => cancelAnimationFrame(frame)
     }, [onScreenFocus]),
   )
@@ -111,14 +117,9 @@ const MeScreen = () => {
         </View>
         <View style={styles.firstCard}>
           <DividedCard>
+            <MenuRow ref={profileRowRef} label={t('profile.title')} onPress={openProfile} testID="tabs.me.profile" />
             <NotificationsRow access={appReminderPermission} onOpen={() => router.push('/notifications')} />
-            <MenuRow
-              ref={languageRowRef}
-              label={t('settings.language.heading')}
-              helper={languageNames[appLanguage.language()]}
-              onPress={openLanguage}
-              testID="tabs.me.language"
-            />
+            <LanguageRow ref={languageRowRef} setting={appLanguage} onOpen={openLanguage} />
           </DividedCard>
         </View>
         <PrivacySection

@@ -39,6 +39,9 @@ export const measureLimits = {
   lastWeightShare: 0.25,
 } as const
 
+// The age reached this year (rulings 3.1): 18 asks "Are you 18 or older?", under it is refused.
+export const birthYearLimits = { adult: 18, oldestUnasked: 100, oldest: 120 } as const
+
 export type MeasureKind = 'height' | 'weight' | 'waist'
 
 // WHO-5 is off in every language until the licence and the validated translation are confirmed

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { eraseHealthData } from '@tothe100/platform-storage'
-import { AccessibilityInfo, BackHandler, ScrollView } from 'react-native'
+import { AccessibilityInfo, AppState, BackHandler, ScrollView, type AppStateStatus } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, WeeklyReviewScreen } from './components'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
@@ -35,8 +35,22 @@ const pressAndroidBack = async () => {
   })
 }
 
+let appStateListeners: ((state: AppStateStatus) => void)[] = []
+const setAppState = (...states: AppStateStatus[]) =>
+  act(async () => states.forEach((state) => [...appStateListeners].forEach((listener) => listener(state))))
+
 beforeEach(() => {
   mockFontScale = 1
+  appStateListeners = []
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+    const added = listener as (state: AppStateStatus) => void
+    appStateListeners.push(added)
+    return {
+      remove: () => {
+        appStateListeners = appStateListeners.filter((other) => other !== added)
+      },
+    }
+  })
   backListeners = []
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
     backListeners.push(listener)
@@ -460,6 +474,155 @@ describe('weight and waist', () => {
     expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.secureTextEntry).toBe(true)
     await press('weeklyReview.continue')
     expect(within(screen.getByTestId('valueCheck.window')).queryByText(/210/)).toBeNull()
+  })
+})
+
+// The phone can close an app in the background, and the field gets no `onBlur` for it.
+describe('going out of the app while typing', () => {
+  const typeMeasure = async (kind: 'weight' | 'waist', typed: string) => {
+    await fireEvent.changeText(await screen.findByTestId(`weeklyReview.${kind}.field`), typed)
+  }
+  const openWith = (kind: 'weight' | 'waist') => renderReview({ screens: ['week', kind, 'focus'] })
+
+  it.each([
+    { kind: 'weight', typed: '80' },
+    { kind: 'waist', typed: '90' },
+  ] as const)('$kind: saves the number, and the field keeps it', async ({ kind, typed }) => {
+    const harness = await openWith(kind)
+    await typeMeasure(kind, typed)
+    await setAppState('inactive', 'background')
+    expect(await loadMeasures(harness)).toEqual([{ answerType: kind, value: Number(typed) }])
+    await setAppState('active')
+    expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.value).toBe(typed)
+  })
+
+  it.each([
+    { kind: 'weight', earlier: '80', typed: '172', name: 'one that needs "Is this right?"' },
+    { kind: 'waist', earlier: '90', typed: '29', name: 'one that is refused' },
+  ] as const)('$kind, $name: the earlier number stays saved, and nothing is shown until Continue', async ({ kind, earlier, typed }) => {
+    const harness = await openWith(kind)
+    await typeMeasure(kind, earlier)
+    await fireEvent(screen.getByTestId(`weeklyReview.${kind}.field`), 'blur')
+    await typeMeasure(kind, typed)
+    await setAppState('background')
+    await setAppState('active')
+    expect(await loadMeasures(harness)).toEqual([{ answerType: kind, value: Number(earlier) }])
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
+    expect(screen.queryByTestId(`weeklyReview.${kind}.refused`)).toBeNull()
+    expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.value).toBe(typed)
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId(kind === 'weight' ? 'valueCheck.window' : 'weeklyReview.waist.refused')).toBeOnTheScreen()
+  })
+
+  it('an empty field saves nothing', async () => {
+    const harness = await openWith('weight')
+    await screen.findByTestId('weeklyReview.weight.field')
+    await setAppState('background')
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it('social days: saves the number and leaves the field open, so typing goes on', async () => {
+    const harness = await renderReview({ screens: socialScreens })
+    await typeIn(social, '1')
+    await setAppState('inactive')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 1 })
+    await setAppState('active')
+    await fireEvent.changeText(screen.getByTestId(`${social}.input`), '5')
+    await setAppState('background')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 5 })
+  })
+
+  it('social days: one that is not allowed is not saved, stays in the field, and the earlier 3 stays', async () => {
+    const harness = await renderReview({ screens: socialScreens, week: { social_days: 3 } })
+    await typeIn(social, '40')
+    await setAppState('background')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 3 })
+    expect(screen.getByTestId(`${social}.input`).props.value).toBe('40')
+  })
+
+  it('"Clear" stays cleared', async () => {
+    const harness = await renderReview({ screens: socialScreens, week: { social_days: 3 } })
+    await typeIn(social, '5')
+    await press(`${social}.clear`)
+    await setAppState('background')
+    expect((await loadWeek(harness))?.socialDays ?? null).toBeNull()
+  })
+
+  it('the check-in saves its typed number too, and stays open', async () => {
+    const harness = await renderCheckIn()
+    await typeIn('checkIn.catchUp.days', '5')
+    await setAppState('background')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 5 })
+    expect(harness.onClose).not.toHaveBeenCalled()
+  })
+})
+
+// language-and-units.md 3, rule 5: the number stays, and now is in the other unit.
+describe('weight and waist: another unit', () => {
+  const type = async (kind: 'weight' | 'waist', typed: string) => {
+    const harness = await renderReview({ screens: ['week', kind, 'focus'] })
+    const field = await screen.findByTestId(`weeklyReview.${kind}.field`)
+    await fireEvent.changeText(field, typed)
+    await fireEvent(field, 'blur')
+    return harness
+  }
+
+  it('159 in kg would be asked about; in lb it is saved as 72.1 kg without a question', async () => {
+    const harness = await type('weight', '159')
+    expect(await loadMeasures(harness)).toEqual([])
+    await press('area.add.unit.lb')
+    expect(screen.getByTestId('weeklyReview.weight.field').props.value).toBe('159')
+    await press('weeklyReview.continue')
+    expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 72.1 }])
+  })
+
+  // Test 7a. The last weight is 75 kg, from setup.
+  describe('80 in kg, then lb', () => {
+    const typeAndSwitch = async () => {
+      const harness = await type('weight', '80')
+      await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }]))
+      await press('area.add.unit.lb')
+      return harness
+    }
+
+    it('closing keeps the 80 kg', async () => {
+      const harness = await typeAndSwitch()
+      await pressAndroidBack()
+      expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
+    })
+
+    it('Continue and "Yes, save it": 36.3 kg, once', async () => {
+      const harness = await typeAndSwitch()
+      await press('weeklyReview.continue')
+      expect(screen.getByTestId('valueCheck.window')).toHaveTextContent(/80.lb/)
+      await press('valueCheck.window.confirm')
+      expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+      expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 36.3 }])
+    })
+
+    it('Continue, "Change it", then closing: 80 kg', async () => {
+      const harness = await typeAndSwitch()
+      await press('weeklyReview.continue')
+      await press('valueCheck.window.change')
+      await pressAndroidBack()
+      expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
+    })
+  })
+
+  it('a number that was saved is saved again in the new unit', async () => {
+    const harness = await type('waist', '60')
+    await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'waist', value: 60 }]))
+    await press('area.add.unit.in')
+    await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'waist', value: 152.4 }]))
+  })
+
+  it('a refusal goes with the unit it was about', async () => {
+    await type('waist', '29')
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.waist.refused')).toBeOnTheScreen()
+    await press('area.add.unit.in')
+    await waitFor(() => expect(screen.queryByTestId('weeklyReview.waist.refused')).toBeNull())
   })
 })
 

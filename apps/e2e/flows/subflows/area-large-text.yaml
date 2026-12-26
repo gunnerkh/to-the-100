@@ -22,6 +22,10 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: me.privacy.healthData
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - runFlow:
     when:
       visible:

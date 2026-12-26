@@ -11,9 +11,11 @@ import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
 import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
+import type { ProfileChange, SaveProfile } from '../profileFields'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
+import type { UnitChoiceSetting } from './useUnits'
 import { useHealthAccess, type HealthConnectAnswer } from './useHealthAccess'
 import { newNotice, type Notice } from './useReadOnShow'
 
@@ -60,6 +62,8 @@ export type OnboardingServices = {
   needHelp?: NeedHelpServices
   // The app's language, for the button on onboarding screen 1. Left out: no button (tests only).
   language?: Pick<LanguageSetting, 'language' | 'choose'>
+  // kg or lb, cm or ft and in. Left out: the region's units, and no choice under the number fields (tests only).
+  units?: UnitChoiceSetting
   // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
   // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
   takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>
@@ -132,8 +136,8 @@ export type OnboardingContextValue = {
   // An answer given after setup (Areas to add). Resolves false when it could not be stored; the answers are then what is
   // stored, so the question still counts as unanswered.
   saveAnswer: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => Promise<boolean>
-  // The height, given after setup: also written to the synced profile.
-  saveHeight: (heightCm: number) => Promise<boolean>
+  // Birth year, sex, height or wheelchair, given or cleared after setup: also written to the synced profile.
+  editProfile: SaveProfile
   goToStep: (step: OnboardingStep) => void
   // Both reject when the write fails, so the screen can stay where it is and say so. `language` is the screen's. Answers
   // where the consent stands afterwards: a "yes" isn't stored when a newer text is required.
@@ -349,17 +353,17 @@ export const useOnboardingState = (
     [commitStrict, readAfterErase],
   )
 
-  const saveHeight = useCallback(
-    async (heightCm: number): Promise<boolean> => {
-      const withHeight = (answers: OnboardingAnswers) => ({ ...answers, profile: { ...answers.profile, heightCm } })
-      if (!storeRef.current?.saveHeight) return saveAnswer(withHeight)
+  const editProfile = useCallback(
+    async (change: ProfileChange): Promise<boolean> => {
+      const withChange = (answers: OnboardingAnswers) => ({ ...answers, profile: { ...answers.profile, ...change } })
+      if (!storeRef.current?.editProfile) return saveAnswer(withChange)
       try {
-        await enqueueStrict(async (store) => store.saveHeight?.(heightCm))
+        await enqueueStrict(async (store) => store.editProfile?.(change))
       } catch {
         return false
       }
-      // The profile row is what a restart shows (RF-89), so the height is saved even if this copy isn't.
-      await saveAnswer(withHeight)
+      // The profile row is what a restart shows (RF-89), so the answer is saved even if this copy isn't.
+      await saveAnswer(withChange)
       return true
     },
     [enqueueStrict, saveAnswer],
@@ -485,12 +489,12 @@ export const useOnboardingState = (
       services,
       update,
       saveAnswer,
-      saveHeight,
+      editProfile,
       goToStep,
       recordHealthConsent,
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, saveHeight, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, editProfile, goToStep, recordHealthConsent, complete, retry],
   )
 }

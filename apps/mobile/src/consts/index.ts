@@ -40,7 +40,6 @@ export {
   moodFaceOptions,
   morningCheckInTime,
   pillarLabelKeys,
-  profileSteppers,
   reasonOptions,
   reviewDayOptions,
   stoppedAgoOptions,
@@ -73,6 +72,7 @@ export {
 export type { AreaGroup, AreaGroupId } from './home'
 export {
   areasToAddConfig,
+  birthYearLimits,
   measureLimits,
   areaPickerOrder,
   callShareOptions,

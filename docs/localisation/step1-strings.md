@@ -90,6 +90,7 @@ English, Azərbaycanca and 日本語 are never translated.
 | 45 | `settings.units.cmA11y` | centimetres | santimetr | センチメートル | Screen reader | |
 | 46 | `settings.units.ftInA11y` | feet and inches | fut və düym | フィートとインチ | Screen reader | |
 | 47 | `settings.units.inA11y` | inches | düym | インチ | Screen reader | |
+| 28.11 | `settings.units.ftA11y` | feet | fut | フィート | Screen reader, the feet box: "Boy, fut", 「身長、フィート」 | Batch 28 row 11. Same word as row 41: neither language has a plural here. Pairs with row 47 for the inches box |
 
 kg, lb, cm and in on screen: reuse `weeklyReview.weight.unitKg`, `.unitLb`, `weeklyReview.waist.unitCm`, `.unitIn` (AZ kq, funt, sm, düym; JA kg, ポンド, cm, インチ).
 

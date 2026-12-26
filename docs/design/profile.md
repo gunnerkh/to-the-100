@@ -31,6 +31,7 @@
 
 | State | What shows |
 |---|---|
+| Answers not read yet | A small spinner, no rows. If they can't be read: setup's own page with "Try again" (`onboarding.storageError.title`) |
 | Nothing added | "—" at the end of the row. Never 0, never a guess, no "add this" |
 | Weights shown | The number with its unit, no date: "72 kg" |
 | Weights hidden | Weight and Waist show **"Added {date}"** (`pillar.body.bmi.statusHidden`, one key for both, signed), for example "Added 15 November", with the year when it isn't this year. The latest weight is the one from setup: **"From setup"** (`profile.weights.fromSetup`). From the phone's health app (step 2): the date alone. None: "—" |
@@ -57,7 +58,7 @@ After each change the score and the low-BMI rule for Body ideas are worked out a
 | Row with "—" | "Weight, not added yet, button" (`profile.rowEmptyA11y`) |
 | Row, weights hidden | "Weight, added 15 November, button". Never the number |
 | Switch | "Hide my weight numbers, off, switch", with the helper as its hint |
-| Field | "Your weight, in kilograms, text field"; with weights hidden the typed digits are not spoken |
+| Field | "Your weight, kilograms, text field"; with weights hidden the typed digits are not spoken |
 | Window | Title, text, buttons. Focus starts on the title and returns to the row or the Save button that opened it |
 | Delete in a list | "Delete 172 kg, Monday 14 December, button"; hidden: "Delete weight from Monday 14 December, button". From setup: "Delete 73 kg, from setup"; hidden: "Delete weight from setup" |
 | After a delete | "Weight deleted." and focus goes to the title |
@@ -68,12 +69,14 @@ Order: Back, title, note, cards from the top.
 
 One question, one field, primary "Save", Back saves nothing.
 
+**Leaving the app with a number typed:** only "Save" saves, here and in Areas to add. Coming back, the number is still in the field. If the phone closed the app in between, it is gone and the earlier saved number stays, without a message. The screens that save as the person goes (setup, weekly review, check-in) save it when the app is left, if it needs no question.
+
 - **Number field, not a stepper**, for birth year, height and weight: from 1965 to 1940 a stepper needs 25 taps. **Setup changes to the same fields and limits** (ruling 3.1).
 - The field shows the saved value. A weight field starts empty: it is always a new weight, dated today.
 - "Clear" (`common.clear`), a text link under the field, only for birth year and height and only when one is saved. It clears at once and closes; the row shows "—".
 - Save with an empty field: nothing is saved; "Enter a number first." (`profile.needValue`), read aloud.
 - **Order of the check on Save:** refused (line under the field, field keeps the number) → "Are you 18 or older?" → "Is this right?" → saved, and the screen closes.
-- **"Is this right?"**: primary "Yes, save it", outline "Change it". "Change it", the system back and a tap outside all go back to the field with the number still there. Saving the same number again asks again.
+- **"Is this right?"**: primary "Yes, save it", outline "Change it". "Change it" and the system back go back to the field with the number still there. A tap outside does nothing, as in our other windows. Saving the same number again asks again.
 - With weights hidden: dots while typing, the signed text without the number, then "Saved".
 - **"Are you 18 or older?"**: "Yes" and "No" have the same outline style, so neither is suggested. "No" shows the signed line under the field and saves nothing.
 
@@ -103,7 +106,7 @@ One check in the code serves setup, Profile, `/add/weight`, `/add/height`, `/add
 
 - A number confirmed with "Yes" isn't asked about again on this page unless it changes.
 - After "No", the year stays in the field. "Looks right" asks again; with the field emptied the person can go on, as with every empty field (how adults are checked is still open, ruling 3.2).
-- **Back or closing the app:** what is saved stays. An open number is dropped without a message.
+- **Back, or leaving the app:** both count as leaving the field, so a number that needs no question is saved. One that is refused or needs a question isn't. It is still there if the person comes back to the open app, and gone without a message after Back or when the phone has closed the app.
 - **Skip** clears the page, as today.
 - Setup has no earlier weight, so the "more than a quarter" case can't happen there.
 - **Not saved:** setup's own line, "Your last answer wasn't saved. Try again.", as today.
@@ -197,7 +200,23 @@ What the person sees in that time:
 
 ## 8. Test IDs
 
-Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry `profile.edit.<field>`, `.field`, `.save`, `.clear`, `.error`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
+**Setup page (1e):** page `onboarding.profile`, `onboarding.profile.continue` ("Looks right"), `onboarding.profile.skip`. For `<field>` = `birthYear`, `height`, `weight`:
+
+| Part | Test ID |
+|---|---|
+| Label, field, line and unit choice together | `onboarding.profile.<field>.group` |
+| Number box; with feet and inches, the feet box | `onboarding.profile.<field>.field` |
+| Inches box | `onboarding.profile.height.field.inches` |
+| The line under the field | `onboarding.profile.<field>.error` |
+| "Saved", weights hidden | `onboarding.profile.weight.saved` |
+| Unit choice | `area.add.unit.kg`, `.lb`, `.cm`, `.ftIn` |
+| Sex | `onboarding.profile.sex.<answer>` |
+| Hide my weight numbers | `onboarding.profile.hideWeight.switch` |
+| Wheelchair | `onboarding.profile.wheelchair.yes`, `.no` |
+
+`onboarding.profile.birthYear`, `.height`, `.weight` and `.hideWeight` on their own are text keys, so they can't be test IDs: hence `.group` and `.switch`.
+
+**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
 
 ## 9. Tests (Malik)
 

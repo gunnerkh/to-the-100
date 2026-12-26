@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 169 cases: 70 P0, 92 P1, 7 P2. 147 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 172 cases: 70 P0, 95 P1, 7 P2. 150 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -240,22 +240,39 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 1 | Tap "Read more" (`common.readMore`) | Four lines: "What we use: the answers you give in this app, and the health data you allow us to read." (`details.what`); "Where it is kept: encrypted on this phone. Nothing leaves the phone until you sign in, except crash reports if you turn them on." (`details.where`); "How long: until you delete it." (`details.howLong`); "Your choice: you can turn this off, export your data or delete it at any time in Me." (`details.rights`) | |
 | 2 | At 200%, scroll | The box and the buttons stay reachable; nothing is cut off | |
 
-#### MT-ONB-08 · "Check your details": limits and "Prefer not to say" · **P1**
+#### MT-ONB-08 · "Check your details": numbers, units and limits · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| onboarding.md screen 4 (wireframe O4); `profileSteppers` | Consent given; on "Check your details" | AZ, JA, 200%, TalkBack | Candidate |
+| onboarding.md screen 4 (wireframe O4); profile.md 5.1, ruling 3.1, 9 tests 1, 4 and 11a to 11c; language-and-units.md 3, 11 tests 7, 7b and 7c | Fresh install, consent given; on "Check your details". Phone region with kg and cm (for example United Kingdom), no unit chosen before. "The year" is the year someone turns 18 this year. Steps build on each other: do them in order | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `onboarding-happy-path.yaml` (a typed year), `onboarding-resume.yaml` (numbers kept after a restart) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the birth year stepper once from empty | Jumps to 1965 (the start value) | |
-| 2 | Hold "Less" until it stops | Stops at 1920; "Less" no longer goes lower | |
-| 3 | Hold "More" until it stops | Stops at this year minus 18 (2008 in 2026) | |
-| 4 | Height: go to both ends | 120 cm and 220 cm, shown as "120 cm" (`onboarding.profile.heightValue`) | |
-| 5 | Weight: go to both ends | 30 kg and 250 kg (`weightValue`) | |
-| 6 | Tap Sex → "Prefer not to say" | "We'll use averages to set your targets." (`sexNotSayHint`) | |
-| 7 | With TalkBack, focus a stepper button | "Less: Birth year" / "More: Birth year" (`common.stepper.decrease`, `increase`); an empty stepper reads "Not set" | |
-| 8 | Look for a keyboard or slider | Neither: only steppers (no sliders, PRD 11) | |
+| 1 | Look at the page before typing | Birth year, height and weight are empty number fields. No slider, no stepper, no number filled in for you. kg and cm are ticked | |
+| 2 | Type birth year 2015, height 400 and weight 900, going from field to field | Nothing appears while typing or on leaving a field | |
+| 3 | Tap "Looks right" | One line under each of the three fields, no window. The birth year has the focus. The next page doesn't open | |
+| 4 | Birth year 1850, "Looks right" | "Check the year." (`valueCheck.yearRefused`). The lines under height and weight are still there | |
+| 5 | Empty the weight, type the year as birth year and 240 as height, "Looks right" | "Are you 18 or older?" (`ageCheck.title`) with two outline buttons. Nothing about the height yet | |
+| 6 | "No" | The line about 18 and over under the birth year. The year stays in the field. "Looks right" asks again | |
+| 7 | "Looks right", then "Yes" | "Is this right?" (`valueCheck.title`) with "240 cm" | |
+| 8 | "Change it" | Back in the height, with 240 still in it | |
+| 9 | "Looks right", then "Yes, save it" | No second question about the age. The next page opens (tobacco) | |
+| 10 | Back. Change the height to 168, type weight 250, "Looks right", "Change it", type 72, "Looks right" | Only 250 was asked about. The next page opens without another question. Back: the year, 168 and 72 are there | |
+| 11 | Empty the height and tap another field, then close the app fully and open it | The height is empty: an emptied field is saved as empty | |
+| 12 | Type height 170 and, with the keyboard still open, tap a wheelchair answer. Close the app fully and open it | 170 and the wheelchair answer are there | |
+| 13 | Type weight 250 and close the app fully without "Looks right". Open it | 72, the last saved weight. No message | |
+| 14 | Type weight 72.5 (in Azerbaijani 72,5), leave the field, go on and come back. Then the same with 72 | "72.5" and "72" come back exactly, never "72.0" | |
+| 15 | Type weight 159, then tap "lb" | The field still says 159, and nothing is asked: it is 159 lb. The lb keypad has no decimal key | |
+| 16 | Go on, come back, then tap "kg" | 159 lb came back as 159. In kg the field says 72.1 | |
+| 17 | Tap "ft and in" | Two fields, "ft" and "in", with 5 and 7 (170 cm) | |
+| 18 | Type 5 ft 14 in, "Looks right" | The line under the height; the next page doesn't open | |
+| 19 | Type 5 ft 5 in, go on and come back. Then tap "cm" | 5 ft 5 in comes back exactly. In cm: 165.1 | |
+| 20 | Turn on "Hide my weight numbers", type weight 250, "Looks right" | Dots while typing. The window has no number, only the text about hidden numbers (`valueCheck.bodyHidden`) | |
+| 21 | "Change it", type 72, leave the field | "Saved" under the field, no number. The screen reader says no digits | |
+| 22 | Tap Sex → "Prefer not to say" | "We'll use averages to set your targets." (`sexNotSayHint`) | |
+| 23 | With a screen reader, go through the number fields in kg, then with ft and in | "Weight, kilograms"; "Height, feet" and "Height, inches", never "ft" or "in" spelled out. The unit answers are read in words too | |
+| 24 | Fresh install again, up to this page. Type a birth year and a height, then "Skip". Go back | The fields are empty and nothing was saved | |
+| 25 | A phone set to United States, fresh install | lb and "ft and in" are ticked at the start | |
 
 #### MT-ONB-09 · Tobacco branches and "Why we ask" · **P1**
 
@@ -1050,6 +1067,20 @@ Always tap the button **straight away**, without closing the keyboard first.
 | 5 | Agree again, then delete health data | No old scores | |
 | 6 | New user, first week | No "Past weeks" heading | |
 
+#### MT-WR-12 · Another unit with a weight already typed · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| language-and-units.md 3 rule 5 and 11 test 7a; weekly-review.md | From the build with the units (1e-1). A review day on which the review asks for the weight. Last weight about 78 kg, 29 to 90 days ago; kg chosen. In-room debug build: the seed `monthlyReviewDue` (75 kg) will do. Seed again before each of steps 1, 2, 4 and 5; the export shows what is saved, always in kg | AZ, 200%, TalkBack | No. Unit tests, also for the waist: `typedNumber.test.tsx`, "80 in kg, then lb" |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Weight: type 80, leave the field, tap "lb", then close the review | The field says 80 lb, and nothing is asked at the tap. The export has 80 kg for today | |
+| 2 | The same, but "Continue" instead of closing | "Is this right?" with "80 lb" | |
+| 3 | "Yes, save it" | The export has one weight for today, 36.3 kg, not two | |
+| 4 | The same up to "Continue", then "Change it" and close the review | Back in the field with 80. The export has 80 kg, and nothing is said about the 80 lb | |
+| 5 | With weights hidden (seed `monthlyReviewDueHideWeight`): type 80, leave the field, tap "lb" | "Saved" shows after leaving the field and goes away at the tap on "lb". It comes back only after the new number is saved | |
+
 ---
 
 ## 7. Focus days (MT-FOC)
@@ -1768,7 +1799,7 @@ The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside 
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail.** Steps 1 to 3 in 10 of 10 combinations of language, country and size (EN only at 200%). Step 4 without checking that a tick is kept; steps 5 and 8 (forced) at 100% and 200%; step 6 at 100%; step 7 without a restart; step 9; step 10 in AZ at 200%. In AZ at 200% the empty box is far above the message in step 5 (point O1, now RF-174). Not run: step 11, 360 x 800.
 
-#### MT-ME-22 · Me → Language · **P1**
+#### MT-ME-22 · Me → Language and units: the language · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
@@ -1776,15 +1807,59 @@ The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside 
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Me | A row "Language" (`settings.language.heading`) with "English" under it. Nothing about units | |
-| 2 | Tap it | The screen "Language" with the three languages, English ticked. No units and no Save button | |
+| 1 | Open Me | A row "Language and units" (`settings.language.title`) with "English · kg · cm" under it (`settings.language.summary`) | |
+| 2 | Tap it | The screen "Language and units" with the three languages, English ticked, then the units (MT-ME-24). No Save button | |
 | 3 | Tap "Azərbaycanca" | The screen is at once in Azerbaijani and stays open; the tick moves. With a screen reader the title is read in the new language and focus stays on the answer | |
-| 4 | Go back and look at Me, Home, the check-in and the tab bar | All in Azerbaijani, the dates too. With a screen reader, focus is on the Language row after Back | |
+| 4 | Go back and look at Me, Home, the check-in and the tab bar | All in Azerbaijani, the dates too. With a screen reader, focus is on the same row after Back | |
 | 5 | Wait for the next daily reminder | One reminder, in Azerbaijani, not two | |
 | 6 | Set the phone to Japanese, close the app fully and open it | Still Azerbaijani | |
 | 7 | Tap "Delete my account" and finish it, then close the app fully and open it | Screen 1 follows the phone again: Japanese | |
 
 Not possible by hand: a choice that can't be saved (unit tests: `languageScreens.test.tsx`). A second phone on the same account keeps its own language; check that with MT-BE-03.
+
+#### MT-ME-23 · Me → Profile: birth year, sex, height, wheelchair · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| profile.md 1 to 5, 9 tests 1, 3, 4, 7 and 11 | From the build with the Profile (1e-1). Setup finished with consent, "Check your details" skipped, kg and cm | AZ, JA, 200%, TalkBack, VoiceOver, Dark, Offline | Partly: `profile-and-units.yaml` (birth year and height, changed and kept after a restart) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Profile" | Four rows: Birth year, Sex, Height, Wheelchair, each with "—". No Save button. A screen reader says "Birth year, not added yet, button" | |
+| 2 | Birth year → "Save" with nothing typed | "Enter a number first." (`profile.needValue`), read aloud. There is no "Clear" | |
+| 3 | Type 1965, "Save" | Back on Profile with 1965 on the row; a screen reader's focus is on that row | |
+| 4 | Birth year: the year someone turns 18 this year, "Save", "No", then Back | The question, then the line about 18 and over. After Back the row still says 1965 | |
+| 5 | Height 240, "Save", "Change it", then "Save", "Yes, save it" | "Is this right?" both times, with 240 still in the field after "Change it". Then the row says "240 cm" | |
+| 6 | Height 400, "Save", then Back | The line under the field, no window. The row still says "240 cm" | |
+| 7 | Height → type 165, then Back without "Save" | The row still says "240 cm" | |
+| 8 | Height 165, "Save". Sex → an answer. Wheelchair → an answer | Each is on its row. Sex and Wheelchair save and close at the tap | |
+| 9 | Close the app fully and open it. Me → Profile | All four are there | |
+| 10 | Height → "Clear" | It closes at once and the row says "—". With a weight saved, Areas to add asks for the height again | |
+| 11 | Turn health information off in Me, then open Profile | Birth year, Sex and Height. No Wheelchair row and no line about it | |
+| 12 | At 200% text | The value is under its label in every row; nothing is cut. "Save" can be reached above the keyboard | |
+
+#### MT-ME-24 · Me → Language and units: kg or lb, cm or ft and in · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| language-and-units.md 3, 5 and 11 tests 6, 7b and 7c | From the build with the units (1e-1). Setup finished with consent, height 165 cm, no weight. Phone region with kg and cm. A number score, or note the points of the Body page | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `profile-and-units.yaml` (height, the row in Me, a restart) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Language and units" | Under the language: "Weight" with kg and lb, "Height and waist" with cm and "ft and in". kg and cm are ticked | |
+| 2 | Tap "lb" and "ft and in", then Back | The ticks move at once. The row in Me says "English · lb · ft" | |
+| 3 | Me → Profile | Height "5 ft 5 in" | |
+| 4 | Home → Areas to add → Weight | The field is in lb, with "lb" ticked under it. The keypad has no decimal key | |
+| 5 | Type 160, "Save" | No question. Body is measured | |
+| 6 | Note the score. Change to kg and cm | The score is the same. Profile says "165 cm", as before: nothing was converted twice | |
+| 7 | Height → tap "ft and in" under the field, without typing | 5 and 5. "Save" closes; back in cm the row still says "165 cm" | |
+| 8 | Height → type 166, then tap "ft and in" under the field | The typed number stays in the first box. "Save" refuses it with the line about the unit; nothing is saved | |
+| 9 | Type a waist of 33.5 with "ft and in" chosen (Areas to add → Waist) | The unit is "in", and 33.5 can be typed. The export has 85.1 cm | |
+| 10 | Close the app fully and open it. Then change the phone's region to United States | The chosen units stay | |
+| 11 | With a screen reader, open Height in "ft and in" | "Height, feet" and "Height, inches", never "ft" or "in" spelled out. The unit answers say "kilograms", "pounds", "centimetres", "feet and inches" | |
+| 12 | "Delete my account", then close the app fully and open it | The units follow the phone's region again | |
+
+Every number that can be typed comes back exactly: unit tests in `measureUnits.test.ts` (kg, lb, cm, in, ft and in). A choice that can't be saved: unit tests in `unitChoice.test.ts`.
 
 ---
 
@@ -2499,7 +2574,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22); the units come with the Profile. The others are open |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). Open: weight, waist, hide weight, tobacco and alcohol in Profile (1e-2), phone permissions, Connected data |
 | MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. The review day: RF-210 R3. **Open:** NT6's card on Home |
@@ -2526,19 +2601,19 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 1 | 11 | 0 | 12 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
-| MT-WR | 1 | 9 | 1 | 11 |
+| MT-WR | 1 | 10 | 1 | 12 |
 | MT-FOC | 1 | 4 | 0 | 5 |
 | MT-QP | 3 | 3 | 0 | 6 |
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 9 | 1 | 22 |
+| MT-ME | 12 | 11 | 1 | 24 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 11 | 7 | 0 | 18 |
-| **All** | **70** | **92** | **7** | **169** |
+| **All** | **70** | **95** | **7** | **172** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2550,7 +2625,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F2 Home | MT-HOME-01 to 08 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
-| PRD F5 Weekly review and focus | MT-WR-01 to 10, MT-FOC-01 to 05, MT-AREA-04 |
+| PRD F5 Weekly review and focus | MT-WR-01 to 12, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
 | PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) and MT-AREA-08 step 4 |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 12, MT-SCORE-01, 02 |
@@ -2566,6 +2641,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
+| Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, MT-WR-12 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
 | PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |

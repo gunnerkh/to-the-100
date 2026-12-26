@@ -81,14 +81,34 @@ env:
 - takeScreenshot: large-text-04-profile-${LANGUAGE}
 - scrollUntilVisible:
     element:
-      id: onboarding.profile.height.increase
+      id: onboarding.profile.height.field
 - tapOn:
-    id: onboarding.profile.height.increase
+    id: onboarding.profile.height.field
+- inputText: "168"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - assertVisible:
-    id: onboarding.profile.height.value
+    id: onboarding.profile.height.field
+    text: "168"
 - scrollUntilVisible:
     element:
       id: onboarding.profile.continue
+# iPhone: the number pad stays open and the tool counts a button under it as visible. So scroll on to the end of the screen,
+# where the button is above the pad (26 Dec 2026).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%,50%
+          end: 50%,20%
+      - swipe:
+          start: 50%,50%
+          end: 50%,20%
+      - waitForAnimationToEnd
 - takeScreenshot: large-text-04-profile-end-${LANGUAGE}
 - tapOn:
     id: onboarding.profile.continue

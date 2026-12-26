@@ -80,7 +80,8 @@ env:
     id: onboarding.welcome.why.travel
     selected: true
 
-# Go on past consent and answer one profile question.
+# Go on past consent and answer profile questions. Each number is still being typed when an answer is tapped, and that tap
+# saves it (profile.md 5.1). So nothing closes the keyboard here.
 - tapOn:
     id: onboarding.welcome.continue
 - extendedWaitUntil:
@@ -94,12 +95,40 @@ env:
     env:
       HEALTH: deny
 - tapOn:
+    id: onboarding.profile.birthYear.field
+- inputText: '1965'
+- runFlow: subflows/scroll-above-number-pad.yaml
+# The answers can start under the pinned button: "above" keeps them clear of it, and of an open keyboard.
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.sex.female
+      above:
+        id: onboarding.profile.continue
+- tapOn:
     id: onboarding.profile.sex.female
 - assertVisible:
     id: onboarding.profile.sex.female
     selected: true
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.weight.field
+      above:
+        id: onboarding.profile.continue
+- tapOn:
+    id: onboarding.profile.weight.field
+- inputText: '72'
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.wheelchair.no
+      above:
+        id: onboarding.profile.continue
+- tapOn:
+    id: onboarding.profile.wheelchair.no
+- assertVisible:
+    id: onboarding.profile.wheelchair.no
+    selected: true
 
-# Restart 2: opens on screen 4 with the answer; consent is not asked again.
+# Restart 2: opens on screen 4 with the answers and both numbers; consent is not asked again.
 - runFlow:
     file: subflows/launch-app.yaml
     env:
@@ -113,8 +142,25 @@ env:
 - assertNotVisible:
     id: onboarding.consent
 - assertVisible:
+    id: onboarding.profile.birthYear.field
+    text: '1965'
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.sex.female
+      above:
+        id: onboarding.profile.continue
+- assertVisible:
     id: onboarding.profile.sex.female
     selected: true
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.weight.field
+      above:
+        id: onboarding.profile.continue
+- assertVisible:
+    id: onboarding.profile.weight.field
+    text: '72'
+- takeScreenshot: onboarding-resume-profile-${LANGUAGE}
 
 # Skip to the score reveal (8b) and restart there: the reveal opens again, not the check-in before it.
 - tapOn:

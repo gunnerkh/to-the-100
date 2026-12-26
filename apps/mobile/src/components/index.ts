@@ -75,6 +75,8 @@ export type {
   SnapScreenProps,
 } from './SnapScreen'
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
+export { ProfileEntryScreen, ProfileScreen } from './ProfileScreen'
+export type { ProfileEntryScreenProps, ProfileScreenProps } from './ProfileScreen'
 export { ProgressScreen } from './ProgressScreen'
 export type { ProgressLink, ProgressScreenProps } from './ProgressScreen'
 export { CatchUpCard, FocusPickerScreen, ReviewProgressEntry, WeeklyReviewScreen } from './WeeklyReviewScreen'
@@ -117,5 +119,5 @@ export { fittedTabLabelSize, tabBarHeightFor, TabBarLabel, tabLabelMinimumFontSc
 export type { TabBarLabelProps } from './TabBarLabel'
 export { NotificationsRow, NotificationsScreen } from './NotificationsScreen'
 export type { NotificationsRowProps, NotificationsScreenProps } from './NotificationsScreen'
-export { LanguageButton, LanguageScreen } from './LanguageChoice'
+export { LanguageButton, LanguageRow, LanguageScreen } from './LanguageChoice'
 export type { LanguageButtonProps, LanguageScreenProps } from './LanguageChoice'

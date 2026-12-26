@@ -10,6 +10,7 @@ import { BackButton } from '../TopBar'
 export type EntryFrameProps = {
   // `area.add.<question>`.
   testID: string
+  backTestID?: string
   onBack: () => void
   children: ReactNode
   // The primary button and the line above it.
@@ -17,7 +18,7 @@ export type EntryFrameProps = {
 }
 
 // One question with Back. The footer stays at the bottom, above the keyboard; from 150% text it scrolls with the rest.
-export const EntryFrame = ({ testID, onBack, children, footer }: EntryFrameProps) => {
+export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, children, footer }: EntryFrameProps) => {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const isFooterPinned = !doesFooterScroll(useWindowDimensions().fontScale)
@@ -39,7 +40,7 @@ export const EntryFrame = ({ testID, onBack, children, footer }: EntryFrameProps
   return (
     <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.bar}>
-        <BackButton onBack={onBack} testID="area.add.back" />
+        <BackButton onBack={onBack} testID={backTestID} />
       </View>
       <FieldScrollView testID={`${testID}.scroll`} contentContainerStyle={footerView ? undefined : { paddingBottom: bottom }}>
         <View style={styles.content}>{children}</View>
