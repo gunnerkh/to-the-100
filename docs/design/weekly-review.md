@@ -33,6 +33,10 @@
 
 **Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review writes a new one.
 
+**If that first new review day has already passed (26 Dec 2026, Hirao and Halimat):** the coming review stays on the old day, and the new day applies from the first one at least 4 days after it. A change never makes a review disappear. "Passed" means before today's check-in day; if it is today, the review is today. Example: the last review day was Monday 21 December, and on Sunday 27 the person changes Monday to Saturday. Saturday 26 has passed, so the next review is Monday 28 December, and the one after it is Saturday 2 January.
+
+**What the person sees:** the new day is ticked at once. "Your next review is on {date}." (`settings.notifications.review.nextOn`) shows under the day buttons, until that date, when the change makes the next review later than 7 days after the last one, or when the coming review stays on the old day. In the example: "Your next review is on Monday 28 December." Home's review card, the reminder and the Me row follow the same date. Choosing the old day again before then removes the change and the line.
+
 **Travel:** days are local dates in the phone's current time zone, as everywhere else (scoring spec 8). A review opened in the window stays the review for that week even if the window ends while it is open.
 
 ## First review and baseline days

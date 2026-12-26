@@ -224,7 +224,7 @@ export const az: TranslationResource = {
       body: "Əvəzində qalereyadan şəkil və ya yeməkləri özünüz seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",
       gallery: "Qalereyadan seçin",
       openSettings: "Ayarları açın",
-      iosPath: "Settings (Ayarlar) → {appIcon} → Camera (Kamera)",
+      iosPath: "Settings (Ayarlar) → Apps (Tətbiqlər) → {appIcon} → Camera (Kamera)",
       androidPath: "Ayarlar → Tətbiqlər → {appIcon} → İcazələr → Kamera",
     },
     voice: {
@@ -2394,6 +2394,37 @@ export const az: TranslationResource = {
       // Back-translation: "In both cases your notifications stay neutral. Nothing related to your health appears on your
       // lock screen."
       detailsHelper: 'Hər iki halda bildirişləriniz neytral qalır. Kilid ekranınızda sağlamlığınızla bağlı heç nə görünmür.',
+      // Me → Notifications (step 1, 1d). Seima, 26 Dec 2026, step1-strings.md rows 16-33; `review.timeHelper` batch 8 row 4; the
+      // paths batch 2 rows 294 and 295. NEEDS NATIVE REVIEW (batch 27).
+      title: 'Bildirişlər',
+      summaryCheckIn: 'Gündəlik qeyd: {time}',
+      summaryReview: 'İcmal: {day}',
+      summarySeparator: ' · ',
+      summaryOff: 'Xatırlatmalar söndürülüb',
+      time: 'Vaxt',
+      quietHours: '{from} ilə {to} arası xatırlatma göndərilmir. Gündəlik qeyd vaxtını bu aralıqda seçmisinizsə, onun xatırlatması gəlir.',
+      askBody: 'Xatırlatmaların bu telefonda görünməsi üçün icazəniz lazımdır.',
+      turnOn: 'Açın',
+      blockedTitle: 'Telefonunuzun ayarlarında xatırlatmalar söndürülüb',
+      iosPath: 'Settings (Ayarlar) → Apps (Tətbiqlər) → {appIcon} → Notifications (Bildirişlər)',
+      androidPath: 'Ayarlar → Tətbiqlər → {appIcon} → Bildirişlər',
+      // Read in place of each arrow in the paths. Seima, 26 Dec 2026. NEEDS NATIVE REVIEW (batch 27).
+      pathArrowA11y: ', sonra ',
+      checkIn: {
+        heading: 'Gündəlik qeyd',
+        switch: 'Gündəlik qeyd xatırlatması',
+        timeA11y: 'Gündəlik qeyd vaxtı, {time}',
+      },
+      review: {
+        heading: 'Həftəlik icmal',
+        day: 'İcmal günü',
+        switch: 'Həftəlik icmal xatırlatması',
+        timeA11y: 'İcmal vaxtı, {time}',
+        nextOn: 'Növbəti icmalınız: {date}.',
+        scoreOff: 'Balınız söndürülü olanda həftəlik icmal da olmur.',
+        scorePaused: 'Balınız müvəqqəti dayandırılıb. Bu müddətdə həftəlik icmal da olmur.',
+        timeHelper: '{from} ilə {to} arası istənilən vaxt',
+      },
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.

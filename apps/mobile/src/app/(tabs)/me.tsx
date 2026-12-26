@@ -9,8 +9,9 @@ import { appCrashReports } from '../../crashReportServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
 import { appLanguage } from '../../i18n'
+import { appReminderPermission } from '../../notificationServices'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
-import { DividedCard, MenuRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
+import { DividedCard, MenuRow, NotificationsRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { isAppAiReadingAvailable } from '../../snapServices'
 import { languageNames, maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
@@ -110,6 +111,7 @@ const MeScreen = () => {
         </View>
         <View style={styles.firstCard}>
           <DividedCard>
+            <NotificationsRow access={appReminderPermission} onOpen={() => router.push('/notifications')} />
             <MenuRow
               ref={languageRowRef}
               label={t('settings.language.heading')}

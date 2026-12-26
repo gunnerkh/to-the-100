@@ -1,0 +1,16 @@
+# From the reminder settings, scrolled anywhere: Back to Me, where the "Notifications" row is still on screen.
+appId: com.tothe100.app
+---
+- scrollUntilVisible:
+    element:
+      id: me.notifications.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: me.notifications.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me.notifications
+    timeout: 5000

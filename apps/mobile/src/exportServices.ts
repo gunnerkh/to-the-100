@@ -4,7 +4,7 @@ import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
 import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
-import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import { buildExportDocument, checkInTimeFrom, createExportMyData, reminderSettingsFrom, type ExportDocument, type ExportMyData } from './exportFlow'
 import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 import { readLanguageChoice } from './languageChoice'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
@@ -96,7 +96,7 @@ const sendErasePromptly = async (sendWaitingErase: () => Promise<unknown>): Prom
 }
 
 /**
- * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, check-in time, language;
+ * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, language, reminder settings;
  * architecture 5.4.2 sections 8a and 8b), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53) and the server section (allowed with health off,
  * E13). `secureStore` is for tests.
  */
@@ -116,7 +116,7 @@ export const createBuildExportDocument =
       readLastAppOpenDay(db),
     ])
     mayHoldServerCopy = serverSection.serverIncluded
-    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables), language }
+    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables), language, ...reminderSettingsFrom(tables) }
     return buildExportDocument({ tables, serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
 

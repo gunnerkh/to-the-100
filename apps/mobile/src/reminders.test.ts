@@ -1,11 +1,15 @@
 import { createMemoryNotifier, syncReminders } from '@tothe100/platform-notifications'
+import { defaultReminders } from './onboardingAnswers'
 import { reminderSettingsFor, reminderStateFor, reminderSyncKey, type ReminderInputs } from './reminders'
+import { historyFromSetup } from './reviewDays'
 
 // Monday 30 Nov 2026, 15:00 local. Onboarding finished on 20 Nov; review day Sunday.
 const inputs = (change: Partial<ReminderInputs> = {}): ReminderInputs => ({
   now: new Date(2026, 10, 30, 15, 0),
   onboardingCompletedAt: new Date(2026, 10, 20, 10, 0).toISOString(),
-  rhythm: { checkInTime: '20:00', reviewDay: 'sun' },
+  rhythm: { checkInTime: '20:00' },
+  reminders: defaultReminders,
+  reviewDayHistory: historyFromSetup('sun'),
   hasScoreConsent: true,
   checkInDay: '2026-11-30',
   isCheckInDone: false,
@@ -22,15 +26,26 @@ const sync = async (change: Partial<ReminderInputs> = {}) => {
 
 describe('reminder settings from the app (NT1, NT2)', () => {
   it('the check-in time and the review day in effect, at the default review time', () => {
-    expect(reminderSettingsFor(inputs())).toEqual({ checkIn: { time: '20:00' }, weeklyReview: { weekday: 'sun' } })
-    expect(reminderSettingsFor(inputs({ rhythm: { checkInTime: '08:00', reviewDay: 'mon' } }))).toEqual({
+    expect(reminderSettingsFor(inputs())).toEqual({ checkIn: { time: '20:00' }, weeklyReview: { weekday: 'sun', time: '18:00' } })
+    expect(reminderSettingsFor(inputs({ rhythm: { checkInTime: '08:00' }, reviewDayHistory: historyFromSetup('mon') }))).toEqual({
       checkIn: { time: '08:00' },
-      weeklyReview: { weekday: 'mon' },
+      weeklyReview: { weekday: 'mon', time: '18:00' },
     })
   })
 
   it('score consent off: no weekly review, so no review reminder; the check-in reminder stays', () => {
     expect(reminderSettingsFor(inputs({ hasScoreConsent: false }))).toEqual({ checkIn: { time: '20:00' }, weeklyReview: null })
+  })
+
+  it('off is null for each on its own; the other one stays (NT7)', () => {
+    expect(reminderSettingsFor(inputs({ reminders: { ...defaultReminders, checkInReminderOn: false } }))).toEqual({ checkIn: null, weeklyReview: { weekday: 'sun', time: '18:00' } })
+    expect(reminderSettingsFor(inputs({ reminders: { ...defaultReminders, weeklyReviewReminderOn: false } }))).toEqual({ checkIn: { time: '20:00' }, weeklyReview: null })
+  })
+
+  it('a review day that changes later: the old day until then', () => {
+    const reviewDayHistory = [...historyFromSetup('sun'), { fromDay: '2026-12-03', day: 'mon' as const }]
+    expect(reminderSettingsFor(inputs({ reviewDayHistory })).weeklyReview).toEqual({ weekday: 'mon', time: '18:00', changed: { from: '2026-12-03', before: 'sun' } })
+    expect(reminderSettingsFor(inputs({ reviewDayHistory, now: new Date(2026, 11, 3, 9, 0) })).weeklyReview).toEqual({ weekday: 'mon', time: '18:00' })
   })
 
   it('before onboarding is done nothing is planned', () => {
@@ -101,8 +116,11 @@ describe('when to sync again', () => {
   it.each<[string, Partial<ReminderInputs>]>([
     ['a check-in done', { isCheckInDone: true }],
     ['a review saved', { savedReviewWeekStarts: ['2026-11-23'] }],
-    ['a new check-in time', { rhythm: { checkInTime: '08:00', reviewDay: 'sun' } }],
-    ['a new review day', { rhythm: { checkInTime: '20:00', reviewDay: 'sat' } }],
+    ['a new check-in time', { rhythm: { checkInTime: '08:00' } }],
+    ['a new review day', { reviewDayHistory: historyFromSetup('sat') }],
+    ['a review day that changes later', { reviewDayHistory: [...historyFromSetup('sun'), { fromDay: '2026-12-03', day: 'mon' }] }],
+    ['the check-in reminder off', { reminders: { ...defaultReminders, checkInReminderOn: false } }],
+    ['a new review time', { reminders: { ...defaultReminders, weeklyReviewTime: '10:00' } }],
     ['score consent off', { hasScoreConsent: false }],
     ['a new day', { now: new Date(2026, 11, 1, 9, 0) }],
   ])('for %s', (_name, change) => {

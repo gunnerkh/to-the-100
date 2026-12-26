@@ -51,6 +51,18 @@ describe('local days', () => {
   })
 })
 
+describe('a review day that changes later', () => {
+  it('the old day counts before the change, the new one from it on', () => {
+    // Sunday until 9 Dec, Monday from 10 Dec: Sunday 6, then Monday 14. Not Monday 7, not Sunday 13.
+    const settings = reviewOnly({ weekday: 'mon', changed: { from: '2026-12-10', before: 'sun' } })
+    expect(planReminders(settings, state()).map((reminder) => reminder.id)).toEqual(['weeklyReview:2026-12-06', 'weeklyReview:2026-12-14'])
+  })
+
+  it('refuses a start that is not a day', () => {
+    expect(() => planReminders(reviewOnly({ weekday: 'mon', changed: { from: 'soon', before: 'sun' } }), state())).toThrow(RangeError)
+  })
+})
+
 describe('quiet hours', () => {
   it('runs from 21:30 to 08:00', () => {
     expect(['21:30', '23:59', '00:00', '07:59'].map(isInQuietHours)).toEqual([true, true, true, true])

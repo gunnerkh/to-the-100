@@ -45,6 +45,8 @@ appId: com.tothe100.app
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:
@@ -54,6 +56,10 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - runFlow:
     when:
       visible:

@@ -5,7 +5,7 @@
 | Version | 0.1 (26 Dec 2026). **Don't send yet:** see section 1 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 26 December 2026 |
-| Strings | **111 rows** (1 to 110, with 17a and 17b) for step 1: Areas to add, reminders, language and units, Profile, saving your score, sign out |
+| Strings | **113 rows** (1 to 112, with 17a and 17b; 111 and 112 are in 3.2) for step 1: Areas to add, reminders, language and units, Profile, saving your score, sign out |
 | Status | Drafts, not in `az.ts` / `ja.ts` yet. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Read with | [step1-strings.md](step1-strings.md): the same row numbers, with the reason for each choice |
 
@@ -75,6 +75,12 @@ Flags: **HW** health wording (Dr. Fatima first). **A11Y** screen reader only. **
 | 31 | `.askBody` | Reminders need your OK to show on this phone. | Xatırlatmaların bu telefonda görünməsi üçün icazəniz lazımdır. | Your permission is needed for reminders to appear on this phone. | このスマートフォンにお知らせを表示するには、許可が必要です。 | Permission is needed to show reminders on this phone. | No | | 2 |
 | 32 | `.turnOn` | Turn on | Açın | Turn on | オンにする | Turn on | No | | 3 |
 | 33 | `.blockedTitle` | Reminders are off in your phone's settings | Telefonunuzun ayarlarında xatırlatmalar söndürülüb | Reminders are turned off in your phone's settings | スマートフォンの設定で、お知らせがオフになっています | Reminders are off in the phone's settings | No | GL G82 | 2 |
+| 111 | `.summarySeparator` (between 17a and 17b) | " · " | " · " | The same dot, with spaces | 「・」 | The Japanese dot, without spaces | No | | 3 |
+| 112 | `.pathArrowA11y` (said in place of each arrow in a settings path) | ", then " | ", sonra " | ", then " | 「、次に、」 | ", next, " | No | A11Y | 2 |
+
+**Heard with row 112,** on iPhone. AZ: "Settings (Ayarlar), sonra Hale, sonra Notifications (Bildirişlər)". JA: 「設定、次に、Hale、次に、通知」.
+
+**In other batches:** the two paths (`.iosPath`, `.androidPath`) are [batch 2](native-review-batch-2.md) rows 294 and 295, with Hale in place of To-the-100. `.review.timeHelper` is [batch 8](native-review-batch-8.md) row 4.
 
 ### 3.3 Language and units
 
@@ -202,6 +208,7 @@ Rows 88 and 89 are two versions of one text; the app shows one of them. They rep
 13. **Rows 97 to 102, both:** is it clear, on first reading, that these are gone for good after signing out?
 14. **Rows 108 and 109, JA:** 「11項目中5項目を記録済み」 must mean "5 of 11 areas count in your score", and 「記録済み」 doesn't say that. Is 「11項目中5項目をスコアに反映」 natural, or is there a better wording? Your answer changes every line in the app with this count.
 15. **Rows 106, 108 and 109, AZ:** do "ölçülmür" (not measured) and "Ölçülən sahələr" (areas measured) make sense for an area such as food or mood?
+16. **Row 112, both:** listening only, is it clear that these are steps, one after the other?
 
 ## 5. Comment sheet
 

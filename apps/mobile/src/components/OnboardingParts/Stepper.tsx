@@ -40,17 +40,28 @@ export const Stepper = ({ label, value, onChange, min, max, step, start, format,
     if (event.nativeEvent.actionName === 'decrement') change(-1)
   }
 
-  const stepButton = (direction: 1 | -1) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(direction === 1 ? 'common.stepper.increase' : 'common.stepper.decrease', { label })}
-      onPress={() => change(direction)}
-      testID={testID ? `${testID}.${direction === 1 ? 'increase' : 'decrease'}` : undefined}
-      style={({ pressed }) => [styles.stepButton, { borderColor: themeColors.accent, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
-    >
-      <Ionicons name={direction === 1 ? 'add' : 'remove'} size={28} color={themeColors.accent} />
-    </Pressable>
-  )
+  const stepButton = (direction: 1 | -1) => {
+    // Switched off at the end of the range, so it doesn't look as if there were more. An empty stepper has no end.
+    const isAtEnd = value !== null && (direction === 1 ? value >= max : value <= min)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={isAtEnd ? { disabled: true } : undefined}
+        disabled={isAtEnd}
+        accessibilityLabel={t(direction === 1 ? 'common.stepper.increase' : 'common.stepper.decrease', { label })}
+        onPress={() => change(direction)}
+        testID={testID ? `${testID}.${direction === 1 ? 'increase' : 'decrease'}` : undefined}
+        style={({ pressed }) => [
+          styles.stepButton,
+          isAtEnd
+            ? { borderColor: themeColors.border, backgroundColor: themeColors.surface }
+            : { borderColor: themeColors.accent, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 },
+        ]}
+      >
+        <Ionicons name={direction === 1 ? 'add' : 'remove'} size={28} color={isAtEnd ? themeColors.secondaryText : themeColors.accent} />
+      </Pressable>
+    )
+  }
 
   return (
     <View style={styles.container} testID={testID}>

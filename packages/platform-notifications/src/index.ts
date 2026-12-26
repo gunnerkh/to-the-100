@@ -23,5 +23,6 @@ export type {
   ReminderRequest,
   ReminderSettings,
   ReminderState,
+  ReviewDayChange,
   ReviewWeekday,
 } from './types'
