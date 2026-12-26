@@ -59,6 +59,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.fitness
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -108,9 +110,12 @@ appId: com.tothe100.app
     id: area.back
 
 # Health numbers.
+# Rows on Home are looked for above the tab bar: Maestro counts a row behind it as visible, and the tap then hits a tab.
 - scrollUntilVisible:
     element:
       id: home.area.healthNumbers
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -143,6 +148,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.mood
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
