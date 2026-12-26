@@ -1,3 +1,5 @@
+import { noAreaAnswers } from './areasToAddTestHarness'
+import { noSavedReadings } from './savedReadings'
 import { createI18n } from '@tothe100/core-i18n'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
@@ -7,7 +9,7 @@ import { formattersFor } from './components/AreaDetailScreen/areaFormat'
 import { setUpCheckIn } from './checkInTestHarness'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
-import { joinCharacters, keepWordsWhole } from './japaneseBreaks'
+import { joinCharacters, keepAreasToAddWhole, keepCheckInWhole, keepWordsWhole } from './japaneseBreaks'
 
 const i18n = createI18n({ language: 'ja' })
 const inJapanese = (children: ReactNode) => {
@@ -26,6 +28,20 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
     expect(keepWordsWhole(text)).toBe(`11項目中8項目・${joinCharacters('スコアのしくみ')}`)
     expect(keepWordsWhole(text).replaceAll('\u2060', '')).toBe(text)
     expect(keepWordsWhole('How it works')).toBe('How it works')
+  })
+
+  it('English: "check-in" stays in one piece, and the text is the same without the joiners', () => {
+    const text = "Answer the food question in today's check-in."
+    expect(keepCheckInWhole(text)).toBe(`Answer the food question in today's ${joinCharacters('check-in')}.`)
+    expect(keepCheckInWhole(text).replaceAll('\u2060', '')).toBe(text)
+  })
+
+  it('Areas to add: its words and "check-in", with the full stop; not the word before, and no other screen', () => {
+    const mood = '今日のチェックで、今の気分をタップしてください。'
+    expect(keepAreasToAddWhole(mood)).toBe(`今日のチェックで、今の気分をタップして${joinCharacters('ください。')}`)
+    expect(keepAreasToAddWhole(mood).replaceAll('\u2060', '')).toBe(mood)
+    expect(keepAreasToAddWhole("today's check-in.")).toBe(`today's ${joinCharacters('check-in')}.`)
+    for (const text of ['連携する', '下がりません。', '数値']) expect(keepWordsWhole(text)).toBe(text)
   })
 
   it('Home: "How it works" is drawn whole, and a screen reader gets the plain word', async () => {
@@ -76,9 +92,13 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           input={null}
           format={formattersFor(i18n.t, 'ja-JP')}
           wheelchair={false}
-          heightCm={null}
           smokeAtHome={null}
           measuredDate={() => ''}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          savedReadings={noSavedReadings}
+          today="2026-12-02"
+          expiredLine={(day) => day}
+          readingDate={(day) => day}
           onOpen={jest.fn()}
           onConnectHealth={jest.fn()}
         />,

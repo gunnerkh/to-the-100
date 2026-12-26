@@ -1,0 +1,265 @@
+# Areas to add, the main path (docs/design/home-and-pillars.md A1-A5, A9 cases 1, 2, 6 and 13): Home's card, the list, a
+# height and weight with one "Is this right?", and Alcohol "No or rarely".
+# Setup: a fresh install with consent that only answers tobacco ("never") and skips the rest, alcohol too. So 1 area is
+# measured (Smoke-free), 7 can be added (Family and friends, Body, Purpose, Activity, Fitness and strength, Health numbers,
+# Alcohol) and 3 fill in from the check-in (Food, Sleep, Mood): 11 together.
+# Expected:
+#   - Home's card: "Areas to add · 7 left" with Family and friends first; "Not now" shows Body and still says 7 left.
+#   - The score card opens the list: "1 of 11 areas measured." without "Add 5 more", because only 3 areas left count at once.
+#   - Body asks the height, then the weight. A height of 215 asks "Is this right?": "Change it" goes back to the field with
+#     its number, "Yes, save it" goes on. The height alone doesn't close the screen.
+#   - After each save the list is there again, without that area and with one more measured. Alcohol saves on the tap.
+#   - Home follows: 3 of 11, "5 left", and Body and Alcohol show a level. The card shows Purpose: Family and friends is put off.
+# No seed. Not here: "Not now" for 14 days, hidden weights, the other questions, large text, AZ, JA (MT-AREA-07 to 12).
+# The texts are the English strings in packages/core-i18n (checked in homeAndHelpFlows.test.ts).
+appId: com.tothe100.app
+name: Home - Areas to add, from the card to a measured area
+tags:
+  - home
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "skip"
+      SMOKER: "false"
+
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 10000
+- assertVisible:
+    id: home.score.state.building
+    text: 'Your score is not shown yet\. 1 of 11 areas measured\. Your check-ins and weekly review can add areas\.'
+
+# Home's card, under Your areas. It is looked for above the tab bar: Maestro also counts a button behind the bar as visible.
+- scrollUntilVisible:
+    element:
+      id: home.areasToAdd.notNow
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    id: home.areasToAdd
+- assertVisible:
+    text: 'Areas to add · 7 left'
+- assertVisible:
+    id: home.areasToAdd.item.closePeople
+- assertVisible:
+    id: home.areasToAdd.add
+    text: 'Add now'
+- takeScreenshot: home-areas-to-add-01-card-${LANGUAGE}
+# "Not now": the next one. The count keeps the one put off.
+- tapOn:
+    id: home.areasToAdd.notNow
+- extendedWaitUntil:
+    visible:
+      id: home.areasToAdd.item.body
+    timeout: 5000
+- assertNotVisible:
+    id: home.areasToAdd.item.closePeople
+- assertVisible:
+    text: 'Areas to add · 7 left'
+
+# The score card opens the list.
+- scrollUntilVisible:
+    element:
+      id: home.score.state.building
+    direction: UP
+    timeout: 40000
+- tapOn:
+    id: home.score.state.building
+- extendedWaitUntil:
+    visible:
+      id: area.add.measured
+    timeout: 5000
+- assertVisible:
+    id: area.add.measured
+    text: '1 of 11 areas measured\.'
+# The first one has the button. The one put off on Home is still first here.
+- assertVisible:
+    id: area.add.row.closePeople.button
+    text: 'Add now'
+- takeScreenshot: home-areas-to-add-02-list-${LANGUAGE}
+
+# Body: the height first, then the weight.
+- scrollUntilVisible:
+    element:
+      id: area.add.row.body.button
+- assertVisible:
+    id: area.add.row.body.button
+    text: 'Body\. Add your height and weight\.'
+- tapOn:
+    id: area.add.row.body.button
+- extendedWaitUntil:
+    visible:
+      id: area.add.height
+    timeout: 5000
+# Nothing typed: a line, and nothing saved.
+- tapOn:
+    id: area.add.save
+- extendedWaitUntil:
+    visible:
+      text: 'Enter a number first\.'
+    timeout: 3000
+- assertVisible:
+    id: area.add.height
+- tapOn:
+    id: area.add.field
+- inputText: '215'
+# "Save" stays above the keyboard, so nothing hides the keyboard here (e2e.md, section 7).
+- tapOn:
+    id: area.add.save
+- extendedWaitUntil:
+    visible:
+      id: valueCheck.window
+    timeout: 5000
+- assertVisible:
+    text: 'Is this right\?'
+- assertVisible:
+    text: 'You entered 215.cm\.'
+- takeScreenshot: home-areas-to-add-03-is-this-right-${LANGUAGE}
+# "Change it": back at the height. Saving again without typing asks about the same number, so the field kept it.
+- tapOn:
+    id: valueCheck.window.change
+- extendedWaitUntil:
+    notVisible:
+      id: valueCheck.window
+    timeout: 5000
+- assertVisible:
+    id: area.add.height
+- tapOn:
+    id: area.add.save
+- extendedWaitUntil:
+    visible:
+      id: valueCheck.window
+    timeout: 5000
+- assertVisible:
+    text: 'You entered 215.cm\.'
+- tapOn:
+    id: valueCheck.window.confirm
+- extendedWaitUntil:
+    visible:
+      id: area.add.weight
+    timeout: 5000
+- assertNotVisible:
+    id: valueCheck.window
+- tapOn:
+    id: area.add.field
+- inputText: '90'
+- tapOn:
+    id: area.add.save
+
+# The list again: Body is gone, one more measured. A usual weight doesn't ask.
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.weight
+    timeout: 5000
+- assertNotVisible:
+    id: valueCheck.window
+- scrollUntilVisible:
+    element:
+      id: area.add.measured
+    direction: UP
+- assertVisible:
+    id: area.add.measured
+    text: '2 of 11 areas measured\.'
+- assertNotVisible:
+    id: area.add.row.body
+- takeScreenshot: home-areas-to-add-04-list-after-body-${LANGUAGE}
+
+# Alcohol: the tap saves and closes.
+- scrollUntilVisible:
+    element:
+      id: area.add.row.alcohol.button
+- assertVisible:
+    id: area.add.row.alcohol.button
+    text: 'Alcohol\. Answer one question about alcohol\.'
+- tapOn:
+    id: area.add.row.alcohol.button
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcohol
+    timeout: 5000
+- assertVisible:
+    id: area.add.whyWeAsk
+# No drinks were logged, so the safety note must not show.
+- assertNotVisible:
+    id: area.add.alcoholCaution
+- tapOn:
+    id: area.add.answer.noOrRarely
+# Alcohol was the last one: "Filling in over time" now follows the others.
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcohol
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.fillingIn.food
+- assertNotVisible:
+    id: area.add.row.alcohol
+- assertNotVisible:
+    id: area.add.fillingIn.alcohol
+- scrollUntilVisible:
+    element:
+      id: area.add.measured
+    direction: UP
+- assertVisible:
+    id: area.add.measured
+    text: '3 of 11 areas measured\.'
+- takeScreenshot: home-areas-to-add-05-list-after-alcohol-${LANGUAGE}
+
+# Home follows.
+- scrollUntilVisible:
+    element:
+      id: area.add.back
+    direction: UP
+# On to the very top: Maestro also counts a button under the status bar as visible.
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: area.add.back
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 5000
+- assertVisible:
+    id: home.score.state.building
+    text: 'Your score is not shown yet\. 3 of 11 areas measured\. Your check-ins and weekly review can add areas\.'
+- scrollUntilVisible:
+    element:
+      id: home.area.body
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    id: home.area.body
+    text: 'Body, (Getting started|Good|Great)'
+- scrollUntilVisible:
+    element:
+      id: home.area.alcohol
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    id: home.area.alcohol
+    text: 'Alcohol, (Getting started|Good|Great)'
+- scrollUntilVisible:
+    element:
+      id: home.areasToAdd.notNow
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    text: 'Areas to add · 5 left'
+- assertVisible:
+    id: home.areasToAdd.item.purpose
+- takeScreenshot: home-areas-to-add-06-home-after-${LANGUAGE}

@@ -8,6 +8,8 @@ import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { homeLayoutFor, type TrendStatus } from '../../homeState'
 import type { WentWellLine } from '../../weeklyReview'
 import {
+  buildingA11y,
+  buildingText,
   ScoreRingBlock,
   scoreRowStyles,
   ScoreStatusLine,
@@ -24,7 +26,7 @@ import { SmallIcon } from '../SmallIcon'
 export type ReviewTrend = TrendStatus | { kind: 'updated' }
 
 export type ReviewScore =
-  | { kind: 'building'; measured: number; total: number; missing: number }
+  | { kind: 'building'; measured: number; total: number; missing: number | null }
   // `trend`: Home's rows 6, 7 and 8 against the last weekly score; null when there is none (row 4b) or it was still being read.
   | { kind: 'number'; score: number; measured: number; total: number; trend: ReviewTrend | null }
 
@@ -73,7 +75,7 @@ const trendOf = (score: ReviewScore, isFirstReview: boolean): ReviewTrend | null
 // One status line, as on Home: the first review's baseline line, "Building your score", or Home's trend line. With no
 // earlier weekly score (row 4b) the number shows alone.
 const statusFor = (t: TFunction, score: ReviewScore, isFirstReview: boolean): string | null => {
-  if (score.kind === 'building') return t('home.score.building', { missing: score.missing })
+  if (score.kind === 'building') return buildingText(t, score)
   if (isFirstReview) return t('weeklyReview.week.firstWeek')
   return score.trend ? statusText(t, score.trend) : null
 }
@@ -81,7 +83,7 @@ const statusFor = (t: TFunction, score: ReviewScore, isFirstReview: boolean): st
 // The trend reads as on Home's card ("…, 3 higher than last week."); the other lines as shown.
 const a11yFor = (t: TFunction, score: ReviewScore, status: string | null, trend: ReviewTrend | null): string =>
   score.kind === 'building'
-    ? t('home.score.a11y.building', { count: score.measured, total: score.total, missing: score.missing })
+    ? buildingA11y(t, score)
     : [t('home.score.a11y.number', { score: score.score }), trend ? statusA11y(t, trend) : status].filter(Boolean).join(' ')
 
 // Step 1 (section 4): reward first, nothing to answer. No confetti, no count-up, no praise word.

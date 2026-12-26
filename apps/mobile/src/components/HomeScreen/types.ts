@@ -1,4 +1,5 @@
 import type { PillarId } from '@tothe100/core-scoring'
+import type { ItemLink } from '../../areasToAdd'
 
 // "See why" (score display rules rows 7 and 8): Why your score moved, or How your score works at What changed this week.
 export type ScoreReasonLink = { to: 'whyScoreMoved' } | { to: 'whatChanged' }
@@ -11,10 +12,12 @@ export type HomeLink =
   | ScoreReasonLink
   | { to: 'scoreConsent' }
   | { to: 'weeklyReview' }
-  // "Connect Apple Health" or "Connect to Health Connect" while this phone isn't connected (permissions 7.1).
-  | { to: 'connectHealth' }
   | { to: 'focusDetail' }
   | { to: 'focusPicker' }
   | { to: 'area'; pillar: PillarId }
+  // Areas to add: the list, and the item of Home's card. `connectHealth` is "Connect Apple Health" or "Connect to Health
+  // Connect" too, while this phone isn't connected (permissions 7.1).
+  | { to: 'areasToAdd' }
+  | ItemLink
 
 export type OpenHomeLink = (link: HomeLink) => void

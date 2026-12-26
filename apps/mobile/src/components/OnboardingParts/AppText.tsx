@@ -5,6 +5,9 @@ import { useThemeColors } from '../../hooks'
 
 export type AppTextVariant = 'title' | 'question' | 'body' | 'strong' | 'quiet' | 'secondary' | 'small'
 
+// A question heads its part of a page, or the page itself when it is the only one.
+export type QuestionVariant = Extract<AppTextVariant, 'title' | 'question'>
+
 export type AppTextProps = {
   children: ReactNode
   variant?: AppTextVariant

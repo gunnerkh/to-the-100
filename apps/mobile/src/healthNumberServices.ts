@@ -5,7 +5,7 @@ import { Linking } from 'react-native'
 import type { HealthNumberId } from './areaDetail'
 import type { HealthNumberEntryServices } from './components'
 import { numberForType } from './healthNumberEntry'
-import { openAppSync } from './onboardingServices'
+import { appReadingChanges, openAppSync } from './onboardingServices'
 import type { ProductEventName } from './sync/appSync'
 
 export type HealthNumberEntryDependencies = {
@@ -70,7 +70,10 @@ export const createAppHealthNumberEntryServices = (): HealthNumberEntryServices 
       now: () => new Date(),
       newId: randomUUID,
       deviceId: sync.deviceId,
-      onSaved: () => sync.request('recordSaved'),
+      onSaved: () => {
+        appReadingChanges.notify()
+        sync.request('recordSaved')
+      },
       recordEvent: (name) => void sync.recordEvent(name),
       openUrl: (url) => Linking.openURL(url),
     })

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type Text } from 'react-native'
 import { callShareOptions, spacing, typicalDayOptions, type TypicalDay } from '../../consts'
 import { lastWeekValue, socialDaysPatch, type ReviewWeek } from '../../weeklyReview'
-import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
+import { AppText, SecondaryButton, TextLink, type QuestionVariant } from '../OnboardingParts'
 import { AnswerList } from './AnswerList'
 import { ReviewStepper } from './ReviewStepper'
 
@@ -21,7 +21,7 @@ export const useValueFormat = (): ValueFormat => {
 
 export type WeekQuestionProps = {
   week: ReviewWeek
-  record: WeeklyAnswersRecord | null
+  record: Partial<WeeklyAnswers> | null
   weeks: readonly WeeklyAnswersRecord[]
   answer: (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => void
   // "Same as last week" is left out in the skipped-week card (it asks about last week itself).
@@ -98,14 +98,15 @@ export const SocialQuestion = (props: SocialQuestionProps) => {
 }
 
 // 5.3 Strength days (only for users without automatic strength workouts).
-export const StrengthQuestion = (props: WeekQuestionProps & { question?: string }) => {
+export const StrengthQuestion = (props: WeekQuestionProps & { question?: string; questionVariant?: QuestionVariant }) => {
   const { t } = useTranslation()
   const format = useValueFormat()
-  const { record, answer, testIDPrefix = 'weeklyReview.strength', question } = props
+  const { record, answer, testIDPrefix = 'weeklyReview.strength', question, questionVariant } = props
   return (
     <ReviewStepper
       id="strengthDays"
       question={question ?? t('weeklyReview.q.strengthDays')}
+      questionVariant={questionVariant}
       helper={t('weeklyReview.q.strengthHelper')}
       value={record?.strengthDays ?? null}
       onChange={(value, typedAtEraseCount) => answer({ strengthDays: value }, typedAtEraseCount)}

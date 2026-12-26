@@ -1,6 +1,7 @@
 import type { PillarId } from '@tothe100/core-scoring'
 import type { FocusRef } from '../../accessibilityFocus'
 import type { HealthNumberId } from '../../areaDetail'
+import type { EntryQuestion } from '../../areasToAdd'
 
 // Where area detail, Why this matters and How your score works lead (pillar-detail 2.1, 5, 8). The route decides
 // the screen.
@@ -10,6 +11,8 @@ export type AreaLink =
   | { to: 'connectHealth' }
   // Health numbers entry (health-numbers 3): straight to that number's number pad; null opens the chooser.
   | { to: 'healthNumberEntry'; number: HealthNumberId | null }
+  // One question of Areas to add; the page of the list is only opened from Home.
+  | { to: 'addQuestion'; question: EntryQuestion }
   | { to: 'scoreConsent' }
   | { to: 'quitSetup' }
   | { to: 'quitPlan' }

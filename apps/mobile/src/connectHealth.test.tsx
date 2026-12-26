@@ -1,3 +1,5 @@
+import { noAreaAnswers } from './areasToAddTestHarness'
+import { noSavedReadings } from './savedReadings'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { HealthDataType, HealthPlatform } from '@tothe100/platform-health'
 import { Stack } from 'expo-router'
@@ -513,9 +515,13 @@ describe('the links on Home and Activity', () => {
           input={null}
           format={formattersFor(((key: string) => key) as TFunction, 'en-GB')}
           wheelchair={false}
-          heightCm={null}
           smokeAtHome={null}
           measuredDate={() => ''}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          savedReadings={noSavedReadings}
+          today="2026-12-02"
+          expiredLine={(day) => day}
+          readingDate={(day) => day}
           onOpen={onOpen}
           onConnectHealth={onConnectHealth}
         />
@@ -544,7 +550,7 @@ describe('the links on Home and Activity', () => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
     await render(
       <app.Providers>
-        <NextStepCard step={{ kind: 'allPoints', points: 8 }} area="Activity" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+        <NextStepCard step={{ kind: 'allPoints', points: 8 }} pillar="activity" area="Activity" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </app.Providers>,
     )
     expect(await screen.findByTestId('area.detail.nextStep.allPoints')).toHaveTextContent('You have all 8 points in this area.')

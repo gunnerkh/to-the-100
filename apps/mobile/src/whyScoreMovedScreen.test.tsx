@@ -306,7 +306,7 @@ describe('Why your score moved: the other states (section 5)', () => {
   })
 
   it('fewer than 6 areas: the building line, the no-number line, and part 3 with a paused area', async () => {
-    await renderView({ kind: 'building', missing: 1, changes: { updated: false, added: [], paused: ['sleep'] } })
+    await renderView({ kind: 'building', measured: 5, total: 11, missing: 1, changes: { updated: false, added: [], paused: ['sleep'] } })
     const state = screen.getByTestId('progress.why.state.building')
     expect(state).toHaveTextContent(/Building your score · add 1 more area.*When your score shows a number, you'll see here what moved it\./)
     expect(screen.getByTestId('progress.why.change.paused.sleep')).toBeTruthy()

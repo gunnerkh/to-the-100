@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
 import { appHasTestId, readAppTestIds } from './appTestIds'
-import { areaEntryTestIds, areaIdsAwaitingApp, areaPillarIds, areaRulingCopy, proposedAreaFlowTestIds, retiredAreaCopy } from './areaTestIds'
+import { areaEntryTestIds, areaIdsAwaitingApp, areaPillarIds, areaRulingCopy, areasToAddTestIds, proposedAreaFlowTestIds, retiredAreaCopy } from './areaTestIds'
 import { extractSubflowFiles, extractTestIds, isRunnableByDefault, listFlows, listSubflows } from './flows'
 import type { FlowFile } from './flows'
 import { isValidTestId } from './testIds'
@@ -110,14 +110,21 @@ describe('Area detail flows (F8)', () => {
     }
   })
 
-  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F8 IDs', (_name, flow) => {
-    const unknown = extractTestIds(flow.text).filter((testId) => isAreaId(testId) && !proposedAreaFlowTestIds.includes(testId))
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F8 and Areas to add IDs', (_name, flow) => {
+    const known = [...proposedAreaFlowTestIds, ...areasToAddTestIds]
+    const unknown = extractTestIds(flow.text).filter((testId) => isAreaId(testId) && !known.includes(testId))
     expect(unknown).toEqual([])
   })
 
   it('use every proposed ID at least once, so the list has no dead entries', () => {
     const used = new Set(allFiles.flatMap((flow) => extractTestIds(flow.text)))
     expect(proposedAreaFlowTestIds.filter((testId) => !used.has(testId))).toEqual([])
+  })
+
+  it('use every Areas to add ID on the list, and the app sets each of them', () => {
+    const used = new Set(allFiles.flatMap((flow) => extractTestIds(flow.text)))
+    expect(areasToAddTestIds.filter((testId) => !used.has(testId) || !appHasTestId(appIds, testId))).toEqual([])
+    expect(new Set(areasToAddTestIds).size).toBe(areasToAddTestIds.length)
   })
 
   it('propose only IDs that follow the convention, each once, and each listed in pillar-detail 19', () => {

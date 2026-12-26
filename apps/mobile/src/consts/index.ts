@@ -72,6 +72,8 @@ export {
 } from './home'
 export type { AreaGroup, AreaGroupId } from './home'
 export {
+  areasToAddConfig,
+  measureLimits,
   areaPickerOrder,
   callShareOptions,
   alcoholCaution,
@@ -90,7 +92,7 @@ export {
   who5Enabled,
   who5StatementKeys,
 } from './weeklyReview'
-export type { FocusIdea, ReviewStepperConfig, ReviewStepperId, TypicalDay } from './weeklyReview'
+export type { FocusIdea, MeasureKind, ReviewStepperConfig, ReviewStepperId, TypicalDay } from './weeklyReview'
 export { tabs } from './tabs'
 export type { TabDefinition } from './tabs'
 export {

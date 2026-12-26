@@ -1,9 +1,11 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
+import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
-import type { AreaAction, HealthNumberId, NextStep } from '../../areaDetail'
-import { dayStartTimeLabel } from '../../checkInAnswers'
+import type { AreaAction, CheckInHelper, HealthNumberId, NextStep } from '../../areaDetail'
+import type { EntryQuestion } from '../../areasToAdd'
+import { clockTimeLabel, dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
@@ -29,9 +31,11 @@ const actionTestIDs: Record<AreaAction, string> = {
   openQuit: 'area.detail.nextStep.openQuit',
 }
 
-// Null: the screen behind the action is not built yet (Areas to add, Connected data), so no button or link shows. The
-// texts around it stay.
-export const linkForAction = (action: AreaAction, number: HealthNumberId | null = null): AreaLink | null => {
+export type ActionTarget = { number?: HealthNumberId; question?: EntryQuestion }
+
+// Null: the screen behind the action is not built yet (Connected data), so no button or link shows. The texts around it
+// stay.
+export const linkForAction = (action: AreaAction, { number, question }: ActionTarget = {}): AreaLink | null => {
   switch (action) {
     case 'checkIn':
       return { to: 'checkIn' }
@@ -40,8 +44,9 @@ export const linkForAction = (action: AreaAction, number: HealthNumberId | null 
     case 'openQuit':
       return { to: 'quitPlan' }
     case 'addReading':
-      return { to: 'healthNumberEntry', number }
+      return { to: 'healthNumberEntry', number: number ?? null }
     case 'addNow':
+      return question ? { to: 'addQuestion', question } : null
     case 'checkSettings':
       return null
   }
@@ -55,6 +60,7 @@ const titleKeyFor = (kind: NextStep['kind']): TranslationKey => {
 
 export type NextStepCardProps = {
   step: NextStep
+  pillar: PillarId
   area: string
   // From localeFor: the day-start {time} follows the phone's region ("04:00" on a GB phone, "4:00 AM" on a US one; RF-108).
   locale: string
@@ -66,13 +72,13 @@ export type NextStepCardProps = {
 }
 
 // Slot D (section 5): the first card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
   const connectRef = useRef<ViewInstance>(null)
 
-  const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => {
+  const button = (action: AreaAction, target: ActionTarget = {}, label?: string) => {
     if (action === 'checkSettings' && healthLink === 'notConnected') {
       return (
         <View style={styles.button}>
@@ -85,7 +91,7 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
         </View>
       )
     }
-    const link = linkForAction(action, number)
+    const link = linkForAction(action, target)
     if (!link) return null
     return (
       <View style={styles.button}>
@@ -97,6 +103,13 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
         />
       </View>
     )
+  }
+
+  const checkInHelper = (helper: CheckInHelper) => {
+    if (helper === 'doneToday') return <AppText variant="secondary">{t('pillar.detail.buildingDoneToday')}</AppText>
+    if (helper !== 'later') return null
+    const time = clockTimeLabel(locale, currentScoringConfig.checkIn.morningUntil)
+    return <AppText variant="secondary">{t(pillar === 'alcohol' ? 'pillar.alcohol.buildingLater' : 'pillar.food.buildingLater', { time })}</AppText>
   }
 
   const body = (() => {
@@ -122,7 +135,8 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
           <>
             <AppText>{t(step.lineKey, params)}</AppText>
             {step.action !== 'addReading' ? <AppText variant="secondary">{t('pillar.detail.addHelper')}</AppText> : null}
-            {button(step.action, number ? t('pillar.healthNumbers.addReadingA11y', { number }) : undefined, step.number ?? null)}
+            {checkInHelper(step.helper ?? null)}
+            {step.action ? button(step.action, step, number ? t('pillar.healthNumbers.addReadingA11y', { number }) : undefined) : null}
           </>
         )
       }
@@ -137,10 +151,21 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
                 unit: step.progress.unit,
               })}
             </AppText>
-            {step.helper === 'doneToday' ? <AppText variant="secondary">{t('pillar.detail.buildingDoneToday')}</AppText> : null}
-            {step.helper === 'auto' ? <AppText variant="secondary">{t('pillar.detail.buildingAuto')}</AppText> : null}
-            {step.action ? button(step.action) : null}
+            {step.helper === 'auto' ? (
+              <AppText variant="secondary">{t('pillar.detail.buildingAuto')}</AppText>
+            ) : step.helper === 'weekly' ? (
+              <AppText variant="secondary">{t('pillar.detail.buildingWeekly')}</AppText>
+            ) : (
+              checkInHelper(step.helper)
+            )}
+            {step.action ? button(step.action, step) : null}
           </>
+        )
+      case 'saved':
+        return (
+          <View testID="area.detail.nextStep.saved">
+            <AppText>{t(step.lineKey)}</AppText>
+          </View>
         )
       case 'focus':
         return (

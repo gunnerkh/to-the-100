@@ -2,8 +2,8 @@
 # F8 test plan L1-L6), shared by area-large-text-az.yaml and area-large-text-ja.yaml.
 # Keeps the app's data (Android keeps the app language the runner set) and turns health information on in Me if it
 # is off, so the areas show their own states (a fresh user's areas are Not added). Checks, without scrolling first,
-# that the next step card is on the first screen for Fitness and strength, with its button when it has one (Not added and
-# Building have none, RF-192), and the button for Health numbers (the longest AZ area names), and that Mood shows "Need help?" and the next step card. Saves screenshots for the truncation review: a
+# that the next step card is on the first screen for Fitness and strength, with its button when it has one (Building may
+# have none), and the button for Health numbers (the longest AZ area names), and that Mood shows "Need help?" and the next step card. Saves screenshots for the truncation review: a
 # person checks them for cut-off or overlapping words (Maestro cannot see a cut-off word).
 # Inputs (env): LANGUAGE, LOCALE.
 appId: com.tothe100.app
@@ -59,6 +59,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.fitness
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -79,6 +81,13 @@ appId: com.tothe100.app
     commands:
       - assertVisible:
           id: area\.detail\.nextStep\.(makeFocus|seeFocus|allPoints)
+- runFlow:
+    when:
+      visible:
+        id: area.detail.state.notAdded
+    commands:
+      - assertVisible:
+          id: area.detail.nextStep.addNow
 - takeScreenshot: area-large-text-01-fitness-top-${LANGUAGE}
 - scrollUntilVisible:
     element:
@@ -101,9 +110,12 @@ appId: com.tothe100.app
     id: area.back
 
 # Health numbers.
+# Rows on Home are looked for above the tab bar: Maestro counts a row behind it as visible, and the tap then hits a tab.
 - scrollUntilVisible:
     element:
       id: home.area.healthNumbers
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -136,6 +148,8 @@ appId: com.tothe100.app
 - scrollUntilVisible:
     element:
       id: home.area.mood
+      above:
+        id: tabs.bar.home
     centerElement: true
     timeout: 40000
 - tapOn:
@@ -155,10 +169,12 @@ appId: com.tothe100.app
 # How your score works: group headings and area rows wrap, nothing truncates.
 - tapOn:
     id: tabs.bar.me
+# Upwards: Me keeps its place, and the health switch step at the start may have scrolled down. Not centred: it is the
+# second row of Me, so it can't reach the middle, and Maestro then scrolls past it.
 - scrollUntilVisible:
     element:
       id: tabs.me.howScoreWorks
-    centerElement: true
+    direction: UP
     timeout: 40000
 - tapOn:
     id: tabs.me.howScoreWorks
