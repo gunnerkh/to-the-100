@@ -5,7 +5,7 @@ Dr. Fatima, 26 Dec 2026. Ruling on Gunduz's design, [rf210-answers-sync.md](../a
 | Question | Ruling |
 |---|---|
 | Part A: answers the app uses | **Yes**, for builds inside the team, with the conditions in 1. The agreement text must change before anyone outside the team uses it |
-| Part A: ticked reasons, vegetable days, "do you know your blood pressure" | **No. They stay on the phone** |
+| Part A: cigarettes a day from setup, ticked reasons, vegetable days, "do you know your blood pressure" | **No. They stay on the phone** |
 | Part S: confirmed sleep times | **Yes, after the text changes in 2** |
 | Part B: reasons in the person's own words | **No. They stay on the phone** |
 | "So it's safe if you change or lose your phone." | **Change it now**, in every build with a server |
@@ -16,12 +16,15 @@ Dr. Fatima, 26 Dec 2026. Ruling on Gunduz's design, [rf210-answers-sync.md](../a
 
 | Answer | Used for | To the account? |
 |---|---|---|
-| Alcohol answer, cigarettes a day, setup weight, close people | Score | Yes |
+| Alcohol answer, setup weight, close people | Score | Yes |
 | Main focus | Suggestions, and which area comes first | Yes |
 | Review day | A setting for the weekly review | Yes, with the rule below |
+| Cigarettes a day, from setup | Only the starting number of the weekly question, and one comparison for the quit offer | **No** (corrected 26 Dec) |
 | Ticked reasons, vegetable days, blood pressure question | Nothing after setup | **No** |
 
-**Why the last three stay.** Keeping an answer only to give it back is not "to build your score and suggestions". It also goes against data minimisation (GDPR Art. 5(1)(c)). If a feature uses one of them later, that answer comes back to me first. *For Kataoka:* if nothing uses them, should setup still ask them?
+**Cigarettes a day: Hirao is right.** I wrote that the score uses this number. It doesn't; I checked the code. The weekly review asks for the real number, and that answer already goes to the account. If the setup number is lost, the weekly question starts at 10, and the quit offer for "fewer than before" waits until there is an earlier weekly answer. That is a small loss, so the number stays on the phone. The new column `tobacco.cigarettes_per_day` isn't needed.
+
+**Why the ticked reasons, vegetable days and blood pressure question stay.** Keeping an answer only to give it back is not "to build your score and suggestions". It also goes against data minimisation (GDPR Art. 5(1)(c)). If a feature uses one of them later, that answer comes back to me first. *For Kataoka:* if nothing uses them, should setup still ask them?
 
 **Conditions**
 1. `setup_answers` holds only the alcohol answer and the main focus. The server accepts only the **exact listed choices** for each one. "Short ids of letters and digits" is not enough: a single typed word would pass.
@@ -57,9 +60,9 @@ The health agreement also needs the "Where it is kept" line from section 1 befor
 
 ## 4. Sign-out texts
 
-**The line on reasons is corrected**, because the ticked reasons and two other answers now stay on the phone too. Show it when at least one of them was answered:
+**The line on reasons is corrected**, because the ticked reasons and three other answers now stay on the phone too. Show it when at least one of them was answered:
 
-> "Some of your setup answers are saved only on this phone: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, and whether you know your blood pressure. If you sign out now, they're deleted. To keep a copy, export your data first."
+> "Some of your setup answers are saved only on this phone: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke. If you sign out now, they're deleted. To keep a copy, export your data first."
 
 It is one fixed text. It never quotes the person's words and doesn't say which answers were given.
 
@@ -67,7 +70,7 @@ It is one fixed text. It never quotes the person's words and doesn't say which a
 |---|---|
 | Food and drink logs | Signed with an ending: "Some details of your food and drink logs, such as amounts of alcohol, are also saved only on this phone, and are deleted when you sign out." |
 | Until Part S is in | Signed: "The sleep times you confirmed are saved only on this phone, and are deleted when you sign out." |
-| Until Part A is in | Signed: "Some answers that your score uses, such as alcohol, cigarettes a day and your weight from setup, are saved only on this phone. If you sign out now, they're deleted." |
+| Until Part A is in | Signed, corrected 26 Dec: "Some answers that your score uses, such as whether you drink alcohol and your weight from setup, are saved only on this phone. If you sign out now, they're deleted." |
 | An unfinished weekly review, only when there is one | New: "Your unfinished weekly review is saved only on this phone. If you sign out now, its answers are deleted." |
 | Language in the settings line | Signed on 26 Dec |
 | Health agreement off | The existing `heldLine` is right for the new answers too |
@@ -96,7 +99,7 @@ Leave out the storage line there. Halimat may improve the wording if the meaning
 
 | When | New sentence |
 |---|---|
-| With Part A | "These stay on the phone: daily steps, sleep times, grams of alcohol, the reasons for staying healthy given at setup, and the setup answers about vegetables and about knowing your blood pressure." |
+| With Part A | "These stay on the phone: daily steps, sleep times, grams of alcohol, the reasons for staying healthy given at setup, and the setup answers about vegetables, about knowing one's blood pressure and about cigarettes a day." The weekly answer about cigarettes is saved on our server, as the lists already say |
 | With Part S | The same, without "sleep times" |
 
 - With Part A, the list of data we collect also gets: "whether the person drinks alcohol, and what they most want to improve".
