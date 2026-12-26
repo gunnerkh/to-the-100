@@ -277,16 +277,22 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     waist: t(imperial ? 'weeklyReview.waist.unitIn' : 'weeklyReview.waist.unitCm'),
   }
 
-  const saveMeasure = ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
-    void weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
-    setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
+  const saveMeasure = async ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
+    const isSaved = await weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
+    if (isSaved) setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
+  }
+
+  // "Saved" is about the number in the field: another one may still need a question, or be refused.
+  const editMeasure = (kind: 'weight' | 'waist') => {
+    setRefusal(null)
+    setSavedMeasures((saved) => ({ ...saved, [kind]: false }))
   }
 
   const commitMeasure = (kind: 'weight' | 'waist', typed: number, typedAtEraseCount?: number) => {
     const metric = kind === 'weight' ? (imperial ? poundsToKg(typed) : typed) : imperial ? inchesToCm(typed) : typed
     const lastWeight = lastWeightFor(today, { periodic: weekly.data.periodic, setupWeightKg: answers.profile.weightKg, completedAt })
     const measure = { kind, typed, check: checkMeasure(kind, metric, lastWeight), typedAtEraseCount }
-    if (measure.check.outcome === 'save') saveMeasure(measure)
+    if (measure.check.outcome === 'save') void saveMeasure(measure)
     else openMeasure.current = measure
   }
 
@@ -326,7 +332,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     if (!askedMeasure) return
     afterWindowRef.current = stepLineRef.current
     setAsking(false)
-    saveMeasure(askedMeasure)
+    void saveMeasure(askedMeasure)
     goTo(index + 1)
   }
 
@@ -505,7 +511,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             showIntro={false}
             onCommit={(value, typedAtEraseCount) => commitMeasure('weight', value, typedAtEraseCount)}
             refusal={refusal}
-            onEdit={() => setRefusal(null)}
+            onEdit={() => editMeasure('weight')}
           />
         )
       case 'purpose.0':
@@ -552,7 +558,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             showIntro={firstQuarterly}
             onCommit={(value, typedAtEraseCount) => commitMeasure('waist', value, typedAtEraseCount)}
             refusal={refusal}
-            onEdit={() => setRefusal(null)}
+            onEdit={() => editMeasure('waist')}
           />
         )
       case 'focus':

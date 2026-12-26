@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useLeaveInFront, useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
+import { AlcoholEntry } from './AlcoholEntry'
 import { ClosePeopleEntry, GroupsEntry, PurposeEntry } from './AnswerEntries'
 import { MeasureEntry } from './MeasureEntry'
 import { StrengthEntry } from './StrengthEntry'
@@ -23,9 +24,15 @@ export const AddEntryScreen = (props: AddEntryScreenProps) => {
   const { status, healthConsent } = useOnboarding()
   const { status: weeklyStatus } = useWeeklyReview()
   const { status: quitPlanStatus } = useQuitPlan()
+  const { status: checkInStatus } = useCheckIn()
+  const { isLoadingAlcoholLogs } = useFocusOffer()
   if (status === 'error') return <OnboardingStorageErrorView />
   // The stored answers decide what the screen starts with. Without the agreement they are never read.
-  const isReading = weeklyStatus === 'loading' || (props.question === 'tobacco' && quitPlanStatus === 'loading')
+  const isReading =
+    weeklyStatus === 'loading' ||
+    (props.question === 'tobacco' && quitPlanStatus === 'loading') ||
+    // The safety note is there from the start or not at all.
+    (props.question === 'alcohol' && (checkInStatus === 'loading' || isLoadingAlcoholLogs))
   if (status === 'loading' || (canCalculateScore(healthConsent) && isReading)) return <Loading />
   return <LoadedEntry {...props} />
 }
@@ -66,6 +73,8 @@ const LoadedEntry = ({ question, onClose, onHome }: AddEntryScreenProps) => {
       return hasConsent ? <GroupsEntry {...entryProps} /> : null
     case 'purpose':
       return hasConsent ? <PurposeEntry {...entryProps} /> : null
+    case 'alcohol':
+      return hasConsent ? <AlcoholEntry {...entryProps} /> : null
     case 'tobacco':
       return hasConsent ? <TobaccoEntry {...entryProps} /> : null
   }

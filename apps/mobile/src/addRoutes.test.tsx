@@ -55,7 +55,7 @@ describe('/add/<question>', () => {
     expect(app.path()).toBe('/')
   })
 
-  it.each(['alcohol', 'sleep'])('/add/%s is not a question yet: Home', async (question) => {
+  it.each(['sleep', 'nothing'])('/add/%s is not a question: Home', async (question) => {
     const app = await start(`/add/${question}`)
     expect(app.path()).toBe('/')
   })

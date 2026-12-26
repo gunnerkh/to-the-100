@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native'
-import { eraseHealthData } from '@tothe100/platform-storage'
-import { setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
+import { createI18n } from '@tothe100/core-i18n'
+import { createCheckInRepository, eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
+import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
+import { addDays } from './checkInAnswers'
 import { AddEntryScreen, healthNumbersToast, type EntryQuestion } from './components'
 import { colors } from './consts'
 import { emptyAnswers, emptyTobacco } from './onboardingAnswers'
@@ -203,7 +205,7 @@ describe('/add/weight, /add/height, /add/waist', () => {
     await press('area.add.save')
     await expectMessage(line)
     expect(announced).toHaveBeenCalledWith(line)
-    expect(screen.queryByTestId('valueCheck')).toBeNull()
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
     expect(screen.getByTestId('area.add.field').props.value).toBe(number)
     expect(await app.periodic()).toEqual([])
     expect((await app.storedAnswers()).profile.heightCm).toBe(170)
@@ -216,15 +218,15 @@ describe('/add/weight, /add/height, /add/waist', () => {
     const app = await open('weight', profileWith({}))
     await type('210')
     await press('area.add.save')
-    const dialog = await screen.findByTestId('valueCheck')
+    const dialog = await screen.findByTestId('valueCheck.window')
     expect(within(dialog).getByText('You entered 210 kg.')).toBeOnTheScreen()
-    await press('valueCheck.change')
-    expect(screen.queryByTestId('valueCheck')).toBeNull()
+    await press('valueCheck.window.change')
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
     expect(screen.getByTestId('area.add.field').props.value).toBe('210')
     expect(await app.periodic()).toEqual([])
     await press('area.add.save')
-    await screen.findByTestId('valueCheck')
-    await press('valueCheck.confirm')
+    await screen.findByTestId('valueCheck.window')
+    await press('valueCheck.window.confirm')
     await isClosed(app)
     expect(await app.periodic()).toEqual([{ answer_type: 'weight', answered_on: today, value: 210, item_answers: null }])
     windows.expectNoneRemovedOpen()
@@ -234,7 +236,7 @@ describe('/add/weight, /add/height, /add/waist', () => {
     await open('weight', profileWith({ weightKg: 72 }))
     await type('158')
     await press('area.add.save')
-    expect(await screen.findByTestId('valueCheck')).toBeOnTheScreen()
+    expect(await screen.findByTestId('valueCheck.window')).toBeOnTheScreen()
   })
 
   it.each(['weight', 'waist'] as const)('%s with weight numbers hidden: dots, no number in the window, then "Saved"', async (question) => {
@@ -243,10 +245,10 @@ describe('/add/weight, /add/height, /add/waist', () => {
     expect(field.props.secureTextEntry).toBe(true)
     await type('210')
     await press('area.add.save')
-    const dialog = await screen.findByTestId('valueCheck')
+    const dialog = await screen.findByTestId('valueCheck.window')
     expect(within(dialog).queryByText(/210/)).toBeNull()
     expect(within(dialog).getByText(/^You chose to hide weight numbers/)).toBeOnTheScreen()
-    await press('valueCheck.confirm')
+    await press('valueCheck.window.confirm')
     await isClosed(app)
     expect(healthNumbersToast.current()).toBe('common.saved')
     expect(announced.mock.calls.flat().join()).not.toContain('210')
@@ -290,6 +292,105 @@ describe('/add/weight, /add/height, /add/waist', () => {
   })
 })
 
+describe('a health delete while the screen is open (the answers from before it are not saved)', () => {
+  const erase = (app: Awaited<ReturnType<typeof open>>) => act(async () => eraseHealthData(app.db, { at: 't2', serverErasePending: false }))
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+
+  it('weight: a number typed after it is saved', async () => {
+    const app = await open('weight', profileWith({}))
+    await type('72')
+    await erase(app)
+    await press('area.add.save')
+    await expectMessage("That wasn't saved. Try again.")
+    expect(await app.periodic()).toEqual([])
+    await type('73')
+    await press('area.add.save')
+    await settle()
+    expect(await app.periodic()).toEqual([expect.objectContaining({ answer_type: 'weight', value: 73 })])
+  })
+
+  it('strength: days tapped before it are not saved, a tap after it is', async () => {
+    const app = await open('strength')
+    await press('area.add.strength.days.increase')
+    await press('area.add.strength.days.increase')
+    await erase(app)
+    await press('area.add.save')
+    await expectMessage("That wasn't saved. Try again.")
+    expect(app.onClose).not.toHaveBeenCalled()
+    expect(await strengthOf(app)).toBeUndefined()
+    await press('area.add.strength.days.increase')
+    await press('area.add.save')
+    await isClosed(app)
+    expect(await strengthOf(app)).toBe(3)
+  })
+})
+
+describe('answers and weeks stay what the screen shows', () => {
+  it('a second tap during a slow save does nothing: the ticked answer is the saved one', async () => {
+    const app = await open('closePeople')
+    const real = app.weekly.savePeriodic
+    let finish: () => void = () => undefined
+    app.weekly.savePeriodic = async (...args) => {
+      await new Promise<void>((resolve) => {
+        finish = resolve
+      })
+      return real(...args)
+    }
+    await press('area.add.answer.3to5')
+    await press('area.add.answer.1to2')
+    expect(screen.getByTestId('area.add.answer.3to5')).toBeSelected()
+    expect(screen.getByTestId('area.add.answer.1to2')).not.toBeSelected()
+    await act(async () => finish())
+    await isClosed(app)
+    expect(await app.periodic()).toEqual([expect.objectContaining({ answer_type: 'close_people', value: 3 })])
+  })
+
+  it('strength: saved for the week on the screen, also when the next one began meanwhile', async () => {
+    let now = areasNow
+    const app = await open('strength', { services: { now: () => now } })
+    await press('area.add.strength.days.increase')
+    now = new Date(2026, 11, 8, 10, 0)
+    await press('area.add.save')
+    await isClosed(app)
+    expect(await app.db.getAll('SELECT week_start, strength_days FROM weekly_answers')).toEqual([{ week_start: '2026-11-30', strength_days: 1 }])
+  })
+})
+
+describe('/add/alcohol (setup question 6; profile 7.4)', () => {
+  // The last 7 days with drinks, one row each.
+  const drinksOn = (days: number) => ({
+    seed: async (db: SqlDatabase) => {
+      for (let back = 1; back <= days; back += 1) {
+        await createCheckInRepository(db).saveAnswers(addDays(today, -back), { drinks: 2 }, { updatedAt: 't', newId: newTestId })
+      }
+    },
+  })
+
+  it.each([
+    ['yes', 'yes'],
+    ['noOrRarely', 'noOrRarely'],
+  ] as const)('a tap on %s saves it and closes', async (answer, saved) => {
+    const app = await open('alcohol')
+    expect(screen.queryByTestId('area.add.save')).toBeNull()
+    expect(screen.queryByTestId('area.add.alcoholCaution')).toBeNull()
+    await press(`area.add.answer.${answer}`)
+    await isClosed(app)
+    expect((await app.storedAnswers()).alcohol).toBe(saved)
+  })
+
+  it('drinks on 6 of the last 7 days: the safety note is there from the start, and is read with the question', async () => {
+    await open('alcohol', drinksOn(6))
+    const text = createI18n({ language: 'en' }).t('focusDetail.alcoholCaution')
+    expect(within(screen.getByTestId('area.add.alcoholCaution', { includeHiddenElements: true })).getByText(text, { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('area.add.alcohol.title').props.accessibilityLabel).toContain(text)
+  })
+
+  it('drinks on 5 of them: no note', async () => {
+    await open('alcohol', drinksOn(5))
+    expect(screen.queryByTestId('area.add.alcoholCaution', { includeHiddenElements: true })).toBeNull()
+  })
+})
+
 describe('/add/tobacco', () => {
   const needAnswer = 'Choose an answer for each question first.'
 
@@ -325,7 +426,7 @@ describe('/add/tobacco', () => {
 })
 
 describe('every entry screen', () => {
-  const questions = ['strength', 'closePeople', 'groups', 'purpose', 'weight', 'height', 'waist', 'tobacco'] as const
+  const questions = ['strength', 'closePeople', 'groups', 'purpose', 'weight', 'height', 'waist', 'tobacco', 'alcohol'] as const
 
   it.each(questions)('%s: Back and Android Back close once and save nothing', async (question) => {
     const app = await open(question, profileWith({}))
@@ -354,7 +455,7 @@ describe('every entry screen', () => {
       expect(StyleSheet.flatten(root.props.style)).toMatchObject({ backgroundColor: colors[scheme].background })
       expect(screen.getAllByRole('header').length).toBeGreaterThan(0)
       const save = within(screen.getByTestId(`area.add.${question}.scroll`)).queryByTestId('area.add.save')
-      expect(save !== null).toBe(!['closePeople', 'groups', 'purpose'].includes(question))
+      expect(save !== null).toBe(!['closePeople', 'groups', 'purpose', 'alcohol'].includes(question))
     },
   )
 
@@ -371,7 +472,7 @@ describe('every entry screen', () => {
     await open('weight', { ...profileWith({}), language })
     await type('210.5')
     await press('area.add.save')
-    const dialog = await screen.findByTestId('valueCheck')
+    const dialog = await screen.findByTestId('valueCheck.window')
     expect(within(dialog).getByText(title)).toBeOnTheScreen()
     expect(within(dialog).getByText(body)).toBeOnTheScreen()
   })

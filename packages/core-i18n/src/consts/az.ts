@@ -407,6 +407,8 @@ export const az: TranslationResource = {
       // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
       // score moved. NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
       buildingHome: 'Balınız formalaşır · gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingMeasured: 'Balınız formalaşır · Ölçülən sahələr: {count}/{total}',
       baseline: 'İlk həftə · gün {day}/{total}',
       waiting: {
         sat: 'İlk müqayisə şənbə günü, icmaldan sonra',
@@ -445,6 +447,9 @@ export const az: TranslationResource = {
         buildingHome:
           'Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
         buildingHomeNone: 'Balınız hələ göstərilmir. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
+        // NEEDS NATIVE REVIEW (batch 27, step 1).
+        buildingMeasured: 'Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}.',
+        buildingMeasuredNone: 'Balınız hələ göstərilmir.',
         off: 'Balınız söndürülüb. Açın',
         // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is
         // temporarily stopped. See the reason"
@@ -497,6 +502,9 @@ export const az: TranslationResource = {
       },
       levelA11yLabel: '{area}: {level}',
       notAddedA11yLabel: '{area}: hələ əlavə olunmayıb',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      notMeasuredA11yLabel: '{area}: hələ ölçülmür',
+      savedA11yLabel: '{area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       quitPlan: 'Tərk etmə planı',
       quitPlanA11yLabel: '{area}. Tərk etmə planı',
       // Seima, 2 Dec 2026 (inventory 421; G53 ordinal pattern; the endings are allow-listed in checks/allowList.ts)
@@ -809,6 +817,8 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingWeekly: 'Həftəlik icmalda bu, hər həftə soruşulur.',
       gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       seeFocus: 'Həftənin hədəfinə baxın',
       allPoints: 'Bu sahədəki {points} xalın hamısını toplamısınız.',
       nothingToChange: 'Hazırda burada dəyişməli bir şey yoxdur.',
@@ -901,6 +911,8 @@ export const az: TranslationResource = {
       add: 'Bugünkü gündəlik qeyddə spirtli içkilər sualına cavab verin.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: 'Spirtli içkilər sualı saat {time} olanda yenidən görünəcək.',
+      addQuestion: 'Spirtli içkilər barədə bir suala cavab verin.',
+      updatesItself: 'Spirtli içki içdiyinizi bildirdiyiniz son gündəlik qeyddən 7 gün sonra bu sahə özü yenilənir.',
       data: 'Spirtli içkilər, son 7 gün',
       dataRow: '{count, plural, other {#\u00A0içki}}',
       why: 'Daha az spirtli içki uzun və sağlam həyatla əlaqəlidir. Heç içməmək bütün xalları verir.',
@@ -941,6 +953,8 @@ export const az: TranslationResource = {
     },
     fitness: {
       add: 'Bu həftə neçə gün güc məşqi etdiyinizi bizə deyin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      countsFromReview: 'Cavabınız icmal gününüzdən etibarən nəzərə alınır. 2 ayrı həftə üzrə cavabınız olanda bu sahə ölçüləcək.',
       why: 'Yaxşı dözümlülük və müntəzəm güc məşqləri istənilən yaşda uzun və sağlam həyatla əlaqəlidir.',
       cardio: {
         name: 'Kardio dözümlülük',
@@ -1028,6 +1042,8 @@ export const az: TranslationResource = {
       addReading: 'Nəticə əlavə edin',
       addReadingA11y: 'Nəticə əlavə edin: {number}',
       addFirst: 'Qan təzyiqinizi əlavə edin. Aptekdə ölçdürmək təxminən 2 dəqiqə çəkir.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      savedNotCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.',
       addFromTest: 'Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar.',
     },
   },

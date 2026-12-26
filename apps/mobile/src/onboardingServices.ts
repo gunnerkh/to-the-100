@@ -57,10 +57,12 @@ import { clearExportFolder, endExport } from './exportServices'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
+import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { i18n } from './i18n'
+import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
 import { appNotifier, requestReminderPermission } from './notificationServices'
@@ -717,6 +719,24 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
     onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })
+}
+
+// A reading saved on this phone: the entry screen writes it itself.
+export const appReadingChanges = createChangeSignal()
+
+// Which health numbers have a saved reading (Home, Areas to add, the Health numbers page). Read again after a reading saved
+// here, a pull from another phone and a health erase.
+export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> => {
+  const sync = await openPersonalSync()
+  return createSavedReadingsStore(
+    { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
+    {
+      onExternalChange: (listener) => {
+        const unsubscribes = [appReadingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
+        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+      },
+    },
+  )
 }
 
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database. The three

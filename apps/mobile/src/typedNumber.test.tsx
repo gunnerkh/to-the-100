@@ -334,6 +334,17 @@ describe('a number typed before a health delete', () => {
   })
 })
 
+// Areas to add saves the same row (home-and-pillars A4, case 11b).
+describe('strength days given in Areas to add before the review', () => {
+  it('are filled in, and a change replaces them: one weekly answer', async () => {
+    const harness = await renderReview({ screens: ['week', 'strength', 'focus'], week: { strength_days: 2 } })
+    expect(await screen.findByTestId('weeklyReview.strength.days.value')).toHaveTextContent('2 days')
+    await press('weeklyReview.strength.days.increase')
+    expect(await loadWeek(harness)).toMatchObject({ strengthDays: 3 })
+    expect(await harness.db.getAll('SELECT strength_days FROM weekly_answers WHERE week_start = ?', [weekStart])).toEqual([{ strength_days: 3 }])
+  })
+})
+
 describe('staying on the screen', () => {
   it.each(['blur', 'submitEditing'])('%s shows and saves the nearest allowed value', async (event) => {
     const harness = await renderReview({ screens: socialScreens })
@@ -411,13 +422,13 @@ describe('weight and waist', () => {
   it('Continue asks "Is this right?": Change it stays with the number, Yes saves it and moves on', async () => {
     const harness = await openMeasure('weight', '172')
     await press('weeklyReview.continue')
-    expect(within(screen.getByTestId('valueCheck')).getByText('You entered 172 kg.')).toBeOnTheScreen()
-    await press('valueCheck.change')
-    expect(screen.queryByTestId('valueCheck')).toBeNull()
+    expect(within(screen.getByTestId('valueCheck.window')).getByText('You entered 172 kg.')).toBeOnTheScreen()
+    await press('valueCheck.window.change')
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
     expect(screen.getByTestId('weeklyReview.weight.field').props.value).toBe('172')
     expect(await loadMeasures(harness)).toEqual([])
     await press('weeklyReview.continue')
-    await press('valueCheck.confirm')
+    await press('valueCheck.window.confirm')
     expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
     expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 172 }])
   })
@@ -426,7 +437,7 @@ describe('weight and waist', () => {
     const harness = await openMeasure('waist', '29')
     await press('weeklyReview.continue')
     expect(within(screen.getByTestId('weeklyReview.waist.refused')).getByText(/^This doesn't look like a waist measurement in cm/)).toBeOnTheScreen()
-    expect(screen.queryByTestId('valueCheck')).toBeNull()
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
     await fireEvent.changeText(screen.getByTestId('weeklyReview.waist.field'), '2')
     expect(screen.queryByTestId('weeklyReview.waist.refused')).toBeNull()
     await press('weeklyReview.skip')
@@ -439,7 +450,7 @@ describe('weight and waist', () => {
     async ({ leave }) => {
       const harness = await openMeasure('weight', '172')
       await leave()
-      expect(screen.queryByTestId('valueCheck')).toBeNull()
+      expect(screen.queryByTestId('valueCheck.window')).toBeNull()
       expect(await loadMeasures(harness)).toEqual([])
     },
   )
@@ -448,7 +459,72 @@ describe('weight and waist', () => {
     await openMeasure(kind, '210', true)
     expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.secureTextEntry).toBe(true)
     await press('weeklyReview.continue')
-    expect(within(screen.getByTestId('valueCheck')).queryByText(/210/)).toBeNull()
+    expect(within(screen.getByTestId('valueCheck.window')).queryByText(/210/)).toBeNull()
+  })
+})
+
+describe('weight and waist: a typed number never goes away without a word on Continue (Hirao, step 1a)', () => {
+  const open = async (typed: string, hideWeight = false) => {
+    const harness = await renderReview({ screens: ['week', 'weight', 'focus'], hideWeight })
+    await fireEvent.changeText(await screen.findByTestId('weeklyReview.weight.field'), typed)
+    return harness
+  }
+
+  it.each(['0', ',', '0,0'])('Continue with "%s": the line, and the screen stays', async (typed) => {
+    const harness = await open(typed)
+    await press('weeklyReview.continue')
+    expect(within(screen.getByTestId('weeklyReview.weight.refused')).getByText(/^This doesn't look like a weight in kg/)).toBeOnTheScreen()
+    expect(screen.queryByTestId('weeklyReview.focus')).toBeNull()
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it('"7.5.2" is cleaned while typing, as on /add: the field shows what Continue checks', async () => {
+    await open('7.5.2')
+    expect(screen.getByTestId('weeklyReview.weight.field').props.value).toBe('7.5')
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId('weeklyReview.weight.refused')).toBeOnTheScreen()
+  })
+
+  it('only an empty field moves on, and saves nothing', async () => {
+    const harness = await open('')
+    await press('weeklyReview.continue')
+    expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it('a number typed after a health delete is saved, one typed before it is not', async () => {
+    const harness = await open('80')
+    await act(async () => eraseHealthData(harness.db, { at: 't2', serverErasePending: false }))
+    await fireEvent(screen.getByTestId('weeklyReview.weight.field'), 'blur')
+    expect(await loadMeasures(harness)).toEqual([])
+    await fireEvent.changeText(screen.getByTestId('weeklyReview.weight.field'), '81')
+    await press('weeklyReview.continue')
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 81 }])
+  })
+
+  it.each([
+    { name: 'Back', leave: () => press('weeklyReview.back') },
+    { name: 'Close', leave: () => press('weeklyReview.close') },
+  ])('$name with 172, which needs "Is this right?": it is kept nowhere', async ({ leave }) => {
+    const harness = await open('172')
+    await leave()
+    expect(await loadMeasures(harness)).toEqual([])
+    const stored = await Promise.all(['weekly_review_state', 'sync_outbox', 'periodic_answers'].map((table) => harness.db.getAll(`SELECT * FROM ${table}`)))
+    expect(JSON.stringify(stored)).not.toContain('172')
+  })
+
+  it('with weight numbers hidden, "Saved" shows only for what is saved: not after a change, not after a failed save', async () => {
+    const harness = await open('80', true)
+    await fireEvent(screen.getByTestId('weeklyReview.weight.field'), 'blur')
+    await settle()
+    expect(screen.getByText('Saved')).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByTestId('weeklyReview.weight.field'), '81')
+    expect(screen.queryByText('Saved')).toBeNull()
+    jest.spyOn(harness.repositories.periodicAnswers, 'saveAnswer').mockRejectedValueOnce(new Error('disk full'))
+    await fireEvent(screen.getByTestId('weeklyReview.weight.field'), 'blur')
+    await settle()
+    expect(screen.queryByText('Saved')).toBeNull()
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
   })
 })
 

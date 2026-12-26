@@ -1,3 +1,5 @@
+import { noAreaAnswers } from './areasToAddTestHarness'
+import { noSavedReadings } from './savedReadings'
 import { createI18n } from '@tothe100/core-i18n'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
@@ -71,6 +73,11 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           wheelchair={false}
           smokeAtHome={null}
           measuredDate={() => ''}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          savedReadings={noSavedReadings}
+          today="2026-12-02"
+          expiredLine={(day) => day}
+          readingDate={(day) => day}
           onOpen={jest.fn()}
           onConnectHealth={jest.fn()}
         />,

@@ -5,7 +5,7 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { nightlyHours } from '../../checkInScore'
 import { focusIdeaById } from '../../consts'
 import { focusWeekFor } from '../../focusDays'
-import { focusPillarFor, missingAreasForNumber } from '../../firstScore'
+import { focusPillarFor, promisedAreasFor } from '../../firstScore'
 import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import {
@@ -69,7 +69,7 @@ const asRecord = (day: string, answers: CheckInAnswers | null): CheckInRecord | 
 const scoreFor = (result: ScoreResult | null, lastWeeklyScore: LastWeeklyScore | null, scoringUpdated: boolean): ReviewScore | null => {
   if (!result) return null
   const counts = { measured: result.measuredCount, total: result.totalPillars }
-  if (result.score === null) return { kind: 'building', ...counts, missing: missingAreasForNumber(result) }
+  if (result.score === null) return { kind: 'building', ...counts, missing: promisedAreasFor(result) }
   if (!lastWeeklyScore) return { kind: 'number', score: result.score, ...counts, trend: null }
   return { kind: 'number', score: result.score, ...counts, trend: scoringUpdated ? { kind: 'updated' } : trendStatusFor(result.score, lastWeeklyScore) }
 }

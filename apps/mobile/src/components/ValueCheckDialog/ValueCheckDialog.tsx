@@ -18,11 +18,11 @@ export type ValueCheckDialogProps = {
 export const ValueCheckDialog = ({ visible, shownValue, onConfirm, onChange, returnFocusRef }: ValueCheckDialogProps) => {
   const { t } = useTranslation()
   return (
-    <ConfirmDialog visible={visible} onCancel={onChange} returnFocusRef={returnFocusRef} testID="valueCheck">
+    <ConfirmDialog visible={visible} onCancel={onChange} returnFocusRef={returnFocusRef} testID="valueCheck.window">
       <AppText variant="question">{t('valueCheck.title')}</AppText>
       <AppText>{shownValue === null ? t('valueCheck.bodyHidden') : t('valueCheck.body', { value: shownValue })}</AppText>
-      <PrimaryButton label={t('valueCheck.confirm')} onPress={onConfirm} testID="valueCheck.confirm" />
-      <SecondaryButton label={t('valueCheck.change')} onPress={onChange} testID="valueCheck.change" />
+      <PrimaryButton label={t('valueCheck.confirm')} onPress={onConfirm} testID="valueCheck.window.confirm" />
+      <SecondaryButton label={t('valueCheck.change')} onPress={onChange} testID="valueCheck.window.change" />
     </ConfirmDialog>
   )
 }

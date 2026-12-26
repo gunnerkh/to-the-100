@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, type Text } from 'react-native'
 import { purposeAnswerOptions, purposeStatementKeys, reviewClosePeopleOptions, who5AnswerOptions, who5StatementKeys } from '../../consts'
+import { cleanNumberText, decimalSeparatorFor } from '../../healthNumberEntry'
 import { useOptionalWeeklyReview, useTypedNumber, type EntryMessage } from '../../hooks'
 import { MeasureField } from '../MeasureField'
 import { AppText, StatusMessage, TextLink, type QuestionVariant } from '../OnboardingParts'
@@ -111,16 +112,17 @@ export type MeasureQuestionProps = {
 
 // 6.2 weight and 7 waist: a number pad, no last value, no comparison, no BMI.
 export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro, onCommit, refusal, onEdit }: MeasureQuestionProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [typed, setTyped] = useState('')
   const eraseCountNow = useOptionalWeeklyReview()?.eraseCountNow
-  const [openedAtEraseCount] = useState(() => eraseCountNow?.())
+  // A number typed before a health erase is dropped, one typed after it is saved.
+  const typedAtEraseCount = useRef<number | undefined>(undefined)
   // The phone can still send `onBlur` while a skipped screen closes.
   const isDropped = useRef(false)
   const commit = () => {
     if (isDropped.current) return
-    const number = Number(typed.replace(',', '.'))
-    if (typed.trim() !== '' && Number.isFinite(number) && number > 0) onCommit(number, openedAtEraseCount)
+    // Only an empty field passes: 0 or a lone "." is refused by the check, with its message.
+    if (typed !== '') onCommit(Number(typed.replace(',', '.')), typedAtEraseCount.current)
   }
   const drop = () => {
     isDropped.current = true
@@ -136,7 +138,8 @@ export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro
         unitLabel={unitLabel}
         value={typed}
         onChangeText={(text) => {
-          setTyped(text)
+          setTyped(cleanNumberText(text, null, decimalSeparatorFor(i18n.language)))
+          typedAtEraseCount.current = eraseCountNow?.()
           onEdit()
         }}
         onLeave={commit}

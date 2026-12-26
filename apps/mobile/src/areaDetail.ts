@@ -10,6 +10,8 @@ import {
   currentScoringConfig,
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
+import { entryFor, type AreaAnswers, type EntryQuestion } from './areasToAdd'
+import { isCardAnswered, type CheckInCardId, type CheckInPlan } from './checkInAnswers'
 import type { FocusIdea, TypicalDay } from './consts'
 import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
@@ -79,13 +81,34 @@ export type NextStep =
   | { kind: 'scoreOff' }
   // The score is off only while a "yes" waits for a new answer or an app update (RF-156).
   | { kind: 'scorePaused' }
-  | { kind: 'add'; lineKey: TranslationKey; params?: Record<string, string>; action: AreaAction; number?: HealthNumberId }
-  | { kind: 'building'; progress: PillarProgress; action: AreaAction | null; helper: 'doneToday' | 'auto' | null }
+  // `question`: what "Add now" asks.
+  | { kind: 'add'; lineKey: TranslationKey; params?: Record<string, string>; action: AreaAction | null; question?: EntryQuestion; number?: HealthNumberId; helper?: CheckInHelper }
+  | { kind: 'building'; progress: PillarProgress; action: AreaAction | null; question?: EntryQuestion; helper: CheckInHelper | 'auto' | 'weekly' }
+  // Something is saved, but the area isn't measured right now: this line alone, no button and no helper (5.2).
+  | { kind: 'saved'; lineKey: TranslationKey }
   | { kind: 'focus'; actionKey: TranslationKey; daysDone: number; target: number }
   | { kind: 'allPoints'; points: number }
   | { kind: 'idea'; idea: FocusIdea }
   | { kind: 'info'; lineKey: TranslationKey; params?: Record<string, string | number>; action: AreaAction | null }
   | { kind: 'nothing' }
+
+// Why the check-in has nothing to ask for the area right now. `later`: its question comes back at 12:00.
+export type CheckInHelper = 'doneToday' | 'later' | null
+
+// The area's card in the check-in, opened now. `none`: the check-in doesn't ask for it.
+export type AreaCard = 'open' | 'answered' | 'later' | 'none'
+
+const cardOf: Partial<Record<PillarId, CheckInCardId>> = { food: 'food', alcohol: 'drinks', sleep: 'sleep', mood: 'mood' }
+
+/** From the check-in's own plan, never from the clock again (RF-208). */
+export const areaCardFor = (pillar: PillarId, plan: CheckInPlan, answersFor: (day: string) => CheckInAnswers | null): AreaCard => {
+  const card = cardOf[pillar]
+  if (!card) return 'none'
+  const planned = plan.cards.find((entry) => entry.card === card)
+  if (planned) return isCardAnswered(card, answersFor(planned.day)) ? 'answered' : 'open'
+  if (isCardAnswered(card, answersFor(plan.checkInDay))) return 'answered'
+  return plan.isMorning && (card === 'food' || card === 'drinks') ? 'later' : 'none'
+}
 
 export type CurrentFocus = { pillar: PillarId; action: string; actionKey: TranslationKey | null; daysDone: number; target: number }
 
@@ -94,10 +117,14 @@ export type NextStepContext = {
   state: AreaState
   shown: readonly ComponentResult[]
   input: ScoringInput | null
-  today: CheckInAnswers | null
+  card: AreaCard
+  answers: AreaAnswers
+  // The area's question of the current review week (strength days, days with a real conversation) has an answer.
+  isWeekAnswered: boolean
+  // `savedLineFor`: something is saved, but it doesn't measure the area right now.
+  savedLineKey: TranslationKey | null
   // Apple Health or Health Connect sent sleep in the last 30 days.
   hasHealthSleep: boolean
-  heightCm: number | null
   smokeAtHome: boolean | null
   ageYears: number | null
   wheelchair: boolean
@@ -117,52 +144,38 @@ export type NextStepContext = {
 // What area detail needs of an active plan. `dateLabel` is the quit date, already formatted for the language.
 export type AreaQuitPlan = { phase: QuitPhase; product: QuitProduct; dateLabel: string }
 
+const checkInStep = (card: AreaCard): { action: AreaAction | null; helper: CheckInHelper } => {
+  if (card === 'open') return { action: 'checkIn', helper: null }
+  return { action: null, helper: card === 'answered' ? 'doneToday' : card === 'later' ? 'later' : null }
+}
+
 // 5.1: the line and button to add an area for the first time.
-const addStepFor = (id: PillarId, heightCm: number | null): NextStep => {
+const addStepFor = (id: PillarId, { answers, card }: NextStepContext): NextStep => {
+  const entry = entryFor(id, answers)
+  if (entry) return { kind: 'add', lineKey: entry.lineKey, action: 'addNow', question: entry.question }
   switch (id) {
-    case 'activity':
-      return { kind: 'add', lineKey: 'pillar.activity.add', action: 'checkSettings' }
     case 'food':
     case 'alcohol':
     case 'sleep':
     case 'mood':
-      return { kind: 'add', lineKey: `pillar.${id}.add`, action: 'checkIn' }
-    case 'body':
-      return { kind: 'add', lineKey: heightCm === null ? 'pillar.body.addWithHeight' : 'pillar.body.add', action: 'addNow' }
-    case 'fitness':
-    case 'familyFriends':
-    case 'purpose':
-    case 'smokeFree':
-      return { kind: 'add', lineKey: `pillar.${id}.add`, action: 'addNow' }
+      return { kind: 'add', lineKey: `pillar.${id}.add`, ...checkInStep(card) }
     case 'healthNumbers':
       return { kind: 'add', lineKey: 'pillar.healthNumbers.addFirst', action: 'addReading', number: 'bloodPressure' }
-  }
-}
-
-// Is today's input for this area still open (5.2)? Check-in areas look at today's card; weekly ones can always add.
-const isTodayOpen = (id: PillarId, today: CheckInAnswers | null): boolean => {
-  switch (id) {
-    case 'food':
-      return today?.goodGroups === null || today?.goodGroups === undefined
-    case 'alcohol':
-      return today?.drinks === null || today?.drinks === undefined
-    case 'mood':
-      return today?.mood === null || today?.mood === undefined
-    case 'sleep':
-      return !today?.sleepStart
     default:
-      return true
+      return { kind: 'add', lineKey: 'pillar.activity.add', action: 'checkSettings' }
   }
 }
 
+// 5.2.
 const buildingStepFor = (context: NextStepContext, progress: PillarProgress): NextStep => {
-  const { pillar } = context
-  if (pillar.id === 'activity' || (pillar.id === 'sleep' && context.hasHealthSleep)) {
+  const { pillar, answers, card, hasHealthSleep, isWeekAnswered } = context
+  if (pillar.id === 'activity' || (pillar.id === 'sleep' && hasHealthSleep)) {
     return { kind: 'building', progress, action: null, helper: 'auto' }
   }
-  const add = addStepFor(pillar.id, context.heightCm)
-  const action = add.kind === 'add' ? add.action : null
-  return isTodayOpen(pillar.id, context.today) ? { kind: 'building', progress, action, helper: null } : { kind: 'building', progress, action: null, helper: 'doneToday' }
+  if (isWeekAnswered) return { kind: 'building', progress, action: null, helper: 'weekly' }
+  const entry = entryFor(pillar.id, answers)
+  if (entry) return { kind: 'building', progress, action: 'addNow', question: entry.question, helper: null }
+  return { kind: 'building', progress, ...checkInStep(card) }
 }
 
 // Quit-plan 4 and build note 5: with a plan active the phase rows come first, for smokers and vapers, because anyone on
@@ -237,7 +250,8 @@ export const nextStepFor = (context: NextStepContext): NextStep | null => {
     const smoker = smokeFreeStepFor(context)
     if (smoker) return smoker
   }
-  if (state === 'notAdded') return addStepFor(pillar.id, context.heightCm)
+  if (context.savedLineKey) return { kind: 'saved', lineKey: context.savedLineKey }
+  if (state === 'notAdded') return addStepFor(pillar.id, context)
   if (state === 'building' && pillar.progress) return buildingStepFor(context, pillar.progress)
   return measuredStepFor(context)
 }
@@ -269,7 +283,8 @@ export const quitPointsLineFor = (state: AreaState, plan: AreaQuitPlan | null): 
 
 export type Message = { key: TranslationKey; params?: Record<string, string | number> }
 
-export type PartGap = { line: Message; action: AreaAction | null }
+// `expiredOn`: "Last added {monthYear}. You can add a new one."
+export type PartGap = { line: Message | { expiredOn: string }; action: AreaAction | null; question?: EntryQuestion }
 
 export type Formatters = {
   integer: (value: number) => string
@@ -372,11 +387,22 @@ const tobaccoStatusLine = (tobacco: ScoringInput['tobacco']): Message | null => 
   }
 }
 
-const notAdded = (action: AreaAction | null): PartGap => ({ line: { key: 'pillar.detail.notAddedYet' }, action })
+export type PartGapContext = Pick<NextStepContext, 'card' | 'answers' | 'isWeekAnswered' | 'savedLineKey'>
+
+const notAddedLine: Message = { key: 'pillar.detail.notAddedYet' }
 const weeklyGap: PartGap = { line: { key: 'pillar.detail.gapWeeklyReview' }, action: null }
 
-// The gap line for a part with no value (6.2, section 9). Never "missing", never 0.
-export const partGapFor = (pillar: PillarId, part: string): PartGap => {
+const askPart = (question: EntryQuestion, expiredOn?: string): PartGap => ({
+  line: expiredOn === undefined ? notAddedLine : { expiredOn },
+  action: 'addNow',
+  question,
+})
+
+// The gap line for a part with no value (6.2, section 9), with a link only when it leads to that part's question. Never
+// "missing", never 0.
+export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWeekAnswered, savedLineKey }: PartGapContext): PartGap => {
+  const { expiredOn, hasHeight, hasWeight, hasWaist, alcohol } = answers
+  const checkIn = card === 'open' ? 'checkIn' : null
   switch (`${pillar}.${part}`) {
     case 'activity.steps':
     case 'activity.activeMinutes':
@@ -389,23 +415,36 @@ export const partGapFor = (pillar: PillarId, part: string): PartGap => {
     case 'fitness.cardio':
       return { line: { key: 'pillar.fitness.cardio.gap' }, action: null }
     case 'fitness.strength':
-      return { line: { key: 'pillar.detail.gapWeeklyReview' }, action: 'addNow' }
+      return isWeekAnswered ? weeklyGap : { ...weeklyGap, action: 'addNow', question: 'strength' }
     case 'sleep.duration':
-      return { line: { key: 'pillar.detail.gapDevice' }, action: 'checkIn' }
+      return { line: { key: 'pillar.detail.gapDevice' }, action: checkIn }
     case 'sleep.regularity':
       return { line: { key: 'pillar.sleep.regularity.gap' }, action: null }
     case 'sleep.rested':
       return { line: { key: 'pillar.sleep.rested.gap' }, action: null }
+    case 'alcohol.pattern':
+      if (alcohol === null) return askPart('alcohol')
+      if (savedLineKey) return { line: { key: 'pillar.detail.savedNotMeasured' }, action: null }
+      return { line: notAddedLine, action: checkIn }
     case 'food.goodGroups':
     case 'food.limitFoods':
-    case 'alcohol.pattern':
     case 'mood.trend':
-      return notAdded('checkIn')
-    case 'mood.practice':
-      // Build note 20.5: no practice picker in v1, so no link.
-      return notAdded(null)
+      return { line: notAddedLine, action: checkIn }
+    case 'familyFriends.closePeople':
+      return askPart('closePeople', expiredOn.close_people)
+    case 'familyFriends.groups':
+      return askPart('groups', expiredOn.groups)
+    case 'purpose.purpose':
+      return askPart('purpose', expiredOn.purpose)
+    case 'body.bmi':
+      return hasWeight && !hasHeight ? askPart('height') : askPart('weight', expiredOn.weight)
+    case 'body.waistToHeight':
+      return hasWaist && !hasHeight ? askPart('height') : askPart('waist', expiredOn.waist)
+    case 'smokeFree.tobaccoStatus':
+      return askPart('tobacco')
     default:
-      return notAdded('addNow')
+      // Build note 20.5: no practice picker in v1, so no link.
+      return { line: notAddedLine, action: null }
   }
 }
 

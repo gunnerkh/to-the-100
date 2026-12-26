@@ -407,6 +407,8 @@ export const ja: TranslationResource = {
       // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
       // score moved. NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
       buildingHome: 'スコアを準備中・今日のチェックや週のふりかえりで、項目が増えることがあります',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingMeasured: 'スコアを準備中・{total}項目中{count}項目を記録済み',
       baseline: 'はじめの1週間・{day}日目（{total}日中）',
       waiting: {
         sat: 'はじめての比較は、土曜日のふりかえりのあとです',
@@ -445,6 +447,9 @@ export const ja: TranslationResource = {
         buildingHome:
           'スコアはまだ表示されません。{total}項目中{count}項目を記録済み。今日のチェックや週のふりかえりで、項目が増えることがあります。',
         buildingHomeNone: 'スコアはまだ表示されません。今日のチェックや週のふりかえりで、項目が増えることがあります。',
+        // NEEDS NATIVE REVIEW (batch 27, step 1).
+        buildingMeasured: 'スコアはまだ表示されません。{total}項目中{count}項目を記録済み。',
+        buildingMeasuredNone: 'スコアはまだ表示されません。',
         off: 'スコアはオフです。オンにする',
         // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is
         // paused. See the reason"
@@ -496,6 +501,9 @@ export const ja: TranslationResource = {
       },
       levelA11yLabel: '{area}、{level}',
       notAddedA11yLabel: '{area}、まだ追加していません',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      notMeasuredA11yLabel: '{area}、まだスコアに入っていません',
+      savedA11yLabel: '{area}、保存済みですが、現在スコアには入っていません',
       quitPlan: '禁煙プラン',
       quitPlanA11yLabel: '{area}。禁煙プラン',
       // Seima, 2 Dec 2026 (inventory 421). Japanese ordinals have only `other`; the selectordinal matches English
@@ -811,6 +819,8 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingWeekly: '週のふりかえりで、毎週おたずねします。',
       gapExpired: '最後に追加したのは{monthYear}です。新しく追加できます。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      savedNotMeasured: '保存済みですが、現在スコアには入っていません',
       seeFocus: '今週の目標を見る',
       allPoints: 'この項目の{points}点が、すべて入っています。',
       nothingToChange: '今のところ、ここで変えることはありません。',
@@ -902,6 +912,8 @@ export const ja: TranslationResource = {
       add: '今日のチェックで、お酒の質問に答えてください。',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: 'お酒の質問は、{time}にまた表示されます。',
+      addQuestion: 'お酒について、1つの質問に答えてください。',
+      updatesItself: 'お酒の記録がある最後の「今日のチェック」から7日後に、この項目は自動で更新されます。',
       data: 'お酒（直近7日）',
       dataRow: '{count, plural, other {#ドリンク}}',
       why: 'お酒を減らすことは、健康で長生きすることと関連しています。飲まない場合は、すべての点数が入ります。',
@@ -942,6 +954,8 @@ export const ja: TranslationResource = {
     },
     fitness: {
       add: '今週、筋トレをした日数を教えてください。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      countsFromReview: '回答は、週のふりかえりの日から反映されます。2週分の回答がそろうと、この項目がスコアに加わります。',
       why: '体力があり、定期的に筋トレをすることは、何歳であっても、健康で長生きすることと関連しています。',
       cardio: {
         name: '全身持久力',
@@ -1032,6 +1046,8 @@ export const ja: TranslationResource = {
       addReading: '数値を追加',
       addReadingA11y: '数値を追加：{number}',
       addFirst: '血圧の数値を追加してください。薬局やドラッグストアで測れば、2分ほどです。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      savedNotCounted: '数値は保存されています。現在、スコアには使われていません。',
       addFromTest: '最近の検査の{number}を追加してください。検査結果の用紙を撮影しても追加できます。',
     },
   },

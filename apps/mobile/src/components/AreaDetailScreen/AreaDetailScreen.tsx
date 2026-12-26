@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimension
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import {
+  areaCardFor,
   areaStateFor,
   configParts,
   nextStepFor,
@@ -16,14 +17,17 @@ import {
   type ScoreSource,
   type SourceId,
 } from '../../areaDetail'
+import { savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
+import { monthYear } from '../../monthYear'
+import { noSavedReadings } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
@@ -64,6 +68,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const weekly = useOptionalWeeklyReview()
   const { answers, services } = useOnboarding()
   const offer = useFocusOffer()
+  const areaAnswers = useAreaAnswers()
+  const savedReadings = useSavedReadings()?.readings ?? noSavedReadings
   const focusDays = useOptionalFocusDays()
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -92,13 +98,14 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
-  // Alcohol also waits for the logged alcohol: its next step and safety note depend on it (RF-147).
+  // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
+  // (RF-147).
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
       : checkIn.status === 'error'
         ? { status: 'error' }
-        : pillar && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
+        : pillar && areaAnswers.isReady && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
@@ -131,15 +138,22 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       }
     : null
 
+  const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
+  const gapContext = {
+    card: areaCardFor(pillarId, checkIn.planNow(), checkIn.answersFor),
+    answers: areaAnswers,
+    isWeekAnswered: areaAnswers.isWeekAnswered(pillarId),
+    savedLineKey,
+  }
+
   const step = pillar
     ? nextStepFor({
         pillar,
         state,
         shown: parts,
         input,
-        today: checkIn.answersFor(today),
+        ...gapContext,
         hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
-        heightCm: answers.profile.heightCm,
         smokeAtHome: answers.tobacco.smokeAtHome,
         ageYears,
         wheelchair: answers.profile.wheelchair === true,
@@ -179,6 +193,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
+    if (savedLineKey) return t('pillar.detail.savedNotMeasured')
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
     // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
@@ -240,7 +255,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>
@@ -259,6 +274,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 wheelchair={answers.profile.wheelchair === true}
                 smokeAtHome={answers.tobacco.smokeAtHome}
                 measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale)}
+                gapContext={gapContext}
+                savedReadings={savedReadings}
+                today={today}
+                expiredLine={(day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, language, locale) })}
+                readingDate={(day) => mediumDate(day, language, locale)}
                 onOpen={onOpen}
                 onConnectHealth={openConnectStep}
               />

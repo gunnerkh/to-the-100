@@ -3,6 +3,8 @@ import { createI18n } from '@tothe100/core-i18n'
 import {
   createCheckInRepository,
   createFocusRepository,
+  createHealthNumberSettingsRepository,
+  createHealthNumbersRepository,
   createOnboardingRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
@@ -15,19 +17,33 @@ import {
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import type { AreaAnswers } from './areasToAdd'
 import { createCheckInStore } from './checkInStore'
-import { CheckInProvider, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
+import { CheckInProvider, OnboardingProvider, QuitPlanProvider, SavedReadingsProvider, WeeklyReviewProvider } from './components'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import type { OnboardingServices } from './hooks'
 import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createOnboardingStore } from './onboardingStore'
 import { createFakeServices, safeAreaMetrics } from './onboardingTestHarness'
+import { createChangeSignal } from './changeSignal'
+import { createSavedReadingsStore } from './savedReadings'
 import { createQuitPlanStore } from './quitPlanStore'
 import { openTestDatabase } from './sync/testDatabase'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // Wednesday 2 December 2026; setup finished on 20 November with every question skipped.
 export const areasNow = new Date(2026, 11, 2, 15, 0)
+
+export const noAreaAnswers: AreaAnswers = {
+  hasHeight: false,
+  hasWeight: false,
+  hasWaist: false,
+  alcohol: null,
+  isStrengthAnswered: false,
+  isReviewDay: false,
+  hasSavedReading: false,
+  expiredOn: {},
+}
 
 let ids = 0
 export const newTestId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
@@ -66,6 +82,9 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     },
     { ...shared, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
   )
+  const readings = createHealthNumbersRepository(db)
+  const readingSettings = createHealthNumberSettingsRepository(db)
+  const readingChanges = createChangeSignal()
   const onboardingRepository = createOnboardingRepository(db)
   const i18n = createI18n({ language })
   const fakeServices = createFakeServices({ now: () => now, ...services })
@@ -80,7 +99,11 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
         >
           <WeeklyReviewProvider openStore={async () => weekly}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, shared)}>
-              <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId })}>{children}</CheckInProvider>
+              <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId })}>
+                <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe })}>
+                  {children}
+                </SavedReadingsProvider>
+              </CheckInProvider>
             </QuitPlanProvider>
           </WeeklyReviewProvider>
         </OnboardingProvider>
@@ -95,6 +118,9 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     profile,
     weekly,
     onboardingRepository,
+    readings,
+    readingSettings,
+    readingChanges,
     requestSync,
     queued: async () => (await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox ORDER BY table_name')).map((row) => row.table_name),
     periodic: () => db.getAll('SELECT answer_type, answered_on, value, item_answers FROM periodic_answers WHERE deleted = 0'),

@@ -9,14 +9,17 @@ import {
   partStatusFor,
   type AreaAction,
   type AreaState,
+  type PartGapContext,
   type Formatters,
   type HealthNumberId,
   type Message,
 } from '../../areaDetail'
+import type { EntryQuestion } from '../../areasToAdd'
 import { spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
 import { useOnboarding } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
+import { isReadingCurrent, type SavedReadings } from '../../savedReadings'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { linkForAction } from './NextStepCard'
 import type { OpenAreaLink, OpenConnectStep } from './types'
@@ -31,6 +34,13 @@ export type WhatCountsSectionProps = {
   smokeAtHome: boolean | null
   // Local date of today's check-in day, for the Health numbers "Measured" line.
   measuredDate: (daysAgo: number) => string
+  gapContext: PartGapContext
+  savedReadings: SavedReadings
+  // Today's check-in day.
+  today: string
+  // "Last added {monthYear}. You can add a new one."
+  expiredLine: (day: string) => string
+  readingDate: (day: string) => string
   onOpen: OpenAreaLink
   onConnectHealth: OpenConnectStep
 }
@@ -48,18 +58,19 @@ const PartRow = ({ testID, name, help, line }: RowProps) => (
 
 type GapLinkProps = {
   action: AreaAction
+  question?: EntryQuestion
   part: string
   onOpen: OpenAreaLink
   onConnectHealth: OpenConnectStep
   testID: string
 }
 
-const GapLink = ({ action, part, onOpen, onConnectHealth, testID }: GapLinkProps) => {
+const GapLink = ({ action, question, part, onOpen, onConnectHealth, testID }: GapLinkProps) => {
   const { t } = useTranslation()
   const { healthLink, services } = useOnboarding()
   const linkRef = useRef<ViewInstance>(null)
   const isConnect = action === 'checkSettings' && healthLink === 'notConnected'
-  const link = linkForAction(action)
+  const link = linkForAction(action, { question })
   if (!isConnect && !link) return null
   return (
     <View style={styles.addLink}>
@@ -77,7 +88,7 @@ const GapLink = ({ action, part, onOpen, onConnectHealth, testID }: GapLinkProps
 }
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, onOpen, onConnectHealth }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onConnectHealth }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -88,7 +99,9 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
     const helpKey = partHelpKey(pillar, part.id)
     const help = helpKey ? t(helpKey) : null
     if (pillar === 'healthNumbers') {
-      return <ReadingRow key={part.id} part={part} input={input} showStatus={showStatus} measuredDate={measuredDate} onOpen={onOpen} />
+      const savedOn = savedReadings.latestOn[part.id as HealthNumberId]
+      const savedLine = savedOn === undefined ? null : isReadingCurrent(savedOn, today) ? t('pillar.healthNumbers.measured', { date: readingDate(savedOn) }) : expiredLine(savedOn)
+      return <ReadingRow key={part.id} part={part} input={input} showStatus={showStatus} savedLine={savedLine} measuredDate={measuredDate} onOpen={onOpen} />
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
@@ -96,12 +109,12 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
     }
     hasGap = true
-    const gap = partGapFor(pillar, part.id)
+    const gap = partGapFor(pillar, part.id, gapContext)
     return (
       <View key={part.id}>
-        <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={text(gap.line)} />
+        <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={'expiredOn' in gap.line ? expiredLine(gap.line.expiredOn) : text(gap.line)} />
         {gap.action ? (
-          <GapLink action={gap.action} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
+          <GapLink action={gap.action} question={gap.question} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
         ) : null}
       </View>
     )
@@ -137,6 +150,8 @@ type ReadingRowProps = {
   part: ComponentResult
   input: ScoringInput | null
   showStatus: boolean
+  // A saved reading that isn't part of the score; null without one.
+  savedLine: string | null
   measuredDate: (daysAgo: number) => string
   onOpen: OpenAreaLink
 }
@@ -145,7 +160,7 @@ const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.
 
 // Health numbers (section 10): blood pressure, blood sugar, cholesterol. Never high, low, normal, a range or a colour.
 // TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3).
-const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRowProps) => {
+const ReadingRow = ({ part, input, showStatus, savedLine, measuredDate, onOpen }: ReadingRowProps) => {
   const { t } = useTranslation()
   const id = part.id as HealthNumberId
   const name = t(`pillar.healthNumbers.${id}.name`)
@@ -157,7 +172,7 @@ const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRo
         t('pillar.healthNumbers.targetLine', { answer: t(targetAnswerKeys[reading.inTargetRange]) }),
         reading.inTargetRange === 'notSure' ? t('pillar.healthNumbers.askDoctor') : null,
       ]
-    : [showStatus ? t('pillar.detail.notAddedYet') : null]
+    : [showStatus ? (savedLine ?? t('pillar.detail.notAddedYet')) : null]
 
   return (
     <View style={counted ? null : styles.notAdded}>

@@ -39,7 +39,8 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
   const [isRefused, setRefused] = useState(false)
   const [asked, setAsked] = useState<number | null>(null)
   const [isAsking, setAsking] = useState(false)
-  const [openedAtEraseCount] = useState(() => eraseCountNow())
+  // A number typed before a health erase is dropped, one typed after it is saved.
+  const typedAtEraseCount = useRef(eraseCountNow())
   const saveRef = useRef<ViewInstance | null>(null)
   const unit = t(unitKeys[kind])
 
@@ -52,7 +53,7 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
 
   const saveNumber = (value: number, isConfirmed: boolean) =>
     run(async () => {
-      const result = await save.measure(kind, value, { isConfirmed, typedAtEraseCount: openedAtEraseCount })
+      const result = await save.measure(kind, value, { isConfirmed, typedAtEraseCount: typedAtEraseCount.current })
       setRefused(result === 'refused')
       if (result === 'saved') leaveSaved()
       else if (result === 'ask') {
@@ -86,6 +87,7 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
             value={text}
             onChangeText={(typed) => {
               setText(cleanNumberText(typed, null, separator))
+              typedAtEraseCount.current = eraseCountNow()
               setRefused(false)
               clear()
             }}

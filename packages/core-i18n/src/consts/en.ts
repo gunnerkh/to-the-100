@@ -402,9 +402,10 @@ export const en = {
       // Inside the segmented ring, under the big number: "5" then "of 11"
       ringTotal: 'of {total}',
       building: 'Building your score · add {missing, plural, one {# more area} other {# more areas}}',
-      // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
-      // score moved. EN signed by Dr. Fatima, 25 Dec 2026.
+      // `building` only while that many areas are left that count at once (score display rules). Otherwise Home says what
+      // can add areas (EN signed by Dr. Fatima, 25 Dec 2026), and the other screens how many are measured.
       buildingHome: 'Building your score · your check-ins and weekly review can add areas',
+      buildingMeasured: 'Building your score · {count} of {total} areas measured',
       baseline: 'Building your baseline · day {day} of {total}',
       waiting: {
         sat: 'First comparison after your review on Saturday',
@@ -442,6 +443,8 @@ export const en = {
         buildingHome:
           'Your score is not shown yet. {count} of {total} areas measured. Your check-ins and weekly review can add areas.',
         buildingHomeNone: 'Your score is not shown yet. Your check-ins and weekly review can add areas.',
+        buildingMeasured: 'Your score is not shown yet. {count} of {total} areas measured.',
+        buildingMeasuredNone: 'Your score is not shown yet.',
         off: 'Your score is off. Turn it on',
         paused: 'Your score is paused. See why',
       },
@@ -494,6 +497,8 @@ export const en = {
       },
       levelA11yLabel: '{area}, {level}',
       notAddedA11yLabel: '{area}, not added yet',
+      notMeasuredA11yLabel: '{area}, not measured yet',
+      savedA11yLabel: '{area}, saved, not measured right now',
       quitPlan: 'Quit plan',
       quitPlanA11yLabel: '{area}. Quit plan',
       // quit-plan.md 12.1. `day` is a selectordinal in every language so the Azerbaijani ending (1-ci, 3-cü, 6-cı,
@@ -802,6 +807,7 @@ export const en = {
       buildingAuto: 'This fills in by itself from your phone or watch.',
       buildingWeekly: 'Your weekly review asks about this every week.',
       gapExpired: 'Last added {monthYear}. You can add a new one.',
+      savedNotMeasured: 'Saved, not measured right now',
       seeFocus: 'See your focus',
       allPoints: 'You have all {points} points in this area.',
       nothingToChange: 'Nothing to change here right now.',
@@ -889,6 +895,8 @@ export const en = {
     alcohol: {
       add: "Answer the drinks question in today's check-in.",
       buildingLater: 'The drinks question comes back at {time}.',
+      addQuestion: 'Answer one question about alcohol.',
+      updatesItself: 'This area updates by itself 7 days after your last check-in with drinks.',
       data: 'Alcohol, last 7 days',
       dataRow: '{count, plural, one {# drink} other {# drinks}}',
       why: 'Less alcohol is linked to a longer, healthier life. No alcohol gets full points.',
@@ -929,6 +937,7 @@ export const en = {
     },
     fitness: {
       add: 'Tell us on how many days you did strength exercise this week.',
+      countsFromReview: 'Your answer counts from your review day. This area is measured once you have 2 weekly answers.',
       why: 'Good fitness and regular strength exercise are linked to a longer, healthier life, at every age.',
       cardio: {
         name: 'Cardio fitness',
@@ -1018,6 +1027,7 @@ export const en = {
       addReading: 'Add a reading',
       addReadingA11y: 'Add a reading, {number}',
       addFirst: 'Add a blood pressure reading. A pharmacy reading takes 2 minutes.',
+      savedNotCounted: "Your reading is saved. It doesn't count in your score right now.",
       addFromTest: 'Add your {number} from a recent test. A photo of the lab report works.',
     },
   },

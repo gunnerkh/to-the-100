@@ -83,7 +83,7 @@ describe('saving one answer: the phone, the score and the queue for sync', () =>
 
   it('strength: saved for the current review week, 0 too; the item leaves the list, and the score counts it from the review day', async () => {
     const app = await start()
-    expect(await save(() => areas.save.strengthDays(0))).toBe(true)
+    expect(await save(() => areas.save.strengthDays('2026-11-30', 0))).toBe(true)
     expect(await app.db.getAll('SELECT week_start, strength_days FROM weekly_answers')).toEqual([{ week_start: '2026-11-30', strength_days: 0 }])
     expect(itemIds()).not.toContain('strength')
     expect(areas.groups?.fillingIn).toContain('fitness')
@@ -171,7 +171,7 @@ describe('when it cannot be saved', () => {
     expect(await save(() => areas.save.purpose([4, 5]))).toBe(false)
     expect(itemIds()).toContain('purpose')
     failOnce(app.weekly, 'saveWeeklyAnswers')
-    expect(await save(() => areas.save.strengthDays(2))).toBe(false)
+    expect(await save(() => areas.save.strengthDays('2026-11-30', 2))).toBe(false)
     expect(itemIds()).toContain('strength')
     failOnce(app.profile, 'save')
     expect(await save(() => areas.save.measure('height', 165))).toBe('failed')
@@ -211,11 +211,11 @@ describe('when it cannot be saved', () => {
 describe('the Home card and the score off', () => {
   it('"Not now" is kept on this phone only, is in the export, and the item stays in the list', async () => {
     const app = await start()
-    expect(areas.suggestion?.id).toBe('activity')
-    await act(async () => areas.putOff('activity'))
     expect(areas.suggestion?.id).toBe('tobacco')
-    expect(itemIds()).toContain('activity')
-    await waitFor(async () => expect((await app.weekly.load(today)).state.areasPutOff).toEqual({ activity: today }))
+    await act(async () => areas.putOff('tobacco'))
+    expect(areas.suggestion?.id).toBe('closePeople')
+    expect(itemIds()).toContain('tobacco')
+    await waitFor(async () => expect((await app.weekly.load(today)).state.areasPutOff).toEqual({ tobacco: today }))
     expect(await app.queued()).toEqual([])
     expect(JSON.stringify((await exportLocalData(app.db)).weekly_review_state)).toContain('areasPutOff')
   })

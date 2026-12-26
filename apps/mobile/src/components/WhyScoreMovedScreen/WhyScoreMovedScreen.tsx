@@ -12,7 +12,7 @@ import { joinCharacters } from '../../japaneseBreaks'
 import { localeFor } from '../../locale'
 import { quitDateLabel } from '../../quitPlan'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
-import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
+import { buildingA11y, buildingText, ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
 import { TopBar } from '../TopBar'
@@ -281,7 +281,9 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         return (
           <View testID="progress.why.state.building" style={styles.state}>
             <View style={cardStyle}>
-              <AppText>{t('home.score.building', { missing: view.missing })}</AppText>
+              <View accessible accessibilityLabel={buildingA11y(t, view)} testID="progress.why.building">
+                <AppText>{buildingText(t, view)}</AppText>
+              </View>
               <AppText>{t('progress.moved.noNumber')}</AppText>
             </View>
             {whatChanged(view.changes)}

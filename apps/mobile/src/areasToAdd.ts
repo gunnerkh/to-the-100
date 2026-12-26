@@ -1,8 +1,9 @@
+import type { TranslationKey } from '@tothe100/core-i18n'
 import { isBuilding, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
 import { areasToAddConfig } from './consts'
-import { focusPillarFor } from './firstScore'
+import { countsAtOnce, focusPillarFor, minimumAreasForNumber } from './firstScore'
 import { daysBetween } from './homeState'
-import type { MainFocus } from './onboardingAnswers'
+import type { AlcoholAnswer, MainFocus } from './onboardingAnswers'
 import type { ReviewLocalState } from './weeklyReview'
 
 // Areas to add (docs/design/home-and-pillars.md, "Areas to add: build spec" 1.1). Each of the 11 areas is measured, to add
@@ -14,18 +15,46 @@ export type AreaItemId = 'activity' | 'tobacco' | 'strength' | 'healthNumbers' |
 // steps come from the phone.
 export type AreaQuestion = 'tobacco' | 'strengthDays' | 'reading' | 'closePeople' | 'alcohol' | 'height' | 'weight' | 'purpose.0' | 'purpose.1'
 
-export type AreaItem = { id: AreaItemId; pillar: PillarId; questions: readonly AreaQuestion[] }
+export type AreaItem = {
+  id: AreaItemId
+  pillar: PillarId
+  questions: readonly AreaQuestion[]
+  // May be the list's first card and Home's suggestion. Never Health numbers while readings don't count (Dr. Fatima, step
+  // 1 ruling 5.7), nor Activity while its button leads nowhere.
+  canLead: boolean
+}
 
-export type AreasToAddContext = {
-  result: ScoreResult
-  mainFocus: MainFocus | null
+// The last part of the link: /add/<question>. `weight` asks the height first when it is missing too.
+export const entryQuestions = ['strength', 'closePeople', 'groups', 'purpose', 'weight', 'height', 'waist', 'tobacco', 'alcohol'] as const
+
+export type EntryQuestion = (typeof entryQuestions)[number]
+
+export const isEntryQuestion = (value: unknown): value is EntryQuestion => entryQuestions.some((question) => question === value)
+
+// Answers that stop counting after some months (scoring spec 5).
+export type ExpiringAnswer = 'purpose' | 'close_people' | 'groups' | 'weight' | 'waist'
+
+export type AreaAnswers = {
   hasHeight: boolean
   // One that still counts.
   hasWeight: boolean
-  isAlcoholAnswered: boolean
-  // The strength question of the current review week has an answer. It counts from the review day, so until then the area
-  // still looks not added.
+  hasWaist: boolean
+  alcohol: AlcoholAnswer | null
+  // The strength question of the current review week has an answer.
   isStrengthAnswered: boolean
+  // Today is that week's review day, so its answers count.
+  isReviewDay: boolean
+  // A reading from the last 12 months that isn't left out, whatever the answer about the doctor's target.
+  hasSavedReading: boolean
+  // The day of the newest answer, when it is too old to count.
+  expiredOn: Partial<Record<ExpiringAnswer, string>>
+}
+
+export type AreasToAddContext = AreaAnswers & {
+  result: ScoreResult
+  mainFocus: MainFocus | null
+  // This phone isn't connected to Apple Health or Health Connect, so Activity has a step to offer.
+  canConnectHealth: boolean
 }
 
 // By area points, largest first (A1).
@@ -66,32 +95,115 @@ const questionsFor = (id: AreaItemId, { hasHeight, hasWeight }: AreasToAddContex
   }
 }
 
-const canAddNow = (id: AreaItemId, pillar: PillarResult, { isAlcoholAnswered, isStrengthAnswered }: AreasToAddContext): boolean => {
+const { readingsCount } = areasToAddConfig
+
+const canAddNow = (id: AreaItemId, pillar: PillarResult, { alcohol, isStrengthAnswered, hasSavedReading }: AreasToAddContext): boolean => {
   if (pillar.measured || pillar.level === 'quitPlan' || isBuilding(pillar)) return false
-  if (id === 'alcohol') return !isAlcoholAnswered
+  if (id === 'alcohol') return alcohol === null
   if (id === 'strength') return !isStrengthAnswered
+  if (id === 'healthNumbers') return readingsCount || !hasSavedReading
   return true
 }
 
+const canLeadWith = (id: AreaItemId, { canConnectHealth }: AreasToAddContext): boolean => {
+  if (id === 'healthNumbers') return readingsCount
+  if (id === 'activity') return canConnectHealth
+  return true
+}
+
+const firstBy = <Item>(items: readonly Item[], isFirst: (item: Item) => boolean): Item[] => [
+  ...items.filter(isFirst),
+  ...items.filter((item) => !isFirst(item)),
+]
+
 export type AreasToAddGroups = {
-  // The area of the main focus first, then by area points.
+  // Until there is a score, the areas one answer measures come first. Inside each half the area of the main focus comes
+  // first, then by area points. An item that can't lead is never first while another can.
   items: AreaItem[]
   // "Filling in over time" (A3): every other area that isn't measured.
   fillingIn: PillarId[]
 }
 
 export const areasToAdd = (context: AreasToAddContext): AreasToAddGroups => {
-  const { pillars } = context.result
-  const items = itemOrder.flatMap(({ id, pillar: pillarId }): AreaItem[] => {
+  const { pillars, measuredCount } = context.result
+  const byPoints = itemOrder.flatMap(({ id, pillar: pillarId }): AreaItem[] => {
     const pillar = pillars.find((entry) => entry.id === pillarId)
-    return pillar && canAddNow(id, pillar, context) ? [{ id, pillar: pillarId, questions: questionsFor(id, context) }] : []
+    if (!pillar || !canAddNow(id, pillar, context)) return []
+    return [{ id, pillar: pillarId, questions: questionsFor(id, context), canLead: canLeadWith(id, context) }]
   })
-  const first = context.mainFocus ? focusPillarFor[context.mainFocus] : null
-  const listed = new Set(items.map((item) => item.pillar))
+  const focusPillar = context.mainFocus ? focusPillarFor[context.mainFocus] : null
+  const byFocus = firstBy(byPoints, (item) => item.pillar === focusPillar)
+  const ordered = measuredCount < minimumAreasForNumber ? firstBy(byFocus, (item) => countsAtOnce(item.pillar)) : byFocus
+  const lead = ordered.find((item) => item.canLead)
+  const listed = new Set(byPoints.map((item) => item.pillar))
   return {
-    items: [...items.filter((item) => item.pillar === first), ...items.filter((item) => item.pillar !== first)],
+    items: firstBy(ordered, (item) => item === lead),
     fillingIn: pillars.filter((pillar) => !pillar.measured && !listed.has(pillar.id)).map((pillar) => pillar.id),
   }
+}
+
+/**
+ * The line of an area that has something saved but isn't measured right now, or null (A1, "Answered, but not measured
+ * yet"). It replaces every "so far" and "not added" text of that area.
+ */
+export const savedLineFor = (pillar: PillarResult, { alcohol, isStrengthAnswered, isReviewDay, hasSavedReading }: AreaAnswers): TranslationKey | null => {
+  if (pillar.measured) return null
+  if (pillar.id === 'healthNumbers') return !readingsCount && hasSavedReading ? 'pillar.healthNumbers.savedNotCounted' : null
+  if (pillar.id === 'fitness') return isStrengthAnswered && !isReviewDay ? 'pillar.fitness.countsFromReview' : null
+  if (pillar.id === 'alcohol') return alcohol === 'noOrRarely' ? 'pillar.alcohol.updatesItself' : null
+  return null
+}
+
+// ---- Lines and questions ------------------------------------------------------------------------------------
+
+export type AreaEntry = { lineKey: TranslationKey; question: EntryQuestion }
+
+/** The one question that adds this area, with its line: the same on the area page, in the list and on Home. Null: none. */
+export const entryFor = (pillar: PillarId, { hasHeight, hasWeight, alcohol }: AreaAnswers): AreaEntry | null => {
+  switch (pillar) {
+    case 'smokeFree':
+      return { lineKey: 'pillar.smokeFree.add', question: 'tobacco' }
+    case 'fitness':
+      return { lineKey: 'pillar.fitness.add', question: 'strength' }
+    case 'familyFriends':
+      return { lineKey: 'pillar.familyFriends.add', question: 'closePeople' }
+    case 'purpose':
+      return { lineKey: 'pillar.purpose.add', question: 'purpose' }
+    case 'alcohol':
+      return alcohol === null ? { lineKey: 'pillar.alcohol.addQuestion', question: 'alcohol' } : null
+    case 'body':
+      if (hasHeight) return { lineKey: 'pillar.body.add', question: 'weight' }
+      return hasWeight ? { lineKey: 'pillar.body.addHeight', question: 'height' } : { lineKey: 'pillar.body.addWithHeight', question: 'weight' }
+    default:
+      return null
+  }
+}
+
+// The answer an item replaces. A weight without the height needs both, so the item says so instead.
+const expiredOnFor = (id: AreaItemId, { expiredOn, hasHeight }: AreaAnswers): string | undefined => {
+  if (id === 'purpose') return expiredOn.purpose
+  if (id === 'closePeople') return expiredOn.close_people
+  return id === 'body' && hasHeight ? expiredOn.weight : undefined
+}
+
+// `expiredOn`: "Last added {monthYear}. You can add a new one."
+export type ItemLine = { expiredOn: string } | { key: TranslationKey }
+
+export const itemLineFor = ({ id, pillar }: AreaItem, answers: AreaAnswers, bloodSugarLeftOut: boolean): ItemLine => {
+  if (id === 'healthNumbers') return { key: bloodSugarLeftOut ? 'areasToAdd.line.healthNumbersNoSugar' : 'areasToAdd.line.healthNumbers' }
+  const expiredOn = expiredOnFor(id, answers)
+  if (expiredOn !== undefined) return { expiredOn }
+  return { key: entryFor(pillar, answers)?.lineKey ?? 'pillar.activity.add' }
+}
+
+export type ItemLink = { to: 'addQuestion'; question: EntryQuestion } | { to: 'healthNumberEntry'; number: null } | { to: 'connectHealth' }
+
+/** Where an item's button leads. Null for Activity on a connected phone: its settings screen isn't built yet. */
+export const itemLinkFor = ({ id, pillar }: AreaItem, answers: AreaAnswers, canConnectHealth: boolean): ItemLink | null => {
+  if (id === 'healthNumbers') return { to: 'healthNumberEntry', number: null }
+  if (id === 'activity') return canConnectHealth ? { to: 'connectHealth' } : null
+  const entry = entryFor(pillar, answers)
+  return entry && { to: 'addQuestion', question: entry.question }
 }
 
 // ---- "Not now" (A2) ----------------------------------------------------------------------------------------
@@ -111,7 +223,7 @@ export type SuggestionContext = { putOff: ReviewLocalState['areasPutOff']; today
  * are hidden (Dr. Fatima, step 1 ruling 1).
  */
 export const suggestedItem = (items: readonly AreaItem[], { putOff, today, hideWeight }: SuggestionContext): AreaItem | null =>
-  items.find((item) => !(hideWeight && item.id === 'body') && !isPutOff(putOff, item.id, today)) ?? null
+  items.find((item) => item.canLead && !(hideWeight && item.id === 'body') && !isPutOff(putOff, item.id, today)) ?? null
 
 export const withItemPutOff = (state: ReviewLocalState, id: AreaItemId, today: string): ReviewLocalState => ({
   ...state,

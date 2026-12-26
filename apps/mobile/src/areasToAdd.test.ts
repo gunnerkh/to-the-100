@@ -1,6 +1,8 @@
 import { calculateScore, type ScoringInput } from '@tothe100/core-scoring'
-import { areasToAdd, suggestedItem, withItemPutOff, type AreaItem, type AreasToAddContext } from './areasToAdd'
+import { areasToAdd, itemLineFor, itemLinkFor, savedLineFor, suggestedItem, withItemPutOff, type AreaAnswers, type AreaItem, type AreasToAddContext } from './areasToAdd'
+import { noAreaAnswers } from './areasToAddTestHarness'
 import { addDays } from './checkInAnswers'
+import { promisedAreasFor } from './firstScore'
 import { emptyLocalState, parseLocalState } from './weeklyReview'
 
 const nothing: ScoringInput = { ageYears: 60, sex: 'female', country: 'GB', wheelchair: false }
@@ -8,21 +10,21 @@ const today = '2026-12-26'
 
 const groupsFor = (input: Partial<ScoringInput> = {}, context: Partial<AreasToAddContext> = {}) => {
   const result = calculateScore({ ...nothing, ...input })
-  return { result, ...areasToAdd({ result, mainFocus: null, hasHeight: false, hasWeight: false, isAlcoholAnswered: false, isStrengthAnswered: false, ...context }) }
+  return { result, ...areasToAdd({ result, mainFocus: null, ...noAreaAnswers, canConnectHealth: false, ...context }) }
 }
 const idsOf = (items: readonly AreaItem[]) => items.map((item) => item.id)
 const questionsOf = (items: readonly AreaItem[], id: AreaItem['id']) => items.find((item) => item.id === id)?.questions
 
 describe('areasToAdd (home-and-pillars A1)', () => {
-  it('nothing answered: 8 items by area points; Food, Sleep and Mood fill in', () => {
+  it('nothing answered: 8 items, the ones that count at once first, then by area points; Food, Sleep and Mood fill in', () => {
     const { items, fillingIn } = groupsFor()
-    expect(idsOf(items)).toEqual(['activity', 'tobacco', 'strength', 'healthNumbers', 'closePeople', 'alcohol', 'body', 'purpose'])
+    expect(idsOf(items)).toEqual(['tobacco', 'closePeople', 'body', 'purpose', 'activity', 'strength', 'healthNumbers', 'alcohol'])
     expect(fillingIn).toEqual(['food', 'sleep', 'mood'])
   })
 
-  it('the area of the main focus comes first; one that is no item changes nothing', () => {
-    expect(idsOf(groupsFor({}, { mainFocus: 'fitness' }).items).slice(0, 3)).toEqual(['strength', 'activity', 'tobacco'])
-    expect(idsOf(groupsFor({}, { mainFocus: 'sleep' }).items)[0]).toBe('activity')
+  it('the area of the main focus comes first in its half; one that is no item changes nothing', () => {
+    expect(idsOf(groupsFor({}, { mainFocus: 'fitness' }).items).slice(3, 6)).toEqual(['purpose', 'strength', 'activity'])
+    expect(idsOf(groupsFor({}, { mainFocus: 'sleep' }).items)[0]).toBe('tobacco')
   })
 
   it('which questions each item asks', () => {
@@ -52,10 +54,10 @@ describe('areasToAdd (home-and-pillars A1)', () => {
   })
 
   it('alcohol: "Yes" fills in from the check-in, "No or rarely" is measured (A9 case 13)', () => {
-    const drinker = groupsFor({ alcohol: { nonDrinker: false, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 } }, { isAlcoholAnswered: true })
+    const drinker = groupsFor({ alcohol: { nonDrinker: false, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 } }, { alcohol: 'yes' })
     expect(idsOf(drinker.items)).not.toContain('alcohol')
     expect(drinker.fillingIn).toContain('alcohol')
-    const nonDrinker = groupsFor({ alcohol: { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 } }, { isAlcoholAnswered: true })
+    const nonDrinker = groupsFor({ alcohol: { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 } }, { alcohol: 'noOrRarely' })
     expect(idsOf(nonDrinker.items)).not.toContain('alcohol')
     expect(nonDrinker.fillingIn).not.toContain('alcohol')
   })
@@ -86,7 +88,7 @@ describe('areasToAdd (home-and-pillars A1)', () => {
     for (let mask = 0; mask < 2 ** inputs.length; mask += 1) {
       const input = Object.assign({}, ...inputs.filter((_entry, index) => mask & (2 ** index))) as Partial<ScoringInput>
       const isAnswered = mask % 2 === 0
-      const { result, items, fillingIn } = groupsFor(input, { isAlcoholAnswered: isAnswered, isStrengthAnswered: isAnswered })
+      const { result, items, fillingIn } = groupsFor(input, { alcohol: isAnswered ? 'yes' : null, isStrengthAnswered: isAnswered, hasSavedReading: isAnswered })
       const measured = result.pillars.filter((pillar) => pillar.measured).map((pillar) => pillar.id)
       const all = [...measured, ...items.map((item) => item.pillar), ...fillingIn]
       expect(all).toHaveLength(11)
@@ -95,16 +97,132 @@ describe('areasToAdd (home-and-pillars A1)', () => {
   })
 })
 
+// Areas that are measured by one entry each, to reach a number of measured areas.
+const measuredBy = {
+  smokeFree: { tobacco: { status: 'never', yearsSinceQuit: null, smokingAtHome: false } },
+  body: { body: { bmi: 24 } },
+  familyFriends: { familyFriends: { weeksAnswered: 0, closePeople: '3-5' } },
+  activity: { activity: { stepDays: 7, avgDailySteps: 9000 } },
+  sleep: { sleep: { nights: 7, avgHours: 7 } },
+  mood: { mood: { taps30d: 20, avgMood: 4 } },
+  alcohol: { alcohol: { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 } },
+} as const satisfies Record<string, Partial<ScoringInput>>
+const measured = (...areas: (keyof typeof measuredBy)[]) => Object.assign({}, ...areas.map((area) => measuredBy[area])) as Partial<ScoringInput>
+
+describe('order until there is a score, and Health numbers while readings do not count (A9 cases 11a-11f)', () => {
+  it('11a: Health numbers has more points than Purpose, but the next item goes before it', () => {
+    const { result, items } = groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity', 'alcohol', 'sleep'), { isStrengthAnswered: true })
+    expect(result.measuredCount).toBe(6)
+    expect(idsOf(items)).toEqual(['purpose', 'healthNumbers'])
+  })
+
+  it('11a: the only item left: it stays an item but cannot lead', () => {
+    const { items } = groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity', 'alcohol'), { isStrengthAnswered: true })
+    const only = items.filter(({ id }) => id === 'healthNumbers')
+    expect(only).toMatchObject([{ canLead: false }])
+    expect(suggestedItem(only, { putOff: {}, today, hideWeight: false })).toBeNull()
+  })
+
+  it('11c: 5 measured, Strength the main focus: Purpose, Strength, Health numbers', () => {
+    const { result, items } = groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity', 'alcohol'), { mainFocus: 'fitness' })
+    expect(result.measuredCount).toBe(5)
+    expect(idsOf(items)).toEqual(['purpose', 'strength', 'healthNumbers'])
+    expect(promisedAreasFor(result)).toBe(1)
+  })
+
+  it('11d: 5 measured, only Strength and Health numbers left: nothing promised', () => {
+    const { result, items } = groupsFor({ ...measured('smokeFree', 'body', 'familyFriends', 'activity'), purpose: { avgAnswer: 4 } }, { alcohol: 'yes' })
+    expect(result.measuredCount).toBe(5)
+    expect(idsOf(items)).toEqual(['strength', 'healthNumbers'])
+    expect(promisedAreasFor(result)).toBeNull()
+  })
+
+  it('11e: 4 measured: 2 promised only when 2 left count at once', () => {
+    expect(promisedAreasFor(groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity')).result)).toBeNull()
+    expect(promisedAreasFor(groupsFor(measured('smokeFree', 'familyFriends', 'activity', 'alcohol')).result)).toBe(2)
+  })
+
+  it('11f: 6 measured: by points again', () => {
+    const { result, items } = groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity', 'alcohol', 'sleep'))
+    expect(result.measuredCount).toBe(6)
+    expect(idsOf(items)).toEqual(['strength', 'healthNumbers', 'purpose'])
+  })
+
+  it('Activity with a phone that is connected already has no button, so it does not lead', () => {
+    const all = measured('smokeFree', 'body', 'familyFriends', 'alcohol', 'sleep', 'mood')
+    expect(idsOf(groupsFor(all, { canConnectHealth: true }).items)[0]).toBe('activity')
+    expect(idsOf(groupsFor(all, { canConnectHealth: false }).items).slice(0, 2)).toEqual(['strength', 'activity'])
+  })
+})
+
+describe('answered, but not measured right now (A1)', () => {
+  it('a saved reading moves Health numbers to filling in: one less to add, the same measured, still 11', () => {
+    const before = groupsFor()
+    const after = groupsFor({}, { hasSavedReading: true })
+    expect(after.items).toHaveLength(before.items.length - 1)
+    expect(after.fillingIn).toContain('healthNumbers')
+    expect(after.result.measuredCount).toBe(before.result.measuredCount)
+  })
+
+  it('the saved line of each area, and none for a measured one', () => {
+    const { result } = groupsFor()
+    const lineFor = (id: string, change: Partial<AreaAnswers>) => savedLineFor(result.pillars.find((pillar) => pillar.id === id)!, { ...noAreaAnswers, ...change })
+    expect(lineFor('healthNumbers', { hasSavedReading: true })).toBe('pillar.healthNumbers.savedNotCounted')
+    expect(lineFor('fitness', { isStrengthAnswered: true })).toBe('pillar.fitness.countsFromReview')
+    // On the review day the answer counts, so the "so far" line is true again.
+    expect(lineFor('fitness', { isStrengthAnswered: true, isReviewDay: true })).toBeNull()
+    expect(lineFor('alcohol', { alcohol: 'noOrRarely' })).toBe('pillar.alcohol.updatesItself')
+    expect(lineFor('alcohol', { alcohol: 'yes' })).toBeNull()
+    expect(lineFor('food', { hasSavedReading: true, isStrengthAnswered: true, alcohol: 'noOrRarely' })).toBeNull()
+    const nonDrinker = groupsFor(measured('alcohol')).result.pillars.find((pillar) => pillar.id === 'alcohol')!
+    expect(savedLineFor(nonDrinker, { ...noAreaAnswers, alcohol: 'noOrRarely' })).toBeNull()
+  })
+})
+
+describe('the line and link of an item', () => {
+  const lineOf = (id: AreaItem['id'], change: Partial<AreaAnswers> = {}, leftOut = false) => itemLineFor(groupsFor().items.find((item) => item.id === id)!, { ...noAreaAnswers, ...change }, leftOut)
+
+  it('an expired answer says when it was added; without a height Body asks for both instead', () => {
+    const expiredOn = { purpose: '2026-06-01', close_people: '2026-05-01', weight: '2026-04-01' }
+    expect(lineOf('purpose', { expiredOn })).toEqual({ expiredOn: '2026-06-01' })
+    expect(lineOf('closePeople', { expiredOn })).toEqual({ expiredOn: '2026-05-01' })
+    expect(lineOf('body', { expiredOn, hasHeight: true })).toEqual({ expiredOn: '2026-04-01' })
+    expect(lineOf('body', { expiredOn })).toEqual({ key: 'pillar.body.addWithHeight' })
+  })
+
+  it('Health numbers leaves blood sugar out of its line when it is left out of the score', () => {
+    expect(lineOf('healthNumbers')).toEqual({ key: 'areasToAdd.line.healthNumbers' })
+    expect(lineOf('healthNumbers', {}, true)).toEqual({ key: 'areasToAdd.line.healthNumbersNoSugar' })
+  })
+
+  it.each([
+    ['tobacco', { to: 'addQuestion', question: 'tobacco' }],
+    ['strength', { to: 'addQuestion', question: 'strength' }],
+    ['closePeople', { to: 'addQuestion', question: 'closePeople' }],
+    ['purpose', { to: 'addQuestion', question: 'purpose' }],
+    ['alcohol', { to: 'addQuestion', question: 'alcohol' }],
+    ['body', { to: 'addQuestion', question: 'weight' }],
+    ['healthNumbers', { to: 'healthNumberEntry', number: null }],
+    ['activity', { to: 'connectHealth' }],
+  ] as const)('%s opens %j', (id, link) => {
+    expect(itemLinkFor(groupsFor().items.find((item) => item.id === id)!, noAreaAnswers, true)).toEqual(link)
+  })
+
+  it('Activity on a connected phone opens nothing yet', () => {
+    expect(itemLinkFor(groupsFor().items.find((item) => item.id === 'activity')!, noAreaAnswers, false)).toBeNull()
+  })
+})
+
 describe('"Not now" on the Home card (A2)', () => {
   const { items } = groupsFor({}, { hasHeight: true })
   const suggest = (putOff: Record<string, string>, day = today, hideWeight = false) => suggestedItem(items, { putOff, today: day, hideWeight })?.id ?? null
 
   it('shows the next item at once, and the item again after 14 days', () => {
-    const { areasPutOff } = withItemPutOff(emptyLocalState, 'activity', today)
-    expect(suggest({})).toBe('activity')
-    expect(suggest(areasPutOff)).toBe('tobacco')
-    expect(suggest(areasPutOff, addDays(today, 13))).toBe('tobacco')
-    expect(suggest(areasPutOff, addDays(today, 14))).toBe('activity')
+    const { areasPutOff } = withItemPutOff(emptyLocalState, 'tobacco', today)
+    expect(suggest({})).toBe('tobacco')
+    expect(suggest(areasPutOff)).toBe('closePeople')
+    expect(suggest(areasPutOff, addDays(today, 13))).toBe('closePeople')
+    expect(suggest(areasPutOff, addDays(today, 14))).toBe('tobacco')
   })
 
   it('with every item put off there is nothing to suggest', () => {
@@ -112,7 +230,7 @@ describe('"Not now" on the Home card (A2)', () => {
   })
 
   it('a day in the future, from a wrong phone clock, does not hide an item', () => {
-    expect(suggest({ activity: addDays(today, 30) })).toBe('activity')
+    expect(suggest({ tobacco: addDays(today, 30) })).toBe('tobacco')
   })
 
   it('with weight numbers hidden it never suggests Body, also when it is the only one left (A9 case 12)', () => {
