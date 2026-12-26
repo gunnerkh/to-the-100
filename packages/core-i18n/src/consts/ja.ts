@@ -2335,6 +2335,8 @@ export const ja: TranslationResource = {
       blockedTitle: 'スマートフォンの設定で、お知らせがオフになっています',
       iosPath: '設定 → {appIcon} → 通知',
       androidPath: '設定 → アプリ → {appIcon} → 通知',
+      // Read in place of each arrow in the paths. Seima, 26 Dec 2026. NEEDS NATIVE REVIEW (batch 27).
+      pathArrowA11y: '、次に、',
       checkIn: {
         heading: '今日のチェック',
         switch: 'チェックのお知らせ',

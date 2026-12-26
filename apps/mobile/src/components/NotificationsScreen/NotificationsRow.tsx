@@ -45,7 +45,8 @@ export const NotificationsRow = ({ access, onOpen }: NotificationsRowProps) => {
     checkInReminderOn ? t('settings.notifications.summaryCheckIn', { time: formatTime(answers.rhythm.checkInTime) }) : null,
     weeklyReviewReminderOn && canCalculateScore(healthConsent) ? t('settings.notifications.summaryReview', { day: reviewDay }) : null,
   ].filter((part) => part !== null)
-  const isOff = permission === 'blocked' || parts.length === 0
+  // A reminder that can't come is never named as if it could. Permission not read: nothing is known, so the settings show.
+  const isOff = permission === 'blocked' || permission === 'canAsk' || parts.length === 0
 
   return (
     <MenuRow

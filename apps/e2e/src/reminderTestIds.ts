@@ -1,9 +1,6 @@
 // Test IDs of Me → Notifications (docs/design/notifications.md NT7 7, and what the app adds to it). First segment `me`.
 
-/**
- * On the screen or in Me today. Not listed: `.picker.decrease`, `.picker.increase` and `.picker.value` in the two time windows.
- * They have 6 segments and the convention allows 5 (testIds.ts), so the flow finds those by their words.
- */
+/** On the screen or in Me today. */
 export const reminderTestIds: readonly string[] = [
   'tabs.me.notifications',
   'me.notifications',
@@ -19,7 +16,10 @@ export const reminderTestIds: readonly string[] = [
   'me.notifications.checkIn.switch',
   'me.notifications.checkIn.time',
   'me.notifications.checkIn.time.window',
-  'me.notifications.checkIn.time.picker',
+  'me.notifications.checkIn.picker',
+  'me.notifications.checkIn.picker.decrease',
+  'me.notifications.checkIn.picker.increase',
+  'me.notifications.checkIn.picker.value',
   'me.notifications.checkIn.time.morning',
   'me.notifications.checkIn.time.evening',
   'me.notifications.checkIn.time.done',
@@ -28,7 +28,10 @@ export const reminderTestIds: readonly string[] = [
   'me.notifications.review.time',
   'me.notifications.review.timeHelper',
   'me.notifications.review.time.window',
-  'me.notifications.review.time.picker',
+  'me.notifications.review.picker',
+  'me.notifications.review.picker.decrease',
+  'me.notifications.review.picker.increase',
+  'me.notifications.review.picker.value',
   'me.notifications.review.time.done',
   'me.notifications.review.time.saveError',
   'me.notifications.review.day',

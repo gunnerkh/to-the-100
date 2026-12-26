@@ -2276,6 +2276,8 @@ export const en = {
       blockedTitle: "Reminders are off in your phone's settings",
       iosPath: 'Settings → {appIcon} → Notifications',
       androidPath: 'Settings → Apps → {appIcon} → Notifications',
+      // Read in place of each arrow in the paths (permissions.md 9).
+      pathArrowA11y: ', then ',
       checkIn: {
         heading: 'Daily check-in',
         switch: 'Check-in reminder',

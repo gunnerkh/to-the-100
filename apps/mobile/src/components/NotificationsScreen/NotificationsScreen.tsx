@@ -1,11 +1,11 @@
 import { quietHours } from '@tothe100/platform-notifications'
-import { useRef, useState, type ComponentRef } from 'react'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View, type Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
-import { weekdayTitle } from '../../clockTimes'
-import { checkInTimeRange, reviewTimeRange, spacing } from '../../consts'
+import { toTime, weekdayTitle } from '../../clockTimes'
+import { checkInTimeRange, eveningCheckInTime, morningCheckInTime, reviewTimeRange, spacing } from '../../consts'
 import { newNotice, useCheckIn, useLeaveOnce, useOnboarding, useReminderPermission, useReminderTime, useReviewDays, useThemeColors, type Notice } from '../../hooks'
 import { localeFor } from '../../locale'
 import type { ReminderPermissionAccess } from '../../notificationServices'
@@ -39,6 +39,7 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
   const { permission, request } = useReminderPermission(access)
   const formatTime = useReminderTime()
   const titleRef = useRef<ComponentRef<typeof Text>>(null)
+  const blockedTitleRef = useRef<ComponentRef<typeof Text>>(null)
   // A failure from another screen isn't about anything here.
   const noticeAtOpen = useRef(saveErrorNotice)
   const [dayError, setDayError] = useState<Notice | null>(null)
@@ -47,10 +48,20 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
   const { reminders, rhythm } = answers
   const setReminders = (changed: Partial<ReminderChoices>) => update((current) => ({ ...current, reminders: { ...current.reminders, ...changed } }))
 
+  // After "Turn on" that button is gone, and the focus with it: it goes to the new card's title, or the screen's when
+  // there is no card. Here and not after `request`, so that it also works when the return to the app read the answer.
+  const isAnswerAwaited = useRef(false)
+  useEffect(() => {
+    if (!isAnswerAwaited.current || (permission !== 'allowed' && permission !== 'blocked')) return undefined
+    isAnswerAwaited.current = false
+    const frame = focusOn(permission === 'blocked' ? blockedTitleRef : titleRef)
+    return () => cancelAnimationFrame(frame)
+  }, [permission])
   const turnOn = async () => {
+    isAnswerAwaited.current = true
     const answer = await request()
-    // The card is gone, and the focus with it.
-    if (answer === 'allowed') focusOn(titleRef)
+    // The phone can still ask: the card stays as it is.
+    if (answer === 'canAsk') isAnswerAwaited.current = false
   }
 
   const chosenDay = chosenReviewDay(history)
@@ -63,7 +74,13 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
   const nextReview = delayedReviewDay(history, checkInDay)
 
   const quietTimes = { from: formatTime(quietHours.start), to: formatTime(quietHours.end) }
-  const reviewTimes = { from: quietTimes.to, to: quietTimes.from }
+  // The last time the picker offers, not the start of quiet hours: a plus button that stops before the line says it does
+  // would look broken.
+  const reviewTimes = { from: formatTime(toTime(reviewTimeRange.min)), to: formatTime(toTime(reviewTimeRange.max)) }
+  const checkInShortcuts = [
+    { value: morningCheckInTime, label: t('onboarding.rhythm.morning', { time: formatTime(morningCheckInTime) }), testID: 'me.notifications.checkIn.time.morning' },
+    { value: eveningCheckInTime, label: t('onboarding.rhythm.evening', { time: formatTime(eveningCheckInTime) }), testID: 'me.notifications.checkIn.time.evening' },
+  ]
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
@@ -74,7 +91,7 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
           </AppText>
         </TopBar>
         {permission === 'canAsk' || permission === 'blocked' ? (
-          <PermissionCard permission={permission} onTurnOn={turnOn} onOpenSettings={access.openSettings} />
+          <PermissionCard permission={permission} titleRef={blockedTitleRef} onTurnOn={turnOn} onOpenSettings={access.openSettings} />
         ) : null}
         {saveError ? <StatusMessage text={t('common.saveError')} notice={saveError} testID="me.notifications.saveError" /> : null}
 
@@ -92,9 +109,11 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
               onChange={(checkInTime) => update((current) => ({ ...current, rhythm: { ...current.rhythm, checkInTime } }))}
               range={checkInTimeRange}
               heading={t('settings.notifications.checkIn.heading')}
+              shortcuts={checkInShortcuts}
               accessibilityLabel={t('settings.notifications.checkIn.timeA11y', { time: formatTime(rhythm.checkInTime) })}
               saveError={saveError}
               testID="me.notifications.checkIn.time"
+              pickerTestID="me.notifications.checkIn.picker"
             />
           </DividedCard>
         </View>
@@ -142,6 +161,7 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
                 helper={t('settings.notifications.review.timeHelper', reviewTimes)}
                 saveError={saveError}
                 testID="me.notifications.review.time"
+                pickerTestID="me.notifications.review.picker"
               />
             </DividedCard>
           ) : (

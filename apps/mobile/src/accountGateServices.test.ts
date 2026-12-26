@@ -40,8 +40,11 @@ const mockEvents: string[] = []
 const mockKeychain = { fails: false, hidesWipeMarker: false, hidesDatabaseKey: false, isKeystoreFaulty: false }
 // What expo-secure-store was asked for in a Keystore fault, except the test value.
 const mockTouchedInFault: string[] = []
+// Each cold start loads expo-secure-store again. An app the test has closed may still finish a read; only the newest
+// app is in the fault, so that read neither counts nor deletes anything.
+let mockNewestApp = 0
 const mockTouch = (what: string, key: string) => {
-  if (mockKeychain.isKeystoreFaulty && !key.includes('keystore-test')) mockTouchedInFault.push(`${what} ${key}`)
+  if (!key.includes('keystore-test')) mockTouchedInFault.push(`${what} ${key}`)
 }
 const mockBuild = { hasBackend: true }
 const mockDatabaseOpen = { fails: false }
@@ -66,34 +69,39 @@ const mockWaitFor = async (hold: MockHold | null, what: string) => {
   await hold.released
 }
 
-jest.mock('expo-secure-store', () => ({
-  getItem: (key: string) => mockSecureItems.get(key) ?? null,
-  getItemAsync: async (key: string) => {
-    mockTouch('read', key)
-    // As on Android: the item is deleted, and the answer is that there is none.
-    if (mockKeychain.isKeystoreFaulty) mockSecureItems.delete(key)
-    if (key.startsWith('tothe100.auth')) {
-      mockEvents.push('session read')
-      if (mockKeychain.fails) throw new Error('keychain')
-    }
-    if (mockKeychain.hidesWipeMarker && key === 'tothe100.wipe-pending.v1') throw new Error('keychain')
-    if (mockKeychain.hidesDatabaseKey && key === 'tothe100.database-key.v1') throw new Error('keychain')
-    return mockSecureItems.get(key) ?? null
-  },
-  setItemAsync: async (key: string, value: string) => {
-    mockTouch('write', key)
-    if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
-    if (key === 'tothe100.wipe-pending.v1') mockStep('write the marker')
-    if (key === 'tothe100.carried-health-erase.v1') mockStep('write the note')
-    mockSecureItems.set(key, value)
-  },
-  deleteItemAsync: async (key: string) => {
-    mockTouch('delete', key)
-    if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
-    mockStep(`remove ${key}`)
-    mockSecureItems.delete(key)
-  },
-}))
+jest.mock('expo-secure-store', () => {
+  mockNewestApp += 1
+  const thisApp = mockNewestApp
+  const isInFault = () => mockKeychain.isKeystoreFaulty && thisApp === mockNewestApp
+  return {
+    getItem: (key: string) => mockSecureItems.get(key) ?? null,
+    getItemAsync: async (key: string) => {
+      if (isInFault()) mockTouch('read', key)
+      // As on Android: the item is deleted, and the answer is that there is none.
+      if (isInFault()) mockSecureItems.delete(key)
+      if (key.startsWith('tothe100.auth')) {
+        mockEvents.push('session read')
+        if (mockKeychain.fails) throw new Error('keychain')
+      }
+      if (mockKeychain.hidesWipeMarker && key === 'tothe100.wipe-pending.v1') throw new Error('keychain')
+      if (mockKeychain.hidesDatabaseKey && key === 'tothe100.database-key.v1') throw new Error('keychain')
+      return mockSecureItems.get(key) ?? null
+    },
+    setItemAsync: async (key: string, value: string) => {
+      if (isInFault()) mockTouch('write', key)
+      if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
+      if (key === 'tothe100.wipe-pending.v1') mockStep('write the marker')
+      if (key === 'tothe100.carried-health-erase.v1') mockStep('write the note')
+      mockSecureItems.set(key, value)
+    },
+    deleteItemAsync: async (key: string) => {
+      if (isInFault()) mockTouch('delete', key)
+      if (key.startsWith('tothe100.auth')) mockEvents.push('session changed')
+      mockStep(`remove ${key}`)
+      mockSecureItems.delete(key)
+    },
+  }
+})
 
 jest.mock('expo-crypto', () => {
   const crypto = jest.requireActual('node:crypto')

@@ -71,7 +71,7 @@ beforeEach(() => {
     appStateListeners.add(changed)
     return { remove: () => void appStateListeners.delete(changed) }
   })
-  focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+  focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockClear().mockImplementation(() => undefined)
 })
 afterEach(() => jest.restoreAllMocks())
 
@@ -178,7 +178,7 @@ describe('changing a time', () => {
   it('check-in to 22:00, inside quiet hours: only the new time waits, once a day', async () => {
     const { waiting, saved } = await openApp()
     await press(id('checkIn.time'))
-    for (let step = 0; step < 4; step += 1) await press(id('checkIn.time.picker.increase'))
+    for (let step = 0; step < 4; step += 1) await press(id('checkIn.picker.increase'))
     await press(id('checkIn.time.done'))
     expect(saved().rhythm.checkInTime).toBe('22:00')
     expect(waiting('checkIn')[0]).toBe('2026-11-30 22:00')
@@ -194,15 +194,41 @@ describe('changing a time', () => {
   ] as const)('the review time stops outside quiet hours (%s)', async (direction, last) => {
     const { saved, waiting } = await openApp({ reminders: { weeklyReviewTime: last === '21:00' ? '20:30' : '08:30' } })
     await press(id('review.time'))
-    for (let step = 0; step < 3; step += 1) await press(id(`review.time.picker.${direction}`))
+    for (let step = 0; step < 3; step += 1) await press(id(`review.picker.${direction}`))
     expect(saved().reminders.weeklyReviewTime).toBe(last)
     expect(waiting('weeklyReview')[0]).toBe(`2026-12-06 ${last}`)
+  })
+
+  it('check-in: one tap to the usual morning or evening time; ticked only at that time, and the window stays open', async () => {
+    const { saved, waiting } = await openApp()
+    const ticked = () => ['morning', 'evening'].filter((name) => screen.getByTestId(id(`checkIn.time.${name}`)).props.accessibilityState.selected)
+    await press(id('checkIn.time'))
+    expect(within(screen.getByTestId(id('checkIn.time.evening'))).getByText('Evening (20:00)')).toBeOnTheScreen()
+    expect(ticked()).toEqual(['evening'])
+    await press(id('checkIn.time.morning'))
+    expect(saved().rhythm.checkInTime).toBe('08:00')
+    expect(waiting('checkIn')[0]).toBe('2026-12-01 08:00')
+    expect(isShown(id('checkIn.time.window'))).toBe(true)
+    expect(ticked()).toEqual(['morning'])
+    await press(id('checkIn.picker.increase'))
+    expect(saved().rhythm.checkInTime).toBe('08:30')
+    expect(ticked()).toEqual([])
+  })
+
+  it('the review window has no such buttons, and says the last time it offers; quiet hours keep their own', async () => {
+    await openApp()
+    expect(screen.getByTestId(id('review.timeHelper'))).toHaveTextContent('Any time between 08:00 and 21:00')
+    expect(screen.getByTestId(id('quietHours'))).toHaveTextContent(/between 21:30 and 08:00/)
+    await press(id('review.time'))
+    const window = within(screen.getByTestId(id('review.time.window')))
+    expect(window.getByText('Any time between 08:00 and 21:00')).toBeOnTheScreen()
+    expect(window.queryAllByRole('radio')).toEqual([])
   })
 
   it('while off: the time changes and the reminder stays off', async () => {
     const { saved, waiting } = await openApp({ reminders: { checkInReminderOn: false } })
     await press(id('checkIn.time'))
-    await press(id('checkIn.time.picker.decrease'))
+    await press(id('checkIn.picker.decrease'))
     expect(saved()).toMatchObject({ rhythm: { checkInTime: '19:30' }, reminders: { checkInReminderOn: false } })
     expect(waiting('checkIn')).toEqual([])
   })
@@ -233,23 +259,37 @@ describe('what the phone allows', () => {
     expect(focus).toHaveBeenLastCalledWith(id('title'))
   })
 
-  it('can ask, and the answer is no: the card says where the phone keeps it', async () => {
+  it('can ask, and the answer is no: the card says where the phone keeps it, and its title has the focus', async () => {
     Object.assign(mockPhone, { permission: 'canAsk', answer: 'blocked' })
     await openApp()
     await press(id('turnOn'))
     expect(isShown(id('state.blocked'))).toBe(true)
+    expect(focus).toHaveBeenLastCalledWith(id('blockedTitle'))
+  })
+
+  it('refused, but the phone can still ask (Android): the card stays, and so does the focus', async () => {
+    Object.assign(mockPhone, { permission: 'canAsk', answer: 'canAsk' })
+    await openApp()
+    await press(id('turnOn'))
+    expect(isShown(id('turnOn'))).toBe(true)
+    expect(focus).not.toHaveBeenCalled()
+    // Turned off for good later, in the phone's settings: that isn't the answer to "Turn on".
+    mockPhone.permission = 'blocked'
+    await comeBack()
+    expect(isShown(id('state.blocked'))).toBe(true)
+    expect(focus).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['ios', 'Settings → Hale → Notifications'],
-    ['android', 'Settings → Apps → Hale → Notifications'],
-  ] as const)('blocked on %s: the way in words, the button, and coming back with it allowed', async (platform, path) => {
+    ['ios', 'Settings → Hale → Notifications', 'Settings, then Hale, then Notifications'],
+    ['android', 'Settings → Apps → Hale → Notifications', 'Settings, then Apps, then Hale, then Notifications'],
+  ] as const)('blocked on %s: the way in words, the button, and coming back with it allowed', async (platform, path, spoken) => {
     jest.replaceProperty(Platform, 'OS', platform)
     mockPhone.permission = 'blocked'
     await openApp()
     const card = within(screen.getByTestId(id('state.blocked')))
     expect(card.getByText("Reminders are off in your phone's settings")).toBeOnTheScreen()
-    expect(card.getByText(path)).toBeOnTheScreen()
+    expect(card.getByText(path).props.accessibilityLabel).toBe(spoken)
     expect(isShown(id('checkIn.switch'))).toBe(true)
     await press(id('openSettings'))
     expect(mockPhone.settingsOpened).toBe(1)
@@ -371,10 +411,16 @@ describe('the row in Me', () => {
     expect(within(row()).getByText(text)).toBeOnTheScreen()
   })
 
-  it('blocked by the phone', async () => {
-    mockPhone.permission = 'blocked'
+  it.each(['blocked', 'canAsk'] as const)("reminders can't come (%s)", async (permission) => {
+    mockPhone.permission = permission
     await openApp({ at: '/me' })
     expect(within(row()).getByText('Reminders are off')).toBeOnTheScreen()
+  })
+
+  it("the permission can't be read: the settings", async () => {
+    mockPhone.permission = 'unknown'
+    await openApp({ at: '/me' })
+    expect(within(row()).getByText('Check-in at 20:00 · Review on Sunday')).toBeOnTheScreen()
   })
 
   it('opens the screen; after Back it has the focus and says what changed', async () => {
@@ -423,4 +469,13 @@ it('Azerbaijani: a day on a button starts with a capital letter', async () => {
   await openApp({ language: 'az', reviewDays: createReviewDays().reviewDays })
   expect(within(screen.getByTestId(id('review.day.monday'))).getByText('Bazar ertəsi')).toBeOnTheScreen()
   expect(within(screen.getByTestId(id('review.day.saturday'))).getByText('Şənbə')).toBeOnTheScreen()
+})
+
+it.each([
+  ['az', 'Settings (Ayarlar), sonra Hale, sonra Notifications (Bildirişlər)'],
+  ['ja', '設定、次に、Hale、次に、通知'],
+])('%s: the arrows in the spoken path are read as "then"', async (language, spoken) => {
+  mockPhone.permission = 'blocked'
+  await openApp({ language })
+  expect(within(screen.getByTestId(id('state.blocked'))).getByText(/→/).props.accessibilityLabel).toBe(spoken)
 })

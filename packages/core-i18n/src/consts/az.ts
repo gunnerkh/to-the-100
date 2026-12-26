@@ -2328,6 +2328,8 @@ export const az: TranslationResource = {
       blockedTitle: 'Telefonunuzun ayarlarında xatırlatmalar söndürülüb',
       iosPath: 'Settings (Ayarlar) → {appIcon} → Notifications (Bildirişlər)',
       androidPath: 'Ayarlar → Tətbiqlər → {appIcon} → Bildirişlər',
+      // Read in place of each arrow in the paths. Seima, 26 Dec 2026. NEEDS NATIVE REVIEW (batch 27).
+      pathArrowA11y: ', sonra ',
       checkIn: {
         heading: 'Gündəlik qeyd',
         switch: 'Gündəlik qeyd xatırlatması',
