@@ -34,6 +34,18 @@ Definitions:
 | 7 | **Normal**, after row 6 ends | Number | Neutral trend vs the last weekly score. After a config change, the trend compares with last week **recalculated under the new version**, so the change itself never shows as a rise or fall (old snapshots keep their own version for history) | Up: "3 higher than last week" · Same: "Same as last week" · Down: "2 lower than last week · See why". **"See why" here (a fall with no area added or paused) opens [Why my score moved](why-score-moved.md)**, its own pushed screen (#424) | "Your score: 68 out of 100, 3 higher than last week." |
 | 8 | **Normal, and an area was added or paused since last week** (measured today and not in the last weekly score, or the other way round) | Number | Normal trend (row 7), and "See why" shows in **both** directions, because the jump comes from the area, not from habits. **"See why" here opens How your score works at `?section=whatChanged`** (What changed this week, [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week)), which lists "Now counted in your score: {area}." or "Not counted in your score right now: {area}. …" (#424). Row 8 wins over row 7 when both are true | "4 higher than last week · See why" | "…4 higher than last week. See why, link." |
 
+### Too few areas that count at once (26 Dec 2026)
+
+Rows 1b, 2 and 2b say "add {missing} more" only when at least {missing} items that count at once are left ([Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item)). Otherwise the promise would be untrue, and these words show:
+
+| Where | Shows | Screen reader |
+|---|---|---|
+| Home, weekly review step 1, Why my score moved | "Building your score · 5 of 11 areas measured" (`home.score.buildingMeasured`), in place of `home.score.building` | "Your score is not shown yet. 5 of 11 areas measured." (`home.score.a11y.buildingMeasured`) |
+| First-score screen in setup | The same line, in place of `onboarding.firstScore.buildingLine`; under it "Areas you haven't added don't lower your score." (`pillar.detail.addHelper`), in place of `buildingHint` | The same label |
+| 0 areas measured, everywhere | "Building your score" (`onboarding.firstScore.buildingLine`), never "0 of 11" | "Your score is not shown yet." (`home.score.a11y.buildingMeasuredNone`) |
+
+With Areas to add built, these lines and `home.score.building` replace `home.score.buildingHome` and its two screen reader labels on Home. The card still opens Areas to add. All four places read one shared function.
+
 ## Rules that hold in every row
 
 - No colour for direction or value: the ring is one neutral colour; the arrow is grey. No red anywhere.

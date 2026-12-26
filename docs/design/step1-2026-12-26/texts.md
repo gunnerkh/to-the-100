@@ -105,8 +105,37 @@ Seima's names ([step1-strings.md](../../localisation/step1-strings.md), marked \
 
 ### RF-210: sign-out and "Save your score"
 
-- **Signed** ([RF-210 ruling, 4 and 5](../../compliance/rf210-answers-ruling-2026-12-26.md)): the five sentences `account.signOut.onlyHere.unfinishedReview`, `.scoreAnswers`, `.sleepTimes`, `.logDetails`, `.setupAnswers` ([full texts](../other-screens.md#answers-that-are-only-on-this-phone-rf-210-26-dec-2026)); `onboarding.save.body` (changed), `onboarding.save.healthOff.title`, `onboarding.save.healthOff.body` ([onboarding 9](../onboarding.md#screen-9-your-rhythm-and-save-your-score)).
-- **Not signed:** the short version of the same five as a list, with `.heading` "Saved only on this phone", `.intro` "If you sign out now, these are deleted:" and `.export` "To keep a copy, export your data first." Same facts, about half the words when several lines show. **Seima waits with the five lines** until Dr. Fatima chooses, so they are translated once.
+All signed ([RF-210 ruling, 4.1 and 5](../../compliance/rf210-answers-ruling-2026-12-26.md)). When each line shows: [other screens](../other-screens.md#answers-that-are-only-on-this-phone-rf-210-26-dec-2026) and [onboarding 9](../onboarding.md#screen-9-your-rhythm-and-save-your-score).
+
+| Key | English |
+|---|---|
+| `account.signOut.onlyHere.heading` | Saved only on this phone |
+| `account.signOut.onlyHere.intro` | If you sign out now, these are deleted and won't come back: |
+| `account.signOut.onlyHere.unfinishedReview` | The answers in your unfinished weekly review |
+| `account.signOut.onlyHere.scoreAnswers` | Some answers that your score uses, such as whether you drink alcohol and your weight from setup |
+| `account.signOut.onlyHere.sleepTimes` | The sleep times you confirmed |
+| `account.signOut.onlyHere.logDetails` | Some details of your food and drink logs, such as amounts of alcohol |
+| `account.signOut.onlyHere.setupAnswers` | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke |
+| `account.signOut.onlyHere.export` | To keep a copy, export your data first. (The words of `me.privacy.export.linkWords` must be in it once, exactly) |
+| `onboarding.save.body` (changed) | Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone. |
+| `onboarding.save.healthOff.title` | Create your account |
+| `onboarding.save.healthOff.body` | Health information is off, so your answers stay only on this phone, even after you sign in. |
+
+### Areas not measured, and the building line
+
+| Key | English | Where it shows | Signed |
+|---|---|---|---|
+| `home.areas.savedA11yLabel` | {area}, saved, not measured right now | Screen reader, an area with "—" on Home: Fitness and strength answered before the review day, a saved reading while readings don't count, Alcohol after "No or rarely" while not measured | Yes, rulings 5.8 |
+| `home.areas.notMeasuredA11yLabel` | {area}, not measured yet | Screen reader, Home: some answers, not enough yet (Food 2 of 3 days, Mood) | Yes, 5.8 |
+| `pillar.detail.savedNotMeasured` | Saved, not measured right now | The area's own page, under the name, in the same three cases as the first row | Yes, 5.8 |
+| `home.score.buildingMeasured` | Building your score · {count} of {total} areas measured | Home, first-score screen, weekly review, Why my score moved: too few areas left that count at once ([rule](../score-display-rules.md#too-few-areas-that-count-at-once-26-dec-2026)) | No health claim |
+| `home.score.a11y.buildingMeasured` | Your score is not shown yet. {count} of {total} areas measured. | Screen reader, the same places | No health claim |
+| `home.score.a11y.buildingMeasuredNone` | Your score is not shown yet. | The same, 0 areas measured | No health claim |
+
+**Dr. Fatima checks the meaning of AZ and JA** for every row in sections 2 and 4, the building lines included.
+
+- **"Right now", not "yet":** the same reason as in rulings 5.7. "Yet" promises that a reading will count.
+- **"Saved", not "answer saved":** a blood pressure reading isn't an answer. One label fits all three.
 
 ## 5. Still open
 

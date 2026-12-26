@@ -199,7 +199,7 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
   - **Alcohol, not measured and the saved answer is "No or rarely":** "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`), with any number of answered days. It stops when the area is measured, or when the answer becomes "Yes".
   - **Fitness and strength, not measured, this review week answered and the review day not reached:** "Your answer counts from your review day. This area is measured once you have 2 weekly answers." (`pillar.fitness.countsFromReview`).
   - **Health numbers, a saved reading while readings don't count:** section 10.
-  - **Level line (B) in these cases:** never "Not added yet", because the person has answered. Fitness says "Building · 1 of 2 weeks" when one answer already counts. In every other case there is nothing under the name, so Alcohol never shows "of 4 days". Home shows "—".
+  - **Level line (B) in these cases:** "Saved, not measured right now" (`pillar.detail.savedNotMeasured`, signed 26 Dec, [rulings 5.8](../compliance/step1-rulings-2026-12-26.md#58-saved-but-not-measured-what-the-screen-reader-says-26-dec)), plain text, instead of "Not added yet" or "Building · …". The heading for the screen reader follows: "Health numbers. Saved, not measured right now." Home shows "—" and reads `home.areas.savedA11yLabel`. Both change in the same pull request.
 - Then the first row that fits (RF-208, 26 Dec 2026):
 
 | Case | Button | Helper line |
@@ -734,6 +734,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.gapExpired` | Last added {monthYear}. You can add a new one. | C (signed 26 Dec) | PZ |
 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | N, signed 26 Dec | GL G40 |
 | `pillar.food.buildingLater` / `pillar.alcohol.buildingLater` | The food question comes back at {time}. / The drinks question comes back at {time}. | N, signed 26 Dec | PZ |
+| `pillar.detail.savedNotMeasured` | Saved, not measured right now | N, signed 26 Dec | HW |
 | `pillar.healthNumbers.savedNotCounted` | Your reading is saved. It doesn't count in your score right now. | N, signed 26 Dec | HW |
 | `pillar.fitness.countsFromReview` | Your answer counts from your review day. This area is measured once you have 2 weekly answers. | N, signed 26 Dec | HW, GL G40 |
 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | N, signed 26 Dec | HW |
@@ -847,7 +848,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 8. Food building with today's check-in done: "Nothing more to do today."; check-in not done: "Start check-in" opens the check-in at the top, with a Food card in it, and returns here.
 8a. Food and Alcohol building, at 08:00 (RF-208): yesterday not answered, "Start check-in"; yesterday answered, no button and "The food question comes back at 12:00." / "The drinks question comes back at 12:00.". Leave the page open until 12:00: "Start check-in".
 8b. Everything skipped in setup (RF-198): Smoke-free, Alcohol, Body, Purpose, Fitness, and Family and friends each show "Add now", and it opens a screen that asks exactly what the line says. Weight added but no height: "Add your height.", `/add/height`, then the area is measured. Fitness answered this week, before the review day: only "Your answer counts from your review day…", no button. From the review day on, with one answer: "1 of 2 weeks so far…", no button, "Your weekly review asks about this every week."
-8c. Alcohol "No or rarely", drinks in a check-in 2 days ago, 3 answered days: only `pillar.alcohol.updatesItself`, no "of 4 days" anywhere on the page. Change to "Yes": the usual line and button. Blood pressure saved while readings don't count: only the saved line on the card, no "Not added yet" under the name.
+8c. Alcohol "No or rarely", drinks in a check-in 2 days ago, 3 answered days: only `pillar.alcohol.updatesItself`, no "of 4 days" anywhere on the page. Change to "Yes": the usual line and button. Blood pressure saved while readings don't count: only the saved line on the card. In both, "Saved, not measured right now" under the name, never "Not added yet".
 9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 13 points" with the counted-parts line; weight line says 15.
 10. Fitness, phone only, strength days measured: cardio gap "Needs a watch that measures it. Not having one doesn't lower your score."; no functional test row.
 11. Part points: seed an area whose parts round awkwardly (3.4 + 3.4 + 3.4 = 10.2): area "10 of …", parts 4 + 3 + 3 (largest remainder), never 3 + 3 + 3.

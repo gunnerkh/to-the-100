@@ -123,10 +123,11 @@
 
   - Same layout for both: title, one paragraph, the sign-in buttons, "Not now". No icon and no warning. At 195% the text wraps and scrolls; nothing is shortened.
   - The version is chosen when the screen opens and again when the agreement changes. A build without a server keeps its own text (below).
-  - **Open:** someone already signed in sees only "Continue", and "Sign in to keep…" or "Create your account" doesn't fit them. The same was true of the old text's buttons; needs its own words or no screen (Halimat, Dr. Fatima).
+  - **Already signed in: skip this screen** (Dr. Fatima, 26 Dec 2026), only when the app is sure. If it can't tell, the screen shows. Setup then finishes from the step before. If saving fails, the person stays on that step and sees the existing message, "We couldn't finish saving. Your answers are still on this phone. Try again." (`onboarding.save.finishError`); its main button tries again.
+  - **Before anyone outside the team:** the storage line also shows under the sign-in buttons on the "I already have an account" screen, by market, with the same two keys. Market not known there: "Your data is encrypted." (`onboarding.save.storageNoteAz`). Test ID `onboarding.signIn.storage`. Without it, someone who signs in there would never see the line.
 - **Only what works is offered (RF-192, 25 Dec 2026):**
   - **Build without a server:** the title is "Your information is on this phone", then "Signing in isn't ready yet. We don't have a copy of your information." and "If you delete the app or lose this phone, we can't get it back for you." (`onboarding.save.phoneOnly.*`). One primary button, "Continue". No sign-in buttons and no storage line. Welcome hides "I already have an account".
-  - **Build with a server:** the screen as above, with only the sign-in ways this build has, and a full-size secondary "Not now" below them that finishes on the phone. "Not now" stays while the email form is open. If a sign-in is unavailable, the screen says so and stays; it never finishes by itself. Already signed in: only "Continue".
+  - **Build with a server:** the screen as above, with only the sign-in ways this build has, and a full-size secondary "Not now" below them that finishes on the phone. "Not now" stays while the email form is open. If a sign-in is unavailable, the screen says so and stays; it never finishes by itself. Already signed in: the screen is skipped (above). If the app finds out only while the screen is open: only "Continue".
 - After sign-in: land on Home. **No free-month offer or paywall appears after sign-in** (founder decision 26). The store's 1-month trial is offered only where the paywall opens ([paywall 3](paywall.md#3-when-the-paywall-appears)).
 
 ## Later in the app (not onboarding)
