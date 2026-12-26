@@ -143,7 +143,7 @@ const openPhone = async (
   const consents = openOnboardingRepository(db)
   // A new install answers the onboarding screen itself: nothing sets its market from outside.
   if (newInstallRegion) {
-    const onboarding = createOnboardingStore(consents, { now: () => new Date(), newId: randomUUID, region: newInstallRegion, language: 'en' })
+    const onboarding = createOnboardingStore(consents, { now: () => new Date(), newId: randomUUID, region: newInstallRegion, language: () => 'en' })
     const { consentMarket: market } = await onboarding.load()
     await onboarding.recordHealthDecision({ granted: true, market, language: 'en' })
   } else if (consent) {

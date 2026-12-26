@@ -1,3 +1,4 @@
+import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { LocalDataExport } from '@tothe100/platform-storage'
 import { WorkCutOffError, type AccountGate } from './accountGate'
 import type { ServerDataExport, ServerExportSection } from '@tothe100/platform-sync'
@@ -15,11 +16,12 @@ export type ExportDocument = {
     tables: LocalDataExport
     /**
      * Phone-only settings (architecture 5.4.2 section 8a, EF4; F15 plan 4). `appLock` and `needHelpCountry` (two-letter
-     * code, null for "Use my phone's region") from secure storage; `checkInTime` ("HH:MM", null when never set) from
+     * code, null for "Use my phone's region") from secure storage, like `language` (the app language, null when none was
+     * chosen); `checkInTime` ("HH:MM", null when never set) from
      * the onboarding answers, so a person finds it without opening the `onboarding_state` row. Kept as one object
      * type here: Malik's EF4 check (apps/e2e exportFile.test.ts) reads it from this source.
      */
-    settings: { appLock: boolean; needHelpCountry: string | null; checkInTime: string | null }
+    settings: { appLock: boolean; needHelpCountry: string | null; checkInTime: string | null; language: SupportedLanguage | null }
     /**
      * The "first score seen" mark while it exists (RF-100; first-score-seen.md, Dr. Fatima's sign-off): its check-in
      * day and a plain English line saying what it is. Absent when there is no mark. Class `health`, like the mark.
@@ -123,7 +125,7 @@ export const buildExportDocument = ({
   appVersion,
   phone: {
     tables,
-    settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime },
+    settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime, language: settings.language },
     ...(firstScoreSeenDay ? { firstScoreSeen: firstScoreSeenEntry(firstScoreSeenDay) } : {}),
     ...(lastOpenDay ? { lastOpenDay: lastOpenDayEntry(lastOpenDay) } : {}),
   },

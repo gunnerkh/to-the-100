@@ -52,7 +52,8 @@ export type OnboardingStoreDependencies = {
   newId: () => string
   // Device region (also the market to ask in before one is saved) and app language, stored with the profile (architecture doc 5.1).
   region: string | null
-  language: string
+  // Asked when the profile is saved: the person may choose another language during setup.
+  language: () => string
   onHealthConsentChanged?: OnboardingStore['onExternalChange']
   // A "no" is stored: the app asks for a sync pass, so the server hears it soon (RF-131), as Me's withdrawal does.
   onConsentDeclined?: () => void
@@ -198,7 +199,7 @@ export const createOnboardingStore = (
           heightCm: profile.heightCm,
           wheelchair: profile.wheelchair,
           region,
-          language,
+          language: language(),
           hideWeight: profile.hideWeight,
         },
         now().toISOString(),

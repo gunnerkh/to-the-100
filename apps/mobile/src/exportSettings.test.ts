@@ -2,9 +2,9 @@
  * @jest-environment node
  */
 import { clearFirstScoreMark, storeFirstScoreMark, storeLastAppOpenDay, type SqlDatabase } from '@tothe100/platform-storage'
-import { buildExportDocument, checkInTimeFrom } from './exportFlow'
+import { buildExportDocument, checkInTimeFrom, type ExportSettings } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
-import { appLockSettingKey, needHelpCountryKey } from './sync'
+import { appLockSettingKey, languageChoiceKey, needHelpCountryKey } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -13,7 +13,7 @@ jest.mock('expo-file-system', () => ({ Directory: jest.fn(), File: jest.fn(), Pa
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.0.0', ios: { buildNumber: '42' } } } }))
 
 // EF4 (export test plan; architecture 5.4.2 section 8a): `phone.settings` has the app lock setting, the Need help
-// country and the check-in time, each null when there is nothing to report.
+// country, the check-in time and the language, each null when there is nothing to report.
 
 const onboardingRow = (answers: string) => ({ onboarding_state: [{ id: 1, current_step: 'done', answers, completed_at: null, updated_at: '2026-12-01T08:00:00.000Z' }] })
 
@@ -35,7 +35,7 @@ describe('checkInTimeFrom (the onboarding answers, rhythm.checkInTime)', () => {
 })
 
 describe('buildExportDocument settings', () => {
-  const build = (settings: { appLock: boolean; needHelpCountry: string | null; checkInTime: string | null }) =>
+  const build = (settings: ExportSettings) =>
     buildExportDocument({
       tables: {},
       serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
@@ -44,13 +44,13 @@ describe('buildExportDocument settings', () => {
       now: new Date(2026, 11, 3, 9, 0),
     }).phone.settings
 
-  it('writes all three settings', () => {
-    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00' })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00' })
+  it('writes all four settings', () => {
+    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az' })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az' })
   })
 
   it('writes the nulls as null, not as missing keys', () => {
-    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null })
-    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null })
+    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null })
+    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null })
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('needHelpCountry', null)
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('checkInTime', null)
   })
@@ -81,14 +81,15 @@ describe('createBuildExportDocument (the app wiring)', () => {
     const document = await buildWith([
       [appLockSettingKey, 'on'],
       [needHelpCountryKey, 'JP'],
+      [languageChoiceKey, 'az'],
     ])
-    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15' })
+    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az' })
     expect(document.serverIncluded).toBe(false)
   })
 
   it('a fresh phone: no saved country, no onboarding answers, app lock off', async () => {
     const document = await buildWith([])
-    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null })
+    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null })
   })
 
   it('"Another country" (ZZ) is written as "ZZ", still a two-letter code', async () => {
@@ -137,7 +138,7 @@ describe('the first score seen mark in the export (RF-100)', () => {
     const parts = {
       tables: {},
       serverSection: { serverIncluded: false as const, server: null, reason: 'noAccount' as const },
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null },
       appVersion: '1.0.0',
       now: new Date(2026, 11, 17, 9, 0),
     }
