@@ -10,11 +10,17 @@ import { useOnboarding } from './useOnboarding'
 import { useSavedReadings } from './useSavedReadings'
 import { emptySnapshot, useOptionalWeeklyReview } from './useWeeklyReview'
 
+// The areas that weekly review answers fill in.
+const weeklyAnswerPillars: readonly PillarId[] = ['fitness', 'body', 'familyFriends', 'purpose']
+
 export type StoredAreaAnswers = AreaAnswers & {
   // False while the weekly answers or the readings are still being read: what they hold would look missing.
   isReady: boolean
   // False after a failed read too: whether a reading is saved isn't known, so Health numbers is never called not added.
   areReadingsKnown: boolean
+  // True while what is saved for the area isn't known, also after a failed read: the readings for Health numbers, the
+  // weekly answers for the areas they fill in. Such an area is never called not added.
+  isUnread: (pillar: PillarId) => boolean
   // The question of the current review week that fills in the area: strength days, or days with a real conversation.
   isWeekAnswered: (pillar: PillarId) => boolean
 }
@@ -33,6 +39,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const readings = saved?.readings ?? noSavedReadings
   const areReadingsKnown = saved === null || saved.status === 'ready'
   const areWeeklyAnswersRead = weekly?.status === 'ready'
+  const areWeeklyAnswersKnown = weekly === null || areWeeklyAnswersRead
   const isReady = weekly?.status !== 'loading' && saved?.status !== 'loading'
 
   return useMemo(() => {
@@ -51,6 +58,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
     return {
       isReady,
       areReadingsKnown,
+      isUnread: (pillar) => (pillar === 'healthNumbers' ? !areReadingsKnown : !areWeeklyAnswersKnown && weeklyAnswerPillars.includes(pillar)),
       hasHeight: heightCm !== null,
       hasWeight: latestWeightKg(periodic, []) !== null,
       hasWaist: latestPeriodicValue(periodic, 'waist') !== null,
@@ -61,5 +69,5 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
       isWeekAnswered: (pillar) => (pillar === 'fitness' ? isStrengthAnswered : pillar === 'familyFriends' && isSocialAnswered),
       expiredOn,
     }
-  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersRead, data, heightCm, isReady, readings, reviewDay, setupDay, today])
+  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, isReady, readings, reviewDay, setupDay, today])
 }
