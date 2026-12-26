@@ -59,7 +59,7 @@ env:
     id: home.today.sleepRow
 - assertNotVisible:
     id: home.today.stepsRow
-# Nothing below Today: no focus card, no Your areas. Scroll to the end first so "not visible" means "not there".
+# Nothing below Today: no focus card, no Your areas, no Areas to add. Scroll to the end first so "not visible" means "not there".
 - scroll
 - scroll
 - assertVisible:
@@ -72,6 +72,8 @@ env:
     id: home.areas
 - assertNotVisible:
     id: home.area.smokeFree
+- assertNotVisible:
+    id: home.areasToAdd
 - takeScreenshot: home-consent-off-end-${LANGUAGE}
 
 # "Turn it on" opens the health-data consent screen (decision 55), never a stub or a toggle.

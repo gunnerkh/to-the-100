@@ -29,7 +29,7 @@ env:
     timeout: 10000
 - assertVisible:
     id: home.score.state.building
-    text: 'Your score is not shown yet\. \d+ of 11 areas measured\. Your check-ins and weekly review can add areas\.'
+    text: 'Your score is not shown yet\. 2 of 11 areas measured\. Your check-ins and weekly review can add areas\.'
 - assertNotVisible:
     id: home.score.state.number
 - assertNotVisible:
@@ -38,7 +38,7 @@ env:
     text: 'Your score: \d+ out of 100\..*'
 - assertNotVisible:
     text: '.*out of 100.*'
-# Building and consent off have their own "How it works" link; the card itself is not a button (RF-192).
+# Building and consent off have their own "How it works" link, next to the card's own button.
 - assertVisible:
     id: home.score.howItWorks
 - assertNotVisible:
@@ -49,15 +49,23 @@ env:
     id: home.header.date
 - takeScreenshot: home-building-${LANGUAGE}
 
-# Areas to add is not built, so the building card opens nothing (RF-192): a tap stays on Home, no stub page.
+# The building card opens Areas to add. Its count is the card's. "Add 4 more" must not show: only 3 of the areas left count
+# at once (Family and friends, Body, Purpose). Back returns to Home. Adding an area: home-areas-to-add.yaml.
 - tapOn:
     id: home.score.state.building
-- waitForAnimationToEnd:
-    timeout: 2000
-- assertNotVisible:
-    id: home.notBuilt
+- extendedWaitUntil:
+    visible:
+      id: area.add.measured
+    timeout: 5000
 - assertVisible:
-    id: tabs.home
+    id: area.add.measured
+    text: '2 of 11 areas measured\.'
+- tapOn:
+    id: area.add.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
 
 # "Snap or say a meal" needs a development build or a build with a server; a build without one hides it (RF-192).
 # Today at default text: the rows first, then the two buttons side by side (build spec 4.2).
@@ -106,6 +114,15 @@ env:
     element:
       id: home.area.purpose
 - takeScreenshot: home-building-areas-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: home.areasToAdd.notNow
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    text: 'Areas to add · 6 left'
 
 # Restart: while the score loads, the card shows the loading state and never a 0 (build spec 3.4). Loading is
 # usually too short to see; when it is caught, the label must be the loading one and no number may show.

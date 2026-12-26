@@ -1,6 +1,7 @@
 # Setup for the check-in flows: a fresh install, onboarding finished with consent, ending on Home with today's
 # check-in not done yet. Uses the real onboarding test IDs (docs/qa/e2e.md section 4).
-# Inputs (env): LANGUAGE, LOCALE; DRINKER "true" or "false" (answer on screen 6, decides Card C); SMOKER (answer on
+# Inputs (env): LANGUAGE, LOCALE; DRINKER "true", "false" (answer on screen 6, decides Card C) or
+# "skip" (no answer: Alcohol is then one of the Areas to add); SMOKER (answer on
 # screen 5; quit mode itself is started from Home with start-quit-plan.yaml): "true" (cigarettes), "false" (never),
 # "vape" (vape only: vaper quit plan, decision 59) or "vapeAndCigarettes" (both: smoker rules, ruling 1).
 # Health is denied, so no sleep data arrives and Card A (sleep confirm) is shown, the same on every simulator.
@@ -111,12 +112,22 @@ appId: com.tothe100.app
           id: onboarding.alcohol.answer.yes
 - runFlow:
     when:
-      true: ${DRINKER != 'true'}
+      true: ${DRINKER != 'true' && DRINKER != 'skip'}
     commands:
       - tapOn:
           id: onboarding.alcohol.answer.noOrRarely
-- tapOn:
-    id: onboarding.alcohol.continue
+- runFlow:
+    when:
+      true: ${DRINKER != 'skip'}
+    commands:
+      - tapOn:
+          id: onboarding.alcohol.continue
+- runFlow:
+    when:
+      true: ${DRINKER == 'skip'}
+    commands:
+      - tapOn:
+          id: onboarding.alcohol.skip
 
 - extendedWaitUntil:
     visible:

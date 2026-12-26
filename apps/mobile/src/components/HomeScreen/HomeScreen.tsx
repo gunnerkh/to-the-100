@@ -4,8 +4,9 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ConnectStepReturn } from '../../connectStepReturn'
 import { spacing } from '../../consts'
-import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { AreasSection } from './AreasSection'
+import { AreasToAddCard } from './AreasToAddCard'
 import { FocusCard } from './FocusCard'
 import { HomeHeader } from './HomeHeader'
 import { localeFor } from '../../locale'
@@ -44,6 +45,8 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const messageOnHome = logNotSaved?.place === 'home' ? logNotSaved : null
   const home = useHomeView()
   const quitPlan = useOptionalQuitPlan()
+  // Areas to add saves into both. Null only in tests that leave their providers out.
+  const canAddAreas = useOptionalWeeklyReview() !== null && quitPlan !== null
   // The Smoke-free pill follows an active quit plan (quit-plan 4, build note 5a), for smokers and vapers.
   const quitPhase = quitPlan?.phase ?? null
   // The plan's first read failed: no number can be scored without it (architecture 6.3 section 3; RF-123).
@@ -75,6 +78,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}
+        {home.showAreas && canAddAreas ? <AreasToAddCard layout={home.layout} onOpen={onOpen} /> : null}
       </ScrollView>
       {/* Under the list, not over it: it stays until "Close". */}
       {messageOnHome ? (

@@ -57,10 +57,12 @@ import { clearExportFolder, endExport } from './exportServices'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
+import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
+import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
 import { appNotifier, requestReminderPermission } from './notificationServices'
@@ -721,6 +723,24 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
   })
 }
 
+// A reading saved on this phone: the entry screen writes it itself.
+export const appReadingChanges = createChangeSignal()
+
+// Which health numbers have a saved reading (Home, Areas to add, the Health numbers page). Read again after a reading saved
+// here, a pull from another phone and a health erase.
+export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> => {
+  const sync = await openPersonalSync()
+  return createSavedReadingsStore(
+    { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
+    {
+      onExternalChange: (listener) => {
+        const unsubscribes = [appReadingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
+        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+      },
+    },
+  )
+}
+
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database. The three
 // repositories queue every change for sync in the same transaction; the review's local state stays on the phone.
 // The typical day is written to the synced profile (RF-89): queued in the same transaction, and it asks for a pass.
@@ -818,6 +838,8 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     onHealthConsentChanged: onAppHealthConsentChanged,
     onConsentDeclined: () => sync.request('recordSaved'),
     profile: sync.profile,
+    deviceId: sync.deviceId,
+    onProfileSaved: () => sync.request('recordSaved'),
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
     readHealthEraseCount: () => readHealthEraseCount(db),

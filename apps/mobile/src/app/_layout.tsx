@@ -16,6 +16,7 @@ import {
   QuitPlanToastHost,
   ReminderSync,
   ReminderTapRouter,
+  SavedReadingsProvider,
   SyncProvider,
   WeeklyReviewProvider,
 } from '../components'
@@ -42,6 +43,7 @@ import {
   openAppMealLogStore,
   openAppOnboardingStore,
   openAppQuitPlanStore,
+  openAppSavedReadingsStore,
   openAppSync,
   openAppWeeklyReviewStore,
   resetAppServices,
@@ -165,6 +167,7 @@ const RootLayout = () => {
                       <CheckInProvider openStore={openAppCheckInStore}>
                         <FocusDaysProvider openStore={openAppFocusDaysStore}>
                         <MealLogProvider openStore={openAppMealLogStore}>
+                        <SavedReadingsProvider openStore={openAppSavedReadingsStore}>
                           <StatusBar style="auto" />
                           {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
                           <ReminderSync notifier={notifier} isStopped={appWipeState.isActive} />
@@ -181,6 +184,7 @@ const RootLayout = () => {
                           </Stack>
                           <QuitPlanToastHost />
                           <HealthNumbersToastHost />
+                        </SavedReadingsProvider>
                         </MealLogProvider>
                         </FocusDaysProvider>
                       </CheckInProvider>

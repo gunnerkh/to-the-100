@@ -1,6 +1,7 @@
-import { currentScoringConfig } from '@tothe100/core-scoring'
+import { currentScoringConfig, type ScoreResult } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { baselineDays } from '../../consts'
+import { promisedAreasFor } from '../../firstScore'
 import type { ScoreCardView, ScoreStatus } from '../../homeState'
 
 // Texts of the score card (score display rules, decision table). One status line, never two.
@@ -23,10 +24,31 @@ export const statusText = (t: TFunction, status: ScoreStatus): string | null => 
   }
 }
 
+// "Building your score" outside Home: the areas still needed, else the areas measured, never "0 of 11" (score display
+// rules, "Too few areas that count at once").
+export type BuildingCounts = { measured: number; total: number; missing: number | null }
+
+export const buildingText = (t: TFunction, { measured, total, missing }: BuildingCounts): string => {
+  if (missing !== null) return t('home.score.building', { missing })
+  return measured === 0 ? t('onboarding.firstScore.buildingLine') : t('home.score.buildingMeasured', { count: measured, total })
+}
+
+export const buildingA11y = (t: TFunction, { measured, total, missing }: BuildingCounts): string => {
+  if (missing !== null) return t('home.score.a11y.building', { count: measured, total, missing })
+  return measured === 0 ? t('home.score.a11y.buildingMeasuredNone') : t('home.score.a11y.buildingMeasured', { count: measured, total })
+}
+
+// The measured line of How your score works and of Areas to add.
+export const measuredAreasText = (t: TFunction, result: ScoreResult): string => {
+  const missing = result.score === null ? promisedAreasFor(result) : null
+  const count = result.measuredCount
+  return missing === null ? t('scoreInfo.measuredCount', { count }) : t('scoreInfo.measuredBuilding', { count, missing })
+}
+
 // The one status line under the label, or null while loading.
 export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null => {
   if (card.kind === 'number') return statusText(t, card.status)
-  if (card.kind === 'building') return t('home.score.buildingHome')
+  if (card.kind === 'building') return card.missing === null ? t('home.score.buildingHome') : buildingText(t, card)
   if (card.kind === 'off') return t('home.score.off')
   if (card.kind === 'paused') return t('home.score.paused')
   return null
@@ -123,6 +145,7 @@ export const scoreCardA11yLabel = (t: TFunction, card: ScoreCardView): string =>
     case 'paused':
       return t('home.score.a11y.paused')
     case 'building':
+      if (card.missing !== null) return buildingA11y(t, card)
       return card.measured === 0
         ? t('home.score.a11y.buildingHomeNone')
         : t('home.score.a11y.buildingHome', { count: card.measured, total: card.total })

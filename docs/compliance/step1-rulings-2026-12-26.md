@@ -318,7 +318,7 @@ Seima may improve the AZ and JA of my changes if the meaning stays.
 3. If the log is removed and the person hasn't changed the card, the filled-in answer goes too.
 4. **No comment:** nothing says "you told us you don't drink", asks why, or suggests changing the setup answer. While that week has a day with drinks, the Alcohol page doesn't show "You told us you don't drink".
 5. The setup answer stays "No or rarely", so there are still no alcohol ideas. The safety note works as before.
-6. Only with a valid health agreement, as today. Drinks logged before this rule aren't filled in afterwards.
+6. Only with a valid health agreement, as today. Drinks logged earlier aren't filled in by themselves. The one exception is RF-214, below.
 
 **(physician)** confirms this before anyone outside the team uses it. The spec texts that say no drinks answer is written after "No or rarely" change in the same pull request.
 
@@ -334,6 +334,20 @@ Seima may improve the AZ and JA of my changes if the meaning stays.
 **Point 3, before anyone outside the team.** The weekly review often can't correct it either: it lists days only in a week with fewer than 4 check-in days, and leaves out a day whose food and drinks are both answered. Then a drink logged in the evening can only be corrected until 04:00. For a number that the app filled in, that is too short. **Rule:** in the morning, "Alcohol yesterday" also shows when yesterday's answer was filled in from a log and the person hasn't changed it, with the number already chosen. This applies after "Yes" and after "No or rarely". Leaving it as it is keeps the number.
 
 **Texts and docs:** I found no new text for users. The health wording in scoring spec 6.8 and in the check-in, weekly review, area page and snap-confirm specs is right. In snap-confirm, open question 5 (meal photos with weight hidden) is answered in [5.2](#52-meal-photos-with-weight-hidden-they-stay-on); it closes with PR 1e-2.
+
+**Drinks logged before the alcohol question was answered (RF-214, Hirao, 26 Dec): yes, for both answers.** Without this, someone who logged wine yesterday and taps "No or rarely" today gets full points at once. That goes against 5.3. When the person gives or changes the alcohol answer, the app fills in the drinks answer from their confirmed logs. This is the one exception to "old days aren't filled in by themselves": the person has just answered, and the amounts are ones they confirmed.
+
+Conditions:
+1. Only today and the 6 days before it, only days with confirmed drinks above 0 g, and only days without a drinks answer. An answer the person gave is never changed. A day without logged drinks stays unanswered, never "None".
+2. The number is the day's logged total, rounded as for any other log. The day counts as filled in from a log (RF-212), so the person's own answer wins and the morning rule applies to yesterday.
+3. The days are filled in before the score is worked out again, so full points never show first. Then 5.3 applies: Alcohol may be "not measured", never 0 for missing answers.
+4. Scores already saved for past days don't change.
+5. No message about it, and nothing compares the logs with the answer. The safety note works as before.
+6. Only with a valid health agreement.
+
+**Known limits, accepted:** days before yesterday often can't be corrected, but the person confirmed those amounts and they leave the 7 days within a week. Amounts of alcohol stay on the phone where they were logged, so another phone can't fill them in.
+
+Accepted as it is for team builds; built before anyone outside the team, like RF-212. **(physician)** confirms it together with RF-211. Tests: wine yesterday, then "No or rarely" gives "not measured", not 6 points; the same with "Yes" fills in yesterday; a "None" the person tapped stays.
 
 ### 5.11 "Save your score": signed in, but finishing setup failed (26 Dec)
 

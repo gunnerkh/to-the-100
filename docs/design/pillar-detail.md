@@ -134,7 +134,7 @@ Partial is not worse than Full. Both show the level, the next step and points; t
 | D next step | Score-off card (section 5.4) | How to add it (5.1) | Progress and how to continue (5.2) | One small step (5.3) | One small step (5.3) |
 | E what counts | Part names and help lines only, no status | Every part as a gap line | Required part: progress line; others: status or gap | Status lines; gap lines for empty parts | Status lines |
 | F your data | Hidden | Hidden | Shown if the list has a value | Shown | Shown |
-| G points | Weight line, "Why this matters", "How your score works" only | Weight line + "Not counted yet. Areas you haven't added don't lower your score." (`pillar.detail.notCounted`) + links | Same as Not added | Everything, plus the counted-parts line | Everything |
+| G points | Weight line, "Why this matters", "How your score works" only | Weight line + "Not counted yet. Areas you haven't added don't lower your score." (`pillar.detail.notCounted`; not in the three saved cases, 5.2) + links | Same as Not added | Everything, plus the counted-parts line | Everything |
 
 Smoke-free S2 and Health numbers have their own layouts in sections 11 and 10.
 
@@ -200,6 +200,8 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
   - **Fitness and strength, not measured, this review week answered and the review day not reached:** "Your answer counts from your review day. This area is measured once you have 2 weekly answers." (`pillar.fitness.countsFromReview`).
   - **Health numbers, a saved reading while readings don't count:** section 10.
   - **Level line (B) in these cases:** "Saved, not measured right now" (`pillar.detail.savedNotMeasured`, signed 26 Dec, [rulings 5.8](../compliance/step1-rulings-2026-12-26.md#58-saved-but-not-measured-what-the-screen-reader-says-26-dec)), plain text, instead of "Not added yet" or "Building · …". The heading for the screen reader follows: "Health numbers. Saved, not measured right now." Home shows "—" and reads `home.areas.savedA11yLabel`. Both change in the same pull request.
+  - **Points (G) in these cases:** the weight line and the links only. **No `pillar.detail.notCounted`** ("Not counted yet. Areas you haven't added…"): the person has added something, and "yet" promises that a reading will count (rulings 5.7). The level line and the card already say it, so nothing replaces it (decided 26 Dec 2026).
+  - **Alcohol, What counts:** its only part says "Saved, not measured right now", so "Parts you haven't added don't lower this area." doesn't show under it.
 - Then the first row that fits (RF-208, 26 Dec 2026):
 
 | Case | Button | Helper line |
@@ -422,7 +424,7 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 | Line | With a reading in the last 12 months | Not added | Older than 12 months | Not scored for this user |
 |---|---|---|---|---|
 | Name (body bold) | Blood pressure / Blood sugar / Cholesterol (`pillar.healthNumbers.bloodPressure.name` …) | Same | Same | Same |
-| Value | "128/82 mmHg" or "5.6 mmol/L" or "39 mmol/mol", as entered, with its unit (`pillar.healthNumbers.value`) | "Not added yet" | "Last added {monthYear}. Add a reading from the last 12 months." (`pillar.healthNumbers.gapExpired`, **N**, 1 Dec 2026: "from this year" read as the calendar year, but a reading counts for 12 months; and it now has its own key, because `pillar.detail.gapExpired` is the general "Add a new one." line in 6.2) | "Not counted in your score" (`pillar.healthNumbers.notScored`) |
+| Value | "128/82 mmHg" or "5.6 mmol/L" or "39 mmol/mol", as entered, with its unit (`pillar.healthNumbers.value`) | "Not added yet" | "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, the general line in 6.2, signed 26 Dec 2026). `pillar.healthNumbers.gapExpired` is **retired** (26 Dec 2026, never built): the general line is kinder and doesn't push for a reading while readings don't count | "Not counted in your score" (`pillar.healthNumbers.notScored`) |
 | Date | "Measured {date}" (`pillar.healthNumbers.measured`) | — | — | — |
 | Target answer | "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, G60; answer `common.yes` / `common.no` / `common.notSure`), tappable to change | — | — | — |
 | Helper (Not sure only) | "Ask your doctor what your target is." (`pillar.healthNumbers.askDoctor`, scoring 6.5, G61 style) | — | — | — |
@@ -775,7 +777,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 
 1. All **N** and **C** keys above and in sections 5, 9-14 (about 150 strings with the 11 why lines).
 2. **High:** the evidence words (must not reuse level words, 14.2); the gap helper "part" word in JA (not 項目); `pillar.detail.weight` and `buildingLine` with `{area}` (AZ suffix rule); `pillar.healthNumbers.targetLine` (AZ never "norma"; JA never 目標).
-3. **Dr. Fatima first (HW), then Seima:** the 11 why lines (F9), `pillar.alcohol.pattern.nonDrinker`. `pillar.healthNumbers.askDoctor` and `pillar.healthNumbers.gapExpired` (F7) were signed on 12 Dec 2026 (F7 below), so Seima may translate them now.
+3. **Dr. Fatima first (HW), then Seima:** the 11 why lines (F9), `pillar.alcohol.pattern.nonDrinker`. `pillar.healthNumbers.askDoctor` and `pillar.healthNumbers.gapExpired` (F7) were signed on 12 Dec 2026 (F7 below). `gapExpired` was retired on 26 Dec 2026 (section 10); don't translate it.
    - **Approved English (Dr. Fatima, 1 Dec 2026), ready for Seima:** `scoreInfo.smokeFreeQuit` (new, K5 condition, inventory 585) and `pillar.smokeFree.pointsFromQuit` (changed, inventory 523). Both were superseded by F10 (same day) and `smokeFreeQuit` again on 2 Dec 2026; the current English is in sections 11 and 14.3.
    - **Ruled (Dr. Fatima, 1 Dec 2026), ready for Seima and Sulaman:** `pillar.smokeFree.risesEachYear` (inventory 517) "Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here." and `pillar.smokeFree.why` (inventory 538) "Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points go up at 1, 5 and 15 years." Not "over the years": this line is shown to everyone who quit, including people who quit 15 or more years ago, whose points no longer rise. The key name stays `risesEachYear` (renaming costs more than it saves); the text is what counts. The AZ and JA drafts say "hər il" / 「毎年」 and must be redrafted. HW: the 1, 5 and 15 follow the `smokeFree` config bands.
    - **Decision 54, approved (F10), then changed and re-signed by Dr. Fatima on 2 Dec 2026, ready for Seima:** `pillar.smokeFree.quitDayOne` "Day 1 of your quit plan. Your Smoke-free points start on day 2, from {time}." and `pillar.smokeFree.pointsStartTomorrow` "Points start on day 2 of your quit plan, from {time}." (section 11; `{time}` = check-in day start via `Intl`). Redo the AZ and JA from #110, which said "tomorrow". `pillar.smokeFree.pointsFromQuit` and `scoreInfo.smokeFreeQuit` as in sections 11 and 14.3, including the new third sentence of `smokeFreeQuit` (pre-approved, 2 Dec 2026).

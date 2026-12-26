@@ -1,7 +1,11 @@
+import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { ComponentResult, PillarResult, ScoringInput } from '@tothe100/core-scoring'
+import { noAreaAnswers } from './areasToAddTestHarness'
 import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
+import { emptyAnswers as emptyCheckInAnswers, planCheckIn } from './checkInAnswers'
 import {
+  areaCardFor,
   areaStateFor,
   nextStepFor,
   partGapFor,
@@ -9,6 +13,7 @@ import {
   roundHalfUp,
   shownParts,
   type NextStepContext,
+  type PartGapContext,
 } from './areaDetail'
 
 const part = (id: string, max: number, earned: number | null) => ({ id, max, earned }) as ComponentResult
@@ -36,9 +41,11 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     state: areaStateFor({ status: 'ready', pillar }, shown),
     shown,
     input,
-    today: null,
+    card: 'none',
+    answers: { ...noAreaAnswers, hasHeight: true },
+    isWeekAnswered: false,
+    savedLineKey: null,
     hasHealthSleep: false,
-    heightCm: 170,
     smokeAtHome: false,
     ageYears: 55,
     wheelchair: false,
@@ -131,16 +138,16 @@ describe('nextStepFor (section 5)', () => {
 
   it('asks Not added areas to add, with the area button', () => {
     const purpose = pillarResult({ id: 'purpose', weight: 3, measured: false, level: 'notMeasured', components: [part('purpose', 3, null)] })
-    expect(nextStepFor(context({ pillar: purpose }))).toEqual({ kind: 'add', lineKey: 'pillar.purpose.add', action: 'addNow' })
+    expect(nextStepFor(context({ pillar: purpose }))).toEqual({ kind: 'add', lineKey: 'pillar.purpose.add', action: 'addNow', question: 'purpose' })
     const body = pillarResult({ id: 'body', measured: false, level: 'notMeasured', components: [part('bmi', 3, null), part('waistToHeight', 3, null)] })
-    expect(nextStepFor(context({ pillar: body, heightCm: null }))).toMatchObject({ lineKey: 'pillar.body.addWithHeight' })
+    expect(nextStepFor(context({ pillar: body, answers: noAreaAnswers }))).toMatchObject({ lineKey: 'pillar.body.addWithHeight', question: 'weight' })
+    expect(nextStepFor(context({ pillar: body, answers: { ...noAreaAnswers, hasWeight: true } }))).toMatchObject({ lineKey: 'pillar.body.addHeight', question: 'height' })
   })
 
   it('offers today\'s check-in while Building, or says nothing more today once it is answered', () => {
     const food = pillarResult({ id: 'food', measured: false, level: 'notMeasured', progress: { have: 1, need: 3, unit: 'days' }, components: [] })
-    expect(nextStepFor(context({ pillar: food }))).toMatchObject({ kind: 'building', action: 'checkIn', helper: null })
-    const answered = { goodGroups: ['fruit'] } as unknown as NextStepContext['today']
-    expect(nextStepFor(context({ pillar: food, today: answered }))).toMatchObject({ kind: 'building', action: null, helper: 'doneToday' })
+    expect(nextStepFor(context({ pillar: food, card: 'open' }))).toMatchObject({ kind: 'building', action: 'checkIn', helper: null })
+    expect(nextStepFor(context({ pillar: food, card: 'answered' }))).toMatchObject({ kind: 'building', action: null, helper: 'doneToday' })
     const activity = pillarResult({ measured: false, level: 'notMeasured', progress: { have: 2, need: 4, unit: 'days' }, components: [] })
     expect(nextStepFor(context({ pillar: activity }))).toMatchObject({ kind: 'building', action: null, helper: 'auto' })
   })
@@ -211,12 +218,107 @@ describe('nextStepFor (section 5)', () => {
   })
 })
 
+describe('areaCardFor: what the check-in asks now (RF-208)', () => {
+  const day = '2026-12-02'
+  const at = (hours: number) => new Date(2026, 11, 2, hours, 0)
+  const answered = (patch: Partial<CheckInAnswers>) => (asked: string) => (asked === day ? { ...emptyCheckInAnswers, day, ...patch } : null)
+  const yesterdayAnswered = (asked: string) => (asked === '2026-12-01' ? { ...emptyCheckInAnswers, day: asked, drinks: 0, goodGroups: ['fruit'], limitAnswer: false } : null)
+  const cardAt = (hours: number, pillar: 'food' | 'alcohol' | 'sleep' | 'mood' | 'activity', answersFor: (asked: string) => CheckInAnswers | null = yesterdayAnswered) => {
+    const plan = planCheckIn({ now: at(hours), answersFor, asksSleep: true, asksDrinksOn: () => true, hasScoreConsent: true, quitDate: null, extrasTurnedOn: false, onboardingDay: '2026-11-20' })
+    return areaCardFor(pillar, plan, answersFor)
+  }
+
+  it('at 08:00 with yesterday answered Food and Drinks come back at 12:00; Sleep and Mood are open', () => {
+    expect(cardAt(8, 'food')).toBe('later')
+    expect(cardAt(8, 'alcohol')).toBe('later')
+    expect(cardAt(8, 'sleep')).toBe('open')
+    expect(cardAt(8, 'mood')).toBe('open')
+  })
+
+  it('at 08:00 with yesterday not answered they are open, for yesterday', () => {
+    expect(cardAt(8, 'food', () => null)).toBe('open')
+    expect(cardAt(8, 'alcohol', () => null)).toBe('open')
+  })
+
+  it('at 12:00 Food and Drinks are open', () => {
+    expect(cardAt(12, 'food')).toBe('open')
+    expect(cardAt(12, 'alcohol')).toBe('open')
+  })
+
+  it('answered today: nothing more; an area the check-in does not ask for: none', () => {
+    expect(cardAt(15, 'mood', answered({ mood: 4 }))).toBe('answered')
+    expect(cardAt(15, 'activity')).toBe('none')
+  })
+})
+
+describe('nextStepFor: the check-in areas follow the open card (5.2, RF-208)', () => {
+  const food = (have: number) => pillarResult({ id: 'food', measured: false, level: 'notMeasured', progress: { have, need: 3, unit: 'days' }, components: [] })
+
+  it.each([
+    ['open', 'checkIn', null],
+    ['later', null, 'later'],
+    ['answered', null, 'doneToday'],
+    ['none', null, null],
+  ] as const)('card %s: action %s, helper %s, both Building and Not added', (card, action, helper) => {
+    expect(nextStepFor(context({ pillar: food(1), card }))).toMatchObject({ kind: 'building', action, helper })
+    expect(nextStepFor(context({ pillar: food(0), card }))).toMatchObject({ kind: 'add', lineKey: 'pillar.food.add', action, helper })
+  })
+
+  it('Fitness: "Add now" until the question of this week is answered', () => {
+    const fitness = pillarResult({ id: 'fitness', measured: false, level: 'notMeasured', progress: { have: 1, need: 2, unit: 'weeks' }, components: [] })
+    expect(nextStepFor(context({ pillar: fitness }))).toMatchObject({ kind: 'building', action: 'addNow', question: 'strength', helper: null })
+    expect(nextStepFor(context({ pillar: fitness, isWeekAnswered: true }))).toMatchObject({ kind: 'building', action: null, helper: 'weekly' })
+  })
+
+  it('Alcohol: the question while it is skipped, the check-in once it is answered', () => {
+    const alcohol = pillarResult({ id: 'alcohol', measured: false, level: 'notMeasured', progress: { have: 0, need: 4, unit: 'days' }, components: [] })
+    expect(nextStepFor(context({ pillar: alcohol, card: 'none' }))).toMatchObject({ lineKey: 'pillar.alcohol.addQuestion', action: 'addNow', question: 'alcohol' })
+    expect(nextStepFor(context({ pillar: alcohol, card: 'open', answers: { ...noAreaAnswers, alcohol: 'yes' } }))).toMatchObject({ lineKey: 'pillar.alcohol.add', action: 'checkIn' })
+  })
+
+  it('something saved that does not count yet: only its line, before any other step', () => {
+    expect(nextStepFor(context({ pillar: food(1), card: 'open', savedLineKey: 'pillar.alcohol.updatesItself' }))).toEqual({ kind: 'saved', lineKey: 'pillar.alcohol.updatesItself' })
+  })
+})
+
 describe('partGapFor (6.2)', () => {
+  const gapContext: PartGapContext = { card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }
+  const notAdded = { key: 'pillar.detail.notAddedYet' }
+
   it('never says missing: device, weekly review or not added, with the right link', () => {
-    expect(partGapFor('activity', 'steps', 170)).toEqual({ line: { key: 'pillar.detail.gapDevice' }, action: 'checkSettings' })
-    expect(partGapFor('activity', 'sitting', 170)).toEqual({ line: { key: 'pillar.detail.gapWeeklyReview' }, action: null })
-    expect(partGapFor('fitness', 'cardio', 170)).toEqual({ line: { key: 'pillar.fitness.cardio.gap' }, action: null })
-    expect(partGapFor('body', 'bmi', null)).toEqual({ line: { key: 'pillar.body.bmi.gapHeight' }, action: null })
-    expect(partGapFor('mood', 'practice', 170)).toEqual({ line: { key: 'pillar.detail.notAddedYet' }, action: null })
+    expect(partGapFor('activity', 'steps', gapContext)).toEqual({ line: { key: 'pillar.detail.gapDevice' }, action: 'checkSettings' })
+    expect(partGapFor('activity', 'sitting', gapContext)).toEqual({ line: { key: 'pillar.detail.gapWeeklyReview' }, action: null })
+    expect(partGapFor('fitness', 'cardio', gapContext)).toEqual({ line: { key: 'pillar.fitness.cardio.gap' }, action: null })
+    expect(partGapFor('mood', 'practice', gapContext)).toEqual({ line: notAdded, action: null })
+  })
+
+  it.each([
+    ['familyFriends', 'closePeople', 'closePeople'],
+    ['familyFriends', 'groups', 'groups'],
+    ['purpose', 'purpose', 'purpose'],
+    ['body', 'bmi', 'weight'],
+    ['body', 'waistToHeight', 'waist'],
+    ['smokeFree', 'tobaccoStatus', 'tobacco'],
+    ['alcohol', 'pattern', 'alcohol'],
+  ] as const)('"Add" on %s.%s asks %s', (pillar, part, question) => {
+    expect(partGapFor(pillar, part, gapContext)).toEqual({ line: notAdded, action: 'addNow', question })
+  })
+
+  it('asks the height when only that is missing', () => {
+    const answers = { ...noAreaAnswers, hasWeight: true, hasWaist: true }
+    expect(partGapFor('body', 'bmi', { ...gapContext, answers })).toMatchObject({ question: 'height' })
+    expect(partGapFor('body', 'waistToHeight', { ...gapContext, answers })).toMatchObject({ question: 'height' })
+  })
+
+  it('an answer that no longer counts says when it was added', () => {
+    const answers = { ...noAreaAnswers, hasHeight: true, expiredOn: { weight: '2026-06-01' } }
+    expect(partGapFor('body', 'bmi', { ...gapContext, answers })).toEqual({ line: { expiredOn: '2026-06-01' }, action: 'addNow', question: 'weight' })
+  })
+
+  it('strength: a link only until this week is answered; the check-in only while its card is open', () => {
+    expect(partGapFor('fitness', 'strength', gapContext)).toMatchObject({ action: 'addNow', question: 'strength' })
+    expect(partGapFor('fitness', 'strength', { ...gapContext, isWeekAnswered: true })).toMatchObject({ action: null })
+    expect(partGapFor('food', 'goodGroups', gapContext).action).toBeNull()
+    expect(partGapFor('food', 'goodGroups', { ...gapContext, card: 'open' }).action).toBe('checkIn')
   })
 })

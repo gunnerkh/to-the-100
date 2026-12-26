@@ -239,7 +239,7 @@ export const useCheckInState = (
   // MF-18: today's check-in day, read again when the app comes to the foreground and at the next 04:00 or 12:00 while it
   // is open. Before, it was read once at load, so an app left open overnight showed yesterday's check-in as done.
   const [today, setToday] = useState(() => checkInDayFor(services.now()))
-  const [, setClockTick] = useState(0)
+  const [clockTick, setClockTick] = useState(0)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const refresh = () => {
@@ -453,6 +453,7 @@ export const useCheckInState = (
     [answers.alcohol, answersFor, loggedAlcoholOn],
   )
 
+  // `clockTick`: the plan reads the time, so at 12:00 it must be a new one for the screens that use it (RF-208).
   const planNow = useCallback(
     () =>
       planCheckIn({
@@ -465,7 +466,7 @@ export const useCheckInState = (
         extrasTurnedOn,
         onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
       }),
-    [asksDrinksOn, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
+    [asksDrinksOn, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services, clockTick],
   )
 
   const doneAt = answersFor(checkInDay)?.doneAt ?? null

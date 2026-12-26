@@ -30,6 +30,7 @@ export type ReviewFrameProps = {
   onClose: () => void
   onSkip?: () => void
   footer: { label: string; onPress: () => void; testID: string } | null
+  footerRef?: RefObject<ViewInstance | null>
   // Long answer lists at large text: "More answers below" until the list is scrolled (section 15).
   answerCount?: number
   saveError: boolean
@@ -58,6 +59,7 @@ export const ReviewFrame = ({
   onClose,
   onSkip,
   footer,
+  footerRef,
   answerCount,
   saveError,
   saveErrorNotice,
@@ -171,7 +173,7 @@ export const ReviewFrame = ({
       {footer || saveError ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}>
           {saveError ? <StatusMessage text={t('weeklyReview.saveError')} notice={saveErrorNotice} testID="weeklyReview.saveError" /> : null}
-          {footer ? <PrimaryButton label={footer.label} onPress={footer.onPress} testID={footer.testID} /> : null}
+          {footer ? <PrimaryButton ref={footerRef} label={footer.label} onPress={footer.onPress} testID={footer.testID} /> : null}
         </View>
       ) : (
         <View style={{ height: insets.bottom + spacing.card }} />

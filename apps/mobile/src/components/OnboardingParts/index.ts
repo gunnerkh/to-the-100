@@ -1,7 +1,7 @@
 export { AnswerButton } from './AnswerButton'
 export type { AnswerButtonProps } from './AnswerButton'
 export { AppText } from './AppText'
-export type { AppTextProps, AppTextVariant } from './AppText'
+export type { AppTextProps, AppTextVariant, QuestionVariant } from './AppText'
 export { busyState, PrimaryButton, SecondaryButton, TextLink, TextLinkRoom } from './Buttons'
 export type { ButtonProps, PrimaryButtonProps, TextLinkProps, TextLinkRoomProps } from './Buttons'
 export { MultiChoice, SingleChoice } from './ChoiceGroup'
