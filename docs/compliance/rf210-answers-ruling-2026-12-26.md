@@ -1,0 +1,113 @@
+# RF-210: which answers may go to the account
+
+Dr. Fatima, 26 Dec 2026. Ruling on Gunduz's design, [rf210-answers-sync.md](../architecture/rf210-answers-sync.md). **This is guidance, not legal or medical advice.** Items marked **(counsel)** need a qualified lawyer. I read the texts and the code; I ran no tests.
+
+| Question | Ruling |
+|---|---|
+| Part A: answers the app uses | **Yes**, for builds inside the team, with the conditions in 1. The agreement text must change before anyone outside the team uses it |
+| Part A: cigarettes a day from setup, ticked reasons, vegetable days, "do you know your blood pressure" | **No. They stay on the phone** |
+| Part S: confirmed sleep times | **Yes, after the text changes in 2** |
+| Part B: reasons in the person's own words | **No. They stay on the phone** |
+| "So it's safe if you change or lose your phone." | **Change it now**, in every build with a server |
+
+## 1. Part A
+
+**What the agreement covers.** It names "the answers you give in this app". Its purpose is narrow: "We use it only to build your score and suggestions", and the checkbox says "to calculate my score".
+
+| Answer | Used for | To the account? |
+|---|---|---|
+| Alcohol answer, setup weight, close people | Score | Yes |
+| Main focus | Suggestions, and which area comes first | Yes |
+| Review day | A setting for the weekly review | Yes, with the rule below |
+| Cigarettes a day, from setup | Only the starting number of the weekly question, and one comparison for the quit offer | **No** (corrected 26 Dec) |
+| Ticked reasons, vegetable days, blood pressure question | Nothing after setup | **No** |
+
+**Cigarettes a day: Hirao is right.** I wrote that the score uses this number. It doesn't; I checked the code. The weekly review asks for the real number, and that answer already goes to the account. If the setup number is lost, the weekly question starts at 10, and the quit offer for "fewer than before" waits until there is an earlier weekly answer. That is a small loss, so the number stays on the phone. The new column `tobacco.cigarettes_per_day` isn't needed.
+
+**Why the ticked reasons, vegetable days and blood pressure question stay.** Keeping an answer only to give it back is not "to build your score and suggestions". It also goes against data minimisation (GDPR Art. 5(1)(c)). If a feature uses one of them later, that answer comes back to me first. *For Kataoka:* if nothing uses them, should setup still ask them?
+
+**Conditions**
+1. `setup_answers` holds only the alcohol answer and the main focus. The server accepts only the **exact listed choices** for each one. "Short ids of letters and digits" is not enough: a single typed word would pass.
+2. **Review day goes to the account only while the health agreement is valid**, like the profile. This is stricter than the design. All three lawyer lists say that after a person turns health information off, only consent records, the country group and requested deletions or exports still reach our server. Syncing the review day then would make that untrue. "Delete my health information" still keeps the review day, as designed.
+3. The one-time copy runs only with a valid agreement. It never brings back anything the person deleted.
+4. **Setup weight.** My weight-delete ruling for step 1 now applies to it in full: a delete removes it from the phone, the account, the other phones and later exports. A setup weight already deleted on the phone is never copied. On a new phone, no weight shows until "Hide my weight numbers" has been downloaded.
+5. Nothing here goes to buddies, AI, crash reports, product events or logs.
+
+**Must people be asked again?** Not inside the team: the text is still a 0.x draft that only the team has agreed to. Everyone outside the team is asked once, with version 1.0. If anyone outside the team had already agreed to an older text, this change would need a new main version and a new yes, because where the data is kept changes.
+
+**What must change in the agreement before 1.0 (counsel, question L13).** Today "Where it is kept" doesn't say that health information is also saved on our server. The proposed line in L13(e) fixes this: "Where it is kept: encrypted on this phone. When you sign in, also on our servers in {region}." Release block: no build for people outside the team syncs these answers with the old text.
+
+## 2. Part S: sleep times
+
+**Allowed**, also when the suggestion came from Apple Health or Health Connect. The person confirms the times, and the score uses them.
+
+**Conditions:** only confirmed times, never a suggestion or an individual sleep record; only with a valid health agreement; both deletes and the export cover them; an empty time from an older phone never removes a saved one.
+
+**These change first, in the same pull request or before it:**
+1. `compliance.md` 3.4, the row on confirmed sleep times: phone and EU backend, synced.
+2. `privacy-policy-health-connect.md`, section 3. "On your phone" may still name the sleep times. "On our servers" must say: "the sleep times you confirm in your check-in". The table in section 2 must match.
+3. Attachment B, three places: "on the phone only" in the summary, "On your phone", and "when you slept", which is still marked as planned.
+4. The product summary in all three lawyer lists (section 6 below).
+5. Before the first store or tester build: Google Play's Data safety form and Health apps declaration, and Apple's privacy details **(verify the current rules)**.
+
+The health agreement also needs the "Where it is kept" line from section 1 before people outside the team use it.
+
+## 3. Part B: the person's own words
+
+**They stay on the phone.** This confirms my 4 December ruling (SF3). The text can hold anything, even thoughts of self-harm. The app never uses it after setup, so sending it would add risk and no benefit. Nothing marks or scans the saved text.
+
+**Under the text box in setup, signed:** "Saved only on this phone."
+
+## 4. Sign-out texts
+
+**The line on reasons is corrected**, because the ticked reasons and three other answers now stay on the phone too. Show it when at least one of them was answered:
+
+> "Some of your setup answers are saved only on this phone: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke. If you sign out now, they're deleted. To keep a copy, export your data first."
+
+It is one fixed text. It never quotes the person's words and doesn't say which answers were given.
+
+| Line | Ruling |
+|---|---|
+| Food and drink logs | Signed with an ending: "Some details of your food and drink logs, such as amounts of alcohol, are also saved only on this phone, and are deleted when you sign out." |
+| Until Part S is in | Signed: "The sleep times you confirmed are saved only on this phone, and are deleted when you sign out." |
+| Until Part A is in | Signed, corrected 26 Dec: "Some answers that your score uses, such as whether you drink alcohol and your weight from setup, are saved only on this phone. If you sign out now, they're deleted." |
+| An unfinished weekly review, only when there is one | New: "Your unfinished weekly review is saved only on this phone. If you sign out now, its answers are deleted." |
+| Language in the settings line | Signed on 26 Dec |
+| Health agreement off | The existing `heldLine` is right for the new answers too |
+
+## 5. "So it's safe if you change or lose your phone."
+
+**Change `onboarding.save.body` now, team builds included.** It isn't true today. It won't be true after the fix either, because some answers stay on the phone. Builds without a server already show a different, true text. Builds that are already installed don't need to be recalled.
+
+**Health agreement on:**
+
+> "Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone."
+
+**Health agreement off or not given.** Nothing is saved to the account then, so "Save your score" isn't true either:
+
+> Title: "Create your account"
+>
+> "Health information is off, so your answers stay only on this phone, even after you sign in."
+
+Leave out the storage line there. Halimat may improve the wording if the meaning stays. AZ and JA come to me for a meaning check.
+
+**Release block:** no one outside the team gets a build with the old sentence.
+
+## 6. Statements to the lawyers
+
+**One sentence becomes untrue.** It is in the product summary of all three lists (Azerbaijan, Japan, and the EU, UK and US): "These stay on the phone: daily steps, sleep times, grams of alcohol, the weight given at setup, and the reasons and main focus chosen at setup." It is true until Part A is merged.
+
+| When | New sentence |
+|---|---|
+| With Part A | "These stay on the phone: daily steps, sleep times, grams of alcohol, the reasons for staying healthy given at setup, and the setup answers about vegetables, about knowing one's blood pressure and about cigarettes a day." The weekly answer about cigarettes is saved on our server, as the lists already say |
+| With Part S | The same, without "sleep times" |
+
+- With Part A, the list of data we collect also gets: "whether the person drinks alcohol, and what they most want to improve".
+- With Part S, it also gets: "the sleep times the user confirms".
+- **L13** should tell counsel that setup answers and confirmed sleep times are saved to the account, so they review the agreement for that.
+- **Attachment B** changes with Part S (section 2).
+- **Attachment D** stays true: its deletion texts already name these answers. Part 1 changes with version 1.0.
+- The statements about what reaches our server after health information is turned off stay true **only with the review day rule in section 1**.
+- If the lists have already been sent, counsel gets a short correction before Part A is in a build for people outside the team.
+
+Whoever builds each part makes these changes in the same pull request and sends them to me.
