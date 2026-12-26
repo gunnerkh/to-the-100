@@ -24,6 +24,7 @@ import {
   expoSecureKeyStore,
   healthEraseStateKeys,
   isDatabaseKeyMissing,
+  noteScoringAnswers,
   openEncryptedDatabase,
   readHealthEraseCount,
   readLastAppOpenDay,
@@ -711,6 +712,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       // Past days wait while Health is connected but empty, at most 3 loads over 2 days (RF-113 12): one count for the
       // app, since a new store is opened on each load (#466).
       healthEmptyLoads: appHealthEmptyLoads,
+      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
     }),
   })
 }

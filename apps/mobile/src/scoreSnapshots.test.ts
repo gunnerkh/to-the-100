@@ -381,7 +381,7 @@ describe('writing past days to the phone table', () => {
     const onSaved = jest.fn()
     const store = createScoreSnapshotStore(repository, { now: () => new Date(at), newId: () => `s-${(ids += 1)}`, deviceId: 'phone-a', onSaved })
     const loadRecords = jest.fn(async (keys: readonly string[]) => records.filter((record) => keys.includes(record.day)))
-    const write = (days: string[]) => writePastScoreSnapshots(store, days, { loadRecords, sources })
+    const write = (days: string[]) => writePastScoreSnapshots(store, days, { loadRecords, sources, answerChanges: {} })
     return { repository, store, onSaved, loadRecords, write }
   }
   const outboxEntries = async () => (await createSyncOutboxRepository(db).peek(100)).filter((entry) => entry.table === 'score_snapshots')

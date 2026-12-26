@@ -2,6 +2,7 @@ import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './healthEmptyLoads'
+import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
 import type { SqlDatabase } from './types'
@@ -61,6 +62,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
  * - `scoreSnapshots.healthEmptyLoads`: the score writer's count of loads with Health connected but empty (RF-113 12,
  *   healthEmptyLoads.ts); erased, so the past days wait again after an erase.
+ * - `scoreSnapshots.answers`: the answers the score last used and the day each changed (RF-219, scoringAnswers.ts).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
@@ -72,6 +74,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   'profile.copyEdited': 'setting',
   [lastAppOpenDayKey]: 'setting',
   [healthEmptyLoadsKey]: 'health',
+  [scoringAnswersKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',
