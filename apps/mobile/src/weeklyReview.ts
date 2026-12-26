@@ -16,7 +16,7 @@ import {
   type TypicalDay,
 } from './consts'
 import { daysBetween, dayNumber } from './homeState'
-import { lastReviewDay, nextReviewDay, type ReviewDayHistory } from './reviewDays'
+import { lastReviewDay, nextReviewDay, reviewDayChangeMinDays, type ReviewDayHistory } from './reviewDays'
 
 // The weekly review's display and due rules (docs/design/weekly-review.md 1.0). Pure functions over stored records;
 // nothing here scores anything (core-scoring does). Days are local "YYYY-MM-DD" keys; the review window is the
@@ -399,10 +399,14 @@ export const weekChangeFor = (weeks: readonly WeeklyAnswersRecord[], weekStart: 
 // Two reviews are at most 10 days apart: 7, or up to 3 more after a changed review day (weekly review 2).
 const reviewGapMaxDays = 10
 
-// "Same as last week · 6 hours": the previous review week's value for this question.
+// "Same as last week · 6 hours": the previous review week's value for this question. A row that starts fewer than 4 days
+// earlier is this week's own: answered in Areas to add before the review day changed.
 export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, key: keyof WeeklyAnswers): number | null =>
   weeks
-    .filter((record) => record.weekStart < weekStart && daysBetween(record.weekStart, weekStart) <= reviewGapMaxDays)
+    .filter((record) => {
+      const gap = daysBetween(record.weekStart, weekStart)
+      return gap >= reviewDayChangeMinDays && gap <= reviewGapMaxDays
+    })
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0]?.[key] ?? null
 
 export type QuitOfferInput = {

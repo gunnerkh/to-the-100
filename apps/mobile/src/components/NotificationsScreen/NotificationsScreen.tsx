@@ -124,12 +124,17 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
           {canCalculateScore(healthConsent) ? (
             <DividedCard>
               {reviewDaysStatus === 'loading' ? (
-                <View style={styles.plainRow} accessible testID="me.notifications.review.day.loading">
+                <View style={styles.dayState} accessible testID="me.notifications.review.day.loading">
+                  <AppText>{t('settings.notifications.review.day')}</AppText>
                   <AppText variant="quiet">{t('common.loading')}</AppText>
                 </View>
               ) : reviewDaysStatus === 'error' ? (
-                <View style={styles.dayError} testID="me.notifications.review.day.error">
-                  <AppText>{t('me.privacy.loadError')}</AppText>
+                <View style={styles.dayState} testID="me.notifications.review.day.error">
+                  {/* One stop for a screen reader: which setting, and what is wrong. */}
+                  <View style={styles.dayErrorText} accessible testID="me.notifications.review.day.errorText">
+                    <AppText>{t('settings.notifications.review.day')}</AppText>
+                    <AppText>{t('me.privacy.loadError')}</AppText>
+                  </View>
                   <TextLink isFlush label={t('common.tryAgain')} onPress={retryReviewDays} testID="me.notifications.review.day.tryAgain" />
                 </View>
               ) : change ? (
@@ -223,10 +228,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.item,
   },
-  dayError: {
+  // The label stands where it does above the days (`ReviewDayChoice`), so it doesn't move when they come.
+  dayState: {
     alignItems: 'flex-start',
     gap: spacing.item,
-    paddingVertical: spacing.item,
+    paddingVertical: spacing.cardGap,
+  },
+  dayErrorText: {
+    gap: spacing.item,
   },
   underRow: {
     paddingBottom: spacing.cardGap,

@@ -7,7 +7,7 @@ import { weekdayName } from '../../clockTimes'
 import { useCheckIn, useOnboarding, useReminderPermission, useReminderTime, useReviewDays } from '../../hooks'
 import type { ReminderPermissionAccess } from '../../notificationServices'
 import { canCalculateScore } from '../../onboardingFlow'
-import { reviewDayOn, reviewWeekdayNumber } from '../../reviewDays'
+import { nextReviewWeekday, reviewWeekdayNumber } from '../../reviewDays'
 import { MenuRow } from '../CardRow'
 
 export type NotificationsRowProps = {
@@ -38,7 +38,8 @@ export const NotificationsRow = ({ access, onOpen }: NotificationsRowProps) => {
   )
 
   const { checkInReminderOn, weeklyReviewReminderOn } = answers.reminders
-  const reviewDay = weekdayName(i18n.language, reviewWeekdayNumber(reviewDayOn(history, checkInDay)), 'long')
+  // The day of the next review: after a change that isn't always the day that counts today.
+  const reviewDay = weekdayName(i18n.language, reviewWeekdayNumber(nextReviewWeekday(history, checkInDay)), 'long')
   // While the score is off or paused no review runs, so its day is left out (Dr. Fatima, 26 Dec 2026).
   const parts = [
     checkInReminderOn ? t('settings.notifications.summaryCheckIn', { time: formatTime(answers.rhythm.checkInTime) }) : null,

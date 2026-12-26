@@ -48,5 +48,9 @@ export const reviewDayChoiceTestIds: readonly string[] = [
   'me.notifications.review.day.sunday',
   'me.notifications.review.day.monday',
   'me.notifications.review.day.saveError',
+  'me.notifications.review.day.loading',
+  'me.notifications.review.day.error',
+  'me.notifications.review.day.errorText',
+  'me.notifications.review.day.tryAgain',
   'me.notifications.review.nextOn',
 ]
