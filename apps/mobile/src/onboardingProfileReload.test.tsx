@@ -25,7 +25,7 @@ const setUp = async ({ completed, row }: { completed: boolean; row: SyncedProfil
     now: () => new Date('2026-12-10T10:00:00Z'),
     newId: () => 'id',
     region: 'GB',
-    language: 'en',
+    language: () => 'en',
     profile: { load: async () => current },
     onProfileChanged: (listener) => {
       listeners.add(listener)
@@ -100,7 +100,7 @@ describe('a health erase during the first load (RF-131)', () => {
       now: () => new Date('2026-12-10T10:00:00Z'),
       newId: () => 'id',
       region: 'GB',
-      language: 'en',
+      language: () => 'en',
       onHealthConsentChanged: (listener) => {
         listeners.add(listener)
         return () => listeners.delete(listener)

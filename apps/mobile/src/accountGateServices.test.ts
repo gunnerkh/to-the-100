@@ -5,7 +5,9 @@ import type * as ReactNative from 'react-native'
 import type * as Storage from '@tothe100/platform-storage'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
+import type * as AiConsentServices from './aiConsentServices'
 import type { EmailSignIn } from './hooks'
+import type * as AppI18n from './i18n'
 import type * as Services from './onboardingServices'
 import type * as DeleteAccountFlow from './deleteAccountFlow'
 import type * as ExportServices from './exportServices'
@@ -249,7 +251,7 @@ jest.mock('expo-router', () => ({
   // The screen under test is always in front here.
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
-jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }) }))
+jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }), useOnboarding: () => ({ status: 'loading', answers: null }) }))
 jest.mock('./components', () => ({
   DeleteAccountScreen: (props: MockDeletionScreen) => {
     mockAccountDeletionScreen = props
@@ -1749,6 +1751,7 @@ describe('Try again after a wipe that failed', () => {
     expect(mockSecureItems.has('tothe100.database-key.v1')).toBe(false)
     expect(mockSecureItems.has('tothe100.app-lock.v1')).toBe(false)
     expect(mockSecureItems.has('tothe100.crash-reports.v1')).toBe(false)
+    expect(mockSecureItems.has('tothe100.language.v1')).toBe(false)
     expect(mockFiles.has('file:///documents/crash-reports-on')).toBe(false)
     expect(mockSecureItems.has('tothe100.auth.count')).toBe(mode === 'keepSession')
     expect(links().isBlocked()).toBe(false)
@@ -1787,10 +1790,57 @@ describe('Try again after a wipe that failed', () => {
     written.mockRestore()
   })
 
+  it('another language never changes or repeats an agreement: the row still says which text was agreed to', async () => {
+    mockSecureItems.set('tothe100.language.v1', 'az')
+    await openAsOwner()
+    const languageNow = () => jest.requireActual<typeof AppI18n>('./i18n').i18n.language
+    const gate = () => jest.requireActual<typeof AiConsentServices>('./aiConsentServices').appAiConsentGate()
+    const { market } = await gate().healthText()
+    await gate().answerHealth({ granted: true, market, language: languageNow() })
+    await gate().decide(true, languageNow())
+    const rows = () => everyRow('SELECT purpose, version, granted, language FROM consents ORDER BY rowid')
+    const agreed = rows()
+    expect(agreed.slice(-2)).toEqual([
+      ['healthProcessing', expect.stringMatching(/^\d+\.\d+-eu$/), 1, 'az'],
+      ['aiLogging', expect.stringMatching(/^\d+\.\d+-az$/), 1, null],
+    ])
+
+    await jest.requireActual<typeof AppI18n>('./i18n').appLanguage.choose('ja')
+    await settle()
+    coldStart()
+    expect(languageNow()).toBe('ja')
+    await app.services.appAccountGate().refresh()
+    expect(rows()).toEqual(agreed)
+    expect(await gate().status()).toBe('granted')
+    expect((await gate().healthSetting()).state).toBe('granted')
+  })
+
+  it.each([
+    ['is saved again when a new setup begins', true, 'az'],
+    ['is gone at the next start without one', false, 'en'],
+  ])('the language stays on the screen after a wipe, and %s', async (_name, isSetupBegun, atNextStart) => {
+    mockSecureItems.set('tothe100.language.v1', 'az')
+    await openAsOwner()
+    const languageNow = () => jest.requireActual<typeof AppI18n>('./i18n').i18n.language
+    const restarted = watchRestarts()
+    await signOutFlow('signOut', () => undefined).start()
+    await settleUntil(() => restarted.mock.calls.length === 1)
+    expect(mockSecureItems.has('tothe100.language.v1')).toBe(false)
+    expect(languageNow()).toBe('az')
+
+    const store = await app.services.openAppOnboardingStore()
+    const { answers } = await store.load()
+    if (isSetupBegun) await store.save({ answers, currentStep: 'consent', completed: false })
+    await settle()
+    coldStart()
+    expect(languageNow()).toBe(atNextStart)
+  })
+
   it.each(cases)('%s that failed at "%s" once finishes', async (_name, step, { mode, openPhone, startFlow }) => {
     await openPhone()
     const restarted = watchRestarts()
     mockSecureItems.set('tothe100.app-lock.v1', 'on')
+    mockSecureItems.set('tothe100.language.v1', 'az')
     // A yes to crash reports (RF-196).
     mockSecureItems.set('tothe100.crash-reports.v1', 'yes')
     mockFiles.set('file:///documents/crash-reports-on', '')

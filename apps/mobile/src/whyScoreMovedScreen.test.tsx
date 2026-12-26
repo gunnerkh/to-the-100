@@ -18,6 +18,7 @@ import type { MemoryRepository } from './onboardingTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
+import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 import type { WhyView } from './whyScoreMoved'
 
 // The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
@@ -308,7 +309,7 @@ describe('Why your score moved: the other states (section 5)', () => {
   })
 
   it('fewer than 6 areas: the building line, the no-number line, and part 3 with a paused area', async () => {
-    await renderView({ kind: 'building', missing: 1, changes: { updated: false, added: [], paused: ['sleep'] }, expired: {} })
+    await renderView({ kind: 'building', measured: 5, total: 11, missing: 1, changes: { updated: false, added: [], paused: ['sleep'] }, expired: {} })
     const state = screen.getByTestId('progress.why.state.building')
     expect(state).toHaveTextContent(/Building your score · add 1 more area.*When your score shows a number, you'll see here what moved it\./)
     expect(screen.getByTestId('progress.why.change.paused.sleep')).toBeTruthy()
@@ -372,11 +373,10 @@ const settle = async () => {
   for (let tick = 0; tick < 25; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
 
-const renderWithData = async (screenNode: ReactNode, setup: Partial<OnboardingAnswers> = onboarding, completedAt?: string) => {
+const renderWithData = async (screenNode: ReactNode, setup: Partial<OnboardingAnswers> = onboarding) => {
   const changes = createHealthConsentChanges()
   const { Providers, store, repository: stored } = setUpCheckIn({
     onboarding: setup,
-    completedAt,
     records: [...seeded],
     now,
     services: { region: 'GB' },
@@ -427,17 +427,57 @@ describe('Why your score moved with the real check-in', () => {
   })
 
   // Dr. Fatima's step 1 rulings, 5.7 item 3. Setup on 31 August: 90 days old on the review day, 92 today.
-  it('a setup weight that became too old: Body is not counted, with the month it was added as the reason', async () => {
-    await seedReviewDay(todayScore.score! + 2)
+  describe('a setup weight that became too old', () => {
+    const reason = 'Last added August 2026. You can add a new one.'
     // Opened from Home, which has read the review day's row by then.
     const OpenedFromHome = () =>
       useCheckIn().lastWeeklyScore.status === 'ready' ? <WhyScoreMovedScreen onOpen={jest.fn()} onBack={jest.fn()} /> : null
-    await renderWithData(<OpenedFromHome />, onboarding, new Date(2026, 7, 31, 10, 0).toISOString())
 
-    const line = screen.getByTestId('progress.why.change.paused.body')
-    const reason = 'Last added August 2026. You can add a new one.'
-    expect(within(line).getByText(reason)).toBeTruthy()
-    expect(line.props.accessibilityLabel).toBe(`Not counted in your score right now: Body. This area counts again once there's recent data for it. ${reason}`)
+    const openWithWeekly = async (setup: Pick<WeeklyReviewSetup, 'seed' | 'openWeeklyReview'> = {}) => {
+      await seedReviewDay(todayScore.score! + 2)
+      const { Providers, checkInStore } = await setUpWeeklyReview({
+        onboarding,
+        completedAt: new Date(2026, 7, 31, 10, 0).toISOString(),
+        records: [...seeded],
+        now,
+        services: { region: 'GB' },
+        ...setup,
+      })
+      checkInStore.scoreSnapshots = createScoreSnapshotStore(repository, {
+        now: () => now,
+        newId: () => `s-${(ids += 1)}`,
+        readHealthImportFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
+      })
+      await render(
+        <Providers>
+          <OpenedFromHome />
+        </Providers>,
+      )
+      await settle()
+    }
+
+    it('Body is not counted, with the month it was added as the reason', async () => {
+      await openWithWeekly()
+      const line = screen.getByTestId('progress.why.change.paused.body')
+      expect(within(line).getByText(reason)).toBeTruthy()
+      expect(line.props.accessibilityLabel).toBe(`Not counted in your score right now: Body. This area counts again once there's recent data for it. ${reason}`)
+    })
+
+    // A newer weight may be among the answers that can't be read, so the month could be wrong (Hirao).
+    it('gives no month when the weekly answers cannot be read', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      await openWithWeekly({
+        seed: async (weeklyDb) => {
+          await weeklyDb.run("INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES ('w1', 'weight', '2026-11-10', 74, 't')")
+        },
+        openWeeklyReview: async () => {
+          throw new Error('the weekly review store failed to open')
+        },
+      })
+      expect(screen.getByTestId('progress.why.change.paused.body')).toBeTruthy()
+      expect(screen.queryByText(/Last added/)).toBeNull()
+      jest.restoreAllMocks()
+    })
   })
 
   it('an area that is not counted for another reason gives no month', async () => {

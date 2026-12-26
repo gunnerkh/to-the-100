@@ -72,20 +72,19 @@ describe('Home score card', () => {
     expect(screen.getByText('Building your baseline · day 3 of 7')).toBeTruthy()
   })
 
-  it('shows "X of 11" and no number anywhere with fewer than 6 areas; the card is not a button', async () => {
+  it('shows "X of 11" and no number anywhere with fewer than 6 areas; the card opens Areas to add', async () => {
     const { onOpen } = await renderHome({ records: sleepRecords })
     const card = screen.getByTestId('home.score.state.building')
 
     expect(screen.queryByTestId('home.score.number', { includeHiddenElements: true })).toBeNull()
-    expect(screen.getByText('Building your score · your check-ins and weekly review can add areas')).toBeTruthy()
+    expect(screen.getByText('Building your score · add 1 more area')).toBeTruthy()
     expect(screen.getByText('of 11', { includeHiddenElements: true })).toBeTruthy()
     expect(card.props.accessibilityLabel).toBe(
-      'Your score is not shown yet. 5 of 11 areas measured. Your check-ins and weekly review can add areas.',
+      'Your score is not shown yet. 5 of 11 areas measured. Add 1 more area to see your score.',
     )
-    expect(card.props.accessible).toBe(true)
-    expect(card.props.accessibilityRole).toBeUndefined()
+    expect(card.props.accessibilityRole).toBe('button')
     await fireEvent.press(card)
-    expect(onOpen).not.toHaveBeenCalled()
+    expect(onOpen).toHaveBeenCalledWith({ to: 'areasToAdd' })
     await fireEvent.press(screen.getByTestId('home.score.howItWorks'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'howScoreWorks' })
   })
@@ -110,7 +109,7 @@ describe('Home score card', () => {
       expect(StyleSheet.flatten(text.props.style)?.height).toBeUndefined()
       expect(StyleSheet.flatten(text.props.style)?.maxHeight).toBeUndefined()
     }
-    expect(line).toHaveTextContent(/weekly review can add areas$/)
+    expect(line).toHaveTextContent('Building your score · add 1 more area')
   })
 
   it('H1: consent off shows the off ring, hides focus and areas, and keeps Today', async () => {
@@ -182,6 +181,9 @@ describe('Home header, Today and below', () => {
     await renderHome({ records: [checkInRecord('2026-11-29', { mood: 3 })] })
     expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Good afternoon')
     expect(screen.getByTestId('home.header.date')).toHaveTextContent('Monday 30 November')
+    // Screen readers skip the logo.
+    expect(screen.queryByTestId('home.header.logo')).toBeNull()
+    expect(screen.getByTestId('home.header.logo', { includeHiddenElements: true })).toHaveStyle({ width: 80, height: 28 })
     expect(screen.queryByTestId('home.header.offline')).toBeNull()
   })
 
@@ -323,6 +325,7 @@ describe('Home at 200% text', () => {
     await renderHome({ records: sixAreaRecords })
 
     expect(screen.queryByTestId('home.header.date')).toBeNull()
+    expect(screen.queryByTestId('home.header.logo', { includeHiddenElements: true })).toBeNull()
     expect(screen.getByTestId('home.score.areas')).toHaveTextContent('How it works')
     // The label keeps the area count.
     expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toContain('6 of 11 areas measured.')

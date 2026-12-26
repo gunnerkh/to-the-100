@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimension
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import {
+  areaCardFor,
   areaStateFor,
   configParts,
   nextStepFor,
@@ -16,14 +17,17 @@ import {
   type ScoreSource,
   type SourceId,
 } from '../../areaDetail'
+import { savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
+import { monthYear } from '../../monthYear'
+import { noSavedReadings } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
@@ -64,6 +68,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const weekly = useOptionalWeeklyReview()
   const { answers, services } = useOnboarding()
   const offer = useFocusOffer()
+  const areaAnswers = useAreaAnswers()
+  const saved = useSavedReadings()
+  const savedReadings = saved?.readings ?? noSavedReadings
   const focusDays = useOptionalFocusDays()
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -90,13 +97,18 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
-  // Alcohol also waits for the logged alcohol: its next step and safety note depend on it (RF-147).
+  // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
+  // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
+  // failed read it doesn't wait.
+  const isWaiting = (pillarId === 'alcohol' && offer.isLoadingAlcoholLogs) || (pillarId === 'body' && weekly?.status === 'loading')
+  // The weekly answers couldn't be read, so an area they fill in may have a saved answer. A measured one shows its level.
+  const hasUnreadAnswers = weekly?.status === 'error' && pillar?.measured === false && areaAnswers.isUnread(pillarId)
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
-      : checkIn.status === 'error'
+      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error') || hasUnreadAnswers
         ? { status: 'error' }
-        : pillar && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
+        : pillar && areaAnswers.isReady && !isWaiting
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
@@ -129,15 +141,22 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       }
     : null
 
+  const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
+  const gapContext = {
+    card: areaCardFor(pillarId, checkIn.planNow(), checkIn.answersFor),
+    answers: areaAnswers,
+    isWeekAnswered: areaAnswers.isWeekAnswered(pillarId),
+    savedLineKey,
+  }
+
   const step = pillar
     ? nextStepFor({
         pillar,
         state,
         shown: parts,
         input,
-        today: checkIn.answersFor(today),
+        ...gapContext,
         hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
-        heightCm: answers.profile.heightCm,
         smokeAtHome: answers.tobacco.smokeAtHome,
         lowBmi: offer.lowBmi,
         wheelchair: answers.profile.wheelchair === true,
@@ -172,11 +191,18 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     else void saveFocus(idea)
   }
 
+  const tryAgain = () => {
+    if (checkIn.status === 'error') checkIn.retry()
+    if (weekly?.status === 'error') weekly.retry()
+    saved?.retry()
+  }
+
   const sourceName = (id: SourceId) =>
     id === 'health' ? t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') : t(sourceKeys[id])
 
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
+    if (savedLineKey) return t('pillar.detail.savedNotMeasured')
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
     // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
@@ -232,13 +258,13 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         {state === 'error' ? (
           <View testID="area.detail.state.error" style={[styles.card, { backgroundColor: themeColors.card }]}>
             <AppText>{t('pillar.detail.error')}</AppText>
-            <TextLink isFlush label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
+            <TextLink isFlush label={t('common.tryAgain')} onPress={tryAgain} testID="area.detail.tryAgain" />
           </View>
         ) : null}
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>
@@ -255,9 +281,13 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 input={input}
                 format={format}
                 wheelchair={answers.profile.wheelchair === true}
-                heightCm={answers.profile.heightCm}
                 smokeAtHome={answers.tobacco.smokeAtHome}
                 measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale)}
+                gapContext={gapContext}
+                savedReadings={savedReadings}
+                today={today}
+                expiredLine={(day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, language, locale) })}
+                readingDate={(day) => mediumDate(day, language, locale)}
                 onOpen={onOpen}
                 onConnectHealth={openConnectStep}
               />
@@ -267,6 +297,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
               <PointsSection
                 pillar={pillar}
                 state={state}
+                isSavedNotMeasured={savedLineKey !== null}
                 area={area}
                 parts={parts}
                 sources={joinList(sourcesFor(pillarId).map(sourceName), language)}

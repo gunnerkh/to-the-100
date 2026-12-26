@@ -1,4 +1,4 @@
-import type { OnboardingRepository, ProfileFields } from '@tothe100/platform-storage'
+import type { OnboardingRepository, ProfileFields, WriteOptions } from '@tothe100/platform-storage'
 import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
 import { parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
@@ -45,6 +45,9 @@ export type OnboardingStore = {
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
   recordHealthDecision: (decision: HealthDecision) => Promise<void>
   saveProfile: (answers: OnboardingAnswers, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
+  // One height given after setup: only that field of the synced profile changes, queued for sync. A setting, so a health
+  // erase keeps it. Absent without a synced profile (tests): the answers alone then hold it.
+  saveHeight?: (heightCm: number) => Promise<void>
 }
 
 export type OnboardingStoreDependencies = {
@@ -52,12 +55,19 @@ export type OnboardingStoreDependencies = {
   newId: () => string
   // Device region (also the market to ask in before one is saved) and app language, stored with the profile (architecture doc 5.1).
   region: string | null
-  language: string
+  // Asked when the profile is saved: the person may choose another language during setup.
+  language: () => string
   onHealthConsentChanged?: OnboardingStore['onExternalChange']
   // A "no" is stored: the app asks for a sync pass, so the server hears it soon (RF-131), as Me's withdrawal does.
   onConsentDeclined?: () => void
   // The synced profile (RF-89, platform-storage `ProfileRepository`). Left out: the answers alone, as before sync.
-  profile?: { load: () => Promise<SyncedProfile | null> }
+  profile?: {
+    load: () => Promise<SyncedProfile | null>
+    save?: (changes: Pick<ProfileFields, 'heightCm'>, options: WriteOptions) => Promise<void>
+  }
+  // This phone's id, stored with a profile edit, and what to do after one: ask sync for a pass.
+  deviceId?: string
+  onProfileSaved?: () => void
   // A pull of the profile, a merge after the first pull, or a health erase. Returns an unsubscribe function.
   onProfileChanged?: OnboardingStore['onExternalChange']
   // platform-storage `readHealthEraseCount` on the onboarding database. `load` reads it before the answers, so a write
@@ -112,7 +122,7 @@ export const firstStep: OnboardingStep = 'welcome'
 
 export const createOnboardingStore = (
   repository: OnboardingRepository,
-  { now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, readHealthEraseCount, healthConsentText: text }: OnboardingStoreDependencies,
+  { now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, deviceId, onProfileSaved, readHealthEraseCount, healthConsentText: text }: OnboardingStoreDependencies,
 ): OnboardingStore => {
   // The first completion time is kept; later saves never move it.
   let completedAt: string | null = null
@@ -198,12 +208,19 @@ export const createOnboardingStore = (
           heightCm: profile.heightCm,
           wheelchair: profile.wheelchair,
           region,
-          language,
+          language: language(),
           hideWeight: profile.hideWeight,
         },
         now().toISOString(),
         guard,
       )
     },
+
+    saveHeight: syncedProfile?.save
+      ? async (heightCm) => {
+          await syncedProfile.save?.({ heightCm }, { updatedAt: now().toISOString(), newId, deviceId })
+          onProfileSaved?.()
+        }
+      : undefined,
   }
 }

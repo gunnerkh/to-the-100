@@ -4,7 +4,7 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, reviewDayOptions, type FocusIdea } from './consts'
-import type { ReviewDay } from './onboardingAnswers'
+import type { AlcoholAnswer, ReviewDay } from './onboardingAnswers'
 import { currentFocusFor } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
@@ -62,14 +62,25 @@ export const hasRecentStepsFor = (health: HealthCoverageReport | null, today: st
 export type LoggedAlcohol = boolean | 'otherPhone' | null
 
 /**
+ * Whether the drinks card is asked on a day. After "No or rarely" only on a day with a logged drink, so the answer that the
+ * log filled in can be seen and corrected (Dr. Fatima, RF-211). The grams of another phone never get here: a drinks answer on
+ * a day it logged stands in for them. The same while the logs aren't known: the check-in can open before they are read.
+ */
+export const asksDrinksFor = (alcohol: AlcoholAnswer | null, logged: LoggedAlcohol, drinks: number | null): boolean => {
+  if (alcohol === 'yes') return true
+  if (alcohol !== 'noOrRarely') return false
+  return logged === true || (logged !== false && drinks !== null)
+}
+
+/**
  * What one check-in day counts as in the alcohol safety rule. 'unknown' and 'otherPhone' are never read as a day without
  * drinks: the grams logged on another phone never get here (RF-157).
  */
 export type DrinkDay = 'drinks' | 'noDrinks' | 'otherPhone' | 'unknown'
 
 /**
- * Dr. Fatima's rule for one day (RF-147), for the offer and the safety note only: the score and the person's answer
- * don't use it. An answer above 0 or any logged alcohol is a day with drinks. `hasLoggedAlcohol` null: the logs are
+ * Dr. Fatima's rule for one day (RF-147), for the offer and the safety note only: the score uses the person's answer
+ * instead, which a confirmed log can fill in (`checkInPatchFor`). An answer above 0 or any logged alcohol is a day with drinks. `hasLoggedAlcohol` null: the logs are
  * loading or can't be read, so an answer of 0 can't be trusted either.
  */
 export const drinkDayOf = (drinksAnswer: number | null, hasLoggedAlcohol: LoggedAlcohol): DrinkDay => {

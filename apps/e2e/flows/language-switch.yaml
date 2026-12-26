@@ -1,0 +1,165 @@
+# The language choice on onboarding screen 1 and in Me (docs/design/language-and-units.md 2, 4, 5; tests 2, 4, 5c).
+# Expected:
+#   - Fresh install, phone in English: English. The language button opens the window with English ticked. A tap on 日本語
+#     closes it and the first screen is Japanese at once.
+#   - A restart with the phone still in English: still Japanese (the choice wins over the phone).
+#   - Back to English in the window, finish setup, Me → Language: English ticked. Japanese and back change the screen
+#     at once; the screen stays open.
+#   - "Delete my account" removes the choice: the next start follows the phone again.
+# The delete at the end is needed, not only a check: the choice is in secure storage, which on iPhone outlives
+# clearState and a reinstall. While it is there the app ignores the language the runner starts it with, so the
+# Azerbaijani and Japanese flows after this one would run in the wrong language (languageFlows.test.ts checks the order).
+# If this flow stops half-way: "Delete my account" in Me by hand, or a flow that does it (privacy-delete-account.yaml).
+# Not here (by hand, MT-ONB-19, 21, 22 and MT-ME-22): Azerbaijani, large text, screen readers, a failed save, reminders.
+appId: com.tothe100.app
+name: Language - choose it on the first screen and in Me
+tags:
+  - language
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+# 1. Fresh install in English. If this title is missing, an earlier run may have left its choice (see the top).
+- extendedWaitUntil:
+    visible:
+      text: 'Habits for a longer, healthier life'
+    timeout: 90000
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.welcome.language
+- extendedWaitUntil:
+    visible:
+      id: language.window
+    timeout: 5000
+- assertVisible:
+    id: language.answer.en
+    selected: true
+- assertVisible:
+    id: language.answer.az
+- assertVisible:
+    id: language.window.close
+- takeScreenshot: language-switch-01-window
+
+# 2. Japanese. Right after a choice the test tool can fail to read the screen (kAXErrorInvalidUIElement, 26 Dec), so wait
+# for known text and never use `when: visible` here.
+- tapOn:
+    id: language.answer.ja
+- extendedWaitUntil:
+    visible:
+      text: '健康で長生きにつながる習慣'
+    timeout: 10000
+- assertNotVisible:
+    id: language.window
+- assertNotVisible:
+    text: 'Habits for a longer, healthier life'
+- takeScreenshot: language-switch-02-welcome-ja
+
+# 3. Restart, phone still in English: the choice stays.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      text: '健康で長生きにつながる習慣'
+    timeout: 60000
+- waitForAnimationToEnd
+
+# 4. Back to English.
+- tapOn:
+    id: onboarding.welcome.language
+- extendedWaitUntil:
+    visible:
+      id: language.window
+    timeout: 5000
+- assertVisible:
+    id: language.answer.ja
+    selected: true
+- tapOn:
+    id: language.answer.en
+- extendedWaitUntil:
+    visible:
+      text: 'Habits for a longer, healthier life'
+    timeout: 10000
+- assertNotVisible:
+    id: language.window
+- waitForAnimationToEnd
+
+# 5. Finish setup, then Me → Language.
+- runFlow: subflows/complete-onboarding.yaml
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: tabs.me.language
+- tapOn:
+    id: tabs.me.language
+- extendedWaitUntil:
+    visible:
+      id: me.language.title
+      text: 'Language'
+    timeout: 5000
+- assertVisible:
+    id: language.answer.en
+    selected: true
+- takeScreenshot: language-switch-03-me
+- waitForAnimationToEnd
+- tapOn:
+    id: language.answer.ja
+- extendedWaitUntil:
+    visible:
+      id: me.language.title
+      text: '言語'
+    timeout: 10000
+- assertVisible:
+    id: language.answer.ja
+    selected: true
+- tapOn:
+    id: language.answer.en
+- extendedWaitUntil:
+    visible:
+      id: me.language.title
+      text: 'Language'
+    timeout: 10000
+- tapOn:
+    id: me.language.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+# 6. Remove the choice. No tap on Done: the restart is enough, and a new setup saves the choice again.
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+# Started in Japanese, the app follows. iPhone only: Android ignores launch arguments.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: subflows/launch-app.yaml
+          env:
+            LANGUAGE: ja
+            LOCALE: ja_JP
+            CLEAR_STATE: "false"
+      - extendedWaitUntil:
+          visible:
+            text: '健康で長生きにつながる習慣'
+          timeout: 60000

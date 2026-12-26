@@ -23,6 +23,9 @@
 // Empty again since Seima's #425 drafts (20 Dec): the 13 Why your score moved keys (`progress.moved.*` apart from
 // `newArea`) are AZ/JA drafts awaiting native review. `small` carries health wording and is listed in
 // healthWordingUnchecked.ts until Dr. Fatima checks it by back-translation.
+//
+// Empty again since Seima's step 1 texts (26 Dec 2026, docs/localisation/step1-strings.md rows 91 to 93): the save screen,
+// meaning checked by Dr. Fatima the same day, awaiting native review.
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
   az: [],
   ja: [],

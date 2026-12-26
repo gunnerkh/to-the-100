@@ -122,7 +122,7 @@ const setUpPhone = async (): Promise<Phone> => {
               now: () => now,
               newId,
               region: services.region,
-              language: 'en',
+              language: () => 'en',
               onHealthConsentChanged: changes.subscribe,
             })
           }

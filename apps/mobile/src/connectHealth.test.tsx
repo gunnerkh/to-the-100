@@ -1,3 +1,5 @@
+import { noAreaAnswers } from './areasToAddTestHarness'
+import { noSavedReadings } from './savedReadings'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { HealthDataType, HealthPlatform } from '@tothe100/platform-health'
 import { Stack } from 'expo-router'
@@ -10,6 +12,7 @@ import MeRoute from './app/(tabs)/me'
 import AreaRoute from './app/area/[pillar]/index'
 import CountryRoute from './app/country'
 import HealthConsentRoute from './app/health-consent'
+import LanguageRoute from './app/language'
 import ScoreInfoRoute from './app/how-score-works'
 import WhyScoreMovedRoute from './app/why-score-moved'
 import { initialAppLockSnapshot } from './appLock'
@@ -127,6 +130,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       'area/[pillar]/index': AreaRoute,
       'health-consent': HealthConsentRoute,
       country: CountryRoute,
+      language: LanguageRoute,
       'how-score-works': ScoreInfoRoute,
       'why-score-moved': WhyScoreMovedRoute,
     },
@@ -511,9 +515,13 @@ describe('the links on Home and Activity', () => {
           input={null}
           format={formattersFor(((key: string) => key) as TFunction, 'en-GB')}
           wheelchair={false}
-          heightCm={null}
           smokeAtHome={null}
           measuredDate={() => ''}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          savedReadings={noSavedReadings}
+          today="2026-12-02"
+          expiredLine={(day) => day}
+          readingDate={(day) => day}
           onOpen={onOpen}
           onConnectHealth={onConnectHealth}
         />
@@ -542,7 +550,7 @@ describe('the links on Home and Activity', () => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
     await render(
       <app.Providers>
-        <NextStepCard step={{ kind: 'allPoints', points: 8 }} area="Activity" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+        <NextStepCard step={{ kind: 'allPoints', points: 8 }} pillar="activity" area="Activity" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </app.Providers>,
     )
     expect(await screen.findByTestId('area.detail.nextStep.allPoints')).toHaveTextContent('You have all 8 points in this area.')
@@ -601,6 +609,26 @@ it('Azerbaijani: the step has its own text, with the app name filled in', async 
   await openStep({ language: 'az' })
   expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Addım və yuxu məlumatlarınızı qoşun')
   expect(screen.getByTestId('me.connectHealth.body')).toHaveTextContent(/Health Connect tətbiqindən/)
+})
+
+describe('Me → Language (step 1, 1c)', () => {
+  it('the row names the language in use, opens the screen, and has the focus again after Back', async () => {
+    await openApp({ at: '/me' })
+    expect(screen.getByTestId('tabs.me.language')).toHaveTextContent(/Language.*English/)
+    await press('tabs.me.language')
+    expect(screen).toHavePathname('/language')
+    expect(isShown('me.language.title')).toBe(true)
+    focus.mockClear()
+    await press('me.language.back')
+    expect(await lastFocus()).toBe('tabs.me.language')
+  })
+
+  it('opened by a link, Back goes to Me', async () => {
+    await openApp({ at: '/language' })
+    await press('me.language.back')
+    await settle()
+    expect(screen).toHavePathname('/me')
+  })
 })
 
 describe('a link that starts the app: /health-consent?step=connect (RF-209)', () => {

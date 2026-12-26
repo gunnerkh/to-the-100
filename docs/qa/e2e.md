@@ -11,16 +11,19 @@ apps/e2e/
     language-en.yaml             Tab labels and screen titles in English
     language-az.yaml             ... in Azerbaijani
     language-ja.yaml             ... in Japanese
+    language-switch.yaml         Japanese and back on the first screen and in Me, kept after a restart, removed by "Delete my account"
     onboarding-happy-path.yaml                    Answers on every screen, consent and Health allowed, Back keeps answers
     onboarding-skip-all.yaml                      Consent given, everything else skipped: "Building your score"
     onboarding-consent-declined.yaml              "Continue without agreeing" (also ticked) gives no consent, no screens 5-7, no score
     onboarding-consent-given-health-skipped.yaml  Consent given, Health denied or not installed: score from answers only
     onboarding-resume.yaml                        Restarts on screens 3, 4, 8b and 9b open where the user left
     onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
-    home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; default-text Today layout; loading never 0
+    home-areas-to-add.yaml       Areas to add: Home's card and "Not now", the list, height and weight with "Is this right?", Alcohol; the count goes from 1 to 3
+    home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; the card opens Areas to add; default-text Today layout; loading never 0
     home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
     home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works; "Turn it on" opens the health consent, ✕ keeps it off
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
+    home-logo.yaml               The logo on Welcome and Home: pictures (other looks, sizes and languages with -e, see the file)
     home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
     health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart; no Sleep or Steps rows (A5, fixed in #112)
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
@@ -111,10 +114,13 @@ apps/e2e/
 |---|---|---|---|
 | smoke-launch | smoke | Yes | Ready. Accepts Home or the onboarding welcome screen as the first screen. |
 | language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
+| language-switch | language | Yes | Added 26 Dec 2026 (1c). Passed on the iPhone simulator, 26 Dec 2026 (181 s). `languageFlows.test.ts` checks the IDs, the titles and that the choice is removed at the end. Azerbaijani, large text, screen readers and Android are by hand (MT-ONB-19, 21, 22, MT-ME-22). |
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
+| home-areas-to-add | home | Yes | Added 26 Dec 2026. The main path of Areas to add: 1 of 11 to 3 of 11. No seed: `setup-check-in-user.yaml` with `DRINKER: "skip"`. The rest of Areas to add is by hand (MT-HOME-08, MT-AREA-07 to 12). Not run on a device yet. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. Needs a build that shows Snap (below, RF-192). |
+| home-logo | home | Yes | Added 26 Dec 2026. Pictures of the はれ logo on Welcome and Home, for a person to check; no device run yet. The file says how to take the dark, 200%, Azerbaijani and Japanese ones. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | home-trend-up, -down, -waiting, -old-config | home, seed | Only with `--dev-server` | RF-23 reader 1, score display rules rows 4b and 7: "3 higher than last week" (no See why), "2 lower than last week" with See why, the waiting line, and an old-config row recalculated in memory ("Same as last week"). Fresh install, then the trend seeds (section 2, "Home trend scenarios"). English only; for large text and AZ/JA see "Trend states at large text and in AZ/JA" there. Not run on a device yet. |
 | home-why-moved-areas | home, seed | Only with `--dev-server` | RF-23, Why your score moved part 4: the `trendDownAreas` seed, Home "6 lower than last week", See why, then exactly two area lines read from their labels, "Family and friends, 4 points lower." then "Food, 3 points lower.", no Sleep line and no "Small changes added up". Fresh install; English only. The wrap split ("Family and friends · " and "4 lower" as two texts) is checked on the 200% screenshots (section 2, "Trend states at large text and in AZ/JA") and in `apps/mobile/src/debugSeedTrend.test.tsx`. Not run on a device yet. |
@@ -139,7 +145,7 @@ apps/e2e/
 | privacy-delete-account-keep, -reminder, -sign-in, -cap, -start-check, -offline-start | privacy, seed, pending (+ offline) | No (`--include-pending --dev-server`) | **Still pending:** the screens and the receipt wiring are on main, but they need the development-only `account-server-fake` link (DR-F4, [delete receipt test plan](delete-account-receipt-test-plan.md)), which is not in the app. `privacyFlows.test.ts` fails once `app/debug/account-server-fake.tsx` exists, until they lose `pending` and leave `stillPendingFlows` (`apps/e2e/src/flows.ts`). |
 | lock-turn-on-off, -cold-start, -background, -need-help, -turned-off-notice, -deletes-ask-auth, -large-text-az, -large-text-ja | lock, seed (+ largeText) | Only with `--dev-server` | App lock (F15, decision 52) and the `app-lock-fake` link are on main; not `pending` since RF-41 (T-RS4). They drive the phone's authentication through `app-lock-fake` ([app lock test plan L1](app-lock-test-plan.md#1-findings-and-asks-please-read-first)). Each ends with the lock off (`subflows/lock-turn-off.yaml`); if one fails half-way, turn app lock off before the next flow (reinstalling may not do it, [section 5](#time-of-day-app-lock-and-the-keychain-malik-26-dec-2026)). `appLockFlows.test.ts` checks the IDs against the design and the app, the waits around 60 s and the rule that both deletes ask for authentication. |
 | quitplan-vaper-setup, quitplan-vaper-scores, quitplan-vaper-wording, quitplan-anniversary | quitPlan (+ seed, except -vaper-setup) | Yes (`--dev-server` for seed) | Decisions 59, 61, 62. The quit-plan screen and the `seed-quit-plan` link are on main; not `pending` since RF-41 (T-RS4). `quitPlanFlows.test.ts` checks the IDs against quit-plan.md 10 and the app, Dr. Fatima's ruling tests 13-18, the anniversary dates (`firstAnniversary`) and scans EN, AZ and JA so no vaper string says "smoke-free days". Plan: [quit-plan-test-plan.md](quit-plan-test-plan.md) |
-| export-share, export-lock-auth, export-links-on-deletes | export, seed | Only with `--dev-server` | Story PD4. The Export row and the delete links are on main; not `pending` since RF-41 (T-RS4). `exportFlows.test.ts` checks the IDs, app lock first, that the links never delete, and the copy. `pnpm --filter @tothe100/e2e export:check <file>` checks a pulled export file against F15 plan 4, including `phone.settings` (EF4: exactly `appLock`, `needHelpCountry`, `checkInTime`). Plan: [export-test-plan.md](export-test-plan.md) |
+| export-share, export-lock-auth, export-links-on-deletes | export, seed | Only with `--dev-server` | Story PD4. The Export row and the delete links are on main; not `pending` since RF-41 (T-RS4). `exportFlows.test.ts` checks the IDs, app lock first, that the links never delete, and the copy. `pnpm --filter @tothe100/e2e export:check <file>` checks a pulled export file against F15 plan 4, including `phone.settings` (EF4: exactly `appLock`, `needHelpCountry`, `checkInTime`, `language`). Plan: [export-test-plan.md](export-test-plan.md) |
 | export-failure | export, seed, pending | No (`--include-pending --dev-server`) | **Still pending:** needs the development-only `export-fake` link (EF6) to make the file build fail; not in the app. `exportFlows.test.ts` fails once `app/debug/export-fake.tsx` exists, until it loses `pending`. |
 
 **Builds that hide Snap (RF-192).** "Snap or say a meal" shows only where a meal can be read: in a development build (fake AI) or in a build with a server. A release build without a server, such as the take-home APK, hides it on Home, on the Food card and on the Drinks card. These flows need a build that shows it:
@@ -339,12 +345,12 @@ Flows that open the link carry the tag `seed`; without `--dev-server` the runner
 
 ### How the language is set
 
-The app follows the device language (`apps/mobile/src/i18n.ts`); there is no in-app language setting yet (planned under Me, "Language and units").
+The app follows the device language (`apps/mobile/src/i18n.ts`) until a language is chosen on the first screen or in Me. After that it keeps the choice, and the settings below do nothing.
 
 - **iOS:** `subflows/launch-app.yaml` launches the app with `-AppleLanguages (az) -AppleLocale az_AZ`. This changes the language for the app only; the simulator stays as it is.
 - **Android:** launch arguments do not change the language, so the runner calls `adb shell cmd locale set-app-locales com.tothe100.app --locales az-AZ` before each flow tagged `language`, `largeText` or `needHelp` and resets it afterwards. Needs Android 13 or newer. On an older emulator, start one in that locale instead: `maestro start-device --platform android --device-locale az_AZ`.
 
-When the in-app language setting exists, add a flow that switches language there and checks the change without a restart.
+**A chosen language stays in secure storage, and on iPhone it outlives `clearState` and a reinstall.** So a flow that chooses one must remove the choice at the end, with "Delete my account" (`language-switch.yaml`); choosing English again isn't enough, because the Azerbaijani and Japanese flows would then run in English. If such a flow stops half-way, delete the account in Me by hand before the next run.
 
 **Region (Need help).** The crisis list follows the phone's region, not the app language (`apps/mobile/src/app/need-help.tsx`, `getLocales()[0].regionCode`). The flows pick it with `LOCALE`: `az_AZ` for Azerbaijan, `en_DE` for a country with no list (English text, region Germany). On iOS `-AppleLocale` sets it; on Android the per-app locale does. Clearing the app data also clears the Android per-app locale, so the region flows keep state (`subflows/home-keep-state.yaml`) and `needhelp-entry-points.yaml`, which starts from a fresh install, accepts any covered or uncovered layout.
 
@@ -391,7 +397,7 @@ Rules:
 - Segments are camelCase ASCII: start with a lowercase letter or a digit, then letters and digits. No hyphens, underscores, spaces or non-ASCII. 2 to 5 segments.
 - **Never translated and never built from translated text.** IDs name the meaning (`sex.preferNotToSay`), not the label.
 - **Literal in flows.** No variables inside an ID in a flow file, so a search for the ID finds every flow that uses it.
-- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `focus`, `healthNumbers`, `family`, `me`, `paywall`, `quit`, `needHelp`, `lock`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids). `lock` (the app lock screen and its one-time dialog, F15, decision 52) was added on 1 Dec 2026 at Halimat's request; its IDs are in [other-screens, App lock](../design/other-screens.md#me-tab) (section below). `focus` (the focus detail screen, `focus.detail.*`, [focus detail](../design/focus-detail.md)) was added on 6 Dec 2026 (RF-42): the app already used it. `healthNumbers` (the F7 screens, [health numbers 12](../design/health-numbers.md#12-test-ids)) was added on 13 Dec 2026 with F7 part 1 (Hirao, F7Q2 on PR #299).
+- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `focus`, `healthNumbers`, `family`, `me`, `language`, `valueCheck`, `paywall`, `quit`, `needHelp`, `lock`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids). `lock` (the app lock screen and its one-time dialog, F15, decision 52) was added on 1 Dec 2026 at Halimat's request; its IDs are in [other-screens, App lock](../design/other-screens.md#me-tab) (section below). `focus` (the focus detail screen, `focus.detail.*`, [focus detail](../design/focus-detail.md)) was added on 6 Dec 2026 (RF-42): the app already used it. `healthNumbers` (the F7 screens, [health numbers 12](../design/health-numbers.md#12-test-ids)) was added on 13 Dec 2026 with F7 part 1 (Hirao, F7Q2 on PR #299).
 - Common element names, used the same way everywhere: `continue` (primary button), `skip`, `back`, `close`, `title`, `option.<value>` (one of several answers), `state.<name>` (an empty, error or permission state view), `answer.<value>` (one answer of a single question).
 - Option values in IDs are camelCase meanings, with number ranges written like `0to2`, `6to7`, `6plus`.
 - Selection state is checked with `selected: true`, so selectable chips and options must set `accessibilityState={{ selected }}`.
@@ -417,6 +423,11 @@ Already in the app (`apps/mobile`):
 | Today | `home.today` | `.checkInRow` (the row button), wrapped by `.checkInCount` (not done) or `.checkInDone` (done): a plain view around the button, so iOS finds it, `.sleepRow`, `.stepsRow`, `.checkSettings` (hidden until Connected data is built, RF-192), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay` (only in a build that shows Snap, RF-192), `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
 | Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
+| Areas to add card | `home.areasToAdd` | `.item.<id>` (an empty 1 x 1 view that names the area shown: `activity`, `tobacco`, `strength`, `healthNumbers`, `closePeople`, `alcohol`, `body`, `purpose`), `.add` (the button, whatever its label), `.notNow` |
+| Areas to add list | `area.add` | `.back`, `.measured` (the count), `.row.<id>` with `.row.<id>.button` (the button of the first one, the whole row of the others), `.fillingIn` with `.fillingIn.<pillarId>`, `.empty`, `.error`, `.tryAgain`, `.list.loading` |
+| Areas to add questions | `area.add.<question>`: `strength`, `closePeople`, `groups`, `purpose`, `weight`, `height`, `waist`, `tobacco`, `alcohol` | The same on every question, **not** under its name: `area.add.back`, `area.add.save`, `area.add.message`, `area.add.field`, `area.add.answer.<value>`, `area.add.whyWeAsk`, `area.add.loading`. Alcohol: `area.add.alcohol.title`, `area.add.alcoholCaution` |
+| "Is this right?" | `valueCheck.window` | `.confirm`, `.change` |
+| Area page, Why your score moved | | `area.detail.nextStep.saved` (saved, not measured right now), `progress.why.building` (the building line) |
 | Toasts | | `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
 | Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
 | Seed link | `debug.seed` | `.state.seeding`, `.state.notOnboarded`, `.state.unknownScenario`, `.state.error` (development builds with the seed flag only, section 2) |
@@ -523,6 +534,8 @@ The saved country outlives a flow (the region flows keep app data), so `needhelp
 
 Proposed before the screens (#111); Sulaman's screens (#112) set them. The pending `privacy-*` flows use only the IDs in `apps/e2e/src/privacyTestIds.ts`; `privacyFlows.test.ts` keeps the two in step and checks that every ID the flows select exists in `apps/mobile/src`, except the ones in `privacyIdsAwaitingApp` (empty since #147 added `me.deleteHealth.exportLine`). When an awaited ID appears in the app, that test fails until the entry is removed. Plan: [f15-test-plan.md](f15-test-plan.md).
 
+**Sign out** (RF-210): the card "Saved only on this phone" is `me.signOut.phoneOnly`, with `.review`, `.score`, `.sleep`, `.logs`, `.setup` (each only when true), `.exportLine` (the link: tap this one) and `.exportLink` (the words drawn as the link).
+
 | Area | Root | Elements | Source |
 |---|---|---|---|
 | Delete my health information, row | `me.privacy.deleteHealth` | — | [other-screens](../design/other-screens.md) test ID table (Halimat); in the app |
@@ -534,6 +547,8 @@ Proposed before the screens (#111); Sulaman's screens (#112) set them. The pendi
 | App lock (decision 52) | `lock.screen` | `lock.title`, `lock.unlock`, `lock.stillLocked`, `lock.needHelp`; dialog `lock.turnedOff` with `lock.turnedOff.ok` | Halimat, other-screens "App lock" (on main) |
 | App lock row in Me | `me.privacy.appLock` | `.on`, `.off`, `.needsScreenLock` | Same |
 | Crash reports, row and question (hidden without an address) | `me.privacy.crashReports`; `me.crashReports` | `.saveError`; `.back`, `.title`, `.body`, `.yes`, `.no`, `.saveError` | RF-196, [architecture 11.2](../architecture/architecture.md) |
+| Language (1c), row and screen | `tabs.me.language`; `me.language` | `.back`, `.title`, `.saveError`; answers `language.answer.en`, `.az`, `.ja` | [Language and units 9](../design/language-and-units.md#9-test-ids) |
+| Language, window on onboarding screen 1 | `language.window` | `.close`, `.saveError`; the same answers | Same. A flow that chooses a language must remove the choice at the end ([How the language is set](#how-the-language-is-set)) |
 | Smoke-free points line (decision 54) | `area.detail.pointsFromQuit` | One ID on whichever S2 points line shows (`pointsFromQuit` or `pointsStartTomorrow`) | Halimat, pillar detail 11 and 19 (branch `halimat-answers-day1`). Added to `areaTestIds.ts` and `area-smoke-free.yaml` once that branch is on main: `areaFlows.test.ts` checks every area ID against section 19 on main |
 
 The `lock` IDs are used by the pending `lock-*` flows (2 Dec 2026), listed in `apps/e2e/src/appLockTestIds.ts` and checked against the design line by `appLockFlows.test.ts`. Until Sulaman's app lock PR adds them, they sit in `appLockIdsAwaitingApp`; each entry goes in the change that adds the ID. Maestro can't answer a Face ID or fingerprint prompt, so the flows use a development-only `app-lock-fake` link (ask L1); the real prompts are manual cases ([app-lock-test-plan.md](app-lock-test-plan.md)).
@@ -561,7 +576,7 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 |---|---|---|
 | All screens | | `onboarding.progress` (progress bar), `onboarding.back` (not on Welcome); `onboarding.<screen>.skip` on focus, profile, tobacco, alcohol, baseline, checkIn and rhythm only |
 | Steppers (any screen) | | `<stepper>.increase`, `<stepper>.decrease`, `<stepper>.value`, for example `onboarding.profile.birthYear.increase`. An empty stepper's first tap sets its start value |
-| 1 Welcome | `onboarding.welcome` | `.continue`, `.haveAccount`; `.why.grandchildren`, `.why.independent`, `.why.travel`, `.why.energy`, `.why.family`, `.why.other`, `.why.otherText` (text field after "Other"). **No `.skip`** (Continue works with nothing chosen) |
+| 1 Welcome | `onboarding.welcome` | `.continue`, `.haveAccount`; `.why.grandchildren`, `.why.independent`, `.why.travel`, `.why.energy`, `.why.family`, `.why.other`, `.why.otherText` (text field after "Other") with `.why.otherNote` under it; `.language` (the language button, which opens `language.window`). **No `.skip`** (Continue works with nothing chosen) |
 | 2 Main focus | `onboarding.focus` | `.continue`, `.skip`; `.option.energy`, `.option.sleep`, `.option.stress`, `.option.fitness`, `.option.eatingWell`, `.option.quitSmoking`, `.option.drinkLess`, `.option.notSure` |
 | 3 Your data | `onboarding.consent` | `.healthDataCheckbox` (checked state, not selected; asserted with `subflows/assert-consent-checkbox.yaml`, RF-122), `.tickBoxError`, `.readMore`, `.connectHealth`, `.notNow`; states `.state.noConsent`, `.state.denied`, `.state.unsupported` (each with `.continue`), `.state.notInstalled` (with `.openPlayStore`, `.skipInstall`). **No `.skip`** (consent is never skipped) |
 | 4 Profile | `onboarding.profile` | `.continue` ("Looks right"), `.skip`; steppers `.birthYear`, `.height`, `.weight`; `.sex.female`, `.sex.male`, `.sex.preferNotToSay`; `.hideWeight`; `.wheelchair.yes`, `.wheelchair.no` |
@@ -570,9 +585,10 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 | 7 Baseline | `onboarding.baseline` | `.continue`, `.skip`; `.vegetables.0to2`, `.vegetables.3to5`, `.vegetables.6to7`; `.crisisContacts.0`, `.crisisContacts.1to2`, `.crisisContacts.3to5`, `.crisisContacts.6plus`; `.strength.0`, `.strength.1`, `.strength.2plus`; `.bloodPressure.yes`, `.bloodPressure.roughly`, `.bloodPressure.no`; each question also `.notSure` |
 | 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.checkIn.mood.1` to `.mood.5`; for drinkers only `onboarding.checkIn.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
 | 8b First score | `onboarding.firstScore` | `.score` (ring with a number) or `.building` ("Building your score"), `.state.noConsent` (no consent: no score at all), `.firstStep`; buttons `.makeFocus` and `.chooseLater` when there is a first step, otherwise `.continue`. **No `.skip`** |
-| 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock` |
+| 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock`; signed in already, where setup finishes here: `.busy` |
+| Signed in, but finishing setup failed (in place of 9a or 9b) | `onboarding.finishFailed` | `.message`, `.tryAgain`, `.busy` |
 | 9b Save your score | `onboarding.save` | RF-192. **Without a server:** only `.continue`. **With a server:** `.notNow`, `.storage`, and `.signIn.apple`, `.signIn.google`, `.signIn.email` for the ways to sign in that the build has; a sign-in that isn't ready stays here and shows `.unavailable`. Both: `.busy`, `.finishError`. Email opens `.email` with `.email.address`, `.email.sendCode`, `.email.code`, `.email.verify`, `.email.resend`, `.email.error`; when already signed in only `.continue` shows. **No `.skip`** |
-| Sign-in ("I already have an account") | `onboarding.signIn` | Its link on Welcome, `onboarding.welcome.haveAccount`, shows only in a build with a server (RF-192). `.apple`, `.google`, `.email`, `.state.unavailable`; with a backend, email opens `.emailForm` (same children as the save screen's `.email`) and a sign-in continues to `onboarding.focus` |
+| Sign-in ("I already have an account") | `onboarding.signIn` | Its link on Welcome, `onboarding.welcome.haveAccount`, shows only in a build with a server (RF-192). `.apple`, `.google`, `.email`, `.storage` (in a build with a server), `.state.unavailable`; with a backend, email opens `.emailForm` (same children as the save screen's `.email`) and a sign-in continues to `onboarding.focus` |
 
 Elements in the table are written relative to the root: `.why.travel` on Welcome is `onboarding.welcome.why.travel`.
 
@@ -611,6 +627,20 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 - Snap or say: no real camera, dictation or airplane mode on iOS; the photo comes from the gallery, speech is typed, offline runs on Android only, and the failure states other than "Didn't catch that" wait for the scenario link ([Snap or say flows](#snap-or-say-flows-malik-30-nov-2026)). The stepper value (`checkIn.drinks.count.value`) is an accessibility value; whether Maestro reads it as the element's text on iOS is still to be confirmed on the first run.
 
 ## 7. Device run results
+
+### 26 December 2026 (Malik): flows for Areas to add, not run
+
+Areas to add is built, so the score card in the building state and "Add now" open something. The flows below follow the code and pass the static checks in `pnpm test`. **None has run on a simulator or phone in its present form.** They replace what the table of 25 December says about "Add now" and the building card.
+
+| Flow | Changed |
+|---|---|
+| `home-areas-to-add` | New: the main path |
+| `subflows/setup-check-in-user.yaml` | `DRINKER: "skip"` skips the alcohol question. "true" and "false" do what they did |
+| `home-building` | A tap on the building card opens the list, "2 of 11 areas measured."; Home's card says 6 left |
+| `area-entry-points`, `scoreinfo-screen` | "Add now" shows on Fitness and strength and on Purpose. The first also opens the question and goes back |
+| `subflows/area-large-text.yaml` | Fitness and strength, not added: "Add now" must be on the first screen at 200% ([pillar detail 15](../design/pillar-detail.md#15-large-text-150-and-up-checked-at-200)) |
+| `home-large-text` | Also accepts the label "add N more areas"; one more screenshot, the end of Home |
+| `home-consent-off`, `health-off-promise` | No Areas to add card while the score is off |
 
 ### 25 December 2026 (Malik): flows corrected for RF-192, not run
 

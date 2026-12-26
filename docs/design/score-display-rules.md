@@ -34,6 +34,19 @@ Definitions:
 | 7 | **Normal**, after row 6 ends | Number | Neutral trend vs the last weekly score. After a config change, the trend compares with last week **recalculated under the new version**, so the change itself never shows as a rise or fall (old snapshots keep their own version for history) | Up: "3 higher than last week" · Same: "Same as last week" · Down: "2 lower than last week · See why". **"See why" here (a fall with no area added or paused) opens [Why my score moved](why-score-moved.md)**, its own pushed screen (#424) | "Your score: 68 out of 100, 3 higher than last week." |
 | 8 | **Normal, and an area was added or paused since last week** (measured today and not in the last weekly score, or the other way round) | Number | Normal trend (row 7), and "See why" shows in **both** directions, because the jump comes from the area, not from habits. **"See why" here opens How your score works at `?section=whatChanged`** (What changed this week, [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week)), which lists "Now counted in your score: {area}." or "Not counted in your score right now: {area}. …" (#424). Row 8 wins over row 7 when both are true | "4 higher than last week · See why" | "…4 higher than last week. See why, link." |
 
+### Too few areas that count at once (26 Dec 2026)
+
+Rows 1b, 2 and 2b say "add {missing} more" only when at least {missing} items that count at once are left ([Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item)). Otherwise the promise would be untrue, and these words show:
+
+| Where | Shows | Screen reader |
+|---|---|---|
+| Home | "Building your score · your check-ins and weekly review can add areas" (`home.score.buildingHome`, exists, signed 25 Dec), also with 0 areas | `home.score.a11y.buildingHome`; 0 areas: `home.score.a11y.buildingHomeNone` (both exist) |
+| Weekly review step 1, Why my score moved | "Building your score · 5 of 11 areas measured" (`home.score.buildingMeasured`), in place of `home.score.building` | "Your score is not shown yet. 5 of 11 areas measured." (`home.score.a11y.buildingMeasured`) |
+| First-score screen in setup | The same line, in place of `onboarding.firstScore.buildingLine`; under it "Areas you haven't added don't lower your score." (`pillar.detail.addHelper`), in place of `buildingHint` | The same label |
+| 0 areas measured, on these three screens (not Home) | "Building your score" (`onboarding.firstScore.buildingLine`), never "0 of 11" | "Your score is not shown yet." (`home.score.a11y.buildingMeasuredNone`) |
+
+With enough items that count at once, Home says "add {missing} more" like the other screens (`home.score.building`), once Areas to add is built. The card opens Areas to add in both cases. All four places read one shared function.
+
 ## Rules that hold in every row
 
 - No colour for direction or value: the ring is one neutral colour; the arrow is grey. No red anywhere.
@@ -103,13 +116,13 @@ Read from the top. **A state owns the slots in its "Owns" column. If two states 
 | H14 | **Large text** (150% and up) | Layout only | The [large-text layout](home-and-pillars.md#large-text-layout-150-and-up): review card after Today; buttons under the Today title; focus card below the fold | The date (A1) and the "X of 11 areas" part of the third line (it stays in the screen reader label, How your score works and Areas to add) | Every state above. Large text moves things; it never removes a state's message |
 | H15 | **Someone else's shared score** (a buddy's row on the Family tab or the Family card) | That buddy's row only, never the user's own Home | Only if the buddy turned on "Score" for this user in What I share, and has a score from the last 7 days: "Score 68". Otherwise no score and no text about it, whatever the reason. Version 1 never shows "Building a score" for a buddy: the server can't tell it from "not shared". Screen reader: "Murad's score, 68 out of 100" | Always hidden for buddies: trend, baseline line, "Scoring updated", "See why", area count, levels, review status. If the buddy's health information is off, nothing is shared at all: only their name and "Cheer". If only Score is off, their other shared items still show | — |
 | H16 | **On someone's family plan** | Nothing | Home is exactly the same as for any other user | The plan never appears on Home (it lives in Me → Plan and family) | — |
-| H17 | **App lock on** | App switcher preview | A blank preview with the app name | All Home content in the switcher | Home after unlock follows this table unchanged |
+| H17 | **App lock on** | App switcher preview | A blank preview with only [the はれ logo](brand/hale/README.md) | All Home content in the switcher | Home after unlock follows this table unchanged |
 
 ### Rules for ties
 
 1. **One state per slot.** The lower H number wins. The losing state isn't stacked, queued or shown in small text. It shows again by itself once the winning state ends.
 2. **Different slots combine.** For example, a user can see "Welcome back, Leyla", "Offline · will sync", "Building your baseline · day 5 of 7", the review card and "All done for today." at the same time. All of them are correct.
-3. **Header: at most two lines.** A1 is "Welcome back" (H12) or the time-of-day greeting. A2 is the offline note (H13). Nothing else ever goes in the header.
+3. **Header: at most two lines.** A1 is "Welcome back" (H12) or the time-of-day greeting. A2 is the offline note (H13). Below 150% text, the date with the logo at its end stands between them ([Home 2](home-and-pillars.md#2-header-slot-a)); it isn't a state and never gives way. Nothing else ever goes in the header.
 4. **Inside the score card, the decision table above decides**, except that H1 (consent off) beats every row of it.
 5. **Two score changes in the same week** (for example a scoring update and a new area): the status line follows the higher row (row 6), and How your score works → What changed this week lists both.
 6. **First screen at default text is a budget, not a list of extras.** Order: header → score card → review card (H8) → Today → focus card. When several states make cards taller (two header lines, a 2-line status line, the review card), cards move down; none is removed. The rules, in order: "Start check-in" (or the done message) must be on the first screen; then the focus card must **start on the first screen with its title visible** (Kataoka, 29 Nov 2026), on 390 x 844 and 360 x 800. If a combination breaks the second rule, that's a layout bug for me to fix (for example by shortening the review card), never a reason to drop a state.

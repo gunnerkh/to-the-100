@@ -49,7 +49,7 @@ export type WhyView =
   | { kind: 'scoreOff' }
   | { kind: 'scorePaused' }
   // Fewer than 6 areas (H3): no numbers; part 3 when it has items.
-  | { kind: 'building'; missing: number; changes: WhyChanges; expired: ExpiredAnswers }
+  | { kind: 'building'; measured: number; total: number; missing: number | null; changes: WhyChanges; expired: ExpiredAnswers }
   // Baseline days 1-7 (H4).
   | { kind: 'baseline'; day: number; total: number }
   // Day 8 or later with no weekly score, or a weekly score that couldn't be read (H5, row 4b). Never an error look.
@@ -100,7 +100,7 @@ export const whyViewFor = ({ card, weekly, result, skipped, expiredSince }: WhyV
   const moves = result ? weeklyMovesFor(weekly, result) : null
   const expired = weeklyScore ? expiredSince(weeklyScore.day) : {}
   if (card.kind === 'building') {
-    return { kind: 'building', missing: card.missing, changes: moves ? { updated: false, added: moves.added, paused: moves.paused } : noChanges, expired }
+    return { kind: 'building', measured: card.measured, total: card.total, missing: card.missing, changes: moves ? { updated: false, added: moves.added, paused: moves.paused } : noChanges, expired }
   }
   const { status } = card
   if (status.kind === 'pending') return { kind: 'loading' }

@@ -4,6 +4,7 @@ import { dishList } from './consts'
 import {
   checkInPatchFor,
   confirmedLogOf,
+  fillsDrinksAnswer,
   confirmEdit,
   itemsToCheck,
   sectionsOf,
@@ -122,6 +123,13 @@ describe('what "Looks right" saves', () => {
     const log = confirmedLogOf(lunch(), 'photo', 'en')
     expect(checkInPatchFor(emptyAnswers, { log, previousGrams: 0, writesDrinks: true }).drinks).toBe(3)
     expect(checkInPatchFor(emptyAnswers, { log, previousGrams: 0, writesDrinks: false }).drinks).toBeUndefined()
+  })
+
+  it('after "No or rarely" only alcohol above 0 g fills it; a skipped question never does', () => {
+    expect(fillsDrinksAnswer('yes', 0)).toBe(true)
+    expect(fillsDrinksAnswer('noOrRarely', 13)).toBe(true)
+    expect(fillsDrinksAnswer('noOrRarely', 0)).toBe(false)
+    expect(fillsDrinksAnswer(null, 13)).toBe(false)
   })
 
   it('a later log adds to the day total; an answer the user changed wins', () => {

@@ -73,8 +73,8 @@ describe('Area detail: Not added (S3, test 5)', () => {
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'cholesterol' })
   })
 
-  it('Purpose never answered: how to add it with no "Add now", the weight and the not-counted line, no 0 anywhere', async () => {
-    await renderArea('purpose')
+  it('Purpose never answered: how to add it with "Add now", the weight and the not-counted line, no 0 anywhere', async () => {
+    const { onOpen } = await renderArea('purpose')
     await settle('area.detail.state.notAdded')
 
     expect(screen.getByTestId('area.detail.title')).toHaveTextContent('Purpose')
@@ -88,8 +88,8 @@ describe('Area detail: Not added (S3, test 5)', () => {
     expect(screen.queryByTestId('area.detail.data')).toBeNull()
     expect(screen.queryByText(/ of 3 points/)).toBeNull()
 
-    // Areas to add is not built yet: the texts stay, with no button.
-    expect(screen.queryByTestId('area.detail.nextStep.addNow')).toBeNull()
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.addNow'))
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'purpose' })
   })
 
   it('has one primary button at most', async () => {
@@ -179,7 +179,7 @@ describe('Area detail: the Morning Garden look', () => {
     const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
     await render(
       <Providers>
-        <NextStepCard step={step} area="Food" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+        <NextStepCard step={step} pillar="food" area="Food" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </Providers>,
     )
     await screen.findByTestId(`area.detail.nextStep.${link}`)
@@ -364,15 +364,16 @@ describe('Area detail: measured', () => {
   })
 
   it('Body with "Hide weight numbers": level kept, points replaced by the hidden line (test 17)', async () => {
-    await renderArea('body', { onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: true } } })
+    const { onOpen } = await renderArea('body', { onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: true } } })
     await settle('area.detail.state.partial')
 
     expect(screen.getByTestId('area.detail.level')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.pointsHidden')).toHaveTextContent('Points are hidden because you chose to hide weight numbers.')
     expect(screen.queryByText(/ of \d+ points$/)).toBeNull()
-    // The waist was never added: a gap line (no Add link while Areas to add is not built) and the helper, never "missing".
+    // The waist was never added: a gap line with "Add" and the helper, never "missing".
     expect(screen.getByTestId('area.detail.part.waistToHeight')).toBeOnTheScreen()
-    expect(screen.queryByTestId('area.detail.addPart.waistToHeight')).toBeNull()
+    await fireEvent.press(screen.getByTestId('area.detail.addPart.waistToHeight'))
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'waist' })
     expect(screen.getByTestId('area.detail.gapHelper')).toHaveTextContent("Parts you haven't added don't lower this area.")
   })
 })
@@ -520,7 +521,7 @@ describe('How your score works (section 14, tests 25 and 26)', () => {
   it('explains the method: groups, weights, research words and the K5 line; no method link in v1', async () => {
     const { onOpen } = await renderInfo()
 
-    expect(await screen.findByText('4 of 11 areas measured. Add 2 more to see your score.')).toBeOnTheScreen()
+    expect(await screen.findByText('4 of 11 areas measured.')).toBeOnTheScreen()
     expect(screen.getByText('Physical · 39 points')).toBeOnTheScreen()
     expect(screen.getByText('Daily habits · 34 points')).toBeOnTheScreen()
     expect(screen.getByText('Mind and people · 17 points')).toBeOnTheScreen()

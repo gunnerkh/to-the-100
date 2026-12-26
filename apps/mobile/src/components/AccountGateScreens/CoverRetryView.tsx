@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { deletingLineDelayMs, spacing } from '../../consts'
 import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
+import { HareLogo } from '../Drawings'
 import { AppText, LoadingLine, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
 import { CoverNeedHelpLink } from './CoverNeedHelpLink'
 
@@ -69,7 +70,7 @@ export const CoverRetryView = ({ title, body, readsBodyWithTitle = false, saysFi
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]} testID={testID}>
       <ScrollView testID={`${testID}.scroll`} contentContainerStyle={[styles.content, { paddingTop: spacing.section, paddingBottom: spacing.section }]}>
         <View style={styles.column}>
-          <AppText variant="secondary">{t('app.name')}</AppText>
+          <HareLogo testID={`${testID}.logo`} />
           <View ref={titleRef} accessible accessibilityRole="header" style={styles.column} testID={`${testID}.heading`}>
             <AppText variant="title" testID={`${testID}.title`}>
               {title}

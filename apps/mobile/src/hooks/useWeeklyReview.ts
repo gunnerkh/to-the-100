@@ -27,7 +27,8 @@ export type WeeklyReviewContextValue = {
   // `typedAtEraseCount`: for a typed number, the health erase count from when its field opened. It is dropped after an
   // erase since then, which is no failed save (RF-168); a tap is a new answer and is saved (RF-165).
   answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => Promise<boolean>
-  savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => void
+  // Resolves true once stored; false when it could not be saved, or was typed before a health erase and is dropped.
+  savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => Promise<boolean>
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
   saveFocus: (focus: FocusInput) => Promise<void>
@@ -220,11 +221,11 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const savePeriodic = useCallback(
     (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
       const now = nowIso()
-      void commit({
+      return commit({
         apply: (current) => ({ ...current, periodic: mergePeriodic(current.periodic, answer, now) }),
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
         dropAfterErase: dropSince(typedAtEraseCount),
-      }).catch(() => undefined)
+      }).catch(() => false)
     },
     [commit, nowIso],
   )

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 1, screens 1 to 5: Areas to add and language</title>
+<!-- Light row, then the same five in dark. Open with #light or #dark to show one row only. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--sel:#FFF1D9;--surface:#F6ECDA;--track:#EAD9B8;--arc:#BD5D14;--card:#FFFFFF;--div:#F0E4CF;--good:#FBE6C0;--great:#DDE9CC;
+--sky:#DCEBF7;--hill1:#C3D7A4;--hill2:#9DBB7A;--wall:#FFF8EC;--roof:#C9692F;--chim:#A84E0C;--door:#8A6246;--win:#F2B544;--trunk:#8A6246;--leaf:#6F9159;--path:#FFF0D2;--petal:#FFFFFF;--mid:#E08A3C}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--sel:#573F26;--surface:#4A3828;--track:#59442F;--arc:#F0A04B;--card:#3B2D21;--div:#59442F;--good:#59431F;--great:#35472B;
+--sky:#26315A;--hill1:#3C5440;--hill2:#4C6A48;--wall:#E3CFAE;--roof:#B5602F;--chim:#8F4A1E;--door:#6B4A33;--win:#FFC94F;--trunk:#7A5A42;--leaf:#6B8F5A;--path:#B09C78;--petal:#EADFC8;--mid:#C9692F}
+.light .night,.dark .noon{display:none}
+.set{width:2078px;margin:0 auto;display:grid;grid-template-columns:repeat(5,390px);justify-content:space-between}
+.set + .set{margin-top:44px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px;display:flex;flex-direction:column}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+b{font-weight:600}
+.sec{color:var(--sec)}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.card{background:var(--card);border-radius:28px;padding:16px}
+.back{height:48px;display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+.link{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px}
+.pri{background:var(--accent);color:var(--on)}
+.out{border:2px solid var(--accent);color:var(--accent);background:var(--card)}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 50px;background:var(--bg);border-top:1px solid var(--div)}
+.group{padding:8px 16px}
+.area{min-height:48px;display:flex;align-items:center;gap:8px}
+.area svg{width:24px;height:24px;color:var(--sec);flex:none}
+.area svg.go{width:18px;height:18px}
+.area .end{margin-left:auto}
+.pill{border-radius:16px;padding:4px 12px;font-weight:600;font-size:15px;line-height:20px;display:inline-flex;align-items:center;gap:4px}
+.pill svg{width:16px;height:16px;color:var(--text)}
+.g{background:var(--good)}.gr{background:var(--great)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0}
+.row + .row{border-top:1px solid var(--div)}
+.row > svg{width:24px;height:24px;color:var(--accent);flex:none;margin-left:auto}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:83px;background:var(--card);border-radius:28px 28px 0 0;display:flex;padding:8px 24px 0}
+.tab{flex:1;text-align:center;font-size:14px;line-height:19px;color:var(--sec);font-weight:600}
+.tab svg{display:block;width:28px;height:28px;margin:0 auto 1px}
+.tab.on{color:var(--accent)}
+.opt{min-height:52px;border-radius:26px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 18px;margin-top:8px}
+.opt svg{width:24px;height:24px;flex:none}
+.opt.on{background:var(--sel);border:3px solid var(--accent);padding:0 16px;font-weight:600}
+.two{display:flex;gap:8px}.two .opt{flex:1}
+.step{display:flex;align-items:center;gap:8px}
+.round{width:52px;height:52px;border-radius:26px;border:2px solid var(--accent);background:var(--card);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.round svg{width:28px;height:28px}
+.val{flex:1;height:52px;border-radius:28px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--arc)}
+.lang{height:48px;display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:600;margin-left:auto}
+.lang svg{width:24px;height:24px}
+.lang svg.dn{width:18px;height:18px}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.dialog{width:100%;background:var(--bg);border:1px solid var(--div);border-radius:28px;padding:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="chev"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="down"><path d="M5 9 L12 16 L19 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="tick"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="off"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--accent)" stroke-width="2"/></g>
+    <g id="on"><circle cx="12" cy="12" r="11.5" fill="var(--accent)"/><path d="M7 12.5 L10.7 16.2 L17.2 8.8" fill="none" stroke="var(--on)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="plus"><path d="M14 5 V23 M5 14 H23" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g id="minus"><path d="M5 14 H23" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g id="globe" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12 H21.5"/></g>
+    <g id="home"><path d="M4 13 L14 4.5 L24 13 V22 a2 2 0 0 1 -2 2 H17 V17 H11 V24 H6 a2 2 0 0 1 -2 -2 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="prog" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21 L11 14 L16 18 L24 8"/><path d="M18 8 H24 V14"/></g>
+    <g id="me" fill="none" stroke="currentColor" stroke-width="2"><circle cx="14" cy="9.5" r="5"/><path d="M4.5 24 C5 18 9 16.5 14 16.5 C19 16.5 23 18 23.5 24 Z" stroke-linejoin="round"/></g>
+    <g id="food" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 V9 a2.5 2.5 0 0 0 5 0 V3 M8.5 3 V21 M17 21 V3 C14.5 5 14 9 14 13 H17"/></g>
+    <g id="leafi" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18 C3 9 10 4 20 4 C21 14 15 20 7 17 M4 21 C7 15 11 11 15 9"/></g>
+    <g id="wine" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3 H17 C18 9 16 13 12 13 C8 13 6 9 7 3 Z M12 13 V20 M8 21 H16"/></g>
+    <g id="happy" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14 Q12 18 16 14 M8.5 9 V9.5 M15.5 9 V9.5"/></g>
+    <g id="people" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20 C3 15 6 14 9 14 C12 14 15 15 15.5 20 Z M15.5 5 a3.3 3.3 0 0 1 0 6.2 M17 14.2 C20 14.8 21.3 17 21.5 20"/></g>
+    <g id="compass" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M16 8 L13.5 13.5 L8 16 L10.5 10.5 Z"/></g>
+    <g id="pulse" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13 H6 L9 5 L13 20 L16 11 L17.5 13 H22"/></g>
+    <g id="tree"><rect x="-3.5" y="-4" width="7" height="30" rx="3" fill="var(--trunk)"/><circle cx="0" cy="-18" r="20" fill="var(--leaf)"/><circle cx="-13" cy="-7" r="12" fill="var(--leaf)"/><circle cx="13" cy="-7" r="13" fill="var(--leaf)"/></g>
+  </defs>
+</svg>
+
+<div class="set light" id="light">
+
+<!-- 1 -->
+<div><div class="label">1. Home, scrolled down: Areas to add</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div style="height:714px;overflow:hidden"><div class="page" style="gap:8px;margin-top:-36px">
+    <div class="card group">
+      <div class="small">Daily habits</div>
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#food"/></svg>Food<span class="end sec">—</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#leafi"/></svg>Smoke-free<span class="end pill gr"><svg viewBox="0 0 16 16"><use href="#tick"/></svg>Great</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#wine"/></svg>Alcohol<span class="end pill g">Good</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+    <div class="card group">
+      <div class="small">Mind and people</div>
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#happy"/></svg>Mood<span class="end sec">—</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#people"/></svg>Family and friends<span class="end pill g">Good</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#compass"/></svg>Purpose<span class="end sec">—</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+    <div class="card group">
+      <div class="area"><svg viewBox="0 0 24 24"><use href="#pulse"/></svg>Health numbers<span class="end sec">—</span><svg class="go" viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+    <div class="card" style="margin-top:4px">
+      <h2>Areas to add · 3 left</h2>
+      <div style="margin-top:10px"><b>Fitness and strength</b></div>
+      <div>Tell us on how many days you did strength exercise this week.</div>
+      <div style="display:flex;gap:16px;align-items:center;margin-top:14px"><div class="btn out" style="flex:1">Add now</div><div class="link" style="flex:1;justify-content:center">Not now</div></div>
+      <div class="small" style="margin-top:12px">Areas you haven't added don't lower your score.</div>
+    </div>
+  </div></div>
+  <div class="tabs"><div class="tab on"><svg viewBox="0 0 28 28"><use href="#home"/></svg>Home</div><div class="tab"><svg viewBox="0 0 28 28"><use href="#prog"/></svg>Progress</div><div class="tab"><svg viewBox="0 0 28 28"><use href="#me"/></svg>Me</div></div>
+</div></div>
+
+<!-- 2. 6 measured + 3 to add + 2 filling in = 11 areas. -->
+<div><div class="label">2. Areas to add: the list</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>
+    <h1 style="margin-top:8px">Areas to add</h1>
+    <div style="margin-top:6px">6 of 11 areas measured.</div>
+    <div class="small" style="margin-top:4px">Areas you haven't added don't lower your score.</div>
+    <div class="card" style="margin-top:14px">
+      <b>Fitness and strength</b>
+      <div style="margin:2px 0 14px">Tell us on how many days you did strength exercise this week.</div>
+      <div class="btn pri">Add now</div>
+    </div>
+    <div class="card" style="margin-top:12px;padding:0 16px">
+      <div class="row"><div><b>Health numbers</b><div class="small">Blood pressure, blood sugar or cholesterol, if you have a recent reading.</div></div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="row"><div><b>Purpose</b><div class="small">Answer 2 short questions. About 30 seconds.</div></div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+    <h2 style="margin:20px 4px 10px">Filling in over time</h2>
+    <div class="card" style="padding:0 16px">
+      <div class="row"><div><b>Food</b><div class="small">2 of 3 days so far. Food joins your score at 3.</div></div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+      <div class="row"><div><b>Mood</b><div class="small">6 of 8 mood check-ins so far. Mood joins your score at 8.</div></div><svg viewBox="0 0 24 24"><use href="#chev"/></svg></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 3 -->
+<div><div class="label">3. Adding one area: one short question</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>
+    <h1 style="margin-top:8px">On how many days this week did you do strength exercise?</h1>
+    <div class="sec" style="margin-top:12px">For example weights, resistance bands, exercises like push-ups and squats, or heavy gardening such as digging.</div>
+    <div class="step" style="margin-top:28px">
+      <div class="round"><svg viewBox="0 0 28 28"><use href="#minus"/></svg></div>
+      <div class="val">2</div>
+      <div class="round"><svg viewBox="0 0 28 28"><use href="#plus"/></svg></div>
+    </div>
+  </div>
+  <div class="foot"><div class="btn pri">Save</div></div>
+</div></div>
+
+<!-- 4 -->
+<div><div class="label">4. First screen: choosing the language</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="lang"><svg viewBox="0 0 24 24"><use href="#globe"/></svg>English<svg class="dn" viewBox="0 0 24 24"><use href="#down"/></svg></div>
+    <div class="bar"><i style="width:11%"></i></div>
+    <div class="small" style="margin:8px 0 12px">Step 1 of 9</div>
+    <svg viewBox="0 0 358 176" width="358" height="176" style="border-radius:28px;display:block" role="img" aria-label="A small house in a garden">
+      <rect width="358" height="176" fill="var(--sky)"/>
+      <g class="noon"><circle cx="262" cy="46" r="27" fill="#F2B544"/><g fill="#fff"><rect x="128" y="36" width="66" height="17" rx="8.5"/><circle cx="153" cy="36" r="13"/><circle cx="170" cy="38" r="9"/><rect x="306" y="72" width="40" height="12" rx="6"/><circle cx="324" cy="72" r="9"/></g></g>
+      <g class="night"><path transform="translate(220 4) scale(1.5)" d="M34 13 A16 16 0 1 0 43 34 A13 13 0 0 1 34 13 Z" fill="#F9E3B0"/><g fill="#FBEFDD"><circle cx="196" cy="30" r="2"/><circle cx="318" cy="28" r="2"/><circle cx="334" cy="66" r="1.6"/><circle cx="132" cy="22" r="1.6"/><circle cx="44" cy="34" r="2"/><circle cx="218" cy="72" r="1.6"/></g></g>
+      <path d="M0 112 C58 82 128 90 192 110 C246 126 304 104 358 98 V176 H0 Z" fill="var(--hill1)"/>
+      <path d="M52 122 V84 H112 V122 Z" fill="var(--wall)"/>
+      <path d="M43 87 L82 54 L121 87 Z" fill="var(--roof)" stroke="var(--roof)" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="99" y="56" width="9" height="18" rx="2" fill="var(--chim)"/>
+      <path d="M75 122 V104 a8 8 0 0 1 16 0 V122 Z" fill="var(--door)"/>
+      <rect x="58" y="94" width="12" height="12" rx="3" fill="var(--win)"/><rect x="96" y="94" width="12" height="12" rx="3" fill="var(--win)"/>
+      <use href="#tree" transform="translate(150 106)"/><use href="#tree" transform="translate(28 104) scale(.8)"/>
+      <path d="M0 138 C68 112 140 122 214 140 C268 152 318 140 358 130 V176 H0 Z" fill="var(--hill2)"/>
+      <path d="M75 121 H91 C94 132 130 134 164 143 C200 153 206 166 200 176 H138 C150 164 142 155 124 149 C96 141 76 136 75 121 Z" fill="var(--path)"/>
+      <g fill="var(--petal)"><circle cx="246" cy="156" r="5"/><circle cx="268" cy="162" r="5"/><circle cx="296" cy="154" r="5"/><circle cx="322" cy="161" r="5"/><circle cx="42" cy="158" r="5"/><circle cx="70" cy="164" r="5"/></g>
+      <g fill="var(--mid)"><circle cx="246" cy="156" r="2"/><circle cx="268" cy="162" r="2"/><circle cx="296" cy="154" r="2"/><circle cx="322" cy="161" r="2"/><circle cx="42" cy="158" r="2"/><circle cx="70" cy="164" r="2"/></g>
+    </svg>
+    <div class="small" style="margin-top:12px">Hale</div>
+    <h1>Habits for a longer, healthier life</h1>
+    <p style="margin:6px 0 12px">One score out of 100 for habits that research links to a longer, healthier life, and one small step each week.</p>
+    <h2 style="margin-bottom:10px">What do you want to stay healthy for?</h2>
+  </div>
+  <div class="foot"><div class="btn pri">Continue</div><div class="link" style="justify-content:center;margin:4px 0 -20px">I already have an account</div></div>
+  <div class="shade"><div class="dialog" style="margin-top:110px">
+    <h2>Language</h2>
+    <div class="opt on"><svg viewBox="0 0 24 24"><use href="#on"/></svg>English</div>
+    <div class="opt" lang="az"><svg viewBox="0 0 24 24"><use href="#off"/></svg>Azərbaycanca</div>
+    <div class="opt" lang="ja"><svg viewBox="0 0 24 24"><use href="#off"/></svg>日本語</div>
+    <div class="btn out" style="margin-top:16px">Close</div>
+  </div></div>
+</div></div>
+
+<!-- 5 -->
+<div><div class="label">5. Me: language and units</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>
+    <h1 style="margin-top:8px">Language and units</h1>
+    <h2 style="margin-top:20px">Language</h2>
+    <div class="opt on"><svg viewBox="0 0 24 24"><use href="#on"/></svg>English</div>
+    <div class="opt" lang="az"><svg viewBox="0 0 24 24"><use href="#off"/></svg>Azərbaycanca</div>
+    <div class="opt" lang="ja"><svg viewBox="0 0 24 24"><use href="#off"/></svg>日本語</div>
+    <h2 style="margin-top:24px">Weight</h2>
+    <div class="two"><div class="opt on"><svg viewBox="0 0 24 24"><use href="#on"/></svg>kg</div><div class="opt"><svg viewBox="0 0 24 24"><use href="#off"/></svg>lb</div></div>
+    <h2 style="margin-top:24px">Height and waist</h2>
+    <div class="two"><div class="opt on"><svg viewBox="0 0 24 24"><use href="#on"/></svg>cm</div><div class="opt"><svg viewBox="0 0 24 24"><use href="#off"/></svg>ft and in</div></div>
+  </div>
+</div></div>
+
+</div>
+
+<script>
+// The dark row is a copy of the light one: only the colours change.
+(function () {
+  var light = document.getElementById('light')
+  var dark = light.cloneNode(true)
+  dark.id = 'dark'
+  dark.className = 'set dark'
+  light.after(dark)
+  if (location.hash === '#light') dark.remove()
+  if (location.hash === '#dark') light.remove()
+})()
+</script>
+</body>
+</html>

@@ -1,7 +1,6 @@
 import { calculateScore, pickFocus } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import {
-  areasToAdd,
   bodyMassIndex,
   calculateFirstScore,
   isLowBmiForIdeas,
@@ -130,14 +129,6 @@ describe('first score reveal', () => {
 
     expect(lines).toHaveLength(3)
     expect(lines[0]).toEqual({ pillar: 'activity', fromSteps: true })
-  })
-
-  it('puts the area matching the main focus first in Areas to add', () => {
-    const result = calculateFirstScore(typicalPhoneOnly, context)
-
-    expect(areasToAdd(result, 'sleep')[0]).toBe('sleep')
-    expect(areasToAdd(result, 'sleep')).not.toContain('smokeFree')
-    expect(areasToAdd(result, null)).toEqual(areasToAdd(result, 'notSure'))
   })
 })
 

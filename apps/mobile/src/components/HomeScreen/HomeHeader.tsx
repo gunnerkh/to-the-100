@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
+import { spacing } from '../../consts'
 import type { Greeting } from '../../homeState'
+import { HareLogo } from '../Drawings'
 import { AppText } from '../OnboardingParts'
 
 export type HomeHeaderProps = {
@@ -10,8 +12,8 @@ export type HomeHeaderProps = {
   showOffline: boolean
 }
 
-// Slot A (build spec 2, H12, H13): the greeting, the date at default text, and at most one note line.
-// Nothing else ever goes in the header. There is no name in the profile yet, so the greeting has none.
+// Slot A (build spec 2, H12, H13): the greeting, the date with the logo at its end at default text, and at most one
+// note line. Nothing else ever goes in the header. There is no name in the profile yet, so the greeting has none.
 export const HomeHeader = ({ greeting, date, showOffline }: HomeHeaderProps) => {
   const { t } = useTranslation()
   return (
@@ -20,9 +22,14 @@ export const HomeHeader = ({ greeting, date, showOffline }: HomeHeaderProps) => 
         {t(`home.greeting.${greeting}`)}
       </AppText>
       {date ? (
-        <AppText variant="secondary" testID="home.header.date">
-          {date}
-        </AppText>
+        <View style={styles.dateLine}>
+          <View style={styles.date}>
+            <AppText variant="secondary" testID="home.header.date">
+              {date}
+            </AppText>
+          </View>
+          <HareLogo variant="header" testID="home.header.logo" />
+        </View>
       ) : null}
       {showOffline ? (
         <AppText variant="secondary" testID="home.header.offline">
@@ -36,5 +43,14 @@ export const HomeHeader = ({ greeting, date, showOffline }: HomeHeaderProps) => 
 const styles = StyleSheet.create({
   header: {
     gap: 2,
+  },
+  dateLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.item,
+  },
+  // A long date wraps beside the logo.
+  date: {
+    flex: 1,
   },
 })

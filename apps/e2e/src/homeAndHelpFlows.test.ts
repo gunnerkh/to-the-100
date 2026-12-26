@@ -46,10 +46,12 @@ describe('Home and Need help flows', () => {
   it('cover the Home states and the Need help layouts', () => {
     expect(homeFlows.map((flow) => flow.name)).toEqual([
       'health-off-promise.yaml',
+      'home-areas-to-add.yaml',
       'home-building.yaml',
       'home-check-in-done.yaml',
       'home-consent-off.yaml',
       'home-large-text.yaml',
+      'home-logo.yaml',
       'home-score-number.yaml',
       'home-trend-down.yaml',
       'home-trend-old-config.yaml',
@@ -169,12 +171,37 @@ const render = ({ language, key, values, then = [] }: Expected): string => {
   return [{ key, values }, ...then].map((part) => t(part.key, { ...part.values })).join(' ')
 }
 
+const english = (key: TranslationKey): string => createI18n({ language: 'en' }).t(key)
+
 // The strings each flow asserts, rendered by core-i18n with sample values. A copy change fails here first.
 const expectedTexts: Record<string, Expected[]> = {
+  'home-areas-to-add.yaml': [
+    ...[1, 3].map((count) => ({ language: 'en' as const, key: 'home.score.a11y.buildingHome' as const, values: { count, total: 11 } })),
+    ...[1, 2, 3].map((count) => ({ language: 'en' as const, key: 'scoreInfo.measuredCount' as const, values: { count } })),
+    ...[7, 5].map((count) => ({ language: 'en' as const, key: 'home.areasToAdd.title' as const, values: { count } })),
+    { language: 'en', key: 'pillar.detail.addNow' },
+    { language: 'en', key: 'profile.needValue' },
+    { language: 'en', key: 'valueCheck.title' },
+    { language: 'en', key: 'valueCheck.body', values: { value: '215 cm' } },
+    ...(['gettingStarted', 'good', 'great'] as const).flatMap((level) =>
+      (['body', 'alcohol'] as const).map((area) => ({
+        language: 'en' as const,
+        key: 'home.areas.levelA11yLabel' as const,
+        values: { area: english(`term.pillar.${area}`), level: english(`term.level.${level}`) },
+      })),
+    ),
+  ],
   'home-building.yaml': [
     { language: 'en', key: 'home.score.a11y.buildingHome', values: { count: 2, total: 11 } },
+    { language: 'en', key: 'scoreInfo.measuredCount', values: { count: 2 } },
+    { language: 'en', key: 'home.areasToAdd.title', values: { count: 6 } },
     { language: 'en', key: 'home.score.loadingA11yLabel' },
     { language: 'en', key: 'home.checkInRowA11yLabel', values: { value: '3 questions' } },
+  ],
+  // Read for the logo on Welcome.
+  'home-logo.yaml': [
+    { language: 'en', key: 'app.name' },
+    { language: 'ja', key: 'app.name' },
   ],
   'home-consent-off.yaml': [{ language: 'en', key: 'home.score.a11y.off' }],
   // The promise in Me's dialog, then Home keeping it.
@@ -252,6 +279,7 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'az', key: 'home.score.a11y.off' },
     { language: 'az', key: 'home.score.a11y.buildingHome', values: { count: 2, total: 11 } },
     { language: 'az', key: 'home.score.a11y.buildingHomeNone' },
+    { language: 'az', key: 'home.score.a11y.building', values: { count: 5, total: 11, missing: 1 } },
   ],
   'needhelp-entry-points.yaml': [
     { language: 'en', key: 'help.link' },
@@ -342,6 +370,16 @@ describe('The emergency number in the flows', () => {
 })
 
 describe('Texts in the Home and Need help flows', () => {
+  // A row of the Areas to add list is one button: "<area>. <line>".
+  it('home-areas-to-add.yaml reads the rows of Body and Alcohol as the list names them', () => {
+    const { text } = flowNamed('home-areas-to-add.yaml')
+    const rows = [
+      `${english('term.pillar.body')}. ${english('pillar.body.addWithHeight')}`,
+      `${english('term.pillar.alcohol')}. ${english('pillar.alcohol.addQuestion')}`,
+    ]
+    expect(rows.filter((row) => !flowMatchesText(text, row))).toEqual([])
+  })
+
   it('are listed for every Home and Need help flow', () => {
     expect(Object.keys(expectedTexts).sort()).toEqual([...homeFlows, ...helpFlows].map((flow) => flow.name).sort())
   })

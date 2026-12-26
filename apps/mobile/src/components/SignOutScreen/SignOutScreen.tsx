@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { deletingLineDelayMs, spacing } from '../../consts'
-import { useAndroidBack, useAnnounceOnShow, useBlockLinks, useDelayedFlag, useThemeColors } from '../../hooks'
+import { useAndroidBack, useAnnounceOnShow, useBlockLinks, useDelayedFlag, useOnlyHereLines, useThemeColors } from '../../hooks'
 import { createSignOutFlow, type SignInMethod, type SignOutFlowServices, type SignOutPhase } from '../../signOutFlow'
+import type { OnlyHereLine } from '../../signOutOnlyHere'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { SnapFrame } from '../SnapScreen/SnapFrame'
+import { OnlyHereCard } from './OnlyHereCard'
 
 export type SignOutScreenProps = SignOutFlowServices & {
   /** `signOut`: from Me. `accountMismatch`: another account signed in on a phone that holds information (5.3.3). */
@@ -20,6 +22,10 @@ export type SignOutScreenProps = SignOutFlowServices & {
   isSignedIn?: boolean
   /** Mismatch only: opens Need help?, the only way to it while the app's other screens are closed. */
   onNeedHelp?: () => void
+  /** Sign out only: what is saved only on this phone (RF-210). Left out: no card (tests). Never changes. Starts no read once `signal` is aborted. */
+  readOnlyHere?: (signal: AbortSignal) => Promise<readonly OnlyHereLine[]>
+  /** Sign out only: leaves as Cancel does, onto Me's Export my data row. */
+  onOpenExport?: () => void
 }
 
 type Line = { text: string; testID: string }
@@ -27,7 +33,7 @@ type Line = { text: string; testID: string }
 // Sign out (Me) and "This phone has information from another account" (other-screens, "Sign out and the account
 // mismatch screen"; architecture 5.3.3). Both end in the same wipe; the screen shows the steps of `createSignOutFlow`.
 // One primary button per state; no red, no warning icon, "Sign out anyway" and "Delete anyway" are never destructive.
-export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMethod, isSignedIn = true, onNeedHelp, openSync, onWiped }: SignOutScreenProps) => {
+export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMethod, isSignedIn = true, onNeedHelp, readOnlyHere, onOpenExport, openSync, onWiped }: SignOutScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<SignOutPhase>({ kind: 'ask' })
@@ -46,6 +52,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
     [openSync, onWiped, isMismatch],
   )
   const blockLinks = useBlockLinks()
+  const onlyHere = useOnlyHereLines(isMismatch ? undefined : readOnlyHere)
   const testID = isMismatch ? 'me.accountMismatch' : 'me.signOut'
   const isBusy = phase.kind === 'checking' || phase.kind === 'working'
   const showsBusyLine = useDelayedFlag(isBusy, deletingLineDelayMs)
@@ -144,7 +151,8 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           </>
         ) : (
           <>
-            <PrimaryButton label={t('account.signOut.confirm')} onPress={() => void blockLinks(flow.check)} testID="me.signOut.confirm" />
+            {/* Not before the person can see what would be deleted. */}
+            <PrimaryButton label={t('account.signOut.confirm')} onPress={() => void blockLinks(flow.check)} testID="me.signOut.confirm" isBusy={onlyHere === null} />
             <SecondaryButton label={t('account.signOut.cancel')} onPress={onClose} testID="me.signOut.cancel" />
           </>
         )
@@ -201,8 +209,12 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
     }
   })()
 
+  // The buttons come after the text here, so nobody signs out with part of the list below the edge.
+  const asksToSignOut = !isMismatch && phase.kind === 'ask'
+  const card = asksToSignOut && onlyHere && onlyHere.length > 0 && onOpenExport ? <OnlyHereCard lines={onlyHere} onOpenExport={onOpenExport} /> : null
+
   return (
-    <SnapFrame title={title} hasPageTitle={!isMismatch} titleRef={titleRef} onClose={closeAction ?? undefined} testID={testID} footer={footer} largeTextStep={isMismatch ? phase.kind : undefined}>
+    <SnapFrame title={title} hasPageTitle={!isMismatch} titleRef={titleRef} onClose={closeAction ?? undefined} testID={testID} footer={footer} largeTextStep={phase.kind} scrollsAtEverySize={asksToSignOut}>
       {isMismatch && onNeedHelp && !isBusy ? (
         <View style={styles.needHelp}>
           <TextLink label={t('help.link')} onPress={onNeedHelp} testID="me.accountMismatch.needHelp" />
@@ -210,10 +222,11 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
       ) : null}
       {/* Read by `useAnnounceOnShow` above. */}
       {statusLine ? <StatusMessage isSilent text={statusLine.text} testID={statusLine.testID} /> : null}
-      {lines.map((line) => (
-        <AppText key={line.testID} testID={line.testID}>
-          {line.text}
-        </AppText>
+      {lines.map((line, index) => (
+        <Fragment key={line.testID}>
+          <AppText testID={line.testID}>{line.text}</AppText>
+          {index === 0 ? card : null}
+        </Fragment>
       ))}
       {isBusy ? (
         // The line is the spinner's label, shown after 300 ms so a fast pass doesn't flash, announced once (polite).
