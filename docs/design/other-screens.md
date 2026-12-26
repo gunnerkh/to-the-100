@@ -773,19 +773,18 @@ Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). 
 | Heading | `heading` | With the card | Saved only on this phone |
 | Intro | `intro` | With the card | If you sign out now, these are deleted and won't come back: |
 | 1 | `unfinishedReview` | An unfinished weekly review exists | The answers in your unfinished weekly review |
-| 2 | `scoreAnswers` | Until Part A, at least one of them answered | Some answers that your score uses, such as whether you drink alcohol and your weight from setup |
-| 3 | `sleepTimes` | Until Part S, at least one time confirmed | The sleep times you confirmed |
-| 4 | `logDetails` | At least one food or drink log | Some details of your food and drink logs, such as amounts of alcohol |
-| 5 | `setupAnswers` | At least one of the four answered. One fixed text, whatever was answered | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke |
+| 2 | `sleepTimes` | Until Part S, at least one time confirmed | The sleep times you confirmed |
+| 3 | `logDetails` | At least one food or drink log | Some details of your food and drink logs, such as amounts of alcohol |
+| 4 | `setupAnswers` | At least one of the four answered. One fixed text, whatever was answered | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke |
 | Last | `export` | With the card | To keep a copy, export your data first. |
 
 - **If the app can't tell whether a line applies, it shows the line.** A failed read never hides one.
 - **"Export your data" is a link**, made as on the delete screens (`me.privacy.export.linkWords`, once and verbatim in the text). It closes this screen as Cancel does and goes to the Export my data row. It never starts the export by itself.
-- **Health agreement off:** the existing held line on the unsynced step covers the answers that would have gone to the account. If line 2 shows, it says the same thing earlier; that is fine.
+- **Health agreement off:** the existing held line on the unsynced step covers the answers that would have gone to the account.
 - **The buttons come after the text on this step, at every size**, so nobody signs out with part of the list below the edge (`scrollsAtEverySize` in `SnapFrame`, for the ask step only). The other steps keep fixed buttons below 150% and scroll as a whole from 150%, like the mismatch screen (`largeTextStep`). This replaces "Sign out: at 200% the body scrolls and the footer grows" in section 4.
 - **At 195%:** the card is full width with 16 pt padding. The dot stays level with the first line and wrapped text lines up with the text, not the dot. Nothing is shortened. The buttons stack at the end.
-- **Test IDs:** `me.signOut.phoneOnly` (card), `.review`, `.score`, `.sleep`, `.logs`, `.setup`, `.exportLink`.
-- **Check (Malik):** each line alone, all five together, none, and a failed read (the line shows); EN, AZ, JA at 100% and 195% on 360 x 800, light and dark; the last line and "Cancel" can be reached.
+- **Test IDs:** `me.signOut.phoneOnly` (card), `.review`, `.sleep`, `.logs`, `.setup`, `.exportLink`.
+- **Check (Malik):** each line alone, all four together, none, and a failed read (the line shows); EN, AZ, JA at 100% and 195% on 360 x 800, light and dark; the last line and "Cancel" can be reached.
 
 #### 3. "This phone has information from another account" (mismatch)
 

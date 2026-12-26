@@ -215,10 +215,10 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
 | `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the phone after each recalculation since RF-23 PR C (#420), see section 6 |
-| `setup_answers` | **Server only until phone migration 20 (RF-210).** One row per setup question (alcohol, main focus) with the chosen answer. Health data ([design](rf210-answers-sync.md)) |
-| `review_days` | **Server only until phone migration 20 (RF-210).** One row per change of the weekly review day: from day, day. A setting: kept by the health delete |
+| `setup_answers` | One row per setup question (alcohol, main focus) with the chosen answer. Phone migration 20 (RF-210); filled once from `onboarding_state`. Health data ([design](rf210-answers-sync.md)) |
+| `review_days` | Phone migration 20 (RF-210). One row per change of the weekly review day: from day, day. A setting: kept by the health delete |
 | `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
-| `onboarding_state` | One row: current step, answers so far, completed at. Local only |
+| `onboarding_state` | One row: current step, answers so far, completed at. Local only. The alcohol answer, main focus, weight and close people leave it with their one-time copy (RF-210) |
 | `weekly_review_state` | Key and value for the weekly review screens (5.3.4). Local only |
 | `sync_outbox` | Changes waiting to push: table, record, sequence, rejections, parked (5.3.2) |
 | `sync_state` | Key and value: pull cursors, full-pull marks, the bound account (5.3.3) |
@@ -229,7 +229,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 
 | Synced | Not synced |
 |---|---|
-| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, focus days, score snapshots, buddy relationships and sharing settings (planned to leave sync with F10, 5.3.11), subscription status. Activities, extras and Health day totals (`health_daily`) have server tables but no phone table yet (5.1), so nothing syncs them today. The same goes for `setup_answers` and `review_days` until phone migration 20 (RF-210) | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
+| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, focus days, score snapshots, setup answers, review days, buddy relationships and sharing settings (planned to leave sync with F10, 5.3.11), subscription status. Activities, extras and Health day totals (`health_daily`) have server tables but no phone table yet (5.1), so nothing syncs them today. | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
 
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.

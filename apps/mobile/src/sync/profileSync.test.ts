@@ -166,7 +166,8 @@ const onboardingStoreOf = (sync: OpenedSync) =>
 // What this phone answered in onboarding after a reinstall.
 const reinstallAnswers: OnboardingAnswers = {
   ...emptyAnswers,
-  profile: { birthYear: 1990, sex: 'male', heightCm: 180, weightKg: 80, wheelchair: null, hideWeight: false },
+  // No setup weight: it is held and copied by itself (setupAnswersSync.test.ts).
+  profile: { birthYear: 1990, sex: 'male', heightCm: 180, weightKg: null, wheelchair: null, hideWeight: false },
 }
 
 // Finishing onboarding, as `useOnboardingState.complete` does: the profile, then the finished state.
@@ -279,7 +280,7 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
     expect(await heldCopyId()).toBeNull()
     expect(await sync.profile.load()).toMatchObject({ id: accountProfileId, birthYear: 1961, sex: 'female', heightCm: 158, typicalDay: 'mostlySitting' })
     expect(await db.getFirst('SELECT count(*) AS n FROM profile')).toEqual({ n: 1 })
-    expect((await store.load()).answers.profile).toEqual({ birthYear: 1961, sex: 'female', heightCm: 158, weightKg: 80, wheelchair: false, hideWeight: true })
+    expect((await store.load()).answers.profile).toEqual({ birthYear: 1961, sex: 'female', heightCm: 158, weightKg: null, wheelchair: false, hideWeight: true })
   })
 
   it('merged: an edit on the copy before the first pull goes onto the account row, and a push is asked for', async () => {

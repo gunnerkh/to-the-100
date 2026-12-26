@@ -2156,7 +2156,6 @@ export const az: TranslationResource = {
         heading: 'Yalnız bu telefonda saxlanılır',
         intro: 'Hesabdan indi çıxsanız, bunlar silinəcək və geri qayıtmayacaq:',
         unfinishedReview: 'Hələ bitməmiş həftəlik icmaldakı cavablarınız',
-        scoreAnswers: 'Balınızda nəzərə alınan bəzi cavablar, məsələn, spirtli içki içib-içmədiyiniz və başlanğıcda əlavə etdiyiniz çəki',
         sleepTimes: 'Təsdiqlədiyiniz yuxu vaxtları',
         logDetails: 'Yemək və içki qeydlərinizin bəzi təfərrüatları, məsələn, spirtin miqdarı',
         setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla), həftədə neçə gün tərəvəz yediyiniz, qan təzyiqinizi bilib-bilmədiyiniz və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',

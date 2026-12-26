@@ -82,6 +82,7 @@ import {
   onAnyTableChanged,
   profileSyncTables,
   quitPlanSyncTables,
+  setupAnswersSyncTables,
   readPendingWipe,
   readSyncedProvider,
   removeDeviceSettingsFrom,
@@ -842,6 +843,9 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     onProfileSaved: () => sync.request('recordSaved'),
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+    setupAnswers: sync.setupAnswers,
+    onSetupAnswersChanged: onAnyTableChanged(sync, setupAnswersSyncTables),
+    onSetupFinished: () => sync.request('recordSaved'),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })
   return {

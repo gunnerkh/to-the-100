@@ -1335,6 +1335,8 @@ describe('the app starts again after a wipe (RF-137)', () => {
     await startAsOwner()
     await comeBackDeleted()
     await settle()
+    // The new database takes about 62 turns of 10 ms, one for each statement of its migrations; a wait would add 70.
+    for (let turn = 0; turn < 20; turn += 1) await pass(10)
     expect(screen).toHavePathname('/onboarding/welcome')
   })
 

@@ -1,6 +1,6 @@
 # RF-210: the person's answers are really in the account
 
-Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Only section 4 (the score) is built; migrations wait for Hirao's approval.**
+Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Built: section 4 (the score), the server part, and the phone part for the setup answers. The review day on the phone comes next.**
 
 Some answers are only on the phone, so a new phone or a sign-out loses them. **Part A** puts the alcohol answer, main focus, setup weight, close people and review day in the account. **Part S** does the same for confirmed sleep times, after its text changes. The person's own words stay on the phone.
 
@@ -26,7 +26,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 - **`setup_answers`:** one row per answer: `question`, `answer`, with `question` as the key. Phones send whole rows, so one row per answer lets two phones change different answers without losing one. A check accepts only these pairs:
   - `alcohol`: `noOrRarely`, `yes`
   - `main_focus`: `energy`, `sleep`, `stress`, `fitness`, `eating`, `quitSmoking`, `drinkLess`, `notSure`
-- **`review_days`:** one row per change: `from_day` (the key) and `day`. A new review day starts with the next review week. `from_day` is at most 14 days ahead, so a phone with a wrong clock can't save one that would win for years.
+- **`review_days`:** one row per change: `from_day` (the key) and `day`. A new review day counts from the first one at least 4 days after the last review day (weekly-review.md 2). `from_day` is at most 14 days ahead, so a phone with a wrong clock can't save one that would win for years.
 - **Access:** both use `private.secure_user_table`: row-level security, own rows only, registered for export and account deletion. Nothing goes to buddies.
 - **Agreement:** both sync only while the health agreement is valid. That is already the rule for every table that isn't listed as an exception, so neither joins that list.
 - **Health delete:** `setup_answers` gets `erase_with_health = true`; `review_days` doesn't. A phone that hasn't seen the delete can't send old answers back.
@@ -45,9 +45,10 @@ Deleting the account removes everything below from the server and the phone. Eve
   - A new choice never gets a `from_day` before the latest valid row, or the older row would win.
 - **A choice this app doesn't know** (a newer app's; `toSetupAnswerSyncRecord` drops the row):
   - The older app must not send its own older answer over the newer one.
-  - After an app update it must download `setup_answers` again. **Checked: it doesn't today.** An update only gives parked changes another try (`unparkAfterUpdate`); the download position stays, so a dropped row comes back only when it changes. R3 builds this, with a test.
+  - After an app update it must download `setup_answers` again. Built: `unparkAfterUpdate` clears the download position of both tables once per app version.
 - **A refused row** (`invalid`): the phone must handle it, for example a `from_day` too far ahead. It must not stay as the chosen review day while the account never gets it.
-- **After the copy** the screens and the score read the rows. Agreement off: the answers stay where they are and work as today.
+- **After the copy** the screens and the score read the rows. The setup state never holds these four answers again, so an old screen can't bring one back. Agreement off: the answers stay where they are and work as today.
+- **No date for the weight or close people** (no setup date and no check-in): the copy waits.
 - **Setup repeated on a new phone:** the account's answers fill the screens, and only what the person changes is sent. The default Sunday never replaces a saved review day. No weight shows until "Hide my weight numbers" has been downloaded.
 
 | Two phones change | Which wins |

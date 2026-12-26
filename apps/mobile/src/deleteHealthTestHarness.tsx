@@ -59,6 +59,7 @@ import {
   mealLogSyncTables,
   onAnyTableChanged,
   profileSyncTables,
+  setupAnswersSyncTables,
   quitPlanSyncTables,
   weeklyReviewSyncTables,
   type AppSync,
@@ -192,6 +193,8 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
             },
             profile: sync.profile,
             onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+            setupAnswers: sync.setupAnswers,
+            onSetupAnswersChanged: onAnyTableChanged(sync, setupAnswersSyncTables),
             readHealthEraseCount: () => readHealthEraseCount(db),
           }))
         }

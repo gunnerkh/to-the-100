@@ -532,7 +532,7 @@ The saved country outlives a flow (the region flows keep app data), so `needhelp
 
 Proposed before the screens (#111); Sulaman's screens (#112) set them. The pending `privacy-*` flows use only the IDs in `apps/e2e/src/privacyTestIds.ts`; `privacyFlows.test.ts` keeps the two in step and checks that every ID the flows select exists in `apps/mobile/src`, except the ones in `privacyIdsAwaitingApp` (empty since #147 added `me.deleteHealth.exportLine`). When an awaited ID appears in the app, that test fails until the entry is removed. Plan: [f15-test-plan.md](f15-test-plan.md).
 
-**Sign out** (RF-210): the card "Saved only on this phone" is `me.signOut.phoneOnly`, with `.review`, `.score`, `.sleep`, `.logs`, `.setup` (each only when true), `.exportLine` (the link: tap this one) and `.exportLink` (the words drawn as the link).
+**Sign out** (RF-210): the card "Saved only on this phone" is `me.signOut.phoneOnly`, with `.review`, `.sleep`, `.logs`, `.setup` (each only when true), `.exportLine` (the link: tap this one) and `.exportLink` (the words drawn as the link).
 
 | Area | Root | Elements | Source |
 |---|---|---|---|

@@ -12,7 +12,10 @@ import {
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
+  createReviewDaysRepository,
   createScoreSnapshotRepository,
+  createSetupAnswersRepository,
+  countHeldSetupAnswers,
   profileCopyPendingKey,
   queueFirstScoreEvent,
   tobaccoCopyPendingKey,
@@ -32,6 +35,7 @@ import {
   storeConsentFloors,
   readOtherAccountSeen,
   readSyncedProvider,
+  setupAnswersCopiedKey,
   isHealthErasedError,
   runPendingVacuum,
   storeFirstScoreMark,
@@ -48,6 +52,7 @@ import {
   type ProfileRepository,
   type RecordChangeHook,
   type ScoreSnapshotRepository,
+  type SetupAnswersRepository,
   type SqlDatabase,
   type SyncStateRepository,
   type TobaccoRepository,
@@ -95,7 +100,7 @@ import {
 } from '@tothe100/platform-sync'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
-import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
+import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
 /**
@@ -118,6 +123,8 @@ export const appPullTables: readonly SyncTable[] = [
   'focus',
   'focus_days',
   'score_snapshots',
+  'setup_answers',
+  'review_days',
 ]
 
 /**
@@ -142,6 +149,7 @@ const heldOnboardingCopies = [
  * - consent **on**: the first complete pass has not run yet (offline, say). That pass settles it and the next pushes
  *   it, so Try again helps: it is counted in `pending`.
  * A stale mark (its row gone or a tombstone) counts nothing.
+ * The setup answers that wait for their one-time copy (RF-210) count the same way, each on its own.
  */
 export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number> => {
   let held = 0
@@ -152,7 +160,7 @@ export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number
     )
     held += row?.n ?? 0
   }
-  return held
+  return held + (await countHeldSetupAnswers(db))
 }
 
 export const parkedEventName = 'sync_change_parked'
@@ -214,6 +222,9 @@ export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
  * height, wheelchair, hide weight) and the weekly review's typical day.
  */
 export const profileSyncTables: readonly SyncTable[] = ['profile']
+
+/** The alcohol answer and the main focus (RF-210): a pull or the one-time copy reloads the onboarding answers. */
+export const setupAnswersSyncTables: readonly SyncTable[] = ['setup_answers']
 
 /** The confirmed meal logs behind the check-in's Food and Drinks cards. */
 export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
@@ -410,6 +421,8 @@ export type AppSync = {
    * it yet: the writer is RF-23 PR C.
    */
   scoreSnapshots: ScoreSnapshotRepository
+  /** The alcohol answer and the main focus (RF-210). Screens read and change them through the onboarding store. */
+  setupAnswers: SetupAnswersRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -521,11 +534,13 @@ export { readSyncedProvider, syncedProviderKey }
 
 /**
  * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
- * version may accept what the old one sent wrongly. Once per version.
+ * version may accept what the old one sent wrongly. Once per version. The setup answers and the review days are pulled
+ * from the start again: the old version left out answers it didn't know (RF-210).
  */
 export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outbox, appVersion: string) => {
   if ((await state.get(unparkedVersionKey)) === appVersion) return
   await outbox.unparkAll()
+  for (const table of ['setup_answers', 'review_days'] as const) await state.set(cursorKey(table), null)
   await state.set(unparkedVersionKey, appVersion)
 }
 
@@ -640,6 +655,8 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
   healthNumbers: createHealthNumbersRepository(db),
   healthNumberSettings: createHealthNumberSettingsRepository(db),
   scoreSnapshots: createScoreSnapshotRepository(db),
+  setupAnswers: createSetupAnswersRepository(db),
+  reviewDays: createReviewDaysRepository(db),
 })
 
 /**
@@ -704,6 +721,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       healthNumbers: records.healthNumbers,
       healthNumberSettings: records.healthNumberSettings,
       scoreSnapshots: records.scoreSnapshots,
+      setupAnswers: records.setupAnswers,
+      reviewDays: records.reviewDays,
     })
     return {
       guard,
@@ -1060,20 +1079,26 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // copies may now go up, or give way to the server's rows (tobacco: Hirao, #167 review; profile: RF-89, #272). What is
   // queued goes with the next pass: a copy sent as an insert (`queued`), or the edits made on the profile copy applied
   // to the account's row (`merged`). A merge changed the local row after the pull told the screens, so they read again.
-  // The two settles are independent: a throw in one still lets the other finish and ask for its push; the first error
+  // The settles are independent: a throw in one still lets the others finish and ask for its push; the first error
   // is then rethrown, so the pass reports it.
   // RF-111: a table whose pull held back rows younger than the server's settle window is not settled on this pass. That
   // pull may have left out another phone's row (a quit plan saved seconds ago), and a copy settled as "no server row"
   // would be sent as an insert and land on that row. The copy stays held until a pass whose pull held nothing back.
   const settleOnboardingCopies = async (heldBack: readonly SyncTable[]) => {
-    const [tobaccoSettle, profileSettle] = await Promise.allSettled([
+    const isSetupHeldBack = heldBack.includes('setup_answers') || heldBack.includes('periodic_answers')
+    const [tobaccoSettle, profileSettle, setupSettle] = await Promise.allSettled([
       heldBack.includes('tobacco') ? Promise.resolve('none' as const) : fullPass.records.tobacco.settleOnboardingCopy(),
       pullTables.includes('profile') && !heldBack.includes('profile') ? fullPass.records.profile.settleOnboardingCopy() : Promise.resolve('none' as const),
+      isSetupHeldBack ? Promise.resolve('none' as const) : fullPass.records.setupAnswers.settleSetupAnswers({ updatedAt: now().toISOString(), newId, deviceId }),
     ])
     const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
+    // The weight and close people have moved to `periodic_answers`: the review is told to read them there first, then the
+    // setup answers are read without them.
+    const isSetupCopied = setupSettle.status === 'fulfilled' && setupSettle.value === 'copied'
+    if (isSetupCopied) for (const table of ['periodic_answers', 'setup_answers'] as const) listeners.get(table)?.forEach((listener) => listener())
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
-    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged') scheduler.request('recordSaved')
+    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied) scheduler.request('recordSaved')
     // RF-111 (Hirao, #401): a skipped settle needs a pass after the settle window. Nothing else may come for the whole
     // session, and a real write on a held copy is queued as an insert (architecture 6.3 rule 6) that would land on the
     // row the pull held back. One pass is asked for while a skipped table still has its held copy.
@@ -1082,8 +1107,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         .filter(({ table }) => heldBack.includes(table) && (table !== 'profile' || pullTables.includes('profile')))
         .map(async ({ key }) => (await state.get(key)) !== null),
     )
-    if (stillHeld.includes(true)) scheduler.request('settleHeld')
-    const failed = [tobaccoSettle, profileSettle].find((settle) => settle.status === 'rejected')
+    const isSetupWaiting = isSetupHeldBack && (await state.get(setupAnswersCopiedKey)) === null && (await countHeldSetupAnswers(db)) > 0
+    if (stillHeld.includes(true) || isSetupWaiting) scheduler.request('settleHeld')
+    const failed = [tobaccoSettle, profileSettle, setupSettle].find((settle) => settle.status === 'rejected')
     if (failed?.status === 'rejected') throw failed.reason
   }
 

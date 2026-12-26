@@ -17,6 +17,7 @@ export {
   quitPlanSyncTables,
   readBoundOwner,
   readSyncedProvider,
+  setupAnswersSyncTables,
   syncedProviderKey,
   unparkAfterUpdate,
   weeklyReviewSyncTables,
