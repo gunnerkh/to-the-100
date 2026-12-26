@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen, WhyScoreMovedScreen, WhyScoreMovedView } from './components'
+import { useCheckIn } from './hooks'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
 import { colors, healthConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
@@ -46,6 +47,7 @@ const numberView = (change: Partial<Extract<WhyView, { kind: 'number' }>> = {}):
   now: 66,
   then: { score: 68, day: '2026-12-13' },
   trend: { kind: 'trend', change: -2 },
+  expired: {},
   changes: noChanges,
   lines: [],
   small: false,
@@ -306,7 +308,7 @@ describe('Why your score moved: the other states (section 5)', () => {
   })
 
   it('fewer than 6 areas: the building line, the no-number line, and part 3 with a paused area', async () => {
-    await renderView({ kind: 'building', missing: 1, changes: { updated: false, added: [], paused: ['sleep'] } })
+    await renderView({ kind: 'building', missing: 1, changes: { updated: false, added: [], paused: ['sleep'] }, expired: {} })
     const state = screen.getByTestId('progress.why.state.building')
     expect(state).toHaveTextContent(/Building your score · add 1 more area.*When your score shows a number, you'll see here what moved it\./)
     expect(screen.getByTestId('progress.why.change.paused.sleep')).toBeTruthy()
@@ -346,7 +348,7 @@ const answers: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes', ...onboard
 const seeded: CheckInRecord[] = Array.from({ length: 40 }, (_, index) =>
   checkInRecord(addDays(today, index - 39), { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }),
 )
-const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null }
+const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, setupDay: '2026-11-20' }
 const todayScore = scoreForDay(today, sources)
 const reviewDayScore = scoreForDay(reviewDay, sources)
 
@@ -370,10 +372,11 @@ const settle = async () => {
   for (let tick = 0; tick < 25; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
 
-const renderWithData = async (screenNode: ReactNode, setup: Partial<OnboardingAnswers> = onboarding) => {
+const renderWithData = async (screenNode: ReactNode, setup: Partial<OnboardingAnswers> = onboarding, completedAt?: string) => {
   const changes = createHealthConsentChanges()
   const { Providers, store, repository: stored } = setUpCheckIn({
     onboarding: setup,
+    completedAt,
     records: [...seeded],
     now,
     services: { region: 'GB' },
@@ -421,6 +424,28 @@ describe('Why your score moved with the real check-in', () => {
     expect(screen.getByTestId(link)).toBeTruthy()
     expect(screen.queryByTestId('progress.why.state.number')).toBeNull()
     expect(screen.queryByTestId('progress.why.summary')).toBeNull()
+  })
+
+  // Dr. Fatima's step 1 rulings, 5.7 item 3. Setup on 31 August: 90 days old on the review day, 92 today.
+  it('a setup weight that became too old: Body is not counted, with the month it was added as the reason', async () => {
+    await seedReviewDay(todayScore.score! + 2)
+    // Opened from Home, which has read the review day's row by then.
+    const OpenedFromHome = () =>
+      useCheckIn().lastWeeklyScore.status === 'ready' ? <WhyScoreMovedScreen onOpen={jest.fn()} onBack={jest.fn()} /> : null
+    await renderWithData(<OpenedFromHome />, onboarding, new Date(2026, 7, 31, 10, 0).toISOString())
+
+    const line = screen.getByTestId('progress.why.change.paused.body')
+    const reason = 'Last added August 2026. You can add a new one.'
+    expect(within(line).getByText(reason)).toBeTruthy()
+    expect(line.props.accessibilityLabel).toBe(`Not counted in your score right now: Body. This area counts again once there's recent data for it. ${reason}`)
+  })
+
+  it('an area that is not counted for another reason gives no month', async () => {
+    const fractions = toScoreSnapshotInput(todayScore).pillarFractions as Record<string, number>
+    await seedReviewDay(todayScore.score! + 2, { ...fractions, purpose: 0.5 })
+    await renderWithData(<WhyScoreMovedScreen onOpen={jest.fn()} onBack={jest.fn()} />)
+    expect(screen.getByTestId('progress.why.change.paused.purpose')).toBeTruthy()
+    expect(screen.queryByTestId('progress.why.change.paused.purpose.lastAdded')).toBeNull()
   })
 
   it('a current smoker: Smoke-free gets no line even when it moved most, and part 6 stays hidden (3.3, 4)', async () => {

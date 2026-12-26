@@ -24,6 +24,8 @@ type LivePeriodicAnswerRow = PeriodicAnswerRow & {
 export type PeriodicAnswersRepository = SyncedTable<PeriodicAnswerSyncRecord> & {
   // Live answers answered on or after `fromDay`, newest first.
   listAnswers: (fromDay: string) => Promise<PeriodicAnswerRecord[]>
+  // The newest live answer of one type, however old, or null.
+  latestAnswer: (answerType: PeriodicAnswer['answerType']) => Promise<PeriodicAnswerRecord | null>
   // Saves a complete answer. Answering the same type again on the same day (changing answers after done) updates
   // that day's row instead of adding a second one. Queues the row for sync in the same transaction.
   // Throws `healthErased`, nothing written, after an erase since `unlessHealthErasedSince` (WriteOptions).
@@ -90,6 +92,14 @@ export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChang
         [fromDay],
       )
     ).map(toRecord),
+
+  latestAnswer: async (answerType) => {
+    const row = await db.getFirst<LivePeriodicAnswerRow>(
+      `SELECT ${selectColumns} FROM periodic_answers WHERE deleted = 0 AND answer_type = ? ORDER BY answered_on DESC, updated_at DESC LIMIT 1`,
+      [answerType],
+    )
+    return row ? toRecord(row) : null
+  },
 
   saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
     db.transaction(async (transaction) => {

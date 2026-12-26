@@ -63,6 +63,8 @@ export type DayScoringSources = {
   weekly: WeeklyScoringData | null
   quitPlan: ScoringQuitPlan | null
   tobaccoRow: TobaccoRowValues | null
+  /** The check-in day setup finished (`setupDayFor`); null when not known. */
+  setupDay: string | null
 }
 
 // Health as the phone saw it at the end of `day`. Steps are dated by calendar day, and the live score drops the last one
@@ -96,6 +98,7 @@ export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResul
     now: checkInDayEnd(day),
     country: sources.country,
     dateKeys,
+    setupDay: sources.setupDay,
     health: healthAtEndOf(sources.health, day),
     weekly: sources.weekly ? weeklyScoringSources(sources.weekly, day, sources.answers.profile.heightCm) : undefined,
     quitPlan: sources.quitPlan,

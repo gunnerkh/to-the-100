@@ -30,7 +30,7 @@ Pushed screen without the tab bar, like How your score works ([pillar detail 2.2
 |---|---|---|---|---|
 | 1 | Title (heading) | Why your score moved | `progress.moved.title` (**C**, inventory 271; Kataoka, 12 Q3) | Always |
 | 2 | Summary | Line 1: "Your score now: 66". Line 2: "On your review day, Sunday 13 December: 68". Line 3: the Home trend line with the grey arrow: "2 lower than last week" (no "See why" here) | `progress.moved.now`, `progress.moved.then`, `home.score.trendDown` / `trendUp` / `trendSame` (**E**) | Number state (section 5) |
-| 3 | What changed (heading + items) | Heading "What changed this week". Items as [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week), same keys, same order: scoring update, then added areas, then paused areas, each in Home order | `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `progress.moved.newArea`, `scoreInfo.change.paused` (**E**) | At least one item |
+| 3 | What changed (heading + items) | Heading "What changed this week". Items as [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week), same keys, same order: scoring update, then added areas, then paused areas, each in Home order. **An answer that became too old since the review day** (Dr. Fatima, 26 Dec 2026, step 1 ruling 5.7, item 3): under the area's line, here and in part 4, "Last added September 2026. You can add a new one." gives the age as the reason | `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `progress.moved.newArea`, `scoreInfo.change.paused` (**E**), `pillar.detail.gapExpired` | At least one item |
 | 4 | Areas that moved (heading + up to 2 lines) | Heading "Areas that moved". Lines "Activity · 2 higher", "Sleep · 1 lower" | `progress.moved.biggestTitle`, `progress.moved.higher`, `progress.moved.lower` (**N**, split of inventory 272) | At least one area line (3.2) |
 | 5 | Points note (secondary) | "Score points out of 100, compared with your review day." | `progress.moved.pointsNote` (**N**) | With part 4 |
 | 6 | Nothing explains it | "No one area moved by a whole point. Small changes added up." | `progress.moved.small` (**N**, HW) | Section 4 |
@@ -177,7 +177,7 @@ First segment `progress` (already registered, [e2e 3](../qa/e2e.md#3-test-id-con
 | Screen | `progress.why` (root), `progress.why.back`, `progress.why.title` |
 | States | `progress.why.state.loading`, `.state.scoreOff`, `.state.building`, `.state.baseline`, `.state.waiting`, `.state.number` (one, on the state's container); `progress.why.turnOn` |
 | Summary | `progress.why.summary` (the one accessibility element), `progress.why.trend` (line 3 text), `progress.why.trendIcon` |
-| What changed | `progress.why.whatChanged` (heading), `progress.why.change.updated`, `progress.why.change.added.<pillarId>`, `progress.why.change.paused.<pillarId>` |
+| What changed | `progress.why.whatChanged` (heading), `progress.why.change.updated`, `progress.why.change.added.<pillarId>`, `progress.why.change.paused.<pillarId>`; `.lastAdded` after a line's ID for the age of an answer, also on area lines |
 | Area lines | `progress.why.moved` (heading), `progress.why.area.<pillarId>` (each line), `progress.why.pointsNote`, `progress.why.small` |
 | Links | `progress.why.howScoreWorks`, `progress.why.footer` |
 

@@ -1,0 +1,94 @@
+import {
+  checkInDayFor,
+  closePeopleValueFor,
+  isPeriodicAnswerCurrent,
+  type PeriodicAnswerInput,
+  type PeriodicAnswerType,
+  type PillarId,
+} from '@tothe100/core-scoring'
+import type { PeriodicAnswer } from '@tothe100/platform-storage'
+import { bodyMassIndex, isLowBmiForIdeas } from './firstScore'
+import { daysBetween } from './homeState'
+import type { OnboardingAnswers } from './onboardingAnswers'
+
+// The weight and close people from setup are answers with a date, as those from the weekly review (Dr. Fatima's step 1
+// rulings, 5.7 item 3): they count for as long as the scoring spec says, from the day setup finished.
+
+type DatedAnswer = Pick<PeriodicAnswer, 'answerType' | 'answeredOn' | 'value'>
+
+/** The check-in day setup finished, or the first check-in day when that isn't known. Null when neither is: never today. */
+export const setupDayFor = (completedAt: string | null, firstCheckInDay: string | null): string | null => {
+  const finished = completedAt === null ? null : new Date(completedAt)
+  return finished === null || Number.isNaN(finished.getTime()) ? firstCheckInDay : checkInDayFor(finished)
+}
+
+const setupValues = ({ profile, baseline }: OnboardingAnswers): { type: 'weight' | 'closePeople'; value: number }[] => [
+  ...(profile.weightKg === null ? [] : [{ type: 'weight' as const, value: profile.weightKg }]),
+  ...(baseline.closePeople === null || baseline.closePeople === 'notSure'
+    ? []
+    : [{ type: 'closePeople' as const, value: closePeopleValueFor(baseline.closePeople) }]),
+]
+
+/**
+ * The setup answers for the score of `day`. Without a setup day there are none: an answer of unknown age isn't measured.
+ * A day before setup (a flight west right after it) reads them as given that day.
+ */
+export const setupAnswerInputs = (answers: OnboardingAnswers, setupDay: string | null, day: string): PeriodicAnswerInput[] =>
+  setupDay === null ? [] : setupValues(answers).map((entry) => ({ ...entry, ageDays: Math.max(0, daysBetween(setupDay, day)) }))
+
+type LowWeightSources = {
+  /** Every answer of the weekly review on this phone, the newest weight included however old it is. */
+  periodic: readonly DatedAnswer[]
+  setupDay: string | null
+  now: Date
+}
+
+const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, setupDay }: LowWeightSources): number | null => {
+  const typed = periodic
+    .filter(({ answerType }) => answerType === 'weight')
+    .reduce<DatedAnswer | null>((newest, entry) => (newest === null || entry.answeredOn > newest.answeredOn ? entry : newest), null)
+  if (typed === null) return profile.weightKg
+  const isSetupNewer = profile.weightKg !== null && setupDay !== null && setupDay > typed.answeredOn
+  return isSetupNewer ? profile.weightKg : typed.value
+}
+
+/**
+ * The low-weight protection (compliance 6.3), the one check for every screen: no Body idea for a low BMI, from the last
+ * known weight, however old. For the protection only, never for the score. No height or no weight: no protection.
+ */
+export const hasLowWeight = (answers: OnboardingAnswers, sources: LowWeightSources): boolean => {
+  const { birthYear, heightCm } = answers.profile
+  const ageYears = birthYear ? sources.now.getFullYear() - birthYear : null
+  return isLowBmiForIdeas(bodyMassIndex(heightCm, lastKnownWeightKg(answers, sources)), ageYears)
+}
+
+const scoringTypes: Record<PeriodicAnswer['answerType'], { type: PeriodicAnswerType; pillar: PillarId }> = {
+  who5: { type: 'who5', pillar: 'mood' },
+  purpose: { type: 'purpose', pillar: 'purpose' },
+  close_people: { type: 'closePeople', pillar: 'familyFriends' },
+  groups: { type: 'groups', pillar: 'familyFriends' },
+  waist: { type: 'waist', pillar: 'body' },
+  weight: { type: 'weight', pillar: 'body' },
+}
+
+export type ExpiredAnswers = Partial<Record<PillarId, string>>
+
+/**
+ * The areas with an answer that counted on `from` and is too old on `to`, each with the day of that answer (the newest,
+ * when there are two): the age "Why your score moved" gives as the reason.
+ */
+export const expiredBetween = (
+  answers: OnboardingAnswers,
+  { periodic, setupDay, from, to }: { periodic: readonly DatedAnswer[]; setupDay: string | null; from: string; to: string },
+): ExpiredAnswers => {
+  const setup = setupDay === null ? [] : setupValues(answers).map(({ type }) => ({ type, day: setupDay }))
+  const typed = periodic.map(({ answerType, answeredOn }) => ({ type: scoringTypes[answerType].type, day: answeredOn }))
+  const all = [...typed, ...setup]
+  return Object.values(scoringTypes).reduce<ExpiredAnswers>((expired, { type, pillar }) => {
+    const newest = all.filter((entry) => entry.type === type).reduce<string | null>((day, entry) => (day === null || entry.day > day ? entry.day : day), null)
+    if (newest === null) return expired
+    const isExpired = isPeriodicAnswerCurrent(type, daysBetween(newest, from)) && !isPeriodicAnswerCurrent(type, daysBetween(newest, to))
+    const known = expired[pillar]
+    return isExpired && (known === undefined || newest > known) ? { ...expired, [pillar]: newest } : expired
+  }, {})
+}

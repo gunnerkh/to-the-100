@@ -24,6 +24,7 @@ import type { CheckInRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
+import { setupAnswerInputs } from './setupAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
 
 // Builds today's score input from onboarding answers, saved check-ins and the health import. This file only
@@ -82,6 +83,8 @@ export type CheckInScoringContext = {
   country: string
   // The last 30 local days, oldest first, ending today.
   dateKeys: readonly string[]
+  // The check-in day setup finished (`setupDayFor`): its weight and close people count from then. Null: not known.
+  setupDay: string | null
   health: HealthCoverageReport | null
   // Weekly review answers (weekly_answers, periodic_answers), when the review store is open.
   weekly?: WeeklyReviewSources
@@ -118,7 +121,7 @@ const tobaccoFor = (
 
 // `config` is the scoring config every window and band is read from: the current one, or an older one when "Scoring
 // updated" (score display rules row 6) scores the same records under the previous version (Hirao, #472).
-export const toCheckInScoringInput = (
+const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
   { now, country, dateKeys, health, quitPlan, tobaccoRow }: CheckInScoringContext,
@@ -135,6 +138,9 @@ export const toCheckInScoringInput = (
 
   return {
     ...base,
+    // Dated answers only (`checkInScoringInputFor`); `toScoringInput` reads them as given today, for the first score.
+    body: undefined,
+    familyFriends: undefined,
     food: foodFromCheckIns(days, config),
     alcohol,
     mood: moodFromCheckIns(days, config) ?? base.mood,
@@ -152,7 +158,11 @@ export const checkInScoringInputFor = (
   config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
   const input = toCheckInScoringInput(answers, records, context, config)
-  return context.weekly ? withWeeklyReviewInputs(input, context.weekly, config) : input
+  const day = context.dateKeys.at(-1) ?? checkInDayFor(context.now, config)
+  const { weeks = [], periodic = [], healthWeights, heightCm = answers.profile.heightCm } = context.weekly ?? {}
+  // The review's answers first: on the same day they win over setup.
+  const dated = [...periodic, ...setupAnswerInputs(answers, context.setupDay, day)]
+  return withWeeklyReviewInputs(input, { weeks, periodic: dated, healthWeights, heightCm }, config)
 }
 
 export const calculateCheckInScore = (

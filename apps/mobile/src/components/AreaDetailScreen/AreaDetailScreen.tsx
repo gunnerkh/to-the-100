@@ -86,8 +86,6 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const area = t(pillarLabelKeys[pillarId])
   const today = checkIn.checkInDay
   const format = formattersFor(t, locale)
-  const now = services.now()
-  const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
 
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
@@ -141,7 +139,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
         heightCm: answers.profile.heightCm,
         smokeAtHome: answers.tobacco.smokeAtHome,
-        ageYears,
+        lowBmi: offer.lowBmi,
         wheelchair: answers.profile.wheelchair === true,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         hasRecentSteps: offer.hasRecentSteps,

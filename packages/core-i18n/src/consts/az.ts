@@ -761,6 +761,7 @@ export const az: TranslationResource = {
     detail: {
       nextStepTitle: 'Növbəti addımınız',
       notAddedYet: 'Hələ əlavə olunmayıb',
+      gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
       addNow: 'İndi əlavə edin',
       addHelper: 'Əlavə etmədiyiniz sahələr balınızı aşağı salmır.',
       levelBuilding: 'Formalaşır · {progress}',

@@ -855,6 +855,29 @@ describe('score and storage', () => {
       expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
     })
 
+    // Compliance 6.3 item 1 (26 Dec 2026): the last known weight protects, however old, until a newer one or a deletion.
+    const typedWeight = (id: string, day: string, kg: number, deleted = 0) =>
+      `INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at, deleted) VALUES ('${id}', 'weight', '${day}', ${kg}, 't', ${deleted})`
+    const reachFocusStepWith = async (setupWeightKg: number | null, rows: string[], completedAt = new Date(2025, 0, 5, 10, 0).toISOString()) => {
+      const setup = withBodyFocus(setupWeightKg)
+      await renderReview({ ...setup, completedAt, seed: async (db) => {
+        await setup.seed?.(db)
+        for (const row of rows) await db.run(row)
+      } })
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    }
+
+    it.each<[string, number | null, string[], boolean]>([
+      ['a low setup weight from two years ago', 52, [], false],
+      ['a low weight typed 600 days ago, after a normal one from setup', 75, [typedWeight('w1', '2025-04-08', 52)], false],
+      ['a newer normal weight', 52, [typedWeight('w1', '2025-04-08', 52), typedWeight('w2', '2026-07-01', 75)], true],
+      ['a low weight the person deleted', null, [typedWeight('w1', '2025-04-08', 52, 1)], true],
+    ])('%s', async (_name, setupWeightKg, rows, offersBody) => {
+      await reachFocusStepWith(setupWeightKg, rows)
+      expect(screen.queryByTestId('weeklyReview.focus.keep') !== null).toBe(offersBody)
+    })
+
     it('Dr. Fatima (a): no height or weight is not low on purpose (fail-open), so "Keep" is still offered', async () => {
       await reachFocusStep(null, null)
       expect(screen.getByTestId('weeklyReview.focus.keep')).toBeTruthy()

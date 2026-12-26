@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { areaGroups, lineHeights, maxFontSizeMultiplier, pillarLabelKeys, primaryButtonHeight, radius, spacing, typography } from '../../consts'
-import { useCheckIn, useHomeView, useIconSize, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useIconSize, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { joinCharacters } from '../../japaneseBreaks'
 import { localeFor } from '../../locale'
+import { monthYear } from '../../monthYear'
 import { quitDateLabel } from '../../quitPlan'
+import { expiredBetween, type ExpiredAnswers } from '../../setupAnswers'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
@@ -77,6 +79,8 @@ type LineButtonProps = {
   // line 2 as one piece (section 7). Part 3 sentences wrap freely.
   area?: string
   a11yLabel?: string
+  // The reason below the line, read with it.
+  detail?: string
   onPress: () => void
   testID: string
   lineRef?: (node: ComponentRef<typeof Pressable> | null) => void
@@ -93,7 +97,7 @@ export const splitAreaLine = (label: string, area: string): readonly string[] =>
 }
 
 // An area line (parts 3 and 4): full width, 56 pt or taller, the chevron at the end, beside the first line, decorative.
-const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineButtonProps) => {
+const LineButton = ({ label, area, a11yLabel, detail, onPress, testID, lineRef }: LineButtonProps) => {
   const themeColors = useThemeColors()
   const parts = area ? splitAreaLine(label, area) : [label]
   const { lineHeight } = useStatusLineHeight()
@@ -102,17 +106,24 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
     <Pressable
       ref={lineRef}
       accessibilityRole="button"
-      accessibilityLabel={a11yLabel ?? label}
+      accessibilityLabel={detail === undefined ? (a11yLabel ?? label) : `${a11yLabel ?? label} ${detail}`}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [styles.line, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={styles.lineParts}>
-        {parts.map((part, index) => (
-          <Text key={index} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
-            {part}
-          </Text>
-        ))}
+      <View style={styles.lineTexts}>
+        <View style={styles.lineParts}>
+          {parts.map((part, index) => (
+            <Text key={index} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
+              {part}
+            </Text>
+          ))}
+        </View>
+        {detail === undefined ? null : (
+          <AppText variant="secondary" testID={`${testID}.lastAdded`}>
+            {detail}
+          </AppText>
+        )}
       </View>
       <SmallIcon name="chevron-forward" size={chevronSize} color={themeColors.accent} style={{ marginTop: (lineHeight - shownChevronSize) / 2 }} />
     </Pressable>
@@ -128,6 +139,7 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connec
   const checkIn = useCheckIn()
   const { scoreCard } = useHomeView()
   const quitPlan = useOptionalQuitPlan()
+  const weekly = useOptionalWeeklyReview()
 
   const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
   const smokeFree = result?.pillars.find((pillar) => pillar.id === 'smokeFree')
@@ -137,7 +149,9 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connec
     inQuitPlan: Boolean(quitPlan ? quitPlan.activeQuitDate : checkIn.quitDate) || smokeFree?.level === 'quitPlan' || input?.tobacco?.inQuitPlan === true,
     hideWeight: answers.profile.hideWeight,
   })
-  const live = whyViewFor({ card: scoreCard, weekly: checkIn.lastWeeklyScore, result, skipped })
+  const { checkInDay, setupDay } = checkIn
+  const expiredSince = (from: string) => expiredBetween(answers, { periodic: weekly?.data.periodic ?? [], setupDay, from, to: checkInDay })
+  const live = whyViewFor({ card: scoreCard, weekly: checkIn.lastWeeklyScore, result, skipped, expiredSince })
 
   // Rule 6: worked out when the screen opens, then kept. A loading view, "score off" or "score paused" (the user may
   // turn it on and come back) gives way to a newer one. A score turned off or paused meanwhile always wins: its numbers
@@ -196,14 +210,19 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
     else lineNodes.current.delete(testID)
   }
   const area = (id: PillarId) => t(pillarLabelKeys[id])
+  // "Last added September 2026. You can add a new one.": the answer behind this area became too old since the review day.
+  const lastAdded = (expired: ExpiredAnswers, id: PillarId) => {
+    const day = expired[id]
+    return day === undefined ? undefined : t('pillar.detail.gapExpired', { monthYear: monthYear(day, i18n.language, locale) })
+  }
   const cardStyle = [styles.card, { backgroundColor: themeColors.card }]
 
   // Part 3 (pillar-detail 14.4 items, same keys and order). The scoring-update item waits for its strings, as on How your
   // score works; the row 6 check itself is `useCheckIn`'s `scoringUpdated`.
-  const whatChanged = (changes: WhyChanges) => {
+  const whatChanged = (changes: WhyChanges, expired: ExpiredAnswers) => {
     const items = [
-      ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }) })),
-      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: area(id) }) })),
+      ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }), detail: undefined })),
+      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: area(id) }), detail: lastAdded(expired, id) })),
     ]
     if (items.length === 0) return null
     return (
@@ -215,7 +234,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         </View>
         <DividedCard>
           {items.map((item) => (
-            <LineButton key={item.testID} label={item.text} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
+            <LineButton key={item.testID} label={item.text} detail={item.detail} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
           ))}
         </DividedCard>
       </View>
@@ -223,7 +242,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   }
 
   // Part 4: at most two lines, biggest first. "·" is never read; no sign, no colour.
-  const areaLines = (lines: readonly ScoreMove[]) => (
+  const areaLines = (lines: readonly ScoreMove[], expired: ExpiredAnswers) => (
     <View style={styles.section}>
       <View style={styles.besideCard}>
         <AppText variant="question" testID="progress.why.moved">
@@ -240,6 +259,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
               label={move.points > 0 ? t('progress.moved.higher', params) : t('progress.moved.lower', params)}
               area={params.area}
               a11yLabel={move.points > 0 ? t('progress.moved.higherA11y', params) : t('progress.moved.lowerA11y', params)}
+              detail={lastAdded(expired, move.pillarId)}
               onPress={() => openArea(move.pillarId, testID)}
               testID={testID}
               lineRef={keepLine(testID)}
@@ -284,7 +304,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
               <AppText>{t('home.score.building', { missing: view.missing })}</AppText>
               <AppText>{t('progress.moved.noNumber')}</AppText>
             </View>
-            {whatChanged(view.changes)}
+            {whatChanged(view.changes, view.expired)}
           </View>
         )
       case 'baseline':
@@ -319,8 +339,8 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
               <AppText>{t('progress.moved.then', { date: dateNoBreak, score: view.then.score })}</AppText>
               <ScoreStatusLine text={trendLine(t, view.trend)} icon={icon} testID="progress.why.trend" iconTestID="progress.why.trendIcon" />
             </View>
-            {whatChanged(view.changes)}
-            {view.lines.length > 0 ? areaLines(view.lines) : null}
+            {whatChanged(view.changes, view.expired)}
+            {view.lines.length > 0 ? areaLines(view.lines, view.expired) : null}
             {view.small ? (
               <View style={styles.besideCard}>
                 <AppText testID="progress.why.small">{t('progress.moved.small')}</AppText>
@@ -390,8 +410,11 @@ const styles = StyleSheet.create({
     gap: spacing.item,
     paddingVertical: spacing.card,
   },
-  lineParts: {
+  lineTexts: {
     flex: 1,
+    gap: 4,
+  },
+  lineParts: {
     flexDirection: 'row',
     flexWrap: 'wrap',
   },

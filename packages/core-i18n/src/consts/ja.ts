@@ -762,6 +762,7 @@ export const ja: TranslationResource = {
     detail: {
       nextStepTitle: '次の一歩',
       notAddedYet: 'まだ追加していません',
+      gapExpired: '最後に追加したのは{monthYear}です。新しく追加できます。',
       addNow: '今すぐ追加',
       addHelper: '追加していない項目があっても、スコアは下がりません。',
       levelBuilding: '準備中・{progress}',

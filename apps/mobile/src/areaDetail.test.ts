@@ -40,7 +40,7 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     hasHealthSleep: false,
     heightCm: 170,
     smokeAtHome: false,
-    ageYears: 55,
+    lowBmi: false,
     wheelchair: false,
     typicalDay: null,
     hasRecentSteps: false,
@@ -174,7 +174,7 @@ describe('nextStepFor (section 5)', () => {
   it('offers no Body idea in a low BMI band (F3)', () => {
     const body = pillarResult({ id: 'body', weight: 6, earned: 3, available: 6, components: [part('bmi', 3, 1), part('waistToHeight', 3, 2)] })
     const thin = { ...input, body: { bmi: 18 } }
-    expect(nextStepFor(context({ pillar: body, input: thin, ageYears: 40 }))).toEqual({ kind: 'nothing' })
+    expect(nextStepFor(context({ pillar: body, input: thin, lowBmi: true }))).toEqual({ kind: 'nothing' })
   })
 
   it('Smoke-free: a quit plan for smokers and vapers, the home idea only when someone smokes at home', () => {

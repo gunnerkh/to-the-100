@@ -1,6 +1,6 @@
 # RF-210: the person's answers are really in the account
 
-Gunduz, 26 Dec 2026. **Version 2, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Nothing is built; migrations wait for Hirao's approval.**
+Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Only section 4 (the score) is built; migrations wait for Hirao's approval.**
 
 Some answers are only on the phone, so a new phone or a sign-out loses them. **Part A** puts the alcohol answer, main focus, setup weight, close people and review day in the account. **Part S** does the same for confirmed sleep times, after its text changes. The person's own words stay on the phone.
 
@@ -37,7 +37,8 @@ Deleting the account removes everything below from the server and the phone. Eve
 - **Migration 20:** both tables. `setup_answers` joins the health-delete list (`localTableClasses`) and, with the server, both lists of content emptied on delete. `review_days` is a setting there. 1d builds on `review_days`.
 - **One-time copy,** after the first complete download, with a valid agreement. In **one transaction** it writes the rows, clears the old setup weight and close people, and sets the mark.
   - It writes only what the account doesn't have. Weight and close people are skipped when the account has one from that day or later; the old value is cleared all the same.
-  - A deleted row counts as "the account has it". A setup weight deleted on the phone, or removed by a health delete, is never copied.
+  - **Deletions (corrected after Hirao's review):** a deleted row no longer says that it was a weight, so the copy can't tell it from another deleted answer. Two things prevent a deleted weight from coming back: the mark, so the copy runs only once, and clearing the setup value in the same transaction when the person deletes the weight. A health delete clears the setup value already.
+- **Sign-out check (Dr. Fatima, ruling 4.2).** The main focus is asked before the health agreement, so someone can choose one and then decline. `heldLine` must show when the only thing still held on the phone is a main focus, an alcohol answer, or a review day other than Sunday. Once the line about score answers is gone, a setup weight or close people too. One test for each. **No build for anyone outside the team before Part A contains the main focus and the review day.**
 - **After the copy** the screens and the score read the rows. Agreement off: the answers stay where they are and work as today.
 - **Setup repeated on a new phone:** the account's answers fill the screens, and only what the person changes is sent. The default Sunday never replaces a saved review day. No weight shows until "Hide my weight numbers" has been downloaded.
 
@@ -50,11 +51,14 @@ Deleting the account removes everything below from the server and the phone. Eve
 
 ## 4. Score: setup weight and close people get a date
 
-Today these two count forever: the score uses the setup value whenever no newer answer is valid (`firstScore.ts`, `weeklyInputs.ts`).
+**Built, in its own pull request.** Before it, these two counted forever: the score used the setup value whenever no newer answer was valid.
 
 - **Both become dated answers** from the day setup finished, also before the copy. Weight counts for 90 days and close people for 6 months, as for review answers. After that the area is **not measured**, never 0.
-- **Low-weight protection, same pull request:** it uses the last known weight, however old. The three places that check it (`useFocusOffer`, `areaDetail`, `useFirstScore`) get one shared function, and the last weight is read without a time limit. This also closes the same gap for weights typed in the review. A deleted weight isn't used.
-- The scoring spec, its tests and the config's release notes say this. No points or limits change.
+- **Setup date not known:** the first check-in day, never today. With no check-in either, they don't count (`setupDayFor`).
+- **"Why your score moved"** gives the month of the answer as the reason. Scores saved for past days don't change.
+- **Low-weight protection, same pull request:** it uses the last known weight, however old. The three places that check it (`useFocusOffer`, `areaDetail`, `useFirstScore`) share one function (`hasLowWeight`), and the last weight is read without a time limit. This also closes the same gap for weights typed in the review. A deleted weight isn't used.
+- The scoring spec, its tests, the config's release notes and compliance 6.3 say this. No points or limits change.
+- **Areas to add** (branch `areas-to-add`) must use the same expiry for the setup weight and close people: `useAreaAnswers` counts any setup weight as "has weight", and has no expiry date for setup answers. The second of the two to merge fixes it.
 
 ## 5. Part S
 

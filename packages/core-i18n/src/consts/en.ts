@@ -759,6 +759,7 @@ export const en = {
       nextStepTitle: 'Your next step',
       // new: G27 as a level line and a gap line (pillar-detail 4.2, 6.2)
       notAddedYet: 'Not added yet',
+      gapExpired: 'Last added {monthYear}. You can add a new one.',
       addNow: 'Add now',
       addHelper: "Areas you haven't added don't lower your score.",
       levelBuilding: 'Building · {progress}',
