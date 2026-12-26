@@ -129,7 +129,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 |---|---|
 | Status | **Draft for the founder.** Picture: [screens-3.html](step1-2026-12-26/screens-3.html) 11 to 14. Not built until the founder has seen it |
 | Rules | [Dr. Fatima's ruling 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec) |
-| Waits for | **Dr. Fatima:** the four new texts below. **Founder and counsel:** the support address, the policy and the terms |
+| Waits for | **Founder and counsel:** the support address, the policy and the terms |
 
 **One row in Me, "Help and contact", that opens its own screen.** A card in Me was the first idea. With the signed text and the way to Need help?, it would put a paragraph and five lines in the middle of Me, and everyone would scroll past them each time. On its own screen the text is read at the right moment: just before someone writes.
 
@@ -140,7 +140,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 | Order | Part | What it does |
 |---|---|---|
 | 1 | Title "Help and contact" | — |
-| 2 | Plain text, 17 pt: "Please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help?" | Always the same for everyone. Not a warning: no icon, no colour. The words "Need help?" in it aren't a link, because a link inside a sentence is a small target |
+| 2 | Plain text, 17 pt: "If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help?" | Always the same for everyone. Not a warning: no icon, no colour. The words "Need help?" in it aren't a link, because a link inside a sentence is a small target |
 | 3 | Card: "Need help?" with the open hand and a chevron, directly under the text | Opens the Need help screen; Back returns here. Works without internet or an account |
 | 4 | Card: "Email us", under it the support address in secondary text, with a chevron | Opens the phone's mail app with only the address filled in: no subject, text, version, phone model, language or account ID |
 | | Same card: "Copy address", in the link colour, no chevron | Copies the whole address. "Address copied" shows under it and is announced. If the copy fails, nothing is claimed |
@@ -177,11 +177,11 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 | `settings.help.privacyPolicy` | Privacy policy | New key, words approved (5.12). AZ and JA from [batch 2](../localisation/native-review-batch-2.md) row 181 |
 | `settings.help.terms` | Terms of use | New key, words approved (5.12). Batch 2 row 180 |
 | `settings.help.appVersion` | App version: {version} | New key, words approved (5.12). AZ and JA drafts are in `debugHealth.details.appVersion` |
-| `settings.help.beforeEmail` | Please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | **Signed** (5.12). Seima translates; "Need help?" must match `help.link` in each language |
-| `settings.help.title` | Help and contact | **Not signed yet.** Me row and screen title. String 362 in the [inventory](../localisation/string-inventory.md), never in the app |
-| `settings.help.copyAddress` | Copy address | **Not signed yet, new** |
-| `settings.help.addressCopied` | Address copied | **Not signed yet, new.** No full stop, like "Number copied" |
-| `settings.help.noEmailApp` | No email app opened. You can copy the address. | **Not signed yet, new** |
+| `settings.help.beforeEmail` | If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | **Signed** (5.12). Seima translates; "Need help?" must match `help.link` in each language |
+| `settings.help.title` | Help and contact | **Signed** (5.12). Me row and screen title. String 362 in the [inventory](../localisation/string-inventory.md), never in the app |
+| `settings.help.copyAddress` | Copy address | **Signed** (5.12), new |
+| `settings.help.addressCopied` | Address copied | **Signed** (5.12), new. No full stop, like "Number copied" |
+| `settings.help.noEmailApp` | No email app opened. You can copy the address. | **Signed** (5.12), new |
 
 **Test IDs:** `tabs.me.helpAndContact`; `me.helpContact` (root), `.back`, `.title`, `.beforeEmail`, `.needHelp`, `.emailUs`, `.noEmailApp`, `.copyAddress`, `.addressCopied`, `.privacyPolicy`, `.terms`, `.appVersion`.
 

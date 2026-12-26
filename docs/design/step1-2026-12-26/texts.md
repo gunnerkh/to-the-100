@@ -1,6 +1,6 @@
 # Step 1: new English texts
 
-26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 4, except the four Help and contact texts at the end of section 4 that aren't signed yet.
+26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 4.
 
 The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight, the paused review and so on) are signed too. They are listed there and need translating as well.
 
@@ -145,14 +145,14 @@ All signed ([RF-210 ruling, 4.1 and 5](../../compliance/rf210-answers-ruling-202
 
 | Key | English | Where it shows | Signed |
 |---|---|---|---|
-| `settings.help.beforeEmail` | Please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | At the top of the screen | Yes, rulings 5.12 |
+| `settings.help.beforeEmail` | If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | At the top of the screen | Yes, rulings 5.12 |
 | `settings.help.privacyPolicy` | Privacy policy | Row | Words approved, 5.12 |
 | `settings.help.terms` | Terms of use | Row | Words approved, 5.12 |
 | `settings.help.appVersion` | App version: {version} | Last line | Words approved, 5.12 |
-| `settings.help.title` | Help and contact | Me row and screen title | **Not yet** |
-| `settings.help.copyAddress` | Copy address | Under "Email us" | **Not yet** |
-| `settings.help.addressCopied` | Address copied | After a successful copy | **Not yet** |
-| `settings.help.noEmailApp` | No email app opened. You can copy the address. | Under the address, when no mail app opens | **Not yet** |
+| `settings.help.title` | Help and contact | Me row and screen title | Yes, rulings 5.12 |
+| `settings.help.copyAddress` | Copy address | Under "Email us" | Yes, rulings 5.12 |
+| `settings.help.addressCopied` | Address copied | After a successful copy | Yes, rulings 5.12 |
+| `settings.help.noEmailApp` | No email app opened. You can copy the address. | Under the address, when no mail app opens | Yes, rulings 5.12 |
 
 ## 5. Still open
 
