@@ -52,6 +52,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - runFlow:
     file: subflows/lock-away.yaml
     env:
