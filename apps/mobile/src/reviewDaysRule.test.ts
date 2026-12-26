@@ -188,6 +188,24 @@ describe('the weeks around a changed day', () => {
     expect(lastWeekValue([week('2026-11-30', 1)], '2026-12-14', 'strengthDays')).toBeNull()
   })
 
+  it('"Same as last week" is never this week\'s own answer, given in Areas to add before the day changed', () => {
+    const before = historyFromSetup('sun')
+    const wednesday = '2026-12-16'
+    const lastWeek = { ...week('2026-12-07', 2), socialDays: 4 }
+    // Strength days on Wednesday, for the week that ends on Sunday 20; then the review moves to Monday 21.
+    const early = week(currentReviewWeekFor(wednesday, before).weekStart, 3)
+    const { weekStart } = currentReviewWeekFor(wednesday, change(before, wednesday, 'mon'))
+    expect([early.weekStart, weekStart]).toEqual(['2026-12-14', '2026-12-15'])
+    expect(lastWeekValue([lastWeek, early], weekStart, 'socialDays')).toBe(4)
+    expect(lastWeekValue([lastWeek, early], weekStart, 'strengthDays')).toBe(2)
+    expect(lastWeekValue([early], weekStart, 'strengthDays')).toBeNull()
+  })
+
+  it('"Same as last week" takes a week that starts 4 to 10 days earlier', () => {
+    const taken = daysFrom('2026-12-01', 14).filter((weekStart) => lastWeekValue([week(weekStart, 3)], '2026-12-15', 'strengthDays') === 3)
+    expect(taken).toEqual(daysFrom('2026-12-05', 7))
+  })
+
   it("a skipped week's questions come for 6 days, also when the next review is later", () => {
     const skippedOn = (today: string) => skippedWeekFor({ today, history: later, onboardingDay: '2026-11-01', weeks: [] })?.reviewDay ?? null
     expect(daysFrom('2026-12-14', 9).map(skippedOn)).toEqual([...Array<string>(6).fill('2026-12-13'), null, null, '2026-12-21'])

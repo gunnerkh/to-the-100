@@ -77,9 +77,10 @@ export type WeeklyReviewStoreDependencies = {
 
 const stateKey = 'review'
 
-// How far back the review reads: 26 weeks of answers (quit offer, 4-week averages), 13 months of periodic answers
-// (the longest validity is 6 months; the quarterly rules look back 22 weeks), focus rows around today.
-const weeksBack = 26 * 7
+// How far back the review reads: 27 weeks of answers and focus rows (Progress lists 25 weeks, `pastWeeksMax`; the quit
+// offer and the averages need fewer), 13 months of periodic answers (the longest validity is 6 months; the quarterly
+// rules look back 22 weeks).
+const weeksBack = 27 * 7
 const periodicBack = 400
 
 const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOptions.some((option) => option.value === value)

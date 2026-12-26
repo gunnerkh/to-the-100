@@ -11,7 +11,7 @@ import {
   type FocusRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native'
-import { historyFromSetup } from './reviewDays'
+import { historyFromSetup, withReviewDay, type ReviewDayHistory } from './reviewDays'
 import { expectFlushLink } from './linkTestHarness'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
@@ -575,9 +575,9 @@ describe('pastWeeksFor', () => {
   })
 
   // The real store reads the rows: whatever weekday today is, no listed week may start before what it reads.
-  it.each(Array.from({ length: 7 }, (_, index) => addDays('2026-11-29', index)))('today %s: the oldest week keeps its focus', async (day) => {
+  const expectOldestFocus = async (day: string, history: ReviewDayHistory) => {
     const focus = createFocusRepository(db)
-    const dates = { ...input, today: day, startDay: '2025-01-01' }
+    const dates = { ...input, today: day, history, startDay: '2025-01-01' }
     const oldest = pastWeeksFor(dates).at(-1)!
     await focus.saveFocus(
       { weekStart: oldest.firstDay, pillar: 'sleep', action: 'any', progressDays: 0, dismissedPillars: [], countsFrom: null },
@@ -590,6 +590,18 @@ describe('pastWeeksFor', () => {
 
     const loaded = await store.load(day)
     expect(pastWeeksFor({ ...dates, focus: loaded.focus }).at(-1)).toMatchObject({ lastDay: oldest.lastDay, pillar: 'sleep' })
+    return oldest.firstDay
+  }
+  const week = Array.from({ length: 7 }, (_, index) => addDays('2026-11-29', index))
+
+  it.each(week)('today %s: the oldest week keeps its focus', async (day) => {
+    await expectOldestFocus(day, input.history)
+  })
+
+  // On Monday 30 November, itself a review day, the oldest week starts 183 days back.
+  it('and after a change from Saturday to Monday, which makes the list 2 days longer', async () => {
+    const history = withReviewDay(historyFromSetup('sat'), { fromDay: '2026-09-09', day: 'mon' })
+    expect(await expectOldestFocus('2026-11-30', history)).toBe(addDays('2026-11-30', -183))
   })
 
   it("does not show next week's focus, saved on the review day", () => {
