@@ -7,6 +7,7 @@ import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChan
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
+import { asksDrinksFor, type LoggedAlcohol } from '../focusDays'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
@@ -92,6 +93,10 @@ export type CheckInContextValue = {
   // Quit mode's quit date (a check-in day), or null when quit mode is off. Area detail picks the quit day 1 row from it.
   quitDate: string | null
   answersFor: (day: string) => CheckInAnswers | null
+  // Whether the drinks card applies on that day: every day after "Yes", only days with a logged drink after "No or rarely".
+  asksDrinksOn: (day: string) => boolean
+  // The meal logs sit below this provider and hand in their lookup here, for `asksDrinksOn`.
+  setLoggedAlcohol: (lookup: LoggedAlcoholLookup) => void
   // The cards that apply right now. The sheet keeps the plan it opened with.
   planNow: () => CheckInPlan
   isDone: boolean
@@ -137,6 +142,10 @@ export type CheckInContextValue = {
   dismissToast: () => void
   retry: () => void
 } & LogNotSavedState
+
+type LoggedAlcoholLookup = (day: string) => LoggedAlcohol
+
+const noLogsRead: LoggedAlcoholLookup = () => null
 
 export const CheckInContext = createContext<CheckInContextValue | null>(null)
 
@@ -214,6 +223,8 @@ export const useCheckInState = (
     setStored,
   } = useStoredAnswers<CheckInStore, CheckInRecord[]>({ initial: noRecords, read: readDays })
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
+  const [loggedAlcoholOn, setLoggedAlcoholOn] = useState<LoggedAlcoholLookup>(() => noLogsRead)
+  const setLoggedAlcohol = useCallback((lookup: LoggedAlcoholLookup) => setLoggedAlcoholOn(() => lookup), [])
   const [healthEraseCount, setHealthEraseCount] = useState<number | undefined>(undefined)
   const [toast, setToast] = useState<CheckInToast | null>(null)
   const [toastPlace, setToastPlace] = useState<CheckInToastPlace>('home')
@@ -437,19 +448,24 @@ export const useCheckInState = (
     [commit, services],
   )
 
+  const asksDrinksOn = useCallback(
+    (day: string) => asksDrinksFor(answers.alcohol, loggedAlcoholOn(day), answersFor(day)?.drinks ?? null),
+    [answers.alcohol, answersFor, loggedAlcoholOn],
+  )
+
   const planNow = useCallback(
     () =>
       planCheckIn({
         now: services.now(),
         answersFor,
         asksSleep: !hasSleepForLastNight(health, checkInDay) || Boolean(answersFor(checkInDay)?.sleepStart),
-        isDrinker: answers.alcohol === 'yes',
+        asksDrinksOn,
         hasScoreConsent,
         quitDate,
         extrasTurnedOn,
         onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
       }),
-    [answers.alcohol, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
+    [asksDrinksOn, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
   )
 
   const doneAt = answersFor(checkInDay)?.doneAt ?? null
@@ -751,7 +767,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
+    [status, checkInDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
   )
 }
