@@ -22,15 +22,16 @@ export type FocusOffer = IdeaOffer & {
  * Which focus ideas this person is offered (focus-detail 10.3 and 10.4, Dr. Fatima 5.4, compliance 6.3 and F3, weekly
  * review 8.1 and 8.2): wheelchair, the smoking-at-home answer, a recent Health step total, the setup answer on alcohol
  * and 7 days of drinks answers and logged alcohol (RF-146, RF-147), a low BMI, the tobacco status and the one-off ideas held back for 4 focus
- * weeks. The low BMI comes from the last known weight, however old (compliance 6.3). The tobacco status is the one the
- * score uses (a quit plan included); before the score is ready, the onboarding answer.
+ * weeks. The low BMI comes from the last known weight, however old, and counts as low while no weight may be read or the
+ * saved weights aren't read yet (compliance 6.3). The tobacco status is the one the score uses (a quit plan included);
+ * before the score is ready, the onboarding answer.
  *
  * `forWeekStart`: the focus week being chosen for (the review's next week, or "Change focus" for tomorrow). Left out,
  * the week a focus chosen today is saved in (`focusSlotFor`).
  */
 export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const { answers, services, healthConsent } = useOnboarding()
-  const { health, answersFor, checkInDay, setupDay, score } = useCheckIn()
+  const { status: checkInStatus, health, answersFor, checkInDay, setupDay, score } = useCheckIn()
   const mealLogs = useMealLogs()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
@@ -47,9 +48,10 @@ export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const alcoholCaution = !isHealthOn || needsAlcoholCautionFor(drinkDayFor, checkInDay)
   const canOfferAlcoholFreeDay = canOfferAlcoholFreeDayFor(drinksAlcohol, drinkDayFor, checkInDay)
   const scored = score.status === 'ready' ? score.input : undefined
-  // While health isn't on, the review's weights aren't read for this either: the setup weight only.
-  const periodic = isHealthOn && weekly?.status === 'ready' ? weekly.data.periodic : []
-  const lowBmi = hasLowWeight(answers, { periodic, setupDay, now: services.now() })
+  // Null while health isn't on, or the saved weights and setup's date are loading or can't be read: then no weight is
+  // used, not even the one from setup, and the protection counts as on (Dr. Fatima, 26 Dec 2026).
+  const periodic = isHealthOn && checkInStatus === 'ready' && weekly?.status === 'ready' ? weekly.data.periodic : null
+  const lowBmi = periodic === null || hasLowWeight(answers, { periodic, setupDay, now: services.now() })
   const tobaccoStatus = scored ? (scored.tobacco?.status ?? null) : onboardingTobaccoStatus(answers.tobacco)
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const recentDays = focusDays?.recentDays

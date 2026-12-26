@@ -55,6 +55,7 @@ const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, setupDay 
 /**
  * The low-weight protection (compliance 6.3), the one check for every screen: no Body idea for a low BMI, from the last
  * known weight, however old. For the protection only, never for the score. No height or no weight: no protection.
+ * Call it only once the saved weights are read; until then the protection counts as on (`useFocusOffer`).
  */
 export const hasLowWeight = (answers: OnboardingAnswers, sources: LowWeightSources): boolean => {
   const { birthYear, heightCm } = answers.profile
