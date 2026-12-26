@@ -128,7 +128,7 @@ All signed ([RF-210 ruling, 4.1 and 5](../../compliance/rf210-answers-ruling-202
 | `home.areas.savedA11yLabel` | {area}, saved, not measured right now | Screen reader, an area with "—" on Home: Fitness and strength answered before the review day, a saved reading while readings don't count, Alcohol after "No or rarely" while not measured | Yes, rulings 5.8 |
 | `home.areas.notMeasuredA11yLabel` | {area}, not measured yet | Screen reader, Home: some answers, not enough yet (Food 2 of 3 days, Mood) | Yes, 5.8 |
 | `pillar.detail.savedNotMeasured` | Saved, not measured right now | The area's own page, under the name, in the same three cases as the first row | Yes, 5.8 |
-| `home.score.buildingMeasured` | Building your score · {count} of {total} areas measured | Home, first-score screen, weekly review, Why my score moved: too few areas left that count at once ([rule](../score-display-rules.md#too-few-areas-that-count-at-once-26-dec-2026)) | No health claim |
+| `home.score.buildingMeasured` | Building your score · {count} of {total} areas measured | First-score screen, weekly review, Why my score moved: too few areas left that count at once. **Not Home**, which keeps `home.score.buildingHome` and its two labels ([rule](../score-display-rules.md#too-few-areas-that-count-at-once-26-dec-2026)) | No health claim |
 | `home.score.a11y.buildingMeasured` | Your score is not shown yet. {count} of {total} areas measured. | Screen reader, the same places | No health claim |
 | `home.score.a11y.buildingMeasuredNone` | Your score is not shown yet. | The same, 0 areas measured | No health claim |
 

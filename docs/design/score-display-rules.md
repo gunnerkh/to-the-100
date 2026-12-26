@@ -40,11 +40,12 @@ Rows 1b, 2 and 2b say "add {missing} more" only when at least {missing} items th
 
 | Where | Shows | Screen reader |
 |---|---|---|
-| Home, weekly review step 1, Why my score moved | "Building your score · 5 of 11 areas measured" (`home.score.buildingMeasured`), in place of `home.score.building` | "Your score is not shown yet. 5 of 11 areas measured." (`home.score.a11y.buildingMeasured`) |
+| Home | "Building your score · your check-ins and weekly review can add areas" (`home.score.buildingHome`, exists, signed 25 Dec), also with 0 areas | `home.score.a11y.buildingHome`; 0 areas: `home.score.a11y.buildingHomeNone` (both exist) |
+| Weekly review step 1, Why my score moved | "Building your score · 5 of 11 areas measured" (`home.score.buildingMeasured`), in place of `home.score.building` | "Your score is not shown yet. 5 of 11 areas measured." (`home.score.a11y.buildingMeasured`) |
 | First-score screen in setup | The same line, in place of `onboarding.firstScore.buildingLine`; under it "Areas you haven't added don't lower your score." (`pillar.detail.addHelper`), in place of `buildingHint` | The same label |
-| 0 areas measured, everywhere | "Building your score" (`onboarding.firstScore.buildingLine`), never "0 of 11" | "Your score is not shown yet." (`home.score.a11y.buildingMeasuredNone`) |
+| 0 areas measured, on these three screens (not Home) | "Building your score" (`onboarding.firstScore.buildingLine`), never "0 of 11" | "Your score is not shown yet." (`home.score.a11y.buildingMeasuredNone`) |
 
-With Areas to add built, these lines and `home.score.building` replace `home.score.buildingHome` and its two screen reader labels on Home. The card still opens Areas to add. All four places read one shared function.
+With enough items that count at once, Home says "add {missing} more" like the other screens (`home.score.building`), once Areas to add is built. The card opens Areas to add in both cases. All four places read one shared function.
 
 ## Rules that hold in every row
 
