@@ -45,7 +45,18 @@ There is never an empty or grey "units" part, and no "coming soon". Route and te
 1. Before a choice, units follow the phone's region ([README 6](README.md#6-localisation)), and that unit is ticked.
 2. The first choice is kept, whatever the region or the language does.
 3. A change is a change of display only. Weights stay stored in kg and heights and waists in cm, so nothing is converted twice and the score doesn't move.
-4. Shown values: kg and lb with at most one decimal; cm whole; feet and inches whole ("5 ft 5 in").
+4. **What can be typed is what is shown** (changed 26 Dec 2026, so that a typed number comes back exactly):
+
+   | Unit | Typed and shown | Keypad |
+   |---|---|---|
+   | kg, cm, waist in inches | At most one decimal: "72.5 kg", "165.5 cm", "33.5 in" | Numbers with a decimal key |
+   | lb | Whole pounds: "160 lb". Pasted decimals are left out: "159.5" becomes 159 | Numbers only |
+   | Height in ft and in | Whole feet and whole inches: "5 ft 5 in" | Numbers only |
+
+   - **Never ".0"**: "72 kg", not "72.0 kg". The decimal sign follows the language ("72,5" in Azerbaijani).
+   - Why whole pounds: weights are saved in kg with one decimal, which is coarser than a tenth of a pound. Every whole pound comes back as typed.
+   - **After a change of unit the saved number is converted, not tidied up:** 5 ft 5 in shows as "165.1 cm". That is right, and no "about" is added. Changing back shows 5 ft 5 in again.
+   - **Accepted exception:** with 72.5 typed in kg and then lb tapped, the field keeps "72.5" (rule 5), so that tapping kg again loses nothing. Once saved, it shows in whole pounds, "73 lb".
 5. On an entry screen, changing the unit with a number typed **keeps the typed number** and changes only the unit beside it. The usual reason is "I typed pounds". A saved number the person hasn't touched is shown converted instead. The check in [Profile 5](profile.md#5-entry-screens) runs on Save.
    - **Weekly review, where a number is saved on leaving the field:** 80 kg is saved, then the person taps lb. The field says 80 lb. If 80 lb needs no question, it replaces the 80 kg at once. **If it needs "Is this right?" or is refused, 80 kg stays saved until the person answers**, as in setup ([Profile 5.1](profile.md#51-setup-several-fields-on-one-page-1e)). The question or the line comes on Continue, not at the tap on lb. "Yes, save it" replaces the 80 kg. After "Change it", Back or closing, 80 kg stays and 80 lb is dropped without a message. With weights hidden, "Saved" goes away at the tap on lb and comes back only when the new number is saved. The same holds for waist, cm and in.
 6. Height in feet has two fields, "ft" and "in". Inches 0 to 11.
@@ -114,6 +125,7 @@ Reading order: Back, title, then each heading with its rows.
 5c. In 1c: the Me row and title say "Language", the helper "English", and no unit appears anywhere on the screen.
 6. (1e) Change kg to lb in Me: Profile, the weight screen, the review and Body show lb. The score is the same. Back to kg: the first number again, no drift.
 7. (1e) Type 159, change kg to lb: the field still says 159, saved as 72.1 kg.
+7c. (1e) Save and reopen: 160 lb, 72.5 kg, 165.5 cm, 33.5 in and 5 ft 5 in each come back exactly. 72 kg never shows as "72.0". 5 ft 5 in shows as 165.1 cm after a change to cm, and as 5 ft 5 in after changing back. The lb keypad has no decimal key.
 7a. (1e) Weekly review, last weight 78 kg: type 80 in kg, leave the field, tap lb, close the review: 80 kg is saved. The same with Continue and "Yes, save it": 36.3 kg is saved, once. With Continue, "Change it", then close: 80 kg.
 7b. (1e) Height in feet with a screen reader: "Height, feet" and "Height, inches", never "ft" or "in" spelled out.
 8. 195% text, 390 x 844 and 360 x 800, all three languages, light and dark: nothing cut.
