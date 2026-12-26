@@ -1,16 +1,6 @@
 import type { ReviewDaysRepository, WriteOptions } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
-import type { ReviewDayEntry, ReviewDayHistory } from './reviewDays'
-
-/** The stored review days (RF-210, `review_days`): RF-201's `ReviewDaysStore`. */
-export type ReviewDaysStore = {
-  /** The live rows, oldest first; empty while nothing is stored, and the day from setup then counts. */
-  load: () => Promise<ReviewDayHistory>
-  /** In one transaction: saves the entry and deletes the ones that start later. Throws when it could not be saved. */
-  change: (entry: ReviewDayEntry) => Promise<void>
-  /** A pull, the one-time copy of the setup day, or a change the account refused. Returns an unsubscribe function. */
-  onExternalChange?: (listener: () => void) => () => void
-}
+import { reviewDayMaxDaysAhead, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 
 export type ReviewDaysStoreDependencies = {
   now: () => Date
@@ -18,9 +8,11 @@ export type ReviewDaysStoreDependencies = {
   deviceId?: string
   /** Asks sync for a pass. */
   onSaved?: () => void
+  /** A pull, the one-time copy of the setup day, or a change the account refused. */
   onExternalChange?: ReviewDaysStore['onExternalChange']
 }
 
+/** The stored review days (RF-210, `review_days`). */
 export const createReviewDaysStore = (
   repository: Pick<ReviewDaysRepository, 'load' | 'change'>,
   { now, newId, deviceId, onSaved, onExternalChange }: ReviewDaysStoreDependencies,
@@ -33,9 +25,6 @@ export const createReviewDaysStore = (
   onExternalChange,
 })
 
-// TODO(Gunduz): use RF-201's `usableHistory` rule here once both are merged.
-const maxDaysAhead = 14
-
-/** The account's rows without the ones a phone with a wrong date saved too far ahead. */
+/** The account's rows without the ones a phone with a wrong date saved too far ahead. Empty when it has none. */
 export const accountReviewDays = (stored: ReviewDayHistory, today: string): ReviewDayHistory =>
-  stored.filter(({ fromDay }) => fromDay <= addDays(today, maxDaysAhead))
+  stored.filter(({ fromDay }) => fromDay <= addDays(today, reviewDayMaxDaysAhead))

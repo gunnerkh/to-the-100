@@ -70,7 +70,8 @@ import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
-import { createReviewDaysStore, type ReviewDaysStore } from './reviewDaysStore'
+import type { ReviewDaysStore } from './reviewDays'
+import { createReviewDaysStore } from './reviewDaysStore'
 import { appScreenLinks } from './screenLinks'
 import { mayCarryHealthErase } from './sync/carriedHealthErase'
 import { appWipeState } from './wipeState'
@@ -861,6 +862,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     setupAnswers: sync.setupAnswers,
     onSetupAnswersChanged: onAnyTableChanged(sync, setupAnswersSyncTables),
     reviewDays: createAppReviewDaysStore(sync),
+    hasUnknownReviewDay: () => sync.reviewDays.hasUnknownDay(),
     onSetupFinished: () => sync.request('recordSaved'),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })

@@ -1,6 +1,6 @@
 # RF-210: the person's answers are really in the account
 
-Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Built: section 4 (the score), the server part, and the phone part for the setup answers. The review day on the phone comes next.**
+Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Built: section 4 (the score), the server part, and the phone part for the setup answers and the review day.**
 
 Some answers are only on the phone, so a new phone or a sign-out loses them. **Part A** puts the alcohol answer, main focus, setup weight, close people and review day in the account. **Part S** does the same for confirmed sleep times, after its text changes. The person's own words stay on the phone.
 
@@ -38,18 +38,21 @@ Deleting the account removes everything below from the server and the phone. Eve
 - **Migration 20:** both tables. `setup_answers` joins the health-delete list (`localTableClasses`) and, with the server, both lists of content emptied on delete. `review_days` is a setting there. 1d builds on `review_days`.
 - **One-time copy,** after the first complete download, with a valid agreement. In **one transaction** it writes the rows, clears the old setup weight and close people, and sets the mark.
   - It writes only what the account doesn't have. Weight and close people are skipped when the account has one from that day or later; the old value is cleared all the same.
+  - An answer the table refuses is left out, so it can't stop the copy of the others on every pass.
   - **Deletions (corrected after Hirao's review):** a deleted row no longer says that it was a weight, so the copy can't tell it from another deleted answer. Two things prevent a deleted weight from coming back: the mark, so the copy runs only once, and clearing the setup value in the same transaction when the person deletes the weight. A health delete clears the setup value already.
-- **Sign-out check (Dr. Fatima, ruling 4.2).** The main focus is asked before the health agreement, so someone can choose one and then decline. `heldLine` must show when the only thing still held on the phone is a main focus, an alcohol answer, or a review day other than Sunday. Once the line about score answers is gone, a setup weight or close people too. One test for each. **No build for anyone outside the team before Part A contains the main focus and the review day.**
+- **Sign-out check (Dr. Fatima, ruling 4.2).** The main focus is asked before the health agreement, so someone can choose one and then decline. `heldLine` must show when the only thing still held on the phone is a main focus, an alcohol answer, or a review day other than Sunday. Once the line about score answers is gone, a setup weight or close people too. One test for each. A review day changed in Me with the agreement off counts as held too: it is never sent. **No build for anyone outside the team before Part A contains the main focus and the review day.**
 - **Review day, rules for the phone (Hirao, 26 Dec 2026):**
   - It ignores rows whose `from_day` is more than 14 days ahead, and deletes them when the person picks a day again.
-  - A new choice never gets a `from_day` before the latest valid row, or the older row would win.
+  - A new choice never gets a `from_day` before the latest valid row, or the older row would win. Built: `change` saves the entry and deletes every row that starts later, in one transaction.
+  - **The first row is the day from setup**, dated the day setup finished; earlier weeks use it too. A one-time copy writes it after the first complete download, with a valid agreement. A change made before that writes it in the same transaction. The date is the setup day and not a fixed one, so the default Sunday of a second phone never lands on the first phone's row.
+  - An account that has a review day keeps it, also one only a newer app knows.
 - **A choice this app doesn't know** (a newer app's; `toSetupAnswerSyncRecord` drops the row):
-  - The older app must not send its own older answer over the newer one.
+  - The older app must not send its own older answer over the newer one. A choice the person makes on this phone after that download does win, also before the copy (Hirao's review of part 1). The same goes for the review day.
   - After an app update it must download `setup_answers` again. Built: `unparkAfterUpdate` clears the download position of both tables once per app version.
-- **A refused row** (`invalid`): the phone must handle it, for example a `from_day` too far ahead. It must not stay as the chosen review day while the account never gets it.
+- **A refused row** (`invalid`): the phone must handle it, for example a `from_day` too far ahead. It must not stay as the chosen review day while the account never gets it. Built: after the third refusal the row leaves the phone, and `review_days` is downloaded from the start.
 - **After the copy** the screens and the score read the rows. The setup state never holds these four answers again, so an old screen can't bring one back. Agreement off: the answers stay where they are and work as today.
 - **No date for the weight or close people** (no setup date and no check-in): the copy waits.
-- **Setup repeated on a new phone:** the account's answers fill the screens, and only what the person changes is sent. The default Sunday never replaces a saved review day. No weight shows until "Hide my weight numbers" has been downloaded.
+- **Setup repeated on a new phone:** the account's answers fill the screens, and only what the person changes is sent. The default Sunday never replaces a saved review day, and Skip isn't a choice; a day the person picks is a change from the coming weeks on. No weight shows until "Hide my weight numbers" has been downloaded.
 
 | Two phones change | Which wins |
 |---|---|

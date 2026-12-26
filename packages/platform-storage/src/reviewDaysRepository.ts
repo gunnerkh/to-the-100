@@ -42,6 +42,7 @@ export type ReviewDaysRepository = SyncedTable<ReviewDayRowSyncRecord> & {
   isCopyWaiting: () => Promise<boolean>
   /** The account has a day this app doesn't know (a newer app's): the copy never puts this phone's day over it. */
   markUnknownDay: () => Promise<void>
+  hasUnknownDay: () => Promise<boolean>
   /**
    * Removes rows the server refused for good, for example dated by a phone with a wrong clock: the phone must not show a
    * day the account never gets. A row changed again since then stays. Returns whether one was removed.
@@ -167,6 +168,8 @@ export const createReviewDaysRepository = (db: SqlDatabase): ReviewDaysRepositor
   isCopyWaiting: async () => (await readSetupReviewDay(db)).completedAt !== null && !(await hasMark(db, reviewDayCopiedKey)),
 
   markUnknownDay: () => setMark(db, reviewDayUnknownKey),
+
+  hasUnknownDay: () => hasMark(db, reviewDayUnknownKey),
 
   removeRefused: async (ids) => {
     let isRemoved = false

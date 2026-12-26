@@ -1,6 +1,6 @@
 import { checkInDayFor, closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
 import { insertPeriodicAnswerIn } from './periodicAnswersRepository'
-import { setupAnswersCopiedKey, setupAnswerUnknownKey, setupQuestions, type SetupQuestionId } from './setupAnswersKeys'
+import { setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions, type SetupQuestionId } from './setupAnswersKeys'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -136,8 +136,9 @@ const emptyHeldAnswers = (transaction: SqlDatabase) =>
 
 /**
  * After `onboarding_state` was saved, in the same transaction. `choices` are the answers the person gave now: they go to
- * their row once there is one for the question (the account's, pulled during setup) or the copy was made; before that
- * they wait for the copy. After the copy the four answers never stay in `onboarding_state`: a screen may still hold an
+ * their row once there is one for the question (the account's, pulled during setup), the account has an answer only a
+ * newer app knows (the copy would skip the question, and this choice is newer), or the copy was made. Before that they
+ * wait for the copy. After the copy the four answers never stay in `onboarding_state`: a screen may still hold an
  * old weight in memory, and saving it here would bring back a deleted one.
  */
 export const applySetupChoicesIn = async (
@@ -156,12 +157,15 @@ export const applySetupChoicesIn = async (
       const device = options.deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [options.deviceId] }
       await transaction.run(`UPDATE setup_answers SET answer = ?, updated_at = ?${device.sql} WHERE id = ?`, [answer, options.updatedAt, ...device.values, live.id])
       await queueRow(transaction, spec, live.id, 'update', onRecordChanged)
-    } else if (isCopied) await insertChoice(transaction, question, answer, options, onRecordChanged)
+    } else if (isCopied || (await hasState(transaction, setupAnswerUnknownKey(question)))) await insertChoice(transaction, question, answer, options, onRecordChanged)
   }
   if (isCopied) await emptyHeldAnswers(transaction)
 }
 
 const closePeopleAnswers: readonly string[] = ['0', '1-2', '3-5', '6+'] satisfies readonly ClosePeopleAnswer[]
+
+// The `periodic_answers` check. An older build may have left a value outside it, or of another type.
+const isStorableWeight = (value: unknown): value is number => typeof value === 'number' && value >= 20 && value <= 400
 
 const isClosePeopleAnswer = (value: string | null): value is ClosePeopleAnswer => value !== null && closePeopleAnswers.includes(value)
 
@@ -189,7 +193,8 @@ export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged 
         if (held === null || held.completedAt === null) return
         const { choices, weightKg, closePeople, completedAt } = held
         const dated = [
-          ...(weightKg === null ? [] : [{ answerType: 'weight' as const, value: weightKg }]),
+          // An answer the table refuses is left out: it would stop the copy of the others on every pass.
+          ...(isStorableWeight(weightKg) ? [{ answerType: 'weight' as const, value: weightKg }] : []),
           // "Not sure" isn't an answer the score uses.
           ...(isClosePeopleAnswer(closePeople) ? [{ answerType: 'close_people' as const, value: closePeopleValueFor(closePeople) }] : []),
         ]
@@ -198,7 +203,7 @@ export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged 
 
         for (const question of setupQuestions) {
           const answer = choices[question]
-          if (answer === undefined || (await liveRow(transaction, question)) || (await hasState(transaction, setupAnswerUnknownKey(question)))) continue
+          if (answer === undefined || !setupAnswerValues[question].includes(answer) || (await liveRow(transaction, question)) || (await hasState(transaction, setupAnswerUnknownKey(question)))) continue
           await insertChoice(transaction, question, answer, options, onRecordChanged)
         }
         for (const { answerType, value } of dated) {

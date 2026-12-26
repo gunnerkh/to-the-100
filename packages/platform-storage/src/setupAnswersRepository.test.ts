@@ -6,7 +6,7 @@ import { eraseHealthData } from './healthErase'
 import { createOnboardingRepository } from './onboardingRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
-import { setupAnswersCopiedKey } from './setupAnswersKeys'
+import { setupAnswersCopiedKey, setupAnswerValues, setupQuestions } from './setupAnswersKeys'
 import { countHeldSetupAnswers, createSetupAnswersRepository } from './setupAnswersRepository'
 import type { SqlDatabase } from './types'
 
@@ -158,6 +158,24 @@ describe('the one-time copy', () => {
     await repository.settleSetupAnswers(options())
     expect(await repository.load()).toEqual({ alcohol: 'yes' })
   })
+
+  it.each<[string, Held, number]>([
+    ['a main focus', { ...all, mainFocus: 'balance' }, 3],
+    ['a weight', { ...all, weightKg: 9000 }, 3],
+    ['a weight saved as text', { ...all, weightKg: '70' as unknown as number }, 3],
+  ])('leaves out %s the table refuses, and copies the rest', async (_name, held, copied) => {
+    await saveSetup(held)
+    expect(await createSetupAnswersRepository(db).settleSetupAnswers(options())).toBe('copied')
+    expect(await outbox()).toHaveLength(copied)
+    expect(await isCopied()).toBe(true)
+  })
+
+  it('the table takes every answer of the list', async () => {
+    for (const question of setupQuestions) {
+      for (const answer of setupAnswerValues[question]) await fromAccount(question, answer)
+    }
+    expect(await createSetupAnswersRepository(db).load()).toEqual({ alcohol: 'yes', main_focus: 'notSure' })
+  })
 })
 
 describe('an answer changed on this phone', () => {
@@ -179,6 +197,17 @@ describe('an answer changed on this phone', () => {
     expect(await countHeldSetupAnswers(db)).toBe(0)
     expect(await createSetupAnswersRepository(db).load()).toEqual({ alcohol: 'yes' })
     expect(await outbox()).toEqual([{ table_name: 'setup_answers', operation: 'update' }])
+  })
+
+  it('made before the copy wins over an answer only a newer app knows; the untouched one is never sent', async () => {
+    const repository = createSetupAnswersRepository(db)
+    await saveSetup({ alcohol: 'yes', mainFocus: 'sleep' })
+    await repository.setUnknownAnswer('main_focus', true)
+    await repository.setUnknownAnswer('alcohol', true)
+    await saveChoice({ main_focus: 'stress' }, { alcohol: 'yes', mainFocus: 'stress' })
+    await repository.settleSetupAnswers(options())
+    expect(await repository.load()).toEqual({ main_focus: 'stress' })
+    expect(await outbox()).toEqual([{ table_name: 'setup_answers', operation: 'insert' }])
   })
 
   it('makes a row after the copy, and queues nothing when the answer is the same', async () => {

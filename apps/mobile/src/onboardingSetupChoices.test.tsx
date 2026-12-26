@@ -1,9 +1,11 @@
 import type { OnboardingState, SetupChoices } from '@tothe100/platform-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useOnboardingState } from './hooks'
-import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
-import { createOnboardingStore } from './onboardingStore'
+import { defaultRhythm, emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { skipStep } from './onboardingFlow'
+import { changedSetupChoices, createOnboardingStore } from './onboardingStore'
 import { createFakeServices, createMemoryRepository } from './onboardingTestHarness'
+import type { ReviewDayEntry } from './reviewDays'
 
 // RF-210 part A: the alcohol answer and the main focus on the screens. The account's rows are what they show once setup is
 // done, and only what the person changes goes back.
@@ -16,6 +18,7 @@ const setUp = async ({ answers = {}, completed = true, rows = {} }: SetUp = {}) 
   const sent: SetupChoices[] = []
   const listeners = new Set<() => void>()
   const onSetupFinished = jest.fn()
+  const reviewDayChanges: ReviewDayEntry[] = []
   const repository = createMemoryRepository({
     currentStep: completed ? 'save' : 'alcohol',
     answers: JSON.stringify({ ...emptyAnswers, ...answers }),
@@ -41,6 +44,10 @@ const setUp = async ({ answers = {}, completed = true, rows = {} }: SetUp = {}) 
       }
     },
     onSetupFinished,
+    reviewDays: {
+      load: async () => [{ fromDay: '2026-12-01', day: 'sat' }],
+      change: async (entry) => void reviewDayChanges.push(entry),
+    },
   })
   const openStore = async () => store
   const services = createFakeServices()
@@ -50,6 +57,7 @@ const setUp = async ({ answers = {}, completed = true, rows = {} }: SetUp = {}) 
     hook,
     sent,
     onSetupFinished,
+    reviewDayChanges: () => reviewDayChanges,
     shown: () => {
       const { alcohol, mainFocus } = hook.result.current.answers
       return { alcohol, mainFocus }
@@ -115,5 +123,24 @@ describe('what goes to the account', () => {
     app.fail(false)
     await app.change({ alcohol: null, mainFocus: null })
     expect(app.sent).toEqual([])
+  })
+})
+
+describe('the review day in setup', () => {
+  const pick = (reviewDay: 'sat' | 'sun' | 'mon'): OnboardingAnswers => ({ ...emptyAnswers, rhythm: { ...defaultRhythm, reviewDay } })
+
+  it('a day the person picks counts as a choice, also Sunday; Skip does not', () => {
+    expect(changedSetupChoices(emptyAnswers, pick('sat'))).toEqual({ reviewDay: 'sat' })
+    expect(changedSetupChoices(pick('mon'), pick('sun'))).toEqual({ reviewDay: 'sun' })
+    expect(changedSetupChoices(pick('mon'), skipStep(pick('mon'), 'rhythm'))).toEqual({})
+  })
+
+  it('goes with the save, and a failed save keeps it for the next one', async () => {
+    const app = await setUp({ completed: false })
+    app.fail(true)
+    await app.change({ rhythm: { ...defaultRhythm, reviewDay: 'mon' } })
+    app.fail(false)
+    await app.change({ reasons: ['travel'] })
+    expect(app.reviewDayChanges()).toEqual([expect.objectContaining({ day: 'mon' })])
   })
 })

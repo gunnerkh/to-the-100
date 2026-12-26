@@ -7,6 +7,7 @@ import {
   createWeeklyReviewStateRepository,
   profileCopyEditedKey,
   profileCopyPendingKey,
+  reviewDayCopiedKey,
   tobaccoCopyPendingKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -174,7 +175,11 @@ const reinstallAnswers: OnboardingAnswers = {
 const finishOnboarding = async (store: ReturnType<typeof onboardingStoreOf>, answers: OnboardingAnswers = reinstallAnswers) => {
   await store.saveProfile(answers)
   await store.save({ answers, currentStep: 'save', completed: true })
+  await reviewDayIsInAccount()
 }
+
+// The setup review day has its own one-time copy, which asks for a pass too (reviewDaysSync.test.ts): here it was made.
+const reviewDayIsInAccount = () => db.run("INSERT INTO sync_state (key, value) VALUES (?, '1')", [reviewDayCopiedKey])
 
 const heldCopyId = async () => (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [profileCopyPendingKey]))?.value ?? null
 
@@ -444,6 +449,7 @@ describe('a second phone (#273)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const onboarding = onboardingStoreOf(sync)
     await onboarding.save({ answers: emptyAnswers, currentStep: 'save', completed: true })
+    await reviewDayIsInAccount()
     for (const day of ['2026-12-08', '2026-12-09']) {
       await sync.checkIns.saveAnswers(day, { mood: 4 }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
     }

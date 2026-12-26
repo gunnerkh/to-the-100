@@ -316,9 +316,9 @@ const routes = {
 // `renderRouter` turns on fake timers, so time moves only here: 60 real turns of the event loop for the database calls,
 // with 10 ms on the clock at each. That is 0.6 s, less than the 2 s a saved record waits for its pass, so a later pass
 // can't hide a screen the person was left on.
-const settle = async () => {
+const settle = async (isDone = () => false) => {
   const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
-  for (let turn = 0; turn < 60; turn += 1) {
+  for (let turn = 0; turn < 60 && !isDone(); turn += 1) {
     await act(async () => {
       jest.advanceTimersByTime(10)
       await new Promise<void>((resolve) => nextTurn(resolve))
@@ -1392,7 +1392,10 @@ describe('links and reminder taps from a confirmed wipe until the app has reset 
         () => 'notDeleted' as const,
       ),
     )
+    const askedBefore = mockFileDelete.asked
     await comeToFront()
+    // The wipe first lets the running sync pass finish: about 70 database calls after a first start, and no timer.
+    await settle(() => mockFileDelete.asked > askedBefore)
   }
   const wipes: Record<string, Wipe> = {
     'a deletion here': {

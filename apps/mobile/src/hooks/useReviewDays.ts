@@ -5,8 +5,6 @@ import { logStorageFailure } from '../storageFailureLog'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 
-// TODO(Sulaman): mount ReviewDaysProvider with the `review_days` store once RF-210 R3 is there. Until then nothing is
-// stored, and the day can't be changed.
 /** The stored history and a way to change it. Null without a provider: the day from setup. */
 export const ReviewDaysContext = createContext<ReviewDays | null>(null)
 

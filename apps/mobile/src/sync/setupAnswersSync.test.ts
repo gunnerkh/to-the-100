@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createOnboardingRepository, setupAnswersCopiedKey, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
-import type { RpcCaller } from '@tothe100/platform-sync'
+import { createOnboardingRepository, setupAnswersCopiedKey, setupAnswerValues, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
+import { setupAnswerChoices, type RpcCaller } from '@tothe100/platform-sync'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { emptyAnswers, emptyBaseline, emptyProfile, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
@@ -110,6 +110,10 @@ const everything: Partial<OnboardingAnswers> = {
 const setupRow = (question: string, answer: string | null): Row => ({ id: `11111111-1111-4111-8111-${question === 'alcohol' ? '1' : '2'}00000000000`, question, answer })
 const sentTo = ({ pushed }: Account, table: string) => pushed.filter((entry) => entry.table === table).map(({ record }) => record)
 const isCopied = async (db: SqlDatabase) => (await db.getFirst('SELECT 1 FROM sync_state WHERE key = ?', [setupAnswersCopiedKey])) !== null
+
+it('storage and sync know the same answers', () => {
+  expect(setupAnswerValues).toEqual(setupAnswerChoices)
+})
 
 describe('the one-time copy', () => {
   it('goes up after the first complete pull, and a new phone gets the same answers', async () => {
@@ -264,7 +268,8 @@ describe('the sign-out check (Dr. Fatima, RF-210 ruling 4.2)', () => {
   it('with the agreement on, the last pass copies them and only what was not sent yet counts', async () => {
     const phone = await openPhone(fakeAccount())
     await finishSetup(phone.db, { mainFocus: 'sleep' })
-    expect(await phone.sync.signOut()).toMatchObject({ pending: 1, heldOnPhone: false })
+    // The main focus and the review day, which goes to the account with its own copy.
+    expect(await phone.sync.signOut()).toMatchObject({ pending: 2, heldOnPhone: false })
     expect(await phone.sync.signOut()).toMatchObject({ pending: 0, heldOnPhone: false })
   })
 })
