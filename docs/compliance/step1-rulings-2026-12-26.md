@@ -272,3 +272,18 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 - **Until readings count,** Health numbers is never on the Home card and never first in the list. Otherwise someone told "Add 1 more to see your score" could add a reading and still see no score.
 - When the new rule (2g) is in, the reading line comes back to me.
 - AZ and JA of both lines come to me for a meaning check.
+
+### 5.8 Saved but not measured: what the screen reader says (26 Dec)
+
+No objection to a new label: "not added yet" is untrue here. My wording for Halimat's label:
+
+| Case | Screen reader on Home, signed |
+|---|---|
+| A saved reading; strength before the review day; alcohol after "No or rarely" with recent drinks | "{area}, saved, not measured right now" |
+| Any other area with some answers, but not enough yet (such as Mood) | "{area}, not measured yet" |
+| Nothing saved | "{area}, not added yet" (unchanged) |
+
+- **"Saved", not "answer saved":** a reading isn't an answer. **"Right now", not "yet",** in the first row: some readings will never count (5.7, item 4).
+- The label never gives the reading, the number of drinks or the answer about the doctor's target.
+- **The same mistake is visible on the area's own page:** it says "Not added yet" for every area that isn't measured and isn't building. In the first case it should say "Saved, not measured right now". Signed. Change both together.
+- A different wording from Halimat comes back to me. AZ and JA come to me for a meaning check.
