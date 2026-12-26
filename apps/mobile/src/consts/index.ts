@@ -138,3 +138,4 @@ export { appLockClockToleranceMs, appLockGraceSeconds, appLockOnValue } from './
 export { appStoreUrls, checkingLineDelayMs, closeScreensMs, deleteHealthDeletedItems,deleteHealthKeptItems, deletingLineDelayMs, pastWeeksWaitMs, startOverTapDelayMs, storeNameKeys, storeSubscriptionUrls } from './privacy'
 export { deletionPageUrl, supportEmail, supportEmailFrom, supportEmailPlaceholder } from './support'
 export { quitPlanHeroMaxFontScales, quitPlanMaxDaysAhead } from './quitPlan'
+export { languageNames, languageOptions } from './language'

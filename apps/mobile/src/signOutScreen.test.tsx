@@ -68,7 +68,7 @@ describe('Sign out', () => {
     await renderScreen('signOut', fakeSync())
     expect(screen.getByTestId('me.signOut.title')).toHaveTextContent('Sign out on this phone?')
     expect(screen.getByTestId('me.signOut.body')).toHaveTextContent('Everything in your account stays on our servers', { exact: false })
-    expect(screen.getByTestId('me.signOut.settingsLine')).toHaveTextContent('App lock, your Need help country', { exact: false })
+    expect(screen.getByTestId('me.signOut.settingsLine')).toHaveTextContent('App lock, your language choice, your Need help country and your reminder settings', { exact: false })
     expect(screen.getByTestId('me.signOut.healthAppLine')).toHaveTextContent(/^Nothing in (Apple Health|Health Connect) changes\.$/)
   })
 

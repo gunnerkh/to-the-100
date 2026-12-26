@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 151 cases: 67 P0, 77 P1, 7 P2. 132 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 154 cases: 67 P0, 80 P1, 7 P2. 135 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -384,18 +384,47 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 5 | Tap "Continue" twice, quickly | Home opens once; no error; nothing says the information is backed up | |
 | 6 | Fresh install as Persona D (skip everything), then as Persona E (no agreement) | Both reach this screen and finish with "Continue" | |
 
-#### MT-ONB-19 · Language button on screen 1 (T7) · **P1** · Blocked (not built)
+#### MT-ONB-19 · Language button on screen 1 (T7) · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| Team decision T7; onboarding.md screen 1; MF-11; G-01 ruling (Language second) | Fresh install; phone language Russian (an Azerbaijani user on a phone without Azerbaijani, as on every iPhone) | 200%, TalkBack | Candidate (`language-*.yaml` switch in the app once built) |
+| Team decision T7; [language and units](../design/language-and-units.md) 2, 4 and 11 | From the build with the language choice (1c). Fresh install; phone language Russian (an Azerbaijani user on a phone without Azerbaijani, as on every iPhone). On Android and on iPhone. On iPhone a choice can outlive a reinstall: if the app doesn't start in English, use "Delete my account" in Me first | JA | Partly: `language-switch.yaml` (English and Japanese, iPhone simulator) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open the app | Screen 1 in English (the phone's language is not EN, AZ or JA), with a language button at the top, end side, showing "English"; TalkBack: "Language: English"; at least 48 x 48 | |
-| 2 | Tap it and choose "Azərbaycanca" | Screen 1 at once in Azerbaijani, without a restart; the answers so far kept | |
-| 3 | Swipe the app away and reopen | Still Azerbaijani (the in-app choice wins over the phone's language) | |
-| 4 | Run today | **Blocked (not built)**: `WelcomeStep.tsx` has no language button (MF-11) | |
+| 1 | Open the app | Screen 1 in English (the phone's language is not EN, AZ or JA), with a language button at the top, end side, showing "English" | |
+| 2 | Tap it | A window "Language" (`settings.language.heading`) with English, Azərbaycanca and 日本語, English ticked, and "Close" | |
+| 3 | Tap "Close", set the phone to Japanese and return to the app | Screen 1 is in Japanese: "Close" stored nothing. Set the phone back to Russian: English again | |
+| 4 | Choose one of your reasons on screen 1, open the window and tap "Azərbaycanca" | The window closes and screen 1 is at once in Azerbaijani, without a restart. The reason is still chosen. ə ğ ı İ ş ç ö ü are correct, and no English is left (the app's name stays) | |
+| 5 | Swipe the app away and reopen it | Still Azerbaijani (the choice wins over the phone's language) | |
+| 6 | Finish setup | Every setup screen and Home are in Azerbaijani; the button is only on screen 1 | |
+
+#### MT-ONB-21 · Large text on screen 1 and in the language window · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [Language and units](../design/language-and-units.md) 4, 7 and 11 (test 8) | From the build with the language choice (1c). Fresh install. At 150% and at the largest text size, on a small phone (iPhone SE or 360 x 800) and a normal one | EN, AZ, JA; Dark; Android and iPhone | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Read screen 1 and scroll to the end | The language button keeps its place at the top and may take two lines. It covers nothing. Nothing is cut, and "Continue" can be reached | |
+| 2 | Open the window | The title, all three languages and "Close" can be reached. If they don't fit, the window scrolls inside itself, with "Close" last | |
+| 3 | Choose each language in turn | The window closes each time, and screen 1 in the new language has no cut or overlapping text | |
+| 4 | Turn the largest text size off with the window open, then on again | The window still fits and can be closed | |
+
+#### MT-ONB-22 · Screen reader: the language button and window · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [Language and units](../design/language-and-units.md) 8 | From the build with the language choice (1c). Fresh install, phone in English. VoiceOver on a real iPhone; TalkBack on Android | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Move to the language button | "Language: English, button" (`settings.language.buttonA11y`) | |
+| 2 | Double-tap it | The window opens and focus is inside it. Swiping never reaches the screen behind it | |
+| 3 | Swipe through the window | "Language", then the three answers, then "Close". The ticked one is read as selected. On iPhone each name is read with its own language's voice; write down which voice Azerbaijani gets | |
+| 4 | Choose 日本語 | The window closes, the title of screen 1 is read in Japanese, and focus is on the language button | |
+| 5 | Open it again and use the escape gesture (VoiceOver) or Back (TalkBack) | The window closes, nothing changes, and focus is on the button | |
 
 #### MT-ONB-20 · 30 days of Health Connect history at onboarding · **P1**
 
@@ -1315,7 +1344,7 @@ Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), and connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154). Me has **no** Profile, hide-weight, Notifications, Connected data or Language rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), and the language (MT-ME-22). Me has **no** Profile, hide-weight, Notifications or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1411,7 +1440,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| PRD 5 (EN, AZ, JA); e2e.md "How the language is set"; device checklist SM2 | Onboarding finished | 200% with AZ and JA | Yes: `language-en.yaml`, `language-az.yaml`, `language-ja.yaml` |
+| PRD 5 (EN, AZ, JA); e2e.md "How the language is set"; device checklist SM2 | Onboarding finished, no language chosen in the app (a choice wins: MT-ONB-19, MT-ME-22) | 200% with AZ and JA | Yes: `language-en.yaml`, `language-az.yaml`, `language-ja.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1419,7 +1448,6 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 2 | Set 日本語, force-stop, open | All in Japanese; no clipped text | |
 | 3 | Set a language the app doesn't have (Deutsch) | English | |
 | 4 | Android 13+: Settings → Apps → Hale → Language | Record whether the per-app language page exists. If it does, choosing AZ changes the app without changing the phone | |
-| 5 | Look in Me for a language setting | **Blocked: not built** (Me "Language and units", finding MF-02) | |
 
 #### MT-ME-09 · Dark mode on the main screens · **P2**
 
@@ -1641,6 +1669,24 @@ The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside 
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail.** Steps 1 to 3 in 10 of 10 combinations of language, country and size (EN only at 200%). Step 4 without checking that a tick is kept; steps 5 and 8 (forced) at 100% and 200%; step 6 at 100%; step 7 without a restart; step 9; step 10 in AZ at 200%. In AZ at 200% the empty box is far above the message in step 5 (point O1, now RF-174). Not run: step 11, 360 x 800.
 
+#### MT-ME-22 · Me → Language · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [Language and units](../design/language-and-units.md) 2, 5, 6, 8 and 11 | From the build with the language choice (1c). Onboarding finished, phone in English, no language chosen yet, daily reminder on. On Android and on iPhone | 200%, Dark, TalkBack, VoiceOver | Partly: `language-switch.yaml` (English and Japanese, iPhone simulator) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Me | A row "Language" (`settings.language.heading`) with "English" under it. Nothing about units | |
+| 2 | Tap it | The screen "Language" with the three languages, English ticked. No units and no Save button | |
+| 3 | Tap "Azərbaycanca" | The screen is at once in Azerbaijani and stays open; the tick moves. With a screen reader the title is read in the new language and focus stays on the answer | |
+| 4 | Go back and look at Me, Home, the check-in and the tab bar | All in Azerbaijani, the dates too. With a screen reader, focus is on the Language row after Back | |
+| 5 | Wait for the next daily reminder | One reminder, in Azerbaijani, not two | |
+| 6 | Set the phone to Japanese, close the app fully and open it | Still Azerbaijani | |
+| 7 | Tap "Delete my account" and finish it, then close the app fully and open it | Screen 1 follows the phone again: Japanese | |
+
+Not possible by hand: a choice that can't be saved (unit tests: `languageScreens.test.tsx`). A second phone on the same account keeps its own language; check that with MT-BE-03.
+
 ---
 
 ## 13. Export and deletion (MT-PRIV)
@@ -1843,7 +1889,7 @@ Coverage: the permission at onboarding, the daily and weekly reminders, neutral 
 | 2 | Long-press it → notification settings | The channel is named "Reminders" (`notifications.channel.reminders`) | |
 | 3 | Tap it | The app opens on the check-in | |
 | 4 | In AZ and JA | The text is in the app's language | |
-| 5 | With a reminder already scheduled, change the phone language EN → AZ (or the in-app language once MT-ONB-19 is built), open the app once, then wait for the reminder | The reminder comes in Azerbaijani: scheduled reminders switch language (NT4) | |
+| 5 | With a reminder already scheduled, change the phone language EN → AZ (or the language in Me, MT-ME-22), open the app once, then wait for the reminder | The reminder comes in Azerbaijani: scheduled reminders switch language (NT4) | |
 
 #### MT-NOT-04 · No reminder when the check-in is done · **P1**
 
@@ -2040,7 +2086,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
 | 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the whole field comes into view by itself when it is tapped (RF-176), and the button can be scrolled into view (RF-141), for the email and for the code | |
-| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip | |
+| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip. The text says that some answers stay only on this phone (`onboarding.save.body`). With the health agreement declined: "Create your account" (`onboarding.save.healthOff.title`), "Health information is off, so your answers stay only on this phone, even after you sign in." (`healthOff.body`) and no storage line | |
 | 5 | Airplane mode on, tap a Google or Apple sign-in | The screen stays and says "Signing in isn't ready yet. Your information stays on this phone." (`account.signIn.unavailable`), read out once. Home doesn't open by itself. Open question: offline, "isn't ready yet" is not the real reason | |
 | 6 | Tap "Not now", also with the email form open | Home opens. Me doesn't show "Sign out" | |
 
@@ -2231,7 +2277,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-ME-08 step 5, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Language built** with 1c, 26 Dec (MT-ME-22); the units come with the Profile. The others are open |
 | MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`); "Add your height in Me" (`pillar.body.bmi.gapHeight`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The other two lines: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10, MT-NOT-11 (Blocked) | Sulaman, Halimat. In scope first under G-01 |
@@ -2240,7 +2286,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only. **Fixed by RF-192**, not yet seen on a device |
 | MF-09 | Self-harm SF3: whether the onboarding "why" text is stored and exported when it matched | self-harm plan SF3; MT-SAFE-04 | **Closed. Ruled: SF3, 4 Dec** (the text is kept as typed, `reasonOther`; nothing records the sheet) |
 | MF-10 | **An unanswered wheelchair answer is scored as "No".** `wheelchair === true` turns `null` into `false` in `AreaDetailScreen.tsx:120` (also `:215`, `:231`), `firstScore.ts:73`, `useFirstScore.ts:49` and `useFocusOffer.ts:17`. After "Delete my health information" a wheelchair user is scored on steps. There is no Activity key for the wheelchair question yet. A wheelchair answer skipped at onboarding may hit the same default | MT-PRIV-06 step 2 | Hirao, Gunduz; Halimat for the wording. **Beta blocker** (Dr. Fatima) |
-| MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 (Blocked) | Sulaman; second under G-01 |
+| MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 | Sulaman; second under G-01. **Built** with 1c, 26 Dec (Gunduz); Azerbaijani, large text and screen readers still to check (MT-ONB-19, 21, 22) |
 | MF-12 | **WR6 story vs `en.ts`:** the story asks "How many people could you call in a crisis?"; `en.ts` has "How many people could you count on if you had a problem?" (`weeklyReview.quarterly.closePeople`). MT-WR-09 quotes `en.ts` | stories/weekly-review.md WR6 | Kataoka (story), Halimat. **Ruled:** `en.ts` is right ("How many people could you count on if you had a problem?", Dr. Fatima's F4 wording, RF-12); Kataoka updates WR6 and PRD F1. Still open: scoring spec 6.7 says this question is asked every 6 months, WR6 asks it quarterly; Hirao and Halimat to agree |
 | MF-13 | **"Choose foods instead" opens the check-in at the top, not at the Food card** (snap-confirm 2, lines 40 and 430; daily-check-in line 230). Seen on the #276 release APK: it opens on "Last night" | MT-SNAP-01 step 4, MT-CHK-10 steps 2-4 | Sulaman (Halimat). **Fixed in #277** (`checkInFoodFocus.test.tsx`). Morning limit open: G-15 |
 | MF-14 | **`HealthConsentView` borrows the AI consent's keys** `aiConsent.tickBoxError` and `aiConsent.agree`. Split them into `healthConsent.tickBoxError` and `healthConsent.agree` with the same English. P2 | `HealthConsentView.tsx:48`, `:59`; MT-ME-03 step 2 | Sulaman (Halimat). **Fixed in #277** |
@@ -2253,7 +2299,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | Area | P0 | P1 | P2 | Total |
 |---|---|---|---|---|
 | MT-INS | 4 | 0 | 0 | 4 |
-| MT-ONB | 5 | 14 | 1 | 20 |
+| MT-ONB | 5 | 16 | 1 | 22 |
 | MT-HOME | 3 | 2 | 2 | 7 |
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 1 | 5 | 0 | 6 |
@@ -2264,13 +2310,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 8 | 1 | 21 |
+| MT-ME | 12 | 9 | 1 | 22 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **67** | **77** | **7** | **151** |
+| **All** | **67** | **80** | **7** | **154** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2278,7 +2324,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 
 | Story or area | Cases |
 |---|---|
-| PRD F1 Onboarding | MT-ONB-01 to 20 (19 Blocked, not built), MT-SAFE-01 to 04 |
+| PRD F1 Onboarding | MT-ONB-01 to 22, MT-SAFE-01 to 04 |
 | PRD F2 Home | MT-HOME-01 to 07 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
@@ -2297,7 +2343,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
-| T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
+| T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
 | PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |

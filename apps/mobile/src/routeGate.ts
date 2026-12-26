@@ -42,6 +42,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'country' },
   // The crash report question (RF-196): pushed, Back and the edge swipe go to Me.
   { name: 'crash-reports' },
+  // The app's language (language-and-units.md 5): pushed, Back and the edge swipe go to Me.
+  { name: 'language' },
   // F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a delete runs.
   { name: 'delete-health', options: noSwipe },
   { name: 'delete-account', options: noSwipe },

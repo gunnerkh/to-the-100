@@ -1142,6 +1142,22 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 - **Who and when:** Malik, on the first internal build round or earlier on any dev build on a real phone. **Blocked** until we have a real phone build, which waits on the Apple and Google developer accounts.
 - **Result:** Malik records the 20 numbers, the medians and the worst cases, with phone models and OS versions, in `docs/qa/device-test-sheet.md`, and adds a one-line outcome here ("stays" or "moved, PR #").
 
+#### 8b. The app language (26 Dec 2026, Gunduz)
+
+The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The choice always wins over the phone's language. `languageChoice.ts` holds the rules and `appLanguage` in `i18n.ts` is the app's one copy. The screens are in `components/LanguageChoice`: a button on setup's first screen and Me → Language (`/language`); both use `useLanguageChoice`.
+
+| Question | Decision |
+|---|---|
+| Where is it stored? | Secure storage, key `tothe100.language.v1`, value `en`, `az` or `ja`, next to the Need help country (8a, EF4). The app needs it before the first frame, before the database opens and before sign-in, and on the lock screen. It needs no migration, and an app update keeps it. |
+| No choice | A state of its own: no key, and `null` in the export. The app follows the phone, also when the phone's language changes while the app is open (`useLanguageRefresh`). The phone's language is never written as if it were a choice. |
+| Does it sync? | No. It belongs to this phone, like the Need help country. `profile.language` stays what it was: the app language when setup was finished. A later choice doesn't change it. |
+| "Delete my health information" | Keeps it: it isn't health data. |
+| Sign-out, "Delete my account", the mismatch delete, "Start again" | Remove it with the other device settings (`removeDeviceSettingsFrom`). iPhone keeps secure storage after the app is deleted, so leaving it would outlive the account. The language on the screen stays until the app closes, so "Your account is deleted." is in the language the person reads. If a new setup begins in that time, its first saved step stores the language again (`keep`). |
+| If it can't be saved | Nothing changes: it is saved first, then the app switches. |
+| What follows a change | Texts, dates and numbers at once. Reminders that already wait are planned again with the same times and the new text (NT4). The region (date order, clock, country) stays the phone's. |
+| What doesn't follow it | The phone's own windows, such as permission questions and the share sheet: they are in the phone's language. |
+| Agreements | A stored answer never changes. A health answer has its text version, its market and the language shown; an AI reading answer has the language in its version (`0.2-az`). Only a new major version asks again, so another language never does. |
+
 #### 9. Tests
 
 - **Vitest, `apps/mobile`:**

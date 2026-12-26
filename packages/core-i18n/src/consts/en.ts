@@ -1472,8 +1472,14 @@ export const en = {
     },
     save: {
       title: 'Save your score',
-      // new: wireframe O9b body line (Halimat's)
-      body: "So it's safe if you change or lose your phone.",
+      // Dr. Fatima, 26 Dec 2026 (RF-210 ruling 5): the old text promised that nothing is lost with the phone.
+      body:
+        "Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone.",
+      // Health information off: nothing goes to the account, so there is no score to save there (RF-210 ruling 5).
+      healthOff: {
+        title: 'Create your account',
+        body: 'Health information is off, so your answers stay only on this phone, even after you sign in.',
+      },
       apple: 'Continue with Apple',
       google: 'Continue with Google',
       email: 'Continue with email',
@@ -2109,7 +2115,7 @@ export const en = {
       title: 'Sign out on this phone?',
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
       settingsLine:
-        "App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
+        "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
       // F10 (Dr. Fatima, 22 Dec 2026): when an item is on, or the phone can't tell (family.md 12.4).
       buddiesLine: 'Your buddies can still see anything you share with them. To stop, turn it off in Family first.',
       healthAppLine: 'Nothing in {healthApp} changes.',
@@ -2298,6 +2304,11 @@ export const en = {
     units: {
       kgA11y: 'kilograms',
       cmA11y: 'centimetres',
+    },
+    // Language (step 1, 1c). English signed by Dr. Fatima, 26 Dec 2026 (step1-2026-12-26/texts.md). The units come with 1e.
+    language: {
+      heading: 'Language',
+      buttonA11y: 'Language: {language}',
     },
     notifications: {
       showDetails: 'Show details in notifications',

@@ -1468,7 +1468,13 @@ export const ja: TranslationResource = {
     },
     save: {
       title: 'スコアを保存する',
-      body: 'スマートフォンを変えたりなくしたりしても安心です。',
+      // NEEDS NATIVE REVIEW: step1-strings.md rows 91 to 93 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
+      body:
+        'スコアと多くの回答をアカウントに保存するには、ログインしてください。新しいスマートフォンでログインすると、保存したスコアと回答が戻ります。一部の回答は、このスマートフォンにだけ残ります。',
+      healthOff: {
+        title: 'アカウントを作成',
+        body: '健康情報の利用がオフになっているため、ログインしたあとも、回答はこのスマートフォンにだけ残ります。',
+      },
       apple: 'Appleで続ける',
       google: 'Googleで続ける',
       email: 'メールアドレスで続ける',
@@ -2144,8 +2150,9 @@ export const ja: TranslationResource = {
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
+      // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
-        'アプリのロック、「困ったときは」で選んだ国、お知らせの時間は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
+        'アプリのロック、言語の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.
       buddiesLine:
         '共有している内容があれば、仲間は引き続きそれを見ることができます。止めるには、先に「家族」タブで共有をオフにしてください。',
@@ -2368,6 +2375,11 @@ export const ja: TranslationResource = {
     units: {
       kgA11y: 'キログラム',
       cmA11y: 'センチメートル',
+    },
+    // Language (step 1, 1c). Seima, 26 Dec 2026, step1-strings.md rows 34 and 36. NEEDS NATIVE REVIEW (batch 27).
+    language: {
+      heading: '言語',
+      buttonA11y: '言語：{language}',
     },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).

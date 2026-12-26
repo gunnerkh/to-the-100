@@ -19,7 +19,7 @@ const phoneDocument = (): ExportDocument =>
   buildExportDocument({
     tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] },
     serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
-    settings: { appLock: true, needHelpCountry: null, checkInTime: null },
+    settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null },
     appVersion: '1.0.0 (42)',
     now,
   })
@@ -72,7 +72,7 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
       format: 'tothe100-export',
       formatVersion: 1,
       appVersion: '1.0.0 (42)',
-      phone: { tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] }, settings: { appLock: true, needHelpCountry: null, checkInTime: null } },
+      phone: { tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] }, settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null } },
       serverIncluded: false,
       serverNotIncludedReason: 'noAccount',
       server: null,
@@ -84,7 +84,7 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
     const document = buildExportDocument({
       tables: {},
       serverSection: { serverIncluded: true, server: serverCopy },
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null },
       appVersion: '1.0.0',
       now,
     })

@@ -27,7 +27,7 @@ const goodFile = (): Record<string, unknown> => ({
             : [],
       ]),
     ),
-    settings: { appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00' },
+    settings: { appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', language: null },
   },
   server: null,
   serverIncluded: false,
@@ -127,7 +127,7 @@ describe('exportFileProblems (F15 plan 4; PD4)', () => {
 
   it('needs appLock as true or false', () => {
     const file = goodFile()
-    ;(file.phone as { settings: Record<string, unknown> }).settings = { needHelpCountry: 'AZ', checkInTime: '20:00' }
+    ;(file.phone as { settings: Record<string, unknown> }).settings = { needHelpCountry: 'AZ', checkInTime: '20:00', language: null }
     expect(check(file)).toContain('phone.settings.appLock is not true or false')
   })
 })
@@ -159,18 +159,18 @@ describe('no deleted rows in either export (#151, #153)', () => {
 })
 
 // EF4 (export test plan; architecture 5.4.2 section 8a; decision 63): phone.settings is exactly appLock,
-// needHelpCountry and checkInTime. Since #168 and #171 these checks are part of exportFileProblems, so every file above
+// needHelpCountry, checkInTime and language. Since #168 and #171 these checks are part of exportFileProblems, so every file above
 // runs them too; this block names each rule.
 describe('EF4: phone.settings in every export', () => {
   const withSettings = (settings: Record<string, unknown>) => ({ ...goodFile(), phone: { ...(goodFile().phone as object), settings } })
   const settingsProblems = (settings: Record<string, unknown>) => check(withSettings(settings)).filter((problem) => problem.startsWith('phone.settings'))
 
   it.each([
-    [{ appLock: true, needHelpCountry: 'AZ', checkInTime: '07:30' }],
-    [{ appLock: false, needHelpCountry: 'JP', checkInTime: '00:00' }],
-    [{ appLock: true, needHelpCountry: 'ZZ', checkInTime: '23:59' }],
-    [{ appLock: true, needHelpCountry: null, checkInTime: '20:00' }],
-    [{ appLock: false, needHelpCountry: null, checkInTime: null }],
+    [{ appLock: true, needHelpCountry: 'AZ', checkInTime: '07:30', language: 'az' }],
+    [{ appLock: false, needHelpCountry: 'JP', checkInTime: '00:00', language: 'ja' }],
+    [{ appLock: true, needHelpCountry: 'ZZ', checkInTime: '23:59', language: 'en' }],
+    [{ appLock: true, needHelpCountry: null, checkInTime: '20:00', language: null }],
+    [{ appLock: false, needHelpCountry: null, checkInTime: null, language: null }],
   ])('passes %j', (settings) => {
     expect(check(withSettings(settings))).toEqual([])
   })
@@ -185,33 +185,40 @@ describe('EF4: phone.settings in every export', () => {
     ['a number', 31],
     ['a locale', 'az-AZ'],
   ])('rejects needHelpCountry as %s', (_label, needHelpCountry) => {
-    expect(settingsProblems({ appLock: false, needHelpCountry, checkInTime: '20:00' })).toEqual([
+    expect(settingsProblems({ appLock: false, needHelpCountry, checkInTime: '20:00', language: null })).toEqual([
       `phone.settings.needHelpCountry ${JSON.stringify(needHelpCountry)} is neither a two-letter capital country code (or ZZ) nor null`,
     ])
   })
 
   it.each([['8pm'], ['7:30'], ['24:00'], ['12:60'], ['20:00:00'], [''], [1200]])('rejects checkInTime %j', (checkInTime) => {
-    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime })).toEqual([
+    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime, language: null })).toEqual([
       `phone.settings.checkInTime ${JSON.stringify(checkInTime)} is neither HH:MM nor null`,
     ])
   })
 
+  it.each([['ru'], ['AZ'], ['phone'], [''], [1]])('rejects language %j', (language) => {
+    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', language })).toEqual([
+      `phone.settings.language ${JSON.stringify(language)} is none of en, az, ja and null`,
+    ])
+  })
+
   it.each([['true'], [1], [null]])('rejects appLock %j', (appLock) => {
-    expect(settingsProblems({ appLock, needHelpCountry: 'AZ', checkInTime: '20:00' })).toEqual(['phone.settings.appLock is not true or false'])
+    expect(settingsProblems({ appLock, needHelpCountry: 'AZ', checkInTime: '20:00', language: null })).toEqual(['phone.settings.appLock is not true or false'])
   })
 
   it('names each missing key (the #147 file had appLock only)', () => {
-    expect(settingsProblems({ appLock: false })).toEqual(['phone.settings has no needHelpCountry (EF4)', 'phone.settings has no checkInTime (EF4)'])
+    expect(settingsProblems({ appLock: false })).toEqual(['phone.settings has no needHelpCountry (EF4)', 'phone.settings has no checkInTime (EF4)', 'phone.settings has no language (EF4)'])
     expect(settingsProblems({})).toEqual([
       'phone.settings.appLock is not true or false',
       'phone.settings has no needHelpCountry (EF4)',
       'phone.settings has no checkInTime (EF4)',
+      'phone.settings has no language (EF4)',
     ])
   })
 
-  it.each([['reviewDay'], ['needHelpRegion'], ['language']])('rejects the extra key %s', (key) => {
-    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', [key]: 'x' })).toEqual([
-      `phone.settings has "${key}", which is not one of appLock, needHelpCountry, checkInTime (EF4)`,
+  it.each([['reviewDay'], ['needHelpRegion'], ['locale']])('rejects the extra key %s', (key) => {
+    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', language: null, [key]: 'x' })).toEqual([
+      `phone.settings has "${key}", which is not one of appLock, needHelpCountry, checkInTime, language (EF4)`,
     ])
   })
 

@@ -1,17 +1,19 @@
 import { Link, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
+import { focusOn } from '../../accessibilityFocus'
 import { appAiConsentGate } from '../../aiConsentServices'
 import { connectStepHref, noConnectStepReturn, takeConnectStepShown } from '../../connectStepReturn'
 import { appCrashReports } from '../../crashReportServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
+import { appLanguage } from '../../i18n'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
 import { DividedCard, MenuRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { isAppAiReadingAvailable } from '../../snapServices'
-import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
+import { languageNames, maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { useExportMyData, useExportRowFocus, useOnboarding, useThemeColors } from '../../hooks'
 
 const openExportSources = async () => (await openAppSync()).exportSources()
@@ -44,6 +46,13 @@ const MeScreen = () => {
     isCrashReportsOpen.current = true
     router.push('/crash-reports')
   }
+  // The same for the language screen.
+  const isLanguageOpen = useRef(false)
+  const languageRowRef = useRef<ViewInstance | null>(null)
+  const openLanguage = () => {
+    isLanguageOpen.current = true
+    router.push('/language')
+  }
   // After the Connect step (permissions 7.1): its row, or the health row when that is gone.
   const [connectStepReturn, setConnectStepReturn] = useState(noConnectStepReturn)
   const openCountry = () => {
@@ -61,6 +70,10 @@ const MeScreen = () => {
       isCountryOpen.current = false
       if (isCrashReportsOpen.current) setFocusCrashReportsRequest((value) => value + 1)
       isCrashReportsOpen.current = false
+      if (!isLanguageOpen.current) return undefined
+      isLanguageOpen.current = false
+      const frame = focusOn(languageRowRef)
+      return () => cancelAnimationFrame(frame)
     }, [onScreenFocus]),
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
@@ -93,6 +106,17 @@ const MeScreen = () => {
             <MenuRow label={t('help.link')} icon="hand-left-outline" onPress={() => router.push('/need-help')} testID="tabs.me.needHelp" />
             {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
             <MenuRow label={t('scoreInfo.title')} icon="information-circle-outline" onPress={() => router.push('/how-score-works')} testID="tabs.me.howScoreWorks" />
+          </DividedCard>
+        </View>
+        <View style={styles.firstCard}>
+          <DividedCard>
+            <MenuRow
+              ref={languageRowRef}
+              label={t('settings.language.heading')}
+              helper={languageNames[appLanguage.language()]}
+              onPress={openLanguage}
+              testID="tabs.me.language"
+            />
           </DividedCard>
         </View>
         <PrivacySection

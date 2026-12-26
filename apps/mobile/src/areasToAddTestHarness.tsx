@@ -93,7 +93,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
       <I18nextProvider i18n={i18n}>
         <OnboardingProvider
           openStore={async () =>
-            createOnboardingStore(onboardingRepository, { now: () => now, newId: newTestId, region: 'GB', language, profile, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
+            createOnboardingStore(onboardingRepository, { now: () => now, newId: newTestId, region: 'GB', language: () => language, profile, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
           }
           services={fakeServices}
         >

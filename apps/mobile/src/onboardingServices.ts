@@ -61,7 +61,7 @@ import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { EmailSignIn, OnboardingServices } from './hooks'
-import { i18n } from './i18n'
+import { appLanguage, i18n } from './i18n'
 import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
@@ -322,6 +322,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     onAccountChange: (listener) => appAccountGate().onChange(listener),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
+    language: appLanguage,
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
     clearPhotoFiles,
     clearExportFolder,
@@ -388,6 +389,7 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
     await appCrashReports().turnOff()
     await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
     forgetNeedHelpCountry()
+    appLanguage.forgetSaved()
     // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithFiles`), or Welcome (RF-158).
     clearPhotoFiles()
   },
@@ -828,11 +830,11 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
-  return createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),
-    language: i18n.language,
+    language: () => i18n.language,
     onHealthConsentChanged: onAppHealthConsentChanged,
     onConsentDeclined: () => sync.request('recordSaved'),
     profile: sync.profile,
@@ -842,6 +844,13 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })
+  return {
+    ...store,
+    save: async (...saved) => {
+      await store.save(...saved)
+      void appLanguage.keep().catch(() => undefined)
+    },
+  }
 }
 
 // App lifecycle hooks for the sync provider: the session refreshes only while the app is in front.
