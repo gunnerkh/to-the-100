@@ -868,12 +868,13 @@ describe('routes while the information belongs to another account (RF-126)', () 
 describe('the cover (RF-126)', () => {
   const cover = () => screen.queryByTestId('me.accountChecking')
 
-  it('at start: only the app name until the first answer, "Loading…" after 1 s', async () => {
+  it('at start: only the logo until the first answer, "Loading…" after 1 s', async () => {
     await seedPhoneOfUserA()
     mockStoreSession(session('user-a'))
     mockOwnerRead.mode = 'waits'
     await startApp()
-    expect(within(cover()!).getAllByText(/./).map((text) => text.props.children)).toEqual([appNames.en])
+    expect(within(cover()!).queryAllByText(/./)).toEqual([])
+    expect(screen.getByTestId('me.accountChecking.logo')).toHaveProp('accessibilityLabel', appNames.en)
     expect(screen.queryByTestId('me.accountGate.content')).toBeNull()
     await pass(1_000)
     expect(screen.getByTestId('me.accountChecking.loading')).toHaveTextContent('Loading…')

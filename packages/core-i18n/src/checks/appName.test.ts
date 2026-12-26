@@ -28,6 +28,11 @@ describe('the app name in the texts', () => {
     expect(textAt(translations[language], 'app.name')).toBe(appNames[language])
   })
 
+  // はれ is only the logo's drawing (docs/design/brand/hale/README.md, "Rules").
+  it.each(supportedLanguages)('%s: no text holds はれ', (language) => {
+    expect(flattenKeys(translations[language]).filter((key) => textAt(translations[language], key).includes('はれ'))).toEqual([])
+  })
+
   it.each(supportedLanguages)('%s: the score has no name in its label (glossary G02)', (language) => {
     const score = flattenKeys(texts[language]).filter((key) => key.startsWith('home.score.'))
     expect(score.length).toBeGreaterThan(10)

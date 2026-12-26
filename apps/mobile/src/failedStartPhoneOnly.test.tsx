@@ -196,6 +196,7 @@ it('the marker can not be read: "can’t open right now" with Need help, not the
   await renderRouter(routes, { initialUrl: '/' })
   await settle()
   expect(screen.getByTestId('me.accountUnreadable.title')).toHaveTextContent(`${appNames.en} can't open right now`)
+  expect(screen.getByTestId('me.accountUnreadable.logo')).toHaveProp('accessibilityLabel', appNames.en)
   expect(screen.getByTestId('me.accountUnreadable.needHelp')).toBeOnTheScreen()
   expectCovered()
 

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusNow } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { HareLogo } from '../Drawings'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
 
 export type LockScreenProps = {
@@ -14,7 +15,7 @@ export type LockScreenProps = {
 }
 
 // other-screens "App lock", lock screen layout: one centred column, no personal data, nothing from the screen under
-// it. App name, title, (the "Still locked" line), Unlock, Need help?. The system prompt names Face ID, Touch ID,
+// it. Logo, title, (the "Still locked" line), Unlock, Need help?. The system prompt names Face ID, Touch ID,
 // fingerprint or the passcode itself, so the button is one word on every phone.
 export const LockScreen = ({ isStillLocked, onUnlock, onNeedHelp }: LockScreenProps) => {
   const { t } = useTranslation()
@@ -40,7 +41,7 @@ export const LockScreen = ({ isStillLocked, onUnlock, onNeedHelp }: LockScreenPr
         contentContainerStyle={[styles.content, { paddingTop: spacing.section, paddingBottom: insets.bottom + spacing.section }]}
       >
         <View style={styles.column}>
-          <AppText variant="secondary">{t('app.name')}</AppText>
+          <HareLogo testID="lock.logo" />
           <View ref={titleRef} accessible>
             <AppText variant="title" testID="lock.title">
               {t('appLock.title')}
