@@ -34,17 +34,20 @@ const walk = (value: unknown, path: string, visit: (path: string, key: string, v
 }
 
 /**
- * EF4 (export test plan; architecture 5.4.2 section 8a, decision 63): the phone-only settings, exactly these three keys.
+ * EF4 (export test plan; architecture 5.4.2 section 8a, decision 63): the phone-only settings, exactly these four keys.
  * - `appLock`: true or false.
  * - `needHelpCountry`: an ISO 3166-1 alpha-2 code in capitals (`ZZ` = "Another country"), or null for "Use my phone's
  *   region". Nothing else: no name, no lower case, no three-letter code.
  * - `checkInTime`: `HH:MM` (00:00-23:59), or null when it was never set.
+ * - `language`: `en`, `az` or `ja`, or null when none was chosen (section 8b).
  * Part of every `exportFileProblems` run since #171 put both new keys in the app's file.
  */
-export const exportSettingsKeys = ['appLock', 'needHelpCountry', 'checkInTime'] as const
+export const exportSettingsKeys = ['appLock', 'needHelpCountry', 'checkInTime', 'language'] as const
 
 const countryCode = /^[A-Z]{2}$/
 const checkInTime = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const appLanguages: readonly unknown[] = ['en', 'az', 'ja']
 
 const settingsProblems = (settings: unknown): string[] => {
   if (!isRecord(settings)) return ['phone.settings is missing']
@@ -57,6 +60,10 @@ const settingsProblems = (settings: unknown): string[] => {
   if (!('checkInTime' in settings)) problems.push('phone.settings has no checkInTime (EF4)')
   else if (settings.checkInTime !== null && !(typeof settings.checkInTime === 'string' && checkInTime.test(settings.checkInTime))) {
     problems.push(`phone.settings.checkInTime ${JSON.stringify(settings.checkInTime)} is neither HH:MM nor null`)
+  }
+  if (!('language' in settings)) problems.push('phone.settings has no language (EF4)')
+  else if (settings.language !== null && !appLanguages.includes(settings.language)) {
+    problems.push(`phone.settings.language ${JSON.stringify(settings.language)} is none of en, az, ja and null`)
   }
   for (const key of Object.keys(settings)) {
     if (!(exportSettingsKeys as readonly string[]).includes(key)) problems.push(`phone.settings has "${key}", which is not one of ${exportSettingsKeys.join(', ')} (EF4)`)

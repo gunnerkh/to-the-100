@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   checkInTimeStepMinutes,
+  deletingLineDelayMs,
   eveningCheckInTime,
   morningCheckInTime,
   reviewDayOptions,
 } from '../../consts'
-import { useOnboarding, useOnboardingNavigation, useOptionalAppLock } from '../../hooks'
+import { useDelayedFlag, useFinishOnboarding, useOnboarding, useOnboardingNavigation, useOptionalAppLock } from '../../hooks'
 import { clockTimeFormat, localeFor } from '../../locale'
 import type { RhythmAnswers } from '../../onboardingAnswers'
-import { AppText, OnboardingScreen, PrimaryButton, SingleChoice, Stepper, ToggleRow } from '../OnboardingParts'
+import { skipStep } from '../../onboardingFlow'
+import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, SingleChoice, Stepper, ToggleRow } from '../OnboardingParts'
+import { FinishFailedScreen } from './FinishFailedScreen'
 
 type TimeChoice = 'morning' | 'evening' | 'custom'
 
@@ -42,10 +45,14 @@ const weekdayName = (language: string, weekday: number, style: 'short' | 'long')
 // Screen 9a: check-in time, weekly review day, app lock, then the notification permission.
 // App lock is the real setting (F15, PD5): the toggle asks for the phone's authentication like the one in Me. The
 // answer is kept too. The check-in time and review day drive the local reminders (ReminderSync).
+// Someone who is surely signed in skips "Save your score": setup finishes here (Dr. Fatima, RF-210 ruling 5).
 export const RhythmStep = () => {
   const { t, i18n } = useTranslation()
   const { answers, services, update } = useOnboarding()
   const { goNext } = useOnboardingNavigation('rhythm')
+  const { isBusy, changeBusy, finish, signedInFinishError } = useFinishOnboarding()
+  const showsFinishing = useDelayedFlag(isBusy, deletingLineDelayMs)
+  const isLeaving = useRef(false)
   const { rhythm } = answers
   const appLock = useOptionalAppLock()
   const [needsScreenLock, setNeedsScreenLock] = useState(false)
@@ -78,18 +85,52 @@ export const RhythmStep = () => {
     if (choice === 'evening') set({ checkInTime: eveningCheckInTime })
   }
 
+  const finishSignedIn = async () => {
+    changeBusy(true)
+    await finish({ isSignedIn: true })
+    changeBusy(false)
+  }
+
+  // Not known to be signed in: the next step asks.
+  const leave = async () => {
+    if (isLeaving.current) return
+    isLeaving.current = true
+    if (await services.isSignedIn().catch(() => false)) {
+      await finishSignedIn()
+    } else {
+      goNext()
+    }
+    isLeaving.current = false
+  }
+
   const onContinue = async () => {
     // The system dialog appears right after the primer line, which stays on screen above the button.
     await services.requestNotificationPermission()
-    goNext()
+    await leave()
   }
+
+  const onSkip = () => {
+    update((current) => skipStep(current, 'rhythm'))
+    void leave()
+  }
+
+  if (signedInFinishError) return <FinishFailedScreen notice={signedInFinishError} isBusy={isBusy} onTryAgain={() => void finishSignedIn()} />
 
   return (
     <OnboardingScreen
       step="rhythm"
       testID="onboarding.rhythm"
       title={t('onboarding.rhythm.title')}
-      footer={<PrimaryButton label={t('common.continue')} onPress={() => void onContinue()} testID="onboarding.rhythm.continue" />}
+      onSkip={onSkip}
+      isBusy={isBusy}
+      // While setup finishes, a failure is `FinishFailedScreen`'s to say.
+      saveErrorReading={isBusy ? 'wait' : 'now'}
+      footer={
+        <>
+          {showsFinishing ? <LoadingLine testID="onboarding.rhythm.busy" /> : null}
+          <PrimaryButton label={t('common.continue')} onPress={() => void onContinue()} testID="onboarding.rhythm.continue" isBusy={isBusy} />
+        </>
+      }
     >
       <SingleChoice
         question={t('onboarding.rhythm.checkInTime')}

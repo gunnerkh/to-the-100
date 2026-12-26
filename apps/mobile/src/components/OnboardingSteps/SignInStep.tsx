@@ -1,6 +1,8 @@
+import type { TranslationKey } from '@tothe100/core-i18n'
 import { useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { storageNoteKeys } from '../../consts'
 import { newNotice, useOnboarding, useOnboardingNavigation, type Notice, type OnboardingServices, type SignInProvider } from '../../hooks'
 import { stepPaths } from '../../onboardingFlow'
 import { AppText, OnboardingFrame, StatusMessage } from '../OnboardingParts'
@@ -19,11 +21,13 @@ export type SignInPanelProps = {
   testID: string
   body: string
   unavailable: string
+  // Where the data is kept, under the buttons (onboarding only).
+  storageNoteKey?: TranslationKey
 }
 
 // The sign-in buttons and the email form, shared by onboarding's "I already have an account" and the sign-in screen
 // outside onboarding (RF-29, architecture 5.3.3). Apple first on iOS, Google first on Android.
-export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBusyChange, testID, body, unavailable }: SignInPanelProps) => {
+export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBusyChange, testID, body, unavailable, storageNoteKey }: SignInPanelProps) => {
   const { t } = useTranslation()
   const [unavailableNotice, setUnavailableNotice] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
@@ -56,13 +60,22 @@ export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBu
       onBack={onBack}
       isBusy={isBusy}
       footer={
-        showEmailForm ? null : (
-          <SignInButtons
-            platform={services.healthAdapter.platform}
-            isBusy={isBusy}
-            onSignIn={signIn}
-            testIDs={{ apple: `${testID}.apple`, google: `${testID}.google`, email: `${testID}.email`, busy: `${testID}.busy` }}
-          />
+        showEmailForm && !storageNoteKey ? null : (
+          <>
+            {showEmailForm ? null : (
+              <SignInButtons
+                platform={services.healthAdapter.platform}
+                isBusy={isBusy}
+                onSignIn={signIn}
+                testIDs={{ apple: `${testID}.apple`, google: `${testID}.google`, email: `${testID}.email`, busy: `${testID}.busy` }}
+              />
+            )}
+            {storageNoteKey ? (
+              <AppText variant="secondary" testID="onboarding.signIn.storage">
+                {t(storageNoteKey)}
+              </AppText>
+            ) : null}
+          </>
         )
       }
     >
@@ -93,8 +106,12 @@ export const SignInStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const navigation = useNavigation()
-  const { services } = useOnboarding()
+  const { services, consentMarket, healthConsent } = useOnboarding()
   const { goNext } = useOnboardingNavigation('welcome')
+  // Someone who signs in here never sees the save step, so its storage line is here too (Dr. Fatima, RF-210 ruling 5).
+  // The market comes from a stored answer or the phone's region. Without both, the line names no place.
+  const isMarketKnown = healthConsent !== null || services.region !== null
+  const hasServer = services.hasBackend ?? true
 
   const goBack = () => {
     if (router.canGoBack()) router.back()
@@ -112,6 +129,7 @@ export const SignInStep = () => {
       testID="onboarding.signIn"
       body={t('onboarding.signIn.body')}
       unavailable={t('onboarding.signIn.unavailable')}
+      storageNoteKey={hasServer ? storageNoteKeys[isMarketKnown ? consentMarket : 'az'] : undefined}
     />
   )
 }

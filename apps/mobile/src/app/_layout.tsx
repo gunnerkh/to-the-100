@@ -24,8 +24,8 @@ import { appCrashReports } from '../crashReportServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
-import { ScreenHoldsContext, useAccountGateState, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
-import { i18n } from '../i18n'
+import { ScreenHoldsContext, useAccountGateState, useLanguageRefresh, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
+import { appLanguage, i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
 import {
@@ -92,6 +92,7 @@ const RootLayout = () => {
     void clearExportFolder()
     clearPhotoFiles()
   }, [])
+  useLanguageRefresh(appLanguage)
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname

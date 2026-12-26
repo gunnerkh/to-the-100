@@ -158,7 +158,7 @@ const onboardingStoreOf = (sync: OpenedSync) =>
     now,
     newId,
     region: 'GB',
-    language: 'en',
+    language: () => 'en',
     profile: sync.profile,
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
   })

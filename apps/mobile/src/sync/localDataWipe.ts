@@ -31,6 +31,12 @@ export const deletePendingShownKey = 'tothe100.delete-pending-shown.v1'
 export const needHelpCountryKey = 'tothe100.need-help-country.v1'
 
 /**
+ * The app language the person chose (architecture 5.4.2 section 8b): `en`, `az` or `ja`. No key means no choice:
+ * the app follows the phone. Phone only, never synced. The wipe removes it; "Delete my health information" keeps it (not health data).
+ */
+export const languageChoiceKey = 'tothe100.language.v1'
+
+/**
  * `signOut`: sign-out. `deleteAccount`: "Delete my account", the same steps as a sign-out; when the next start has to
  * finish it, onboarding screen 1 says once that the account is deleted (`deletedNoticeKey`). `keepSession`: the account
  * mismatch screen's "Delete the data on this phone": the earlier account's data goes, the account that just signed in
@@ -74,7 +80,7 @@ export type PendingWipeSteps = {
   cancelNotifications: () => Promise<void>
   /**
    * Removes the phone-only things kept outside the database: the notices of an earlier wipe, the app lock setting
-   * (`appLockSettingKey`), the Need help country (`needHelpCountryKey`) and the export folder (`cacheDirectory/export/`,
+   * (`appLockSettingKey`), the Need help country (`needHelpCountryKey`), the language (`languageChoiceKey`) and the export folder (`cacheDirectory/export/`,
    * F15 plan 4 and E15). Removing one that isn't there is not an error.
    */
   removeDeviceSettings: () => Promise<void>
@@ -99,6 +105,7 @@ export const removeDeviceSettingsFrom =
     await secureStore.removeItem(welcomeNoticeKey)
     await secureStore.removeItem(appLockSettingKey)
     await secureStore.removeItem(needHelpCountryKey)
+    await secureStore.removeItem(languageChoiceKey)
     await secureStore.removeItem(deletionReceiptStorageKey)
     await secureStore.removeItem(deletePendingShownKey)
     await endExport()

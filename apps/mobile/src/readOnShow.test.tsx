@@ -229,19 +229,23 @@ describe('setup', () => {
     expect(timesRead(texts.setupSave)).toBe(2)
   })
 
-  it('finishing fails: only its own message, at each tap', async () => {
+  it.each([
+    ['save', true],
+    ['save', false],
+    ['rhythm', true],
+  ] as const)('finishing fails on %s, signed in %s: only its own message, at each tap', async (step, isSignedIn) => {
     await openSetup(
-      'save',
-      'save',
+      step,
+      step,
       (repository) => {
         repository.saveState = failing
       },
-      { isSignedIn: async () => true },
+      { isSignedIn: async () => isSignedIn },
     )
-    await press('onboarding.save.continue')
-    expect(timesRead(texts.finish)).toBe(1)
-    await press('onboarding.save.continue')
-    expect(timesRead(texts.finish)).toBe(2)
+    await press(isSignedIn ? `onboarding.${step}.continue` : 'onboarding.save.notNow')
+    await waitFor(() => expect(timesRead(texts.finish)).toBe(1))
+    await press(isSignedIn ? 'onboarding.finishFailed.tryAgain' : 'onboarding.save.notNow')
+    await waitFor(() => expect(timesRead(texts.finish)).toBe(2))
     expect(timesRead(texts.setupSave)).toBe(0)
   })
 })

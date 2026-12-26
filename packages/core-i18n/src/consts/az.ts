@@ -1402,7 +1402,13 @@ export const az: TranslationResource = {
     },
     save: {
       title: 'Balınızı yadda saxlayın',
-      body: 'Telefonunuzu dəyişsəniz və ya itirsəniz də, balınız qorunacaq.',
+      // NEEDS NATIVE REVIEW: step1-strings.md rows 91 to 93 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
+      body:
+        'Balınızı və bir çox cavabınızı hesabınızda saxlamaq üçün daxil olun. Yeni telefonda hesabınıza daxil olanda onlar geri qayıdacaq. Bəzi cavablar yalnız bu telefonda qalır.',
+      healthOff: {
+        title: 'Hesab yaradın',
+        body: 'Sağlamlıq məlumatlarından istifadə bağlıdır, ona görə hesabınıza daxil olsanız da, cavablarınız yalnız bu telefonda qalır.',
+      },
       apple: 'Apple ilə davam edin',
       google: 'Google ilə davam edin',
       email: 'E-poçt ilə davam edin',
@@ -2078,8 +2084,9 @@ export const az: TranslationResource = {
     signOut: {
       title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
       body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır.',
+      // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
-        'Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+        'Tətbiq kilidi, dil seçiminiz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "nə varsa" (whatever there is): true also when nothing is.
       buddiesLine:
         'Paylaşdığınız nə varsa, sağlamlıq yoldaşlarınız onu yenə də görə bilər. Bunu dayandırmaq üçün əvvəlcə Yaxınlar bölməsində paylaşımı söndürün.',
@@ -2295,6 +2302,11 @@ export const az: TranslationResource = {
     },
   },
   settings: {
+    // Language (step 1, 1c). Seima, 26 Dec 2026, step1-strings.md rows 34 and 36. NEEDS NATIVE REVIEW (batch 27).
+    language: {
+      heading: 'Dil',
+      buttonA11y: 'Dil: {language}',
+    },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: 'Bildirişlərdə təfərrüatları göstərmək',

@@ -40,6 +40,7 @@ export {
   deletedNoticeKey,
   deletePendingShownKey,
   finishPendingWipe,
+  languageChoiceKey,
   readPendingWipe,
   needHelpCountryKey,
   removeDeviceSettingsFrom,

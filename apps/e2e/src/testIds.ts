@@ -19,6 +19,8 @@ export const testIdFeatures = [
   'healthNumbers',
   'family',
   'me',
+  // The language answers and their window, the same on onboarding screen 1 and in Me (docs/design/language-and-units.md 9)
+  'language',
   'paywall',
   'quit',
   'needHelp',
