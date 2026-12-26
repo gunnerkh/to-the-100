@@ -9,7 +9,7 @@ import { formattersFor } from './components/AreaDetailScreen/areaFormat'
 import { setUpCheckIn } from './checkInTestHarness'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
-import { joinCharacters, keepWordsWhole } from './japaneseBreaks'
+import { joinCharacters, keepCheckInWhole, keepWordsWhole } from './japaneseBreaks'
 
 const i18n = createI18n({ language: 'ja' })
 const inJapanese = (children: ReactNode) => {
@@ -28,6 +28,12 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
     expect(keepWordsWhole(text)).toBe(`11項目中8項目・${joinCharacters('スコアのしくみ')}`)
     expect(keepWordsWhole(text).replaceAll('\u2060', '')).toBe(text)
     expect(keepWordsWhole('How it works')).toBe('How it works')
+  })
+
+  it('English: "check-in" stays in one piece, and the text is the same without the joiners', () => {
+    const text = "Answer the food question in today's check-in."
+    expect(keepCheckInWhole(text)).toBe(`Answer the food question in today's ${joinCharacters('check-in')}.`)
+    expect(keepCheckInWhole(text).replaceAll('\u2060', '')).toBe(text)
   })
 
   it('Home: "How it works" is drawn whole, and a screen reader gets the plain word', async () => {
