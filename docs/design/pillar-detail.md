@@ -379,7 +379,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
-| `bmi` (3) | Weight and height | — | "{weight} · added {date}" · Hide weight numbers: "Added {date}" (`pillar.body.bmi.statusHidden`) | "Not added yet" with "Add": the weight, or the height when only that is missing (`/add/height`). `pillar.body.bmi.gapHeight` ("Add your height in Me") is **retired** (RF-198, 26 Dec 2026): it sent people away for something this page can ask |
+| `bmi` (3) | Weight and height | — | "{weight} · added {date}" · Hide weight numbers: "Added {date}" (`pillar.body.bmi.statusHidden`, signed 26 Dec); the setup weight "From setup" | "Not added yet" with "Add": the weight, or the height when only that is missing (`/add/height`). `pillar.body.bmi.gapHeight` ("Add your height in Me") is **retired** (RF-198, 26 Dec 2026): it sent people away for something this page can ask |
 | `waistToHeight` (3) | Waist | "Measured around your middle, level with your belly button" | "{waist} · added {date}" · hidden: "Added {date}" | "Add" (waist) |
 
 - **Never shown (F3 confirmed by Dr. Fatima, 1 Dec 2026):** BMI, the waist-to-height ratio, a band, "healthy weight", "overweight", "underweight", a target weight. With "Hide weight numbers" on, no weight or waist number appears anywhere on these screens.

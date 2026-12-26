@@ -9,7 +9,7 @@
 
 ## 1. The row and the screen
 
-- Me: first row of the second card, "Profile", no helper line. No health information shows on Me.
+- Me: first row of the second card, "Profile", no helper line. **In Azerbaijani the row and the title say "Şəxsi məlumatlar"** ("Personal details"), because the Me tab is already "Profil". No health information shows on Me.
 - Route `/profile`, deep link `tothe100://profile`. Pushed screen, Back, no tab bar, no primary button, no Save button.
 - Under the title: "We use these to set fair targets for your age." (`onboarding.profile.note`).
 
@@ -32,7 +32,8 @@
 | State | What shows |
 |---|---|
 | Nothing added | "—" at the end of the row. Never 0, never a guess, no "add this" |
-| Weights hidden | Weight and Waist show "Added {date}" (`pillar.body.bmi.statusHidden`), or "—" |
+| Weights shown | The number with its unit, no date: "72 kg" |
+| Weights hidden | Weight and Waist show **"Added {date}"** (`pillar.body.bmi.statusHidden`, one key for both, signed), for example "Added 15 November", with the year when it isn't this year. The latest weight is the one from setup: **"From setup"** (`profile.weights.fromSetup`). From the phone's health app (step 2): the date alone. None: "—" |
 | Last weight too old to count | "—"; the old one is still in the list |
 | Health information off, paused or never answered | Cards 2 and 3 and Wheelchair are left out. Birth year, sex and height stay. No line about it: Privacy and data on Me is the place to turn it on |
 | Not saved | The old value stays; "That wasn't saved. Try again." (`common.saveError`) on the screen where it happened, read aloud |
@@ -43,7 +44,8 @@ After each change the score and the low-BMI rule for Body ideas are worked out a
 
 ## 3. Large text (from 150%, checked at 195%)
 
-- The value goes under its label, start-aligned; the arrow stays at the end. The switch stays beside the first line of its label.
+- **At every text size:** when label and value don't fit on one line with 12 pt between them, the value goes under its label, start-aligned, and may wrap there. Only that row changes. Label and value are never cut or squeezed into two narrow columns. The Azerbaijani Alcohol row ("Spirtli içkilər", "Xeyr və ya nadirən") does this at 100%.
+- From 150% the value goes under its label in every row; the arrow stays at the end, in the middle of the row's height. The switch stays beside the first line of its label.
 - Field and unit stay on one line; the kg / lb choice stacks. The Save button scrolls with the page.
 - Windows scroll inside themselves. Both buttons stay reachable, stacked.
 
@@ -195,7 +197,7 @@ What the person sees in that time:
 
 ## 8. Test IDs
 
-Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry `profile.edit.<field>`, `.field`, `.save`, `.clear`, `.error`. Check `valueCheck.window`, `.confirm`, `.change`; age `ageCheck.window`, `.yes`, `.no`. List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
+Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry `profile.edit.<field>`, `.field`, `.save`, `.clear`, `.error`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
 
 ## 9. Tests (Malik)
 

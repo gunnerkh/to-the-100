@@ -1,6 +1,6 @@
 # Step 1: new English texts
 
-26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 and 2.
+26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 3. **Section 4 is not signed.**
 
 The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight, the paused review and so on) are signed too. They are listed there and need translating as well.
 
@@ -56,7 +56,55 @@ English, Azərbaycanca and 日本語 are names and are never translated.
 |---|---|---|---|
 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Alcohol page and "Filling in over time", after a change to "No or rarely", while Alcohol isn't measured | Ruling 5.3 can leave Alcohol unmeasured for some days. The usual line, "2 of 4 days so far", would ask for answers the person can no longer give |
 
-## 3. Still open
+## 3. Keys for signed texts that had none
+
+Seima's names ([step1-strings.md](../../localisation/step1-strings.md), marked \*), **taken over unchanged**. This is the one list for the builders.
+
+| Key | English | Where it shows |
+|---|---|---|
+| `profile.hideWeightHelper` | Your weight and waist still count in your score. The numbers just aren't shown. | Under "Hide my weight numbers" |
+| `profile.weights.fromSetup` | From setup | List of weights, instead of a date; Profile row and Body page, weights hidden |
+| `profile.weights.deleteTitle` | Delete this weight? | Window, title |
+| `profile.waists.deleteTitle` | Delete this waist measurement? | Window, title |
+| `profile.weights.deleteBody` | Your score will be worked out again without it. | Window, weights and waists |
+| `profile.weights.keep` | Keep it | Window, main button, weights and waists |
+| `profile.weights.delete` | Delete | Window, second button, and the link in each row, weights and waists |
+| `profile.weights.deleted` | Weight deleted. | After deleting |
+| `profile.waists.deleted` | Waist measurement deleted. | After deleting |
+| `profile.weights.deleteError` | Couldn't delete it. Try again. | In the window |
+| `profile.weights.fromHealthApp` | This weight comes from {healthApp}. You can delete it there. | **Step 2** |
+| `profile.waists.fromHealthApp` | This waist measurement comes from {healthApp}. You can delete it there. | **Step 2** |
+| `me.privacy.export.hiddenNumbers` | The file can include your weight and waist numbers, even though they're hidden in the app. | Export, before the file is made |
+| `valueCheck.title` | Is this right? | Window, title |
+| `valueCheck.body` | You entered {value}. | Window, text |
+| `valueCheck.bodyHidden` | You chose to hide weight numbers, so the number isn't shown. If you're not sure, enter it again. | Window, text, weights hidden |
+| `valueCheck.confirm` | Yes, save it | Window, main button |
+| `valueCheck.change` | Change it | Window, second button |
+| `valueCheck.weightRefused` | This doesn't look like a weight in {unit}. Check the number and the unit. | Under the field |
+| `valueCheck.heightRefused` | This doesn't look like a height in {unit}. Check the number and the unit. | Under the field |
+| `valueCheck.waistRefused` | This doesn't look like a waist measurement in {unit}. Check the number and the unit. | Under the field |
+| `valueCheck.yearRefused` | Check the year. | Under the birth year |
+| `ageCheck.title` | Are you 18 or older? | Window |
+| `ageCheck.adultsOnly` | {app} is for people aged 18 and over. | Under the birth year |
+
+**Also signed:** `pillar.body.bmi.statusHidden` "Added {date}", weights hidden: at the end of the Weight and Waist rows in Profile, and under the same two parts on the Body page.
+
+**Split:** `settings.notifications.summary` becomes `settings.notifications.summaryCheckIn` ("Check-in at {time}") and `settings.notifications.summaryReview` ("Review on {day}"). The signed words don't change ([notifications 6](../notifications.md#6-strings)).
+
+## 4. Not signed
+
+| Key | English (draft) | Now in the app | Where it shows |
+|---|---|---|---|
+| `account.signOut.settingsLine` | App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | "Sign out on this phone?", from 1c |
+
+- **"Language choice", not "language":** someone who never chose has nothing to set again.
+- **"Reminder settings", not "reminder time":** from 1d the switches and the review time are only on the phone too. The new words are true before that as well, so the text changes once.
+- **Units (1e):** if they are also only on the phone, "your language choice" becomes "your language and unit choices".
+
+## 5. Still open
+
+- **Dr. Fatima:** the text in section 4.
+- **Hirao:** are the units stored only on the phone, as the language is? And the alcohol answer, the number of cigarettes a day and the setup weight don't sync: does signing out remove them for good? If so, the sign-out question must say so.
 
 - **Founder:** leave out "Show details in notifications" until it does something? It would change decision 65 ([notifications](../notifications.md#answered-pr-245-review-6-dec-2026)).
 - **Hirao:** the Alcohol points rule in ruling 5.3, before the Alcohol row is merged; architecture 6.3 for a running plan.

@@ -88,7 +88,7 @@ Asked at the end of onboarding, after the user has seen their first score, with 
 
 ### 1. Entry and route
 
-- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a one-line summary: "Check-in at 20:00 · Review on Sunday" (`settings.notifications.summary`, **new**), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off or the phone blocks them.
+- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a summary: "Check-in at 20:00 · Review on Sunday", made of two keys (section 6), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off or the phone blocks them.
 - Route `/notifications` (`app/notifications.tsx`), deep link `tothe100://notifications`. Pushed screen without the tab bar, with Back (same as area detail 2.2). Back returns to Me.
 - Onboarding not finished: onboarding first. App lock: unlock first.
 
@@ -131,7 +131,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 ### 4. Large text, Azerbaijani and Japanese
 
 - **150% and up:** the time value moves under its label, start-aligned. The switch stays at the end of the label's first line. The day buttons stack, full width. Nothing truncates; labels wrap.
-- **Azerbaijani:** day names are long ("Bazar ertəsi"). At default text, if the three buttons don't fit on one line on a 360 dp phone, they stack. Check on 360 x 800 at 100% and 200%.
+- **Day buttons, every language (26 Dec 2026):** side by side only when all three names fit on one line, each with room for its tick. If one doesn't fit, **all three stack**, full width, in the same order. From 150% they always stack. The room for the tick is counted on all three, so choosing a day never changes the layout. Names are never shortened, broken or made smaller. In Azerbaijani "Bazar ertəsi" doesn't fit, so expect them stacked at 100%; English and Japanese stay side by side where they fit. Check on 360 x 800 at 100% and 200%.
 - **Japanese:** lines break between any two characters; bad splits are fixed by hand per [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao); the quiet hours note may need 3 lines at 200%.
 - Times and dates use the app language's format (`Intl.DateTimeFormat`), not the phone's.
 
@@ -146,7 +146,8 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | Key | English | Notes |
 |---|---|---|
 | `settings.notifications.title` | Notifications | Me row and screen title |
-| `settings.notifications.summary` | Check-in at {time} · Review on {day} | Me row, secondary. Shows only the parts that are on: "Check-in at 20:00" or "Review on Sunday" alone. `{day}` full name |
+| `settings.notifications.summaryCheckIn` | Check-in at {time} | Me row, secondary, when the check-in reminder is on. Signed 26 Dec as part of `summary` |
+| `settings.notifications.summaryReview` | Review on {day} | The same, when the review reminder is on and the score isn't off or paused. `{day}` full name. Both on: check-in first, then " · " (「・」 in Japanese), then this. The line may wrap after the dot. **These two replace `settings.notifications.summary`**, because each half can stand alone |
 | `settings.notifications.summaryOff` | Reminders are off | Me row, both off or the phone blocks them |
 | `settings.notifications.checkIn.heading` | Daily check-in | Section heading |
 | `settings.notifications.checkIn.switch` | Check-in reminder | Switch label |

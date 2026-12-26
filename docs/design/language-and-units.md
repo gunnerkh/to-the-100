@@ -37,7 +37,8 @@ There is never an empty or grey "units" part, and no "coming soon". Route and te
 7. Language names are always in their own language: English, Azərbaycanca, 日本語. They are never translated.
 8. Answers the person typed stay as they are.
 9. **The choice belongs to this phone.** It isn't sent to the account and never comes from it. A second phone, or a new one after signing in, follows its own phone until the person chooses there.
-10. **If the choice can't be saved, the language doesn't change.** Save first, then switch.
+10. **Signing out removes the choice.** The welcome screen then follows the phone again, with the language button at the top. The sign-out question says so before ([other screens](other-screens.md), `account.signOut.settingsLine`).
+11. **If the choice can't be saved, the language doesn't change.** Save first, then switch.
 
 ## 3. Unit rules (from 1e)
 
@@ -73,7 +74,8 @@ No loading state: the values are on the phone.
 
 ## 7. Large text (from 150%, checked at 195%)
 
-- kg / lb and cm / ft and in stack, full width. Nothing is cut; rows grow.
+- **Two unit buttons, every language and text size:** side by side only when both labels fit on one line, each with its circle. Otherwise both stack, full width. From 150% they always stack. Japanese 「フィートとインチ」 doesn't fit half the row, so cm and 「フィートとインチ」 stand under each other at 100%; kg and ポンド stay side by side. This is the same rule as the [review-day buttons](notifications.md#4-large-text-azerbaijani-and-japanese).
+- Nothing is cut; rows grow.
 - First screen: the language button keeps its place and may take two lines. The window scrolls inside itself, "Close" last.
 - Me: the helper wraps between its parts, never inside "ft and in".
 
