@@ -6,6 +6,7 @@ import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
 import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
+import { readLanguageChoice } from './languageChoice'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
 import type { ExportSources } from './sync'
 
@@ -95,8 +96,8 @@ const sendErasePromptly = async (sendWaitingErase: () => Promise<unknown>): Prom
 }
 
 /**
- * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, check-in time; architecture
- * 5.4.2 section 8a), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53) and the server section (allowed with health off,
+ * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, check-in time, language;
+ * architecture 5.4.2 sections 8a and 8b), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53) and the server section (allowed with health off,
  * E13). `secureStore` is for tests.
  */
 export const createBuildExportDocument =
@@ -105,16 +106,17 @@ export const createBuildExportDocument =
     const { db, invoke, sendWaitingErase } = await openSources()
     await sendErasePromptly(sendWaitingErase)
     mayHoldServerCopy = invoke !== null
-    const [tables, serverSection, appLock, needHelpCountry, firstScoreSeenDay, lastOpenDay] = await Promise.all([
+    const [tables, serverSection, appLock, needHelpCountry, language, firstScoreSeenDay, lastOpenDay] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
       readAppLockSetting(secureStore),
       readNeedHelpCountry(secureStore),
+      readLanguageChoice(secureStore),
       readFirstScoreMark(db),
       readLastAppOpenDay(db),
     ])
     mayHoldServerCopy = serverSection.serverIncluded
-    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables) }
+    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables), language }
     return buildExportDocument({ tables, serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
 

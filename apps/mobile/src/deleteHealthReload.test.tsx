@@ -146,7 +146,7 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
               now: () => now,
               newId,
               region: 'GB',
-              language: 'en',
+              language: () => 'en',
               onHealthConsentChanged: bus.onHealthErased,
             })
           }

@@ -122,7 +122,7 @@ Shown top to bottom, in this order. Nothing on it can be answered.
 | Score card | Same component as Home ([build spec 3](home-and-pillars.md#3-score-card-slot-b)): ring, "Your score", one status line | `home.score.*` (reused) | Score consent on (always true here, section 14) |
 | Status line, normal | The Home line for the winning row: "3 higher than last week" · "Same as last week" · "2 lower than last week" · "Scoring updated". As on Home, "See why" (rows 7 and 8) and "See what changed" (row 6) are not part of the line: each is its own link on a separate line under the score row, inside the card | `home.score.*` (reused) | Rows 6-8 of the [decision table](score-display-rules.md#decision-table) |
 | Status line, first review | Your first week · here's your baseline | `weeklyReview.week.firstWeek` | First review, 6+ areas |
-| Status line, fewer than 6 areas | Building your score · add 1 more area | `home.score.building` (reused, plural) | Any review with fewer than 6 areas |
+| Status line, fewer than 6 areas | Building your score · add 1 more area | `home.score.building` (reused, plural). Too few areas left that count at once: `home.score.buildingMeasured` ([rule](score-display-rules.md#too-few-areas-that-count-at-once-26-dec-2026)) | Any review with fewer than 6 areas |
 | "What went well" card heading | What went well | `weeklyReview.week.wentWell` | At least one line qualifies (4.1) |
 | Lines | Up to two, from 4.1 | 4.1 | |
 | Quiet week line (replaces "What went well" and the insight) | A quiet week. That's okay. | `weeklyReview.week.quiet` | No check-in answer, no steps and no sleep in the review week |
@@ -219,6 +219,7 @@ One question per screen. Copy is final English; AZ and JA from Seima (section 16
 
 - **Shown only to users without automatic strength workouts:** no strength-type workout (Apple Health traditional or functional strength training, core training; Health Connect strength training, weightlifting, calisthenics) in the last 28 days (config `weeklyReview.strengthAutoWindowDays`). Those users' strength days are counted from their workouts.
 - The voice-log note is information, not a pre-fill: the stepper still starts at "—". If the user answers, the answer is the week's value; if they skip, the logged days count (Hirao H3).
+- **Already answered this review week in Areas to add (`/add/strength`, 26 Dec 2026):** the stepper opens with that answer filled in. A change replaces it; leaving it keeps it. One answer per week, never two.
 
 ### 5.4 Sitting and TV
 

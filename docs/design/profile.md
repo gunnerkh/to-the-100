@@ -1,0 +1,220 @@
+# Profile
+
+| | |
+|---|---|
+| Status | **1.0 for build**, 26 Dec 2026 (Halimat), with Hirao's review and Dr. Fatima's second round. Texts: [texts.md](step1-2026-12-26/texts.md), signed except one line (7.4). **The Alcohol row waits for Hirao's score rule** (7.4) |
+| Drawings | [screens-2.html](step1-2026-12-26/screens-2.html) 6, 8, 9 and 10 |
+| Rules | [Dr. Fatima's step 1 rulings, 3 and 5](../compliance/step1-rulings-2026-12-26.md#3-profile). The limits and signed words are there and are not repeated here |
+| Not in step 1 | Name, main focus, your why, typical day |
+
+## 1. The row and the screen
+
+- Me: first row of the second card, "Profile", no helper line. **In Azerbaijani the row and the title say "Şəxsi məlumatlar"** ("Personal details"), because the Me tab is already "Profil". No health information shows on Me.
+- Route `/profile`, deep link `tothe100://profile`. Pushed screen, Back, no tab bar, no primary button, no Save button.
+- Under the title: "We use these to set fair targets for your age." (`onboarding.profile.note`).
+
+| Card | Row | Value | Opens |
+|---|---|---|---|
+| 1 | Birth year | "1962" | Number field |
+| | Sex | "Female", "Male", "Prefer not to say" | Three answers; a tap saves and closes |
+| | Height | "164 cm", "5 ft 5 in" | Number field |
+| | Wheelchair | "Yes", "No" | "Do you use a wheelchair?", Yes · No; a tap saves and closes |
+| 2 | Weight | The latest weight that still counts | The list of weights (6) |
+| | Waist | The latest waist that still counts | The list of waists (6) |
+| | Hide my weight numbers | Switch, with the signed helper | Works at once, both ways, no question |
+| 3 | Tobacco or nicotine | 7.1 | 7.2 |
+| | Alcohol | 7.1 | 7.4 |
+
+**Hide my weight numbers lives here only**, beside the numbers it hides, not in Privacy and data as well. It doesn't turn meal photos off (ruling 5.2).
+
+## 2. States
+
+| State | What shows |
+|---|---|
+| Nothing added | "—" at the end of the row. Never 0, never a guess, no "add this" |
+| Weights shown | The number with its unit, no date: "72 kg" |
+| Weights hidden | Weight and Waist show **"Added {date}"** (`pillar.body.bmi.statusHidden`, one key for both, signed), for example "Added 15 November", with the year when it isn't this year. The latest weight is the one from setup: **"From setup"** (`profile.weights.fromSetup`). From the phone's health app (step 2): the date alone. None: "—" |
+| Last weight too old to count | "—"; the old one is still in the list |
+| Health information off, paused or never answered | Cards 2 and 3 and Wheelchair are left out. Birth year, sex and height stay. No line about it: Privacy and data on Me is the place to turn it on |
+| Not saved | The old value stays; "That wasn't saved. Try again." (`common.saveError`) on the screen where it happened, read aloud |
+| Offline | Works the same |
+| A value from the phone's health app (step 2) | Out of step 1 |
+
+After each change the score and the low-BMI rule for Body ideas are worked out again at once (ruling 3.2). Nothing on Profile says that the score moved.
+
+## 3. Large text (from 150%, checked at 195%)
+
+- **At every text size:** when label and value don't fit on one line with 12 pt between them, the value goes under its label, start-aligned, and may wrap there. Only that row changes. Label and value are never cut or squeezed into two narrow columns. The Azerbaijani Alcohol row ("Spirtli içkilər", "Xeyr və ya nadirən") does this at 100%.
+- From 150% the value goes under its label in every row; the arrow stays at the end, in the middle of the row's height. The switch stays beside the first line of its label.
+- Field and unit stay on one line; the kg / lb choice stacks. The Save button scrolls with the page.
+- Windows scroll inside themselves. Both buttons stay reachable, stacked.
+
+## 4. Screen reader
+
+| Element | Reads |
+|---|---|
+| Row | "Birth year, 1962, button" |
+| Row with "—" | "Weight, not added yet, button" (`profile.rowEmptyA11y`) |
+| Row, weights hidden | "Weight, added 15 November, button". Never the number |
+| Switch | "Hide my weight numbers, off, switch", with the helper as its hint |
+| Field | "Your weight, in kilograms, text field"; with weights hidden the typed digits are not spoken |
+| Window | Title, text, buttons. Focus starts on the title and returns to the row or the Save button that opened it |
+| Delete in a list | "Delete 172 kg, Monday 14 December, button"; hidden: "Delete weight from Monday 14 December, button". From setup: "Delete 73 kg, from setup"; hidden: "Delete weight from setup" |
+| After a delete | "Weight deleted." and focus goes to the title |
+
+Order: Back, title, note, cards from the top.
+
+## 5. Entry screens
+
+One question, one field, primary "Save", Back saves nothing.
+
+- **Number field, not a stepper**, for birth year, height and weight: from 1965 to 1940 a stepper needs 25 taps. **Setup changes to the same fields and limits** (ruling 3.1).
+- The field shows the saved value. A weight field starts empty: it is always a new weight, dated today.
+- "Clear" (`common.clear`), a text link under the field, only for birth year and height and only when one is saved. It clears at once and closes; the row shows "—".
+- Save with an empty field: nothing is saved; "Enter a number first." (`profile.needValue`), read aloud.
+- **Order of the check on Save:** refused (line under the field, field keeps the number) → "Are you 18 or older?" → "Is this right?" → saved, and the screen closes.
+- **"Is this right?"**: primary "Yes, save it", outline "Change it". "Change it", the system back and a tap outside all go back to the field with the number still there. Saving the same number again asks again.
+- With weights hidden: dots while typing, the signed text without the number, then "Saved".
+- **"Are you 18 or older?"**: "Yes" and "No" have the same outline style, so neither is suggested. "No" shows the signed line under the field and saves nothing.
+
+One check in the code serves setup, Profile, `/add/weight`, `/add/height`, `/add/waist` and the weekly review. A waist asks "Is this right?" under 50 and over 180 cm, and is refused under 30 and over 250 cm (ruling 3.1).
+
+**Units:** the first number fields (1a) are in kg and cm only, with no unit choice. lb and ft come with Profile (1e): [Language and units 1](language-and-units.md#1-where-each-choice-appears).
+
+### 5.1 Setup: several fields on one page (1e)
+
+**Order on the page, as today:** birth year, sex, height, weight, "Hide my weight numbers", wheelchair, then "Looks right". Every field may stay empty.
+
+**Saving**
+
+| What | When it is checked and saved |
+|---|---|
+| Sex, hide weight, wheelchair | At each tap, as today |
+| Birth year, height, weight | Not at each digit ("1" and "19" are not years). **When the person leaves the field**, a number that needs no question is saved at once. An emptied field is saved as empty |
+| A number that is refused or needs a question | Not saved on leaving the field, and nothing appears yet: no line or window interrupts someone on the way to the next field. An earlier saved number stays saved until then |
+| "Looks right" | Checks what is still open, in the order below. The next page opens only when nothing is open |
+
+**Order after "Looks right"**
+
+1. **Refused numbers first, all together:** each line under its own field. Focus goes to the first one. No window opens while a number is refused.
+2. **"Are you 18 or older?"**, if the birth year needs it. "Yes" saves the year. "No" shows the signed line under the birth year, saves no year, and stops there.
+3. **"Is this right?"**, one window at a time, from the top: birth year, height, weight. "Yes, save it" saves that number and goes on to the next. "Change it" closes the window, stops there and puts the focus in that field.
+4. The next page.
+
+- A number confirmed with "Yes" isn't asked about again on this page unless it changes.
+- After "No", the year stays in the field. "Looks right" asks again; with the field emptied the person can go on, as with every empty field (how adults are checked is still open, ruling 3.2).
+- **Back or closing the app:** what is saved stays. An open number is dropped without a message.
+- **Skip** clears the page, as today.
+- Setup has no earlier weight, so the "more than a quarter" case can't happen there.
+- **Not saved:** setup's own line, "Your last answer wasn't saved. Try again.", as today.
+
+## 6. Weights and waists
+
+Weight opens a list, newest first, with primary **"Add weight"** (`/add/weight`). With nothing in it: "Not added yet" (`pillar.detail.notAddedYet`) and the same button.
+
+- Row: number, date under it, text link "Delete". The one from setup says "From setup". Weights hidden: the date only.
+- No change since last time, no arrow, no chart, no colour (ruling 3.5).
+- **Delete window:** title "Delete this weight?"; the weight and its date on one line, so the person sees which one goes (hidden: the date only); the signed text; **primary "Keep it", then outline "Delete"**, as in Health numbers (ruling 3.5).
+- After: "Weight deleted." (signed). If it fails: the signed line in the window, and the window stays open.
+- Waist: the same screen with "waist measurement" and "Add waist measurement".
+- **Two phones:** weights and waists added after setup are deleted on the person's other phones too. **The weight from setup is only on the phone where it was typed**, so "From setup" shows only there and deleting it changes only that phone. The app says nothing about other phones.
+
+## 7. Tobacco and alcohol (approved by Dr. Fatima, ruling 5)
+
+### 7.1 Values on the rows
+
+| Answer | Row shows |
+|---|---|
+| Not answered | "—" |
+| Tobacco: never / used to / yes | "Never" / "I used to" / "Yes" |
+| A quit plan is running | "Quit plan" (`home.areas.quitPlan`). Not the day: Profile is not a place to count |
+| Alcohol | "Yes" / "No or rarely" |
+
+### 7.2 Tobacco, no quit plan running
+
+- The setup question with its follow-ups, "Why we ask" and "Does anyone smoke inside your home?", as in `/add/tobacco`. No quit plan offer: Smoke-free has "Start a quit plan".
+- The saved answers are filled in. Primary "Save". Back changes nothing.
+- "Yes" needs at least one product, "I used to" needs a time. Otherwise: "Choose an answer for each question first." (`profile.tobacco.needAnswer`) and nothing is saved. Without a product the app would guess between smoking and vaping.
+- After Save: back to Profile. No message about the change, no praise, no "are you sure", in either direction.
+
+| From → to | What happens |
+|---|---|
+| Anything → Yes | Smoke-free shows "Start a quit plan". An older, finished quit date is removed. Smoke-free days already answered stay in the history |
+| Yes → I used to | Counts as quit, with the time the person chose |
+| Anything → Never | Counts as never |
+| Same answer saved again | **Nothing changes**, dates included. One exception: if the answer was too old to count (13 months), it counts as answered today |
+
+**After a finished quit plan the exact quit date is kept.** "I used to" is ticked, and "When did you stop?" shows the answer that fits the quit date, for example "Less than 1 year ago".
+
+- Saved with the same answers: the quit date stays, never replaced by the rough answer. This is also true in the exception above.
+- Only "Does anyone smoke inside your home?" changed: only that is saved.
+- Another time chosen: that is a new answer, and it wins (ruling 5.1). It replaces the quit date.
+
+This week's focus stays until the week ends, with no message, as for alcohol (ruling of 23 Dec, 2).
+
+### 7.3 Tobacco while a quit plan is running
+
+**A change here never stops, moves or restarts the plan.** Only the plan's own "Stop the quit plan" ends it.
+
+- "Do you use tobacco or nicotine?" is **not shown**. In its place: "Your quit plan is running. Changes here don't stop it." (`profile.tobacco.planRunning`) and the link "Open your quit plan" (`pillar.smokeFree.openQuit`).
+- Below it, in this order, filled in:
+  1. **"What are you quitting?"** (`profile.tobacco.quitting`), the products, before and after the quit date. At least one stays chosen.
+  2. **From the day after the quit date**, always, not as a reaction to an answer: "If you've started using something new since your quit date, you can choose a new date in your quit plan." (`profile.tobacco.newDate`), secondary text.
+  3. "About how many a day?", **only up to and including the quit date**. Later the saved number stays as it is.
+  4. "Does anyone smoke inside your home?"
+- Primary "Save".
+- Kept: the quit date, the day number, all smoke-free days and slips, past scores, the reminders.
+- **Vape only → any tobacco:** the plan carries on with the smoker words and points. The points can fall the same day.
+- **Any tobacco → vape only:** the plan carries on with the vaper words and points. The points can rise. No comment, no praise, nothing that suggests vaping.
+- Someone who wants "I used to" or "Never" opens the plan and stops it there; its question "Are you smoke-free now?" already covers this.
+- If the 13-month question falls due while a plan runs, it waits until the plan has ended.
+
+**This changes architecture 6.3 (Hirao):** with status `quitting`, only products, amount and home change.
+
+### 7.4 Alcohol
+
+- "Do you drink alcohol?" with "Why we ask". Yes · No or rarely, the saved one ticked. A tap saves and closes. No follow-up, never why.
+- **To Yes:** the Alcohol card is in the check-in from the next time it opens. The area fills in from the answers; until then it is "—", in "Filling in over time".
+- **To No or rarely:** no Alcohol card from the next time the check-in opens. Drinks already answered stay saved. The alcohol ideas stop at once.
+- **The safety note on this screen, and on `/add/alcohol`** (ruling 5.3): with drinks on 6 or 7 of today and the 6 days before, the signed note (`focusDetail.alcoholCaution`) stands under the two answers, as plain text. It is there when the screen opens, before any tap, and doesn't change with the answer. Same check as the Alcohol page. Screen reader: after the question and before the answers, so it is heard before the tap.
+- The note on the Alcohol page looks at logged drinks, so changing the answer never removes it.
+- An alcohol focus already chosen finishes its week.
+
+**Points after "No or rarely" (ruling 5.3; Hirao builds this before the row is merged).** While any of the last 7 days has a drinks answer above 0, Alcohol is worked out from those answers. With fewer than 4 answered days it is not measured, never 0. Full points come once 7 days have passed since the last check-in with drinks.
+
+What the person sees in that time:
+
+| Alcohol is | Shows |
+|---|---|
+| Measured from the saved answers | The usual level. Next step: "Nothing to change here right now." |
+| Not measured | "—" on Home. On the Alcohol page and in "Filling in over time": "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`, signed). No button and no "of 4 days": there is no drinks question any more, so the page must not ask for one |
+
+### 7.5 Both
+
+- An answer can be changed but not cleared on its own. "Delete my health information" removes them.
+- With no answer yet, the row opens the same screen with nothing ticked.
+- **Two phones:** the alcohol answer and the number a day stay on the phone where they were given. A second phone keeps its own, or shows "—". Nothing in the app may say that they follow the person. The other tobacco answers and the quit plan do sync.
+
+## 8. Test IDs
+
+Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry `profile.edit.<field>`, `.field`, `.save`, `.clear`, `.error`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
+
+## 9. Tests (Malik)
+
+1. Each limit in ruling 3.1, one value on each side of it, in kg, lb, cm and ft and in, in setup and in Profile: same result.
+2. Last weight 72 kg today: 172 asks, 85 doesn't. A last weight from 100 days ago: 172 doesn't ask.
+3. "Change it": the field still has 172. Change to 72: saved, no question.
+4. Turning 18 this year: the age question; "No": the line, nothing stored, not in the export.
+5. Hide on: no weight or waist number in Profile, the lists, both windows, `/add/*`, the review, Body, or anything VoiceOver says.
+6. Delete the newest weight: the score uses the one before. Delete the last one: Body is "—", never 0. Gone from a new export. A weight added after setup is gone from the second phone too; the setup weight is only tested on its own phone.
+7. Clear the height: the row is "—" and Body asks for a height.
+8. Quit plan on day 12, vape only, add cigarettes: still day 12, same quit date, smoker words. The screen says "What are you quitting?" and shows the new-date line; no status question and no "how many a day". On the quit date itself: "how many a day" shows, the new-date line doesn't.
+9. No plan, "I used to" → "Yes" → Save: Smoke-free shows "Start a quit plan".
+10. Alcohol Yes → No or rarely with drinks on 6 of the last 7 days: the note is on the answer screen before the tap; then no card, no ideas, the note still on the Alcohol page, and the points don't jump to 6. Drinks on 5 days: no note on the answer screen. Seven days after the last drink: full points. In between, with fewer than 4 answered days: "—", no button.
+11. Health information off: only birth year, sex and height show.
+11a. Setup, height 400 cm and a birth year that turns 18 this year, "Looks right": only the height line. Height corrected to 240, "Looks right": the age question, "Yes", then "Is this right?" for the height, then the next page.
+11b. Setup, weight 72 typed, then a tap on wheelchair, then the app is closed: 72 is there on reopening. With 250 instead: the field is empty.
+11c. Setup, weight 250, "Change it", 72, "Looks right": the next page, no question.
+11d. Quit plan finished with an exact date 3 months ago: open Tobacco, "Save": the same date and points. Change only the home answer: the same date. Choose "1 to 5 years ago": the date is gone.
+11e. Hide on: meal photos still work.
+12. 195% text, 390 x 844 and 360 x 800, three languages, light and dark: nothing cut, both window buttons reachable.

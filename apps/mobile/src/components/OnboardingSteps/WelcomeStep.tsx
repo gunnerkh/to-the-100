@@ -6,6 +6,7 @@ import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, ty
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleChange } from '../../onboardingFlow'
 import { GardenDrawing } from '../Drawings'
+import { LanguageButton } from '../LanguageChoice'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -79,6 +80,7 @@ export const WelcomeStep = () => {
     <OnboardingScreen
       step="welcome"
       testID="onboarding.welcome"
+      headerEnd={services.language ? <LanguageButton setting={services.language} /> : null}
       footer={
         <>
           <PrimaryButton label={t('common.continue')} onPress={continueOn} testID="onboarding.welcome.continue" />

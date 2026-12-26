@@ -1,11 +1,12 @@
-import { useNavigation, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deletingLineDelayMs, storageNoteKeys } from '../../consts'
-import { newNotice, useDelayedFlag, useOnboarding, type Notice, type SignInProvider } from '../../hooks'
+import { newNotice, useDelayedFlag, useFinishOnboarding, useOnboarding, type Notice, type SignInProvider } from '../../hooks'
+import { canCalculateScore } from '../../onboardingFlow'
 import { PhoneDrawing } from '../Drawings'
 import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
+import { FinishFailedScreen } from './FinishFailedScreen'
 import { SignInButtons } from './SignInButtons'
 
 // Screen 9b: save your score. Sign-in is the last step, after the first score (PRD F1); until then the data
@@ -16,24 +17,19 @@ import { SignInButtons } from './SignInButtons'
 // finishes, and there is no storage note, because nothing is stored in the EU.
 export const SaveStep = () => {
   const { t } = useTranslation()
-  const router = useRouter()
-  const navigation = useNavigation()
-  const { services, consentMarket, complete } = useOnboarding()
+  const { services, consentMarket, healthConsent } = useOnboarding()
+  const { isBusy, changeBusy, finish, finishError, signedInFinishError } = useFinishOnboarding()
   const hasServer = services.hasBackend ?? true
-  const [finishError, setFinishError] = useState<Notice | null>(null)
+  // Without the health agreement nothing goes to the account, so the screen doesn't offer to save the score there.
+  const isHealthOn = canCalculateScore(healthConsent)
+  const titleKey = !hasServer ? 'onboarding.save.phoneOnly.title' : isHealthOn ? 'onboarding.save.title' : 'onboarding.save.healthOff.title'
   const [unavailable, setUnavailable] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isSignedIn, setIsSignedIn] = useState(false)
-  const [isBusy, setIsBusy] = useState(false)
   const showsFinishing = useDelayedFlag(isBusy && (isSignedIn || !hasServer), deletingLineDelayMs)
-  // The iOS edge swipe is Back too, which does nothing while a sign-in runs.
-  const changeBusy = (isNowBusy: boolean) => {
-    setIsBusy(isNowBusy)
-    navigation.setOptions({ gestureEnabled: !isNowBusy })
-  }
 
-  // Signed in already ("I already have an account" before the steps, or finishing failed after a sign-in): only
-  // finishing is left. Asked again whenever the account gate has a new answer, and not while a sign-in runs.
+  // Signed in while this step is open, which the app knows only now: only finishing
+  // is left. Someone signed in before never gets here: setup finishes on the step before. Asked again whenever the account gate has a new answer, and not while a sign-in runs.
   useEffect(() => {
     if (isBusy) return undefined
     let isActive = true
@@ -54,23 +50,12 @@ export const SaveStep = () => {
     }
   }, [services, isBusy])
 
-  const finish = async () => {
-    try {
-      await complete()
-    } catch {
-      // Nothing was marked done; the user stays here and can try again.
-      setFinishError(newNotice())
-      return
-    }
-    router.replace('/')
-  }
-
   // "Continue" (signed in already, or no server) and "Not now".
   const finishNow = async () => {
     if (isBusy) return
     setUnavailable(null)
     changeBusy(true)
-    await finish()
+    await finish({ isSignedIn })
     changeBusy(false)
   }
 
@@ -84,17 +69,27 @@ export const SaveStep = () => {
     changeBusy(true)
     const result = await services.signIn(provider).catch(() => 'unavailable' as const)
     // Another account's sign-in never finishes this person's onboarding (RF-126); the mismatch screen takes over.
-    if (result === 'signedIn') await finish()
+    if (result === 'signedIn') await finish({ isSignedIn: true })
     if (result === 'unavailable') setUnavailable(newNotice())
     changeBusy(false)
     return result
+  }
+
+  if (signedInFinishError) {
+    const tryAgain = async () => {
+      if (isBusy) return
+      changeBusy(true)
+      await finish({ isSignedIn: true })
+      changeBusy(false)
+    }
+    return <FinishFailedScreen notice={signedInFinishError} isBusy={isBusy} onTryAgain={() => void tryAgain()} />
   }
 
   return (
     <OnboardingScreen
       step="save"
       testID="onboarding.save"
-      title={t(hasServer ? 'onboarding.save.title' : 'onboarding.save.phoneOnly.title')}
+      title={t(titleKey)}
       drawing={hasServer ? undefined : <PhoneDrawing testID="onboarding.save.drawing" />}
       isBusy={isBusy}
       // `finishError` below says it.
@@ -125,7 +120,7 @@ export const SaveStep = () => {
               <SecondaryButton label={t('common.notNow')} onPress={() => void finishNow()} testID="onboarding.save.notNow" isBusy={isBusy} />
             </>
           )}
-          {hasServer ? (
+          {hasServer && isHealthOn ? (
             <AppText variant="secondary" testID="onboarding.save.storage">
               {t(storageNoteKeys[consentMarket])}
             </AppText>
@@ -134,7 +129,8 @@ export const SaveStep = () => {
       }
     >
       {hasServer ? (
-        <AppText>{t('onboarding.save.body')}</AppText>
+        // Signed in: "Sign in to…" isn't true any more.
+        isSignedIn ? null : <AppText testID="onboarding.save.body">{t(isHealthOn ? 'onboarding.save.body' : 'onboarding.save.healthOff.body')}</AppText>
       ) : (
         <>
           <AppText>{t('onboarding.save.phoneOnly.body')}</AppText>
@@ -142,7 +138,7 @@ export const SaveStep = () => {
         </>
       )}
       {showEmailForm && services.emailSignIn && !isSignedIn ? (
-        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={finish} onOtherAccount={() => undefined} onBusyChange={changeBusy} testID="onboarding.save.email" />
+        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={() => finish({ isSignedIn: true })} onOtherAccount={() => undefined} onBusyChange={changeBusy} testID="onboarding.save.email" />
       ) : null}
       {unavailable ? <StatusMessage text={t('account.signIn.unavailable')} notice={unavailable} testID="onboarding.save.unavailable" /> : null}
       {finishError ? <StatusMessage text={t('onboarding.save.finishError')} notice={finishError} testID="onboarding.save.finishError" /> : null}

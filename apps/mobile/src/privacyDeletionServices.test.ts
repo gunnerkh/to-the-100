@@ -27,6 +27,7 @@ import {
   createAppSync,
   finishPendingWipe,
   HealthErasePendingError,
+  languageChoiceKey,
   needHelpCountryKey,
   removeDeviceSettingsFrom,
   takeDeletedNotice,
@@ -291,9 +292,10 @@ describe('Delete my health information', () => {
   })
 
   // Architecture 5.4.2 section 8a and need-help.md 11.1: the Need help country and app lock are not health data.
-  it('keeps the Need help country and the app lock setting', async () => {
+  it('keeps the Need help country, the language and the app lock setting', async () => {
     const secure = new Map<string, string>([
       [needHelpCountryKey, 'AZ'],
+      [languageChoiceKey, 'az'],
       [appLockSettingKey, 'on'],
     ])
     const marker = {
@@ -310,6 +312,7 @@ describe('Delete my health information', () => {
 
     expect(await sync.checkIns.loadDay(day)).toBeNull()
     expect(secure.get(needHelpCountryKey)).toBe('AZ')
+    expect(secure.get(languageChoiceKey)).toBe('az')
     expect(secure.get(appLockSettingKey)).toBe('on')
   })
 })
@@ -655,10 +658,11 @@ describe('Delete my account', () => {
     })
   })
 
-  it('the phone wipe also removes the app lock setting and the Need help country, and empties the export folder (F12, plan E15)', async () => {
+  it('the phone wipe also removes the app lock setting, the Need help country and the language, and empties the export folder (F12, plan E15)', async () => {
     const secure = new Map<string, string>([
       [appLockSettingKey, 'on'],
       [needHelpCountryKey, 'JP'],
+      [languageChoiceKey, 'ja'],
     ])
     let exportFolderCleared = false
     const marker = {
@@ -683,6 +687,7 @@ describe('Delete my account', () => {
     expect(exportFolderCleared).toBe(true)
     expect(secure.has(appLockSettingKey)).toBe(false)
     expect(secure.has(needHelpCountryKey)).toBe(false)
+    expect(secure.has(languageChoiceKey)).toBe(false)
     expect(secure.has(wipePendingKey)).toBe(false)
   })
 
