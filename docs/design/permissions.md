@@ -298,7 +298,7 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no mic
 
 - Primers are bottom sheets at default text and full-height at 150% and above (same rule as the confirm sheet). "Continue" stays in a sticky footer, always visible.
 - Settings paths ("Settings → Apps → Hale → Camera") are written as text, wrap at the arrows, and the arrows are read as "then" by screen readers.
-- AZ settings paths use the names Android and iOS show in Azerbaijani where they exist; where the system has no Azerbaijani, keep the English names in quotes **(Seima to decide)**. JA uses the Japanese system names (設定 → Hale → カメラ).
+- AZ settings paths use the names Android and iOS show in Azerbaijani where they exist; where the system has no Azerbaijani, keep the English names in quotes **(Seima to decide)**. JA uses the Japanese system names (設定 → アプリ → Hale → カメラ).
 - The rationale screen (3.3) is long; at 200% it's a simple scrolling page with headings that screen readers can jump between.
 
 ## 10. Test cases (for Malik, Maestro where possible)
