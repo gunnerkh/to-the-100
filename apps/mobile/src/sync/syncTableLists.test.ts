@@ -25,6 +25,8 @@ const serverOnlyTables: Readonly<Record<string, string>> = {
   health_daily: 'F6: not on the phone yet',
   extras: 'F6: not on the phone yet',
   events: 'write-only product events: pushed, never pulled',
+  setup_answers: 'RF-210: the server goes first, phone migration 20 adds the local table',
+  review_days: 'RF-210: the server goes first, phone migration 20 adds the local table',
 }
 
 const recordTables = Object.entries(localTableClasses)

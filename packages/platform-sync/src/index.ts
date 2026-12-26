@@ -90,6 +90,10 @@ export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
 export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, toFocusDaySyncRecord } from './focusDays'
 export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
+export { setupAnswerChoices, setupAnswersSyncTable, toSetupAnswerSyncRecord } from './setupAnswers'
+export type { SetupAnswerSyncRecord, SetupQuestion } from './setupAnswers'
+export { reviewDayChoices, reviewDaysSyncTable, toReviewDaySyncRecord } from './reviewDays'
+export type { ReviewDayChoice, ReviewDaySyncRecord } from './reviewDays'
 export {
   healthNumberSettingsSyncTable,
   healthNumbersSyncTable,
