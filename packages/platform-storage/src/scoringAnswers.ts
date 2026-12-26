@@ -16,7 +16,7 @@ export type ScoringAnswerName = (typeof scoringAnswerNames)[number]
 /** Each answer as text, to compare with the last one. */
 export type ScoringAnswerValues = Readonly<Record<ScoringAnswerName, string>>
 
-/** The check-in day each answer changed; one this phone has seen no change of is left out. */
+/** The check-in day each answer changed, or its row was last written before this phone's first note; left out when neither is known. */
 export type ScoringAnswerChanges = Readonly<Partial<Record<ScoringAnswerName, string>>>
 
 export type NoteScoringAnswersOptions = {
@@ -60,7 +60,7 @@ const parsed = (stored: string | undefined): AnswerNotes => {
     if (typeof data !== 'object' || data === null) return {}
     return Object.fromEntries(Object.entries(data).filter(([, entry]) => isNotedAnswer(entry)))
   } catch {
-    // Unreadable: as on the first start, no change is known.
+    // Unreadable: as on the first start.
     return {}
   }
 }
@@ -74,6 +74,8 @@ const lastWriteDay = async (db: SqlDatabase, name: ScoringAnswerName): Promise<s
   const writtenAt = new Date(row?.updated_at ?? '')
   return Number.isNaN(writtenAt.getTime()) ? null : checkInDayFor(writtenAt)
 }
+
+const noLaterThan = (day: string, writtenOn: string | null): string | null => (writtenOn !== null && writtenOn > day ? day : writtenOn)
 
 /** Notes the answers as they are now, and returns the day each last changed. */
 export const noteScoringAnswers = async (
@@ -89,16 +91,20 @@ export const noteScoringAnswers = async (
     for (const name of scoringAnswerNames) {
       const value = answers[name]
       const before = known[name]
-      if (before === undefined || before.value === value) {
-        next[name] = before ?? { value, changedOn: null }
+      if (before === undefined) {
+        // The first note (a new phone, or the first start after the update): the answer may have changed today.
+        next[name] = { value, changedOn: noLaterThan(day, await lastWriteDay(transaction, name)) }
+        continue
+      }
+      if (before.value === value) {
+        next[name] = before
         continue
       }
       if (movedByCopy.includes(name) && (await readState(transaction, setupAnswersCopiedKey)) !== undefined) {
         next[name] = { value, changedOn: before.changedOn }
         continue
       }
-      const writtenOn = await lastWriteDay(transaction, name)
-      const changedOn = writtenOn !== null && writtenOn < day ? writtenOn : day
+      const changedOn = noLaterThan(day, await lastWriteDay(transaction, name)) ?? day
       next[name] = { value, changedOn: before.changedOn !== null && before.changedOn > changedOn ? before.changedOn : changedOn }
     }
     const text = JSON.stringify(next)

@@ -52,6 +52,14 @@ describe('the day an answer of the score changed (RF-219)', () => {
     expect(await noteScoringAnswers(db, { ...answers, [name]: '"new"' }, { day: '2026-12-22' })).toEqual({ [name]: '2026-12-21' })
   })
 
+  it('the first note takes the day each row was last written, never a later one, and nothing for an answer with no row', async () => {
+    await db.run("INSERT INTO tobacco (id, status, products, updated_at) VALUES ('t', 'former', '[]', ?)", [noonOf(18)])
+    await db.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('a', 'alcohol', 'yes', ?)", [noonOf(23)])
+    const changes = { tobacco: '2026-12-18', alcohol: '2026-12-22' }
+    expect(await noteScoringAnswers(db, answers, { day: '2026-12-22' })).toEqual(changes)
+    expect(await noteScoringAnswers(db, answers, { day: '2026-12-23' })).toEqual(changes)
+  })
+
   it('an alcohol answer with no row has no date: it counts from the day it is seen', async () => {
     await noteScoringAnswers(db, answers, { day: '2026-12-20' })
     expect(await noteScoringAnswers(db, { ...answers, alcohol: '"noOrRarely"' }, { day: '2026-12-22' })).toEqual({ alcohol: '2026-12-22' })

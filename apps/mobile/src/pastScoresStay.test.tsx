@@ -3,6 +3,7 @@ import { checkInDayFor, currentScoringConfig, type PillarId } from '@tothe100/co
 import {
   createScoreSnapshotRepository,
   noteScoringAnswers,
+  scoringAnswersKey,
   type CheckInRecord,
   type ScoreSnapshotRecord,
   type ScoreSnapshotRepository,
@@ -227,6 +228,51 @@ describe('from another phone', () => {
     await settle()
     expect((await rowOf(yesterday)).pillarFractions.smokeFree).toBe((await rowOf(today)).pillarFractions.smokeFree)
     expect((await rowOf(addDays(today, -2))).pillarFractions.smokeFree).toBe(before.pillarFractions.smokeFree)
+  })
+})
+
+describe("this phone's first note of the answers", () => {
+  const storeTobacco = (row: TobaccoInput, updatedAt: Date) =>
+    db.run(
+      `INSERT INTO tobacco (id, status, products, stopped_ago, updated_at) VALUES ('t-1', ?, '[]', ?, ?)
+       ON CONFLICT (id) DO UPDATE SET status = excluded.status, stopped_ago = excluded.stopped_ago, updated_at = excluded.updated_at`,
+      [row.status, row.stoppedAgo, updatedAt.toISOString()],
+    )
+  const forgetNotes = () => db.run('DELETE FROM sync_state WHERE key = ?', [scoringAnswersKey])
+
+  it('a new phone, with the answer changed today on the other one: yesterday stays', async () => {
+    const other = await start()
+    const { score, measuredCount, configVersion, pillarFractions } = await rowOf(yesterday)
+    await other.view.unmount()
+
+    // Another database: only what sync brought.
+    db = await openTestDatabase()
+    repository = createScoreSnapshotRepository(db)
+    await repository.saveScoreSnapshot(yesterday, { score, measuredCount, configVersion, pillarFractions }, { updatedAt: 't', newId: () => 'pulled' })
+    await storeTobacco(usedTo, new Date(2026, 10, 30, 9, 0))
+    await start({ tobacco: usedTo })
+    expect(await rowOf(yesterday)).toMatchObject({ id: 'pulled', score, pillarFractions })
+    expect((await rowOf(today)).pillarFractions.smokeFree).not.toBe(pillarFractions.smokeFree)
+  })
+
+  it('the first start after the update, with the answer changed earlier that day: yesterday stays', async () => {
+    const { view } = await start()
+    const before = await rowOf(yesterday)
+    await view.unmount()
+    await forgetNotes()
+    await storeTobacco(usedTo, new Date(2026, 10, 30, 9, 0))
+    await start({ tobacco: usedTo })
+    expect((await rowOf(yesterday)).pillarFractions).toEqual(before.pillarFractions)
+  })
+
+  it('rows last written days ago: late steps still reach yesterday', async () => {
+    const { view } = await start()
+    const before = await rowOf(yesterday)
+    await view.unmount()
+    await forgetNotes()
+    await db.run("INSERT INTO profile (id, birth_year, updated_at) VALUES ('p-1', 1950, ?)", [new Date(2026, 10, 25, 12, 0).toISOString()])
+    await start({ steps: 6000 })
+    expect((await rowOf(yesterday)).pillarFractions.activity).toBeGreaterThan(before.pillarFractions.activity!)
   })
 })
 
