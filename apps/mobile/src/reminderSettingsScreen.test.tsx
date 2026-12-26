@@ -324,7 +324,7 @@ it('the score is paused: its own line, no weekly review reminder, and the check-
   expect(waiting('checkIn').length).toBeGreaterThan(0)
 })
 
-// RF-210 R3 will give the history and the change; here a fake one.
+// A stand-in: the stored history and its change are tested in reviewDayChange.test.tsx.
 const createReviewDays = (isSaved = true) => {
   const entries: ReviewDayEntry[] = []
   const reviewDays: ReviewDays = {

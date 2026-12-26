@@ -3,6 +3,7 @@ import type { ComponentRef, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type Text } from 'react-native'
 import { callShareOptions, spacing, typicalDayOptions, type TypicalDay } from '../../consts'
+import { useReviewDays } from '../../hooks'
 import { lastWeekValue, socialDaysPatch, type ReviewWeek } from '../../weeklyReview'
 import { AppText, SecondaryButton, TextLink, type QuestionVariant } from '../OnboardingParts'
 import { AnswerList } from './AnswerList'
@@ -29,8 +30,10 @@ export type WeekQuestionProps = {
   testIDPrefix?: string
 }
 
-const lastWeekOf = ({ weeks, week, showSameAsLastWeek = true }: WeekQuestionProps, key: keyof WeeklyAnswers) =>
-  showSameAsLastWeek ? lastWeekValue(weeks, week.weekStart, key) : null
+const useLastWeek = ({ weeks, week, showSameAsLastWeek = true }: WeekQuestionProps) => {
+  const { history } = useReviewDays()
+  return (key: keyof WeeklyAnswers) => (showSameAsLastWeek ? lastWeekValue(weeks, history, week.weekStart, key) : null)
+}
 
 // 5.1 Your typical day. Answer buttons; stored on profile.typical_day, not scored.
 export const TypicalDayQuestion = ({ value, onSelect }: { value: TypicalDay | null; onSelect: (value: TypicalDay) => void }) => {
@@ -64,6 +67,7 @@ export type SocialQuestionProps = WeekQuestionProps & SecondQuestionProps & { qu
 export const SocialQuestion = (props: SocialQuestionProps) => {
   const { t } = useTranslation()
   const format = useValueFormat()
+  const lastWeekOf = useLastWeek(props)
   const { record, answer, testIDPrefix = 'weeklyReview.social', question, secondQuestionRef, onSecondQuestionLayout } = props
   const socialDays = record?.socialDays ?? null
   return (
@@ -74,7 +78,7 @@ export const SocialQuestion = (props: SocialQuestionProps) => {
         value={socialDays}
         onChange={(value, typedAtEraseCount) => answer(socialDaysPatch(value), typedAtEraseCount)}
         format={format.days}
-        lastWeek={lastWeekOf(props, 'socialDays')}
+        lastWeek={lastWeekOf('socialDays')}
         testID={`${testIDPrefix}.days`}
       />
       {socialDays !== null && socialDays > 0 ? (
@@ -101,6 +105,7 @@ export const SocialQuestion = (props: SocialQuestionProps) => {
 export const StrengthQuestion = (props: WeekQuestionProps & { question?: string; questionVariant?: QuestionVariant }) => {
   const { t } = useTranslation()
   const format = useValueFormat()
+  const lastWeekOf = useLastWeek(props)
   const { record, answer, testIDPrefix = 'weeklyReview.strength', question, questionVariant } = props
   return (
     <ReviewStepper
@@ -111,7 +116,7 @@ export const StrengthQuestion = (props: WeekQuestionProps & { question?: string;
       value={record?.strengthDays ?? null}
       onChange={(value, typedAtEraseCount) => answer({ strengthDays: value }, typedAtEraseCount)}
       format={format.days}
-      lastWeek={lastWeekOf(props, 'strengthDays')}
+      lastWeek={lastWeekOf('strengthDays')}
       testID={`${testIDPrefix}.days`}
     />
   )
@@ -129,6 +134,7 @@ export type SittingQuestionProps = WeekQuestionProps & SecondQuestionProps & {
 export const SittingQuestion = (props: SittingQuestionProps) => {
   const { t } = useTranslation()
   const format = useValueFormat()
+  const lastWeekOf = useLastWeek(props)
   const { record, answer, notWorking, isLarge, showTvAlone, testIDPrefix = 'weeklyReview.sitting', questions, secondQuestionRef, onSecondQuestionLayout } = props
   const sitting = record?.sittingHours ?? null
   const showSitting = !showTvAlone
@@ -143,7 +149,7 @@ export const SittingQuestion = (props: SittingQuestionProps) => {
           value={sitting}
           onChange={(value, typedAtEraseCount) => answer({ sittingHours: value }, typedAtEraseCount)}
           format={format.hours}
-          lastWeek={lastWeekOf(props, 'sittingHours')}
+          lastWeek={lastWeekOf('sittingHours')}
           testID={`${testIDPrefix}.sitting`}
         />
       ) : null}
@@ -154,7 +160,7 @@ export const SittingQuestion = (props: SittingQuestionProps) => {
           value={record?.tvHours ?? null}
           onChange={(value, typedAtEraseCount) => answer({ tvHours: value }, typedAtEraseCount)}
           format={format.hours}
-          lastWeek={lastWeekOf(props, 'tvHours')}
+          lastWeek={lastWeekOf('tvHours')}
           questionRef={secondQuestionRef}
           onLayout={onSecondQuestionLayout}
           testID={`${testIDPrefix}.tv`}
@@ -176,6 +182,7 @@ export type CigarettesQuestionProps = WeekQuestionProps & {
 export const CigarettesQuestion = (props: CigarettesQuestionProps) => {
   const { t } = useTranslation()
   const format = useValueFormat()
+  const lastWeekOf = useLastWeek(props)
   const { record, answer, start, quitOffer, onOpenQuitPlan, onHideQuitOffer, testIDPrefix = 'weeklyReview.cigarettes', question } = props
   return (
     <View style={styles.group}>
@@ -185,7 +192,7 @@ export const CigarettesQuestion = (props: CigarettesQuestionProps) => {
         value={record?.cigarettes ?? null}
         onChange={(value, typedAtEraseCount) => answer({ cigarettes: value }, typedAtEraseCount)}
         format={format.cigarettes}
-        lastWeek={lastWeekOf(props, 'cigarettes')}
+        lastWeek={lastWeekOf('cigarettes')}
         start={start}
         testID={`${testIDPrefix}.count`}
       />

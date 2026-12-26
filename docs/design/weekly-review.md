@@ -293,7 +293,7 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 - Starts at **"—"**; screen reader "Not set" (`common.stepper.notSet`). Either button's first tap sets `start`; after that, plus and minus move by one step.
 - **Tapping the value** opens the number pad to type the value (needed for hours and cigarettes, so 6.5 hours isn't 6 taps). Outside the range: the field shows the nearest allowed value; no error message.
 - **Leaving while typing (RF-168, also weight and waist):** Continue, Done, Close, Back and Android Back save the typed number first. If it is outside the range, it isn't saved, and an earlier answer stays: the person wouldn't see the changed value. Skip, "Clear" and "Same as last week" drop the typed number.
-- **"Same as last week · {value}"** is a secondary text button (48 pt) under the stepper when the previous week's row has a value for this question. One tap sets that value; it is an answer, not a pre-fill.
+- **"Same as last week · {value}"** is a secondary text button (48 pt) under the stepper when the previous week's row has a value for this question. The previous week is the one that ends on the review day before this one; if that review was skipped, there is no button. One tap sets that value; it is an answer, not a pre-fill.
 - **"Clear"** (`common.clear`; already `checkIn.clear` in `en.ts`) appears at the end of the question line once it has a value and sets it back to "—" (stores `null`).
 - Never a slider (design foundations 3).
 
@@ -762,7 +762,7 @@ Other tables:
 
 ### Config (`weeklyReview` block)
 
-`firstReviewOnboardingDay` 3 (exists) · `autoAdvanceMs` 300 · `catchUpBelowCheckInDays` 4 · `catchUpMaxDays` 6 · `strengthAutoWindowDays` 28 · `smartScaleWindowDays` 35 · `weightDueAfterDays` 28 · `quarterlyEveryWeeks` 13 · `purposeDueAfterWeeks` 10 · `closePeopleDueAfterWeeks` 22 · `groupsDueAfterWeeks` 22 · `waistDueAfterWeeks` 22 · `quitOfferHideWeeks` 4 · `insightMinDays` 14 · `teaserPerMonth` 1 · `reviewDayChangeMinDays` 4 · stepper ranges and `start` values (5.7) · `who5Enabled` `{ en, az, ja }`.
+`firstReviewOnboardingDay` 3 (exists) · `autoAdvanceMs` 300 · `catchUpBelowCheckInDays` 4 · `catchUpMaxDays` 6 · `strengthAutoWindowDays` 28 · `smartScaleWindowDays` 35 · `weightDueAfterDays` 28 · `quarterlyEveryWeeks` 13 · `purposeDueAfterWeeks` 10 · `closePeopleDueAfterWeeks` 22 · `groupsDueAfterWeeks` 22 · `waistDueAfterWeeks` 22 · `quitOfferHideWeeks` 4 · `insightMinDays` 14 · `teaserPerMonth` 1 · stepper ranges and `start` values (5.7) · `who5Enabled` `{ en, az, ja }`.
 
 ### Test IDs
 

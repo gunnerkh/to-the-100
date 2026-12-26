@@ -5,8 +5,10 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { HomeScreen, ReminderSync, WeeklyReviewScreen } from './components'
 import { StrengthEntry } from './components/AreasToAddScreen/StrengthEntry'
+import { SocialQuestion, StrengthQuestion } from './components/WeeklyReviewScreen/QuestionScreens'
 import { ReviewDaysContext, useAreaAnswers, useCheckIn, useFinishedCheckIn, useReviewDays, useReviewToday, useWeeklyReview } from './hooks'
 import { withReviewDay, type ReviewDayEntry, type ReviewDayHistory, type ReviewDays, type ReviewDaysStore } from './reviewDays'
+import { reviewWeekFor } from './weeklyReview'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
 // RF-201: every screen reads the review day from the one history. On Wednesday 25 November Sunday became Monday, so the
@@ -130,6 +132,40 @@ describe('a changed review day, on every screen', () => {
     await settle()
     expect(seen.review?.review).toBeNull()
     expect(seen.weekly?.status).toBe('ready')
+  })
+})
+
+describe('"Same as last week" in the weekly review', () => {
+  const Questions = ({ reviewDay }: { reviewDay: string }) => {
+    const { data } = useWeeklyReview()
+    const props = { week: reviewWeekFor(reviewDay), weeks: data.weeks, record: null, answer: jest.fn() }
+    return (
+      <>
+        <StrengthQuestion {...props} />
+        <SocialQuestion {...props} />
+      </>
+    )
+  }
+
+  it('is the review before, not the half-filled week from Areas to add, after the day moved to Saturday', async () => {
+    // Strength days on Wednesday 25 for the week to Sunday 29, then Saturday: reviews on 28 November and 5 December.
+    const { store } = createStore([setup, { fromDay: '2026-11-26', day: 'sat' }])
+    const seed = async (db: Awaited<ReturnType<typeof setUpWeeklyReview>>['db']) => {
+      const insert = 'INSERT INTO weekly_answers (id, week_start, strength_days, social_days, updated_at) VALUES (?, ?, ?, ?, ?)'
+      await db.run(insert, ['early', '2026-11-23', 3, null, 't'])
+      await db.run(insert, ['reviewed', '2026-11-22', 5, 4, 't'])
+    }
+    await open({ now: new Date(2026, 11, 5, 15, 0), openReviewDays: async () => store, seed }, <Questions reviewDay="2026-12-05" />)
+    expect(screen.getByTestId('weeklyReview.strength.days.sameAsLastWeek')).toHaveTextContent('Same as last week · 5 days')
+    expect(screen.getByTestId('weeklyReview.social.days.sameAsLastWeek')).toHaveTextContent('Same as last week · 4 days')
+  })
+
+  it('is the strength answer from setup in the first review', async () => {
+    const onboarding = { baseline: { strengthDays: '2+', closePeople: null } as never }
+    const completedAt = new Date(2026, 10, 25, 10, 0).toISOString()
+    await open({ onboarding, completedAt, now: sunday }, <Questions reviewDay="2026-11-29" />)
+    expect(screen.getByTestId('weeklyReview.strength.days.sameAsLastWeek')).toHaveTextContent('Same as last week · 2 days')
+    expect(screen.queryByTestId('weeklyReview.social.days.sameAsLastWeek')).toBeNull()
   })
 })
 
