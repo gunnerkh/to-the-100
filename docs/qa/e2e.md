@@ -112,7 +112,7 @@ apps/e2e/
 |---|---|---|---|
 | smoke-launch | smoke | Yes | Ready. Accepts Home or the onboarding welcome screen as the first screen. |
 | language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
-| language-switch | language | Yes | Added 26 Dec 2026 (1c). The parts up to Me ran on the iPhone simulator in a trial version; the whole flow hasn't run yet. `languageFlows.test.ts` checks the IDs, the titles and that the choice is removed at the end. Azerbaijani, large text, screen readers and Android are by hand (MT-ONB-19, 21, 22, MT-ME-22). |
+| language-switch | language | Yes | Added 26 Dec 2026 (1c). Passed on the iPhone simulator, 26 Dec 2026 (181 s). `languageFlows.test.ts` checks the IDs, the titles and that the choice is removed at the end. Azerbaijani, large text, screen readers and Android are by hand (MT-ONB-19, 21, 22, MT-ME-22). |
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
