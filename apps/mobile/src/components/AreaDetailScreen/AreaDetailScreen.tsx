@@ -101,10 +101,12 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
   // failed read it doesn't wait.
   const isWaiting = (pillarId === 'alcohol' && offer.isLoadingAlcoholLogs) || (pillarId === 'body' && weekly?.status === 'loading')
+  // The weekly answers couldn't be read, so an area they fill in may have a saved answer. A measured one shows its level.
+  const hasUnreadAnswers = weekly?.status === 'error' && pillar?.measured === false && areaAnswers.isUnread(pillarId)
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
-      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error')
+      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error') || hasUnreadAnswers
         ? { status: 'error' }
         : pillar && areaAnswers.isReady && !isWaiting
           ? { status: 'ready', pillar }
@@ -191,6 +193,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const tryAgain = () => {
     if (checkIn.status === 'error') checkIn.retry()
+    if (weekly?.status === 'error') weekly.retry()
     saved?.retry()
   }
 
