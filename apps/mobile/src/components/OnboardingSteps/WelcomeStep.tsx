@@ -5,7 +5,7 @@ import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleChange } from '../../onboardingFlow'
-import { GardenDrawing } from '../Drawings'
+import { GardenDrawing, HareLogo } from '../Drawings'
 import { LanguageButton } from '../LanguageChoice'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
@@ -107,8 +107,8 @@ export const WelcomeStep = () => {
       <View style={styles.intro}>
         <GardenDrawing testID="onboarding.welcome.drawing" />
         <View style={styles.introText}>
-          <View>
-            <AppText variant="secondary">{t('app.name')}</AppText>
+          <View style={styles.logoAndTitle}>
+            <HareLogo testID="onboarding.welcome.logo" />
             <AppText variant="title">{t('onboarding.welcome.title')}</AppText>
           </View>
           <AppText>{t('onboarding.welcome.body')}</AppText>
@@ -164,6 +164,9 @@ const styles = StyleSheet.create({
   },
   introText: {
     gap: 6,
+  },
+  logoAndTitle: {
+    gap: spacing.item,
   },
   notice: {
     gap: spacing.item,

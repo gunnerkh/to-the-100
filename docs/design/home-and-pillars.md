@@ -53,7 +53,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 ### Large-text layout (150% and up)
 Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up. Below that, the default layout is used.
 
-1. **Header:** greeting only ("Good evening, Leyla" or "Welcome back, Leyla"). The date is hidden. The offline note stays, as one short line.
+1. **Header:** greeting only ("Good evening, Leyla" or "Welcome back, Leyla"). The date and the logo are hidden. The offline note stays, as one short line.
 2. **Score card:** ring above the text, not beside it. The number is at least 44 pt, with "out of 100" beside the ring. Then "Your score", then the one status line from [score display rules](score-display-rules.md) (it wraps, never truncates). The third line is "How it works" only; "X of 11 areas measured" moves to How your score works and Areas to add. The screen reader label does not change.
 3. **Today card:** "Start check-in" and "Snap or say a meal" sit directly under the "Today" title; the rows (Check-in, Sleep, Steps) follow. When check-in is done, the done message takes the button's place.
 4. **Weekly review card** (review day): directly after the Today card, not above it.
@@ -87,7 +87,8 @@ Not in this build: the scoring-updated line (H6, row 6) and the waiting line (H5
 
 - **A1 greeting:** "Good morning, Leyla" (05:00-11:59), "Good afternoon, Leyla" (12:00-17:59), "Good evening, Leyla" (18:00-04:59), local time. After 3 or more days away, "Welcome back, Leyla" (G76) at any time. No name in the profile: "Good evening" alone. Title size (22 pt default), wraps; never truncates long names.
 - **Date** under the greeting in secondary text, local long format ("Saturday 28 November"; AZ "28 noyabr, şənbə"; JA 「11月28日（土）」). Hidden at 150% and up.
-- **A2 offline note:** "Offline · will sync", secondary text, one line under the date, at every size. Nothing else ever goes in the header (no bell, no streak, no plan).
+- **Logo** at the end of the date line, 28 x 80 (founder, 26 Dec 2026; [the はれ logo](brand/hale/README.md)). A long date wraps beside it. Hidden together with the date at 150% and up. Decoration: screen readers skip it. Test ID `home.header.logo`.
+- **A2 offline note:** "Offline · will sync", secondary text, one line under the date, at every size. The logo is the one exception; nothing else ever goes in the header (no bell, no streak, no plan).
 
 ### 3. Score card (slot B)
 
