@@ -30,9 +30,9 @@ export const areaIcons: Record<PillarId, IconName> = {
 }
 
 // `isUnread`: what is saved for the area isn't known, so the row never says "not added".
-type AreaRowProps = { pillar: PillarResult; isSaved: boolean; isUnread?: boolean; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
+type AreaRowProps = { pillar: PillarResult; isSaved: boolean; isUnread: boolean; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
 
-const AreaRow = ({ pillar, isSaved, isUnread = false, quitPhase = null, onOpen }: AreaRowProps) => {
+const AreaRow = ({ pillar, isSaved, isUnread, quitPhase = null, onOpen }: AreaRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const area = t(pillarLabelKeys[pillar.id])
@@ -94,14 +94,14 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
           </AppText>
           {group.pillars.map((id) => {
             const pillar = pillarById(id)
-            return pillar ? <AreaRow key={id} pillar={pillar} isSaved={isSaved(pillar)} quitPhase={id === 'smokeFree' ? quitPhase : null} onOpen={onOpen} /> : null
+            return pillar ? <AreaRow key={id} pillar={pillar} isSaved={isSaved(pillar)} isUnread={areaAnswers.isUnread(id)} quitPhase={id === 'smokeFree' ? quitPhase : null} onOpen={onOpen} /> : null
           })}
         </View>
       ))}
       {/* TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. */}
       {healthNumbers ? (
         <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.areas.healthNumbers">
-          <AreaRow pillar={healthNumbers} isSaved={isSaved(healthNumbers)} isUnread={!areaAnswers.areReadingsKnown} onOpen={onOpen} />
+          <AreaRow pillar={healthNumbers} isSaved={isSaved(healthNumbers)} isUnread={areaAnswers.isUnread('healthNumbers')} onOpen={onOpen} />
         </View>
       ) : null}
     </View>

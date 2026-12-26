@@ -163,7 +163,7 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 - Nothing right away. The app works fully.
 - **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
 - "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; renamed from `notifications.settings.blockedTitle` 12 Dec 2026, F7Q1; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications") and "Open settings".
-- Me → Notifications shows "Reminders are off in your phone's settings" above the time settings, with "Turn on". The time settings stay editable so they're ready when reminders come back.
+- Me → Notifications shows a card above the time settings: "Turn on" while the phone can still ask, "Reminders are off in your phone's settings" with "Open settings" when it can't ([notifications, NT7 3](notifications.md#3-states)). The time settings stay editable so they're ready when reminders come back.
 - The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
 
 ## 7. Turning things on later: Me

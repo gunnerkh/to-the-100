@@ -1,14 +1,17 @@
 import type { ReminderSettings, ReminderState } from '@tothe100/platform-notifications'
 import { addDays, dateKey } from './checkInAnswers'
-import type { RhythmAnswers } from './onboardingAnswers'
+import type { ReminderChoices, RhythmAnswers } from './onboardingAnswers'
 import { onboardingCheckInDay } from './onboardingCheckIn'
+import { reviewDayOn, type ReviewDayHistory } from './reviewDays'
 
 /** What the app knows that decides which reminders wait on the phone (stories NT1, NT2; weekly review 14). */
 export type ReminderInputs = {
   now: Date
   /** Onboarding finished at; null before. Nothing is scheduled before onboarding is done (NT1). */
   onboardingCompletedAt: string | null
-  rhythm: Pick<RhythmAnswers, 'checkInTime' | 'reviewDay'>
+  rhythm: Pick<RhythmAnswers, 'checkInTime'>
+  reminders: Omit<ReminderChoices, 'notificationDetails'>
+  reviewDayHistory: ReviewDayHistory
   /** The score consent (H1). Off: no weekly review, so no review reminder. */
   hasScoreConsent: boolean
   /** The current check-in day (04:00 to 03:59) and whether its check-in is done, as on Home's Today card. */
@@ -25,18 +28,21 @@ const localTimeOf = (date: Date): string => `${pad(date.getHours())}:${pad(date.
 // A review week runs review day - 6 to review day (weekly review 2), so its review day is week_start + 6.
 const reviewDayOfWeek = (weekStart: string): string => addDays(weekStart, 6)
 
-/**
- * The review day in effect. Today that is the one saved on onboarding screen 9, the same value Home's review card and
- * the review itself use (useReviewToday). When Me → Notifications can change it, the 4-day rule (weekly review 2,
- * `reviewDayChangeMinDays`) decides here when a new day takes over, so the reminder never runs ahead of the review.
- */
-export const reviewDayInEffect = (rhythm: Pick<RhythmAnswers, 'reviewDay'>): RhythmAnswers['reviewDay'] => rhythm.reviewDay
+// The planner takes one change that is still ahead; an older one has taken effect by `today`.
+const reviewWeekdayFor = (history: ReviewDayHistory, today: string): Pick<NonNullable<ReminderSettings['weeklyReview']>, 'weekday' | 'changed'> => {
+  const before = reviewDayOn(history, today)
+  const next = history.at(-1)
+  if (!next || next.fromDay <= today || next.day === before) return { weekday: before }
+  return { weekday: next.day, changed: { from: next.fromDay, before } }
+}
 
-export const reminderSettingsFor = ({ onboardingCompletedAt, rhythm, hasScoreConsent }: ReminderInputs): ReminderSettings => {
+/** `null` turns a reminder off. Its time stays in storage for when it is turned on again (notifications.md, build note 2). */
+export const reminderSettingsFor = ({ now, onboardingCompletedAt, rhythm, reminders, reviewDayHistory, hasScoreConsent }: ReminderInputs): ReminderSettings => {
   if (onboardingCompletedAt === null) return { checkIn: null, weeklyReview: null }
   return {
-    checkIn: { time: rhythm.checkInTime },
-    weeklyReview: hasScoreConsent ? { weekday: reviewDayInEffect(rhythm) } : null,
+    checkIn: reminders.checkInReminderOn ? { time: rhythm.checkInTime } : null,
+    weeklyReview:
+      hasScoreConsent && reminders.weeklyReviewReminderOn ? { ...reviewWeekdayFor(reviewDayHistory, dateKey(now)), time: reminders.weeklyReviewTime } : null,
   }
 }
 

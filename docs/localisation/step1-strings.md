@@ -58,6 +58,10 @@
 | 31 | `.askBody` | Reminders need your OK to show on this phone. | Xatırlatmaların bu telefonda görünməsi üçün icazəniz lazımdır. | このスマートフォンにお知らせを表示するには、許可が必要です。 | Card | |
 | 32 | `.turnOn` | Turn on | Açın | オンにする | Button in that card | As `scoreOffTurnOn` |
 | 33 | `.blockedTitle` | Reminders are off in your phone's settings | Telefonunuzun ayarlarında xatırlatmalar söndürülüb | スマートフォンの設定で、お知らせがオフになっています | Card title | |
+| 111 | `.summarySeparator` | `' · '` | `' · '` | `'・'` | Me row, between 17a and 17b | JA without spaces |
+| 112 | `.pathArrowA11y` | `', then '` | `', sonra '` | `'、次に、'` | Screen reader, in place of each " → " in `.iosPath` and `.androidPath` | The second 「、」 is on purpose: it keeps 「次に」 apart from the menu name |
+
+`.iosPath` and `.androidPath` are [batch 2](native-review-batch-2.md) rows 294 and 295, with `{appIcon}` for the name.
 
 **Already translated, not yet in the app:** `.review.timeHelper` and `.review.timeOutside`. Use [batch 8](native-review-batch-8.md) rows 4 and 5:
 

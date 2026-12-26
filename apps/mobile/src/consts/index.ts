@@ -139,3 +139,4 @@ export { appStoreUrls, checkingLineDelayMs, closeScreensMs, deleteHealthDeletedI
 export { deletionPageUrl, supportEmail, supportEmailFrom, supportEmailPlaceholder } from './support'
 export { quitPlanHeroMaxFontScales, quitPlanMaxDaysAhead } from './quitPlan'
 export { languageNames, languageOptions } from './language'
+export { checkInTimeRange, reviewTimeRange } from './reminderSettings'

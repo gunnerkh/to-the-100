@@ -158,6 +158,7 @@ Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family 
 
 - **Loading (S0):** skeleton of the header, the next step card and two rows, for up to 1 second; screen reader "Loading {area}" (`pillar.detail.loadingA11y`). Never a 0 or an empty level.
 - **Error** (the stored result can't be read): "Couldn't load this area. Try again." (`pillar.detail.error`) with "Try again" (`common.tryAgain`). Back still works. Mood keeps Need help? above it.
+- **The same error when what is saved for an area that isn't measured can't be read** (26 Dec 2026): the health readings for Health numbers; the weekly answers for Body, Purpose, Family and friends, and Fitness and strength. The page never says "Not added yet" then, because something may be saved. An area that is measured shows its level as normal.
 - **Offline:** everything works (all data and scoring are on the phone). Only links to the web change: source links on Why this matters (and "Full method and sources", once the public page exists; hidden in v1, K4) show "Needs internet" (`snap.offline.needsInternet` pattern; key `pillar.why.needsInternet`) and do nothing when tapped. No "Offline" banner on these screens (Home owns it).
 - **App lock:** hidden in the app switcher like every screen.
 

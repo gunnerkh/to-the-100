@@ -180,7 +180,7 @@ describe('the lab photo line (LN-01)', () => {
 // (apps/mobile/release/untranslatedGate.ts) can refuse a preview or production build until Seima's translation lands.
 describe('English placeholders in Azerbaijani and Japanese (release gate)', () => {
   // Values that are meant to read the same in every language.
-  const identicalByDesign = ['healthNumbers.entry.sugar.hba1c']
+  const identicalByDesign = ['healthNumbers.entry.sugar.hba1c', 'settings.notifications.summarySeparator']
   const translatedLanguages = ['az', 'ja'] as const
 
   it.each(translatedLanguages)('%s: every F7 value equal to the English is on untranslatedKeys', (language) => {

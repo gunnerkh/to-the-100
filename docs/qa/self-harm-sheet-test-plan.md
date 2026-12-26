@@ -88,7 +88,7 @@ Blocking first.
 | SH-S1 | After a match, inspect the phone database (dev build, all tables), secure storage, async storage and app logs | No phrase, no matched words, no "sheet opened" flag, no counter, no timestamp of the open. The saved log's stored result has no matched words (4.4) |
 | SH-S2 | Network capture (proxy on a dev build) during match, sheet, back, save | The only analytics event is `help_screen_viewed` with no source, no text, no "auto" property; identical payload to a manual open from Me. No other request mentions the sheet. (SF1 decides what the AI call may hold) |
 | SH-S3 | Onboarding "Something else" with an E phrase, finish onboarding | **Waits for SF3.** Then: export (Me → Export my data) shows the why text as decided; nothing else about the sheet |
-| SH-S4 | Export after any SH case | No field about the sheet, help opens or matches; `phone.settings` only has `needHelpCountry` and `checkInTime` as today |
+| SH-S4 | Export after any SH case | No field about the sheet, help opens or matches; `phone.settings` has only the settings that export plan EX23 lists |
 | SH-S5 | Buddy and family member accounts linked | Nothing appears for them: no status change, no notification (rule 4) |
 | SH-S6 | Notifications for the next 48 hours | None caused by the sheet (no follow-up, rule 4) |
 | SH-S7 | Crash reporter: force a crash while the sheet is open (dev) | The report has no transcript, typed text or phrase (breadcrumbs scrubbed) |

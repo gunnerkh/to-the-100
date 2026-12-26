@@ -1,0 +1,18 @@
+# From any tab: Me, with the "Notifications" row on screen, above the tab bar.
+appId: com.tothe100.app
+---
+# The tool reads a place while the screen still slides in and then taps beside it (25 Dec, iPhone simulator).
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: tabs.me.notifications
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000

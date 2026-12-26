@@ -35,9 +35,10 @@ export type ReviewWeek = {
   days: string[]
 }
 
-const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
+/** 0 is Sunday, as `Date.getDay()`. */
+export const reviewWeekdayNumber = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
 
-export const isReviewDayKey = (day: string, reviewDay: ReviewDay): boolean => dateOf(day).getDay() === weekdayOf(reviewDay)
+export const isReviewDayKey = (day: string, reviewDay: ReviewDay): boolean => dateOf(day).getDay() === reviewWeekdayNumber(reviewDay)
 
 export const reviewWeekFor = (reviewDayKey: string): ReviewWeek => ({
   reviewDay: reviewDayKey,
@@ -51,7 +52,7 @@ export const currentReviewWeekFor = (day: string, reviewDay: ReviewDay): ReviewW
 
 // The latest review day on or before `day`.
 export const latestReviewDayOnOrBefore = (day: string, reviewDay: ReviewDay): string => {
-  const back = (dateOf(day).getDay() - weekdayOf(reviewDay) + 7) % 7
+  const back = (dateOf(day).getDay() - reviewWeekdayNumber(reviewDay) + 7) % 7
   return addDays(day, -back)
 }
 
