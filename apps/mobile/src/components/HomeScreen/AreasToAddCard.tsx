@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import { useAreaItemTexts, useAreasToAdd, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
-import { keepCheckInWhole } from '../../japaneseBreaks'
+import { keepAreasToAddWhole } from '../../japaneseBreaks'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import type { OpenHomeLink } from './types'
 
@@ -25,19 +25,21 @@ export const AreasToAddCard = ({ layout, onOpen }: AreasToAddCardProps) => {
       <View testID={`home.areasToAdd.item.${suggestion.id}`} pointerEvents="none" style={styles.marker} />
       <View accessible accessibilityLabel={`${area}. ${line}`}>
         <AppText variant="strong">{area}</AppText>
-        <AppText>{keepCheckInWhole(line)}</AppText>
+        <AppText>{keepAreasToAddWhole(line)}</AppText>
       </View>
       <View style={layout === 'large' ? styles.stacked : styles.buttons}>
         {link ? (
           <View style={layout === 'large' ? null : styles.half}>
-            <SecondaryButton label={buttonLabel} onPress={() => onOpen(link)} testID="home.areasToAdd.add" />
+            <SecondaryButton label={keepAreasToAddWhole(buttonLabel)} accessibilityLabel={buttonLabel} onPress={() => onOpen(link)} testID="home.areasToAdd.add" />
           </View>
         ) : null}
         <View style={[layout === 'large' ? null : styles.half, styles.notNow]}>
           <TextLink label={t('common.notNow')} onPress={() => putOff(suggestion.id)} testID="home.areasToAdd.notNow" />
         </View>
       </View>
-      <AppText variant="secondary">{t('pillar.detail.addHelper')}</AppText>
+      <AppText variant="secondary" accessibilityLabel={t('pillar.detail.addHelper')}>
+        {keepAreasToAddWhole(t('pillar.detail.addHelper'))}
+      </AppText>
     </View>
   )
 }
