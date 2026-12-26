@@ -1,6 +1,6 @@
 # Step 1: new English texts
 
-26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 4, except "feet" (section 1), which isn't signed yet.
+26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 4.
 
 The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight, the paused review and so on) are signed too. They are listed there and need translating as well.
 
@@ -46,7 +46,7 @@ The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight
 | `settings.units.feetInches` | {feet} ft {inches} in | A height, for example "5 ft 5 in" |
 | `settings.units.kgA11y`, `.lbA11y`, `.cmA11y`, `.ftInA11y`, `.inA11y` | kilograms, pounds, centimetres, feet and inches, inches | Screen reader |
 
-**Not signed yet (1e):** `settings.units.ftA11y` "feet": screen reader, the first box of a height in feet and inches. Dr. Fatima signs first, then Seima. In Azerbaijani and Japanese the visible unit is already a whole word ("fut", 「フィート」), so the same word can be used.
+**Signed by Dr. Fatima, 26 Dec 2026 (1e):** `settings.units.ftA11y` "feet": screen reader, the first box of a height in feet and inches. In Azerbaijani and Japanese the visible unit is already a whole word ("fut", 「フィート」), so the same word can be used.
 
 English, Azərbaycanca and 日本語 are names and are never translated.
 
