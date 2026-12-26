@@ -4,15 +4,15 @@
 |---|---|
 | Author | Kataoka, 26 December 2026 |
 | For | The founder and the team |
-| Status | Proposal. Corrected on 26 December after Hirao's review (dates per person, missing storage work, order of the blood pressure work) and Dr. Fatima's rulings on 2f and 2g |
+| Status | Proposal until the founder answers. Approved by Hirao on 26 December, with Dr. Fatima's rulings on 2f and 2g |
 | Based on | The code and specs on `main` at ed9f33ed (#562), and founder decision 88: "No, finish first" |
 | Replaces | The order and dates in the [25 Dec minutes](../meetings/2026-12-25-team-review.md), the February plan, and the 1 February plan on the [status page](status.md) |
 
 ## The short answer
 
-- **Steps 1 to 4 are likely done by Sun 10 January,** and by Wed 20 January if things go slowly. The "roughly two and a half weeks" we told you ends around 12 January.
-- **Family and lab photos come after that:** likely by Tue 26 January, late by Tue 16 February.
-- **Ready for real phones:** likely Fri 29 January, late Tue 23 February.
+- **Steps 1 to 4 are likely done by Mon 11 January,** and by Thu 21 January if things go slowly. The "roughly two and a half weeks" we told you ends around 12 January.
+- **Family and lab photos come after that:** likely by Mon 25 January, late by Mon 15 February.
+- **Ready for real phones:** likely Wed 27 January, late Sun 21 February.
 - **"Done" means** merged, tested on the simulator, and the English signed by Dr. Fatima. It doesn't mean ready for outsiders. That still needs both advisors, lawyers, native reviewers, accounts and real phones.
 - **1 February for the beta and 2 March for the launch are no longer possible** (section 6).
 
@@ -99,7 +99,7 @@ In this order where it matters: 2g, then 2b, then 2d.
 |---|---|---|---|
 | 3a | Progress chart and opening a past week | Sulaman | Halimat: full spec (four lines today) |
 | 3b | Badges for Extras | Sulaman | Halimat: spec. Kataoka: when a badge is earned |
-| 3c | Save activities and time with people. The server has no place for time with people yet | Gunduz: server. Sulaman: phone | Hirao: short design. Dr. Fatima checks that the AI agreement covers it |
+| 3c | Save activities and time with people. The server has no place for time with people yet | Gunduz: server. Sulaman: phone | Hirao: short design. Dr. Fatima checks that the AI agreement covers time with people. If its text must change, that goes in together with 4e, so people are asked again only once |
 | 3d | Coming back on a new phone | Gunduz: server. Sulaman: phone | Hirao: short design |
 | 3e | Source links, pregnancy line, drink pictures, **RF-203**, **RF-207** | Sulaman | After 3c: both may change the weekly review. Dr. Fatima: links and line. Halimat: drink pictures |
 
@@ -113,7 +113,7 @@ In this order where it matters: 2g, then 2b, then 2d.
 | 4b | The page where people choose a plan, in all its states | Sulaman | Halimat: two gaps in the spec |
 | 4c | AI limit sheet, plan page in Me, free-month reminder, with **RF-153** | Sulaman | 4b |
 | 4d | Personal insights | Sulaman | Dr. Fatima: two texts |
-| 4e | The AI agreement's version names the country (**RF-172**). Must be in before lab photos | Gunduz | 4a |
+| 4e | The AI agreement's version names the country (**RF-172**), with any text change for 3c. Must be in before lab photos | Gunduz | 4a |
 
 **Pictures:** plan page, limit sheet, plan page in Me. Nobody can really buy anything: the stand-in never goes into a release build. **At the same time:** Gunduz on 4a and 4e, Sulaman on the screens.
 
@@ -121,12 +121,14 @@ In this order where it matters: 2g, then 2b, then 2d.
 
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
-| 5a-5d | Server: invites, ending and blocking, overview, cheers (PRs 2a to 4 in the [Family plan](../architecture/f10-family-plan.md)) | Gunduz | 4e |
-| 5e | Phone part without screens (PR 5) | Gunduz | 5d |
+| 5a-5d | Server: invites, ending and blocking, overview, cheers (PRs 2a to 4 in the [Family plan](../architecture/f10-family-plan.md)) | Gunduz | 4e. 5a fixes the format of the server's answers |
+| 5e | Phone part without screens (PR 5) | Sulaman; Gunduz reviews the sync part closely | Built against the format from 5a, merged after 5d |
 | 5f-5k | List, invites, what I share, cheers, tab dot (**RF-110**), Home card (PRs 6 to 11) | Sulaman | 5e. Spec ready |
 | 5l | Family plan, with the stand-in store | Gunduz (server), Sulaman (screens) | 4b, 5g |
 
-**While Gunduz builds 5a to 5e,** likely about ten days, Sulaman does the small findings in section 4 and the lab photo screens.
+**Why Sulaman builds 5e:** it uses the time spent waiting for the server and saves about two days. **The trade-off:** sync code is new to Sulaman. One rule matters most in Gunduz's review: "stop sharing" must always be sent before new health data.
+
+**While Gunduz builds 5a to 5d,** likely about a week, Sulaman does 5e, the small findings in section 4 and the lab photo screens.
 
 **Pictures:** Family list, invite, what I share, family plan. Part 2 (steps, cheer notifications) waits for accounts and a server.
 
@@ -141,21 +143,21 @@ The size is in Hirao's estimated days. A step ends when the slower person is don
 
 | Step | Sulaman: size, likely / late | Gunduz: size, likely / late | **Step done, likely** | **Late** |
 |---|---|---|---|---|
-| 1. Areas to add, language, reminders, profile | 14.25: 30 Dec / 3 Jan | 2.75: 29 Dec / 31 Dec | **Wed 30 Dec** | Sun 3 Jan |
-| 2. Health data and health numbers | 15.5: 5 Jan / 11 Jan | 7: 5 Jan / 11 Jan | **Tue 5 Jan** | Mon 11 Jan |
-| 3. Progress and Extras | 9.25: 7 Jan / 16 Jan | 2.5: 7 Jan / 15 Jan | **Thu 7 Jan** | Sat 16 Jan |
-| 4. Subscriptions, stand-in store | 9.5: 10 Jan / 20 Jan | 3: 10 Jan / 20 Jan | **Sun 10 Jan** | Wed 20 Jan |
-| 5. Family | 19.75: 26 Jan / 16 Feb | 16.5: 24 Jan / 14 Feb | **Tue 26 Jan** | Tue 16 Feb |
-| 6. Lab photos | 3, during step 5 | 1: 25 Jan / 16 Feb | **Tue 26 Jan** | Tue 16 Feb |
-| Full check, ready for real phones: 3 days, or a week | | | **Fri 29 Jan** | Tue 23 Feb |
+| 1. Areas to add, language, reminders, profile | 15: 31 Dec / 4 Jan | 2.75: 29 Dec / 31 Dec | **Thu 31 Dec** | Mon 4 Jan |
+| 2. Health data and health numbers | 17.25: 5 Jan / 12 Jan | 7.75: 6 Jan / 13 Jan | **Wed 6 Jan** | Wed 13 Jan |
+| 3. Progress and Extras | 9.25: 8 Jan / 17 Jan | 2.5: 8 Jan / 16 Jan | **Fri 8 Jan** | Sun 17 Jan |
+| 4. Subscriptions, stand-in store | 9.5: 11 Jan / 21 Jan | 3: 11 Jan / 21 Jan | **Mon 11 Jan** | Thu 21 Jan |
+| 5. Family | 23.25: 24 Jan / 14 Feb | 13: 22 Jan / 10 Feb | **Sun 24 Jan** | Sun 14 Feb |
+| 6. Lab photos | 3, during step 5 | 1: 23 Jan / 12 Feb | **Mon 25 Jan** | Mon 15 Feb |
+| Full check, ready for real phones: 3 days, or a week, from the day after Family | | | **Wed 27 Jan** | Sun 21 Feb |
 
-Sizes come from the [estimates](launch-estimates-2026-12-23.md) and the Family plan. Malik's testing and Hirao's own work aren't in them. Step 2 counts 2f (3 days); if it waits, those days come later.
+Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan and Hirao's rough numbers of 26 December: review-day history (Sulaman 0.75), profile from the health app (Sulaman 0.75, Gunduz 0.75), the texts for 2g (Sulaman 0.5) and the build block for 2f and 2g (Sulaman 0.5). Hirao's own 2 days for 2g and Malik's testing come on top. Step 2 counts 2f (3 days); if it waits, those days come later.
 
 **How I got them**
 - **What was merged:** between the status updates of 23 and 25 December, in about 2 real days, Sulaman merged 10.25 of Hirao's estimated days and Gunduz 3.25. That is about 5.1 and 1.6 a day.
 - **Likely** uses 70% of each person's own pace (about 3.6 and 1.1 a day). **Late** uses 40% (about 2.05 and 0.65). The two percentages are my judgement. Hirao's days only show how big the work is; they aren't the time.
 - **Gunduz's low number may mean less assigned work, not slower work.** Then Family is done sooner.
-- **Family's screens wait for its server.** In the likely case Gunduz finishes 5a to 5e around 20 January. Sulaman's screens then take 5 to 6 days.
+- **Family's screens wait for its server.** In the likely case Gunduz finishes 5a to 5d around 18 January. I add one day (late: two) to merge 5e. Sulaman's screens then take 5 to 6 days (late: about 10).
 - **Cross-check:** the five look parts were merged in about 17 hours, from 25 December, 18:47 to 26 December, 11:26. Writing part 5 took about an hour; reviews, tests and fixes took over three more.
 - **Every day counts except 1 January,** because recent work was also merged at weekends and at night.
 
@@ -163,11 +165,11 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md) and the Family p
 - **The sample is small and uneven:** 24 merges on 25 December, none on 24 December.
 - **Your answers on pictures.** I count on the same day. Each extra day can move the step by a day.
 - **New screens** may need more rounds than restyling did. Several specs aren't written yet: language, profile, Connected data, alcohol questions, chart, badges.
-- **Sizes:** badges, pounds and feet, and lab photos are rough estimates. Apart from RF-172, the open findings aren't in the sizes. Nor are drink pictures, 2g, the build block in 2f, filling in the profile from the health app, and the review-day history.
+- **Sizes:** badges, pounds and feet, and lab photos are rough estimates. So are Hirao's numbers of 26 December. Drink pictures and most open findings aren't in the sizes.
 - **Family** is the least certain. Nobody has tried the family plan yet.
 - **The final check** can find more than three days of fixes.
 
-**Checkpoint:** after step 2, about Tue 5 January, I compare these dates with the real pace and give you corrected ones.
+**Checkpoint:** after step 2, about Wed 6 January, I compare these dates with the real pace and give you corrected ones.
 
 ## 4. Open findings
 
@@ -201,7 +203,7 @@ I read decision 88 as your answer to A and B: Family, badges, charts, pounds and
 
 ## 6. What this does to the beta and the launch
 
-- **The 1 February beta isn't possible.** Even on the likely dates, real phones start around 29 January. Allowing about two weeks for phone tests and fixes and one for the outside build, the beta starts **around 22 February at the earliest, or mid-March on the late dates.** Those three weeks are my assumption.
+- **The 1 February beta isn't possible.** Even on the likely dates, real phones start around 27 January. Allowing about two weeks for phone tests and fixes and one for the outside build, the beta starts **around 17 February at the earliest, or mid-March on the late dates.** Those three weeks are my assumption.
 - **It starts later still** if the advisors, lawyers, accounts or server aren't ready. As far as our list shows, none is signed or active. Without the signatures for 2f and 2g, no build for outsiders can be made at all.
-- **The 2 March launch isn't possible.** The beta lasts at least 4 weeks and store review takes 2 to 3. On paper that gives early April at the earliest. I still expect **late April to late June**, because purchases, the server and AI reading must first be tested with real people.
+- **The 2 March launch isn't possible.** The beta lasts at least 4 weeks and store review takes 2 to 3. On paper that gives the end of March at the earliest. I still expect **late April to late June**, because purchases, the server and AI reading must first be tested with real people.
 - **What we gain:** testers see a complete app. **What we risk:** health data, camera, notifications and screen readers meet a real phone late, so faults there also show up late.

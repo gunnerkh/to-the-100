@@ -8,7 +8,7 @@ Last updated: 26 December 2026: the new look is finished (part 5, #562); [plan w
 
 **Where we are.** The new look, Morning Garden, is finished: part 5 was merged on 26 December (#562). The founder decided on 25 December: "No, finish first" (decision 88). So all 16 features come first, where possible, and real phones after that.
 
-**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Wed 30 December, late Sun 3 January. Steps 1 to 4 are likely done by Sun 10 January, and everything is ready for real phones by Fri 29 January (late: Tue 23 February).
+**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Thu 31 December, late Mon 4 January. Steps 1 to 4 are likely done by Mon 11 January, and everything is ready for real phones by Wed 27 January (late: Sun 21 February). The plan is a proposal until the founder answers.
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 
@@ -328,13 +328,13 @@ These don't hold up the beta (Kataoka, 23 Dec). Dr. Fatima agrees for RF-151, if
 
 | Step | Likely | Late |
 |---|---|---|
-| 1. Areas to add, language choice, reminder settings, profile | Wed 30 Dec | Sun 3 Jan |
-| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Tue 5 Jan | Mon 11 Jan |
-| 3. Progress and Extras | Thu 7 Jan | Sat 16 Jan |
-| 4. Subscriptions with a stand-in store | Sun 10 Jan | Wed 20 Jan |
-| 5. Family | Tue 26 Jan | Tue 16 Feb |
-| 6. Lab photos | Tue 26 Jan | Tue 16 Feb |
-| Full check, then real phones | Fri 29 Jan | Tue 23 Feb |
+| 1. Areas to add, language choice, reminder settings, profile | Thu 31 Dec | Mon 4 Jan |
+| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Wed 6 Jan | Wed 13 Jan |
+| 3. Progress and Extras | Fri 8 Jan | Sun 17 Jan |
+| 4. Subscriptions with a stand-in store | Mon 11 Jan | Thu 21 Jan |
+| 5. Family | Sun 24 Jan | Sun 14 Feb |
+| 6. Lab photos | Mon 25 Jan | Mon 15 Feb |
+| Full check, then real phones | Wed 27 Jan | Sun 21 Feb |
 
 **Two parts of step 2 wait for the founder's yes:** our alcohol questions and the blood pressure rule. Dr. Fatima agrees to both for team builds only (26 Dec). Preview and production builds refuse until the outside signatures are there.
 
