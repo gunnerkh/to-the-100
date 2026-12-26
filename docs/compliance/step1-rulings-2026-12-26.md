@@ -19,7 +19,7 @@ The other new lines in A6 are signed too: `home.areasToAdd.title`, `areasToAdd.t
 
 **Rules for the build**
 - **With "Hide my weight numbers" on, Body never shows on the Home card.** It stays in the list and on the Body page. The count still includes it.
-- Until RF-193 is built, adding a reading with "No" or "Not sure" can lower the score. That is acceptable inside the team only.
+- Until the new rule (2g, RF-193) is built, a saved reading doesn't count in the score at all. The app must say so ([5.7](#57-hiraos-check-four-answers-26-dec)). This replaces my earlier line that a reading could lower the score.
 - The words for RF-198 and RF-208 are in [5.5](#55-the-texts).
 
 ## 2. Reminder settings: signed, with one added line
@@ -208,7 +208,7 @@ The rest of the proposal in profile.md 7.4 is right.
 |---|---|---|
 | `profile.tobacco.quitting` (new) | What are you quitting? | 5.1 |
 | `profile.tobacco.newDate` (new) | If you've started using something new since your quit date, you can choose a new date in your quit plan. | 5.1 |
-| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts check-in answers. A drink logged with Snap or say is recorded too, but doesn't count here |
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts the drinks answers in check-ins. Drinks logged with Snap or say: see [5.7](#57-hiraos-check-four-answers-26-dec) |
 | `areasToAdd.line.healthNumbers` | Signed as written. With "Leave blood sugar out of my score" on, use: "Blood pressure or cholesterol, if you have a recent reading." (new: `areasToAdd.line.healthNumbersNoSugar`) | We don't bring up what someone chose to leave out |
 | `profile.weights.deleteA11y` | Signed as written. For the weight from setup, which has no date: "Delete {value}, from setup" (new: `profile.weights.deleteSetupA11y`) | The date would be missing |
 | `profile.weights.deleteHiddenA11y` | Signed as written. For the weight from setup: "Delete weight from setup" (new: `profile.weights.deleteSetupHiddenA11y`) | The same |
@@ -226,7 +226,7 @@ The rest of the proposal in profile.md 7.4 is right.
 
 **Sign-out line** (`account.signOut.settingsLine`): **signed as written.** "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop."
 - If the units are also saved only on the phone (1e), "your language choice" becomes "your language and unit choices". Signed too.
-- **Open:** if signing out also removes answers that never sync (alcohol, cigarettes a day, the setup weight), the question must say so before the person signs out. That needs its own line, because losing answers is not the same as setting a preference again. It comes to me once Gunduz has checked.
+- **Answers that never sync** get their own lines before sign-out. They are signed in the RF-210 ruling, section 4 (`rf210-answers-ruling-2026-12-26.md`).
 
 ### 5.6 AZ and JA: meaning check (26 Dec)
 
@@ -243,3 +243,32 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 - The weight from setup has no date, so it shows "From setup" instead, also with weight hidden.
 - From step 2, a weight from the phone's health app must not say "Added": the date is when it was measured. Show the date alone.
 - A different line from Halimat comes back to me.
+
+### 5.7 Hirao's check: four answers (26 Dec)
+
+**1. Cigarettes a day.** The setup number isn't used in the score. It stays on the phone. Ruled in RF-210, section 1.
+
+**2. Alcohol: the signed text is right.** "This area updates by itself 7 days after your last check-in with drinks."
+- While the answer is "Yes", a logged drink fills in that day's check-in, unless the person answered the drinks card differently. That day is then a check-in with drinks, and the text is true.
+- After "No or rarely", a logged drink doesn't change the check-in or the points. The text stays true, because it speaks only of check-ins.
+- **Still open, before anyone outside the team:** someone who answers "No or rarely" and then logs drinks keeps the full 6 points. That isn't honest scoring. **Hirao and Kataoka** propose a rule and I sign it. It doesn't hold up the present change.
+- The safety note already looks at logged drinks as well as check-ins. It must stay that way, also on the answer screen (5.3).
+
+**3. Setup weight and close people as dated answers: no objection.** They count for 90 days and 6 months, as the scoring spec says. Conditions:
+- **An expired answer is not measured, never 0.** The area says "Last added {monthYear}. You can add a new one." and nothing suggests that a habit got worse. "Why my score moved" gives the age of the answer as the reason.
+- The date is the day setup finished, or the day of a later change. If it isn't known, use the first check-in day, never today.
+- Scores already saved for past days don't change.
+- **The low-weight protection must not end just because a weight expired.** It holds back Body ideas for people with a low BMI. Under my rule of 6 December it would stop after 90 days without a new weight. **Changed:** it keeps using the last known weight, however old, until there is a newer one or the person deletes it. This is for the protection only, never for the score, and it is the same on every screen. With no weight at all, there is still no protection. Hirao builds this in the same pull request as the expiry; compliance 6.3, item 1, changes with it. **(physician)**
+- Once the setup weight has a date, it may show that date like any other weight, instead of "From setup".
+
+**4. Areas to add: both lines corrected**
+
+| Where | English, signed | Why |
+|---|---|---|
+| A saved reading, until readings count | "Your reading is saved. It doesn't count in your score right now." (Draft: "…yet.") | "Yet" promises that it will count. Under the new rule, a reading with "No" or "Not sure" will not |
+| Strength, after an answer | "Your answer counts from your review day. This area is measured once you have 2 weekly answers." | Full sentences, the same facts |
+
+- The reading line is the same for blood pressure, blood sugar and cholesterol, and whatever the person answered about their doctor's target. Otherwise it could look like a comment on the reading.
+- **Until readings count,** Health numbers is never on the Home card and never first in the list. Otherwise someone told "Add 1 more to see your score" could add a reading and still see no score.
+- When the new rule (2g) is in, the reading line comes back to me.
+- AZ and JA of both lines come to me for a meaning check.
