@@ -41,10 +41,17 @@ const known = {
   baseline: { ...emptyBaseline, closePeople: '3-5' as const },
 }
 
-type Setup = WeeklyReviewSetup & Seed
+type Setup = WeeklyReviewSetup & Seed & { readFirst?: () => Promise<void> }
 
-const renderDetail = async ({ focus, tapped, action, ...setup }: Setup = {}) => {
+const renderDetail = async ({ focus, tapped, action, readFirst, ...setup }: Setup = {}) => {
   const harness = await setUpWeeklyReview({ now: at(14), onboarding: known, seed: seedWith({ focus, tapped, action }), ...setup })
+  if (readFirst) {
+    const { loadState } = harness.onboardingRepository
+    harness.onboardingRepository.loadState = async () => {
+      await readFirst()
+      return loadState()
+    }
+  }
   const props = { onBack: jest.fn(), onChange: jest.fn(), onChoose: jest.fn(), onClose: jest.fn() }
   await render(
     <harness.Providers>
@@ -238,6 +245,28 @@ describe('focus detail: other states', () => {
     const harness = await renderDetail({ consent: false })
     await waitFor(() => expect(harness.onClose).toHaveBeenCalled())
     expect(screen.queryByTestId('focus.detail')).toBeNull()
+  })
+
+  it('a slow start from a link: shows loading until the agreement is read, then the focus (RF-205)', async () => {
+    let finishRead: () => void = () => undefined
+    const { onClose } = await renderDetail({ readFirst: () => new Promise((resolve) => { finishRead = resolve }) })
+    expect(screen.getByTestId('focus.detail.state.loading')).toBeOnTheScreen()
+    expect(onClose).not.toHaveBeenCalled()
+    await act(async () => finishRead())
+    expect(await screen.findByTestId('focus.detail.doneToday')).toBeOnTheScreen()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a start that cannot read the answers: the error with "Try again", then the focus (RF-205)', async () => {
+    let attempts = 0
+    const readFirst = async () => {
+      attempts += 1
+      if (attempts === 1) throw new Error('database')
+    }
+    const { onClose } = await renderDetail({ readFirst })
+    await fireEvent.press(await screen.findByTestId('onboarding.storageError.tryAgain'))
+    expect(await screen.findByTestId('focus.detail.doneToday')).toBeOnTheScreen()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('Dr. Fatima 5.4: "An alcohol-free day" with drinks on 6 of 7 days shows the talk-to-a-doctor line once', async () => {
