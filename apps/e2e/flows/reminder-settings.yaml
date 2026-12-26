@@ -43,7 +43,8 @@ env:
       - takeScreenshot: reminder-settings-00-can-ask-${LANGUAGE}
       - tapOn:
           id: me.notifications.turnOn
-      # The phone's own question. The test tool may answer it before this step sees it.
+      # The phone's own question. The test tool may answer it before this step sees it, or between the look and the tap
+      # (26 Dec 2026), so the tap may miss; the card going away is the proof.
       - runFlow:
           when:
             visible:
@@ -51,6 +52,7 @@ env:
           commands:
             - tapOn:
                 text: 'Allow'
+                optional: true
       - extendedWaitUntil:
           notVisible:
             id: me.notifications.turnOn
