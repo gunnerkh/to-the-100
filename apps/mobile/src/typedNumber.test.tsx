@@ -526,6 +526,29 @@ describe('weight and waist: a typed number never goes away without a word on Con
     expect(screen.queryByText('Saved')).toBeNull()
     expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
   })
+
+  it('a number changed while the one before it is still being saved: no "Saved" beside the new one', async () => {
+    const harness = await open('80', true)
+    const { periodicAnswers } = harness.repositories
+    const saveAnswer = periodicAnswers.saveAnswer.bind(periodicAnswers)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    jest.spyOn(periodicAnswers, 'saveAnswer').mockImplementationOnce(async (...args) => {
+      await held
+      return saveAnswer(...args)
+    })
+    const field = () => screen.getByTestId('weeklyReview.weight.field')
+    await fireEvent(field(), 'blur')
+    await fireEvent.changeText(field(), '81')
+    release()
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
+    expect(screen.queryByText('Saved')).toBeNull()
+    await fireEvent(field(), 'blur')
+    await settle()
+    expect(screen.getByText('Saved')).toBeOnTheScreen()
+  })
 })
 
 describe('leaving the check-in while typing', () => {

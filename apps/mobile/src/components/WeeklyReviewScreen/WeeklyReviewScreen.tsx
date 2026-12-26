@@ -200,6 +200,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [index, setIndex] = useState(session.startIndex)
   const [showTvAlone, setShowTvAlone] = useState(false)
   const [savedMeasures, setSavedMeasures] = useState<{ weight: boolean; waist: boolean }>({ weight: false, waist: false })
+  // Counts the changes in each field, so a save that ends after a newer change doesn't say "Saved" about it.
+  const measureEdits = useRef({ weight: 0, waist: 0 })
   // Read by Continue only. Leaving the field or the review says nothing and doesn't save the number (profile 5.1).
   const openMeasure = useRef<OpenMeasure | null>(null)
   const [askedMeasure, setAskedMeasure] = useState<OpenMeasure | null>(null)
@@ -278,12 +280,14 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   }
 
   const saveMeasure = async ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
+    const editsAtStart = measureEdits.current[kind]
     const isSaved = await weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
-    if (isSaved) setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
+    if (isSaved && measureEdits.current[kind] === editsAtStart) setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
   // "Saved" is about the number in the field: another one may still need a question, or be refused.
   const editMeasure = (kind: 'weight' | 'waist') => {
+    measureEdits.current[kind] += 1
     setRefusal(null)
     setSavedMeasures((saved) => ({ ...saved, [kind]: false }))
   }

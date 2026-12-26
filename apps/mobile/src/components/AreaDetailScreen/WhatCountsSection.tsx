@@ -108,8 +108,9 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       const status = text(partStatusFor(pillar, part.id, input, format, wheelchair))
       return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
     }
-    hasGap = true
     const gap = partGapFor(pillar, part.id, gapContext)
+    // A saved answer isn't a part to add (5.2, Alcohol).
+    if (!('key' in gap.line) || gap.line.key !== 'pillar.detail.savedNotMeasured') hasGap = true
     return (
       <View key={part.id}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={'expiredOn' in gap.line ? expiredLine(gap.line.expiredOn) : text(gap.line)} />

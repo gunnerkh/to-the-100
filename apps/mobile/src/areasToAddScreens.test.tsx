@@ -254,6 +254,15 @@ describe('the area pages ask only for what can be answered there (RF-198)', () =
     expect(screen.queryByText(/(days|weeks) so far|of 4 days|of 2 weeks/)).toBeNull()
     expect(screen.queryByTestId('area.detail.nextStep.addNow')).toBeNull()
     expect(screen.queryByTestId('area.detail.nextStep.startCheckIn')).toBeNull()
+    expect(screen.queryByText(/Not counted yet/)).toBeNull()
+    // The other part of Fitness can still be added; Alcohol has no other.
+    expect(screen.queryAllByTestId('area.detail.gapHelper')).toHaveLength(pillar === 'fitness' ? 1 : 0)
+  })
+
+  it('nothing saved: "Not counted yet" and the line about parts stay', async () => {
+    await renderArea('alcohol')
+    expect(screen.getByText(/Not counted yet/)).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.gapHelper')).toBeOnTheScreen()
   })
 
   it('Health numbers with a reading: its date, never its value or the target answer', async () => {
@@ -262,6 +271,7 @@ describe('the area pages ask only for what can be answered there (RF-198)', () =
     expect(screen.getByTestId('area.detail.reading.cholesterol')).toHaveTextContent(/Not added yet/)
     expect(screen.queryByText(/131|target/)).toBeNull()
     expect(screen.getByTestId('area.detail.nextStep.saved')).toHaveTextContent("Your reading is saved. It doesn't count in your score right now.")
+    expect(screen.queryByText(/Not counted yet/)).toBeNull()
   })
 
   it('an answer that no longer counts says when it was added, with "Add now"', async () => {
@@ -298,6 +308,36 @@ describe('"Start check-in" only while its question is there (RF-208)', () => {
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'checkIn' })
     expect(screen.queryByText(/12:00/)).toBeNull()
   })
+
+  describe('left open past 12:00', () => {
+    // The app's own timer, a second after 12:00, with nothing else changing.
+    const openBeforeNoon = () => {
+      const clock = { now: new Date(2026, 11, 2, 11, 59, 59, 900) }
+      const setup: AreasToAddSetup = { ...building(8), now: clock.now, services: { now: () => clock.now } }
+      const passNoon = () => {
+        clock.now = new Date(2026, 11, 2, 12, 0, 1)
+      }
+      return { setup, passNoon }
+    }
+    const wait = { timeout: 4000 }
+
+    it.each(['food', 'alcohol'] as const)('%s: "Start check-in" comes by itself', async (pillar) => {
+      const { setup, passNoon } = openBeforeNoon()
+      await renderArea(pillar, setup)
+      expect(screen.queryByTestId('area.detail.nextStep.startCheckIn')).toBeNull()
+      passNoon()
+      expect(await screen.findByTestId('area.detail.nextStep.startCheckIn', {}, wait)).toBeOnTheScreen()
+      expect(screen.queryByText(/12:00/)).toBeNull()
+    })
+
+    it("Home's Today card counts the food and drinks questions again", async () => {
+      const { setup, passNoon } = openBeforeNoon()
+      await renderHome(setup)
+      expect(await screen.findByText('2 questions')).toBeOnTheScreen()
+      passNoon()
+      expect(await screen.findByText('4 questions', {}, wait)).toBeOnTheScreen()
+    })
+  })
 })
 
 describe('from the page to the answer and back (A9 case 3)', () => {
@@ -318,5 +358,35 @@ describe('from the page to the answer and back (A9 case 3)', () => {
       </app.Providers>,
     )
     expect(await screen.findByTestId('area.detail.state.full')).toBeOnTheScreen()
+  })
+})
+
+describe('saved readings that could not be read', () => {
+  const setUpFailing = async () => {
+    const app = await setUpAreasToAdd({ onboarding: threeAreas, seed: async (db) => void (await createReadings(db).insertReading(reading('2026-12-01'), writeOptions)) })
+    jest.spyOn(app.readings, 'listReadings').mockRejectedValueOnce(new Error('disk'))
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    return app
+  }
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('the list says so, and "Try again" reads them again', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><AreasToAddScreen onOpen={jest.fn()} onBack={jest.fn()} onHome={jest.fn()} /></app.Providers>)
+    await fireEvent.press(await screen.findByTestId('area.add.tryAgain'))
+    await screen.findByTestId('area.add.measured')
+    expect(fillingIn()).toContain('healthNumbers')
+    expect(screen.queryByTestId('area.add.error')).toBeNull()
+  })
+
+  it('Health numbers never says "Not added yet" for them; "Try again" shows the reading', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><AreaDetailScreen pillar="healthNumbers" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+    await screen.findByTestId('area.detail.state.error')
+    expect(screen.queryByText(/Not added yet/)).toBeNull()
+    await press('area.detail.tryAgain')
+    await waitFor(() => expect(screen.getByTestId('area.detail.reading.bloodPressure')).toHaveTextContent(/Measured .*1 .*Dec/))
   })
 })

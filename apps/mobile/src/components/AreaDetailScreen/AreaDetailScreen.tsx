@@ -69,7 +69,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const { answers, services } = useOnboarding()
   const offer = useFocusOffer()
   const areaAnswers = useAreaAnswers()
-  const savedReadings = useSavedReadings()?.readings ?? noSavedReadings
+  const saved = useSavedReadings()
+  const savedReadings = saved?.readings ?? noSavedReadings
   const focusDays = useOptionalFocusDays()
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -103,7 +104,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
-      : checkIn.status === 'error'
+      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error')
         ? { status: 'error' }
         : pillar && areaAnswers.isReady && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
           ? { status: 'ready', pillar }
@@ -188,6 +189,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     else void saveFocus(idea)
   }
 
+  const tryAgain = () => {
+    if (checkIn.status === 'error') checkIn.retry()
+    saved?.retry()
+  }
+
   const sourceName = (id: SourceId) =>
     id === 'health' ? t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') : t(sourceKeys[id])
 
@@ -249,7 +255,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         {state === 'error' ? (
           <View testID="area.detail.state.error" style={[styles.card, { backgroundColor: themeColors.card }]}>
             <AppText>{t('pillar.detail.error')}</AppText>
-            <TextLink isFlush label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
+            <TextLink isFlush label={t('common.tryAgain')} onPress={tryAgain} testID="area.detail.tryAgain" />
           </View>
         ) : null}
 
@@ -288,6 +294,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
               <PointsSection
                 pillar={pillar}
                 state={state}
+                isSavedNotMeasured={savedLineKey !== null}
                 area={area}
                 parts={parts}
                 sources={joinList(sourcesFor(pillarId).map(sourceName), language)}

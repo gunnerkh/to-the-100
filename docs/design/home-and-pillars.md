@@ -302,7 +302,7 @@ An **item** is something the user can add now with one short answer. It is liste
 |---|---|---|
 | Health numbers | Readings don't count yet (until the new rule, 2g) **and** there is at least one saved reading from the last 12 months, whatever the answer about the doctor's target. A reading left out of the score (blood sugar) or older than 12 months doesn't move it | "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`) |
 | Fitness and strength | Not measured, and the strength question of the current review week is answered but the review day hasn't come | "Your answer counts from your review day. This area is measured once you have 2 weekly answers." (`pillar.fitness.countsFromReview`). It replaces the "so far" line |
-| Alcohol | Not measured, and the saved answer is "No or rarely" | "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`). It replaces the "so far" line, also with 1, 2 or 3 answered days: the drinks card is hidden, so nobody can add the missing days |
+| Alcohol | Not measured, and the saved answer is "No or rarely" | "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`). It replaces the "so far" line, also with 1, 2 or 3 answered days: the check-in shows the drinks card only for a day with a logged drink (RF-211), so nobody can add the other missing days |
 
 Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, Purpose) + 2 filling in (Food, Mood) = 11. "{count} left" is never the number of readings or questions.
 

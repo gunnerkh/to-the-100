@@ -7,7 +7,7 @@ import { focusOn } from '../../accessibilityFocus'
 import { savedLineFor } from '../../areasToAdd'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { minTapTarget, pillarLabelKeys, radius, spacing } from '../../consts'
-import { useAreaItemTexts, useAreasToAdd, useCheckIn, useLeaveInFront, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useAreaItemTexts, useAreasToAdd, useCheckIn, useLeaveInFront, useSavedReadings, useThemeColors, useWeeklyReview } from '../../hooks'
 import type { OpenAreaLink } from '../AreaDetailScreen'
 import { measuredAreasText } from '../HomeScreen'
 import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
@@ -52,6 +52,7 @@ export const AreasToAddScreen = ({ onOpen, onBack, onHome, connectStepReturn = n
   const insets = useSafeAreaInsets()
   const checkIn = useCheckIn()
   const weekly = useWeeklyReview()
+  const savedReadings = useSavedReadings()
   const { score } = checkIn
   const isScoreOff = score.status === 'noConsent'
   const { leave } = useLeaveInFront()
@@ -71,10 +72,11 @@ export const AreasToAddScreen = ({ onOpen, onBack, onHome, connectStepReturn = n
 
   if (isScoreOff) return <View style={[styles.screen, { backgroundColor: themeColors.background }]} />
 
-  const hasFailed = checkIn.status === 'error' || weekly.status === 'error'
+  const hasFailed = checkIn.status === 'error' || weekly.status === 'error' || savedReadings?.status === 'error'
   const tryAgain = () => {
     if (checkIn.status === 'error') checkIn.retry()
     if (weekly.status === 'error') weekly.retry()
+    savedReadings?.retry()
   }
 
   return (

@@ -1,9 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { noSavedReadings, type SavedReadings, type SavedReadingsStore } from '../savedReadings'
 import { logStorageFailure } from '../storageFailureLog'
 import { useExternalReload } from './useExternalReload'
 
-export type SavedReadingsContextValue = { status: 'loading' | 'error' | 'ready'; readings: SavedReadings }
+type SavedReadingsState = { status: 'loading' | 'error' | 'ready'; readings: SavedReadings }
+
+// `retry` ("Try again") reads them again after a failed first read; otherwise it does nothing.
+export type SavedReadingsContextValue = SavedReadingsState & { retry: () => void }
 
 export const SavedReadingsContext = createContext<SavedReadingsContextValue | null>(null)
 
@@ -11,7 +14,8 @@ export const SavedReadingsContext = createContext<SavedReadingsContextValue | nu
 export const useSavedReadings = (): SavedReadingsContextValue | null => useContext(SavedReadingsContext)
 
 export const useSavedReadingsState = (openStore: () => Promise<SavedReadingsStore>): SavedReadingsContextValue => {
-  const [value, setValue] = useState<SavedReadingsContextValue>({ status: 'loading', readings: noSavedReadings })
+  const [value, setValue] = useState<SavedReadingsState>({ status: 'loading', readings: noSavedReadings })
+  const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<SavedReadingsStore | null>(null)
   const localWrites = useRef<Promise<unknown>>(Promise.resolve())
 
@@ -34,10 +38,17 @@ export const useSavedReadingsState = (openStore: () => Promise<SavedReadingsStor
     return () => {
       isActive = false
     }
-  }, [apply, openStore])
+  }, [apply, attempt, openStore])
 
   const load = useCallback((store: SavedReadingsStore) => store.load(), [])
   useExternalReload({ isReady: value.status === 'ready', storeRef, localWrites, load, apply })
 
-  return value
+  const hasFailed = value.status === 'error'
+  const retry = useCallback(() => {
+    if (!hasFailed) return
+    setValue({ status: 'loading', readings: noSavedReadings })
+    setAttempt((count) => count + 1)
+  }, [hasFailed])
+
+  return useMemo(() => ({ ...value, retry }), [value, retry])
 }
