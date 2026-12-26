@@ -1,0 +1,26 @@
+# From any tab: Me → "Help and contact", in the last card.
+appId: com.tothe100.app
+---
+# The tool reads a place while the screen still slides in and then taps beside it (25 Dec, iPhone simulator).
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: tabs.me.helpAndContact
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.me.helpAndContact
+- extendedWaitUntil:
+    visible:
+      id: me.helpContact.title
+    timeout: 5000
+- waitForAnimationToEnd

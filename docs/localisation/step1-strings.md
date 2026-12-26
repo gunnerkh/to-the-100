@@ -5,7 +5,7 @@
 | Version | 0.1, 26 December 2026. **Drafts,** not checked by a native speaker. Dr. Fatima approved the meaning of the HW rows up to 90 and rows 88 and 89 (26 Dec, [rulings 5.6](../compliance/step1-rulings-2026-12-26.md#56-az-and-ja-meaning-check-26-dec)), and rows 91 to 110 ([rulings 5.9](../compliance/step1-rulings-2026-12-26.md#59-az-and-ja-of-rows-91-to-110-meaning-check-26-dec)), with her changes to rows 14, 105 and 107 made. **JA rows 108 and 109: team builds only** (section 10) |
 | Owner | Seima (localisation) |
 | English from | [texts.md](../design/step1-2026-12-26/texts.md), [Dr. Fatima's rulings](../compliance/step1-rulings-2026-12-26.md) sections 1 to 3 and 5, [Home A6](../design/home-and-pillars.md#a6-strings), [notifications, NT7](../design/notifications.md#me--notifications-nt7-build-spec). All signed |
-| Native review | [Batch 27](native-review-batch-27.md), same row numbers, with back-translations |
+| Native review | [Batch 27](native-review-batch-27.md), same row numbers, with back-translations. Section 11 (Help and contact): [batch 28](native-review-batch-28.md), with its own numbers |
 
 **For the builders**
 - Add each part with its own pull request, marked `NEEDS NATIVE REVIEW (batch 27)`.
@@ -252,3 +252,31 @@ Judged by counting characters against the drawings (390 pt wide). Nothing was re
 | `home.score.a11y.buildingMeasured` | Row 109 |
 
 Before that pull request, search `ja.ts` for 「記録済み」 again, in case a new count line was added.
+
+## 11. Help and contact (1f, batch 28)
+
+The numbers are those of [batch 28](native-review-batch-28.md), not of batch 27. Mark the texts `NEEDS NATIVE REVIEW (batch 28)`. English: [texts.md, "Help and contact"](../design/step1-2026-12-26/texts.md#help-and-contact-1f), signed in [rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec). Dr. Fatima hasn't checked the AZ and JA of rows 1 to 5 yet.
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 1 | `settings.help.title` | Help and contact | Kömək və əlaqə | ヘルプとお問い合わせ | Me row, screen title | JA 「ヘルプ」, not 「困ったときは」: that is the Need help screen |
+| 2 | `settings.help.beforeEmail` | If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | Bizə e-poçt göndərsəniz, mümkünsə, sağlamlığınızla bağlı təfərrüatları yazmayın. Tibbi məsləhət verə bilmirik, məktubunuz isə elə həmin gün oxunmaya bilər. Sizə indi kömək lazımdırsa, “Kömək lazımdır?” bölməsini açın. | メールでご連絡いただく場合は、健康に関する詳しい内容は、できるだけ書かないようお願いします。医療に関するアドバイスはできません。また、その日のうちにメールを読めないことがあります。今すぐ助けが必要な場合は、「困ったときは」を開いてください。 | Top of the screen | “Kömək lazımdır?” and 「困ったときは」 are `help.link`, letter for letter: change them together. AZ "bölməsini", so no ending touches the name |
+| 3 | `settings.help.copyAddress` | Copy address | Ünvanı kopyalayın | アドレスをコピー | Under the address | As `help.noCalls.copy` |
+| 4 | `settings.help.addressCopied` | Address copied | Ünvan kopyalandı | アドレスをコピーしました | After a copy | No full stop, as `help.noCalls.copied` |
+| 5 | `settings.help.noEmailApp` | No email app opened. You can copy the address. | E-poçt tətbiqi açılmadı. Ünvanı kopyalaya bilərsiniz. | メールアプリを開けませんでした。アドレスはコピーできます。 | Under the address | As `help.trust.messagesNotOpened` |
+| 6 | `settings.help.privacyPolicy` | Privacy policy | Məxfilik siyasəti | プライバシーポリシー | Row | Batch 2 row 181. (counsel) |
+| 7 | `settings.help.terms` | Terms of use | İstifadə şərtləri | 利用規約 | Row | Batch 2 row 180. (counsel) |
+| 8 | `settings.help.appVersion` | App version: {version} | Tətbiq versiyası: {version} | アプリのバージョン：{version} | Last line | Words of `debugHealth.details.appVersion` |
+| 9 | `me.privacy.deleteAccount.emailUs` | Email us | Bizə e-poçtla yazın | メールで連絡する | Row | In the app, reuse. Fits here |
+| 10 | `help.chat.offline` | Needs internet | İnternet lazımdır | インターネット接続が必要です | Under rows 6 and 7, offline | In the app, reuse. Fits here |
+
+**Japanese line breaks at large text.** Japanese has no spaces, so the phone may break a word anywhere. Counted for 200% on a 360 pt wide screen, where about 7 characters fit beside the chevron; not rendered.
+
+| Text | Without a fixed break | Break here |
+|---|---|---|
+| Row 6 | プライバシーポ / リシー | プライバシー / ポリシー |
+| Row 1, in Me | ヘルプとお問い / 合わせ | ヘルプと / お問い合わせ |
+| Row 9 | メールで連絡す / る | メールで / 連絡する |
+
+- An invisible "may break here" character isn't enough: the phone still fills the first line and breaks where it is full. It needs a real line break, only when the text doesn't fit on one line.
+- The screen reader gets the text without the break, so it doesn't pause inside the name.

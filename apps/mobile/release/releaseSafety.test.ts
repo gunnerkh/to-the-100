@@ -4,7 +4,7 @@ import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
 import { supportedLanguages, translations } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, reachableEmailFrom, supportEmailFrom, supportEmailPlaceholder, webPageFrom, webPageIn } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { noPhotoFake, photoFakeFor } from '../src/photoFake'
 import { createDevClock, withDevClock } from '../src/devClock'
@@ -19,7 +19,7 @@ import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletion
 import { healthWordingReleaseProblem } from './healthWordingGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
-import { supportEmailReleaseProblem } from './supportEmailGate'
+import { supportEmailReleaseProblem, webPageReleaseProblem } from './supportEmailGate'
 import { untranslatedReleaseProblem } from './untranslatedGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
@@ -82,8 +82,17 @@ const releaseBuildProfiles = ['team', ...releaseProfiles] as const
 // EXPO_PUBLIC_* values that switch on development-only behaviour.
 const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
 // EXPO_PUBLIC_* values that are build configuration, not debug switches.
-// The support address and the web deletion page: "Delete my account" cap state (other-screens 3, `support.email`).
-const configurationFlags = ['EXPO_PUBLIC_CRASH_REPORT_DSN', 'EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
+// The support address and the web deletion page: "Delete my account" cap state (other-screens 3, `support.email`). The
+// privacy policy and the terms: Help and contact (other-screens, 1f).
+const configurationFlags = [
+  'EXPO_PUBLIC_CRASH_REPORT_DSN',
+  'EXPO_PUBLIC_DELETION_PAGE_URL',
+  'EXPO_PUBLIC_PRIVACY_POLICY_URL',
+  'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+  'EXPO_PUBLIC_SUPABASE_URL',
+  'EXPO_PUBLIC_SUPPORT_EMAIL',
+  'EXPO_PUBLIC_TERMS_URL',
+]
 
 describe('eas.json release profiles', () => {
   it.each(releaseBuildProfiles)('%s is a release build: no development client, no debug configuration', (name) => {
@@ -639,6 +648,22 @@ describe('support email (RF-31)', () => {
     ['production', 'help@anything.invalid', true],
     ['production', 'not an address', true],
     ['production', 'support@', true],
+    ['production', 'help@example.com', true],
+    ['preview', 'help@mail.example.org', true],
+    ['development', 'help@example.com', false],
+    // Only the address itself: the app writes `mailto:` in front of it and copies it as it is.
+    ['production', 'mailto:help@hale.app', true],
+    ['production', 'help@hale.app?subject=Hi', true],
+    ['production', '<help@hale.app>', true],
+    ['production', 'help@hale.app,', true],
+    ['production', 'help@hale.app.', true],
+    ['production', 'help@example.com?subject=x', true],
+    ['production', '.help@hale.app', true],
+    ['production', 'help@hale..app', true],
+    ['production', 'help@-hale.app', true],
+    ['production', 'help@hale.app', false],
+    ['production', 'Help.me_2+app-1@mail.hale-app.co.uk', false],
+    ['production', 'help@hale.xn--q9jyb4c', false],
     ['preview', 'support@tothe100.app', false],
     ['production', ' support@tothe100.app ', false],
   ] as const)('%s build, address %j: refused %s', (variant, address, isRefused) => {
@@ -654,6 +679,72 @@ describe('support email (RF-31)', () => {
     [undefined, supportEmailPlaceholder],
   ] as const)('the app offers address %j as %j', (configured, offered) => {
     expect(supportEmailFrom(configured)).toBe(offered)
+  })
+})
+
+// Rulings 5.12: Help and contact needs the support address and two web pages.
+describe('web pages of Help and contact (rulings 5.12)', () => {
+  it('a preview or production build refuses while the privacy policy or the terms have no real address', () => {
+    const variant = appVariantFrom(process.env.APP_VARIANT)
+    expect(webPageReleaseProblem(variant, 'EXPO_PUBLIC_PRIVACY_POLICY_URL', process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL)).toBeNull()
+    expect(webPageReleaseProblem(variant, 'EXPO_PUBLIC_TERMS_URL', process.env.EXPO_PUBLIC_TERMS_URL)).toBeNull()
+  })
+
+  it.each([
+    ['local', undefined, false],
+    ['development', 'https://example.com/privacy', false],
+    ['preview', undefined, true],
+    ['production', '  ', true],
+    ['production', 'http://tothe100.app/privacy', true],
+    ['production', 'tothe100.app/privacy', true],
+    ['production', 'https://', true],
+    ['production', 'https://tothe100', true],
+    ['production', 'https://tothe100.app/privacy policy', true],
+    ['production', 'https://someone@tothe100.app/privacy', true],
+    ['production', 'https://example.com/{language}/privacy', true],
+    ['preview', 'https://www.EXAMPLE.org', true],
+    ['preview', 'https://tothe100.invalid/privacy', true],
+    ['preview', 'https://hale.test:8443/privacy', true],
+    ['preview', 'https://localhost/privacy', true],
+    ['preview', 'https://tothe100.app/{language}/privacy', false],
+    ['production', ' https://tothe100.app/terms?lang={language} ', false],
+    ['production', 'https://{language}.tothe100.app/terms', false],
+    ['production', 'https://tothe100.app/terms', true],
+    ['production', 'https://tothe100.app/{lang}/terms', true],
+    ['production', 'https://tothe100.app/{Language}/terms', true],
+    ['production', 'https://tothe100.app/{language/terms', true],
+    ['production', 'https://tothe100.app/{language}/terms?v={version}', true],
+    ['production', 'https://tothe100.app/{{language}}/terms', true],
+    ['development', 'https://tothe100.app/terms', false],
+  ] as const)('%s build, page %j: refused %s', (variant, address, isRefused) => {
+    const problem = webPageReleaseProblem(variant, 'EXPO_PUBLIC_TERMS_URL', address)
+    expect(problem !== null).toBe(isRefused)
+    if (problem) expect(problem).toContain('EXPO_PUBLIC_TERMS_URL')
+    // What a release build accepts, the app shows.
+    else if (variant !== 'local') expect(webPageFrom(address)).toBe(address?.trim())
+  })
+
+  it.each([
+    ['', 'is empty'],
+    ['http://tothe100.app/privacy', 'does not start with https://'],
+    ['https://example.com/privacy', 'placeholder or test address'],
+    ['https://tothe100', 'is not a web address'],
+    ['https://tothe100.app/{lang}/privacy', 'has a brace that is not part of {language}'],
+    ['https://tothe100.app/privacy', 'has no {language}'],
+  ])('page %j: says why', (address, reason) => {
+    expect(webPageReleaseProblem('production', 'EXPO_PUBLIC_PRIVACY_POLICY_URL', address)).toContain(reason)
+  })
+
+  it('the app hides what is empty, a placeholder or not an address, and shows a test address in a team build', () => {
+    expect([undefined, '', ' ', supportEmailPlaceholder, 'help@x.INVALID', 'not an address'].map(reachableEmailFrom)).toEqual([null, null, null, null, null, null])
+    expect(reachableEmailFrom(' help@example.com ')).toBe('help@example.com')
+    expect([undefined, '', 'http://example.com', 'example.com', 'https://pages.invalid/a', 'https://pages.invalid'].map(webPageFrom)).toEqual([null, null, null, null, null, null])
+    expect(webPageFrom('https://example.com/privacy')).toBe('https://example.com/privacy')
+  })
+
+  it("the page opens in the app's language, and nothing else goes into its address", () => {
+    expect(webPageIn('https://example.com/{language}/privacy?lang={language}', 'ja')).toBe('https://example.com/ja/privacy?lang=ja')
+    expect(webPageIn('https://example.com/privacy', 'az')).toBe('https://example.com/privacy')
   })
 })
 

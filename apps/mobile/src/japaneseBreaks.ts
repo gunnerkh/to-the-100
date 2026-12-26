@@ -10,6 +10,12 @@ export const joinCharacters = (text: string): string => [...text].join(wordJoine
 // For drawing only: a screen reader gets the plain text.
 export const keepWordsWhole = (text: string): string => text.replace(wholeWords, joinCharacters)
 
+// Words of Help and contact and its row in Me: at 200% text a line breaks between them, not inside them (other-screens, 1f).
+// "e-poçtla": Azerbaijani breaks at the hyphen like English. Only there, or other screens would break differently.
+const helpContactWords = /プライバシー|ポリシー|ヘルプと|お問い合わせ|メールで|連絡する|アプリの|バージョン：\S+|e-poçtla/g
+
+export const keepHelpContactWhole = (text: string): string => text.replace(helpContactWords, joinCharacters)
+
 // English breaks at the hyphen and leaves "in" alone on a line. For the lines of Areas to add and its card on Home
 // (Halimat, 26 Dec); for drawing only, like the above.
 export const keepCheckInWhole = (text: string): string => text.replace(/check-in/gi, joinCharacters)

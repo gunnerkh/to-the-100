@@ -8,6 +8,7 @@ import { connectStepHref, noConnectStepReturn, takeConnectStepShown } from '../.
 import { appCrashReports } from '../../crashReportServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
+import { keepHelpContactWhole } from '../../japaneseBreaks'
 import { appLanguage } from '../../i18n'
 import { appReminderPermission } from '../../notificationServices'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
@@ -47,10 +48,11 @@ const MeScreen = () => {
     isCrashReportsOpen.current = true
     router.push('/crash-reports')
   }
-  // The same for Profile and for the language screen.
+  // The same for Profile, the language screen and Help and contact.
   const openedRow = useRef<RefObject<ViewInstance | null> | null>(null)
   const profileRowRef = useRef<ViewInstance | null>(null)
   const languageRowRef = useRef<ViewInstance | null>(null)
+  const helpContactRowRef = useRef<ViewInstance | null>(null)
   const openProfile = () => {
     openedRow.current = profileRowRef
     router.push('/profile')
@@ -58,6 +60,10 @@ const MeScreen = () => {
   const openLanguage = () => {
     openedRow.current = languageRowRef
     router.push('/language')
+  }
+  const openHelpContact = () => {
+    openedRow.current = helpContactRowRef
+    router.push('/help-and-contact')
   }
   // After the Connect step (permissions 7.1): its row, or the health row when that is gone.
   const [connectStepReturn, setConnectStepReturn] = useState(noConnectStepReturn)
@@ -85,8 +91,7 @@ const MeScreen = () => {
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
   const exportMyData = useExportMyData(createExport)
-  // "Sign out" while signed in, "Sign in" while signed out (architecture 5.3.3, RF-29; Me section 10, under Help and
-  // contact once that exists).
+  // "Sign out" while signed in, "Sign in" while signed out (architecture 5.3.3, RF-29; under Help and contact).
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   useFocusEffect(
     useCallback(() => {
@@ -142,17 +147,19 @@ const MeScreen = () => {
           onScrollTo={scrollTo}
           isAiAvailable={isAppAiReadingAvailable()}
         />
-        {accountRow ? (
-          <View style={styles.accountCard}>
-            <DividedCard>
-              {accountRow === 'signIn' ? (
-                <MenuRow label={t('account.signInRow')} onPress={() => router.push('/sign-in')} testID="tabs.me.signIn" />
-              ) : (
-                <MenuRow label={t('account.signOutRow')} onPress={() => router.push('/sign-out')} testID="tabs.me.signOut" />
-              )}
-            </DividedCard>
-          </View>
-        ) : null}
+        <View style={styles.accountCard}>
+          <DividedCard>
+            <MenuRow
+              ref={helpContactRowRef}
+              label={t('settings.help.title')}
+              drawnLabel={keepHelpContactWhole(t('settings.help.title'))}
+              onPress={openHelpContact}
+              testID="tabs.me.helpAndContact"
+            />
+            {accountRow === 'signIn' ? <MenuRow label={t('account.signInRow')} onPress={() => router.push('/sign-in')} testID="tabs.me.signIn" /> : null}
+            {accountRow === 'signOut' ? <MenuRow label={t('account.signOutRow')} onPress={() => router.push('/sign-out')} testID="tabs.me.signOut" /> : null}
+          </DividedCard>
+        </View>
         {__DEV__ ? (
           <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
             <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>

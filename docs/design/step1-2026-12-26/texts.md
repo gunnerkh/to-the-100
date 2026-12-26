@@ -139,6 +139,21 @@ All signed ([RF-210 ruling, 4.1 and 5](../../compliance/rf210-answers-ruling-202
 - **"Right now", not "yet":** the same reason as in rulings 5.7. "Yet" promises that a reading will count.
 - **"Saved", not "answer saved":** a blood pressure reading isn't an answer. One label fits all three.
 
+### Help and contact (1f)
+
+[Spec](../other-screens.md#help-and-contact-1f-26-dec-2026-halimat). Dr. Fatima signs a text first, then Seima translates it.
+
+| Key | English | Where it shows | Signed |
+|---|---|---|---|
+| `settings.help.beforeEmail` | If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help? | At the top of the screen | Yes, rulings 5.12 |
+| `settings.help.privacyPolicy` | Privacy policy | Row | Words approved, 5.12 |
+| `settings.help.terms` | Terms of use | Row | Words approved, 5.12 |
+| `settings.help.appVersion` | App version: {version} | Last line | Words approved, 5.12 |
+| `settings.help.title` | Help and contact | Me row and screen title | Yes, rulings 5.12 |
+| `settings.help.copyAddress` | Copy address | Under "Email us" | Yes, rulings 5.12 |
+| `settings.help.addressCopied` | Address copied | After a successful copy | Yes, rulings 5.12 |
+| `settings.help.noEmailApp` | No email app opened. You can copy the address. | Under the address, when no mail app opens | Yes, rulings 5.12 |
+
 ## 5. Still open
 
 - **Hirao:** are the units stored only on the phone, as the language is? Hirao says yes: like the language.

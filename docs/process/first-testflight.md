@@ -58,7 +58,7 @@ eas build --platform android --profile team                   # an APK
 
 Open the install link from the EAS build page on the phone. An iPhone registered later needs a new build. The app ID ends in `.dev`, as in a development build, so the two replace each other on a phone, and the later store app installs next to it as a separate app: nothing moves over. **Give these builds to the team only.** The "yes" a person gives in them is a test and doesn't count as consent.
 
-Each store build, once every agreement text is 1.0:
+Each store build, once every agreement text is 1.0. Three addresses must be EAS environment variables first, or the build refuses: `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_TERMS_URL` (real ones, the pages with `https://` and `{language}`, for example `?lang={language}` when one page has all languages; see `apps/mobile/.env.example`). Before the first one, a person also checks the pages ([rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)).
 
 ```sh
 eas build --platform ios --profile production

@@ -2447,6 +2447,17 @@ export const az: TranslationResource = {
         timeHelper: '{from} ilə {to} arası istənilən vaxt',
       },
     },
+    // Help and contact (step 1, 1f). Seima, 26 Dec 2026, step1-strings.md 11. NEEDS NATIVE REVIEW (batch 28).
+    help: {
+      title: 'Kömək və əlaqə',
+      beforeEmail: 'Bizə e-poçt göndərsəniz, mümkünsə, sağlamlığınızla bağlı təfərrüatları yazmayın. Tibbi məsləhət verə bilmirik, məktubunuz isə elə həmin gün oxunmaya bilər. Sizə indi kömək lazımdırsa, “Kömək lazımdır?” bölməsini açın.',
+      copyAddress: 'Ünvanı kopyalayın',
+      addressCopied: 'Ünvan kopyalandı',
+      noEmailApp: 'E-poçt tətbiqi açılmadı. Ünvanı kopyalaya bilərsiniz.',
+      privacyPolicy: 'Məxfilik siyasəti',
+      terms: 'İstifadə şərtləri',
+      appVersion: 'Tətbiq versiyası: {version}',
+    },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
   // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.

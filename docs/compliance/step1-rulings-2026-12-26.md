@@ -139,7 +139,7 @@ Ruled in [5.1](#51-tobacco-while-a-quit-plan-is-running) and [5.3](#53-alcohol-c
 |---|---|
 | Physician | The "Is this right?" limits, waist included; the low BMI limits; whether a very low weight needs a line; Body ideas after a low weight is deleted; the alcohol note on the answer screen (5.3); the low-weight protection with an old weight (5.7); logged drinks after "No or rarely" (5.10) |
 | Mental-health advisor | Meal photos while weight is hidden (5.2) |
-| Counsel | How we make sure users are adults; hidden numbers in the export; no way to clear only the tobacco or alcohol answer (5.4) |
+| Counsel | How we make sure users are adults; hidden numbers in the export; no way to clear only the tobacco or alcohol answer (5.4); the privacy policy and terms, health details in emails to us, and agreeing while offline (5.12) |
 | Native reviewers | All AZ and JA |
 
 ## 5. Second round: Halimat's questions and texts
@@ -363,3 +363,64 @@ Once sign-in has worked, neither "Create your account" nor "Save your score" fit
 - The same three parts show when the screen was skipped for someone already signed in and finishing failed (RF-210, section 5).
 - The title makes no promise about the account, so it is true in every one of these cases.
 - **Sign-in noticed while the screen is open, nothing failed:** the same title, with the button "Continue" (`common.continue`) and no other text. If finishing then fails, the three parts above show.
+
+### 5.12 Help and contact, terms, version (1f, 26 Dec)
+
+**1. "Email us": right, only the address.** The app adds no subject, text, version, phone model, language or account ID. This is stricter than for account deletion, where a fixed subject is needed. The address also shows on the screen and can be copied, for a phone without a mail app.
+
+**The app says something first,** as plain text on the screen above "Email us". Signed (opening words added 26 Dec, because it is the first text on the screen):
+
+> "If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help?"
+
+- "Need help?" in this text, or a link directly under it, opens the Need help screen. It opens without internet or an account.
+- No pop-up, no checkbox and no consent: the person writes in their own mail app, and our app sends nothing.
+- The text shows to everyone, and never reacts to what a person has answered.
+
+**2. Privacy policy and terms: web pages,** opened in the phone's browser from Me. One published text is then right for every version of the app, also after a change. "The privacy policy inside the app" in the launch scope means that it can be reached from the app. Apple asks for a link in the app, and Google accepts a link or the text (both checked 26 Dec 2026).
+
+- **Not changed:** the Health Connect screen on Android still shows the policy text itself, in the same version as the web page ([permissions 3.3](../design/permissions.md)).
+- The links hold nothing about the person: no account ID, no answer, no device ID. A language code is fine.
+- The pages open without signing in and from every country, aren't PDF files, and have no advertising or tracking.
+- Both rows work signed out and with health information off.
+
+**What builds do until the pages exist:**
+
+| Build | Rule |
+|---|---|
+| Local, development | A row without a real address is hidden. "Email us" is hidden too while its address is the placeholder |
+| Preview, production | **Refuses** when the support address, the privacy policy address or the terms address is empty, a placeholder or not valid. Web addresses must start with `https://` |
+
+A build can't check what a page says. **Before the first build for anyone outside the team,** a person checks and writes down that:
+1. Both pages are live, in English, Azerbaijani and Japanese, with a version and date.
+2. The privacy policy names the company responsible and how to contact it, and counsel has cleared both texts for each country that is open.
+3. Someone reads the mailbox, a backup is named, and the steps for emails about self-harm, an emergency, correction and deletion are written ([checklist, section 10](f15-consent-checklist.md#10-deleting-an-account-by-email-support-process-draft-for-the-founder); launch scope, section 5).
+4. The privacy policy can also be opened **before** the health agreement is given. Me comes too late for that. Halimat places the link, in setup.
+
+**3. Existing texts: yes**
+
+| Text | Ruling |
+|---|---|
+| "Email us" | Yes, with its AZ and JA (checked 4 Dec). Its subject `emailSubject` is only for account deletion |
+| "Privacy policy", "Terms of use" | Yes, as names of the rows. **(counsel)** may ask for another name in a market |
+| "App version: {version}" | Yes, the words, with the AZ and JA drafts from the test screen (`debugHealth.details.appVersion`; the meaning is right). It gets its own key. Only the version number: no phone model, system version or ID |
+
+**(counsel)** also answers: the legal basis for health details that people write to us in an email, how long we keep such emails, and whether testers need the terms before the beta. Until then the build rule covers the terms too.
+
+**4. Halimat's four new texts: signed without changes** (26 Dec)
+
+| Key | English |
+|---|---|
+| `settings.help.title` | Help and contact |
+| `settings.help.copyAddress` | Copy address |
+| `settings.help.addressCopied` | Address copied |
+| `settings.help.noEmailApp` | No email app opened. You can copy the address. |
+
+**5. Agreeing to the health agreement while offline** (26 Dec)
+
+A person should be able to read the privacy policy at the moment they agree. **(counsel)** answers whether an agreement given offline is valid when the policy can't be opened, but the agreement's own "Read more" can.
+
+Until counsel answers:
+- **Inside the team:** agreeing offline works as today. "Read more" is in the app and needs no internet.
+- **Outside the team:** the link before the agreement opens the **policy text kept in the app**, on iPhone and Android, in the same version as the web page. It is the same text that the Health Connect screen needs, so it is made once. Then people can read it offline and agree offline.
+- **If that text isn't in the build,** nobody outside the team can agree while offline. They can continue without agreeing and agree later in Me. The app says why in one short line, which I sign first. **Not needed as long as preview and production builds refuse when the policy text is missing** (decided 26 Dec, [other screens](../design/other-screens.md)). That fits this ruling.
+- The links in Me still open the web pages.

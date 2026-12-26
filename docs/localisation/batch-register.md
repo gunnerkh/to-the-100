@@ -45,6 +45,7 @@
 | [25](native-review-batch-25.md) | 25 Dec | 1 | A Snap or say log that couldn't be saved after its screen was closed (`snap.notSaved`) | **Passed** 25 Dec: English signed, AZ and JA meaning confirmed as Seima described it (Dr. Fatima, who also set the conditions for showing it) | **Ready to send,** together with batches 22 to 24: merged in #560 | No | Yes, as a draft (25 Dec) | Yes as of 25 Dec | #560 |
 | [26](native-review-batch-26.md) | 25 Dec | 3 | Progress, the list of past weeks (`progress.past.*`): what the screen reader says for a week without a score (`noScore`), the heading (`title`) and the loading error (`loadError`) | **Row 1 passed** 25 Dec, no changes. **Rows 2 and 3 waiting:** AZ and JA meaning. English of all 3 rows signed 25 Dec | **Not yet:** after Dr. Fatima's check and once the text is merged. Then it can go together with batches 22 to 25 | No | No (25 Dec) | Not in the app yet | |
 | [27](native-review-batch-27.md) | 26 Dec | 113 | Step 1: Areas to add, reminder settings, language and units, Profile with the checks on a number, tobacco answers during a quit plan, "Save your score" (`onboarding.save.*`), what signing out deletes (`account.signOut.*`), areas saved but not measured. Same rows as [step1-strings.md](step1-strings.md) | **Passed** 26 Dec, with changes to rows 14 (JA), 105 and 107 (AZ), made. JA rows 108 and 109 for team builds only. English signed 26 Dec | **Not yet:** once the texts are merged, part by part | No | No (26 Dec) | Not in the app yet | |
+| [28](native-review-batch-28.md) | 26 Dec | 11 | Step 1, the screen "Help and contact" (`settings.help.*`), with "Email us" and "Needs internet" used again. Same rows as [step1-strings.md, section 11](step1-strings.md#11-help-and-contact-1f-batch-28) | **Waiting:** AZ and JA meaning of rows 1 to 5. English signed 26 Dec | **Not yet:** after Dr. Fatima's check and once the texts are merged | No | No (26 Dec) | Rows 9 and 10 only | |
 
 ## What the founder can send now
 
@@ -120,6 +121,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [25](native-review-batch-25.md) | Merged in #560. Send it with batches 22 to 24 | Kataoka |
 | [26](native-review-batch-26.md) | Dr. Fatima hasn't checked the AZ and JA of rows 2 and 3, and the text isn't merged. After that it can go with batches 22 to 25 | Dr. Fatima, Sulaman, then Kataoka |
 | [27](native-review-batch-27.md) | The texts aren't in the app yet. Each part can go once it is merged | The builders, then Kataoka |
+| [28](native-review-batch-28.md) | Dr. Fatima hasn't checked the AZ and JA of rows 1 to 5, and the texts aren't merged. After that it can go with batch 27 | Dr. Fatima, Sulaman, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches

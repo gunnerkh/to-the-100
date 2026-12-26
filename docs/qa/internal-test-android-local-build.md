@@ -166,5 +166,6 @@ Build the new APK the same way and install it over the old one (`adb install -r`
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app has another signature. See 6.4; never uninstall without the tester's OK |
 | `INSTALL_FAILED_OLDER_SDK` | The phone is older than Android 9. Not supported |
 | "Delete my account" shows a placeholder support address | `EXPO_PUBLIC_SUPPORT_EMAIL` is empty. Fine inside the team (decision 78 needs the real mailbox before anyone outside the team) |
+| Me → Help and contact shows only "Need help?" and the version | The support, privacy policy and terms addresses are empty (`apps/mobile/.env.example`). Fine inside the team |
 | Per-app language not in Settings | Android 12 and older. Change the phone's language instead |
 | Huawei without Google services | Not supported (decision 28); no Health Connect |
