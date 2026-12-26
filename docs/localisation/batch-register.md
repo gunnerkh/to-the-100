@@ -44,6 +44,7 @@
 | [24](native-review-batch-24.md) | 25 Dec | 4 | RF-196: the question about crash reports (`me.privacy.crashReports.*`) and the health agreement line that mentions them (`onboarding.consent.details.where`). Row 4 **replaces** that key's text in batches 2 and 3. All rows LEGAL | **Waiting:** all rows. English by Dr. Fatima, 25 Dec. Rows 3 and 4 also wait for counsel; this doesn't hold up sending | **Ready to send,** together with batches 22 and 23: merged in #556 (Dr. Fatima approved the meaning of all 4 rows on 25 Dec) | No | Yes, all 4 rows, as drafts with RF-196 (25 Dec) | Yes as of 25 Dec | #556 |
 | [25](native-review-batch-25.md) | 25 Dec | 1 | A Snap or say log that couldn't be saved after its screen was closed (`snap.notSaved`) | **Passed** 25 Dec: English signed, AZ and JA meaning confirmed as Seima described it (Dr. Fatima, who also set the conditions for showing it) | **Ready to send,** together with batches 22 to 24: merged in #560 | No | Yes, as a draft (25 Dec) | Yes as of 25 Dec | #560 |
 | [26](native-review-batch-26.md) | 25 Dec | 3 | Progress, the list of past weeks (`progress.past.*`): what the screen reader says for a week without a score (`noScore`), the heading (`title`) and the loading error (`loadError`) | **Row 1 passed** 25 Dec, no changes. **Rows 2 and 3 waiting:** AZ and JA meaning. English of all 3 rows signed 25 Dec | **Not yet:** after Dr. Fatima's check and once the text is merged. Then it can go together with batches 22 to 25 | No | No (25 Dec) | Not in the app yet | |
+| [27](native-review-batch-27.md) | 26 Dec | 91 | Step 1: Areas to add, reminder settings, language and units, Profile with the checks on a number, tobacco answers during a quit plan, the new sign-out line (`account.signOut.settingsLine`). Same rows as [step1-strings.md](step1-strings.md) | **Waiting:** AZ and JA meaning of the HW rows and rows 88 and 89. English signed 26 Dec | **Not yet:** after Dr. Fatima's check and once the texts are merged, part by part | No | No (26 Dec) | Not in the app yet | |
 
 ## What the founder can send now
 
@@ -118,6 +119,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [24](native-review-batch-24.md) | Merged in #556. Send it with batches 22 and 23 | Dr. Fatima, then Kataoka |
 | [25](native-review-batch-25.md) | Merged in #560. Send it with batches 22 to 24 | Kataoka |
 | [26](native-review-batch-26.md) | Dr. Fatima hasn't checked the AZ and JA of rows 2 and 3, and the text isn't merged. After that it can go with batches 22 to 25 | Dr. Fatima, Sulaman, then Kataoka |
+| [27](native-review-batch-27.md) | Dr. Fatima hasn't checked the AZ and JA, and the texts aren't in the app yet. Each part can go once it is merged | Dr. Fatima, the builders, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches

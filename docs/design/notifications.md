@@ -88,7 +88,7 @@ Asked at the end of onboarding, after the user has seen their first score, with 
 
 ### 1. Entry and route
 
-- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a one-line summary: "Check-in at 20:00 · Review on Sunday" (`settings.notifications.summary`, **new**), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off or the phone blocks them.
+- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a summary: "Check-in at 20:00 · Review on Sunday", made of two keys (section 6), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off or the phone blocks them.
 - Route `/notifications` (`app/notifications.tsx`), deep link `tothe100://notifications`. Pushed screen without the tab bar, with Back (same as area detail 2.2). Back returns to Me.
 - Onboarding not finished: onboarding first. App lock: unlock first.
 
@@ -119,7 +119,8 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | **Allowed** (permission granted; Android 12 and lower by default) | No card. Sections as above |
 | **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
 | **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`settings.notifications.askBody`, **new**) and primary "Turn on" (`settings.notifications.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
-| **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7) |
+| **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7). Me's summary leaves out "Review on {day}" (Dr. Fatima, 26 Dec 2026) |
+| **Score paused** (RF-156) | As score off, with "The weekly review is paused while your score is paused." (`settings.notifications.review.scorePaused`, **new**, signed 26 Dec 2026) |
 | **Both switches off** | Nothing extra. Me's summary says "Reminders are off" |
 | **Review day changed** | If the new day starts later than the next review (the 4-day rule, [weekly review 2](weekly-review.md#2-weeks-days-and-when-the-review-runs)), a line under the day buttons: "Your next review is on {date}." (`settings.notifications.review.nextOn`, **new**; local long date, "Sunday 14 December"). Shown until that date. The reminder follows the same date (`reviewDayInEffect` in `apps/mobile/src/reminders.ts`) |
 | **Offline** | Works the same: everything is on the phone |
@@ -130,7 +131,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 ### 4. Large text, Azerbaijani and Japanese
 
 - **150% and up:** the time value moves under its label, start-aligned. The switch stays at the end of the label's first line. The day buttons stack, full width. Nothing truncates; labels wrap.
-- **Azerbaijani:** day names are long ("Bazar ertəsi"). At default text, if the three buttons don't fit on one line on a 360 dp phone, they stack. Check on 360 x 800 at 100% and 200%.
+- **Day buttons, every language (26 Dec 2026):** side by side only when all three names fit on one line, each with room for its tick. If one doesn't fit, **all three stack**, full width, in the same order. From 150% they always stack. The room for the tick is counted on all three, so choosing a day never changes the layout. Names are never shortened, broken or made smaller. In Azerbaijani "Bazar ertəsi" doesn't fit, so expect them stacked at 100%; English and Japanese stay side by side where they fit. Check on 360 x 800 at 100% and 200%.
 - **Japanese:** lines break between any two characters; bad splits are fixed by hand per [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao); the quiet hours note may need 3 lines at 200%.
 - Times and dates use the app language's format (`Intl.DateTimeFormat`), not the phone's.
 
@@ -145,7 +146,8 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | Key | English | Notes |
 |---|---|---|
 | `settings.notifications.title` | Notifications | Me row and screen title |
-| `settings.notifications.summary` | Check-in at {time} · Review on {day} | Me row, secondary. Shows only the parts that are on: "Check-in at 20:00" or "Review on Sunday" alone. `{day}` full name |
+| `settings.notifications.summaryCheckIn` | Check-in at {time} | Me row, secondary, when the check-in reminder is on. Signed 26 Dec as part of `summary` |
+| `settings.notifications.summaryReview` | Review on {day} | The same, when the review reminder is on and the score isn't off or paused. `{day}` full name. Both on: check-in first, then " · " (「・」 in Japanese), then this. The line may wrap after the dot. **These two replace `settings.notifications.summary`**, because each half can stand alone |
 | `settings.notifications.summaryOff` | Reminders are off | Me row, both off or the phone blocks them |
 | `settings.notifications.checkIn.heading` | Daily check-in | Section heading |
 | `settings.notifications.checkIn.switch` | Check-in reminder | Switch label |
@@ -157,6 +159,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | `settings.notifications.review.timeA11y` | Review time, {time} | Screen reader |
 | `settings.notifications.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
 | `settings.notifications.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
+| `settings.notifications.review.scorePaused` | The weekly review is paused while your score is paused. | Score paused (RF-156). Signed 26 Dec 2026 |
 | `settings.notifications.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
 | `settings.notifications.showDetails` | Show details in notifications | **New key, Sulaman adds to en.ts.** Decision 65 and inventory string 357 call it existing, but it isn't in `en.ts` (checked 10 Dec 2026). Key name kept as decision 65 gave it. **Signed by Dr. Fatima, 12 Dec 2026**, only together with the helper below |
 | `settings.notifications.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | Helper under the switch, always shown with it. **Changed and signed by Dr. Fatima, 12 Dec 2026** (was "Your reminders stay neutral either way. Nothing personal shows on your lock screen."). See the sign-off below |
@@ -201,6 +204,8 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 ### Answered (PR #245 review, 6 Dec 2026)
 
 - **"Show details in notifications"** stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). It uses `settings.notifications.showDetails` and keeps its honest helper. Correction (10 Dec 2026): that key is not in `en.ts`, so it is a new key that Sulaman adds, not a reuse.
+
+- **Open again, for the founder (26 Dec 2026, Halimat).** The switch changes nothing today, and next to working switches it looks broken. My advice: leave it out until there is a notification with details to show. That would change decision 65 ("No, keep it"), so only the founder can decide it. **Until then it stays as specified and drawn.** Leaving it out needs no other change: the reminders are the same either way.
 
 ### "Show details in notifications": Dr. Fatima's sign-off (12 Dec 2026)
 
