@@ -31,7 +31,7 @@ Opens as a full-screen sheet from Home. One scrolling list of cards, then a stic
 |---|---|
 | A. Sleep | No sleep data arrived from Apple Health or Health Connect for last night |
 | B. Mood | Always |
-| C. Alcohol | The user is a drinker (onboarding screen 6, or changed later in Me). Hidden when score consent is off (section 8) |
+| C. Alcohol | The user is a drinker (onboarding screen 6, or changed later in Me). After "No or rarely", only for a day with a logged drink (RF-211). Hidden when score consent is off (section 8) |
 | D. Food | Always |
 | E. Smoke-free | Quit mode is on **and** the quit date has passed. Hidden before the quit date |
 
@@ -247,7 +247,7 @@ Everything on this screen works offline: all answers are saved and scored on the
 | Case | What happens |
 |---|---|
 | Score consent off ([H1](score-display-rules.md#priority-table)) | Check-in still opens (as onboarding screen 3 promises). Mood, Food and Sleep cards show. **Alcohol is hidden**: drinker status is never asked without consent (onboarding team decision T3), so we can't know who drinks. Smoke-free is hidden (quit mode needs the tobacco answer). Answers stay on the phone only, not scored, not synced, until Dr. Fatima answers [score display rules open point 4](score-display-rules.md#open-points). The footer line counts only the cards shown |
-| Non-drinker | No Alcohol card. A drink logged by photo or voice doesn't add the card ([snap-confirm](snap-confirm.md) open question 6) |
+| Non-drinker | No Alcohol card, except for a day with a drink above 0 g logged by photo or voice (RF-211, [step 1 ruling 5.10](../compliance/step1-rulings-2026-12-26.md)). The card then shows the filled-in number, which the person can change, to "None" too. Nothing comments on it or on the setup answer. A sheet that is already open keeps its cards |
 | Quit mode before the quit date | No Smoke-free card; Home's Check-in row counts one fewer |
 | Sleep data arrives while the sheet is open | Card A stays for this session (nothing changes under the user's eyes); a confirmed answer and the device data are both kept, and the device data wins in scoring |
 | App lock on | The sheet is hidden in the app switcher like every other screen |

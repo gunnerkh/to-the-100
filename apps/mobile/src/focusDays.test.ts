@@ -3,6 +3,7 @@ import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, focusLibrary, focusStepsAtLeast, oneOffFocusIdeaIds } from './consts'
 import {
+  asksDrinksFor,
   canOfferAlcoholFreeDayFor,
   drinkDayOf,
   focusClockFor,
@@ -118,6 +119,21 @@ describe('offer inputs', () => {
     expect(hasRecentStepsFor(health([{ date: '2026-11-28', steps: 9000 }]), '2026-12-04')).toBe(true)
     expect(hasRecentStepsFor(health([{ date: '2026-11-27', steps: 9000 }]), '2026-12-04')).toBe(false)
     expect(hasRecentStepsFor(health([{ date: '2026-12-04', steps: null }]), '2026-12-04')).toBe(false)
+  })
+
+  it.each([
+    ['yes', null, null, true],
+    ['yes', false, 0, true],
+    ['noOrRarely', true, null, true],
+    ['noOrRarely', true, 0, true],
+    ['noOrRarely', false, null, false],
+    ['noOrRarely', false, 2, false],
+    ['noOrRarely', null, 2, false],
+    ['noOrRarely', 'otherPhone', 1, true],
+    ['noOrRarely', 'otherPhone', null, false],
+    [null, true, null, false],
+  ] as const)('the drinks card after "%s", logged %s, answer %s: %s', (alcohol, logged, drinks, isAsked) => {
+    expect(asksDrinksFor(alcohol, logged, drinks)).toBe(isAsked)
   })
 
   it('the alcohol caution: drinks logged on 6 or 7 of the last 7 days', () => {

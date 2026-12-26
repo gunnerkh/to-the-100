@@ -357,7 +357,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 
 - Never shows the weekly limit, a heavy-day line or "over" (F5, agreed by Dr. Fatima, 1 Dec 2026; also fine on a shared phone with app lock off).
 - **Words (F5):** never "safe", "within limits" or "moderate drinking" in any alcohol string (and, as above, never "over"). Where any copy has to refer to the weekly number, it is **"the score's weekly line"**: it is the score's rule, not a health threshold.
-- Non-drinkers: no "Your data" list, never an alcohol-free count, never asked why (compliance 6.4).
+- Non-drinkers: no "Your data" list and "You told us you don't drink", except while one of the last 7 days has drinks (then the same list and line as for a drinker, RF-211); never an alcohol-free count, never asked why (compliance 6.4).
 
 ### 9.8 Body (`body`, 6)
 

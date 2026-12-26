@@ -574,7 +574,7 @@ Everything in the review works offline: all answers are saved and scored on the 
 | Consent turned back on | Reviews start on the next review day that is at least day 3 after consent (same rule as onboarding) |
 | Fewer than 6 areas | Step 1 shows the building ring; everything else as normal |
 | Quit mode | Smoke-free line first in "What went well"; no cigarettes question |
-| Non-drinker | No alcohol-free line; no Alcohol in "Fill in other days" |
+| Non-drinker | No alcohol-free line; no Alcohol in "Fill in other days", except on a day with a logged drink (RF-211) |
 | Wheelchair user | Questions unchanged; focus ideas filtered (section 8) |
 | "Hide weight numbers" | Section 6.2 |
 | Plus, free month, family plan member | "One thing we noticed" (4.2), no teaser |

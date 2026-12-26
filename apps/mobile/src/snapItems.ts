@@ -11,6 +11,7 @@ import type {
 import type { CheckInAnswers, FoodDayLog } from '@tothe100/platform-storage'
 import type { AnswersPatch } from './checkInAnswers'
 import { dishList, maxDishSuggestions, type DishEntry, type SnapLanguage } from './consts'
+import type { AlcoholAnswer } from './onboardingAnswers'
 import { alcoholGramsOf, isAlcoholic, nearestDrinksAnswer } from './snapDrinks'
 
 // The confirm screen's list (snap-confirm 3-4). Nothing here is saved until "Looks right" (rule 1).
@@ -150,11 +151,16 @@ export const confirmedLogOf = (items: readonly SnapItem[], source: SnapSource, l
 // The check-in `drinks` column allows 0-50.
 const maxDrinksAnswer = 50
 
+// Whether a confirmed log fills in the day's drinks answer. After "No or rarely" only once alcohol above 0 g is logged that
+// day: a 0% beer must not become an answer to a question the person isn't asked (Dr. Fatima, RF-211).
+export const fillsDrinksAnswer = (alcohol: AlcoholAnswer | null, dayGrams: number): boolean =>
+  alcohol === 'yes' || (alcohol === 'noOrRarely' && dayGrams > 0)
+
 export type CheckInMerge = {
   log: ConfirmedLog
   // Grams from the day's earlier confirmed logs, before this one.
   previousGrams: number
-  // Whether this user has the Alcohol card (drinker with score consent). Otherwise no drinks answer is written.
+  // The health agreement is on and `fillsDrinksAnswer` says so. Otherwise no drinks answer is written.
   writesDrinks: boolean
 }
 
