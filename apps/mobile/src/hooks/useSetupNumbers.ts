@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { enteredInUnit, shownInUnit } from '../enteredMeasure'
 import type { NumberQuestion } from '../measureCheck'
 import { emptyTypedMeasure, measureUnitFor, typedFrom, type MeasureUnit, type TypedMeasure } from '../measureUnits'
 import type { ProfileAnswers } from '../onboardingAnswers'
@@ -13,7 +14,7 @@ const fields: readonly ProfileNumber[] = ['birthYear', 'height', 'weight']
 const answerKeys = { birthYear: 'birthYear', height: 'heightCm', weight: 'weightKg' } as const satisfies Record<ProfileNumber, keyof ProfileAnswers>
 
 // `confirmed`: the number the person said yes to. Any other one is asked about again.
-type OpenField = { typed: TypedMeasure; confirmed: number | null }
+type OpenField = { typed: TypedMeasure; unit: MeasureUnit | null; confirmed: number | null }
 type OpenFields = Partial<Record<ProfileNumber, OpenField>>
 export type FieldLine = { text: string; notice: Notice; isFirst: boolean }
 type Lines = Partial<Record<ProfileNumber, FieldLine>>
@@ -82,7 +83,7 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
     const entry = openNow.current[field]
     if (!entry) return null
     const isHidden = field === 'weight' && profile.hideWeight
-    const check = checkProfileNumber(field, { typed: entry.typed, unit: unit(field), isHidden, now: services.now(), t, language: i18n.language })
+    const check = checkProfileNumber(field, { typed: entry.typed, typedUnit: entry.unit, unit: unit(field), isHidden, now: services.now(), t, language: i18n.language })
     return check.outcome === 'ask' && check.value === entry.confirmed ? { outcome: 'save', value: check.value } : check
   }
 
@@ -141,9 +142,26 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
     if (before !== undefined && before !== answersHealthEraseCount) drop()
   }, [answersHealthEraseCount, drop])
 
-  const latest = useRef({ leave })
-  latest.current = { leave }
-  // The typed number stays and is now in the other unit (language-and-units.md 3, rule 5).
+  const inShownUnit = (field: ProfileNumber, entry: OpenField): OpenField => {
+    const shownUnit = unit(field)
+    if (field === 'birthYear' || shownUnit === null || entry.unit === null) return entry
+    return { ...entry, ...enteredInUnit(field, { typed: entry.typed, unit: entry.unit }, shownUnit) }
+  }
+  const changeUnit = (field: ProfileNumber) => {
+    const entry = openNow.current[field]
+    if (entry) setField(field, inShownUnit(field, entry))
+  }
+  const typedText = (field: ProfileNumber): TypedMeasure => {
+    const entry = open[field]
+    const shownUnit = unit(field)
+    if (!entry) return savedText(field)
+    const { typed, unit: typedUnit } = inShownUnit(field, entry)
+    return shownUnit === null || typedUnit === null ? typed : shownInUnit({ typed, unit: typedUnit }, shownUnit, i18n.language)
+  }
+
+  const latest = useRef({ leave, changeUnit })
+  latest.current = { leave, changeUnit }
+  // A typed weight is now in the other unit; a typed height stays the height it was (language-and-units.md 3, rule 5).
   const { weight: weightUnit, length: lengthUnit } = units
   const seenUnits = useRef({ weightUnit, lengthUnit })
   useEffect(() => {
@@ -152,11 +170,12 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
     const changed: ProfileNumber | null = before.weightUnit !== weightUnit ? 'weight' : before.lengthUnit !== lengthUnit ? 'height' : null
     if (changed === null) return
     setLines((shown) => ({ ...shown, [changed]: undefined }))
+    latest.current.changeUnit(changed)
     latest.current.leave(changed)
   }, [weightUnit, lengthUnit])
 
   return {
-    typed: (field) => open[field]?.typed ?? savedText(field),
+    typed: typedText,
     unit,
     line: (field) => lines[field] ?? null,
     isSaved: (field) => {
@@ -166,7 +185,7 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
       return check === null || (check.outcome === 'save' && check.value === saved)
     },
     change: (field, typed) => {
-      setField(field, { typed, confirmed: null })
+      setField(field, { typed, unit: unit(field), confirmed: null })
       setLines((shown) => ({ ...shown, [field]: undefined }))
     },
     leave,

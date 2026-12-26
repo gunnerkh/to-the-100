@@ -505,6 +505,27 @@ describe('units on the entry screens', () => {
     await waitFor(() => expect(screen.getByTestId('area.add.field').props.keyboardType).toBe('decimal-pad'))
   })
 
+  it('test 7d: a typed height is shown in the other unit and saved as it was typed; 5 in cm becomes 5 ft', async () => {
+    const { setting } = createMemoryUnits()
+    const app = await open('height', { services: { units: setting } })
+    const boxes = () => ['', '.inches'].map((end) => screen.queryByTestId(`area.add.field${end}`)?.props.value as string | undefined)
+    await type('5')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(boxes()).toEqual(['5', '']))
+    await press('area.add.unit.cm')
+    await waitFor(() => expect(boxes()[1]).toBeUndefined())
+    await type('164')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(boxes()).toEqual(['5', '5']))
+    await press('area.add.unit.cm')
+    await waitFor(() => expect(boxes()).toEqual(['164', undefined]))
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(boxes()).toEqual(['5', '5']))
+    await press('area.add.save')
+    await isClosed(app)
+    expect((await app.profile.load())?.heightCm).toBe(164)
+  })
+
   it('a waist is in inches with feet and inches chosen', async () => {
     const { setting } = createMemoryUnits('US')
     const app = await open('waist', { services: { units: setting } })

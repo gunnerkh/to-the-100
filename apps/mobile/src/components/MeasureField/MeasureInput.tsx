@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View, type TextInputInstance } from 'react-native'
-import { spacing } from '../../consts'
+import { StyleSheet, useWindowDimensions, View, type TextInputInstance } from 'react-native'
+import { largeTextFontScale, spacing } from '../../consts'
 import { cleanInchesText, cleanMainText, isWholeUnit, unitA11yKeys, unitLabelKeys, type MeasureUnit, type TypedMeasure } from '../../measureUnits'
 import { MeasureField, type MeasureFieldProps } from './MeasureField'
 
@@ -14,9 +14,12 @@ export type MeasureInputProps = Pick<MeasureFieldProps, 'label' | 'isHidden' | '
   ref?: Ref<TextInputInstance>
 }
 
-// A height, weight or waist in the unit in use: one box, or two for feet and inches.
+// A height, weight or waist in the unit in use: one box, or two for feet and inches: side by side, and
+// from 150% text under each other, so that two digits fit beside a long unit.
 export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, autoFocus, ...field }: MeasureInputProps) => {
   const { t, i18n } = useTranslation()
+  const isStacked = useWindowDimensions().fontScale >= largeTextFontScale
+  const boxStyle = isStacked ? undefined : styles.box
   const focused = useRef<'feet' | 'inches' | null>(null)
   const frame = useRef<number | null>(null)
   useEffect(
@@ -53,8 +56,8 @@ export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, auto
     })
   }
   return (
-    <View style={styles.row}>
-      <View style={styles.box}>
+    <View style={isStacked ? styles.stack : styles.row} testID={`${testID}.boxes`}>
+      <View style={boxStyle}>
         <MeasureField
           {...field}
           ref={ref}
@@ -71,7 +74,7 @@ export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, auto
           onLeave={() => leaveBox('feet')}
         />
       </View>
-      <View style={styles.box}>
+      <View style={boxStyle}>
         <MeasureField
           {...field}
           testID={`${testID}.inches`}
@@ -94,6 +97,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: spacing.card,
+  },
+  stack: {
+    gap: spacing.item,
   },
   box: {
     flex: 1,

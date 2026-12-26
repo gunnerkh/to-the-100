@@ -199,6 +199,46 @@ describe('units', () => {
     await waitFor(() => expect(app.saved().heightCm).toBe(165.1))
   })
 
+  it('test 7d: a typed height is shown in the other unit and stays the height it was', async () => {
+    const app = await start()
+    await type('height', '164')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(field('height.field').props.value).toBe('5'))
+    expect(field('height.field.inches').props.value).toBe('5')
+    await press('area.add.unit.cm')
+    await waitFor(() => expect(field('height.field').props.value).toBe('164'))
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(field('height.field').props.value).toBe('5'))
+    await leave('height')
+    await looksRight()
+    await screen.findByTestId('onboarding.tobacco')
+    expect(app.saved().heightCm).toBe(164)
+  })
+
+  it('test 7d: 5 typed in cm becomes 5 ft, and typing again after a change counts in the new unit', async () => {
+    const app = await start()
+    await type('height', '5')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(app.saved().heightCm).toBe(152.4))
+    expect(field('height.field').props.value).toBe('5')
+    expect(field('height.field.inches').props.value).toBe('')
+    await fireEvent.changeText(field('height.field.inches'), '6')
+    await leave('height')
+    await waitFor(() => expect(app.saved().heightCm).toBe(167.6))
+  })
+
+  it('asks about a typed height in the unit on the screen, and saves the height that was typed', async () => {
+    const app = await start()
+    await type('height', '240')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(field('height.field').props.value).toBe('7'))
+    await looksRight()
+    expect(screen.getByTestId('valueCheck.window')).toHaveTextContent(/7.ft.10.in/)
+    await press('valueCheck.window.confirm')
+    await screen.findByTestId('onboarding.tobacco')
+    expect(app.saved().heightCm).toBe(240)
+  })
+
   it('a typed number stays when the unit changes, and is saved in the new one; an untouched one is converted', async () => {
     const app = await start({ profile: { heightCm: 165 } })
     await type('weight', '159')

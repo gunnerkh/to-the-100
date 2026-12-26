@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import { checkBirthYear, checkMeasure, type LastWeight, type NumberQuestion } from './measureCheck'
-import { hasNumber, measureText, metricOf, unitLabelKeys, type MeasureUnit, type TypedMeasure } from './measureUnits'
+import { enteredInUnit, metricOfEntered, shownInUnit } from './enteredMeasure'
+import { hasNumber, measureText, unitLabelKeys, type MeasureUnit, type TypedMeasure } from './measureUnits'
 
 // The numbers of a profile, in setup and in Me: one check, one set of limits and one set of lines (profile 5).
 
@@ -15,7 +16,8 @@ export type ProfileNumberCheck =
 
 export type ProfileNumberInput = {
   typed: TypedMeasure
-  // Null for a birth year.
+  // The unit `typed` is in, and the one on the screen. Null for a birth year.
+  typedUnit: MeasureUnit | null
   unit: MeasureUnit | null
   isHidden: boolean
   lastWeight?: LastWeight | null
@@ -42,10 +44,12 @@ const checkYear = ({ typed, now, t }: ProfileNumberInput): ProfileNumberCheck =>
 }
 
 export const checkProfileNumber = (field: ProfileNumber, input: ProfileNumberInput): ProfileNumberCheck => {
-  const { typed, unit, isHidden, lastWeight, t, language } = input
-  if (field === 'birthYear' || unit === null) return checkYear(input)
+  const { typedUnit, unit, isHidden, lastWeight, t, language } = input
+  if (field === 'birthYear' || unit === null || typedUnit === null) return checkYear(input)
+  const entry = enteredInUnit(field, { typed: input.typed, unit: typedUnit }, unit)
+  const typed = shownInUnit(entry, unit, language)
   if (typed.main === '' && !hasNumber(typed, unit)) return { outcome: 'empty' }
-  const { value, outcome } = checkMeasure(field, metricOf(typed, unit), lastWeight)
+  const { value, outcome } = checkMeasure(field, metricOfEntered(entry), lastWeight)
   if (outcome === 'save') return { outcome, value }
   if (outcome === 'ask') return { outcome, value, question: { kind: 'value', shownValue: isHidden ? null : measureText(t, typed, unit, language) } }
   return { outcome, line: t(field === 'height' ? 'valueCheck.heightRefused' : 'valueCheck.weightRefused', { unit: t(unitLabelKeys[unit]) }) }

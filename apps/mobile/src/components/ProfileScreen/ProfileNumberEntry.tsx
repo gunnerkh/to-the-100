@@ -2,9 +2,10 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, StyleSheet, View, type ViewInstance } from 'react-native'
 import { spacing } from '../../consts'
+import { enteredInUnit, shownInUnit } from '../../enteredMeasure'
 import { useEntrySave, useOnboarding, useUnits } from '../../hooks'
 import type { NumberQuestion } from '../../measureCheck'
-import { emptyTypedMeasure, measureUnitFor, typedFrom, type TypedMeasure } from '../../measureUnits'
+import { emptyTypedMeasure, measureUnitFor, typedFrom, type MeasureUnit, type TypedMeasure } from '../../measureUnits'
 import type { SaveProfile } from '../../profileFields'
 import { checkProfileNumber, cleanYearText } from '../../profileNumbers'
 import { EntryFrame } from '../AreasToAddScreen'
@@ -30,10 +31,14 @@ export const ProfileNumberEntry = ({ field, save, onSaved, onBack }: ProfileNumb
   const { run, message, show, clear } = useEntrySave()
   const unit = field === 'height' ? measureUnitFor('height', units) : null
   const saved = field === 'height' ? answers.profile.heightCm : answers.profile.birthYear
-  // Null until the person types: the saved number then follows the unit (language-and-units.md 3, rule 5).
-  const [edited, setEdited] = useState<TypedMeasure | null>(null)
+  // Null until the person types: the saved number then follows the unit, and so does a typed height that is possible
+  // (language-and-units.md 3, rule 5).
+  const [edited, setEdited] = useState<{ typed: TypedMeasure; unit: MeasureUnit | null } | null>(null)
   const savedText = (value: number) => (unit === null ? { main: String(value), inches: '' } : typedFrom(value, unit, i18n.language))
-  const typed = edited ?? (saved === null ? emptyTypedMeasure : savedText(saved))
+  const editedText = ({ typed: text, unit: typedUnit }: NonNullable<typeof edited>) =>
+    unit === null || typedUnit === null ? text : shownInUnit({ typed: text, unit: typedUnit }, unit, i18n.language)
+  const untouched = saved === null ? emptyTypedMeasure : savedText(saved)
+  const typed = edited === null ? untouched : editedText(edited)
   const [isRefused, setRefused] = useState(false)
   const [question, setQuestion] = useState<(NumberQuestion & { id: string }) | null>(null)
   const [isAsking, setAsking] = useState(false)
@@ -48,6 +53,7 @@ export const ProfileNumberEntry = ({ field, save, onSaved, onBack }: ProfileNumb
   const [seenUnit, setSeenUnit] = useState(unit)
   if (seenUnit !== unit) {
     setSeenUnit(unit)
+    if (edited?.unit && unit) setEdited(enteredInUnit('height', { ...edited, unit: edited.unit }, unit))
     forgetLine()
   }
 
@@ -67,7 +73,7 @@ export const ProfileNumberEntry = ({ field, save, onSaved, onBack }: ProfileNumb
       onSaved()
       return
     }
-    const check = checkProfileNumber(field, { typed, unit, isHidden: false, now: services.now(), t, language: i18n.language })
+    const check = checkProfileNumber(field, { typed: edited?.typed ?? typed, typedUnit: edited?.unit ?? unit, unit, isHidden: false, now: services.now(), t, language: i18n.language })
     if (check.outcome === 'empty') show(t('profile.needValue'))
     if (check.outcome === 'refused') {
       setRefused(true)
@@ -92,7 +98,7 @@ export const ProfileNumberEntry = ({ field, save, onSaved, onBack }: ProfileNumb
     show(t('ageCheck.adultsOnly'))
   }
   const change = (next: TypedMeasure) => {
-    setEdited(next)
+    setEdited({ typed: next, unit })
     forgetLine()
   }
   const shared = { label: t(labelKeys[field]), isHidden: false, isOutlined: isRefused, autoFocus: true, testID: `${testID}.field` }

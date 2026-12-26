@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type * as React from 'react'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native'
 import { setUpAreasToAdd } from './areasToAddTestHarness'
 import { ProfileEntryScreen, ProfileScreen } from './components'
 import { emptyAnswers, type ProfileAnswers } from './onboardingAnswers'
@@ -141,6 +141,46 @@ describe('one answer', () => {
     await press('valueCheck.window.confirm')
     await isClosed(app)
     expect(app.save.mock.calls).toEqual([[{ heightCm: 238.8 }]])
+  })
+
+  it('test 7d: a typed height is shown in the other unit and saved as it was typed; 5 in cm becomes 5 ft', async () => {
+    const app = await openEntry('height')
+    const boxes = () => ['', '.inches'].map((end) => screen.queryByTestId(`profile.edit.height.field${end}`)?.props.value as string | undefined)
+    await type('height', '164')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(boxes()).toEqual(['5', '5']))
+    await press('area.add.unit.cm')
+    await waitFor(() => expect(boxes()).toEqual(['164', undefined]))
+    await type('height', '5')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(boxes()).toEqual(['5', '']))
+    await press('area.add.unit.cm')
+    await waitFor(() => expect(boxes()).toEqual(['152.4', undefined]))
+    await type('height', '164')
+    await press('area.add.unit.ftIn')
+    await waitFor(() => expect(boxes()).toEqual(['5', '5']))
+    await press('profile.edit.height.save')
+    await isClosed(app)
+    expect(app.save.mock.calls).toEqual([[{ heightCm: 164 }]])
+  })
+
+  it.each([
+    { fontScale: 1.4, direction: 'row' },
+    { fontScale: 1.5, direction: undefined },
+    { fontScale: 1.95, direction: undefined },
+  ])('test 7e: the feet and inches boxes at $fontScale text: $direction', async ({ fontScale, direction }) => {
+    mockFontScale = fontScale
+    await openEntry('height', { region: 'US' })
+    expect((StyleSheet.flatten(screen.getByTestId('profile.edit.height.field.boxes').props.style) as ViewStyle).flexDirection).toBe(direction)
+  })
+
+  it('test 7b: the two boxes are read as "Height, feet" and "Height, inches"', async () => {
+    await openEntry('height', { region: 'US' })
+    expect(screen.getByLabelText('Height, feet')).toBe(screen.getByTestId('profile.edit.height.field'))
+    expect(screen.getByLabelText('Height, inches')).toBe(screen.getByTestId('profile.edit.height.field.inches'))
+    // The visible "ft" and "in" are not read.
+    expect(screen.queryByText('ft')).toBeNull()
+    expect(screen.queryByText('in')).toBeNull()
   })
 
   it('a saved height that is only looked at in another unit is not written again', async () => {

@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, type ViewInstance } from 'react-native'
 import type { MeasureKind } from '../../consts'
+import { enteredInUnit, metricOfEntered, shownInUnit, type EnteredMeasure } from '../../enteredMeasure'
 import { useAreasToAdd, useEntrySave, useOnboarding, useUnits, useWeeklyReview } from '../../hooks'
-import { emptyTypedMeasure, hasNumber, measureText, measureUnitFor, metricOf, typedFrom, unitLabelKeys, type TypedMeasure } from '../../measureUnits'
+import { emptyTypedMeasure, hasNumber, measureText, measureUnitFor, typedFrom, unitLabelKeys } from '../../measureUnits'
 import { healthNumbersToast } from '../HealthNumbers'
 import { MeasureInput } from '../MeasureField'
 import { AppText } from '../OnboardingParts'
@@ -36,9 +37,10 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
   const savedMetric = kind === 'height' ? heightCm : null
   const unit = measureUnitFor(kind, useUnits())
   // Null until the person types: until then the field shows the saved number, converted when the unit changes. A typed
-  // number stays as it is (language-and-units.md 3, rule 5).
-  const [edited, setEdited] = useState<TypedMeasure | null>(null)
-  const typed = edited ?? (savedMetric === null ? emptyTypedMeasure : typedFrom(savedMetric, unit, i18n.language))
+  // weight or waist keeps its digits, a typed height is converted too (language-and-units.md 3, rule 5).
+  const [edited, setEdited] = useState<EnteredMeasure | null>(null)
+  const untouched = savedMetric === null ? emptyTypedMeasure : typedFrom(savedMetric, unit, i18n.language)
+  const typed = edited === null ? untouched : shownInUnit(edited, unit, i18n.language)
   const [isRefused, setRefused] = useState(false)
   const [asked, setAsked] = useState<number | null>(null)
   const [isAsking, setAsking] = useState(false)
@@ -49,6 +51,7 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
   // Another unit: what the line under the field says is no longer about this number.
   if (seenUnit !== unit) {
     setSeenUnit(unit)
+    if (edited) setEdited(enteredInUnit(kind, edited, unit))
     setRefused(false)
     clear()
   }
@@ -76,7 +79,7 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
     clear()
     if (!hasNumber(typed, unit)) show(t('profile.needValue'))
     // Not typed: the saved number itself, not what it was rounded to for the screen.
-    else saveNumber(edited === null && savedMetric !== null ? savedMetric : metricOf(typed, unit), false)
+    else saveNumber(edited === null && savedMetric !== null ? savedMetric : metricOfEntered(edited ?? { typed, unit }), false)
   }
 
   const confirm = () => {
@@ -94,7 +97,7 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
             unit={unit}
             typed={typed}
             onChange={(next) => {
-              setEdited(next)
+              setEdited({ typed: next, unit })
               typedAtEraseCount.current = eraseCountNow()
               setRefused(false)
               clear()
