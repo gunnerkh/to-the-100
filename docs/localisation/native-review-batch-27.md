@@ -5,7 +5,7 @@
 | Version | 0.1 (26 Dec 2026). **Don't send yet:** see section 1 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 26 December 2026 |
-| Strings | **87 rows** for step 1: Areas to add, reminders, language and units, Profile |
+| Strings | **91 rows** (1 to 90, with 17a and 17b) for step 1: Areas to add, reminders, language and units, Profile, sign out |
 | Status | Drafts, not in `az.ts` / `ja.ts` yet. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Read with | [step1-strings.md](step1-strings.md): the same row numbers, with the reason for each choice |
 
@@ -13,8 +13,8 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | Check the AZ and JA meaning of the rows marked HW. All the English is signed (26 Dec) | Dr. Fatima | Sending |
-| 2 | Confirm or change the keys marked \* | Sulaman, Gunduz | Merging |
+| 1 | Check the AZ and JA meaning of the rows marked HW, and of rows 88 and 89. All the English is signed (26 Dec) | Dr. Fatima | Sending |
+| 2 | **Done 26 Dec:** Halimat took over the keys marked \* unchanged | Halimat | Merging |
 | 3 | The texts are merged, part by part, so each row here is the text in the app. A merged part can be sent on its own | Kataoka | Sending |
 | 4 | Founder sends it, after batches 22 to 26 | Founder | Answers |
 
@@ -57,7 +57,8 @@ Flags: **HW** health wording (Dr. Fatima first). **A11Y** screen reader only. **
 | # | Key | English | AZ | AZ back-translation | JA | JA back-translation | In the app | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|
 | 16 | `.title` | Notifications | Bildirişlər | Notifications | 通知 | Notifications | No | | 3 |
-| 17 | `.summary` | Check-in at {time} · Review on {day} | Gündəlik qeyd: {time} · İcmal: {day} | Daily check-in: {time} · Review: {day} | チェック：{time}・ふりかえり：{day} | Check: {time} · Review: {day} | No | PZ, LEN | 2 |
+| 17a | `.summaryCheckIn` | Check-in at {time} | Gündəlik qeyd: {time} | Daily check-in: {time} | チェック：{time} | Check: {time} | No | PZ, LEN | 2 |
+| 17b | `.summaryReview` (after 17a and a dot, or alone) | Review on {day} | İcmal: {day} | Review: {day} | ふりかえり：{day} | Review: {day} | No | PZ, LEN | 2 |
 | 18 | `.summaryOff` | Reminders are off | Xatırlatmalar söndürülüb | Reminders are turned off | お知らせはオフです | Reminders are off | No | GL G112 | 3 |
 | 19 | `.checkIn.heading` | Daily check-in | Gündəlik qeyd | Daily check-in | 今日のチェック | Today's check | No | GL G39 | 2 |
 | 20 | `.checkIn.switch` | Check-in reminder | Gündəlik qeyd xatırlatması | Daily check-in reminder | チェックのお知らせ | Reminder for the check | No | LEN | 2 |
@@ -148,6 +149,16 @@ Flags: **HW** health wording (Dr. Fatima first). **A11Y** screen reader only. **
 | 85 | `profile.tobacco.newDate` | If you've started using something new since your quit date, you can choose a new date in your quit plan. | Tərk etmə tarixindən sonra yeni bir məhsuldan istifadə etməyə başlamısınızsa, tərk etmə planınızda yeni tarix seçə bilərsiniz. | If you've started using a new product after the quit date, you can choose a new date in your quit plan. | 禁煙開始日のあとに新しく使いはじめたものがある場合は、禁煙プランで新しい日付を選べます。 | If there is something you newly started using after the quit date, you can choose a new date in the quit plan. | No | HW, LEN | 1 |
 | 86 | `profile.tobacco.row` | Tobacco or nicotine | Tütün və ya nikotin | Tobacco or nicotine | たばこ・ニコチン | Tobacco, nicotine | No | HW | 3 |
 | 87 | `profile.tobacco.needAnswer` | Choose an answer for each question first. | Əvvəlcə hər suala cavab seçin. | First choose an answer for each question. | 先に、それぞれの質問の答えを選んでください。 | First choose the answer to each question. | No | HW | 3 |
+
+### 3.7 Sign out, and weights hidden
+
+Rows 88 and 89 are two versions of one text; the app shows one of them. They replace [batch 7](native-review-batch-7.md) row 16: only the list at the start is different, so a correction to that row applies here too.
+
+| # | Key | English | AZ | AZ back-translation | JA | JA back-translation | In the app | Flags | Pri |
+|---|---|---|---|---|---|---|---|---|---|
+| 88 | `account.signOut.settingsLine` | App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | Tətbiq kilidi, dil seçiminiz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır. | App lock, your language choice, the country you chose for "Need help?" and your reminder settings are saved only on this phone. After signing in, you'll set them up again. Until then, reminders on this phone stop. | アプリのロック、言語の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。 | App lock, the language choice, the country chosen in "Need help?" and the reminder settings are saved only on this smartphone. So you'll set them again after you sign in. Until then, reminders stop on this smartphone. | An older version is | LEN | 1 |
+| 89 | The same key, later version | App lock, your language and unit choices, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | Tətbiq kilidi, dil və ölçü vahidi seçimləriniz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır. | As row 88, with "your language and unit of measurement choices" | アプリのロック、言語と単位の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。 | As row 88, with "the language and unit choices" | No | LEN | 2 |
+| 90 | `pillar.body.bmi.statusHidden` | Added {date} | Əlavə olunub: {date} | Added: {date} | {date}に追加 | Added on {date} | No | HW, PZ | 3 |
 
 ## 4. Questions for the native reviewer
 

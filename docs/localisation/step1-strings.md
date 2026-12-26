@@ -10,7 +10,7 @@
 **For the builders**
 - Add each part with its own pull request, marked `NEEDS NATIVE REVIEW (batch 27)`.
 - `\u00A0` is a no-break space: write it as that escape, as in the files today.
-- **Keys with \* are my proposal:** the signed text has no key yet. If you choose another name, change it here and in batch 27.
+- **Keys with \*** are names I proposed. Halimat took them over unchanged on 26 Dec ([texts.md, section 3](../design/step1-2026-12-26/texts.md#3-keys-for-signed-texts-that-had-none)), so they are final.
 - Never add an ending to a placeholder.
 
 ## 1. Areas to add and the area pages
@@ -40,7 +40,8 @@
 | # | Key | English | AZ | JA | Where | Notes |
 |---|---|---|---|---|---|---|
 | 16 | `.title` | Notifications | Bildirişlər | 通知 | Me row, screen title | The phone's own word; "reminders" is another word (G112) |
-| 17 | `.summary` | Check-in at {time} · Review on {day} | Gündəlik qeyd: {time} · İcmal: {day} | チェック：{time}・ふりかえり：{day} | Me row, second line | **Each half can also stand alone** when only one reminder is on. One key can't do that: Sulaman splits it at the dot into two keys |
+| 17a | `.summaryCheckIn` | Check-in at {time} | Gündəlik qeyd: {time} | チェック：{time} | Me row, second line, check-in reminder on | Replaces `.summary` with 17b. Both on: 17a, then " · " (JA 「・」), then 17b |
+| 17b | `.summaryReview` | Review on {day} | İcmal: {day} | ふりかえり：{day} | The same, review reminder on | `{day}` is the full name |
 | 18 | `.summaryOff` | Reminders are off | Xatırlatmalar söndürülüb | お知らせはオフです | Me row, second line | |
 | 19 | `.checkIn.heading` | Daily check-in | Gündəlik qeyd | 今日のチェック | Section heading | G39 |
 | 20 | `.checkIn.switch` | Check-in reminder | Gündəlik qeyd xatırlatması | チェックのお知らせ | Switch | |
@@ -145,6 +146,14 @@ kg, lb, cm and in on screen: reuse `weeklyReview.weight.unitKg`, `.unitLb`, `wee
 | 86 | `profile.tobacco.row` | Tobacco or nicotine | Tütün və ya nikotin | たばこ・ニコチン | Row | |
 | 87 | `profile.tobacco.needAnswer` | Choose an answer for each question first. | Əvvəlcə hər suala cavab seçin. | 先に、それぞれの質問の答えを選んでください。 | Save with an open question | |
 
+### Sign out, and weights hidden
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 88 | `account.signOut.settingsLine`, **from 1c** | App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | Tətbiq kilidi, dil seçiminiz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır. | アプリのロック、言語の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。 | "Sign out on this phone?" | Replaces the text in the app. Only the list changes; the rest is word for word as today |
+| 89 | `account.signOut.settingsLine`, **from 1e**, if units are saved only on the phone | App lock, your language and unit choices, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | Tətbiq kilidi, dil və ölçü vahidi seçimləriniz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır. | アプリのロック、言語と単位の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。 | The same | Same key: replaces row 88 |
+| 90 | `pillar.body.bmi.statusHidden` | Added {date} | Əlavə olunub: {date} | {date}に追加 | Profile rows and Body page, weights hidden | From inventory row 487; the English is now signed |
+
 ## 7. Already in the app: reuse
 
 | Use | Key |
@@ -163,8 +172,6 @@ kg, lb, cm and in on screen: reuse `weeklyReview.weight.unitKg`, `.unitLb`, `wee
 | Not saved | `common.saveError` |
 | The two reminder texts on the locked screen | `notifications.checkIn.body`, `notifications.weeklyReview.body`. Unchanged |
 
-**Not in the app and not on the signed lists I was given:** `pillar.body.bmi.statusHidden` ("Added {date}"), which Profile needs when weights are hidden. Draft in inventory row 487: AZ "Əlavə olunub: {date}", JA 「{date}に追加」. Dr. Fatima or Halimat confirms the English.
-
 ## 8. Lengths
 
 Judged by counting characters against the drawings (390 pt wide). Nothing was rendered, so Malik checks these at 100% and 195%.
@@ -182,7 +189,6 @@ Judged by counting characters against the drawings (390 pt wide). Nothing was re
 ## 9. English that is hard to translate
 
 - **Row 14, "check-in with drinks":** can be heard as checking in while drinking. AZ and JA say it in full.
-- **Row 17:** one key with two halves that can each be hidden (see the note there).
 - **Rows 55, 58, 59, "setup":** neither language has a short everyday word for it. AZ says "added at the start", JA "entered in the first settings".
 - **Row 48, "Profile":** the Me tab is already "Profil" in AZ.
 - **Row 2, "Areas to add":** AZ has no natural noun phrase, so the title is an invitation, "Add an area" (G43).
