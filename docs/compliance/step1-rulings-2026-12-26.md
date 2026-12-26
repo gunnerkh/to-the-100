@@ -224,6 +224,10 @@ The rest of the proposal in profile.md 7.4 is right.
 
 **Not signed:** none of the texts in the list.
 
+**Sign-out line** (`account.signOut.settingsLine`): **signed as written.** "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop."
+- If the units are also saved only on the phone (1e), "your language choice" becomes "your language and unit choices". Signed too.
+- **Open:** if signing out also removes answers that never sync (alcohol, cigarettes a day, the setup weight), the question must say so before the person signs out. That needs its own line, because losing answers is not the same as setting a preference again. It comes to me once Gunduz has checked.
+
 ### 5.6 AZ and JA: meaning check (26 Dec)
 
 Checked: every row marked HW in [batch 27](../localisation/native-review-batch-27.md), against [step1-strings.md](../localisation/step1-strings.md) 0.1. **All approved for meaning, no changes.** I judged meaning only, not how natural the language is. Every row stays a draft until native review.
