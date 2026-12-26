@@ -1145,7 +1145,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 - **Who and when:** Malik, on the first internal build round or earlier on any dev build on a real phone. **Blocked** until we have a real phone build, which waits on the Apple and Google developer accounts.
 - **Result:** Malik records the 20 numbers, the medians and the worst cases, with phone models and OS versions, in `docs/qa/device-test-sheet.md`, and adds a one-line outcome here ("stays" or "moved, PR #").
 
-#### 8b. The app language (26 Dec 2026, Gunduz)
+#### 8b. The app language and the units (26 Dec 2026, Gunduz, Sulaman)
 
 The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The choice always wins over the phone's language. `languageChoice.ts` holds the rules and `appLanguage` in `i18n.ts` is the app's one copy. The screens are in `components/LanguageChoice`: a button on setup's first screen and Me → Language (`/language`); both use `useLanguageChoice`.
 
@@ -1160,6 +1160,20 @@ The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The c
 | What follows a change | Texts, dates and numbers at once. Reminders that already wait are planned again with the same times and the new text (NT4). The region (date order, clock, country) stays the phone's. |
 | What doesn't follow it | The phone's own windows, such as permission questions and the share sheet: they are in the phone's language. |
 | Agreements | A stored answer never changes. A health answer has its text version, its market and the language shown; an AI reading answer has the language in its version (`0.2-az`). Only a new major version asks again, so another language never does. |
+
+**The units (feature plan 1e, 26 Dec 2026, Sulaman; Hirao).** Kilograms or pounds, and centimetres or feet and inches ([language and units 3](../design/language-and-units.md#3-unit-rules-from-1e)). They follow the rules above, except where this table says otherwise. `unitChoice.ts` holds the rules, `appUnits` in `units.ts` is the app's one copy, and screens read it with `useUnits`.
+
+| Question | Decision |
+|---|---|
+| Where are they stored? | Secure storage, one key each: `tothe100.weight-unit.v1` (`kg` or `lb`) and `tothe100.length-unit.v1` (`cm` or `ftIn`). Read before the first frame, so no number shows in the wrong unit first. No migration. |
+| What does `ftIn` cover? | Height in feet and inches, waist in inches only. |
+| No choice | No key, for each unit on its own. That unit follows the phone's region, also when the region changes. The region's unit is never written as if it were a choice. A value the app doesn't know reads as no choice. |
+| In the export | `phone.settings.weightUnit` (`"kg"`, `"lb"` or `null`) and `phone.settings.lengthUnit` (`"cm"`, `"ftIn"` or `null`), next to `language`. `null` is "no choice". |
+| Do they sync? | No: not sent, no event. A new phone starts with its region's units. |
+| What does a change do to saved numbers? | Nothing. Weights stay in kg, heights and waists in cm, in the database, the account and the export; the score doesn't move. Converting is only in `measureUnits.ts`. |
+| "Delete my health information" | Keeps them: they aren't health data. |
+| Sign-out, "Delete my account", the mismatch delete, "Start again" | Remove both keys (`removeDeviceSettingsFrom`). Unlike the language, the units on the screen follow the region again at once (`forget`), and a new setup stores nothing until the person chooses. |
+| Blood sugar and cholesterol units | Not part of this: they stay in `health_number_settings`, which syncs. |
 
 #### 9. Tests
 
