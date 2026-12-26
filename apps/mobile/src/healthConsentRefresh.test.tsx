@@ -154,7 +154,7 @@ const renderSession = async () => {
               now: () => now,
               newId,
               region: 'GB',
-              language: 'en',
+              language: () => 'en',
               onHealthConsentChanged: changes.subscribe,
             })
           }

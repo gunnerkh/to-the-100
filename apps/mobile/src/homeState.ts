@@ -1,7 +1,7 @@
 import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
 import { addDays, dateOf } from './checkInAnswers'
 import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, reviewDayOptions, welcomeBackAfterDays } from './consts'
-import { missingAreasForNumber } from './firstScore'
+import { promisedAreasFor } from './firstScore'
 import type { CheckInScoreState, StoredScore } from './hooks'
 import type { ReviewDay } from './onboardingAnswers'
 
@@ -40,8 +40,9 @@ export type ScoreCardView =
   | { kind: 'off' }
   // H1 while a "yes" waits for a new answer or an app update (RF-156): laid out as `off`.
   | { kind: 'paused' }
-  // H3 (rows 2 and 2b): fewer than 6 areas measured. No number anywhere.
-  | { kind: 'building'; measured: number; total: number; missing: number }
+  // H3 (rows 2 and 2b): fewer than 6 areas measured. No number anywhere. `missing` null: no "add {missing} more"
+  // (`promisedAreasFor`).
+  | { kind: 'building'; measured: number; total: number; missing: number | null }
   | { kind: 'number'; score: number; measured: number; total: number; status: ScoreStatus }
 
 export type HomeLayout = 'default' | 'large'
@@ -181,7 +182,7 @@ export const trendStatusFor = (score: number, lastWeeklyScore: LastWeeklyScore):
 
 export const scoreCardFor = (result: ScoreResult, input: HomeInput): ScoreCardView => {
   const counts = { measured: result.measuredCount, total: result.totalPillars }
-  if (result.score === null) return { kind: 'building', ...counts, missing: missingAreasForNumber(result) }
+  if (result.score === null) return { kind: 'building', ...counts, missing: promisedAreasFor(result) }
   return { kind: 'number', score: result.score, ...counts, status: statusFor(result.score, input) }
 }
 

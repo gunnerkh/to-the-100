@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Pressable, StyleSheet, useWindowDimensions, View,
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { largeTextFontScale, minTapTarget, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { keepWordsWhole } from '../../japaneseBreaks'
 import { FieldScrollView } from '../FieldScrollView'
 import { AppText } from '../OnboardingParts'
 import { BackButton } from '../TopBar'
@@ -89,11 +90,13 @@ export const SnapFrame = ({ title, hasPageTitle = false, onClose, onBack, backTe
   ) : null
   const isCloseFixed = scrollsWhole && keepsCloseVisible
 
+  const drawnTitle = keepWordsWhole(title)
+  const plainTitle = drawnTitle === title ? undefined : title
   const titleRow = (
     <View style={[styles.header, hasPageTitle && styles.pageHeader]}>
-      <View ref={titleRef} accessible={titleRef ? true : undefined} accessibilityRole={titleRef ? 'header' : undefined} style={styles.title}>
-        <AppText variant={hasPageTitle ? 'title' : 'question'} testID={`${testID}.title`}>
-          {title}
+      <View ref={titleRef} accessible={titleRef ? true : undefined} accessibilityRole={titleRef ? 'header' : undefined} accessibilityLabel={titleRef ? plainTitle : undefined} style={styles.title}>
+        <AppText variant={hasPageTitle ? 'title' : 'question'} accessibilityLabel={plainTitle} testID={`${testID}.title`}>
+          {drawnTitle}
         </AppText>
       </View>
       {isCloseFixed || onBack ? null : closeButton}

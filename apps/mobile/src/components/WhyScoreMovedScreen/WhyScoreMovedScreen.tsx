@@ -14,7 +14,7 @@ import { monthYear } from '../../monthYear'
 import { quitDateLabel } from '../../quitPlan'
 import { expiredBetween, type ExpiredAnswers } from '../../setupAnswers'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
-import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
+import { buildingA11y, buildingText, ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
 import { TopBar } from '../TopBar'
@@ -150,7 +150,9 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connec
     hideWeight: answers.profile.hideWeight,
   })
   const { checkInDay, setupDay } = checkIn
-  const expiredSince = (from: string) => expiredBetween(answers, { periodic: weekly?.data.periodic ?? [], setupDay, from, to: checkInDay })
+  // No reason unless the weekly answers were read: a newer answer could be among them.
+  const periodic = weekly?.status === 'ready' ? weekly.data.periodic : null
+  const expiredSince = (from: string) => (periodic === null ? {} : expiredBetween(answers, { periodic, setupDay, from, to: checkInDay }))
   const live = whyViewFor({ card: scoreCard, weekly: checkIn.lastWeeklyScore, result, skipped, expiredSince })
 
   // Rule 6: worked out when the screen opens, then kept. A loading view, "score off" or "score paused" (the user may
@@ -301,7 +303,9 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         return (
           <View testID="progress.why.state.building" style={styles.state}>
             <View style={cardStyle}>
-              <AppText>{t('home.score.building', { missing: view.missing })}</AppText>
+              <View accessible accessibilityLabel={buildingA11y(t, view)} testID="progress.why.building">
+                <AppText>{buildingText(t, view)}</AppText>
+              </View>
               <AppText>{t('progress.moved.noNumber')}</AppText>
             </View>
             {whatChanged(view.changes, view.expired)}

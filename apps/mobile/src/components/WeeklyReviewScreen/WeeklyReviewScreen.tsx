@@ -4,12 +4,15 @@ import { supportedLanguages } from '@tothe100/core-i18n'
 import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
-import { focusNow } from '../../accessibilityFocus'
+import { ActivityIndicator, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { focusNow, type FocusTarget } from '../../accessibilityFocus'
+import { numberText } from '../../healthNumberEntry'
 import type { LastWeeklyScore } from '../../homeState'
+import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureCheck'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
+  newNotice,
   TypedNumbersContext,
   useCheckIn,
   useDelayedFlag,
@@ -28,6 +31,7 @@ import {
   useTypedNumbers,
   useWeeklyReview,
   unreadNotice,
+  type EntryMessage,
 } from '../../hooks'
 import {
   blockOf,
@@ -45,6 +49,7 @@ import {
 } from '../../weeklyReview'
 import type { ScoreReasonLink } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { ValueCheckDialog } from '../ValueCheckDialog'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
 import { OtherDaysQuestion } from './OtherDaysQuestion'
 import { ClosePeopleQuestion, GroupsQuestion, MeasureQuestion, PurposeQuestion, Who5Question } from './PeriodicScreens'
@@ -69,6 +74,11 @@ export type WeeklyReviewScreenProps = {
 
 const answerButtonScreens = (screen: ScreenId) =>
   screen === 'typicalDay' || screen.startsWith('who5') || screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups'
+
+// A weight or waist that isn't saved yet: `checkMeasure` refused it or wants to ask first.
+type OpenMeasure = { kind: 'weight' | 'waist'; typed: number; check: MeasureCheck; typedAtEraseCount?: number }
+
+const refusedKeys = { weight: 'valueCheck.weightRefused', waist: 'valueCheck.waistRefused' } as const
 
 const noFocusDays: readonly FocusDay[] = []
 
@@ -149,7 +159,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [openedAtEraseCount] = useState(weekly.eraseCountNow)
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
-  const { answers, services } = useOnboarding()
+  const { answers, completedAt, services } = useOnboarding()
   const isOffline = useIsOffline()
   const isScreenReaderOn = useScreenReaderEnabled()
   const isReducedMotion = useReducedMotion()
@@ -190,6 +200,15 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [index, setIndex] = useState(session.startIndex)
   const [showTvAlone, setShowTvAlone] = useState(false)
   const [savedMeasures, setSavedMeasures] = useState<{ weight: boolean; waist: boolean }>({ weight: false, waist: false })
+  // Counts the changes in each field, so a save that ends after a newer change doesn't say "Saved" about it.
+  const measureEdits = useRef({ weight: 0, waist: 0 })
+  // Read by Continue only. Leaving the field or the review says nothing and doesn't save the number (profile 5.1).
+  const openMeasure = useRef<OpenMeasure | null>(null)
+  const [askedMeasure, setAskedMeasure] = useState<OpenMeasure | null>(null)
+  const [isAsking, setAsking] = useState(false)
+  const [refusal, setRefusal] = useState<EntryMessage | null>(null)
+  const continueRef = useRef<ViewInstance | null>(null)
+  const afterWindowRef = useRef<FocusTarget>(null)
   const [quitOfferHidden, setQuitOfferHidden] = useState(false)
   const stepLineRef = useRef<ViewInstance | null>(null)
   const typedNumbers = useTypedNumbers()
@@ -239,6 +258,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const goTo = useCallback(
     (next: number) => {
       setShowTvAlone(false)
+      setRefusal(null)
       startVisit()
       if (next >= screens.length) {
         void finish()
@@ -253,9 +273,50 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     [finish, mode, screens, startVisit, updateState, week.weekStart, weekly.data.state.reached],
   )
 
-  const next = useCallback(() => {
+  const imperial = usesImperial(services.region)
+  const measureUnits = {
+    weight: t(imperial ? 'weeklyReview.weight.unitLb' : 'weeklyReview.weight.unitKg'),
+    waist: t(imperial ? 'weeklyReview.waist.unitIn' : 'weeklyReview.waist.unitCm'),
+  }
+
+  const saveMeasure = async ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
+    const editsAtStart = measureEdits.current[kind]
+    const isSaved = await weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
+    if (isSaved && measureEdits.current[kind] === editsAtStart) setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
+  }
+
+  // "Saved" is about the number in the field: another one may still need a question, or be refused.
+  const editMeasure = (kind: 'weight' | 'waist') => {
+    measureEdits.current[kind] += 1
+    setRefusal(null)
+    setSavedMeasures((saved) => ({ ...saved, [kind]: false }))
+  }
+
+  const commitMeasure = (kind: 'weight' | 'waist', typed: number, typedAtEraseCount?: number) => {
+    const metric = kind === 'weight' ? (imperial ? poundsToKg(typed) : typed) : imperial ? inchesToCm(typed) : typed
+    const lastWeight = lastWeightFor(today, { periodic: weekly.data.periodic, setupWeightKg: answers.profile.weightKg, completedAt })
+    const measure = { kind, typed, check: checkMeasure(kind, metric, lastWeight), typedAtEraseCount }
+    if (measure.check.outcome === 'save') void saveMeasure(measure)
+    else openMeasure.current = measure
+  }
+
+  const stopForMeasure = (measure: OpenMeasure | null): boolean => {
+    if (!measure) return false
+    if (measure.check.outcome === 'refused') setRefusal({ text: t(refusedKeys[measure.kind], { unit: measureUnits[measure.kind] }), notice: newNotice() })
+    else {
+      Keyboard.dismiss()
+      afterWindowRef.current = continueRef.current
+      setAskedMeasure(measure)
+      setAsking(true)
+    }
+    return true
+  }
+
+  const next = () => {
     lastAnswer.current = {}
+    openMeasure.current = null
     typedNumbers.saveAll()
+    if (stopForMeasure(openMeasure.current)) return
     // Section 15: a second question without an answer that has not been in view is shown first, once per visit.
     // `record` is from before a number typed just now (RF-168).
     const given = { ...record, ...lastAnswer.current }
@@ -268,7 +329,16 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       return
     }
     goTo(index + 1)
-  }, [canStop, goTo, index, isLarge, record, screen, showTvAlone, stop, typedNumbers])
+  }
+
+  // "Yes, save it" goes on the way Continue would have.
+  const confirmMeasure = () => {
+    if (!askedMeasure) return
+    afterWindowRef.current = stepLineRef.current
+    setAsking(false)
+    void saveMeasure(askedMeasure)
+    goTo(index + 1)
+  }
 
   const back = useCallback(() => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
@@ -321,16 +391,6 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     // A skipped WHO-5 statement means no WHO-5 this month (6.1); nothing is stored for a skipped screen.
     if (screen.startsWith('who5')) updateState((state) => ({ ...state, who5SkippedMonth: monthOf(week.reviewDay), who5Draft: null }))
     goTo(index + 1)
-  }
-
-  const imperial = usesImperial(services.region)
-  const commitMeasure = (kind: 'weight' | 'waist', value: number, typedAtEraseCount?: number) => {
-    const metric = kind === 'weight' ? (imperial ? poundsToKg(value) : value) : imperial ? inchesToCm(value) : value
-    const rounded = Math.round(metric * 10) / 10
-    const valid = kind === 'weight' ? rounded >= 20 && rounded <= 400 : rounded >= 30 && rounded <= 250
-    if (!valid) return
-    weekly.savePeriodic({ answerType: kind, answeredOn: today, value: rounded, itemAnswers: null }, typedAtEraseCount)
-    setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
   const focusOffer = useFocusOffer(week.focusWeekStart)
@@ -436,7 +496,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           />
         )
       case 'otherDays':
-        return <OtherDaysQuestion days={session.otherDays} isDrinker={answers.alcohol === 'yes'} scrollRef={scrollRef} />
+        return <OtherDaysQuestion days={session.otherDays} scrollRef={scrollRef} />
       case 'who5.0':
       case 'who5.1':
       case 'who5.2':
@@ -449,11 +509,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         return (
           <MeasureQuestion
             kind="weight"
-            unitLabel={t(imperial ? 'weeklyReview.weight.unitLb' : 'weeklyReview.weight.unitKg')}
+            unitLabel={measureUnits.weight}
             hideNumbers={answers.profile.hideWeight}
             saved={savedMeasures.weight}
             showIntro={false}
             onCommit={(value, typedAtEraseCount) => commitMeasure('weight', value, typedAtEraseCount)}
+            refusal={refusal}
+            onEdit={() => editMeasure('weight')}
           />
         )
       case 'purpose.0':
@@ -474,7 +536,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('close_people')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
+              void weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />
@@ -485,7 +547,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('groups')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
+              void weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />
@@ -494,11 +556,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         return (
           <MeasureQuestion
             kind="waist"
-            unitLabel={t(imperial ? 'weeklyReview.waist.unitIn' : 'weeklyReview.waist.unitCm')}
-            hideNumbers={false}
+            unitLabel={measureUnits.waist}
+            hideNumbers={answers.profile.hideWeight}
             saved={savedMeasures.waist}
             showIntro={firstQuarterly}
             onCommit={(value, typedAtEraseCount) => commitMeasure('waist', value, typedAtEraseCount)}
+            refusal={refusal}
+            onEdit={() => editMeasure('waist')}
           />
         )
       case 'focus':
@@ -532,33 +596,43 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   } as Partial<Record<ScreenId, string>>
 
   return (
-    <ReviewFrame
-      testID={rootTestID[screen] ?? (screen.startsWith('who5') ? 'weeklyReview.who5' : 'weeklyReview.purpose')}
-      showProgress
-      // This step included, so step 1 isn't empty. The words count what is done.
-      progress={(index + 1) / screens.length}
-      progressLabel={t('weeklyReview.progressA11yLabel', { done: index, total: screens.length })}
-      stepLine={isAreaPicker ? null : shownStepLine}
-      stepLineA11yLabel={stepLine}
-      stepLineRef={stepLineRef}
-      scrollRef={scrollRef}
-      pageKey={screen}
-      listKey={screen === 'focus' ? focusMode : undefined}
-      secondQuestionPage={secondQuestion.page}
-      hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
-      isLarge={isLarge}
-      onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}
-      onClose={close}
-      onSkip={isQuestion ? skip : undefined}
-      footer={isAreaPicker ? null : footer}
-      answerCount={autoAdvances ? 6 : undefined}
-      saveError={weekly.saveError || checkIn.saveError}
-      saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice)}
-    >
-      <TypedNumbersContext.Provider value={typedNumbers}>
-        <View style={styles.body}>{renderScreen()}</View>
-      </TypedNumbersContext.Provider>
-    </ReviewFrame>
+    <>
+      <ReviewFrame
+        testID={rootTestID[screen] ?? (screen.startsWith('who5') ? 'weeklyReview.who5' : 'weeklyReview.purpose')}
+        showProgress
+        // This step included, so step 1 isn't empty. The words count what is done.
+        progress={(index + 1) / screens.length}
+        progressLabel={t('weeklyReview.progressA11yLabel', { done: index, total: screens.length })}
+        stepLine={isAreaPicker ? null : shownStepLine}
+        stepLineA11yLabel={stepLine}
+        stepLineRef={stepLineRef}
+        scrollRef={scrollRef}
+        pageKey={screen}
+        listKey={screen === 'focus' ? focusMode : undefined}
+        secondQuestionPage={secondQuestion.page}
+        hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
+        isLarge={isLarge}
+        onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}
+        onClose={close}
+        onSkip={isQuestion ? skip : undefined}
+        footer={isAreaPicker ? null : footer}
+        footerRef={continueRef}
+        answerCount={autoAdvances ? 6 : undefined}
+        saveError={weekly.saveError || checkIn.saveError}
+        saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice)}
+      >
+        <TypedNumbersContext.Provider value={typedNumbers}>
+          <View style={styles.body}>{renderScreen()}</View>
+        </TypedNumbersContext.Provider>
+      </ReviewFrame>
+      <ValueCheckDialog
+        visible={isAsking}
+        shownValue={askedMeasure && !answers.profile.hideWeight ? `${numberText(askedMeasure.typed, i18n.language)} ${measureUnits[askedMeasure.kind]}` : null}
+        onConfirm={confirmMeasure}
+        onChange={() => setAsking(false)}
+        returnFocusRef={afterWindowRef}
+      />
+    </>
   )
 }
 

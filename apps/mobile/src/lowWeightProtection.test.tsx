@@ -70,15 +70,30 @@ describe('the low-weight protection when no weight may be read', () => {
       },
     })
     await waitFor(() => expect(seen.weeklyStatus).toBe('error'))
-    expect(await screen.findByTestId('area.detail.nextStep')).toBeOnTheScreen()
+    expect(await screen.findByText('Nothing to change here right now.')).toBeOnTheScreen()
     expectProtected(seen)
   })
 
   it('health information on and the weekly answers still loading: on', async () => {
     const seen = await open({ laterWeightKg: 52, openWeeklyReview: () => new Promise<WeeklyReviewStore>(() => undefined) })
     expect(seen.weeklyStatus).toBe('loading')
-    expect(await screen.findByTestId('area.detail.nextStep')).toBeOnTheScreen()
     expectProtected(seen)
+  })
+
+  it('Body waits for the weekly answers, then shows its idea: never "Nothing to change" first', async () => {
+    const harness = await setUpWeeklyReview()
+    let finish = () => {}
+    const openWeeklyReview = () =>
+      new Promise<WeeklyReviewStore>((resolve) => {
+        finish = () => resolve(harness.weeklyReviewStore)
+      })
+    await open({ openWeeklyReview })
+    await act(async () => undefined)
+    expect(screen.getByTestId('area.detail.state.loading')).toBeOnTheScreen()
+    expect(screen.queryByText('Nothing to change here right now.')).toBeNull()
+    await act(async () => finish())
+    expect(await screen.findByTestId(makeFocus)).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.state.loading')).toBeNull()
   })
 })
 

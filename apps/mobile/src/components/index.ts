@@ -4,6 +4,8 @@ export { AccountSignInScreen } from './AccountSignInScreen'
 export type { AccountSignInScreenProps } from './AccountSignInScreen'
 export { AppLockProvider } from './AppLockProvider'
 export type { AppLockProviderProps } from './AppLockProvider'
+export { AddEntryScreen, AreasToAddScreen, isEntryQuestion } from './AreasToAddScreen'
+export type { AddEntryScreenProps, AreasToAddScreenProps, EntryQuestion } from './AreasToAddScreen'
 export { MenuRow } from './CardRow'
 export { CheckInCard,DrinksCard, ExtrasRow, FaceScale, FoodCard, MoodCard, SleepCard, SmokeFreeCard } from './CheckInCards'
 export type { CardProps, CheckInCardProps, ExtrasRowProps, FaceScaleProps, MoodCardProps } from './CheckInCards'
@@ -53,6 +55,8 @@ export {
   TobaccoStep,
   WelcomeStep,
 } from './OnboardingSteps'
+export { SavedReadingsProvider } from './SavedReadingsProvider'
+export type { SavedReadingsProviderProps } from './SavedReadingsProvider'
 export { MealLogProvider } from './MealLogProvider'
 export type { MealLogProviderProps } from './MealLogProvider'
 export { AppText, DividedCard, TextLink } from './OnboardingParts'
@@ -109,3 +113,5 @@ export { HealthNumberEntryScreen, HealthNumbersToastHost, healthNumbersToast } f
 export type { HealthNumberEntryPreferences, HealthNumberEntryScreenProps, HealthNumberEntryServices } from './HealthNumbers'
 export { fittedTabLabelSize, tabBarHeightFor, TabBarLabel, tabLabelMinimumFontScale, tabLabelTargetSize } from './TabBarLabel'
 export type { TabBarLabelProps } from './TabBarLabel'
+export { LanguageButton, LanguageScreen } from './LanguageChoice'
+export type { LanguageButtonProps, LanguageScreenProps } from './LanguageChoice'

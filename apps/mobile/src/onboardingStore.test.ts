@@ -9,7 +9,7 @@ const createStore = (repository = createMemoryRepository(), times: string[] = []
     now: () => new Date(times[tick++] ?? '2026-11-29T12:00:00Z'),
     newId: () => `id-${tick}`,
     region: 'AZ',
-    language: 'az',
+    language: () => 'az',
   })
   return { store, repository }
 }
@@ -22,6 +22,16 @@ describe('createOnboardingStore', () => {
 
     expect((await store.load()).healthConsent).toBe('declined')
     expect(repository.consents).toHaveLength(2)
+  })
+
+  it('saves the profile in the language of that moment, not the one the app started in', async () => {
+    const repository = createMemoryRepository()
+    let language = 'en'
+    const saveProfile = jest.spyOn(repository, 'saveProfile')
+    const store = createOnboardingStore(repository, { now: () => new Date(), newId: () => 'id', region: 'AZ', language: () => language })
+    language = 'az'
+    await store.saveProfile(emptyAnswers)
+    expect(saveProfile.mock.calls[0]?.[0]).toMatchObject({ language: 'az', region: 'AZ' })
   })
 
   it('has no decision before the user is asked', async () => {
@@ -41,7 +51,7 @@ describe('createOnboardingStore', () => {
       now: () => new Date(),
       newId: () => 'id',
       region: null,
-      language: 'en',
+      language: () => 'en',
       onHealthConsentChanged: changes.subscribe,
     })
     const listener = jest.fn()
@@ -57,7 +67,7 @@ describe('createOnboardingStore', () => {
   it('RF-131: tells the app about a stored "no", not about a "yes" or a "no" that could not be stored', async () => {
     const repository = createMemoryRepository()
     const onConsentDeclined = jest.fn()
-    const store = createOnboardingStore(repository, { now: () => new Date(), newId: () => 'id', region: null, language: 'en', onConsentDeclined })
+    const store = createOnboardingStore(repository, { now: () => new Date(), newId: () => 'id', region: null, language: () => 'en', onConsentDeclined })
     await store.recordHealthDecision({ granted: true, market: 'az', language: 'az' })
     expect(onConsentDeclined).not.toHaveBeenCalled()
     await store.recordHealthDecision({ granted: false, market: 'az', language: 'az' })
@@ -113,7 +123,7 @@ describe('the synced profile in the answers (RF-89)', () => {
       now: () => new Date('2026-12-10T10:00:00Z'),
       newId: () => 'id',
       region: 'AZ',
-      language: 'az',
+      language: () => 'az',
       profile: { load: async () => row },
       onProfileChanged: (listener) => {
         listeners.add(listener)

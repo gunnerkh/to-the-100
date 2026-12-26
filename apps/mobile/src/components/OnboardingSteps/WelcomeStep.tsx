@@ -6,6 +6,7 @@ import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, ty
 import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleChange } from '../../onboardingFlow'
 import { GardenDrawing } from '../Drawings'
+import { LanguageButton } from '../LanguageChoice'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -79,6 +80,7 @@ export const WelcomeStep = () => {
     <OnboardingScreen
       step="welcome"
       testID="onboarding.welcome"
+      headerEnd={services.language ? <LanguageButton setting={services.language} /> : null}
       footer={
         <>
           <PrimaryButton label={t('common.continue')} onPress={continueOn} testID="onboarding.welcome.continue" />
@@ -131,6 +133,7 @@ export const WelcomeStep = () => {
           <TextInput
             ref={otherFieldRef}
             accessibilityLabel={t('onboarding.why.otherInputLabel')}
+            accessibilityHint={t('onboarding.why.otherInputHelper')}
             testID="onboarding.welcome.why.otherText"
             value={answers.reasonOther}
             // The text holds what was typed before too: it goes with its reason when a delete removed that (RF-160).
@@ -139,6 +142,9 @@ export const WelcomeStep = () => {
             multiline
             style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
           />
+          <AppText variant="secondary" testID="onboarding.welcome.why.otherNote">
+            {t('onboarding.why.otherInputHelper')}
+          </AppText>
         </View>
       ) : null}
     </OnboardingScreen>

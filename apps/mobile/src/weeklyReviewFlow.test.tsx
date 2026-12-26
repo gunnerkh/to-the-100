@@ -110,7 +110,7 @@ describe('weekly review flow', () => {
     const { Providers } = await setUpWeeklyReview(known)
     await render(
       <Providers>
-        <OtherDaysQuestion days={['2026-11-28']} isDrinker={false} scrollRef={{ current: null }} />
+        <OtherDaysQuestion days={['2026-11-28']} scrollRef={{ current: null }} />
       </Providers>,
     )
     const rowStyle = () => StyleSheet.flatten(screen.getByTestId('weeklyReview.otherDays.day0').props.style)

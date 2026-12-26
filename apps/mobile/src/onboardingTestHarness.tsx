@@ -131,7 +131,7 @@ export const createFakeServices = (overrides: Partial<OnboardingServices> = {}):
   ...overrides,
 })
 
-const safeAreaMetrics = {
+export const safeAreaMetrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 }
@@ -160,7 +160,7 @@ export const OnboardingTestProviders = ({ repository, services, language = 'en',
             now: services.now,
             newId: () => `id-${(idCounter += 1)}`,
             region: services.region,
-            language,
+            language: () => language,
             readHealthEraseCount,
             profile,
             healthConsentText,

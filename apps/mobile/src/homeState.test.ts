@@ -47,8 +47,8 @@ describe('score card (decision table)', () => {
     expect(view({ score: { status: 'noConsent', isPaused: true }, ...at })).toEqual({ ...off, scoreCard: { kind: 'paused' } })
   })
 
-  it('H3: fewer than 6 areas shows the segmented ring and how many areas are missing, never a number', () => {
-    expect(view({ score: { status: 'ready', result: result(null, 4) } }).scoreCard).toEqual({ kind: 'building', measured: 4, total: 11, missing: 2 })
+  it('H3: fewer than 6 areas shows the segmented ring, never a number; "add 2 more" only when 2 areas left count at once (firstScore.test.ts)', () => {
+    expect(view({ score: { status: 'ready', result: result(null, 4) } }).scoreCard).toEqual({ kind: 'building', measured: 4, total: 11, missing: null })
   })
 
   it('H4: the baseline line on days 1 to 7, counted from the day the number first showed', () => {

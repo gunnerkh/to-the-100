@@ -120,7 +120,6 @@ describe('Hidden until built (RF-192)', () => {
     'tabs.bar.family',
     'tabs.family',
     'tabs.family.title',
-    'area.detail.nextStep.addNow',
     'area.detail.nextStep.checkSettings',
     'home.today.checkSettings',
     'snap.limit.seePlus',

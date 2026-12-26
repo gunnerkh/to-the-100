@@ -45,7 +45,7 @@ const renderDays = async () => {
   const { Providers } = await setUpWeeklyReview({})
   await render(
     <Providers>
-      <OtherDaysQuestion days={days} isDrinker={false} scrollRef={scrollRef} />
+      <OtherDaysQuestion days={days} scrollRef={scrollRef} />
     </Providers>,
   )
   await screen.findByTestId('weeklyReview.otherDays.day0')

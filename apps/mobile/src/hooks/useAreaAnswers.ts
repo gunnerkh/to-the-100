@@ -1,0 +1,65 @@
+import { checkInDayFor, latestPeriodicValue, latestWeightKg, type PillarId } from '@tothe100/core-scoring'
+import { useMemo } from 'react'
+import { expiringAnswers, type AreaAnswers } from '../areasToAdd'
+import { hasSavedReadingFor, noSavedReadings } from '../savedReadings'
+import { expiredDayFor, setupAnswerInputs } from '../setupAnswers'
+import { currentReviewWeekFor } from '../weeklyReview'
+import { weeklyScoringSources } from '../weeklyReviewScore'
+import { useCheckIn } from './useCheckIn'
+import { useOnboarding } from './useOnboarding'
+import { useSavedReadings } from './useSavedReadings'
+import { emptySnapshot, useOptionalWeeklyReview } from './useWeeklyReview'
+
+export type StoredAreaAnswers = AreaAnswers & {
+  // False while the weekly answers or the readings are still being read: what they hold would look missing.
+  isReady: boolean
+  // False after a failed read too: whether a reading is saved isn't known, so Health numbers is never called not added.
+  areReadingsKnown: boolean
+  // The question of the current review week that fills in the area: strength days, or days with a real conversation.
+  isWeekAnswered: (pillar: PillarId) => boolean
+}
+
+/** What is stored of the answers behind the areas, for Home, Areas to add and the area pages. */
+export const useAreaAnswers = (): StoredAreaAnswers => {
+  const { answers, services } = useOnboarding()
+  const { setupDay } = useCheckIn()
+  const weekly = useOptionalWeeklyReview()
+  const saved = useSavedReadings()
+  const today = checkInDayFor(services.now())
+  const { heightCm } = answers.profile
+  const { alcohol } = answers
+  const { reviewDay } = answers.rhythm
+  const data = weekly?.data ?? emptySnapshot
+  const readings = saved?.readings ?? noSavedReadings
+  const areReadingsKnown = saved === null || saved.status === 'ready'
+  const areWeeklyAnswersRead = weekly?.status === 'ready'
+  const isReady = weekly?.status !== 'loading' && saved?.status !== 'loading'
+
+  return useMemo(() => {
+    const week = currentReviewWeekFor(today, reviewDay)
+    const record = data.weeks.find(({ weekStart }) => weekStart === week.weekStart)
+    const isStrengthAnswered = (record?.strengthDays ?? null) !== null
+    const isSocialAnswered = (record?.socialDays ?? null) !== null
+    const expiredOn: AreaAnswers['expiredOn'] = {}
+    // Only once the weekly answers are read: a newer one may be among them.
+    for (const type of areWeeklyAnswersRead ? expiringAnswers : []) {
+      const day = expiredDayFor(answers, type, today, { periodic: data.periodic, setupDay })
+      if (day !== null) expiredOn[type] = day
+    }
+    // As the score counts them: the weight from setup too, for as long as it is valid.
+    const periodic = [...weeklyScoringSources(data, today, heightCm).periodic, ...setupAnswerInputs(answers, setupDay, today)]
+    return {
+      isReady,
+      areReadingsKnown,
+      hasHeight: heightCm !== null,
+      hasWeight: latestWeightKg(periodic, []) !== null,
+      hasWaist: latestPeriodicValue(periodic, 'waist') !== null,
+      alcohol,
+      isStrengthAnswered,
+      isReviewDay: week.reviewDay === today,
+      hasSavedReading: hasSavedReadingFor(readings, today),
+      isWeekAnswered: (pillar) => (pillar === 'fitness' ? isStrengthAnswered : pillar === 'familyFriends' && isSocialAnswered),
+      expiredOn,
+    }
+  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersRead, data, heightCm, isReady, readings, reviewDay, setupDay, today])
+}

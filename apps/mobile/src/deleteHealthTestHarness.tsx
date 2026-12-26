@@ -185,7 +185,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
             now: () => now,
             newId,
             region: 'GB',
-            language: 'en',
+            language: () => 'en',
             onHealthConsentChanged: (listener) => {
               const unsubscribes = [sync.onHealthConsentChanged(listener), sync.onHealthErased(listener)]
               return () => unsubscribes.forEach((unsubscribe) => unsubscribe())

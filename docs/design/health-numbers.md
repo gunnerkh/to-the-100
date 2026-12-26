@@ -47,7 +47,8 @@
 
 | From | Element (test ID) | Opens | After saving, returns to |
 |---|---|---|---|
-| Home, Areas to add, a health number suggestion | "Add a reading" (`home.areasToAdd.add`) | Entry for **that number** (no chooser) | Home; the card shows the next suggestion or hides |
+| Home, Areas to add, Health numbers. **Not until readings count** (rule under this table) | "Add a reading" (`home.areasToAdd.add`) | Chooser (changed 26 Dec 2026: one item for the area, [Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item)) | Home; the card shows the next suggestion or hides |
+| Areas to add list, Health numbers | The row, or "Add a reading" when it is first | Chooser | The list |
 | Area detail Health numbers, next step card | "Add a reading" (`area.detail.nextStep.addReading`, exists) | Entry for the number the card names (area detail 10) | Area detail, new state at once (area detail 2.2) |
 | Area detail, a reading row | "Add a reading" (`area.detail.reading.<number>.add`, **new**) | Entry for that number | Area detail |
 | Area detail, a reading row | The target line | Existing target sheet (area detail 10), unchanged | Area detail |
@@ -57,6 +58,7 @@
 | Past readings (part 2) | A reading | Change a reading | Past readings |
 | Entry screen, chooser (part 3) | "Scan a lab report" | Lab report photo | Where the entry screen would have returned |
 
+- **Until readings count in the score (26 Dec 2026, until the new rule, 2g / RF-193):** Health numbers is never on the Home card and never first in the list. After the first reading from the last 12 months is saved, the area leaves the items and "{count} left" and goes to "Filling in over time" with "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed, [rulings 5.7](../compliance/step1-rulings-2026-12-26.md#57-hiraos-check-four-answers-26-dec)). The same words for every number and every answer, so they can't look like a comment on the reading. The area isn't measured. Full rule: [Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item). The toast stays "Reading saved.". Texts that say readings count (`healthNumbers.list.helper`, part 2) don't ship before 2g.
 - **No Me row** (team decision T-RS6, RF-38, 6 Dec 2026): Me gets no "Health numbers" row in V1, so scope stays as the stories say. Past readings is reached from area detail "See all readings" (and the deep link), which is enough for people to see, change and delete every stored reading.
 - Pushed screens without the tab bar, with Back (area detail 2.2). Opened with nothing under them: Back goes to Home.
 - `AreaLink` today sends `{ to: 'areasToAdd', pillar: 'healthNumbers' }` with no number (`WhatCountsSection.tsx`, `NextStepCard.tsx`). Add `{ to: 'healthNumberEntry', number }`, mapped in `areaRoutes.ts` to `/health-numbers/add`. Other areas' `areasToAdd` links are unchanged.
@@ -124,7 +126,7 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 - Dates in the user's locale (AZ "23 noy, b.e."; JA 「11/23（月）」, area detail 7); 24-hour times in AZ and JA, the phone's setting in EN.
 - The date is the **calendar date** of the reading, not the 04:00 check-in day (Q-H2); "measured today" (ruling 4) uses it.
 - Storage today has `measured_on date` only; time needs a nullable column (Q-H1). If Hirao says no, the time part goes and F shows the date only; nothing else changes.
-- A date older than 12 months saves normally and doesn't count; area detail shows its "Last added {monthYear}…" line (`pillar.healthNumbers.gapExpired`, **new key, Sulaman adds to en.ts**; English in [pillar-detail.md](pillar-detail.md), "Changed English (1 Dec 2026)"). No extra message here.
+- A date older than 12 months saves normally and doesn't count; area detail shows its "Last added {monthYear}…" line (`pillar.detail.gapExpired`, the general line; `pillar.healthNumbers.gapExpired` is retired, 26 Dec 2026). No extra message here.
 
 ### 4.7 Checks: blocked and confirm (ruling 2)
 
@@ -405,7 +407,7 @@ Open in her ruling and not decided here: the bands and safety wording (physician
 
 Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`, `.targetLine`, `.addReading`, `pillar.detail.notAddedYet`, `.addPart`, `snap.aiLabel`, `snap.reading.slow`, `snap.offline.*`, `aiConsent.decline.lab`, `common.*`.
 
-Not yet in `en.ts` (checked 10 Dec 2026): `pillar.healthNumbers.gapExpired`, **new key, Sulaman adds to en.ts**.
+**Retired, don't add** (26 Dec 2026): `pillar.healthNumbers.gapExpired`. Older readings use `pillar.detail.gapExpired`.
 
 **Never used here:** the ruling 3 list, any disease name, "great", "well done", any exclamation mark.
 

@@ -3,7 +3,7 @@ import { calculateCheckInScore, checkInHistoryFor, checkInScoringInputFor } from
 import { addDays } from './checkInAnswers'
 import { emptyAnswers, emptyBaseline, emptyProfile, type OnboardingAnswers } from './onboardingAnswers'
 import { checkInDayEnd, scoreForDay, type DayScoringSources } from './scoreSnapshots'
-import { expiredBetween, hasLowWeight, setupAnswerInputs, setupDayFor } from './setupAnswers'
+import { expiredBetween, expiredDayFor, hasLowWeight, setupAnswerInputs, setupDayFor } from './setupAnswers'
 import { weeklyScoringSources } from './weeklyReviewScore'
 
 // RF-210 R1 (docs/architecture/rf210-answers-sync.md section 4; Dr. Fatima's step 1 rulings, 5.7 item 3).
@@ -105,5 +105,21 @@ describe('expiredBetween', () => {
 
   it('says nothing when a newer answer still counts', () => {
     expect(between(addDays(setupDay, 90), addDays(setupDay, 91), [typed('weight', addDays(setupDay, 30), 70)])).toEqual({})
+  })
+})
+
+describe('expiredDayFor', () => {
+  const expired = (day: string, periodic: ReturnType<typeof typed>[] = []) => expiredDayFor(answers, 'weight', day, { periodic, setupDay })
+
+  it('gives the day of the newest answer, setup included, once it is too old', () => {
+    expect(expired(addDays(setupDay, 90))).toBeNull()
+    expect(expired(addDays(setupDay, 91))).toBe(setupDay)
+    expect(expired(addDays(setupDay, 91), [typed('weight', addDays(setupDay, 30), 70)])).toBeNull()
+    expect(expired(addDays(setupDay, 121), [typed('weight', addDays(setupDay, 30), 70)])).toBe(addDays(setupDay, 30))
+    expect(expired(addDays(setupDay, 91), [typed('weight', addDays(setupDay, -30), 70)])).toBe(setupDay)
+  })
+
+  it('an answer of a later day is not an old one', () => {
+    expect(expired(addDays(setupDay, -1))).toBeNull()
   })
 })
