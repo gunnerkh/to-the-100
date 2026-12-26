@@ -14,6 +14,7 @@ import CountryRoute from './app/country'
 import HealthConsentRoute from './app/health-consent'
 import LanguageRoute from './app/language'
 import ScoreInfoRoute from './app/how-score-works'
+import ProfileRoute from './app/profile/index'
 import WhyScoreMovedRoute from './app/why-score-moved'
 import { initialAppLockSnapshot } from './appLock'
 import { setUpCheckIn } from './checkInTestHarness'
@@ -131,6 +132,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       'health-consent': HealthConsentRoute,
       country: CountryRoute,
       language: LanguageRoute,
+      'profile/index': ProfileRoute,
       'how-score-works': ScoreInfoRoute,
       'why-score-moved': WhyScoreMovedRoute,
     },
@@ -611,10 +613,19 @@ it('Azerbaijani: the step has its own text, with the app name filled in', async 
   expect(screen.getByTestId('me.connectHealth.body')).toHaveTextContent(/Health Connect tətbiqindən/)
 })
 
-describe('Me → Language (step 1, 1c)', () => {
+it('Me → Profile: the row opens the screen, and has the focus again after Back', async () => {
+  await openApp({ at: '/me' })
+  await press('tabs.me.profile')
+  expect(screen).toHavePathname('/profile')
+  focus.mockClear()
+  await press('me.profile.back')
+  expect(await lastFocus()).toBe('tabs.me.profile')
+})
+
+describe('Me → Language and units (step 1, 1c and 1e)', () => {
   it('the row names the language in use, opens the screen, and has the focus again after Back', async () => {
     await openApp({ at: '/me' })
-    expect(screen.getByTestId('tabs.me.language')).toHaveTextContent(/Language.*English/)
+    expect(screen.getByTestId('tabs.me.language')).toHaveTextContent(/^Language and units.*English · kg · cm/)
     await press('tabs.me.language')
     expect(screen).toHavePathname('/language')
     expect(isShown('me.language.title')).toBe(true)

@@ -483,6 +483,39 @@ describe('weight and waist: another unit', () => {
     expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 72.1 }])
   })
 
+  // Test 7a. The last weight is 75 kg, from setup.
+  describe('80 in kg, then lb', () => {
+    const typeAndSwitch = async () => {
+      const harness = await type('weight', '80')
+      await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }]))
+      await press('area.add.unit.lb')
+      return harness
+    }
+
+    it('closing keeps the 80 kg', async () => {
+      const harness = await typeAndSwitch()
+      await pressAndroidBack()
+      expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
+    })
+
+    it('Continue and "Yes, save it": 36.3 kg, once', async () => {
+      const harness = await typeAndSwitch()
+      await press('weeklyReview.continue')
+      expect(screen.getByTestId('valueCheck.window')).toHaveTextContent(/80.lb/)
+      await press('valueCheck.window.confirm')
+      expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+      expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 36.3 }])
+    })
+
+    it('Continue, "Change it", then closing: 80 kg', async () => {
+      const harness = await typeAndSwitch()
+      await press('weeklyReview.continue')
+      await press('valueCheck.window.change')
+      await pressAndroidBack()
+      expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 80 }])
+    })
+  })
+
   it('a number that was saved is saved again in the new unit', async () => {
     const harness = await type('waist', '60')
     await waitFor(async () => expect(await loadMeasures(harness)).toEqual([{ answerType: 'waist', value: 60 }]))

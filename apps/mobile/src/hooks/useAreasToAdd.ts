@@ -49,7 +49,7 @@ export type AreasToAdd = {
 // Areas to add (home-and-pillars, "Areas to add: build spec"): what is missing, "Not now", and saving one answer in the
 // same place as setup and the weekly review do.
 export const useAreasToAdd = (): AreasToAdd => {
-  const { answers, completedAt, healthLink, saveAnswer, saveHeight, services } = useOnboarding()
+  const { answers, completedAt, healthLink, saveAnswer, editProfile, services } = useOnboarding()
   const { score } = useCheckIn()
   const { status: weeklyStatus, data, answerWeek, eraseCountNow, savePeriodic, updateState } = useWeeklyReview()
   const { saveFirstAnswer } = useQuitPlan()
@@ -79,10 +79,10 @@ export const useAreasToAdd = (): AreasToAdd => {
       const { value, outcome } = checkMeasure(kind, typed, lastWeightFor(day, { periodic, setupWeightKg: weightKg, completedAt }))
       if (outcome === 'refused' || (outcome === 'ask' && !isConfirmed)) return outcome
       const isSaved =
-        kind === 'height' ? await saveHeight(value) : await savePeriodic({ answerType: kind, answeredOn: day, value, itemAnswers: null }, typedAtEraseCount)
+        kind === 'height' ? await editProfile({ heightCm: value }) : await savePeriodic({ answerType: kind, answeredOn: day, value, itemAnswers: null }, typedAtEraseCount)
       return isSaved ? 'saved' : 'failed'
     },
-    [completedAt, periodic, saveHeight, savePeriodic, todayNow, weightKg],
+    [completedAt, periodic, editProfile, savePeriodic, todayNow, weightKg],
   )
 
   const save = useMemo<SaveAreaAnswer>(

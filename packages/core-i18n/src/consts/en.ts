@@ -2333,6 +2333,7 @@ export const en = {
       kgA11y: 'kilograms',
       lbA11y: 'pounds',
       cmA11y: 'centimetres',
+      ftA11y: 'feet',
       ftInA11y: 'feet and inches',
       inA11y: 'inches',
     },

@@ -6,9 +6,9 @@ export type ProfileField = 'birthYear' | 'sex' | 'height' | 'wheelchair'
 
 export type ProfileChange = Partial<Pick<ProfileAnswers, 'birthYear' | 'sex' | 'heightCm' | 'wheelchair'>>
 
-/**
- * Saves a change made in Me: in the account's profile row and in the answers on this phone, both or none. False: nothing was
- * saved. The score and the low-weight protection are worked out again from the answers. `null` clears.
- */
-// TODO(Sulaman): build it on RF-210 R3, then add the routes /profile and /profile/[field].
+/** Saves a change made after setup, `null` clears. False: nothing was saved (`editProfile` in useOnboarding). */
 export type SaveProfile = (change: ProfileChange) => Promise<boolean>
+
+const profileFields: readonly ProfileField[] = ['birthYear', 'sex', 'height', 'wheelchair']
+
+export const isProfileField = (value: unknown): value is ProfileField => profileFields.some((field) => field === value)

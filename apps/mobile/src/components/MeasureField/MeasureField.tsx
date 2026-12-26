@@ -13,6 +13,8 @@ export type MeasureFieldProps = {
   unitA11y?: string
   value: string
   onChangeText: (text: string) => void
+  // No decimals: a keyboard without a separator.
+  isWhole?: boolean
   onFocus?: () => void
   // The keyboard's Done, and the field losing focus.
   onLeave?: () => void
@@ -26,7 +28,7 @@ export type MeasureFieldProps = {
 }
 
 // One height, weight, waist or birth year on a number pad, with its unit next to it.
-export const MeasureField = ({ label, unitLabel, unitA11y, value, onChangeText, onFocus, onLeave, isHidden, isOutlined = false, autoFocus, testID, ref }: MeasureFieldProps) => {
+export const MeasureField = ({ label, unitLabel, unitA11y, value, onChangeText, isWhole = false, onFocus, onLeave, isHidden, isOutlined = false, autoFocus, testID, ref }: MeasureFieldProps) => {
   const themeColors = useThemeColors()
   return (
     <View style={styles.row}>
@@ -38,7 +40,7 @@ export const MeasureField = ({ label, unitLabel, unitA11y, value, onChangeText, 
         onBlur={onLeave}
         onSubmitEditing={onLeave}
         autoFocus={autoFocus}
-        keyboardType={unitLabel === undefined ? 'number-pad' : 'decimal-pad'}
+        keyboardType={isWhole ? 'number-pad' : 'decimal-pad'}
         secureTextEntry={isHidden}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         accessibilityLabel={unitLabel === undefined ? label : `${label}, ${unitA11y ?? unitLabel}`}

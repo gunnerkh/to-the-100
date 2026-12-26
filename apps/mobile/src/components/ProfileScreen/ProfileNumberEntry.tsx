@@ -108,7 +108,7 @@ export const ProfileNumberEntry = ({ field, save, onSaved, onBack }: ProfileNumb
         <AppText variant="title">{t(labelKeys[field])}</AppText>
         <View style={styles.group}>
           {unit === null ? (
-            <MeasureField {...shared} value={typed.main} onChangeText={(text) => change({ main: cleanYearText(text), inches: '' })} />
+            <MeasureField {...shared} isWhole value={typed.main} onChangeText={(text) => change({ main: cleanYearText(text), inches: '' })} />
           ) : (
             <MeasureInput {...shared} typed={typed} unit={unit} onChange={change} />
           )}

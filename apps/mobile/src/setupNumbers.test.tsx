@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native'
 import { emptyAnswers, parseAnswers, serializeAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, createRouteMap, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { createMemoryUnits } from './unitTestHarness'
@@ -50,6 +50,29 @@ describe('leaving a field', () => {
     await type('weight', '')
     await leave('weight')
     await waitFor(() => expect(app.saved().weightKg).toBeNull())
+  })
+
+  it.each(['onboarding.profile.wheelchair.no', 'onboarding.profile.sex.female', 'onboarding.profile.hideWeight.switch'])('is not needed: a tap on %s saves what is typed', async (testID) => {
+    const app = await start()
+    await type('weight', '72')
+    if (testID.endsWith('.switch')) await fireEvent(screen.getByTestId(testID), 'valueChange', true)
+    else await press(testID)
+    await waitFor(() => expect(app.saved().weightKg).toBe(72))
+  })
+
+  it('is not needed: going out of the app saves what is typed, and keeps an open number open', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = []
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+      listeners.push(listener as (state: AppStateStatus) => void)
+      return { remove: () => void listeners.splice(listeners.indexOf(listener as (state: AppStateStatus) => void), 1) }
+    })
+    const app = await start()
+    await type('height', '400')
+    await type('weight', '72')
+    await act(async () => [...listeners].forEach((listener) => listener('background')))
+    await waitFor(() => expect(app.saved()).toEqual({ ...nothing, weightKg: 72 }))
+    expect(line('height')).toBeNull()
+    expect(field('height.field').props.value).toBe('400')
   })
 
   it('with a number that is refused or asked about shows nothing, and the earlier one stays saved', async () => {
@@ -163,6 +186,8 @@ describe('leaving the page', () => {
 describe('units', () => {
   it('feet and inches: going from one box to the other saves nothing, leaving both does', async () => {
     const app = await start({ region: 'US' })
+    expect(field('height.field').props.accessibilityLabel).toMatch(/, feet$/)
+    expect(field('height.field.inches').props.accessibilityLabel).toMatch(/, inches$/)
     await fireEvent(field('height.field'), 'focus')
     await type('height', '5')
     await fireEvent(field('height.field'), 'blur')

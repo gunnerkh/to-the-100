@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native'
+import { AppState, Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native'
 import type { FocusTarget } from '../../accessibilityFocus'
 import { spacing, type LabelledOption } from '../../consts'
 import { useOnboarding, useOnboardingNavigation, useSetupNumbers, type SetupNumbers } from '../../hooks'
@@ -40,10 +40,10 @@ const NumberField = ({ field, numbers, isHidden = false, fieldRef }: NumberField
   const testID = `onboarding.profile.${field}`
   const shared = { ref: fieldRef, label: t(labelKeys[field]), isHidden, isOutlined: line !== null, onLeave: () => numbers.leave(field), testID: `${testID}.field` }
   return (
-    <View style={styles.group} testID={testID}>
+    <View style={styles.group} testID={`${testID}.group`}>
       <AppText>{t(labelKeys[field])}</AppText>
       {unit === null ? (
-        <MeasureField {...shared} value={typed.main} onChangeText={(text) => numbers.change(field, { main: cleanYearText(text), inches: '' })} />
+        <MeasureField {...shared} isWhole value={typed.main} onChangeText={(text) => numbers.change(field, { main: cleanYearText(text), inches: '' })} />
       ) : (
         <MeasureInput {...shared} typed={typed} unit={unit} onChange={(next) => numbers.change(field, next)} />
       )}
@@ -84,13 +84,26 @@ export const ProfileStep = () => {
     },
   })
 
-  const set = (change: Partial<ProfileAnswers>) =>
-    update((current) => ({ ...current, profile: { ...current.profile, ...change } }))
-
-  // Back and the swipe back don't always take the focus from a field first.
+  // A field can keep the focus when the person goes on: a tap on an answer leaves the keyboard open, and Back, the swipe
+  // back and leaving the app don't always take the focus away first.
   const leaveAll = useRef(() => undefined as void)
   leaveAll.current = () => (['birthYear', 'height', 'weight'] as const).forEach(numbers.leave)
-  useFocusEffect(useCallback(() => () => leaveAll.current(), []))
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state !== 'active') leaveAll.current()
+      })
+      return () => {
+        subscription.remove()
+        leaveAll.current()
+      }
+    }, []),
+  )
+
+  const set = (change: Partial<ProfileAnswers>) => {
+    leaveAll.current()
+    update((current) => ({ ...current, profile: { ...current.profile, ...change } }))
+  }
 
   const pressLooksRight = () => {
     Keyboard.dismiss()
@@ -128,7 +141,7 @@ export const ProfileStep = () => {
         <NumberField field="height" numbers={numbers} fieldRef={heightRef} />
         <NumberField field="weight" numbers={numbers} isHidden={profile.hideWeight} fieldRef={weightRef} />
         <ToggleRow label={t('onboarding.profile.hideWeight')} value={profile.hideWeight} onChange={(hideWeight) => set({ hideWeight })}
-          testID="onboarding.profile.hideWeight"
+          testID="onboarding.profile.hideWeight.switch"
         />
         <SingleChoice
           question={t('onboarding.profile.wheelchair')}

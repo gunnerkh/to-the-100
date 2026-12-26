@@ -45,8 +45,18 @@ export const unitA11yKeys = {
   ftIn: 'settings.units.ftInA11y',
 } as const satisfies Record<MeasureUnit, TranslationKey>
 
-export const cleanMainText = (text: string, unit: MeasureUnit, language: string): string =>
-  unit === 'ftIn' ? text.replace(/\D/g, '').slice(0, 2) : cleanNumberText(text, null, decimalSeparatorFor(language))
+/**
+ * No decimals in these. For pounds: weights are stored with one decimal of a kg, on the phone and on the server, and that
+ * is coarser than a tenth of a pound. A whole pound always comes back as it was typed.
+ */
+export const isWholeUnit = (unit: MeasureUnit): boolean => unit === 'ftIn' || unit === 'lb'
+
+export const cleanMainText = (text: string, unit: MeasureUnit, language: string): string => {
+  if (unit === 'ftIn') return text.replace(/\D/g, '').slice(0, 2)
+  // "159.5" pasted is 159, not 1595.
+  if (unit === 'lb') return (text.split(/[.,]/)[0] ?? '').replace(/\D/g, '')
+  return cleanNumberText(text, null, decimalSeparatorFor(language))
+}
 
 export const cleanInchesText = (text: string): string => text.replace(/\D/g, '').slice(0, 2)
 
@@ -71,17 +81,16 @@ export const metricOf = (typed: TypedMeasure, unit: MeasureUnit): number => {
 
 const roundedTo = (decimals: number, value: number): number => Number(value.toFixed(decimals))
 
-/** A saved number (kg or cm) as it would be typed: weights with at most one decimal, everything else whole. */
+/** A saved number (kg or cm) as it would be typed. In the unit it was typed in, it is what the person typed. */
 export const typedFrom = (metric: number, unit: MeasureUnit, language: string): TypedMeasure => {
   switch (unit) {
     case 'kg':
+    case 'cm':
       return { main: numberText(roundedTo(1, metric), language), inches: '' }
     case 'lb':
-      return { main: numberText(roundedTo(1, metric / poundsToKg(1)), language), inches: '' }
-    case 'cm':
-      return { main: String(Math.round(metric)), inches: '' }
+      return { main: String(Math.round(metric / poundsToKg(1))), inches: '' }
     case 'in':
-      return { main: String(Math.round(metric / inchesToCm(1))), inches: '' }
+      return { main: numberText(roundedTo(1, metric / inchesToCm(1)), language), inches: '' }
     case 'ftIn': {
       const total = Math.round(metric / inchesToCm(1))
       return { main: String(Math.floor(total / inchesPerFoot)), inches: String(total % inchesPerFoot) }

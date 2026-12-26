@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-49 TODOs. By owner: Sulaman 29, Halimat 6, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
+48 TODOs. By owner: Sulaman 28, Halimat 6, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -52,7 +52,6 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/onboardingServices.ts:143` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:56` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:171` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
-| `apps/mobile/src/profileFields.ts:13` | Sulaman | TODO(Sulaman): build it on RF-210 R3, then add the routes /profile and /profile/[field]. |
 | `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |
 | `apps/mobile/src/weeklyReviewScore.ts:43` | Sulaman | TODO(Sulaman): Health weights once platform-health reads them (H4: the newest date wins, typed wins on the same day). |
 | `packages/core-i18n/src/checks/allowList.ts:8` | none | today and still has to be fixed is listed with a reason starting "TODO: fix (Seima/Sulaman)". |

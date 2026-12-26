@@ -2,7 +2,7 @@ import { useEffect, useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type TextInputInstance } from 'react-native'
 import { spacing } from '../../consts'
-import { cleanInchesText, cleanMainText, unitA11yKeys, unitLabelKeys, type MeasureUnit, type TypedMeasure } from '../../measureUnits'
+import { cleanInchesText, cleanMainText, isWholeUnit, unitA11yKeys, unitLabelKeys, type MeasureUnit, type TypedMeasure } from '../../measureUnits'
 import { MeasureField, type MeasureFieldProps } from './MeasureField'
 
 export type MeasureInputProps = Pick<MeasureFieldProps, 'label' | 'isHidden' | 'isOutlined' | 'autoFocus' | 'testID'> & {
@@ -38,6 +38,7 @@ export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, auto
         unitA11y={t(unitA11yKeys[unit])}
         value={typed.main}
         onChangeText={changeMain}
+        isWhole={isWholeUnit(unit)}
         onLeave={onLeave}
       />
     )
@@ -60,8 +61,10 @@ export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, auto
           testID={testID}
           autoFocus={autoFocus}
           unitLabel={t('settings.units.ft')}
+          unitA11y={t('settings.units.ftA11y')}
           value={typed.main}
           onChangeText={changeMain}
+          isWhole
           onFocus={() => {
             focused.current = 'feet'
           }}
@@ -75,6 +78,7 @@ export const MeasureInput = ({ typed, unit, onChange, onLeave, ref, testID, auto
           unitLabel={t('weeklyReview.waist.unitIn')}
           unitA11y={t('settings.units.inA11y')}
           value={typed.inches}
+          isWhole
           onChangeText={(text) => onChange({ ...typed, inches: cleanInchesText(text) })}
           onFocus={() => {
             focused.current = 'inches'

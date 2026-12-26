@@ -42,6 +42,9 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'country' },
   // The crash report question (RF-196): pushed, Back and the edge swipe go to Me.
   { name: 'crash-reports' },
+  // Profile and one answer of it (profile.md 1): pushed, Back and the edge swipe save nothing.
+  { name: 'profile/index' },
+  { name: 'profile/[field]' },
   // The app's language (language-and-units.md 5): pushed, Back and the edge swipe go to Me.
   { name: 'language' },
   // The two reminders (notifications.md, NT7): pushed, Back and the edge swipe go to Me.

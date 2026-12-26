@@ -75,14 +75,32 @@ describe('typing and showing', () => {
     expect(hasNumber(typed('', '5'), 'cm')).toBe(false)
   })
 
-  it('a saved number in another unit, and no drift: the shown number leads back to the saved one', () => {
+  it('a saved number in another unit', () => {
     expect(typedFrom(165, 'ftIn', 'en')).toEqual({ main: '5', inches: '5' })
     expect(typedFrom(182.9, 'ftIn', 'en')).toEqual({ main: '6', inches: '0' })
     expect(typedFrom(72.1, 'lb', 'en')).toEqual({ main: '159', inches: '' })
     expect(typedFrom(72.5, 'kg', 'az').main).toBe('72,5')
-    for (let kg = 30; kg <= 250; kg += 0.1) {
-      const value = Math.round(kg * 10) / 10
-      expect(checkMeasure('weight', metricOf(typedFrom(value, 'lb', 'en'), 'lb')).value).toBe(value)
+    expect(cleanMainText('159.5', 'lb', 'en')).toBe('159')
+  })
+
+  // The range that can be saved, in steps of what can be typed.
+  const steps = (from: number, to: number, perUnit: number) => Array.from({ length: Math.floor((to - from) * perUnit) + 1 }, (_, index) => String((from * perUnit + index) / perUnit))
+  it.each([
+    ['weight', 'kg', steps(20, 400, 10)],
+    ['weight', 'lb', steps(40, 890, 1)],
+    ['waist', 'cm', steps(30, 250, 10)],
+    ['waist', 'in', steps(11, 99, 10)],
+    ['height', 'cm', steps(50, 260, 10)],
+  ] as const)('a %s in %s comes back as it was typed', (kind, unit, numbers) => {
+    const accepted = numbers.map((main) => ({ main, check: checkMeasure(kind, metricOf(typed(main), unit)) })).filter(({ check }) => check.outcome !== 'refused')
+    expect(accepted.length).toBeGreaterThan(300)
+    expect(accepted.filter(({ main, check }) => typedFrom(check.value, unit, 'en').main !== main)).toEqual([])
+  })
+
+  it('a height in feet and inches comes back as it was typed', () => {
+    for (let total = 48; total <= 95; total += 1) {
+      const height = typed(String(Math.floor(total / 12)), String(total % 12))
+      expect(typedFrom(checkMeasure('height', metricOf(height, 'ftIn')).value, 'ftIn', 'en')).toEqual(height)
     }
   })
 

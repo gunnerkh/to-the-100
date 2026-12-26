@@ -2404,6 +2404,7 @@ export const ja: TranslationResource = {
       kgA11y: 'キログラム',
       lbA11y: 'ポンド',
       cmA11y: 'センチメートル',
+      ftA11y: 'フィート',
       ftInA11y: 'フィートとインチ',
       inA11y: 'インチ',
     },

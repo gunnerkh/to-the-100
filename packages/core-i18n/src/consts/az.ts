@@ -2397,6 +2397,7 @@ export const az: TranslationResource = {
       kgA11y: 'kiloqram',
       lbA11y: 'funt',
       cmA11y: 'santimetr',
+      ftA11y: 'fut',
       ftInA11y: 'fut və düym',
       inA11y: 'düym',
     },
