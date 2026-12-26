@@ -335,3 +335,4 @@ Once sign-in has worked, neither "Create your account" nor "Save your score" fit
 - Nothing else from the screen shows: no "Sign in to keep…", no sign-in buttons, no storage line. The other `phoneOnly` texts must not show either, because "Signing in isn't ready yet" would be untrue.
 - The same three parts show when the screen was skipped for someone already signed in and finishing failed (RF-210, section 5).
 - The title makes no promise about the account, so it is true in every one of these cases.
+- **Sign-in noticed while the screen is open, nothing failed:** the same title, with the button "Continue" (`common.continue`) and no other text. If finishing then fails, the three parts above show.
