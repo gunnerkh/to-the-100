@@ -1,41 +1,17 @@
 import { act, render, waitFor } from '@testing-library/react-native'
-import { createI18n } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
-import {
-  createCheckInRepository,
-  createFocusRepository,
-  createOnboardingRepository,
-  createPeriodicAnswersRepository,
-  createProfileRepository,
-  createTobaccoRepository,
-  createWeeklyAnswersRepository,
-  createWeeklyReviewStateRepository,
-  eraseHealthData,
-  exportLocalData,
-  readHealthEraseCount,
-  type SqlDatabase,
-} from '@tothe100/platform-storage'
-import type { ReactNode } from 'react'
-import { I18nextProvider } from 'react-i18next'
-import { createCheckInStore } from './checkInStore'
-import { CheckInProvider, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
-import { storeHealthDecision } from './healthConsentTestHarness'
+import { eraseHealthData, exportLocalData, readHealthEraseCount } from '@tothe100/platform-storage'
+import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { useAreasToAdd, useCheckIn, useOnboarding, type AreasToAdd } from './hooks'
-import { emptyAnswers, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers, type TobaccoAnswers } from './onboardingAnswers'
-import { createOnboardingStore } from './onboardingStore'
-import { createFakeServices } from './onboardingTestHarness'
-import { createQuitPlanStore } from './quitPlanStore'
+import { emptyAnswers, emptyTobacco, type OnboardingAnswers, type TobaccoAnswers } from './onboardingAnswers'
 import { openTestDatabase } from './sync/testDatabase'
-import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // Areas to add on the app's own stores and database: what one answer changes on the phone, in the score and in the
 // queue for sync. Wednesday 2 December 2026; setup finished on 20 November with every question skipped.
-const now = new Date(2026, 11, 2, 15, 0)
+const now = areasNow
 const today = '2026-12-02'
 
-let ids = 0
-const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
-const writeOptions = { updatedAt: now.toISOString(), newId }
+const writeOptions = { updatedAt: now.toISOString(), newId: newTestId }
 
 let areas: AreasToAdd
 let scoring: ReturnType<typeof useCheckIn>['score']
@@ -47,63 +23,13 @@ const Probe = () => {
   return null
 }
 
-type Setup = { onboarding?: Partial<OnboardingAnswers>; consent?: boolean; seed?: (db: SqlDatabase) => Promise<void> }
-
-const start = async ({ onboarding = {}, consent = true, seed }: Setup = {}) => {
-  const db = await openTestDatabase()
-  const stored = { ...emptyAnswers, ...onboarding }
-  await createOnboardingRepository(db).saveState({ currentStep: 'save', answers: serializeAnswers(stored), completedAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' })
-  await storeHealthDecision(db, { granted: consent })
-  const profile = createProfileRepository(db)
-  await profile.save({ heightCm: stored.profile.heightCm, hideWeight: stored.profile.hideWeight }, writeOptions)
-  await seed?.(db)
-  await db.run('DELETE FROM sync_outbox')
-
-  const tobacco = createTobaccoRepository(db)
-  const checkIns = createCheckInRepository(db)
-  const requestSync = jest.fn()
-  const readEraseCount = () => readHealthEraseCount(db)
-  const shared = { now: () => now, newId, onSaved: requestSync }
-  const weekly = createWeeklyReviewStore(
-    {
-      weeklyAnswers: createWeeklyAnswersRepository(db),
-      periodicAnswers: createPeriodicAnswersRepository(db),
-      focus: createFocusRepository(db),
-      state: createWeeklyReviewStateRepository(db),
-    },
-    { ...shared, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
-  )
-  const onboardingRepository = createOnboardingRepository(db)
-  const Providers = ({ children }: { children: ReactNode }) => (
-    <I18nextProvider i18n={createI18n({ language: 'en' })}>
-      <OnboardingProvider
-        openStore={async () =>
-          createOnboardingStore(onboardingRepository, { now: () => now, newId, region: 'GB', language: 'en', profile, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
-        }
-        services={createFakeServices({ now: () => now })}
-      >
-        <WeeklyReviewProvider openStore={async () => weekly}>
-          <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, shared)}>
-            <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId })}>{children}</CheckInProvider>
-          </QuitPlanProvider>
-        </WeeklyReviewProvider>
-      </OnboardingProvider>
-    </I18nextProvider>
-  )
+const start = async (setup: AreasToAddSetup = {}) => {
+  const app = await setUpAreasToAdd(setup)
+  const { Providers, requestSync } = app
   await render(<Providers><Probe /></Providers>)
-  await waitFor(() => (consent ? expect(areas.groups).not.toBeNull() : expect(scoring.status).toBe('noConsent')))
+  await waitFor(() => ((setup.consent ?? true) ? expect(areas.groups).not.toBeNull() : expect(scoring.status).toBe('noConsent')))
   requestSync.mockClear()
-  return {
-    db,
-    tobacco,
-    profile,
-    weekly,
-    onboardingRepository,
-    requestSync,
-    queued: async () => (await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox ORDER BY table_name')).map((row) => row.table_name),
-    periodic: () => db.getAll('SELECT answer_type, answered_on, value, item_answers FROM periodic_answers WHERE deleted = 0'),
-    storedAnswers: async () => parseAnswers((await onboardingRepository.loadState())?.answers),
-  }
+  return app
 }
 
 const save = async <T,>(run: () => Promise<T>): Promise<T> => {

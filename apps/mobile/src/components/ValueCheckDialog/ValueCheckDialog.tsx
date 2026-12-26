@@ -1,0 +1,28 @@
+import { useTranslation } from 'react-i18next'
+import type { FocusRef } from '../../accessibilityFocus'
+import { ConfirmDialog } from '../ConfirmDialog'
+import { AppText, PrimaryButton, SecondaryButton } from '../OnboardingParts'
+
+export type ValueCheckDialogProps = {
+  visible: boolean
+  // "172 kg". Null while weight numbers are hidden: the window then says so.
+  shownValue: string | null
+  onConfirm: () => void
+  // "Change it", Android Back: back to the field, with its number.
+  onChange: () => void
+  returnFocusRef: FocusRef
+}
+
+// "Is this right?" for a height, weight or waist outside what `checkMeasure` saves without asking. It gives no reason and
+// no limit (Dr. Fatima's step 1 rulings, 3.1). Always mounted, with `visible` (AppModal).
+export const ValueCheckDialog = ({ visible, shownValue, onConfirm, onChange, returnFocusRef }: ValueCheckDialogProps) => {
+  const { t } = useTranslation()
+  return (
+    <ConfirmDialog visible={visible} onCancel={onChange} returnFocusRef={returnFocusRef} testID="valueCheck">
+      <AppText variant="question">{t('valueCheck.title')}</AppText>
+      <AppText>{shownValue === null ? t('valueCheck.bodyHidden') : t('valueCheck.body', { value: shownValue })}</AppText>
+      <PrimaryButton label={t('valueCheck.confirm')} onPress={onConfirm} testID="valueCheck.confirm" />
+      <SecondaryButton label={t('valueCheck.change')} onPress={onChange} testID="valueCheck.change" />
+    </ConfirmDialog>
+  )
+}

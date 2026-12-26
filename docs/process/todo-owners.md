@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-51 TODOs. By owner: Sulaman 30, Halimat 7, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
+50 TODOs. By owner: Sulaman 29, Halimat 7, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -21,7 +21,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
 | `apps/mobile/src/areaRoutes.ts:6` | Sulaman | TODO(Sulaman): these are hidden until their screens exist (RF-192). Bring each one back with its screen: |
 | `apps/mobile/src/components/AreaDetailScreen/PointsSection.tsx:99` | Sulaman | TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. |
-| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:148` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
+| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:147` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
 | `apps/mobile/src/components/AreaDetailScreen/areaFormat.ts:105` | Sulaman | TODO(Sulaman): the 4-week lists for Fitness, Family and friends and Mood (weekly_answers, practice days). |
 | `apps/mobile/src/components/CheckInCards/DrinksCard.tsx:26` | Halimat | TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link. |
 | `apps/mobile/src/components/CheckInCards/FoodCard.tsx:26` | Halimat | TODO(Halimat): chip icons and "What counts?" examples. |
@@ -39,7 +39,6 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:91` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:185` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
-| `apps/mobile/src/components/WeeklyReviewScreen/WeeklyReviewScreen.tsx:330` | Sulaman | TODO(Sulaman): "Is this right?" for `ask`, with the window built for the first number fields. |
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:99` | Sulaman | TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked. |
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:113` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |

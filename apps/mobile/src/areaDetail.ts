@@ -376,7 +376,7 @@ const notAdded = (action: AreaAction | null): PartGap => ({ line: { key: 'pillar
 const weeklyGap: PartGap = { line: { key: 'pillar.detail.gapWeeklyReview' }, action: null }
 
 // The gap line for a part with no value (6.2, section 9). Never "missing", never 0.
-export const partGapFor = (pillar: PillarId, part: string, heightCm: number | null): PartGap => {
+export const partGapFor = (pillar: PillarId, part: string): PartGap => {
   switch (`${pillar}.${part}`) {
     case 'activity.steps':
     case 'activity.activeMinutes':
@@ -404,8 +404,6 @@ export const partGapFor = (pillar: PillarId, part: string, heightCm: number | nu
     case 'mood.practice':
       // Build note 20.5: no practice picker in v1, so no link.
       return notAdded(null)
-    case 'body.bmi':
-      return heightCm === null ? { line: { key: 'pillar.body.bmi.gapHeight' }, action: null } : notAdded('addNow')
     default:
       return notAdded('addNow')
   }

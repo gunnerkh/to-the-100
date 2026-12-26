@@ -50,6 +50,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'quit-plan/date' },
   // Health numbers entry (health-numbers 3, 5.1 E8): Back asks before discarding typed values.
   { name: 'health-numbers/add', options: noSwipe },
+  // One missing answer (home-and-pillars, A4): pushed, Back and the edge swipe save nothing.
+  { name: 'add/[question]' },
   { name: notBuiltRouteName },
   { name: 'debug/account-delete-fake' },
   { name: 'debug/app-lock-fake' },

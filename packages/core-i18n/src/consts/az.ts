@@ -45,6 +45,8 @@ export const az: TranslationResource = {
     clear: 'Silin',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). `aiConsent.saveError` without "Seçiminiz".
     saveError: 'Yadda saxlanılmadı. Yenidən cəhd edin.',
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    save: 'Yadda saxlayın',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
     next: 'Növbəti',
     today: 'Bu gün',
@@ -376,6 +378,10 @@ export const az: TranslationResource = {
     },
   },
   home: {
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    areasToAdd: {
+      title: 'Sahə əlavə edin · {count} qalıb',
+    },
     todayTitle: 'Bu gün',
     checkInLabel: 'Gündəlik qeyd',
     questions: '{count, plural, other {# sual}}',
@@ -756,6 +762,37 @@ export const az: TranslationResource = {
       smokeFreeHome: 'Evdəkilərlə bayırda tütün çəkmək barədə danışın',
     },
   },
+  // Areas to add (docs/localisation/step1-strings.md).
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  areasToAdd: {
+    title: 'Sahə əlavə edin',
+    line: {
+      healthNumbers: 'Son vaxtlarda ölçülmüş nəticəniz varsa: qan təzyiqi, qan şəkəri və ya xolesterin.',
+      healthNumbersNoSugar: 'Son vaxtlarda ölçülmüş nəticəniz varsa: qan təzyiqi və ya xolesterin.',
+    },
+    fillingIn: 'Zamanla formalaşır',
+    empty: 'Hazırda əlavə etməli bir şey yoxdur.',
+    needValue: 'Əvvəlcə günlərin sayını seçin.',
+  },
+  // One height, weight or waist, wherever it is typed (Dr. Fatima's step 1 rulings, 3.1).
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  valueCheck: {
+    title: 'Bu düzdür?',
+    body: 'Yazdığınız: {value}.',
+    bodyHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün rəqəm göstərilmir. Əmin deyilsinizsə, onu yenidən yazın.',
+    confirm: 'Bəli, yadda saxlayın',
+    change: 'Dəyişin',
+    weightRefused: 'Bu rəqəm {unit} ilə göstərilən çəkiyə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+    heightRefused: 'Bu rəqəm {unit} ilə göstərilən boya oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+    waistRefused: 'Bu rəqəm {unit} ilə göstərilən bel ölçüsünə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+  },
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  profile: {
+    needValue: 'Əvvəlcə rəqəmi yazın.',
+    tobacco: {
+      needAnswer: 'Əvvəlcə hər suala cavab seçin.',
+    },
+  },
   // String inventory 7a (Seima's drafts, not native-approved).
   pillar: {
     detail: {
@@ -769,6 +806,9 @@ export const az: TranslationResource = {
       buildingLine: 'Hələlik {progress}. Bu say {unit, select, other {{need}}} olanda, {area} sahəsi balınıza qoşulacaq.',
       buildingDoneToday: 'Bu gün başqa heç nə lazım deyil.',
       buildingAuto: 'Məlumatlar telefonunuzdan və ya ağıllı saatınızdan özü gəlir.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingWeekly: 'Həftəlik icmalda bu, hər həftə soruşulur.',
+      gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
       seeFocus: 'Həftənin hədəfinə baxın',
       allPoints: 'Bu sahədəki {points} xalın hamısını toplamısınız.',
       nothingToChange: 'Hazırda burada dəyişməli bir şey yoxdur.',
@@ -841,6 +881,8 @@ export const az: TranslationResource = {
     },
     food: {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingLater: 'Yemək sualı saat {time} olanda yenidən görünəcək.',
       data: 'Yemək, son 7 gün',
       dataRow: '{good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}}',
       why: 'Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq, daha az emal olunmuş və çox duzlu yeməklər uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq.',
@@ -857,6 +899,8 @@ export const az: TranslationResource = {
     },
     alcohol: {
       add: 'Bugünkü gündəlik qeyddə spirtli içkilər sualına cavab verin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingLater: 'Spirtli içkilər sualı saat {time} olanda yenidən görünəcək.',
       data: 'Spirtli içkilər, son 7 gün',
       dataRow: '{count, plural, other {#\u00A0içki}}',
       why: 'Daha az spirtli içki uzun və sağlam həyatla əlaqəlidir. Heç içməmək bütün xalları verir.',
@@ -915,9 +959,11 @@ export const az: TranslationResource = {
     body: {
       add: 'Çəkinizi əlavə edin. Bir neçə saniyəlik işdir.',
       addWithHeight: 'Boyunuzu və çəkinizi əlavə edin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      addHeight: 'Boyunuzu əlavə edin.',
       why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir.',
       pointsHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir.',
-      bmi: { name: 'Çəki və boy', gapHeight: 'Boyunuzu Profil bölməsində əlavə edin' },
+      bmi: { name: 'Çəki və boy' },
       waistToHeight: { name: 'Bel ölçüsü', help: 'Göbək səviyyəsində, belin ətrafından ölçülür' },
     },
     purpose: {
@@ -2295,6 +2341,11 @@ export const az: TranslationResource = {
     },
   },
   settings: {
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    units: {
+      kgA11y: 'kiloqram',
+      cmA11y: 'santimetr',
+    },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: 'Bildirişlərdə təfərrüatları göstərmək',

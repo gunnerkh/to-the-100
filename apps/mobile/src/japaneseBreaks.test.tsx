@@ -69,7 +69,6 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           input={null}
           format={formattersFor(i18n.t, 'ja-JP')}
           wheelchair={false}
-          heightCm={null}
           smokeAtHome={null}
           measuredDate={() => ''}
           onOpen={jest.fn()}

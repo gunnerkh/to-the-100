@@ -257,7 +257,6 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 input={input}
                 format={format}
                 wheelchair={answers.profile.wheelchair === true}
-                heightCm={answers.profile.heightCm}
                 smokeAtHome={answers.tobacco.smokeAtHome}
                 measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale)}
                 onOpen={onOpen}

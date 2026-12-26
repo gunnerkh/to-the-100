@@ -213,10 +213,10 @@ describe('nextStepFor (section 5)', () => {
 
 describe('partGapFor (6.2)', () => {
   it('never says missing: device, weekly review or not added, with the right link', () => {
-    expect(partGapFor('activity', 'steps', 170)).toEqual({ line: { key: 'pillar.detail.gapDevice' }, action: 'checkSettings' })
-    expect(partGapFor('activity', 'sitting', 170)).toEqual({ line: { key: 'pillar.detail.gapWeeklyReview' }, action: null })
-    expect(partGapFor('fitness', 'cardio', 170)).toEqual({ line: { key: 'pillar.fitness.cardio.gap' }, action: null })
-    expect(partGapFor('body', 'bmi', null)).toEqual({ line: { key: 'pillar.body.bmi.gapHeight' }, action: null })
-    expect(partGapFor('mood', 'practice', 170)).toEqual({ line: { key: 'pillar.detail.notAddedYet' }, action: null })
+    expect(partGapFor('activity', 'steps')).toEqual({ line: { key: 'pillar.detail.gapDevice' }, action: 'checkSettings' })
+    expect(partGapFor('activity', 'sitting')).toEqual({ line: { key: 'pillar.detail.gapWeeklyReview' }, action: null })
+    expect(partGapFor('fitness', 'cardio')).toEqual({ line: { key: 'pillar.fitness.cardio.gap' }, action: null })
+    expect(partGapFor('body', 'bmi')).toEqual({ line: { key: 'pillar.detail.notAddedYet' }, action: 'addNow' })
+    expect(partGapFor('mood', 'practice')).toEqual({ line: { key: 'pillar.detail.notAddedYet' }, action: null })
   })
 })

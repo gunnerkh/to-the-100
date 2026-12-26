@@ -28,7 +28,6 @@ export type WhatCountsSectionProps = {
   input: ScoringInput | null
   format: Formatters
   wheelchair: boolean
-  heightCm: number | null
   smokeAtHome: boolean | null
   // Local date of today's check-in day, for the Health numbers "Measured" line.
   measuredDate: (daysAgo: number) => string
@@ -78,7 +77,7 @@ const GapLink = ({ action, part, onOpen, onConnectHealth, testID }: GapLinkProps
 }
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, heightCm, smokeAtHome, measuredDate, onOpen, onConnectHealth }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, onOpen, onConnectHealth }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -97,7 +96,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
     }
     hasGap = true
-    const gap = partGapFor(pillar, part.id, heightCm)
+    const gap = partGapFor(pillar, part.id)
     return (
       <View key={part.id}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={text(gap.line)} />

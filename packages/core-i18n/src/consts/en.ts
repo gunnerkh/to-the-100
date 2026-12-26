@@ -46,6 +46,7 @@ export const en = {
     clear: 'Clear',
     // RF-60: a setting that didn't save where "Your choice" doesn't fit (app lock, health-data off)
     saveError: "That wasn't saved. Try again.",
+    save: 'Save',
     // new: F7 number pad entry (health-numbers 4.3, 4.6); not in the inventory yet (Seima to add)
     next: 'Next',
     today: 'Today',
@@ -375,6 +376,9 @@ export const en = {
   },
   // Home with a score (docs/design/home-and-pillars.md build spec, score display rules). Keys after doneMessage are new.
   home: {
+    areasToAdd: {
+      title: 'Areas to add · {count} left',
+    },
     todayTitle: 'Today',
     checkInLabel: 'Check-in',
     questions: '{count, plural, one {# question} other {# questions}}',
@@ -753,6 +757,34 @@ export const en = {
       smokeFreeHome: 'Talk with the people you live with about smoking outside',
     },
   },
+  // Areas to add (home-and-pillars, A1-A9). Signed by Dr. Fatima, 26 Dec 2026.
+  areasToAdd: {
+    title: 'Areas to add',
+    line: {
+      healthNumbers: 'Blood pressure, blood sugar or cholesterol, if you have a recent reading.',
+      healthNumbersNoSugar: 'Blood pressure or cholesterol, if you have a recent reading.',
+    },
+    fillingIn: 'Filling in over time',
+    empty: 'Nothing to add right now.',
+    needValue: 'Choose a number of days first.',
+  },
+  // One height, weight or waist, wherever it is typed (Dr. Fatima's step 1 rulings, 3.1).
+  valueCheck: {
+    title: 'Is this right?',
+    body: 'You entered {value}.',
+    bodyHidden: "You chose to hide weight numbers, so the number isn't shown. If you're not sure, enter it again.",
+    confirm: 'Yes, save it',
+    change: 'Change it',
+    weightRefused: "This doesn't look like a weight in {unit}. Check the number and the unit.",
+    heightRefused: "This doesn't look like a height in {unit}. Check the number and the unit.",
+    waistRefused: "This doesn't look like a waist measurement in {unit}. Check the number and the unit.",
+  },
+  profile: {
+    needValue: 'Enter a number first.',
+    tobacco: {
+      needAnswer: 'Choose an answer for each question first.',
+    },
+  },
   // Area detail (docs/design/pillar-detail.md; string inventory 7a). On screen "pillar" is always "area".
   pillar: {
     detail: {
@@ -768,6 +800,8 @@ export const en = {
       buildingLine: '{progress} so far. {area} joins your score at {unit, select, other {{need}}}.',
       buildingDoneToday: 'Nothing more to do today.',
       buildingAuto: 'This fills in by itself from your phone or watch.',
+      buildingWeekly: 'Your weekly review asks about this every week.',
+      gapExpired: 'Last added {monthYear}. You can add a new one.',
       seeFocus: 'See your focus',
       allPoints: 'You have all {points} points in this area.',
       nothingToChange: 'Nothing to change here right now.',
@@ -837,6 +871,7 @@ export const en = {
     },
     food: {
       add: "Answer the food question in today's check-in.",
+      buildingLater: 'The food question comes back at {time}.',
       data: 'Food, last 7 days',
       dataRow: '{good, plural, one {# good group} other {# good groups}} · {limit, plural, one {# limit food} other {# limit foods}}',
       why: 'Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions.',
@@ -853,6 +888,7 @@ export const en = {
     },
     alcohol: {
       add: "Answer the drinks question in today's check-in.",
+      buildingLater: 'The drinks question comes back at {time}.',
       data: 'Alcohol, last 7 days',
       dataRow: '{count, plural, one {# drink} other {# drinks}}',
       why: 'Less alcohol is linked to a longer, healthier life. No alcohol gets full points.',
@@ -911,9 +947,10 @@ export const en = {
     body: {
       add: 'Add your weight. It takes a few seconds.',
       addWithHeight: 'Add your height and weight.',
+      addHeight: 'Add your height.',
       why: 'Your waist and weight compared with your height are linked to long-term health. The ranges are wider from age 65.',
       pointsHidden: 'Points are hidden because you chose to hide weight numbers.',
-      bmi: { name: 'Weight and height', gapHeight: 'Add your height in Me' },
+      bmi: { name: 'Weight and height' },
       waistToHeight: { name: 'Waist', help: 'Measured around your middle, level with your belly button' },
     },
     purpose: {
@@ -2248,6 +2285,10 @@ export const en = {
   // In-app settings text (F7Q1 option a, Hirao, PR #299): never under `notifications.*`, which is lock-screen text
   // only. Me -> Notifications (NT7); signed by Dr. Fatima 12 Dec 2026 (notifications.md item 6). The screen comes later.
   settings: {
+    units: {
+      kgA11y: 'kilograms',
+      cmA11y: 'centimetres',
+    },
     notifications: {
       showDetails: 'Show details in notifications',
       detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',

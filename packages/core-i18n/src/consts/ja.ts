@@ -45,6 +45,8 @@ export const ja: TranslationResource = {
     clear: '消す',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). Same pattern as the other save errors.
     saveError: '保存できませんでした。もう一度お試しください。',
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    save: '保存',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
     next: '次へ',
     today: '今日',
@@ -376,6 +378,10 @@ export const ja: TranslationResource = {
     },
   },
   home: {
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    areasToAdd: {
+      title: '追加できる項目・あと{count}つ',
+    },
     todayTitle: '今日',
     checkInLabel: '今日のチェック',
     questions: '{count, plural, other {#問}}',
@@ -757,6 +763,37 @@ export const ja: TranslationResource = {
       smokeFreeHome: '一緒に暮らす人と、たばこは家の外で吸うよう話し合う',
     },
   },
+  // Areas to add (docs/localisation/step1-strings.md).
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  areasToAdd: {
+    title: '追加できる項目',
+    line: {
+      healthNumbers: '血圧、血糖値、コレステロールのうち、最近の数値があれば追加できます。',
+      healthNumbersNoSugar: '血圧かコレステロールの、最近の数値があれば追加できます。',
+    },
+    fillingIn: '少しずつ準備が進む項目',
+    empty: '今のところ、追加するものはありません。',
+    needValue: '先に日数を選んでください。',
+  },
+  // One height, weight or waist, wherever it is typed (Dr. Fatima's step 1 rulings, 3.1).
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  valueCheck: {
+    title: 'これで合っていますか？',
+    body: '入力した値は{value}です。',
+    bodyHidden: '体重の数値を表示しない設定のため、数値は表示していません。はっきりしない場合は、もう一度入力してください。',
+    confirm: 'はい、保存する',
+    change: '変更する',
+    weightRefused: '{unit}で表した体重ではないようです。数値と単位を確認してください。',
+    heightRefused: '{unit}で表した身長ではないようです。数値と単位を確認してください。',
+    waistRefused: '{unit}で表した腹囲ではないようです。数値と単位を確認してください。',
+  },
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  profile: {
+    needValue: '先に数値を入力してください。',
+    tobacco: {
+      needAnswer: '先に、それぞれの質問の答えを選んでください。',
+    },
+  },
   // String inventory 7a (Seima's drafts, not native-approved).
   pillar: {
     detail: {
@@ -771,6 +808,9 @@ export const ja: TranslationResource = {
         '今のところ{progress}です。{unit, select, days {{need}日} nights {{need}日} taps {{need}回} weeks {{need}週} other {{need}}}になると、{area}がスコアに加わります。',
       buildingDoneToday: '今日やることは、もうありません。',
       buildingAuto: 'スマートフォンやスマートウォッチから、自動で記録されます。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingWeekly: '週のふりかえりで、毎週おたずねします。',
+      gapExpired: '最後に追加したのは{monthYear}です。新しく追加できます。',
       seeFocus: '今週の目標を見る',
       allPoints: 'この項目の{points}点が、すべて入っています。',
       nothingToChange: '今のところ、ここで変えることはありません。',
@@ -842,6 +882,8 @@ export const ja: TranslationResource = {
     },
     food: {
       add: '今日のチェックで、食事の質問に答えてください。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingLater: '食事の質問は、{time}にまた表示されます。',
       data: '食事（直近7日）',
       dataRow: '{good, plural, other {良い食品グループ#つ}}・{limit, plural, other {控えたいもの#つ}}',
       why: '野菜、果物、全粒穀物、豆、ナッツ、魚を多めに、加工食品や塩分の多い食べ物を少なめにすることは、健康で長生きすることと関連しています。数えるのは食品グループで、カロリーや量ではありません。',
@@ -858,6 +900,8 @@ export const ja: TranslationResource = {
     },
     alcohol: {
       add: '今日のチェックで、お酒の質問に答えてください。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingLater: 'お酒の質問は、{time}にまた表示されます。',
       data: 'お酒（直近7日）',
       dataRow: '{count, plural, other {#ドリンク}}',
       why: 'お酒を減らすことは、健康で長生きすることと関連しています。飲まない場合は、すべての点数が入ります。',
@@ -916,9 +960,11 @@ export const ja: TranslationResource = {
     body: {
       add: '体重を追加してください。数秒で終わります。',
       addWithHeight: '身長と体重を追加してください。',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      addHeight: '身長を追加してください。',
       why: '身長に対する腹囲と体重は、長い目で見た健康と関連しています。65歳からは、範囲が広くなります。',
       pointsHidden: '体重の数値を表示しない設定のため、点数は表示していません。',
-      bmi: { name: '体重と身長', gapHeight: 'マイページで身長を追加してください' },
+      bmi: { name: '体重と身長' },
       waistToHeight: { name: '腹囲', help: 'おへその高さで、お腹まわりを測ります' },
     },
     purpose: {
@@ -2302,6 +2348,11 @@ export const ja: TranslationResource = {
     },
   },
   settings: {
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    units: {
+      kgA11y: 'キログラム',
+      cmA11y: 'センチメートル',
+    },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: '通知に詳細を表示する',

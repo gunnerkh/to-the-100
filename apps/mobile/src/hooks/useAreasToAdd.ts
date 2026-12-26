@@ -2,8 +2,7 @@ import { checkInDayFor, closePeopleValueFor, latestWeightKg, type ClosePeopleAns
 import { useCallback, useMemo } from 'react'
 import { areasToAdd, suggestedItem, withItemPutOff, type AreaItem, type AreaItemId, type AreasToAddGroups } from '../areasToAdd'
 import type { MeasureKind } from '../consts'
-import { daysBetween } from '../homeState'
-import { checkMeasure, type LastWeight } from '../measureCheck'
+import { checkMeasure, lastWeightFor } from '../measureCheck'
 import type { AlcoholAnswer, TobaccoAnswers } from '../onboardingAnswers'
 import { currentReviewWeekFor, purposeAnswer } from '../weeklyReview'
 import { weeklyScoringSources } from '../weeklyReviewScore'
@@ -25,7 +24,7 @@ export type SaveMeasureOptions = {
 // Each resolves true once the answer is on the phone (the score then follows, and sync sends it), and false when nothing
 // was saved, so the screen stays open.
 export type SaveAreaAnswer = {
-  strengthDays: (days: number) => Promise<boolean>
+  strengthDays: (days: number, typedAtEraseCount?: number) => Promise<boolean>
   closePeople: (answer: ClosePeopleAnswer) => Promise<boolean>
   groups: (isInGroup: boolean) => Promise<boolean>
   purpose: (statements: readonly [number, number]) => Promise<boolean>
@@ -77,33 +76,22 @@ export const useAreasToAdd = (): AreasToAdd => {
   const putOff = useCallback((id: AreaItemId) => updateState((state) => withItemPutOff(state, id, todayNow())), [todayNow, updateState])
 
   const { periodic } = data
-  const lastWeight = useCallback(
-    (day: string): LastWeight | null => {
-      const typed = periodic
-        .filter((entry) => entry.answerType === 'weight')
-        .sort((a, b) => b.answeredOn.localeCompare(a.answeredOn))[0]
-      if (typed) return { value: typed.value, ageDays: daysBetween(typed.answeredOn, day) }
-      if (weightKg === null || completedAt === null) return null
-      return { value: weightKg, ageDays: daysBetween(checkInDayFor(new Date(completedAt)), day) }
-    },
-    [completedAt, periodic, weightKg],
-  )
-
   const saveMeasure = useCallback(
     async (kind: MeasureKind, typed: number, { isConfirmed = false, typedAtEraseCount }: SaveMeasureOptions = {}): Promise<SaveMeasureResult> => {
       const day = todayNow()
-      const { value, outcome } = checkMeasure(kind, typed, lastWeight(day))
+      const { value, outcome } = checkMeasure(kind, typed, lastWeightFor(day, { periodic, setupWeightKg: weightKg, completedAt }))
       if (outcome === 'refused' || (outcome === 'ask' && !isConfirmed)) return outcome
       const isSaved =
         kind === 'height' ? await saveHeight(value) : await savePeriodic({ answerType: kind, answeredOn: day, value, itemAnswers: null }, typedAtEraseCount)
       return isSaved ? 'saved' : 'failed'
     },
-    [lastWeight, saveHeight, savePeriodic, todayNow],
+    [completedAt, periodic, saveHeight, savePeriodic, todayNow, weightKg],
   )
 
   const save = useMemo<SaveAreaAnswer>(
     () => ({
-      strengthDays: (days) => answerWeek(currentReviewWeekFor(todayNow(), reviewDay).weekStart, { strengthDays: days }),
+      strengthDays: (days, typedAtEraseCount) =>
+        answerWeek(currentReviewWeekFor(todayNow(), reviewDay).weekStart, { strengthDays: days }, typedAtEraseCount),
       closePeople: (answer) => savePeriodic({ answerType: 'close_people', answeredOn: todayNow(), value: closePeopleValueFor(answer), itemAnswers: null }),
       groups: (isInGroup) => savePeriodic({ answerType: 'groups', answeredOn: todayNow(), value: isInGroup ? 1 : 0, itemAnswers: null }),
       purpose: (statements) => savePeriodic(purposeAnswer(statements, todayNow())),

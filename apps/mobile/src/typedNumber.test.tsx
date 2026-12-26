@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { eraseHealthData } from '@tothe100/platform-storage'
 import { AccessibilityInfo, BackHandler, ScrollView } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
@@ -52,14 +52,14 @@ afterEach(() => {
 })
 
 type Row = Record<string, number | string>
-type Seed = { screens?: ScreenId[]; week?: Row; lastWeek?: Row }
+type Seed = { screens?: ScreenId[]; week?: Row; lastWeek?: Row; hideWeight?: boolean }
 
-const setUp = ({ screens, week, lastWeek }: Seed, extra: Partial<WeeklyReviewSetup> = {}) =>
+const setUp = ({ screens, week, lastWeek, hideWeight = false }: Seed, extra: Partial<WeeklyReviewSetup> = {}) =>
   setUpWeeklyReview({
     onboarding: {
       tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
       alcohol: 'noOrRarely',
-      profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+      profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight },
       baseline: { ...emptyBaseline, closePeople: '3-5' },
     },
     seed: async (db) => {
@@ -399,6 +399,56 @@ describe('weight and waist', () => {
     await press('weeklyReview.skip')
     await act(async () => onBlur())
     expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  // One check for every screen with a height, weight or waist (profile 5).
+  const openMeasure = async (kind: 'weight' | 'waist', typed: string, hideWeight = false) => {
+    const harness = await renderReview({ screens: ['week', kind, 'focus'], hideWeight })
+    await fireEvent.changeText(await screen.findByTestId(`weeklyReview.${kind}.field`), typed)
+    return harness
+  }
+
+  it('Continue asks "Is this right?": Change it stays with the number, Yes saves it and moves on', async () => {
+    const harness = await openMeasure('weight', '172')
+    await press('weeklyReview.continue')
+    expect(within(screen.getByTestId('valueCheck')).getByText('You entered 172 kg.')).toBeOnTheScreen()
+    await press('valueCheck.change')
+    expect(screen.queryByTestId('valueCheck')).toBeNull()
+    expect(screen.getByTestId('weeklyReview.weight.field').props.value).toBe('172')
+    expect(await loadMeasures(harness)).toEqual([])
+    await press('weeklyReview.continue')
+    await press('valueCheck.confirm')
+    expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 172 }])
+  })
+
+  it('Continue refuses a number that cannot be right, with a line; Skip still leaves', async () => {
+    const harness = await openMeasure('waist', '29')
+    await press('weeklyReview.continue')
+    expect(within(screen.getByTestId('weeklyReview.waist.refused')).getByText(/^This doesn't look like a waist measurement in cm/)).toBeOnTheScreen()
+    expect(screen.queryByTestId('valueCheck')).toBeNull()
+    await fireEvent.changeText(screen.getByTestId('weeklyReview.waist.field'), '2')
+    expect(screen.queryByTestId('weeklyReview.waist.refused')).toBeNull()
+    await press('weeklyReview.skip')
+    expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it.each([...leaveReview.filter(({ name }) => name !== 'Continue'), { name: 'leaving the field', leave: () => fireEvent(screen.getByTestId('weeklyReview.weight.field'), 'blur') }])(
+    '$name does not save a number that needs a question, and asks nothing',
+    async ({ leave }) => {
+      const harness = await openMeasure('weight', '172')
+      await leave()
+      expect(screen.queryByTestId('valueCheck')).toBeNull()
+      expect(await loadMeasures(harness)).toEqual([])
+    },
+  )
+
+  it.each(['weight', 'waist'] as const)('%s with weight numbers hidden: dots, and no number in the window', async (kind) => {
+    await openMeasure(kind, '210', true)
+    expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.secureTextEntry).toBe(true)
+    await press('weeklyReview.continue')
+    expect(within(screen.getByTestId('valueCheck')).queryByText(/210/)).toBeNull()
   })
 })
 

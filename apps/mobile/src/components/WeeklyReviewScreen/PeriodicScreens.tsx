@@ -1,20 +1,10 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, TextInput, View } from 'react-native'
-import {
-  maxFontSizeMultiplier,
-  minTapTarget,
-  purposeAnswerOptions,
-  purposeStatementKeys,
-  radius,
-  reviewClosePeopleOptions,
-  spacing,
-  typography,
-  who5AnswerOptions,
-  who5StatementKeys,
-} from '../../consts'
-import { useOptionalWeeklyReview, useThemeColors, useTypedNumber } from '../../hooks'
-import { AppText, TextLink } from '../OnboardingParts'
+import { View, type Text } from 'react-native'
+import { purposeAnswerOptions, purposeStatementKeys, reviewClosePeopleOptions, who5AnswerOptions, who5StatementKeys } from '../../consts'
+import { useOptionalWeeklyReview, useTypedNumber, type EntryMessage } from '../../hooks'
+import { MeasureField } from '../MeasureField'
+import { AppText, StatusMessage, TextLink, type QuestionVariant } from '../OnboardingParts'
 import { AnswerList } from './AnswerList'
 
 type ItemProps = {
@@ -44,19 +34,24 @@ export const Who5Question = ({ index, value, onSelect, onNeedHelp }: ItemProps &
   )
 }
 
+// The same questions stand on their own in Areas to add.
+type PlaceProps = { questionVariant?: QuestionVariant; testIDPrefix?: string }
+
+type PurposeQuestionProps = ItemProps & PlaceProps & { showIntro: boolean; questionRef?: RefObject<ComponentRef<typeof Text> | null> }
+
 // 7. Purpose: two statements, "How true is this for you?", stored 1-4 only when both are answered.
-export const PurposeQuestion = ({ index, value, onSelect, showIntro }: ItemProps & { showIntro: boolean }) => {
+export const PurposeQuestion = ({ index, value, onSelect, showIntro, questionRef, questionVariant = 'question', testIDPrefix = 'weeklyReview.purpose' }: PurposeQuestionProps) => {
   const { t } = useTranslation()
   const statementKey = purposeStatementKeys[index] ?? purposeStatementKeys[0]
   return (
     <>
       {showIntro ? <AppText variant="secondary">{t('weeklyReview.quarterly.intro')}</AppText> : null}
-      <AppText variant="question" testID={`weeklyReview.purpose.statement${index + 1}`}>
+      <AppText variant={questionVariant} ref={questionRef} testID={`${testIDPrefix}.statement${index + 1}`}>
         {t(statementKey)}
       </AppText>
       <AppText variant="secondary">{t('weeklyReview.quarterly.purposeHelper')}</AppText>
       <AnswerList
-        options={purposeAnswerOptions.map((option) => ({ value: option.value, label: t(option.labelKey), testID: `weeklyReview.purpose.answer.${option.value}` }))}
+        options={purposeAnswerOptions.map((option) => ({ value: option.value, label: t(option.labelKey), testID: `${testIDPrefix}.answer.${option.value}` }))}
         selected={value}
         onSelect={onSelect}
       />
@@ -64,17 +59,17 @@ export const PurposeQuestion = ({ index, value, onSelect, showIntro }: ItemProps
   )
 }
 
-type SingleProps = { value: number | null; onSelect: (value: number) => void; showIntro: boolean }
+type SingleProps = PlaceProps & { value: number | null; onSelect: (value: number) => void; showIntro: boolean }
 
 // "How many people could you count on if you had a problem?" (Dr. Fatima F4). 0 is a valid answer: no follow-up.
-export const ClosePeopleQuestion = ({ value, onSelect, showIntro }: SingleProps) => {
+export const ClosePeopleQuestion = ({ value, onSelect, showIntro, questionVariant = 'question', testIDPrefix = 'weeklyReview.closePeople' }: SingleProps) => {
   const { t } = useTranslation()
   return (
     <>
       {showIntro ? <AppText variant="secondary">{t('weeklyReview.quarterly.intro')}</AppText> : null}
-      <AppText variant="question">{t('weeklyReview.quarterly.closePeople')}</AppText>
+      <AppText variant={questionVariant}>{t('weeklyReview.quarterly.closePeople')}</AppText>
       <AnswerList
-        options={reviewClosePeopleOptions.map((option) => ({ value: option.value, label: t(option.labelKey), testID: `weeklyReview.closePeople.answer.${option.id}` }))}
+        options={reviewClosePeopleOptions.map((option) => ({ value: option.value, label: t(option.labelKey), testID: `${testIDPrefix}.answer.${option.id}` }))}
         selected={value}
         onSelect={onSelect}
       />
@@ -82,16 +77,16 @@ export const ClosePeopleQuestion = ({ value, onSelect, showIntro }: SingleProps)
   )
 }
 
-export const GroupsQuestion = ({ value, onSelect, showIntro }: SingleProps) => {
+export const GroupsQuestion = ({ value, onSelect, showIntro, questionVariant = 'question', testIDPrefix = 'weeklyReview.groups' }: SingleProps) => {
   const { t } = useTranslation()
   return (
     <>
       {showIntro ? <AppText variant="secondary">{t('weeklyReview.quarterly.intro')}</AppText> : null}
-      <AppText variant="question">{t('weeklyReview.quarterly.groups')}</AppText>
+      <AppText variant={questionVariant}>{t('weeklyReview.quarterly.groups')}</AppText>
       <AnswerList
         options={[
-          { value: 1, label: t('common.yes'), testID: 'weeklyReview.groups.answer.yes' },
-          { value: 0, label: t('common.no'), testID: 'weeklyReview.groups.answer.no' },
+          { value: 1, label: t('common.yes'), testID: `${testIDPrefix}.answer.yes` },
+          { value: 0, label: t('common.no'), testID: `${testIDPrefix}.answer.no` },
         ]}
         selected={value}
         onSelect={onSelect}
@@ -109,12 +104,14 @@ export type MeasureQuestionProps = {
   showIntro: boolean
   // Called with the typed number (in the shown unit) when the field is left.
   onCommit: (value: number, typedAtEraseCount?: number) => void
+  // Why Continue stayed here: the number can't be right.
+  refusal: EntryMessage | null
+  onEdit: () => void
 }
 
 // 6.2 weight and 7 waist: a number pad, no last value, no comparison, no BMI.
-export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro, onCommit }: MeasureQuestionProps) => {
+export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro, onCommit, refusal, onEdit }: MeasureQuestionProps) => {
   const { t } = useTranslation()
-  const themeColors = useThemeColors()
   const [typed, setTyped] = useState('')
   const eraseCountNow = useOptionalWeeklyReview()?.eraseCountNow
   const [openedAtEraseCount] = useState(() => eraseCountNow?.())
@@ -134,21 +131,20 @@ export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro
     <>
       {showIntro ? <AppText variant="secondary">{t('weeklyReview.quarterly.intro')}</AppText> : null}
       <AppText variant="question">{title}</AppText>
-      <View style={styles.fieldRow}>
-        <TextInput
-          value={typed}
-          onChangeText={setTyped}
-          onBlur={commit}
-          onSubmitEditing={commit}
-          keyboardType="decimal-pad"
-          secureTextEntry={hideNumbers}
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          accessibilityLabel={`${title}, ${unitLabel}`}
-          testID={`weeklyReview.${kind}.field`}
-          style={[styles.field, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
-        />
-        <AppText>{unitLabel}</AppText>
-      </View>
+      <MeasureField
+        label={title}
+        unitLabel={unitLabel}
+        value={typed}
+        onChangeText={(text) => {
+          setTyped(text)
+          onEdit()
+        }}
+        onLeave={commit}
+        isHidden={hideNumbers}
+        isOutlined={refusal !== null}
+        testID={`weeklyReview.${kind}.field`}
+      />
+      {refusal ? <StatusMessage text={refusal.text} notice={refusal.notice} testID={`weeklyReview.${kind}.refused`} /> : null}
       {saved && hideNumbers ? (
         <View accessibilityLiveRegion="polite">
           <AppText variant="secondary">{t('common.saved')}</AppText>
@@ -157,19 +153,3 @@ export const MeasureQuestion = ({ kind, unitLabel, hideNumbers, saved, showIntro
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  fieldRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.item,
-  },
-  field: {
-    flex: 1,
-    minHeight: minTapTarget + 4,
-    borderWidth: 1,
-    borderRadius: radius.answer,
-    paddingHorizontal: spacing.card,
-    fontSize: typography.sectionTitle,
-  },
-})

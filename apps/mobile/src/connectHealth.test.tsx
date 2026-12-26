@@ -505,7 +505,6 @@ describe('the links on Home and Activity', () => {
           input={null}
           format={formattersFor(((key: string) => key) as TFunction, 'en-GB')}
           wheelchair={false}
-          heightCm={null}
           smokeAtHome={null}
           measuredDate={() => ''}
           onOpen={onOpen}

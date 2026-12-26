@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View, type Text } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reviewSteppers, spacing, typography, type ReviewStepperId } from '../../consts'
 import { useOptionalWeeklyReview, useThemeColors, useTypedNumber } from '../../hooks'
-import { AppText, Stepper, TextLink } from '../OnboardingParts'
+import { AppText, Stepper, TextLink, type QuestionVariant } from '../OnboardingParts'
 
 export type ReviewStepperProps = {
   id: ReviewStepperId
   question: string
+  questionVariant?: QuestionVariant
   helper?: string
   value: number | null
   // `typedAtEraseCount` comes with a typed number only (see `answerWeek`).
@@ -32,7 +33,7 @@ const numberFrom = (typed: string): number | null => {
 // Section 5.7: starts at "—"; the first tap jumps to `start`; tapping the value opens the number pad; "Same as last
 // week" and "Clear" under it. Out of range, the nearest allowed value is used, with no error message; on leaving the
 // screen it is not saved, because the person would not see the changed value (RF-168).
-export const ReviewStepper = ({ id, question, helper, value, onChange, format, lastWeek, start, questionRef, onLayout, testID }: ReviewStepperProps) => {
+export const ReviewStepper = ({ id, question, questionVariant = 'question', helper, value, onChange, format, lastWeek, start, questionRef, onLayout, testID }: ReviewStepperProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const config = reviewSteppers[id]
@@ -80,7 +81,7 @@ export const ReviewStepper = ({ id, question, helper, value, onChange, format, l
     <View style={styles.container} onLayout={onLayout} testID={`${testID}.group`}>
       <View style={styles.questionRow}>
         <View style={styles.question}>
-          <AppText variant="question" ref={questionRef}>
+          <AppText variant={questionVariant} ref={questionRef}>
             {question}
           </AppText>
         </View>
