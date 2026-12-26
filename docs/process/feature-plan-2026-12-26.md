@@ -4,7 +4,7 @@
 |---|---|
 | Author | Kataoka, 26 December 2026 |
 | For | The founder and the team |
-| Status | Proposal until the founder answers. Approved by Hirao on 26 December, with Dr. Fatima's rulings on 2f and 2g |
+| Status | Started: the founder said "Yes, start step 1" on 26 December (decision 92). The questions in section 5 are still open. Approved by Hirao on 26 December, with Dr. Fatima's rulings on 2f and 2g |
 | Based on | The code and specs on `main` at ed9f33ed (#562), and founder decision 88: "No, finish first" |
 | Replaces | The order and dates in the [25 Dec minutes](../meetings/2026-12-25-team-review.md), the February plan, and the 1 February plan on the [status page](status.md) |
 

@@ -270,6 +270,7 @@ The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026
 | 89 | App name in the app | **The app shows Hale now, kept in one place so it is easy to change.** Founder, 25 Dec 2026: "Hale, easy to change". The score is called "Your score", without the name | Replaces "Until then nothing in the app is renamed, and glossary G01 stays as it is" in decision 41 and "The display name stays as it is" in decision 43. Hale stays a working name until the checks in decisions 41 and 45 pass, before any store listing. Bundle ID, package scope and repo stay neutral (decision 43). See [hale-rename](../localisation/hale-rename.md) |
 | 90 | Look of the app | **Morning Garden, with the score as a sun that fills up and simple illustrations. The 18 screens in light and dark are approved for building.** Founder, 25 Dec 2026: "A, Morning Garden"; "Yes, build it" | [Screens, colours and notes](../design/looks-2026-12-25/notes.md). The founder sees pictures of the real app before it is merged |
 | 91 | Dark mode | **Dark mode follows the phone's setting. The app has no setting of its own.** Founder, 25 Dec 2026: "Follow the phone" | |
+| 92 | Plan for the remaining features | **Step 1 of the [feature plan](../process/feature-plan-2026-12-26.md) starts, in the order of that plan.** Founder, 26 Dec 2026: "Yes, start step 1" | The questions in section 5 of the plan stay open: pictures, our alcohol questions, the blood pressure rule, new dates |
 
 ## Review sprint: team decisions (5 Dec 2026)
 
