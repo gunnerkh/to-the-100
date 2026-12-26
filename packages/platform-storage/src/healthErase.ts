@@ -140,7 +140,7 @@ const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`]
 // tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. The main focus includes screen 8's
 // focus idea (`focusAction`, RF-33): left in place, the weekly review wrote the onboarding focus again on the next start
 // (MF-20). Birth year, sex, height, the
-// hide-weight flag, rhythm (check-in time, review day, app lock) and the Health connection choice stay.
+// hide-weight flag, rhythm (check-in time, review day, app lock), the reminder settings and the Health connection choice stay.
 const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json_set(answers,
     '$.reasons', json('[]'),
     '$.reasonOther', '',

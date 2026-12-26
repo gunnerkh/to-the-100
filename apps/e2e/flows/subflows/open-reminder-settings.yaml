@@ -1,0 +1,11 @@
+# From Me with the "Notifications" row on screen: opens the reminder settings.
+appId: com.tothe100.app
+---
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.me.notifications
+- extendedWaitUntil:
+    visible:
+      id: me.notifications.title
+    timeout: 5000
+- waitForAnimationToEnd

@@ -222,7 +222,7 @@ export const en = {
       body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings.",
       gallery: "Choose from gallery",
       openSettings: "Open settings",
-      iosPath: "Settings → {appIcon} → Camera",
+      iosPath: "Settings → Apps → {appIcon} → Camera",
       androidPath: "Settings → Apps → {appIcon} → Permissions → Camera",
     },
     voice: {
@@ -2327,6 +2327,37 @@ export const en = {
     notifications: {
       showDetails: 'Show details in notifications',
       detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
+      // Me → Notifications (step 1, 1d). English signed by Dr. Fatima, 26 Dec 2026 (step1-2026-12-26/texts.md); `review.timeHelper`
+      // on 4 Dec 2026. The paths say where to go, as `snap.cameraOff` does.
+      title: 'Notifications',
+      summaryCheckIn: 'Check-in at {time}',
+      summaryReview: 'Review on {day}',
+      summarySeparator: ' · ',
+      summaryOff: 'Reminders are off',
+      time: 'Time',
+      quietHours: 'No reminders between {from} and {to}, unless you chose a check-in time then.',
+      askBody: 'Reminders need your OK to show on this phone.',
+      turnOn: 'Turn on',
+      blockedTitle: "Reminders are off in your phone's settings",
+      iosPath: 'Settings → Apps → {appIcon} → Notifications',
+      androidPath: 'Settings → Apps → {appIcon} → Notifications',
+      // Read in place of each arrow in the paths (permissions.md 9).
+      pathArrowA11y: ', then ',
+      checkIn: {
+        heading: 'Daily check-in',
+        switch: 'Check-in reminder',
+        timeA11y: 'Check-in time, {time}',
+      },
+      review: {
+        heading: 'Weekly review',
+        day: 'Review day',
+        switch: 'Weekly review reminder',
+        timeA11y: 'Review time, {time}',
+        nextOn: 'Your next review is on {date}.',
+        scoreOff: 'The weekly review is off while your score is off.',
+        scorePaused: 'The weekly review is paused while your score is paused.',
+        timeHelper: 'Any time between {from} and {to}',
+      },
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.

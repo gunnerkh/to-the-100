@@ -1,6 +1,7 @@
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { LocalDataExport } from '@tothe100/platform-storage'
 import { WorkCutOffError, type AccountGate } from './accountGate'
+import { defaultReminders } from './onboardingAnswers'
 import type { ServerDataExport, ServerExportSection } from '@tothe100/platform-sync'
 
 /**
@@ -18,10 +19,20 @@ export type ExportDocument = {
      * Phone-only settings (architecture 5.4.2 section 8a, EF4; F15 plan 4). `appLock` and `needHelpCountry` (two-letter
      * code, null for "Use my phone's region") from secure storage, like `language` (the app language, null when none was
      * chosen); `checkInTime` ("HH:MM", null when never set) from
-     * the onboarding answers, so a person finds it without opening the `onboarding_state` row. Kept as one object
+     * the onboarding answers, so a person finds it without opening the `onboarding_state` row, like the other reminder
+     * settings (NT7; as the app uses them, so one never touched has its default). Kept as one object
      * type here: Malik's EF4 check (apps/e2e exportFile.test.ts) reads it from this source.
      */
-    settings: { appLock: boolean; needHelpCountry: string | null; checkInTime: string | null; language: SupportedLanguage | null }
+    settings: {
+      appLock: boolean
+      needHelpCountry: string | null
+      checkInTime: string | null
+      language: SupportedLanguage | null
+      checkInReminderOn: boolean
+      weeklyReviewReminderOn: boolean
+      weeklyReviewTime: string
+      notificationDetails: boolean
+    }
     /**
      * The "first score seen" mark while it exists (RF-100; first-score-seen.md, Dr. Fatima's sign-off): its check-in
      * day and a plain English line saying what it is. Absent when there is no mark. Class `health`, like the mark.
@@ -68,7 +79,7 @@ export type ExportDocumentParts = {
 
 export type ExportSettings = ExportDocument['phone']['settings']
 
-const checkInTimePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+const localTimePattern = /^([01]\d|2[0-3]):[0-5]\d$/
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -81,16 +92,36 @@ const parsedJson = (value: unknown): unknown => {
   }
 }
 
+const storedAnswers = (tables: LocalDataExport, section: 'rhythm' | 'reminders'): Record<string, unknown> => {
+  const answers = parsedJson(tables.onboarding_state?.[0]?.answers)
+  const value = isRecord(answers) ? answers[section] : null
+  return isRecord(value) ? value : {}
+}
+
+const localTimeOrNull = (value: unknown): string | null => (typeof value === 'string' && localTimePattern.test(value) ? value : null)
+
 /**
  * The daily check-in time from the exported `onboarding_state` row (`answers`, `rhythm.checkInTime`), or null when it
  * was never set: no row, no answer, or a value that isn't `HH:MM`. Read as stored, so the onboarding default is not
  * reported as a choice the person made.
  */
-export const checkInTimeFrom = (tables: LocalDataExport): string | null => {
-  const answers = parsedJson(tables.onboarding_state?.[0]?.answers)
-  const rhythm = isRecord(answers) ? answers.rhythm : null
-  const time = isRecord(rhythm) ? rhythm.checkInTime : null
-  return typeof time === 'string' && checkInTimePattern.test(time) ? time : null
+export const checkInTimeFrom = (tables: LocalDataExport): string | null => localTimeOrNull(storedAnswers(tables, 'rhythm').checkInTime)
+
+export type ExportReminderSettings = Pick<ExportSettings, 'checkInReminderOn' | 'weeklyReviewReminderOn' | 'weeklyReviewTime' | 'notificationDetails'>
+
+/** The other reminder settings from the same row (`reminders`). One that was never touched is as the app has it. */
+export const reminderSettingsFrom = (tables: LocalDataExport): ExportReminderSettings => {
+  const stored = storedAnswers(tables, 'reminders')
+  const isOn = (key: 'checkInReminderOn' | 'weeklyReviewReminderOn' | 'notificationDetails') => {
+    const value = stored[key]
+    return typeof value === 'boolean' ? value : defaultReminders[key]
+  }
+  return {
+    checkInReminderOn: isOn('checkInReminderOn'),
+    weeklyReviewReminderOn: isOn('weeklyReviewReminderOn'),
+    weeklyReviewTime: localTimeOrNull(stored.weeklyReviewTime) ?? defaultReminders.weeklyReviewTime,
+    notificationDetails: isOn('notificationDetails'),
+  }
 }
 
 const serverPart = (serverSection: ServerExportSection): Pick<ExportDocument, 'serverIncluded' | 'serverNotIncludedReason' | 'server'> => {
@@ -125,7 +156,16 @@ export const buildExportDocument = ({
   appVersion,
   phone: {
     tables,
-    settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime, language: settings.language },
+    settings: {
+      appLock: settings.appLock,
+      needHelpCountry: settings.needHelpCountry,
+      checkInTime: settings.checkInTime,
+      language: settings.language,
+      checkInReminderOn: settings.checkInReminderOn,
+      weeklyReviewReminderOn: settings.weeklyReviewReminderOn,
+      weeklyReviewTime: settings.weeklyReviewTime,
+      notificationDetails: settings.notificationDetails,
+    },
     ...(firstScoreSeenDay ? { firstScoreSeen: firstScoreSeenEntry(firstScoreSeenDay) } : {}),
     ...(lastOpenDay ? { lastOpenDay: lastOpenDayEntry(lastOpenDay) } : {}),
   },

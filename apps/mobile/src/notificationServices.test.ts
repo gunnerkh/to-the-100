@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
-import { createExpoNotifier, reminderChannelId, requestReminderPermission, type ExpoNotificationsApi, type ReminderPlatform } from './notificationServices'
+import { createExpoNotifier, readReminderPermission, reminderChannelId, requestReminderPermission, type ExpoNotificationsApi, type ReminderPlatform } from './notificationServices'
 
 type Permission = { granted: boolean; canAskAgain: boolean }
 
@@ -59,6 +59,25 @@ describe('the expo-notifications notifier', () => {
     await notifier.cancelAll()
     expect(api.cancelScheduledNotificationAsync).toHaveBeenCalledWith('checkIn:2026-12-05')
     expect(api.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('reading the permission (NT7)', () => {
+  it.each([
+    [{ granted: true, canAskAgain: true }, 'allowed'],
+    [{ granted: true, canAskAgain: false }, 'allowed'],
+    [{ granted: false, canAskAgain: true }, 'canAsk'],
+    [{ granted: false, canAskAgain: false }, 'blocked'],
+  ] as const)('%j is %s, without asking', async (permission, expected) => {
+    const { api, platform } = fakePlatform({ permission })
+    expect(await readReminderPermission(platform)).toBe(expected)
+    expect(api.requestPermissionsAsync).not.toHaveBeenCalled()
+  })
+
+  it("is unknown when it can't be read", async () => {
+    const { api, platform } = fakePlatform()
+    api.getPermissionsAsync.mockRejectedValue(new Error('no'))
+    expect(await readReminderPermission(platform)).toBe('unknown')
   })
 })
 

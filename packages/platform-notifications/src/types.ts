@@ -36,8 +36,11 @@ export type ReminderSettings = {
    * The weekly review reminder. Pass `null` when the user has turned it off **or the score consent is off** (weekly
    * review, "Score consent off": no review, no reminder). `time` defaults to 18:00.
    */
-  weeklyReview: { weekday: ReviewWeekday; time?: LocalTime } | null
+  weeklyReview: { weekday: ReviewWeekday; time?: LocalTime; changed?: ReviewDayChange } | null
 }
+
+/** A new review day that starts later: `weekday` counts from `from` on, `before` until then. */
+export type ReviewDayChange = { from: LocalDay; before: ReviewWeekday }
 
 /** What the planner needs to know about today and what is already done. */
 export type ReminderState = {

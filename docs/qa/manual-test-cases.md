@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 161 cases: 67 P0, 87 P1, 7 P2. 142 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 165 cases: 67 P0, 91 P1, 7 P2. 146 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-15. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1443,7 +1443,7 @@ Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), and the language (MT-ME-22). Me has **no** Profile, hide-weight, Notifications or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), and the language (MT-ME-22). "Notifications" is in MT-NOT-11 to 15. Me has **no** Profile, hide-weight or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1453,7 +1453,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last. No offer to turn on AI reading in a build without AI (MT-ME-04) | |
+| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Notifications" (from the build with the reminder settings) and "Language", each with the saved choice under it; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last. No offer to turn on AI reading in a build without AI (MT-ME-04) | |
 | 2 | Look for account rows | No "Sign in" and no "Sign out" row (no backend). No developer links (no "health data check") | |
 
 #### MT-ME-02 · Turn off health information · **P0**
@@ -1804,7 +1804,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | 2 | Tap it | "Preparing your file…" (`export.preparing`), then the share sheet with one file `tothe100-export-YYYY-MM-DD.json`. iPhone: "Hale" and a plain icon instead of the name (from the build with RF-138) | |
 | 3 | Cancel the share sheet | Back on Me; no error | |
 | 4 | Export again and save to Files | Saved | |
-| 5 | With a cable, pull the file and run `pnpm --filter @tothe100/e2e export:check <file>` | Passes (contents rules in the export plan 4.4); `phone.settings` holds the check-in time and the Need help country | |
+| 5 | With a cable, pull the file and run `pnpm --filter @tothe100/e2e export:check <file>` | Passes (contents rules in the export plan 4.4); `phone.settings` holds the check-in time, the Need help country and, from the build with the reminder settings, both reminder switches, the review time and "Show details" as set in Me | |
 | 6 | Delete the file from the phone | — | |
 
 #### MT-PRIV-02 · Export with app lock on · **P1**
@@ -1951,7 +1951,7 @@ Step 8 needs a signed-in account or a forced state.
 
 ## 14. Notifications (MT-NOT)
 
-Coverage: the permission at onboarding, the daily and weekly reminders, neutral text, quiet hours, a tap with app lock, and cancelling on delete. Me → Notifications (NT7) and the "Turn on reminders?" card are not built (finding MF-05). Local only: no server. Android schedules inexactly; a few minutes late is a pass.
+Coverage: the permission at onboarding, the daily and weekly reminders, neutral text, quiet hours, a tap with app lock, and cancelling on delete. Me → Notifications (NT7) is MT-NOT-11 to 15; changing the review day there waits for RF-210 R3. The "Turn on reminders?" card is not built (finding MF-05). Local only: no server. Android schedules inexactly; a few minutes late is a pass.
 
 #### MT-NOT-01 · Permission asked once, at "Your rhythm" · **P0**
 
@@ -2026,7 +2026,7 @@ Coverage: the permission at onboarding, the daily and weekly reminders, neutral 
 | 1 | Check-in time 22:00 (inside quiet hours, chosen by the person) | The reminder still comes at 22:00 (the one exception) | |
 | 2 | Check-in time 07:30 | Comes at 07:30 (the same exception) | |
 | 3 | Weekly review reminder (18:00) | Comes at 18:00; overnight nothing comes between 21:30 and 08:00 other than a chosen check-in time | |
-| 4 | The minute boundaries: 21:29 fires, 21:30 doesn't; 07:59 doesn't, 08:00 fires | No reminder the app schedules can land on those minutes by hand (the check-in picker moves in 30-minute steps and is exempt; the review is fixed at 18:00), so run `pnpm --filter @tothe100/platform-notifications test` and record that the "quiet hours edges (NT3 …)" tests pass | |
+| 4 | The minute boundaries: 21:29 fires, 21:30 doesn't; 07:59 doesn't, 08:00 fires | No reminder the app schedules can land on those minutes by hand (both time choices move in 30-minute steps; the check-in is exempt, and the review stops at 21:00 and 08:00, MT-NOT-11), so run `pnpm --filter @tothe100/platform-notifications test` and record that the "quiet hours edges (NT3 …)" tests pass | |
 
 #### MT-NOT-07 · A reminder tap with app lock on · **P1**
 
@@ -2071,18 +2071,77 @@ Coverage: the permission at onboarding, the daily and weekly reminders, neutral 
 | 2 | Dismiss it | It doesn't come back; no system prompt | |
 | 3 | Run today | **Blocked (not built)**: no card and no keys in `en.ts` (MF-05) | |
 
-#### MT-NOT-11 · Me → Notifications · **P1** · Blocked (not built)
+#### MT-NOT-11 · Me → Notifications: on, off and times · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| NT7; other-screens "Me tab" item 6; MF-05; G-01 ruling | Onboarding finished | AZ, JA, 200%, TalkBack | Candidate |
+| NT7; notifications.md NT7 2, 9 cases 1 to 3; decision 65 | A build with the reminder settings (1d). Onboarding finished with consent, notifications allowed, check-in 20:00, review day Sunday. A cable for the alarm list (`adb shell dumpsys alarm \| grep tothe100`) | AZ, JA, Offline, Dark | Partly: `reminder-settings.yaml` (the screen, not what waits on the phone) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → Notifications | The notification permission state (on, off, or not asked yet), the daily check-in reminder (on or off, and its time), the weekly review reminder, and the "Show details in notifications" toggle (decision 65; other-screens "Me tab" item 6), as NT7 lists | |
-| 2 | Change the check-in time | The next reminder comes at the new time, once | |
-| 3 | Turn the daily reminder off | No more daily reminders | |
-| 4 | Run today | **Blocked (not built)**: Me has no Notifications row (MF-02, MF-05) | |
+| 1 | Open Me | "Notifications" (`settings.notifications.title`) with "Check-in at 20:00 · Review on Sunday" under it | |
+| 2 | Open it | "Daily check-in": "Check-in reminder" on, "Time" 20:00. "Weekly review": the review day in words, "Weekly review reminder" on, "Time" 18:00 with "Any time between 08:00 and 21:00". Then "No reminders between 21:30 and 08:00, unless you chose a check-in time then." and "Show details in notifications", off, with its helper. No card about the phone's permission, no Save button, no red | |
+| 3 | Tap the check-in time, then "Morning (08:00)" and "Evening (20:00)", then plus or minus to the next half hour. Tap Done, close the app and wait | A tap on a button saves that time and ticks it, and the window stays open; at any other time neither is ticked. One reminder, at the new time. None at the old times | |
+| 4 | Turn "Check-in reminder" off and wait past the time. Change the time while it is off | No check-in reminder; the alarm list has none for the check-in. The time stays on screen, and changing it doesn't turn the reminder on | |
+| 5 | Turn it on again | One reminder a day at the time shown, never two | |
+| 6 | Set the check-in time to 22:00 and wait | It comes at 22:00: the check-in is the one exception to the quiet hours | |
+| 7 | Review time: tap plus until it stops, then minus until it stops | It stops at 21:00 and at 08:00. Times go in half hours, so 21:29 and 21:30 can't be chosen, and there is no message about a time outside | |
+| 8 | Turn "Show details in notifications" on. Wait for a reminder with the phone locked | The same neutral text as before, nothing more | |
+| 9 | Close the app fully and open it, then restart the phone | Every switch and time is as you left it, and the reminders still come | |
+
+#### MT-NOT-12 · Me → Notifications when the phone doesn't show reminders · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| NT6, NT7; notifications.md NT7 3, 9 case 5 | A build with the reminder settings (1d). Android 13 or newer and an iPhone. Fresh install | AZ, JA, TalkBack, VoiceOver | No (system prompt and the phone's settings) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Skip "Your rhythm", so the phone never asked. Me → Notifications | "Reminders need your OK to show on this phone." and "Turn on", the only filled button. Everything under it can still be changed. Me's row says "Reminders are off", even with both switches on | |
+| 2 | Tap "Turn on" and allow | The phone's own question. The card goes; with a screen reader the focus is on the title | |
+| 3 | Fresh install again. "Turn on", then don't allow. On Android the phone may ask one more time | When the phone can't ask again: "Reminders are off in your phone's settings", the way there in words, and "Open settings". With a screen reader the focus is on that title, and the arrows in the way there are read as "then" (a pause in AZ and JA until Seima gives the word). Me's row still says "Reminders are off" | |
+| 4 | Tap "Open settings", allow notifications, come back to the app | The card is gone without opening the screen again. Me's row shows the times again. The reminders come | |
+| 5 | Turn notifications off in the phone's settings and come back | The card is back. The switches and times haven't changed | |
+
+#### MT-NOT-13 · Me → Notifications with the score off or paused · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| NT7; notifications.md NT7 3, 9 cases 6 and 7; Dr. Fatima, 26 Dec 2026 | A build with the reminder settings (1d). Onboarding finished with consent, notifications allowed. The paused score needs a backend build (RF-156); otherwise Not run for step 4 | AZ, JA | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Turn health information off in Me. Look at the row, then open it | Row: "Check-in at 20:00", nothing about the review. Under "Weekly review" only "The weekly review is off while your score is off.": no day, switch or time | |
+| 2 | Wait for the check-in reminder, then for Sunday 18:00 | The check-in reminder comes. No review reminder | |
+| 3 | Turn the check-in reminder off, look at Me's row, then turn health information on again | "Reminders are off", then "Review on Sunday". The review switch and time are as before | |
+| 4 | Score paused | "The weekly review is paused while your score is paused.", and the same row and reminders as in steps 1 and 2 | |
+
+#### MT-NOT-14 · Me → Notifications at 200% text and with a screen reader · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| notifications.md NT7 4, 5, 9 cases 8 and 10 | A build with the reminder settings (1d). 360 x 800 dp as in MT-HOME-07, text 200%. Android and iPhone | EN, AZ and JA are all required; TalkBack and VoiceOver; Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Look at Me's row and the whole screen | Nothing cut off or overlapping. The times stand under their labels. Every switch stays on screen and can be tapped. Me's line may wrap | |
+| 2 | Open both time windows | Title, minus, plus, value and Done can all be reached, by scrolling if needed | |
+| 3 | With the screen reader, read the screen from the top | Title, permission card if there is one, check-in, weekly review, quiet hours, Show details with its helper. "Check-in reminder, on, switch". "Check-in time, 20:00, button". "Review time, 18:00, button" | |
+| 4 | With the screen reader, change a time (swipe up or down on the value), then Done | The new time is read. After Done the focus is on the time row, which says the new time | |
+| 5 | Set the region to one with a 12-hour clock, for example the United States, and open the app again | Times read "8:00 PM" in the row, on the screen and in the window (RF-108) | |
+
+#### MT-NOT-15 · Changing the review day in Me · **P1** · Blocked (waits for RF-210 R3)
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| NT7; notifications.md NT7 3 "Review day changed", 9 case 4; weekly review 2 (the 4-day rule) | A build where the review day can be stored. Review day Sunday, today Friday | AZ (the three days stacked at 100% text), JA, 200% | No: until then the flow checks that the choice doesn't show |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → Notifications → choose Monday | Monday is ticked. "Your next review is on {date}." with the date by the 4-day rule | |
+| 2 | Look at Home and wait for the reminder | Home's review card and the reminder follow that same date | |
+| 3 | Change it again before that date, then back to Sunday | One date at a time, never two reviews in one week, never a week without a day for its review | |
+| 4 | Run today | **Blocked:** the day shows in words and can't be tapped | |
 
 ---
 
@@ -2379,10 +2438,10 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Language built** with 1c, 26 Dec (MT-ME-22); the units come with the Profile. The others are open |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14; the review day can't be changed yet, MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22); the units come with the Profile. The others are open |
 | MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
-| MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10, MT-NOT-11 (Blocked) | Sulaman, Halimat. In scope first under G-01 |
+| MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. **Open:** NT6's card on Home, and the review day (RF-210 R3) |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
 | MF-07 | **Snap asks for consent in a build with no AI.** In the take-home APK, "Take a photo" shows the health consent (if off) and the AI consent with raw `{AI_VENDOR_NAME}` and records a consent (version 0.x) before saying AI isn't ready (`useSnapFlow.ts`: consent is checked before the backend). Me also offers AI reading | `useSnapFlow.ts:300-330`; MT-SNAP-01, 02, MT-ME-01, 04 | Hirao, Sulaman. **Fixed in #276** (`snap.test.tsx:203`, `aiConsentScreens.test.tsx:40`). Checked on the #276 release APK, 11 Dec. Follow-on: the offline buttons (G-13) |
 | MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only. **Fixed by RF-192**, not yet seen on a device |
@@ -2414,7 +2473,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-SNAP | 2 | 1 | 0 | 3 |
 | MT-ME | 12 | 9 | 1 | 22 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
-| MT-NOT | 2 | 8 | 1 | 11 |
+| MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 8 | 6 | 0 | 14 |
@@ -2444,7 +2503,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | AI reading agreement (RF-169) | MT-ME-21 |
-| PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
+| PRD F16 Notifications | MT-NOT-01 to 15 (10, 15 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
@@ -2458,7 +2517,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | NT4 Neutral text, in the app's language | MT-NOT-03 steps 1, 4, 5 |
 | NT5 Cancel on sign-out and wipe | MT-NOT-08, MT-PRIV-07 step 6, MT-BE-04 |
 | NT6 Permission at the right moment | MT-NOT-01, 02, 10 (10 Blocked) |
-| NT7 Me → Notifications | MT-NOT-11 (Blocked) |
+| NT7 Me → Notifications | MT-NOT-11 to 15 (15 Blocked) |
 | WR1 Know when my review is ready | MT-WR-01, MT-NOT-05 |
 | WR2 See my week | MT-WR-01 |
 | WR3 One personal insight (Plus) | **none**: needs the paywall; MT-WR-01 step 2 checks that its line is hidden |

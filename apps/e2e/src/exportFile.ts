@@ -40,9 +40,22 @@ const walk = (value: unknown, path: string, visit: (path: string, key: string, v
  *   region". Nothing else: no name, no lower case, no three-letter code.
  * - `checkInTime`: `HH:MM` (00:00-23:59), or null when it was never set.
  * - `language`: `en`, `az` or `ja`, or null when none was chosen (section 8b).
+ * - `checkInReminderOn`, `weeklyReviewReminderOn`, `notificationDetails`: true or false (NT7).
+ * - `weeklyReviewTime`: `HH:MM`, 08:00 to 21:29, never null: the app has a default (NT3, NT7).
  * Part of every `exportFileProblems` run since #171 put both new keys in the app's file.
  */
-export const exportSettingsKeys = ['appLock', 'needHelpCountry', 'checkInTime', 'language'] as const
+export const exportSettingsKeys = [
+  'appLock',
+  'needHelpCountry',
+  'checkInTime',
+  'language',
+  'checkInReminderOn',
+  'weeklyReviewReminderOn',
+  'weeklyReviewTime',
+  'notificationDetails',
+] as const
+
+const reminderSwitches = ['checkInReminderOn', 'weeklyReviewReminderOn', 'notificationDetails'] as const
 
 const countryCode = /^[A-Z]{2}$/
 const checkInTime = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -64,6 +77,13 @@ const settingsProblems = (settings: unknown): string[] => {
   if (!('language' in settings)) problems.push('phone.settings has no language (EF4)')
   else if (settings.language !== null && !appLanguages.includes(settings.language)) {
     problems.push(`phone.settings.language ${JSON.stringify(settings.language)} is none of en, az, ja and null`)
+  }
+  for (const key of reminderSwitches) {
+    if (typeof settings[key] !== 'boolean') problems.push(`phone.settings.${key} is not true or false (NT7)`)
+  }
+  const reviewTime = settings.weeklyReviewTime
+  if (!(typeof reviewTime === 'string' && checkInTime.test(reviewTime) && reviewTime >= '08:00' && reviewTime < '21:30')) {
+    problems.push('phone.settings.weeklyReviewTime is not HH:MM from 08:00 to 21:29 (NT7)')
   }
   for (const key of Object.keys(settings)) {
     if (!(exportSettingsKeys as readonly string[]).includes(key)) problems.push(`phone.settings has "${key}", which is not one of ${exportSettingsKeys.join(', ')} (EF4)`)

@@ -113,5 +113,7 @@ export { HealthNumberEntryScreen, HealthNumbersToastHost, healthNumbersToast } f
 export type { HealthNumberEntryPreferences, HealthNumberEntryScreenProps, HealthNumberEntryServices } from './HealthNumbers'
 export { fittedTabLabelSize, tabBarHeightFor, TabBarLabel, tabLabelMinimumFontScale, tabLabelTargetSize } from './TabBarLabel'
 export type { TabBarLabelProps } from './TabBarLabel'
+export { NotificationsRow, NotificationsScreen } from './NotificationsScreen'
+export type { NotificationsRowProps, NotificationsScreenProps } from './NotificationsScreen'
 export { LanguageButton, LanguageScreen } from './LanguageChoice'
 export type { LanguageButtonProps, LanguageScreenProps } from './LanguageChoice'

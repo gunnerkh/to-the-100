@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
 import { reminderDate, type LocalNotifier, type ReminderRequest } from '@tothe100/platform-notifications'
 import * as Notifications from 'expo-notifications'
-import { Platform } from 'react-native'
+import { Linking, Platform } from 'react-native'
 import { i18n } from './i18n'
 
 // The parts of expo-notifications the reminders use, so tests can pass a fake.
@@ -81,6 +81,35 @@ export const requestReminderPermission = async (platform: ReminderPlatform = app
   } catch {
     // The app works fully without reminders (6.2).
   }
+}
+
+/**
+ * Whether reminders can show on this phone. `canAsk`: the phone would still show its question. `unknown`: it could not
+ * be read, so nothing is said about it.
+ */
+export type ReminderPermission = 'allowed' | 'canAsk' | 'blocked' | 'unknown'
+
+export const readReminderPermission = async (platform: ReminderPlatform = appPlatform): Promise<ReminderPermission> => {
+  try {
+    const { granted, canAskAgain } = await platform.api.getPermissionsAsync()
+    if (granted) return 'allowed'
+    return canAskAgain ? 'canAsk' : 'blocked'
+  } catch {
+    return 'unknown'
+  }
+}
+
+/** Me → Notifications: what the phone allows, its question, and its settings page for the app. */
+export type ReminderPermissionAccess = {
+  read: () => Promise<ReminderPermission>
+  request: () => Promise<void>
+  openSettings: () => Promise<void>
+}
+
+export const appReminderPermission: ReminderPermissionAccess = {
+  read: () => readReminderPermission(),
+  request: () => requestReminderPermission(),
+  openSettings: () => Linking.openSettings(),
 }
 
 let notifier: LocalNotifier | null = null

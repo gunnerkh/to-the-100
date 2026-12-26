@@ -43,6 +43,8 @@ env:
     timeout: 10000
 
 # 1. About 30 seconds away on Me, scrolled to the row: no lock, same place.
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:
@@ -52,6 +54,10 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - runFlow:
     file: subflows/lock-away.yaml
     env:
@@ -91,6 +97,17 @@ env:
 - takeScreenshot: lock-background-01-locked-over-check-in-${LANGUAGE}
 - tapOn:
     id: lock.unlock
+# A development build can show its "loading" bar when the app comes back; its window covers the screen and takes the first
+# tap (seen 26 Dec 2026). Tapped once more if the lock screen is still there.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: lock.unlock
+    commands:
+      - tapOn:
+          id: lock.unlock
+          optional: true
 - extendedWaitUntil:
     notVisible:
       id: lock.screen

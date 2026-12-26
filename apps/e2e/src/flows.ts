@@ -50,6 +50,7 @@ export const knownTags = [
   'export',
   'journey',
   'focus',
+  'reminders',
   'largeText',
   'seed',
   'offline',

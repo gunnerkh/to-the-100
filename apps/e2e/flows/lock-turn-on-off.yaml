@@ -38,6 +38,8 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:
@@ -47,10 +49,19 @@ env:
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.off
-- assertVisible:
-    text: 'Asks for your phone.s screen lock when you open the app, or come back after 1 minute away\.'
+# On iPhone the row is one item and this text is its hint, which Maestro can't see: the picture below shows it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: 'Asks for your phone.s screen lock when you open the app, or come back after 1 minute away\.'
 - takeScreenshot: lock-turn-on-off-01-row-off-${LANGUAGE}
 - tapOn:
     id: me.privacy.appLock
@@ -83,11 +94,17 @@ env:
     visible:
       id: tabs.home
     timeout: 60000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.on
 
@@ -97,11 +114,17 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.appLock
 - extendedWaitUntil:
@@ -115,11 +138,17 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.appLock
 - extendedWaitUntil:
@@ -133,11 +162,17 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.appLock
 - extendedWaitUntil:

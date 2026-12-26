@@ -66,11 +66,17 @@ env:
     notVisible:
       id: lock.turnedOff
     timeout: 5000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
     element:
       id: me.privacy.appLock
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - assertVisible:
     id: me.privacy.appLock.off
 

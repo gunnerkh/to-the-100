@@ -144,12 +144,14 @@ appId: com.tothe100.app
 - tapOn:
     id: area.back
 
+# Mood is above Health numbers on Home, and Home keeps its place: look upwards.
 # Mood: Need help? and the next step card's title on the first screen (the button may be below the fold).
 - scrollUntilVisible:
     element:
       id: home.area.mood
       above:
         id: tabs.bar.home
+    direction: UP
     centerElement: true
     timeout: 40000
 - tapOn:
