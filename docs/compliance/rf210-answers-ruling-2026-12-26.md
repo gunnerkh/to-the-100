@@ -75,6 +75,23 @@ It is one fixed text. It never quotes the person's words and doesn't say which a
 | Language in the settings line | Signed on 26 Dec |
 | Health agreement off | The existing `heldLine` is right for the new answers too |
 
+### 4.2 The main focus (Dr. Fatima, 26 Dec, after the build)
+
+The built texts and the rules for each line are signed. The main focus chosen in setup is also only on this phone, but no line names it. Accepted for team builds, because it is one tap to answer again and isn't used in the score.
+
+- **Release block:** no build goes to anyone outside the team until Part A is merged with the main focus in it. If Part A slips past that point, this line is added, shown when a main focus is saved or the app can't tell: "The main focus you chose in setup".
+- **Condition for Part A:** the main focus is asked before the health agreement, so someone can choose it and then decline. The sign-out check must count a main focus or an alcohol answer still held on the phone, so the line about health information being off (`heldLine`) shows even when the main focus is the only answer. A test for exactly that case.
+- When Part A removes the "Some answers that your score uses" line, `heldLine` must also cover a setup weight and an answer about close people still held on the phone.
+
+**Review day (Hirao, 26 Dec).** Also only on this phone and not named. Accepted for team builds until Part A: it is a setting, one tap to choose again, and Sunday is used until then.
+
+- The same release block applies. If Part A slips past that point, this line is added, shown when the day isn't Sunday or the app can't tell: "The review day you chose".
+- After Part A, the review day still stays on the phone while the health agreement is off (section 1, condition 2). The sign-out check then counts a review day other than Sunday too, so `heldLine` shows.
+
+**Typical day: no line, and nothing to add to Part A.** From the code, it is already in the account: the weekly review saves it on the synced profile, and it comes back after signing in. With the health agreement off, `heldLine` already covers a profile held on the phone. It stays only on the phone when there is no profile row at all. Finishing setup should always create that row; Hirao confirms this, also when the profile questions were skipped. If it can be missing, the typical day is moved to the profile once the row exists, before anyone outside the team uses the app.
+
+**Logged drinks, RF-212 (Hirao, 26 Dec).** Accepted for team builds: a later logged drink may replace a "None" the person tapped after a drink under 5 g. Fixed before anyone outside the team, together with the morning rule (step 1 rulings, 5.10). The mark records **who gave the answer**, not only zeros: today any answer that equals the logged total counts as filled in by the app. Once the person taps an answer, also the same number, later logs that day don't change it.
+
 ## 5. "So it's safe if you change or lose your phone."
 
 **Change `onboarding.save.body` now, team builds included.** It isn't true today. It won't be true after the fix either, because some answers stay on the phone. Builds without a server already show a different, true text. Builds that are already installed don't need to be recalled.

@@ -629,7 +629,8 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 |---|---|---|---|
 | 1 | Persona C: open the check-in | No "Alcohol today" card, no "Smoke-free today?" card | |
 | 2 | Persona A without a quit plan | No "Smoke-free today?" card | |
-| 3 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
+| 3 | Persona C, after 12:00: log a beer with Snap or say, then open the check-in | "Alcohol today" shows with 1 chosen. "None" can be chosen and stays. The Alcohol page doesn't say "You told us you don't drink" while the answer is 1 (RF-211) | |
+| 4 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
 
 #### MT-CHK-07 · Alcohol card: "3 or more" and drink sizes · **P1**
 
@@ -2224,6 +2225,9 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 2 | With unsent changes (airplane mode) | "Some changes aren't in your account yet" with the count, "Try again" (primary) and "Sign out anyway" | |
 | 3 | With the health consent off and onboarding copies held | "Some changes can't reach your account" with "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone." (`account.unsynced.heldLine`); no Try again; "Sign out anyway" is the primary | |
 | 4 | Sign out | "Signing out and removing your information from this phone…", then onboarding screen 1 with "You're signed out."; no reminders left | |
+| 5 | Before signing out: leave a weekly review half finished, confirm a sleep time, log a drink, and answer the alcohol and "What do you want to stay healthy for?" questions in setup. Then Me → "Sign out" | "Saved only on this phone" lists the five things that will be deleted, above the settings line. With none of them, no card (RF-210) | |
+| 6 | Tap "export your data" in the card | Me opens at the Export my data row. Nothing is exported and you are still signed in | |
+| 7 | Step 5 at normal and at the largest text size, light and dark, on a small phone | The buttons come after the list. The last line and "Cancel" can be reached; nothing is cut | |
 
 #### MT-BE-05 · Account mismatch · **P1**
 

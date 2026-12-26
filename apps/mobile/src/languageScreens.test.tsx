@@ -136,6 +136,32 @@ describe('the button on onboarding screen 1', () => {
     expect(app.items.size).toBe(0)
   })
 
+  it.each([
+    ['works', false],
+    ['fails', true],
+  ])('closed during a slow save that then %s: a window opened since stays open and says nothing', async (_name, isBroken) => {
+    const app = setUp()
+    let endSave: () => void = () => undefined
+    const { choose } = app.setting
+    app.setting.choose = async (language) => {
+      await new Promise<void>((resolve) => (endSave = resolve))
+      await choose(language)
+    }
+    await show(app, 'window')
+    await press('onboarding.welcome.language')
+    await press('language.answer.az')
+    await press('language.window.close')
+    await press('onboarding.welcome.language')
+    app.storage.isBroken = isBroken
+    await act(async () => endSave())
+
+    expect(screen.getByTestId('language.window.close')).toBeOnTheScreen()
+    expect(screen.queryByTestId('language.window.saveError')).toBeNull()
+    expect(app.i18n.language).toBe(isBroken ? 'en' : 'az')
+    // A change is still read.
+    expect(announce).toHaveBeenCalledTimes(isBroken ? 0 : 1)
+  })
+
   it('opens without an old message', async () => {
     const app = setUp()
     app.storage.isBroken = true

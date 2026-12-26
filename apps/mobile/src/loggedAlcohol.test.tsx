@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createFocusRepository, createFoodDayRepository, eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
-import { AreaDetailScreen, FocusDetailScreen, FocusPickerScreen } from './components'
+import { AreaDetailScreen, CheckInSheet, FocusDetailScreen, FocusPickerScreen } from './components'
+import { OtherDaysQuestion } from './components/WeeklyReviewScreen/OtherDaysQuestion'
 import { alcoholCaution } from './consts'
 import { useCheckIn, useFocusOffer, useMealLogs } from './hooks'
 import type { MealLogStore } from './mealLogStore'
@@ -393,4 +394,110 @@ it('test 8: nothing else changes: the same score, and older logs stay out of the
   expect(after.result).toEqual(before.result)
   // Today and yesterday only, as before.
   expect(after.shown).toEqual([4, 4, null, null])
+})
+
+// RF-211 (Dr. Fatima, step 1 rulings 5.10): a confirmed drink fills in that day's check-in after "No or rarely" too.
+describe('a drink logged after "No or rarely"', () => {
+  type App = Awaited<ReturnType<typeof open>>
+  const rarely = { onboarding: { ...known, alcohol: 'noOrRarely' as const } }
+  const yesterday = addDays(today, -1)
+  const toldUs = "You told us you don't drink"
+  const drinksOn = ({ checkInStore }: App, day: string) => checkInStore.records.find((record) => record.day === day)?.drinks ?? null
+  const alcoholArea = ({ current }: App) => {
+    const { score } = current().checkIn
+    if (score.status !== 'ready') throw new Error('no score yet')
+    return score.result.pillars.find(({ id }) => id === 'alcohol')
+  }
+  const log = async ({ current }: App, day: string, item = beerItem) => {
+    await waitFor(() => expect(current().mealLogs.status).toBe('ready'))
+    await act(async () => current().mealLogs.confirm(day, [item], 'photo', 'en'))
+  }
+  // 0 g of an alcoholic kind: no item can be entered like this today, but the rule must hold for a 0% beer too.
+  const zeroBeer: SnapItem = { ...beerItem, drink: { kind: 'beer', count: 0, volumeMl: 330, strengthPercent: null } }
+
+  it('fills the day in: Alcohol is not measured instead of full points, and "You told us" goes', async () => {
+    const app = await open(area, rarely)
+    expect(await screen.findByText(toldUs)).toBeOnTheScreen()
+    expect(alcoholArea(app)).toMatchObject({ measured: true, earned: 6 })
+
+    await log(app, today)
+    await waitFor(() => expect(drinksOn(app, today)).toBe(1))
+    expect(alcoholArea(app)).toMatchObject({ measured: false })
+    expect(screen.queryByText(toldUs)).toBeNull()
+    expect(screen.queryByTestId('area.detail.nextStep.makeFocus')).toBeNull()
+  })
+
+  it('the check-in shows the number, and a correction to "None" stays, also after a second log', async () => {
+    const opened: { open?: () => void } = {}
+    const Sheet = () => {
+      const [isOpen, setIsOpen] = useState(false)
+      opened.open = () => setIsOpen(true)
+      return isOpen ? <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} /> : null
+    }
+    const app = await open(<Sheet />, rarely)
+    await log(app, today)
+    await act(async () => opened.open?.())
+    expect(await screen.findByTestId('checkIn.drinks.answer.1')).toBeSelected()
+
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.answer.none'))
+    await waitFor(() => expect(drinksOn(app, today)).toBe(0))
+    expect(alcoholArea(app)).toMatchObject({ measured: true, earned: 6 })
+    await log(app, today)
+    expect(drinksOn(app, today)).toBe(0)
+    expect(app.current().checkIn.asksDrinksOn(today)).toBe(true)
+  })
+
+  it('only the day with the logged drink is asked', async () => {
+    const app = await open(null, rarely)
+    await log(app, yesterday)
+    await waitFor(() => expect(app.current().checkIn.asksDrinksOn(yesterday)).toBe(true))
+    expect(app.current().checkIn.asksDrinksOn(today)).toBe(false)
+    expect(app.current().checkIn.planNow().cards.map(({ card }) => card)).toEqual(['sleep', 'mood', 'food'])
+  })
+
+  it('a log from before is not filled in afterwards', async () => {
+    const app = await open(null, { ...rarely, logs: { [yesterday]: 13 } })
+    await waitFor(() => expect(app.current().mealLogs.hasLoggedAlcohol(yesterday)).toBe(true))
+    expect(drinksOn(app, yesterday)).toBeNull()
+    await waitFor(() => expect(alcoholArea(app)).toMatchObject({ measured: true, earned: 6 }))
+  })
+
+  // The older log has 13 g and the beer about 13 g: 2.6 drinks.
+  it('a new beer on a day with a log from before fills in the total of that day', async () => {
+    const app = await open(null, { ...rarely, logs: { [today]: 13 } })
+    await log(app, today)
+    await waitFor(() => expect(drinksOn(app, today)).toBe(3))
+  })
+
+  it('a 0% beer on a day with a log from before fills in nothing', async () => {
+    const app = await open(null, { ...rarely, logs: { [today]: 13 } })
+    await log(app, today, zeroBeer)
+    expect(app.current().mealLogs.forDay(today)?.alcoholGrams).toBe(13)
+    expect(drinksOn(app, today)).toBeNull()
+  })
+
+  it.each<[string, () => Promise<MealLogStore>]>([
+    ['not read yet', () => new Promise<never>(() => undefined)],
+    ['that cannot be read', async () => Promise.reject(new Error('disk'))],
+  ])('a check-in opened with logs %s has the card for a day with an answer', async (_name, openMealLogs) => {
+    const app = await open(null, { ...rarely, answers: [1], openMealLogs })
+    await waitFor(() => expect(app.current().checkIn.status).toBe('ready'))
+    expect(app.current().mealLogs.status).not.toBe('ready')
+    expect(app.current().checkIn.planNow().cards.map(({ card }) => card)).toContain('drinks')
+  })
+
+  it('health information off: nothing is filled in', async () => {
+    const app = await open(null, { ...rarely, consent: false })
+    await log(app, today)
+    expect(drinksOn(app, today)).toBeNull()
+  })
+
+  it('"Fill in other days" has the card on that day only', async () => {
+    const app = await open(<OtherDaysQuestion days={[yesterday, addDays(today, -2)]} scrollRef={{ current: null }} />, rarely)
+    await log(app, yesterday)
+    await fireEvent.press(await screen.findByTestId('weeklyReview.otherDays.day0'))
+    expect(await screen.findByTestId('weeklyReview.otherDays.drinks.answer.1')).toBeSelected()
+    await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.day1'))
+    expect(screen.queryByTestId('weeklyReview.otherDays.drinks')).toBeNull()
+  })
 })

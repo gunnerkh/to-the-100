@@ -7,16 +7,18 @@ export type BulletItem = string | { text: string; testID: string }
 
 export type BulletListProps = {
   items: readonly BulletItem[]
+  // Between the items; small when left out.
+  gap?: number
   testID: string
 }
 
 const textOf = (item: BulletItem): string => (typeof item === 'string' ? item : item.text)
 
 // Plain bulleted text, not buttons (other-screens, step 1). The bullet is hidden from screen readers.
-export const BulletList = ({ items, testID }: BulletListProps) => {
+export const BulletList = ({ items, gap = spacing.item / 2, testID }: BulletListProps) => {
   const themeColors = useThemeColors()
   return (
-    <View style={styles.list} testID={testID}>
+    <View style={{ gap }} testID={testID}>
       {items.map((item) => (
         <View key={textOf(item)} style={styles.item} testID={typeof item === 'string' ? undefined : item.testID}>
           <Text
@@ -37,9 +39,6 @@ export const BulletList = ({ items, testID }: BulletListProps) => {
 }
 
 const styles = StyleSheet.create({
-  list: {
-    gap: spacing.item / 2,
-  },
   item: {
     flexDirection: 'row',
     gap: spacing.item,

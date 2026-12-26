@@ -496,7 +496,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           />
         )
       case 'otherDays':
-        return <OtherDaysQuestion days={session.otherDays} isDrinker={answers.alcohol === 'yes'} scrollRef={scrollRef} />
+        return <OtherDaysQuestion days={session.otherDays} scrollRef={scrollRef} />
       case 'who5.0':
       case 'who5.1':
       case 'who5.2':

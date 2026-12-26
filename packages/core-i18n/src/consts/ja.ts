@@ -1321,6 +1321,8 @@ export const ja: TranslationResource = {
       family: '家族の支えでいたい',
       other: 'その他',
       otherInputLabel: '理由',
+      // RF-210, NEEDS NATIVE REVIEW: row 104.
+      otherInputHelper: 'このスマートフォンにだけ保存されます。',
     },
     mainFocus: {
       title: 'いちばん良くしたいことは何ですか？',
@@ -2153,6 +2155,17 @@ export const ja: TranslationResource = {
       // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
         'アプリのロック、言語の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
+      // RF-210, NEEDS NATIVE REVIEW: step1-strings.md rows 96 to 103 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
+      onlyHere: {
+        heading: 'このスマートフォンにだけ保存されているもの',
+        intro: '今ログアウトすると、次のものは削除され、元に戻りません：',
+        unfinishedReview: '途中になっている週のふりかえりの回答',
+        scoreAnswers: 'スコアに使う一部の回答（お酒を飲むかどうか、はじめの設定で入力した体重など）',
+        sleepTimes: '確認済みの、寝た時間と起きた時間',
+        logDetails: '食事や飲み物の記録の、一部の詳しい内容（アルコールの量など）',
+        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）、野菜を食べるのは週に何日か、血圧の値を知っているかどうか、たばこを吸う場合は1日の本数',
+        export: '控えを残したい場合は、先にデータを書き出してください。',
+      },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.
       buddiesLine:
         '共有している内容があれば、仲間は引き続きそれを見ることができます。止めるには、先に「家族」タブで共有をオフにしてください。',

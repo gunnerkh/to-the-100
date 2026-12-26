@@ -199,8 +199,8 @@ export type CheckInPlanInput = {
   answersFor: (day: string) => CheckInAnswers | null
   // No sleep arrived from Apple Health or Health Connect for last night (or it was confirmed in the check-in).
   asksSleep: boolean
-  // Drinker from onboarding screen 6.
-  isDrinker: boolean
+  // Whether the drinks card applies on a day (`asksDrinksFor`).
+  asksDrinksOn: (day: string) => boolean
   // Score consent (compliance 3.3). Without it Alcohol and Smoke-free are hidden.
   hasScoreConsent: boolean
   // Quit mode's quit date, "YYYY-MM-DD", or null when quit mode is off.
@@ -221,7 +221,7 @@ export const planCheckIn = ({
   now,
   answersFor,
   asksSleep,
-  isDrinker,
+  asksDrinksOn,
   hasScoreConsent,
   quitDate,
   extrasTurnedOn,
@@ -249,7 +249,7 @@ export const planCheckIn = ({
     cards: [
       ...(asksSleep ? [{ card: 'sleep' as const, day: checkInDay, isYesterday: false }] : []),
       { card: 'mood', day: checkInDay, isYesterday: false },
-      ...(isDrinker && hasScoreConsent ? dayCard('drinks', always) : []),
+      ...(hasScoreConsent ? dayCard('drinks', asksDrinksOn) : []),
       ...dayCard('food', always),
       ...dayCard('smokeFree', inQuitMode),
     ],

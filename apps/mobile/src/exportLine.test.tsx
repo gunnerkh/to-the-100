@@ -76,10 +76,11 @@ describe('splitAtLinkWords', () => {
     ['en', en],
     ['az', az],
     ['ja', ja],
-  ] as const)('%s: the link words are in both export lines exactly once', (_language, strings) => {
+  ] as const)('%s: the link words are in every export line exactly once', (_language, strings) => {
     const { linkWords } = strings.me.privacy.export
     expect(splitAtLinkWords(strings.me.privacy.deleteHealth.exportLine, linkWords)).not.toBeNull()
     expect(splitAtLinkWords(strings.me.privacy.deleteAccount.exportLine, linkWords)).not.toBeNull()
+    expect(splitAtLinkWords(strings.account.signOut.onlyHere.export, linkWords)).not.toBeNull()
   })
 })
 

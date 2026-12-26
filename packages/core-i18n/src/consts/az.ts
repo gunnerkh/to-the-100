@@ -1317,6 +1317,8 @@ export const az: TranslationResource = {
       family: 'Ailəmə dayaq olmaq',
       other: 'Başqa bir şey',
       otherInputLabel: 'Səbəbiniz',
+      // RF-210, NEEDS NATIVE REVIEW: row 104.
+      otherInputHelper: 'Yalnız bu telefonda saxlanılır.',
     },
     mainFocus: {
       title: 'Ən çox nəyi yaxşılaşdırmaq istərdiniz?',
@@ -2149,6 +2151,17 @@ export const az: TranslationResource = {
       // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
         'Tətbiq kilidi, dil seçiminiz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+      // RF-210, NEEDS NATIVE REVIEW: step1-strings.md rows 96 to 103 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
+      onlyHere: {
+        heading: 'Yalnız bu telefonda saxlanılır',
+        intro: 'Hesabdan indi çıxsanız, bunlar silinəcək və geri qayıtmayacaq:',
+        unfinishedReview: 'Hələ bitməmiş həftəlik icmaldakı cavablarınız',
+        scoreAnswers: 'Balınızda nəzərə alınan bəzi cavablar, məsələn, spirtli içki içib-içmədiyiniz və başlanğıcda əlavə etdiyiniz çəki',
+        sleepTimes: 'Təsdiqlədiyiniz yuxu vaxtları',
+        logDetails: 'Yemək və içki qeydlərinizin bəzi təfərrüatları, məsələn, spirtin miqdarı',
+        setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla), həftədə neçə gün tərəvəz yediyiniz, qan təzyiqinizi bilib-bilmədiyiniz və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',
+        export: 'Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin.',
+      },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "nə varsa" (whatever there is): true also when nothing is.
       buddiesLine:
         'Paylaşdığınız nə varsa, sağlamlıq yoldaşlarınız onu yenə də görə bilər. Bunu dayandırmaq üçün əvvəlcə Yaxınlar bölməsində paylaşımı söndürün.',

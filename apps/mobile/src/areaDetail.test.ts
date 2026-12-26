@@ -224,7 +224,7 @@ describe('areaCardFor: what the check-in asks now (RF-208)', () => {
   const answered = (patch: Partial<CheckInAnswers>) => (asked: string) => (asked === day ? { ...emptyCheckInAnswers, day, ...patch } : null)
   const yesterdayAnswered = (asked: string) => (asked === '2026-12-01' ? { ...emptyCheckInAnswers, day: asked, drinks: 0, goodGroups: ['fruit'], limitAnswer: false } : null)
   const cardAt = (hours: number, pillar: 'food' | 'alcohol' | 'sleep' | 'mood' | 'activity', answersFor: (asked: string) => CheckInAnswers | null = yesterdayAnswered) => {
-    const plan = planCheckIn({ now: at(hours), answersFor, asksSleep: true, isDrinker: true, hasScoreConsent: true, quitDate: null, extrasTurnedOn: false, onboardingDay: '2026-11-20' })
+    const plan = planCheckIn({ now: at(hours), answersFor, asksSleep: true, asksDrinksOn: () => true, hasScoreConsent: true, quitDate: null, extrasTurnedOn: false, onboardingDay: '2026-11-20' })
     return areaCardFor(pillar, plan, answersFor)
   }
 
