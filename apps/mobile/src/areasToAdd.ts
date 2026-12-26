@@ -32,7 +32,9 @@ export type EntryQuestion = (typeof entryQuestions)[number]
 export const isEntryQuestion = (value: unknown): value is EntryQuestion => entryQuestions.some((question) => question === value)
 
 // Answers that stop counting after some months (scoring spec 5).
-export type ExpiringAnswer = 'purpose' | 'close_people' | 'groups' | 'weight' | 'waist'
+export const expiringAnswers = ['purpose', 'close_people', 'groups', 'weight', 'waist'] as const
+
+export type ExpiringAnswer = (typeof expiringAnswers)[number]
 
 export type AreaAnswers = {
   hasHeight: boolean

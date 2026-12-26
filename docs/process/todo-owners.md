@@ -30,7 +30,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:505` | Sulaman | TODO(Sulaman): `familyPayerLine` (`me.deleteAccount.familyLine`) once Family exists (A8). |
 | `apps/mobile/src/components/HealthNumbers/WhenSheet.tsx:22` | Sulaman | native dependency (TODO(Sulaman), F7 part 2 with Hirao); the time is not stored (no column, Q-H1), so the sheet has |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:17` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
-| `apps/mobile/src/components/HomeScreen/AreasSection.tsx:100` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
+| `apps/mobile/src/components/HomeScreen/AreasSection.tsx:101` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
 | `apps/mobile/src/components/HomeScreen/TodayCard.tsx:200` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
 | `apps/mobile/src/components/HomeScreen/TodayCard.tsx:229` | Sulaman | TODO(Sulaman): "Check settings" while connected, once the Connected data screen exists. |
 | `apps/mobile/src/components/OnboardingSteps/AlcoholStep.tsx:13` | Dr. Fatima, Kataoka | TODO(Dr. Fatima, Kataoka): the 3 AUDIT-C questions for "Yes" wait for the WHO licence and the validated |

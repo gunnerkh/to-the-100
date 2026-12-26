@@ -1,25 +1,20 @@
-import { checkInDayFor, currentScoringConfig, latestPeriodicValue, latestWeightKg, type PillarId } from '@tothe100/core-scoring'
+import { checkInDayFor, latestPeriodicValue, latestWeightKg, type PillarId } from '@tothe100/core-scoring'
 import { useMemo } from 'react'
-import type { AreaAnswers, ExpiringAnswer } from '../areasToAdd'
-import { daysBetween } from '../homeState'
+import { expiringAnswers, type AreaAnswers } from '../areasToAdd'
 import { hasSavedReadingFor, noSavedReadings } from '../savedReadings'
+import { expiredDayFor, setupAnswerInputs } from '../setupAnswers'
 import { currentReviewWeekFor } from '../weeklyReview'
 import { weeklyScoringSources } from '../weeklyReviewScore'
+import { useCheckIn } from './useCheckIn'
 import { useOnboarding } from './useOnboarding'
 import { useSavedReadings } from './useSavedReadings'
 import { emptySnapshot, useOptionalWeeklyReview } from './useWeeklyReview'
 
-const validDays: Record<ExpiringAnswer, number> = {
-  purpose: currentScoringConfig.freshness.purposeDays,
-  close_people: currentScoringConfig.freshness.closePeopleDays,
-  groups: currentScoringConfig.freshness.groupsDays,
-  weight: currentScoringConfig.freshness.weightDays,
-  waist: currentScoringConfig.freshness.waistDays,
-}
-
 export type StoredAreaAnswers = AreaAnswers & {
   // False while the weekly answers or the readings are still being read: what they hold would look missing.
   isReady: boolean
+  // False after a failed read too: whether a reading is saved isn't known, so Health numbers is never called not added.
+  areReadingsKnown: boolean
   // The question of the current review week that fills in the area: strength days, or days with a real conversation.
   isWeekAnswered: (pillar: PillarId) => boolean
 }
@@ -27,14 +22,17 @@ export type StoredAreaAnswers = AreaAnswers & {
 /** What is stored of the answers behind the areas, for Home, Areas to add and the area pages. */
 export const useAreaAnswers = (): StoredAreaAnswers => {
   const { answers, services } = useOnboarding()
+  const { setupDay } = useCheckIn()
   const weekly = useOptionalWeeklyReview()
   const saved = useSavedReadings()
   const today = checkInDayFor(services.now())
-  const { heightCm, weightKg } = answers.profile
+  const { heightCm } = answers.profile
   const { alcohol } = answers
   const { reviewDay } = answers.rhythm
   const data = weekly?.data ?? emptySnapshot
   const readings = saved?.readings ?? noSavedReadings
+  const areReadingsKnown = saved === null || saved.status === 'ready'
+  const areWeeklyAnswersRead = weekly?.status === 'ready'
   const isReady = weekly?.status !== 'loading' && saved?.status !== 'loading'
 
   return useMemo(() => {
@@ -43,16 +41,18 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
     const isStrengthAnswered = (record?.strengthDays ?? null) !== null
     const isSocialAnswered = (record?.socialDays ?? null) !== null
     const expiredOn: AreaAnswers['expiredOn'] = {}
-    for (const type of Object.keys(validDays) as ExpiringAnswer[]) {
-      const days = data.periodic.filter(({ answerType }) => answerType === type).map(({ answeredOn }) => answeredOn)
-      const newest = days.sort().at(-1)
-      if (newest !== undefined && daysBetween(newest, today) > validDays[type]) expiredOn[type] = newest
+    // Only once the weekly answers are read: a newer one may be among them.
+    for (const type of areWeeklyAnswersRead ? expiringAnswers : []) {
+      const day = expiredDayFor(answers, type, today, { periodic: data.periodic, setupDay })
+      if (day !== null) expiredOn[type] = day
     }
-    const { periodic } = weeklyScoringSources(data, today, heightCm)
+    // As the score counts them: the weight from setup too, for as long as it is valid.
+    const periodic = [...weeklyScoringSources(data, today, heightCm).periodic, ...setupAnswerInputs(answers, setupDay, today)]
     return {
       isReady,
+      areReadingsKnown,
       hasHeight: heightCm !== null,
-      hasWeight: weightKg !== null || latestWeightKg(periodic, []) !== null,
+      hasWeight: latestWeightKg(periodic, []) !== null,
       hasWaist: latestPeriodicValue(periodic, 'waist') !== null,
       alcohol,
       isStrengthAnswered,
@@ -61,5 +61,5 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
       isWeekAnswered: (pillar) => (pillar === 'fitness' ? isStrengthAnswered : pillar === 'familyFriends' && isSocialAnswered),
       expiredOn,
     }
-  }, [alcohol, data, heightCm, isReady, readings, reviewDay, today, weightKg])
+  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersRead, data, heightCm, isReady, readings, reviewDay, setupDay, today])
 }

@@ -72,6 +72,26 @@ const scoringTypes: Record<PeriodicAnswer['answerType'], { type: PeriodicAnswerT
   weight: { type: 'weight', pillar: 'body' },
 }
 
+type AnswerDays = { periodic: readonly DatedAnswer[]; setupDay: string | null }
+
+// The day of the newest answer of each type, setup and the weekly review together.
+const newestDaysFor = (answers: OnboardingAnswers, { periodic, setupDay }: AnswerDays): Map<PeriodicAnswerType, string> => {
+  const typed = periodic.map(({ answerType, answeredOn }) => ({ type: scoringTypes[answerType].type, day: answeredOn }))
+  const setup = setupDay === null ? [] : setupValues(answers).map(({ type }) => ({ type, day: setupDay }))
+  return [...typed, ...setup].reduce((days, { type, day }) => {
+    const known = days.get(type)
+    return known === undefined || day > known ? days.set(type, day) : days
+  }, new Map<PeriodicAnswerType, string>())
+}
+
+/** The day of the newest answer of this type when it is too old to count on `day`, or null. */
+export const expiredDayFor = (answers: OnboardingAnswers, answerType: PeriodicAnswer['answerType'], day: string, sources: AnswerDays): string | null => {
+  const { type } = scoringTypes[answerType]
+  const newest = newestDaysFor(answers, sources).get(type)
+  // An answer of a later day (a flight west) isn't an old one.
+  return newest !== undefined && newest <= day && !isPeriodicAnswerCurrent(type, daysBetween(newest, day)) ? newest : null
+}
+
 export type ExpiredAnswers = Partial<Record<PillarId, string>>
 
 /**
@@ -80,14 +100,12 @@ export type ExpiredAnswers = Partial<Record<PillarId, string>>
  */
 export const expiredBetween = (
   answers: OnboardingAnswers,
-  { periodic, setupDay, from, to }: { periodic: readonly DatedAnswer[]; setupDay: string | null; from: string; to: string },
+  { from, to, ...sources }: AnswerDays & { from: string; to: string },
 ): ExpiredAnswers => {
-  const setup = setupDay === null ? [] : setupValues(answers).map(({ type }) => ({ type, day: setupDay }))
-  const typed = periodic.map(({ answerType, answeredOn }) => ({ type: scoringTypes[answerType].type, day: answeredOn }))
-  const all = [...typed, ...setup]
+  const newestDays = newestDaysFor(answers, sources)
   return Object.values(scoringTypes).reduce<ExpiredAnswers>((expired, { type, pillar }) => {
-    const newest = all.filter((entry) => entry.type === type).reduce<string | null>((day, entry) => (day === null || entry.day > day ? entry.day : day), null)
-    if (newest === null) return expired
+    const newest = newestDays.get(type)
+    if (newest === undefined) return expired
     const isExpired = isPeriodicAnswerCurrent(type, daysBetween(newest, from)) && !isPeriodicAnswerCurrent(type, daysBetween(newest, to))
     const known = expired[pillar]
     return isExpired && (known === undefined || newest > known) ? { ...expired, [pillar]: newest } : expired

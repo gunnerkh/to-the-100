@@ -29,9 +29,10 @@ export const areaIcons: Record<PillarId, IconName> = {
   healthNumbers: 'pulse-outline',
 }
 
-type AreaRowProps = { pillar: PillarResult; isSaved: boolean; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
+// `isUnread`: what is saved for the area isn't known, so the row never says "not added".
+type AreaRowProps = { pillar: PillarResult; isSaved: boolean; isUnread?: boolean; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
 
-const AreaRow = ({ pillar, isSaved, quitPhase = null, onOpen }: AreaRowProps) => {
+const AreaRow = ({ pillar, isSaved, isUnread = false, quitPhase = null, onOpen }: AreaRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const area = t(pillarLabelKeys[pillar.id])
@@ -42,7 +43,7 @@ const AreaRow = ({ pillar, isSaved, quitPhase = null, onOpen }: AreaRowProps) =>
         ? t('home.areas.quitPlanA11yLabel', { area })
       : isShownLevel(pillar.level)
         ? t('home.areas.levelA11yLabel', { area, level: t(levelLabelKeys[pillar.level]) })
-        : t(isSaved ? 'home.areas.savedA11yLabel' : isBuilding(pillar) ? 'home.areas.notMeasuredA11yLabel' : 'home.areas.notAddedA11yLabel', { area })
+        : t(isSaved ? 'home.areas.savedA11yLabel' : isUnread || isBuilding(pillar) ? 'home.areas.notMeasuredA11yLabel' : 'home.areas.notAddedA11yLabel', { area })
 
   return (
     <Pressable
@@ -100,7 +101,7 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
       {/* TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. */}
       {healthNumbers ? (
         <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.areas.healthNumbers">
-          <AreaRow pillar={healthNumbers} isSaved={isSaved(healthNumbers)} onOpen={onOpen} />
+          <AreaRow pillar={healthNumbers} isSaved={isSaved(healthNumbers)} isUnread={!areaAnswers.areReadingsKnown} onOpen={onOpen} />
         </View>
       ) : null}
     </View>
