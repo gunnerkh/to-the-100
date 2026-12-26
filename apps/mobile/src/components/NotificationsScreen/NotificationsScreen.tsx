@@ -7,6 +7,7 @@ import { focusOn } from '../../accessibilityFocus'
 import { toTime, weekdayTitle } from '../../clockTimes'
 import { checkInTimeRange, eveningCheckInTime, morningCheckInTime, reviewTimeRange, spacing } from '../../consts'
 import { newNotice, useCheckIn, useLeaveOnce, useOnboarding, useReminderPermission, useReminderTime, useReviewDays, useThemeColors, type Notice } from '../../hooks'
+import { keepReminderWordWhole } from '../../japaneseBreaks'
 import { localeFor } from '../../locale'
 import type { ReminderPermissionAccess } from '../../notificationServices'
 import type { ReminderChoices, ReviewDay } from '../../onboardingAnswers'
@@ -101,6 +102,7 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
           <DividedCard>
             <ToggleRow
               label={t('settings.notifications.checkIn.switch')}
+              drawnLabel={keepReminderWordWhole(t('settings.notifications.checkIn.switch'))}
               value={reminders.checkInReminderOn}
               onChange={(checkInReminderOn) => setReminders({ checkInReminderOn })}
               testID="me.notifications.checkIn.switch"
@@ -163,6 +165,7 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
               )}
               <ToggleRow
                 label={t('settings.notifications.review.switch')}
+                drawnLabel={keepReminderWordWhole(t('settings.notifications.review.switch'))}
                 value={reminders.weeklyReviewReminderOn}
                 onChange={(weeklyReviewReminderOn) => setReminders({ weeklyReviewReminderOn })}
                 testID="me.notifications.review.switch"

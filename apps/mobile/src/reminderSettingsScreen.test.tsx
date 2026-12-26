@@ -11,6 +11,7 @@ import NotificationsRoute from './app/notifications'
 import { setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { ReminderSync } from './components'
 import { AppLockContext, ReviewDaysContext, type AppLockContextValue } from './hooks'
+import { joinCharacters } from './japaneseBreaks'
 import type { ReminderPermission } from './notificationServices'
 import { parseAnswers, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 import { historyFromSetup, withReviewDay, type ReviewDayEntry, type ReviewDays } from './reviewDays'
@@ -197,6 +198,12 @@ describe('changing a time', () => {
     for (let step = 0; step < 3; step += 1) await press(id(`review.picker.${direction}`))
     expect(saved().reminders.weeklyReviewTime).toBe(last)
     expect(waiting('weeklyReview')[0]).toBe(`2026-12-06 ${last}`)
+    // The button at the end is switched off, the other one is not.
+    const isOff = (button: string) => screen.getByTestId(id(`review.picker.${button}`)).props.accessibilityState?.disabled === true
+    expect(isOff(direction)).toBe(true)
+    expect(isOff(direction === 'increase' ? 'decrease' : 'increase')).toBe(false)
+    await press(id(`review.picker.${direction === 'increase' ? 'decrease' : 'increase'}`))
+    expect(isOff(direction)).toBe(false)
   })
 
   it('check-in: one tap to the usual morning or evening time; ticked only at that time, and the window stays open', async () => {
@@ -281,7 +288,7 @@ describe('what the phone allows', () => {
   })
 
   it.each([
-    ['ios', 'Settings → Hale → Notifications', 'Settings, then Hale, then Notifications'],
+    ['ios', 'Settings → Apps → Hale → Notifications', 'Settings, then Apps, then Hale, then Notifications'],
     ['android', 'Settings → Apps → Hale → Notifications', 'Settings, then Apps, then Hale, then Notifications'],
   ] as const)('blocked on %s: the way in words, the button, and coming back with it allowed', async (platform, path, spoken) => {
     jest.replaceProperty(Platform, 'OS', platform)
@@ -506,6 +513,18 @@ describe('the row in Me', () => {
   })
 })
 
+it('Japanese: お知らせ stays in one piece on both switches, and a screen reader gets the plain label', async () => {
+  await openApp({ language: 'ja' })
+  for (const [name, start] of [
+    ['checkIn.switch', 'チェックの'],
+    ['review.switch', '週のふりかえりの'],
+  ] as const) {
+    const drawn = screen.getByText(`${start}${joinCharacters('お知らせ')}`, { normalizer: (text) => text })
+    expect(drawn.props.accessibilityLabel).toBe(`${start}お知らせ`)
+    expect(screen.getByTestId(id(name)).props.accessibilityLabel).toBe(`${start}お知らせ`)
+  }
+})
+
 describe.each(['en', 'az', 'ja'])('195%% text in %s', (language) => {
   it.each([
     [390, 'light'],
@@ -531,8 +550,8 @@ it('Azerbaijani: a day on a button starts with a capital letter', async () => {
 })
 
 it.each([
-  ['az', 'Settings (Ayarlar), sonra Hale, sonra Notifications (Bildirişlər)'],
-  ['ja', '設定、次に、Hale、次に、通知'],
+  ['az', 'Settings (Ayarlar), sonra Apps (Tətbiqlər), sonra Hale, sonra Notifications (Bildirişlər)'],
+  ['ja', '設定、次に、アプリ、次に、Hale、次に、通知'],
 ])('%s: the arrows in the spoken path are read as "then"', async (language, spoken) => {
   mockPhone.permission = 'blocked'
   await openApp({ language })

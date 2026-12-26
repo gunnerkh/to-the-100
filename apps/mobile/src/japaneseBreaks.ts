@@ -19,3 +19,7 @@ export const keepCheckInWhole = (text: string): string => text.replace(/check-in
 const areasToAddWords = /連携する|下がりません。|ください。|数値/g
 
 export const keepAreasToAddWhole = (text: string): string => keepCheckInWhole(text).replace(areasToAddWords, joinCharacters)
+
+// The switches in Me → Notifications: the line breaks before お知らせ, not inside it (founder, 26 Dec). Only there, for the
+// same reason.
+export const keepReminderWordWhole = (text: string): string => text.replace(/お知らせ/g, joinCharacters)

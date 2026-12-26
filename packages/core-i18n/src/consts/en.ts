@@ -222,7 +222,7 @@ export const en = {
       body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings.",
       gallery: "Choose from gallery",
       openSettings: "Open settings",
-      iosPath: "Settings → {appIcon} → Camera",
+      iosPath: "Settings → Apps → {appIcon} → Camera",
       androidPath: "Settings → Apps → {appIcon} → Permissions → Camera",
     },
     voice: {
@@ -2359,7 +2359,7 @@ export const en = {
       askBody: 'Reminders need your OK to show on this phone.',
       turnOn: 'Turn on',
       blockedTitle: "Reminders are off in your phone's settings",
-      iosPath: 'Settings → {appIcon} → Notifications',
+      iosPath: 'Settings → Apps → {appIcon} → Notifications',
       androidPath: 'Settings → Apps → {appIcon} → Notifications',
       // Read in place of each arrow in the paths (permissions.md 9).
       pathArrowA11y: ', then ',
