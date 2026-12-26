@@ -197,7 +197,7 @@ The logo is one drawing, 148 x 52, always scaled as a whole.
 | Welcome, lock screen and covers | 52 x 148 | 78 x 222 |
 | Home | 28 x 80 | Hidden |
 
-- **Clear space:** at least a quarter of the logo's height on every side, 13 at 52 and 7 at 28. Never smaller than 24 high.
+- **Clear space:** on Welcome and Home, the exact distances win: 12 below the picture and 8 above the title on Welcome; 2 below the greeting and at least 8 after the date on Home. Anywhere else, keep at least a quarter of the logo's height free on every side. Never smaller than 24 high.
 - The logo doesn't grow with the text setting, except for the one step in the table.
 
 ### Colours
