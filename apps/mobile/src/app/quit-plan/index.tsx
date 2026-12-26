@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { QuitPlanScreen } from '../../components'
-import { useQuitPlan } from '../../hooks'
-import { closeQuitScreen, closeToSmokeFree } from '../../quitPlanRoutes'
+import { useCloseToSmokeFree, useQuitPlan } from '../../hooks'
+import { closeQuitScreen } from '../../quitPlanRoutes'
 
 // Your quit plan: /quit-plan, tothe100://quit-plan (quit-plan 2.3). With no active plan: the setup when the person
 // can start one, otherwise Smoke-free area detail (also after the first anniversary, decision 61).
 const QuitPlanRoute = () => {
   const router = useRouter()
   const quitPlan = useQuitPlan()
+  const closeToSmokeFree = useCloseToSmokeFree()
   // Only the way in redirects; once the plan screen has shown, stopping it navigates by itself.
   const hasShownPlan = useRef(false)
   if (quitPlan.activeQuitDate) hasShownPlan.current = true
@@ -23,7 +24,7 @@ const QuitPlanRoute = () => {
     <QuitPlanScreen
       onBack={() => closeQuitScreen(router)}
       onChangeDate={() => router.push({ pathname: '/quit-plan/date', params: { mode: 'change' } })}
-      onClosed={() => closeToSmokeFree(router)}
+      onClosed={closeToSmokeFree}
     />
   )
 }

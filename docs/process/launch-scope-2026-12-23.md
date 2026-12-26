@@ -30,6 +30,7 @@ This page settles **what** the launch needs. The dates are in the [launch date p
 - **A:** before the beta, the fields show kg and cm clearly and ask again about unlikely values. The physician checks the words for drink sizes.
 - **B:** the app, the AI consent text, the store pages and the paywall must not promise the photo. The app texts change before the beta.
 - **C:** before the beta, the physician signs the alcohol safety note and when it shows. Before our own questions go into the app, the physician also signs the heavy-day limits, and the mental-health advisor checks the questions' tone and Mood without WHO-5. Counsel confirms the licence point.
+  - **26 December, Dr. Fatima's ruling. It applies only if the founder says yes to question 2 in the [feature plan](feature-plan-2026-12-26.md#5-what-only-you-can-decide), which is still open:** "After the founder's yes, the questions may merge for team builds. Preview and production builds refuse until the physician signs the limits and note, the mental-health advisor the tone, and counsel the licence point." The rest of the ruling is in the [feature plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers).
 
 **If the answer is no,** that work goes back into the plan, and the date moves with it. Please still send the two licence emails (item 5), because we want WHO-5 later.
 
