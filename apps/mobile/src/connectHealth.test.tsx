@@ -84,9 +84,11 @@ type Options = {
   consent?: boolean
   phone?: Partial<HealthPhone>
   language?: string
+  // Runs before the saved answers are read: a slow or failed start.
+  readFirst?: () => Promise<number>
 }
 
-const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language }: Options = {}) => {
+const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language, readFirst }: Options = {}) => {
   jest.replaceProperty(Platform, 'OS', platform)
   const phone = createHealthPhone(platform, initial)
   const changes = createHealthConsentChanges()
@@ -97,6 +99,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
     language,
     services: { healthAdapter: phone.adapter, openUrl },
     onHealthConsentChanged: changes.subscribe,
+    readHealthEraseCount: readFirst,
   })
   let ids = 0
   mockGate = createAiConsentGate({
@@ -114,7 +117,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       </AppLockContext.Provider>
     </app.Providers>
   )
-  await renderRouter(
+  const view = await renderRouter(
     {
       _layout: Layout,
       index: HomeRoute,
@@ -131,6 +134,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
   return {
     ...phone,
     openUrl,
+    pathname: () => view.getPathname(),
     repository: app.repository,
     savedConnection: () => parseAnswers(app.repository.state?.answers).healthConnection,
     turnOffElsewhere: async () => {
@@ -595,4 +599,56 @@ it('Azerbaijani: the step has its own text, with the app name filled in', async 
   await openStep({ language: 'az' })
   expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Addım və yuxu məlumatlarınızı qoşun')
   expect(screen.getByTestId('me.connectHealth.body')).toHaveTextContent(/Health Connect tətbiqindən/)
+})
+
+describe('a link that starts the app: /health-consent?step=connect (RF-209)', () => {
+  const at = '/health-consent?step=connect'
+
+  // Only the start is slow. Resolves what is stored about the agreement before and after it.
+  const startSlowly = async (consent: boolean) => {
+    let finishRead: (count: number) => void = () => undefined
+    const app = await openApp({ at, consent, readFirst: () => new Promise((resolve) => { finishRead = resolve }) })
+    const before = [...app.repository.consents]
+    expect(isShown('onboarding.loading')).toBe(true)
+    expect(isShown('snap.healthConsent.agree')).toBe(false)
+    expect(isShown('me.connectHealth')).toBe(false)
+    await act(async () => finishRead(0))
+    await settle()
+    return { app, before }
+  }
+
+  it('a slow start with the agreement given: the Connect step, never the agreement, and no decision is written', async () => {
+    const { app, before } = await startSlowly(true)
+    expect(isShown('me.connectHealth')).toBe(true)
+    expect(isShown('snap.healthConsent.agree')).toBe(false)
+    expect(app.repository.consents).toEqual(before)
+  })
+
+  it('a slow start without the agreement: the agreement, and no decision is written', async () => {
+    const { app, before } = await startSlowly(false)
+    expect(isShown('snap.healthConsent.agree')).toBe(true)
+    expect(isShown('me.connectHealth')).toBe(false)
+    expect(app.repository.consents).toEqual(before)
+  })
+
+  it('a start that cannot read the answers: the error, then "Try again" opens the Connect step', async () => {
+    let attempts = 0
+    const readFirst = async () => {
+      attempts += 1
+      if (attempts === 1) throw new Error('database')
+      return 0
+    }
+    const app = await openApp({ at, consent: true, readFirst })
+    const before = [...app.repository.consents]
+    expect(isShown('snap.healthConsent.agree')).toBe(false)
+    await press('onboarding.storageError.tryAgain')
+    expect(isShown('me.connectHealth')).toBe(true)
+    expect(app.repository.consents).toEqual(before)
+  })
+
+  it('"Not now" with nothing under it goes to Home', async () => {
+    const app = await openApp({ at, consent: true })
+    await press('me.connectHealth.notNow')
+    expect(app.pathname()).toBe('/')
+  })
 })
