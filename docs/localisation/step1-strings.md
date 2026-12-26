@@ -1,0 +1,188 @@
+# Step 1: Azerbaijani and Japanese texts
+
+| | |
+|---|---|
+| Version | 0.1, 26 December 2026. **Drafts:** not checked by Dr. Fatima or a native speaker |
+| Owner | Seima (localisation) |
+| English from | [texts.md](../design/step1-2026-12-26/texts.md), [Dr. Fatima's rulings](../compliance/step1-rulings-2026-12-26.md) sections 1 to 3 and 5, [Home A6](../design/home-and-pillars.md#a6-strings), [notifications, NT7](../design/notifications.md#me--notifications-nt7-build-spec). All signed |
+| Native review | [Batch 27](native-review-batch-27.md), same row numbers, with back-translations |
+
+**For the builders**
+- Add each part with its own pull request, marked `NEEDS NATIVE REVIEW (batch 27)`.
+- `\u00A0` is a no-break space: write it as that escape, as in the files today.
+- **Keys with \* are my proposal:** the signed text has no key yet. If you choose another name, change it here and in batch 27.
+- Never add an ending to a placeholder.
+
+## 1. Areas to add and the area pages
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 1 | `home.areasToAdd.title` | Areas to add · {count} left | Sahə əlavə edin · {count} qalıb | 追加できる項目・あと{count}つ | Home card, heading | Glossary G43. No plural needed in AZ or JA. 「つ」 works up to 9; there are at most 8 items |
+| 2 | `areasToAdd.title` | Areas to add | Sahə əlavə edin | 追加できる項目 | List, screen title | G43 |
+| 3 | `areasToAdd.line.healthNumbers` | Blood pressure, blood sugar or cholesterol, if you have a recent reading. | Son vaxtlarda ölçülmüş nəticəniz varsa: qan təzyiqi, qan şəkəri və ya xolesterin. | 血圧、血糖値、コレステロールのうち、最近の数値があれば追加できます。 | Home card and list | The condition comes first in AZ, so it doesn't sound like a request to get a test |
+| 4 | `areasToAdd.line.healthNumbersNoSugar` | Blood pressure or cholesterol, if you have a recent reading. | Son vaxtlarda ölçülmüş nəticəniz varsa: qan təzyiqi və ya xolesterin. | 血圧かコレステロールの、最近の数値があれば追加できます。 | Same, blood sugar left out | As row 3 |
+| 5 | `areasToAdd.fillingIn` | Filling in over time | Zamanla formalaşır | 少しずつ準備が進む項目 | List, second heading | Same words as "Building" (AZ "Formalaşır", JA 「準備中」) |
+| 6 | `areasToAdd.empty` | Nothing to add right now. | Hazırda əlavə etməli bir şey yoxdur. | 今のところ、追加するものはありません。 | List, empty | As `pillar.detail.nothingToChange` |
+| 7 | `areasToAdd.needValue` | Choose a number of days first. | Əvvəlcə günlərin sayını seçin. | 先に日数を選んでください。 | `/add/strength`, Save with "—" | |
+| 8 | `common.save` | Save | Yadda saxlayın | 保存 | Shared button | Same as `weeklyReview.focus.saveFocus` |
+| 9 | `pillar.detail.gapExpired` | Last added {monthYear}. You can add a new one. | Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz. | 最後に追加したのは{monthYear}です。新しく追加できます。 | Area page and list, old answer | Replaces the draft in inventory row 395 |
+| 10 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | Həftəlik icmalda bu, hər həftə soruşulur. | 週のふりかえりで、毎週おたずねします。 | Fitness and strength, Family and friends | As `gapWeeklyReview` |
+| 11 | `pillar.alcohol.addQuestion` | Answer one question about alcohol. | Spirtli içkilər barədə bir suala cavab verin. | お酒について、1つの質問に答えてください。 | Alcohol page, list | |
+| 12 | `pillar.alcohol.buildingLater` | The drinks question comes back at {time}. | Spirtli içkilər sualı saat {time} olanda yenidən görünəcək. | お酒の質問は、{time}にまた表示されます。 | Alcohol page, morning | "saat {time} olanda" as in the quit plan lines |
+| 13 | `pillar.food.buildingLater` | The food question comes back at {time}. | Yemək sualı saat {time} olanda yenidən görünəcək. | 食事の質問は、{time}にまた表示されます。 | Food page, morning | |
+| 14 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Spirtli içki içdiyinizi bildirdiyiniz son gündəlik qeyddən 7 gün sonra bu sahə özü yenilənir. | 「お酒を飲んだ」と答えた最後の「今日のチェック」から7日後に、この項目は自動で更新されます。 | Alcohol page and list, not measured | Says it in full: the last daily check-in where the person answered that they drank. Not a photo or voice log |
+| 15 | `pillar.body.addHeight` | Add your height. | Boyunuzu əlavə edin. | 身長を追加してください。 | Body page, list | |
+
+`areasToAdd.line.labTest` and `.bloodPressure` are signed but **not used** (Home A6), so they are not translated.
+
+## 2. Reminders (`settings.notifications.*`)
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 16 | `.title` | Notifications | Bildirişlər | 通知 | Me row, screen title | The phone's own word; "reminders" is another word (G112) |
+| 17 | `.summary` | Check-in at {time} · Review on {day} | Gündəlik qeyd: {time} · İcmal: {day} | チェック：{time}・ふりかえり：{day} | Me row, second line | **Each half can also stand alone** when only one reminder is on. One key can't do that: Sulaman splits it at the dot into two keys |
+| 18 | `.summaryOff` | Reminders are off | Xatırlatmalar söndürülüb | お知らせはオフです | Me row, second line | |
+| 19 | `.checkIn.heading` | Daily check-in | Gündəlik qeyd | 今日のチェック | Section heading | G39 |
+| 20 | `.checkIn.switch` | Check-in reminder | Gündəlik qeyd xatırlatması | チェックのお知らせ | Switch | |
+| 21 | `.time` | Time | Vaxt | 時間 | Row, both sections | |
+| 22 | `.checkIn.timeA11y` | Check-in time, {time} | Gündəlik qeyd vaxtı, {time} | チェックの時間、{time} | Screen reader | |
+| 23 | `.review.heading` | Weekly review | Həftəlik icmal | 週のふりかえり | Section heading | G40 |
+| 24 | `.review.day` | Review day | İcmal günü | ふりかえりの曜日 | Above the day buttons | |
+| 25 | `.review.switch` | Weekly review reminder | Həftəlik icmal xatırlatması | 週のふりかえりのお知らせ | Switch | |
+| 26 | `.review.timeA11y` | Review time, {time} | İcmal vaxtı, {time} | ふりかえりの時間、{time} | Screen reader | |
+| 27 | `.review.nextOn` | Your next review is on {date}. | Növbəti icmalınız: {date}. | 次のふりかえりは{date}です。 | Under the day buttons | |
+| 28 | `.review.scoreOff` | The weekly review is off while your score is off. | Balınız söndürülü olanda həftəlik icmal da olmur. | スコアがオフの間は、週のふりかえりもオフになります。 | Score off | |
+| 29 | `.review.scorePaused` | The weekly review is paused while your score is paused. | Balınız müvəqqəti dayandırılıb. Bu müddətdə həftəlik icmal da olmur. | スコアが一時停止している間は、週のふりかえりも一時停止します。 | Score paused | AZ in two sentences, so "müvəqqəti dayandırılıb" isn't said twice |
+| 30 | `.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | {from} ilə {to} arası xatırlatma göndərilmir. Gündəlik qeyd vaxtını bu aralıqda seçmisinizsə, onun xatırlatması gəlir. | {from}から{to}までは、お知らせが届きません。ただし、チェックの時間をこの間に設定した場合は届きます。 | Note | Two sentences in both |
+| 31 | `.askBody` | Reminders need your OK to show on this phone. | Xatırlatmaların bu telefonda görünməsi üçün icazəniz lazımdır. | このスマートフォンにお知らせを表示するには、許可が必要です。 | Card | |
+| 32 | `.turnOn` | Turn on | Açın | オンにする | Button in that card | As `scoreOffTurnOn` |
+| 33 | `.blockedTitle` | Reminders are off in your phone's settings | Telefonunuzun ayarlarında xatırlatmalar söndürülüb | スマートフォンの設定で、お知らせがオフになっています | Card title | |
+
+**Already translated, not yet in the app:** `.review.timeHelper` and `.review.timeOutside`. Use [batch 8](native-review-batch-8.md) rows 4 and 5:
+
+| Key | AZ | JA |
+|---|---|---|
+| `.review.timeHelper` | {from} ilə {to} arası istənilən vaxt | {from}から{to}までのお好きな時間 |
+| `.review.timeOutside` | {from} ilə {to} arası bir vaxt seçin. | {from}から{to}までの時間を選んでください。 |
+
+## 3. Language and units (`settings.language.*`, `settings.units.*`)
+
+English, Azərbaycanca and 日本語 are never translated.
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 34 | `settings.language.heading` | Language | Dil | 言語 | First screen; Me row and title in 1c | |
+| 35 | `settings.language.title` | Language and units | Dil və ölçü vahidləri | 言語と単位 | Me row and title, 1e | |
+| 36 | `settings.language.buttonA11y` | Language: {language} | Dil: {language} | 言語：{language} | Screen reader | |
+| 37 | `settings.language.summary` | {language} · {weightUnit} · {lengthUnit} | {language} · {weightUnit} · {lengthUnit} | {language}・{weightUnit}・{lengthUnit} | Me, second line, 1e | |
+| 38 | `settings.units.weight` | Weight | Çəki | 体重 | Heading | |
+| 39 | `settings.units.length` | Height and waist | Boy və bel ölçüsü | 身長と腹囲 | Heading | |
+| 40 | `settings.units.ftIn` | ft and in | fut və düym | フィートとインチ | Unit choice | |
+| 41 | `settings.units.ft` | ft | fut | フィート | Beside the field; Me | |
+| 42 | `settings.units.feetInches` | {feet} ft {inches} in | {feet}\u00A0fut {inches}\u00A0düym | {feet}フィート{inches}インチ | A height | English: `{feet}\u00A0ft {inches}\u00A0in` |
+| 43 | `settings.units.kgA11y` | kilograms | kiloqram | キログラム | Screen reader | |
+| 44 | `settings.units.lbA11y` | pounds | funt | ポンド | Screen reader | |
+| 45 | `settings.units.cmA11y` | centimetres | santimetr | センチメートル | Screen reader | |
+| 46 | `settings.units.ftInA11y` | feet and inches | fut və düym | フィートとインチ | Screen reader | |
+| 47 | `settings.units.inA11y` | inches | düym | インチ | Screen reader | |
+
+kg, lb, cm and in on screen: reuse `weeklyReview.weight.unitKg`, `.unitLb`, `weeklyReview.waist.unitCm`, `.unitIn` (AZ kq, funt, sm, düym; JA kg, ポンド, cm, インチ).
+
+## 4. Profile
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 48 | `profile.title` | Profile | Şəxsi məlumatlar | プロフィール | Me row, screen title | **Not "Profil" in AZ:** that is the name of the Me tab (G38), and texts already say "Profil bölməsində" for Me |
+| 49 | `profile.wheelchair.row` | Wheelchair | Əlil arabası | 車いす | Row | Same words as the question it opens |
+| 50 | `profile.needValue` | Enter a number first. | Əvvəlcə rəqəmi yazın. | 先に数値を入力してください。 | Number fields, Save when empty | |
+| 51 | `profile.rowEmptyA11y` | {label}, not added yet | {label}, hələ əlavə olunmayıb | {label}、まだ追加していません | Screen reader, "—" | |
+| 52 | `profile.hideWeightHelper`\* | Your weight and waist still count in your score. The numbers just aren't shown. | Çəkiniz və bel ölçünüz yenə də balınızda nəzərə alınır. Sadəcə rəqəmlər göstərilmir. | 体重と腹囲は、これまでどおりスコアに使われます。数値が表示されないだけです。 | Under "Hide my weight numbers" | |
+| 53 | `profile.weights.add` | Add weight | Çəki əlavə edin | 体重を追加 | Main button | |
+| 54 | `profile.waists.add` | Add waist measurement | Bel ölçüsü əlavə edin | 腹囲を追加 | Main button | |
+| 55 | `profile.weights.fromSetup`\* | From setup | Başlanğıcda əlavə olunub | はじめの設定で入力 | Under the number, instead of a date | |
+| 56 | `profile.weights.deleteA11y` | Delete {value}, {date} | Silin: {value}, {date} | {date}の{value}を削除 | Screen reader, weights and waists | AZ pattern as "Əlavə edin: {part}" |
+| 57 | `profile.weights.deleteHiddenA11y` | Delete weight from {date} | Silin: çəki, {date} | {date}の体重を削除 | Screen reader, hidden | |
+| 58 | `profile.weights.deleteSetupA11y` | Delete {value}, from setup | Silin: {value}, başlanğıcda əlavə olunub | はじめの設定で入力した{value}を削除 | Screen reader | |
+| 59 | `profile.weights.deleteSetupHiddenA11y` | Delete weight from setup | Silin: çəki, başlanğıcda əlavə olunub | はじめの設定で入力した体重を削除 | Screen reader, hidden | |
+| 60 | `profile.waists.deleteHiddenA11y` | Delete waist measurement from {date} | Silin: bel ölçüsü, {date} | {date}の腹囲を削除 | Screen reader, hidden | |
+| 61 | `profile.weights.deleteTitle`\* | Delete this weight? | Bu çəki silinsin? | この体重を削除しますか？ | Window, title | |
+| 62 | `profile.waists.deleteTitle`\* | Delete this waist measurement? | Bu bel ölçüsü silinsin? | この腹囲を削除しますか？ | Window, title | |
+| 63 | `profile.weights.deleteBody`\* | Your score will be worked out again without it. | Balınız onsuz yenidən hesablanacaq. | この数値を除いて、スコアを計算しなおします。 | Window, weights and waists | |
+| 64 | `profile.weights.keep`\* | Keep it | Qalsın | 残しておく | Window, main button | **AZ not "Silməyin":** right above "Silin" the two look almost the same. "Qalsın" as in "Plan qalsın" |
+| 65 | `profile.weights.delete`\* | Delete | Silin | 削除する | Window, second button, and the link in the row | |
+| 66 | `profile.weights.deleted`\* | Weight deleted. | Çəki silindi. | 体重を削除しました。 | After | |
+| 67 | `profile.waists.deleted`\* | Waist measurement deleted. | Bel ölçüsü silindi. | 腹囲を削除しました。 | After | |
+| 68 | `profile.weights.deleteError`\* | Couldn't delete it. Try again. | Silmək alınmadı. Yenidən cəhd edin. | 削除できませんでした。もう一度お試しください。 | In the window | |
+| 69 | `profile.weights.fromHealthApp`\* | This weight comes from {healthApp}. You can delete it there. | Bu çəki {healthApp} tətbiqindən gəlib. Onu orada silə bilərsiniz. | この体重は{healthApp}から取り込んだものです。そちらで削除できます。 | **Step 2** | |
+| 70 | `profile.waists.fromHealthApp`\* | This waist measurement comes from {healthApp}. You can delete it there. | Bu bel ölçüsü {healthApp} tətbiqindən gəlib. Onu orada silə bilərsiniz. | この腹囲は{healthApp}から取り込んだものです。そちらで削除できます。 | **Step 2** | |
+| 71 | `me.privacy.export.hiddenNumbers`\* | The file can include your weight and waist numbers, even though they're hidden in the app. | Tətbiqdə gizlədilsə də, çəki və bel ölçüsü rəqəmləriniz faylda ola bilər. | アプリで非表示にしていても、ファイルには体重と腹囲の数値が含まれることがあります。 | Export screen, before the file is made | |
+
+## 5. The checks on a number (`valueCheck.*`, `ageCheck.*`)
+
+`{value}` includes its unit. With feet and inches, `{unit}` is row 40.
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 72 | `valueCheck.title`\* | Is this right? | Bu düzdür? | これで合っていますか？ | Window, title | Neutral: gives no reason |
+| 73 | `valueCheck.body`\* | You entered {value}. | Yazdığınız: {value}. | 入力した値は{value}です。 | Window, text | |
+| 74 | `valueCheck.bodyHidden`\* | You chose to hide weight numbers, so the number isn't shown. If you're not sure, enter it again. | Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün rəqəm göstərilmir. Əmin deyilsinizsə, onu yenidən yazın. | 体重の数値を表示しない設定のため、数値は表示していません。はっきりしない場合は、もう一度入力してください。 | Window, text | |
+| 75 | `valueCheck.confirm`\* | Yes, save it | Bəli, yadda saxlayın | はい、保存する | Main button | Same as `healthNumbers.check.confirmYes` |
+| 76 | `valueCheck.change`\* | Change it | Dəyişin | 変更する | Second button | Same as `healthNumbers.check.confirmChange` |
+| 77 | `valueCheck.weightRefused`\* | This doesn't look like a weight in {unit}. Check the number and the unit. | Bu rəqəm {unit} ilə göstərilən çəkiyə oxşamır. Rəqəmi və ölçü vahidini yoxlayın. | {unit}で表した体重ではないようです。数値と単位を確認してください。 | Under the field | Pattern of `healthNumbers.check.blocked` |
+| 78 | `valueCheck.heightRefused`\* | This doesn't look like a height in {unit}. Check the number and the unit. | Bu rəqəm {unit} ilə göstərilən boya oxşamır. Rəqəmi və ölçü vahidini yoxlayın. | {unit}で表した身長ではないようです。数値と単位を確認してください。 | Under the field | |
+| 79 | `valueCheck.waistRefused`\* | This doesn't look like a waist measurement in {unit}. Check the number and the unit. | Bu rəqəm {unit} ilə göstərilən bel ölçüsünə oxşamır. Rəqəmi və ölçü vahidini yoxlayın. | {unit}で表した腹囲ではないようです。数値と単位を確認してください。 | Under the field | |
+| 80 | `valueCheck.yearRefused`\* | Check the year. | Doğum ilini yoxlayın. | 生まれた年を確認してください。 | Under the birth year | Both name the field: "the year" alone is unclear in setup |
+| 81 | `ageCheck.title`\* | Are you 18 or older? | 18 yaşınız tamam olub? | 18歳以上ですか？ | Window. Buttons: `common.yes`, `common.no` | |
+| 82 | `ageCheck.adultsOnly`\* | {app} is for people aged 18 and over. | {app} tətbiqi 18 yaşı tamam olanlar üçündür. | {app}は、18歳以上の方のためのアプリです。 | Under the birth year | |
+
+## 6. Tobacco and alcohol answers
+
+| # | Key | English | AZ | JA | Where | Notes |
+|---|---|---|---|---|---|---|
+| 83 | `profile.tobacco.planRunning` | Your quit plan is running. Changes here don't stop it. | Tərk etmə planınız davam edir. Buradakı dəyişikliklər onu dayandırmır. | 禁煙プランは続いています。ここで変更しても、プランは止まりません。 | Tobacco, plan running | |
+| 84 | `profile.tobacco.quitting` | What are you quitting? | Nəyi tərk edirsiniz? | やめるものは何ですか？ | Above the products | True before and after the quit date |
+| 85 | `profile.tobacco.newDate` | If you've started using something new since your quit date, you can choose a new date in your quit plan. | Tərk etmə tarixindən sonra yeni bir məhsuldan istifadə etməyə başlamısınızsa, tərk etmə planınızda yeni tarix seçə bilərsiniz. | 禁煙開始日のあとに新しく使いはじめたものがある場合は、禁煙プランで新しい日付を選べます。 | Under the products | No blame, no word for "relapse" |
+| 86 | `profile.tobacco.row` | Tobacco or nicotine | Tütün və ya nikotin | たばこ・ニコチン | Row | |
+| 87 | `profile.tobacco.needAnswer` | Choose an answer for each question first. | Əvvəlcə hər suala cavab seçin. | 先に、それぞれの質問の答えを選んでください。 | Save with an open question | |
+
+## 7. Already in the app: reuse
+
+| Use | Key |
+|---|---|
+| `profile.alcohol.row` (Alcohol) | `term.pillar.alcohol` (Spirtli içkilər / お酒). No new key |
+| Rows Birth year, Sex, Height, Weight | `onboarding.profile.birthYear`, `.sex`, `.height`, `.weight` |
+| Row Waist | `pillar.body.waistToHeight.name` |
+| Hide my weight numbers | `onboarding.profile.hideWeight` |
+| Line under the title | `onboarding.profile.note` |
+| Wheelchair question | `onboarding.profile.wheelchair` |
+| Titles "Your weight", "Your waist" | `weeklyReview.weight.title`, `weeklyReview.waist.title` |
+| Show details in notifications, and its helper | `settings.notifications.showDetails`, `.detailsHelper` |
+| Open your quit plan; Quit plan | `pillar.smokeFree.openQuit`; `home.areas.quitPlan` |
+| Alcohol safety note | `focusDetail.alcoholCaution` |
+| Add now; Not now; Close; Clear; Saved; Not added yet | `pillar.detail.addNow`; `common.notNow`, `.close`, `.clear`, `.saved`; `pillar.detail.notAddedYet` |
+| Not saved | `common.saveError` |
+| The two reminder texts on the locked screen | `notifications.checkIn.body`, `notifications.weeklyReview.body`. Unchanged |
+
+**Not in the app and not on the signed lists I was given:** `pillar.body.bmi.statusHidden` ("Added {date}"), which Profile needs when weights are hidden. Draft in inventory row 487: AZ "Əlavə olunub: {date}", JA 「{date}に追加」. Dr. Fatima or Halimat confirms the English.
+
+## 8. Lengths
+
+Judged by counting characters against the drawings (390 pt wide). Nothing was rendered, so Malik checks these at 100% and 195%.
+
+| Where | Problem | What to do |
+|---|---|---|
+| **Review day buttons,** AZ | "Bazar ertəsi" (Monday) with the tick doesn't fit a third of the row, and the drawing forbids a line break | Stack the three buttons when one doesn't fit. Never shorten to "B.e." |
+| **Row 40,** JA | 「フィートとインチ」 doesn't fit half the row on one line beside the circle | Let it take 2 lines, or stack |
+| **Alcohol row,** AZ | "Spirtli içkilər" and "Xeyr və ya nadirən" fill the row at 100% | Let the value go under the label when it doesn't fit, not only from 150% |
+| Row 75, AZ | "Bəli, yadda saxlayın", 20 characters against 12 | Fits at 100%; 2 lines at 195% |
+| Rows 20 and 25, AZ | 26 and 27 characters beside a switch | Fits at 100%; wraps at 195% |
+| Rows 14, 30 and 85, AZ | 90 to 130 characters | Free text, wraps. No fixed height |
+| Locked screen texts | AZ 51 and 47 characters (limit 65), JA 20 and 17 (limit 30) | Fit. Unchanged |
+
+## 9. English that is hard to translate
+
+- **Row 14, "check-in with drinks":** can be heard as checking in while drinking. AZ and JA say it in full.
+- **Row 17:** one key with two halves that can each be hidden (see the note there).
+- **Rows 55, 58, 59, "setup":** neither language has a short everyday word for it. AZ says "added at the start", JA "entered in the first settings".
+- **Row 48, "Profile":** the Me tab is already "Profil" in AZ.
+- **Row 2, "Areas to add":** AZ has no natural noun phrase, so the title is an invitation, "Add an area" (G43).
