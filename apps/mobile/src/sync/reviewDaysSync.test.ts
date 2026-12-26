@@ -64,7 +64,7 @@ const fakeAccount = (entries: [fromDay: string, day: string][] = []) => {
       .filter(({ deleted }) => deleted !== true)
       .map((row) => [row.from_day, row.day])
       .sort()
-  return { rpc, live, heldBack }
+  return { rpc, live, heldBack, tables }
 }
 
 type Account = ReturnType<typeof fakeAccount>
@@ -140,6 +140,25 @@ describe('the setup review day', () => {
     await passes(phone, 2)
     expect(account.live()).toEqual([['2026-11-01', 'fri']])
     expect(await phone.store.load()).toEqual([])
+  })
+
+  it('that only a newer app knew is read after the app update, although the row was downloaded before', async () => {
+    const account = fakeAccount([['2026-11-01', 'fri']])
+    const phone = await openPhone(account)
+    await passes(phone, 1)
+    phone.sync.stop()
+
+    // The row never changes again. The newer app knows its day: here one this build knows, at the same time stamp.
+    const row = account.tables.review_days?.[0]
+    if (row) row.day = 'sat'
+    const same = await openPhone(account, { db: phone.db })
+    await passes(same, 1)
+    expect(await same.store.load()).toEqual([])
+    same.sync.stop()
+
+    const updated = await openPhone(account, { db: phone.db, appVersion: '1.1.0' })
+    await passes(updated, 1)
+    expect(await updated.store.load()).toEqual([{ fromDay: '2026-11-01', day: 'sat' }])
   })
 })
 
