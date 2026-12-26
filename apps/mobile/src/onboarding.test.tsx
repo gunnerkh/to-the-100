@@ -2,7 +2,7 @@ import { createI18n, en as englishTexts } from '@tothe100/core-i18n'
 import type { HealthPermissionStatus } from '@tothe100/platform-health'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
-import { focusIdeaById } from './consts'
+import { consentMarketFor, focusIdeaById } from './consts'
 import { emptyAnswers, parseAnswers, serializeAnswers, type ConsentDecision, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStep } from './onboardingFlow'
 import {
@@ -47,7 +47,7 @@ const start = async ({ step = 'welcome', answers = {}, services = {}, language =
     updatedAt: 't0',
   })
   if (consent) {
-    storeMemoryHealthDecision(repository, consent === 'granted')
+    storeMemoryHealthDecision(repository, consent === 'granted', services.region === undefined ? 'uk' : consentMarketFor(services.region))
   }
   const fakeServices = createFakeServices(services)
   const view = await renderRouter(createRouteMap(repository, fakeServices, language), { initialUrl: paths[step] })
@@ -606,14 +606,14 @@ describe('rhythm and save', () => {
     ['DE', 'en', 'Your data is stored in the EU and encrypted.'],
     ['JP', 'en', 'Your data is stored in the EU and encrypted.'],
   ])('shows the storage line for market %s with the app in %s', async (region, language, line) => {
-    await start({ step: 'save', services: { region }, language })
+    await start({ step: 'save', services: { region }, language, consent: 'granted' })
 
     expect(screen.getByTestId('onboarding.save.storage')).toHaveTextContent(line)
   })
 
   it('shows the Azerbaijan line in Japanese too, not the EU line', async () => {
     const ja = createI18n({ language: 'ja' })
-    await start({ step: 'save', services: { region: 'AZ' }, language: 'ja' })
+    await start({ step: 'save', services: { region: 'AZ' }, language: 'ja', consent: 'granted' })
 
     const storage = screen.getByTestId('onboarding.save.storage')
     expect(storage).toHaveTextContent(ja.t('onboarding.save.storageNoteAz'))
@@ -909,10 +909,29 @@ describe('save and welcome in a build without a server', () => {
 })
 
 describe('save: "Not now" and the ways to sign in', () => {
+  // Dr. Fatima's RF-210 ruling, section 5, word for word.
+  it('health information on: says what comes back and that some answers stay on the phone', async () => {
+    await start({ step: 'save', consent: 'granted' })
+    expect(screen.getByText('Save your score')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.save.body')).toHaveTextContent(
+      'Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone.',
+    )
+  })
+
+  it.each(['declined', undefined] as const)('health information %s: offers an account and saves no score there, so no storage line', async (consent) => {
+    await start({ step: 'save', consent })
+    expect(screen.getByText('Create your account')).toBeOnTheScreen()
+    expect(screen.queryByText('Save your score')).toBeNull()
+    expect(screen.getByTestId('onboarding.save.body')).toHaveTextContent(
+      'Health information is off, so your answers stay only on this phone, even after you sign in.',
+    )
+    expect(screen.queryByTestId('onboarding.save.storage')).toBeNull()
+  })
+
   const buttons = () => screen.getAllByTestId(/^onboarding\.save\.(signIn\.\w+|notNow|continue)$/).map((button) => button.props.testID)
 
   it('shows only the ways this build has, with "Not now" below them', async () => {
-    const { view } = await start({ step: 'save', services: { canSignInWith: (provider) => provider === 'email' } })
+    const { view } = await start({ step: 'save', services: { canSignInWith: (provider) => provider === 'email' }, consent: 'granted' })
     expect(buttons()).toEqual(['onboarding.save.signIn.email', 'onboarding.save.notNow'])
     expect(screen.getByTestId('onboarding.save.storage')).toBeOnTheScreen()
     await view.unmount()

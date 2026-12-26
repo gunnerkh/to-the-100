@@ -5,6 +5,7 @@ import { setUpCheckIn } from './checkInTestHarness'
 import { ReminderSync } from './components'
 import { useLanguageRefresh } from './hooks'
 import type * as AppI18n from './i18n'
+import { createLanguageSetting } from './languageChoice'
 import { localeFor } from './locale'
 import type * as NotificationServices from './notificationServices'
 import { languageChoiceKey } from './sync'
@@ -78,6 +79,26 @@ describe('changing the language (onboarding T7, NT4)', () => {
     await act(async () => appState.mock.calls.forEach(([, listener]) => listener('active')))
     expect(shown()[0]).toBe(texts.ja.tab)
     expect(mockSecureItems.has(languageChoiceKey)).toBe(false)
+  })
+
+  it('a choice that could not be read at the start is read again at once, without leaving the app', async () => {
+    const onLanguage = jest.fn()
+    const setting = createLanguageSetting({
+      store: { getItem: async () => 'az', setItem: async () => undefined },
+      readNow: () => {
+        throw new Error('keychain')
+      },
+      phoneLanguage: () => 'en',
+      onLanguage,
+    })
+    expect(setting.language()).toBe('en')
+    const Followed = () => {
+      useLanguageRefresh(setting)
+      return null
+    }
+    await render(<Followed />)
+    await waitFor(() => expect(onLanguage).toHaveBeenCalledWith('az'))
+    expect(setting.choice()).toBe('az')
   })
 
   it('changes texts, dates and numbers on the open screen at once', async () => {

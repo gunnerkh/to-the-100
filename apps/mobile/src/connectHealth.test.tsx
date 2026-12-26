@@ -10,6 +10,7 @@ import MeRoute from './app/(tabs)/me'
 import AreaRoute from './app/area/[pillar]/index'
 import CountryRoute from './app/country'
 import HealthConsentRoute from './app/health-consent'
+import LanguageRoute from './app/language'
 import ScoreInfoRoute from './app/how-score-works'
 import WhyScoreMovedRoute from './app/why-score-moved'
 import { initialAppLockSnapshot } from './appLock'
@@ -122,6 +123,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       'area/[pillar]/index': AreaRoute,
       'health-consent': HealthConsentRoute,
       country: CountryRoute,
+      language: LanguageRoute,
       'how-score-works': ScoreInfoRoute,
       'why-score-moved': WhyScoreMovedRoute,
     },
@@ -595,4 +597,24 @@ it('Azerbaijani: the step has its own text, with the app name filled in', async 
   await openStep({ language: 'az' })
   expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Addım və yuxu məlumatlarınızı qoşun')
   expect(screen.getByTestId('me.connectHealth.body')).toHaveTextContent(/Health Connect tətbiqindən/)
+})
+
+describe('Me → Language (step 1, 1c)', () => {
+  it('the row names the language in use, opens the screen, and has the focus again after Back', async () => {
+    await openApp({ at: '/me' })
+    expect(screen.getByTestId('tabs.me.language')).toHaveTextContent(/Language.*English/)
+    await press('tabs.me.language')
+    expect(screen).toHavePathname('/language')
+    expect(isShown('me.language.title')).toBe(true)
+    focus.mockClear()
+    await press('me.language.back')
+    expect(await lastFocus()).toBe('tabs.me.language')
+  })
+
+  it('opened by a link, Back goes to Me', async () => {
+    await openApp({ at: '/language' })
+    await press('me.language.back')
+    await settle()
+    expect(screen).toHavePathname('/me')
+  })
 })

@@ -1406,7 +1406,13 @@ export const ja: TranslationResource = {
     },
     save: {
       title: 'スコアを保存する',
-      body: 'スマートフォンを変えたりなくしたりしても安心です。',
+      // English until Seima translates it (untranslated.ts): the old text promised too much (RF-210 ruling 5).
+      body:
+        "Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone.",
+      healthOff: {
+        title: 'Create your account',
+        body: 'Health information is off, so your answers stay only on this phone, even after you sign in.',
+      },
       apple: 'Appleで続ける',
       google: 'Googleで続ける',
       email: 'メールアドレスで続ける',
@@ -2082,8 +2088,9 @@ export const ja: TranslationResource = {
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
+      // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
-        'アプリのロック、「困ったときは」で選んだ国、お知らせの時間は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
+        'アプリのロック、言語の選択、「困ったときは」で選んだ国、お知らせの設定は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.
       buddiesLine:
         '共有している内容があれば、仲間は引き続きそれを見ることができます。止めるには、先に「家族」タブで共有をオフにしてください。',
@@ -2302,6 +2309,11 @@ export const ja: TranslationResource = {
     },
   },
   settings: {
+    // Language (step 1, 1c). Seima, 26 Dec 2026, step1-strings.md rows 34 and 36. NEEDS NATIVE REVIEW (batch 27).
+    language: {
+      heading: '言語',
+      buttonA11y: '言語：{language}',
+    },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: '通知に詳細を表示する',

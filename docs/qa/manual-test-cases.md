@@ -2040,7 +2040,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
 | 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the whole field comes into view by itself when it is tapped (RF-176), and the button can be scrolled into view (RF-141), for the email and for the code | |
-| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip | |
+| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip. With the health agreement declined: "Create your account" (`onboarding.save.healthOff.title`) and no storage line | |
 | 5 | Airplane mode on, tap a Google or Apple sign-in | The screen stays and says "Signing in isn't ready yet. Your information stays on this phone." (`account.signIn.unavailable`), read out once. Home doesn't open by itself. Open question: offline, "isn't ready yet" is not the real reason | |
 | 6 | Tap "Not now", also with the email form open | Home opens. Me doesn't show "Sign out" | |
 

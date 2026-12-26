@@ -320,6 +320,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     onAccountChange: (listener) => appAccountGate().onChange(listener),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
+    language: appLanguage,
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
     clearPhotoFiles,
     clearExportFolder,

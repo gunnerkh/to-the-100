@@ -7,6 +7,7 @@ import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, type ConsentMarket } from '../consts'
 import type { HealthLink } from '../healthAccess'
 import type { PauseReason } from '../healthConsent'
+import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
 import { firstStep, withSyncedProfile, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
@@ -57,6 +58,8 @@ export type OnboardingServices = {
   takeDeletedNotice?: () => Promise<boolean>
   // The automatic Need help sheet for the "Something else" text (need-help.md 4.1). Left out: no sheet (tests only).
   needHelp?: NeedHelpServices
+  // The app's language, for the button on onboarding screen 1. Left out: no button (tests only).
+  language?: Pick<LanguageSetting, 'language' | 'choose'>
   // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
   // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
   takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>

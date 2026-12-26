@@ -1144,7 +1144,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 
 #### 8b. The app language (26 Dec 2026, Gunduz)
 
-The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The choice always wins over the phone's language. Built without its screens: `languageChoice.ts` holds the rules and `appLanguage` in `i18n.ts` is the app's one copy.
+The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The choice always wins over the phone's language. `languageChoice.ts` holds the rules and `appLanguage` in `i18n.ts` is the app's one copy. The screens are in `components/LanguageChoice`: a button on setup's first screen and Me → Language (`/language`); both use `useLanguageChoice`.
 
 | Question | Decision |
 |---|---|
@@ -1155,6 +1155,7 @@ The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The c
 | Sign-out, "Delete my account", the mismatch delete, "Start again" | Remove it with the other device settings (`removeDeviceSettingsFrom`). iPhone keeps secure storage after the app is deleted, so leaving it would outlive the account. The language on the screen stays until the app closes, so "Your account is deleted." is in the language the person reads. If a new setup begins in that time, its first saved step stores the language again (`keep`). |
 | If it can't be saved | Nothing changes: it is saved first, then the app switches. |
 | What follows a change | Texts, dates and numbers at once. Reminders that already wait are planned again with the same times and the new text (NT4). The region (date order, clock, country) stays the phone's. |
+| What doesn't follow it | The phone's own windows, such as permission questions and the share sheet: they are in the phone's language. |
 | Agreements | A stored answer never changes. A health answer has its text version, its market and the language shown; an AI reading answer has the language in its version (`0.2-az`). Only a new major version asks again, so another language never does. |
 
 #### 9. Tests

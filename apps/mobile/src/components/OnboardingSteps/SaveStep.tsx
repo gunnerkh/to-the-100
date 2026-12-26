@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deletingLineDelayMs, storageNoteKeys } from '../../consts'
 import { newNotice, useDelayedFlag, useOnboarding, type Notice, type SignInProvider } from '../../hooks'
+import { canCalculateScore } from '../../onboardingFlow'
 import { PhoneDrawing } from '../Drawings'
 import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
@@ -18,8 +19,11 @@ export const SaveStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const navigation = useNavigation()
-  const { services, consentMarket, complete } = useOnboarding()
+  const { services, consentMarket, complete, healthConsent } = useOnboarding()
   const hasServer = services.hasBackend ?? true
+  // Without the health agreement nothing goes to the account, so the screen doesn't offer to save the score there.
+  const isHealthOn = canCalculateScore(healthConsent)
+  const titleKey = !hasServer ? 'onboarding.save.phoneOnly.title' : isHealthOn ? 'onboarding.save.title' : 'onboarding.save.healthOff.title'
   const [finishError, setFinishError] = useState<Notice | null>(null)
   const [unavailable, setUnavailable] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
@@ -94,7 +98,7 @@ export const SaveStep = () => {
     <OnboardingScreen
       step="save"
       testID="onboarding.save"
-      title={t(hasServer ? 'onboarding.save.title' : 'onboarding.save.phoneOnly.title')}
+      title={t(titleKey)}
       drawing={hasServer ? undefined : <PhoneDrawing testID="onboarding.save.drawing" />}
       isBusy={isBusy}
       // `finishError` below says it.
@@ -125,7 +129,7 @@ export const SaveStep = () => {
               <SecondaryButton label={t('common.notNow')} onPress={() => void finishNow()} testID="onboarding.save.notNow" isBusy={isBusy} />
             </>
           )}
-          {hasServer ? (
+          {hasServer && isHealthOn ? (
             <AppText variant="secondary" testID="onboarding.save.storage">
               {t(storageNoteKeys[consentMarket])}
             </AppText>
@@ -134,7 +138,7 @@ export const SaveStep = () => {
       }
     >
       {hasServer ? (
-        <AppText>{t('onboarding.save.body')}</AppText>
+        <AppText testID="onboarding.save.body">{t(isHealthOn ? 'onboarding.save.body' : 'onboarding.save.healthOff.body')}</AppText>
       ) : (
         <>
           <AppText>{t('onboarding.save.phoneOnly.body')}</AppText>

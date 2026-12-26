@@ -46,6 +46,8 @@ const SetupProgress = ({ progress, showsText }: SetupProgressProps) => {
 
 export type OnboardingFrameProps = {
   title?: string
+  // In Skip's place, on a screen without one: the language button on screen 1.
+  headerEnd?: ReactNode
   // A picture above the title.
   drawing?: ReactNode
   children: ReactNode
@@ -107,7 +109,7 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
 // button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
 // included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
 // under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
-export const OnboardingFrame = ({ title, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, headerEnd, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -139,7 +141,7 @@ export const OnboardingFrame = ({ title, drawing, children, footer, scrollRef, c
     <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.headerSide}>{onBack ? <BackButton onBack={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
-        <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
+        <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : headerEnd}</View>
       </View>
       {progress ? <SetupProgress {...progress} /> : null}
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
@@ -166,6 +168,7 @@ const styles = StyleSheet.create({
     paddingEnd: spacing.item,
   },
   headerSide: {
+    flexShrink: 1,
     minHeight: 48,
     justifyContent: 'center',
   },
