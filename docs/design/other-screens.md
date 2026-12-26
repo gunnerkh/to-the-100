@@ -226,7 +226,7 @@ Halimat, 1 Dec 2026. Built in F15; the technical rules are in [Hirao's F15 plan 
 **What the user keeps:** the lock is an overlay, not a new route. After unlocking they're back on the same screen with the same scroll, including a half-done check-in or a typed meal that wasn't saved yet. A notification or link tapped while locked opens after unlock (pillar detail 2.3). This keeps a daily check-in under 20 seconds even after the phone rang.
 
 **Lock screen layout** (one column, centred, no personal data, nothing from the screen under it):
-1. App name.
+1. [The はれ logo](brand/hale/README.md), 52 x 148, from 150% text 78 x 222. Screen readers read the app's name (`app.name`). Test ID `lock.logo`.
 2. Title "Hale is locked" (`appLock.title`, heading).
 3. Primary button "Unlock" (`appLock.unlock`), full width, 48 pt. One word on every phone; the system prompt itself names Face ID, Touch ID, fingerprint or the passcode.
 4. Text link "Need help?" (`help.link`, exists), 48 pt, under the button; opens Need help without unlocking ([need help 2](need-help.md#2-how-to-reach-it)).
@@ -848,7 +848,7 @@ Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). 
 
 | Part | Key | English |
 |---|---|---|
-| Small line | `app.name` | Hale |
+| [The はれ logo](brand/hale/README.md) | `app.name`, for screen readers only | Hale |
 | Title | `account.unreadable.title` (**new**) | Hale can't open right now |
 | Body | `account.unreadable.body` (**new**) | The app couldn't read what is saved on this phone. Try again, or close the app and open it again. Keep the app installed: deleting it can remove information that isn't saved anywhere else. |
 | Primary | `common.tryAgain` | Try again |
@@ -862,16 +862,16 @@ Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). 
 - **200% text on 360 x 800:** the whole column scrolls and starts at the top when it doesn't fit. Nothing is cut and nothing is sticky, except Need help? at the bottom (RF-135, below).
 
 **While the app checks (`checking`).**
-- **Layout:** the plain cover: background and the app name in the centre. Nothing personal, and no buttons except Need help? after 1 second (RF-135, below). Usually too short to notice.
-- **After 1 second:** a spinner and "Loading…" under the name ([standard states](README.md#7-standard-states)). After 10 seconds at most it becomes the `unreadable` screen.
-- **Screen reader:** the app name can be read but isn't announced. "Loading…" is announced once, when it appears. The spinner is hidden. When the app opens, focus goes where that screen normally puts it.
-- **200% text:** the app name, "Loading…" and Need help? are short and centred; they wrap and are never cut.
+- **Layout:** the plain cover: background and [the はれ logo](brand/hale/README.md) in the centre. Nothing personal, and no buttons except Need help? after 1 second (RF-135, below). Usually too short to notice.
+- **After 1 second:** a spinner and "Loading…" under the logo ([standard states](README.md#7-standard-states)). After 10 seconds at most it becomes the `unreadable` screen.
+- **Screen reader:** the logo is one image that reads the app's name; it can be read but isn't announced. "Loading…" is announced once, when it appears. The spinner is hidden. When the app opens, focus goes where that screen normally puts it.
+- **200% text:** the logo takes its larger size from 150%. "Loading…" and Need help? are short and centred; they wrap and are never cut.
 - **Checking again (`rechecking`):** sign-in or sync reported another user while the app was open. The same cover shows **at once**, over everything, open dialogs and sheets too; "Loading…" after 1 second. **Exception:** an open Need help or self-harm sheet is not covered. The cover comes when it closes, if the check hasn't ended ([the account gate](../architecture/architecture.md#rf-126-account-gate)).
 
 **Need help? on both screens (RF-135, designed 22 Dec, built 23 Dec):** a text link, `help.link`, at least 48 pt high, centred and fixed at the bottom above the safe area, at every text size. Same place and size on both screens, so it doesn't move when one follows the other or when "Loading…" shows. On `unreadable` the rest scrolls above it and is never covered by it. This replaces "nothing is sticky" for this link only.
-- **On the checking cover** it appears together with "Loading…", after 1 second. Its space and the space for "Loading…" are kept free from the start, so the app name doesn't move. The same on `rechecking`.
+- **On the checking cover** it appears together with "Loading…", after 1 second. Its space and the space for "Loading…" are kept free from the start, so the logo doesn't move. The same on `rechecking`.
 - **While Need help? is open** it stays open, whatever the check answers. Closing it shows what is true then: the cover, "can't open right now", the mismatch screen or the app. The 10-second limit keeps running.
-- **Screen reader:** on the cover: app name, "Loading…", Need help?. Only "Loading…" is announced. On `unreadable` the order doesn't change: title, body, Try again, "Loading…" when shown, Need help?. After closing, focus returns to the link if that screen is still there; otherwise it goes where the new screen puts it.
+- **Screen reader:** on the cover: the logo ("Hale"), "Loading…", Need help?. Only "Loading…" is announced. On `unreadable` the order doesn't change: title, body, Try again, "Loading…" when shown, Need help?. After closing, focus returns to the link if that screen is still there; otherwise it goes where the new screen puts it.
 - **App lock** comes first: while locked, only the lock screen's own Need help? shows.
 - **A Need help link** that comes before the first answer opens Need help? here at once, without waiting for "Loading…". Other links wait. If app lock is on, it is there after the unlock.
 - Test ID: `me.accountChecking.needHelp`.

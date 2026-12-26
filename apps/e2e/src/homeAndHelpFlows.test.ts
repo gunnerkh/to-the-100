@@ -51,6 +51,7 @@ describe('Home and Need help flows', () => {
       'home-check-in-done.yaml',
       'home-consent-off.yaml',
       'home-large-text.yaml',
+      'home-logo.yaml',
       'home-score-number.yaml',
       'home-trend-down.yaml',
       'home-trend-old-config.yaml',
@@ -196,6 +197,11 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'home.areasToAdd.title', values: { count: 6 } },
     { language: 'en', key: 'home.score.loadingA11yLabel' },
     { language: 'en', key: 'home.checkInRowA11yLabel', values: { value: '3 questions' } },
+  ],
+  // Read for the logo on Welcome.
+  'home-logo.yaml': [
+    { language: 'en', key: 'app.name' },
+    { language: 'ja', key: 'app.name' },
   ],
   'home-consent-off.yaml': [{ language: 'en', key: 'home.score.a11y.off' }],
   // The promise in Me's dialog, then Home keeping it.

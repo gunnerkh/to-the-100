@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>はれ: the logo, final design</title>
+<!-- Founder's choice, 26 Dec 2026: variant 1 of hare-logo.html, without "Hale" beside it. Spec: README.md, "The はれ logo".
+     Open with #mark, #welcome, #home or #languages to show one part only. No internet needed.
+     The letters are a drawing: outlines from Zen Maru Gothic Black, Copyright 2021 The Zen Maru Gothic Project Authors,
+     SIL Open Font License 1.1 (final/OFL-ZenMaruGothic.txt). -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1380px;background:#E7E3DB;color:#3B2A1A;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 45px 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--track:#EAD9B8;--arc:#BD5D14;--card:#FFFFFF;--div:#F0E4CF;
+--sky:#DCEBF7;--hill1:#C3D7A4;--hill2:#9DBB7A;--wall:#FFF8EC;--roof:#C9692F;--chim:#A84E0C;--door:#8A6246;--win:#F2B544;--trunk:#8A6246;--leaf:#6F9159;--path:#FFF0D2;--petal:#FFFFFF;--mid:#E08A3C}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--track:#59442F;--arc:#F0A04B;--card:#3B2D21;--div:#59442F;
+--sky:#26315A;--hill1:#3C5440;--hill2:#4C6A48;--wall:#E3CFAE;--roof:#B5602F;--chim:#8F4A1E;--door:#6B4A33;--win:#FFC94F;--trunk:#7A5A42;--leaf:#6B8F5A;--path:#B09C78;--petal:#EADFC8;--mid:#C9692F}
+.light .night,.dark .noon{display:none}
+section{margin-bottom:56px}
+.three{display:grid;grid-template-columns:repeat(3,390px);justify-content:space-between;align-items:start}
+.label{font-size:18px;line-height:24px;font-weight:600;margin-bottom:10px;color:#3B2A1A}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.phone.top{height:430px;border-radius:44px 44px 0 0}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+b{font-weight:600}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.lang{min-height:48px;display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--accent);font-weight:600}
+.lang svg{width:24px;height:24px}
+.bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar i{display:block;width:11%;height:8px;border-radius:4px;background:var(--arc)}
+.opt{min-height:52px;border-radius:26px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 18px;margin-top:8px}
+.opt i{width:22px;height:22px;border-radius:7px;border:2px solid var(--accent)}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 26px;background:var(--bg);border-top:1px solid var(--div)}
+.btn{min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--accent);color:var(--on)}
+.link{min-height:48px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.card{background:var(--card);border-radius:28px;padding:16px;margin-top:12px}
+.dateline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+.dateline .logo{flex:none}
+.score{display:flex;align-items:center;gap:16px}
+.score .ring{width:120px;flex:none;text-align:center}
+.score .ring svg{display:block;width:120px;height:120px}
+.logo{display:block}
+/* 200% text: letters double, pictures don't. */
+.big{font-size:34px;line-height:46px}
+.big h1{font-size:58px;line-height:72px}
+.big h2{font-size:42px;line-height:54px}
+.big .small{font-size:30px;line-height:40px}
+.big .status{font-size:16px;line-height:20px}
+.big .score{display:block}
+.big .score .ring{width:auto}
+.big .score .ring svg{margin:0 auto;width:160px;height:160px}
+.sheet{background:var(--bg);border-radius:28px;display:flex;align-items:center;justify-content:center;height:560px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="globe" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12 H21.5"/></g>
+    <g id="tree"><rect x="-3.5" y="-4" width="7" height="30" rx="3" fill="var(--trunk)"/><circle cx="0" cy="-18" r="20" fill="var(--leaf)"/><circle cx="-13" cy="-7" r="12" fill="var(--leaf)"/><circle cx="13" cy="-7" r="13" fill="var(--leaf)"/></g>
+    <g id="s68"><circle r="70" fill="none" stroke="var(--track)" stroke-width="10"/><circle r="50.9" fill="#F2B544"/><circle r="70" fill="none" stroke="var(--arc)" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="68 100" transform="rotate(-90)"/><text y="18" text-anchor="middle" font-size="52" font-weight="600" fill="#241A12">68</text></g>
+    <!-- The whole logo, 148 x 52. Eight rays, never a ring: the ring belongs to the score. -->
+    <g id="logo">
+      <!-- The same drawing as final/hare-logo.svg; only the colours come from the page, for light and dark. -->
+      <circle id="sun" cx="26" cy="26" r="13" fill="#F2B544"/>
+      <path id="rays" d="M26 6.8V2.6 M39.58 12.42L42.55 9.45 M45.2 26H49.4 M39.58 39.58L42.55 42.55 M26 45.2V49.4 M12.42 39.58L9.45 42.55 M6.8 26H2.6 M12.42 12.42L9.45 9.45" fill="none" stroke="var(--arc)" stroke-width="3.6" stroke-linecap="round"/>
+      <g transform="translate(60 42.6) scale(0.044)" fill="var(--text)">
+        <path id="ha" d="M 530 52 C 468 52 420 37 386 6 C 353 -24 336 -66 336 -120 C 336 -171 354 -213 389 -244 C 424 -276 474 -292 538 -292 C 543 -292 549 -292 555 -292 C 561 -292 567 -292 573 -291 C 572 -318 572 -346 570 -376 C 570 -406 569 -437 568 -469 C 534 -467 502 -466 470 -466 C 440 -465 413 -465 391 -466 C 371 -467 354 -474 341 -489 C 328 -504 321 -521 322 -541 C 323 -561 331 -578 346 -592 C 360 -605 377 -611 397 -610 C 417 -609 442 -609 472 -610 C 501 -611 532 -612 565 -613 C 564 -635 564 -656 564 -678 C 564 -698 564 -719 564 -738 C 564 -759 571 -776 586 -790 C 600 -805 617 -812 638 -812 C 659 -812 676 -805 690 -790 C 705 -776 712 -759 712 -738 C 712 -720 712 -701 712 -682 C 713 -663 713 -643 713 -623 C 769 -627 811 -632 839 -637 C 859 -640 877 -636 894 -624 C 910 -612 919 -596 922 -577 C 925 -558 921 -540 910 -524 C 898 -507 882 -497 863 -494 C 846 -491 825 -489 800 -486 C 774 -483 746 -481 716 -478 C 717 -438 718 -399 720 -362 C 720 -324 721 -290 722 -259 C 759 -246 793 -232 824 -215 C 855 -198 882 -182 904 -165 C 921 -152 931 -136 934 -116 C 937 -95 933 -76 921 -59 C 909 -42 893 -32 872 -28 C 852 -23 834 -27 818 -40 C 789 -63 757 -84 723 -102 C 711 1 647 52 530 52 Z M 199 53 C 178 56 160 52 143 40 C 126 29 116 13 112 -7 C 108 -29 105 -59 103 -98 C 101 -136 100 -179 99 -226 C 98 -274 98 -324 100 -376 C 100 -427 102 -477 105 -526 C 108 -575 111 -619 116 -659 C 120 -699 125 -731 131 -756 C 136 -776 148 -791 165 -802 C 182 -813 201 -816 221 -811 C 241 -806 256 -795 268 -778 C 278 -760 281 -741 276 -721 C 270 -697 265 -666 261 -630 C 257 -592 254 -552 251 -508 C 248 -464 246 -419 246 -372 C 244 -326 244 -281 245 -238 C 246 -194 247 -154 250 -119 C 252 -84 255 -55 259 -33 C 262 -13 258 6 246 22 C 235 40 219 50 199 53 Z M 530 -89 C 545 -89 556 -93 565 -100 C 574 -107 578 -119 578 -135 C 578 -136 578 -138 578 -141 C 578 -144 578 -147 577 -151 C 570 -152 562 -153 554 -154 C 546 -155 538 -155 530 -155 C 514 -155 502 -152 495 -146 C 488 -139 484 -131 484 -121 C 484 -110 488 -102 494 -97 C 502 -92 513 -89 530 -89 Z M 530 -89"/>
+        <path id="re" d="M 1306 85 C 1287 85 1270 78 1256 64 C 1241 50 1234 33 1234 13 L 1234 -154 C 1227 -143 1220 -132 1214 -122 C 1207 -112 1201 -103 1196 -94 C 1185 -76 1170 -65 1150 -60 C 1129 -56 1110 -60 1093 -71 C 1076 -82 1066 -98 1062 -118 C 1059 -139 1063 -157 1075 -174 C 1096 -203 1120 -238 1146 -276 C 1174 -316 1203 -355 1234 -395 L 1234 -497 C 1225 -495 1214 -492 1201 -488 C 1188 -483 1175 -479 1164 -476 C 1152 -473 1144 -470 1139 -469 C 1119 -464 1100 -468 1083 -478 C 1066 -490 1055 -505 1050 -525 C 1045 -545 1049 -564 1060 -581 C 1071 -598 1087 -609 1107 -614 C 1114 -616 1125 -618 1138 -621 C 1152 -624 1166 -627 1180 -630 C 1194 -633 1205 -636 1214 -637 C 1217 -638 1221 -639 1224 -640 C 1228 -640 1231 -640 1234 -641 L 1234 -769 C 1234 -789 1241 -806 1256 -820 C 1270 -834 1287 -841 1306 -841 C 1326 -841 1343 -834 1358 -820 C 1372 -806 1379 -789 1379 -769 L 1379 -623 C 1391 -614 1401 -603 1410 -589 C 1411 -588 1412 -586 1413 -585 C 1414 -584 1414 -582 1415 -581 C 1444 -602 1473 -620 1502 -632 C 1531 -646 1561 -652 1590 -652 C 1667 -652 1722 -627 1754 -577 C 1787 -527 1794 -450 1776 -347 C 1768 -301 1762 -265 1758 -238 C 1755 -212 1753 -192 1753 -180 C 1753 -166 1754 -158 1756 -153 C 1759 -148 1762 -145 1766 -143 C 1779 -136 1793 -135 1808 -142 C 1822 -148 1838 -159 1857 -176 C 1872 -190 1890 -195 1912 -192 C 1932 -189 1949 -179 1962 -164 C 1975 -148 1981 -130 1979 -109 C 1977 -88 1968 -71 1953 -57 C 1906 -14 1857 11 1806 18 C 1755 25 1709 17 1670 -6 C 1633 -29 1612 -63 1604 -109 C 1598 -155 1602 -218 1618 -299 C 1630 -358 1636 -402 1636 -432 C 1635 -461 1630 -481 1620 -492 C 1609 -503 1595 -508 1577 -508 C 1560 -508 1540 -501 1518 -487 C 1497 -473 1474 -454 1450 -431 C 1427 -408 1403 -382 1379 -353 L 1379 13 C 1379 33 1372 50 1358 64 C 1343 78 1326 85 1306 85 Z M 1306 85"/>
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<section id="mark"><div class="sheet light" id="sheet"></div></section>
+<section id="welcome"><div class="three"></div></section>
+<section id="home"><div class="three"></div></section>
+<section id="languages"><div class="three"></div></section>
+
+<script>
+(function () {
+  // On Home the logo is decoration: the screen reader skips it.
+  var logo = function (height, isSpoken) {
+    return '<svg class="logo" width="' + height * 148 / 52 + '" height="' + height + '" viewBox="0 0 148 52" ' + (isSpoken ? 'role="img" aria-label="Hale"' : 'aria-hidden="true"') + '><use href="#logo"/></svg>'
+  }
+  document.getElementById('sheet').innerHTML = logo(230, true)
+
+  var garden = '<svg viewBox="0 0 358 176" width="358" height="176" style="border-radius:28px;display:block" aria-hidden="true">' +
+    '<rect width="358" height="176" fill="var(--sky)"/>' +
+    '<g class="noon"><circle cx="262" cy="46" r="27" fill="#F2B544"/><g fill="#fff"><rect x="128" y="36" width="66" height="17" rx="8.5"/><circle cx="153" cy="36" r="13"/><circle cx="170" cy="38" r="9"/><rect x="306" y="72" width="40" height="12" rx="6"/><circle cx="324" cy="72" r="9"/></g></g>' +
+    '<g class="night"><path transform="translate(220 4) scale(1.5)" d="M34 13 A16 16 0 1 0 43 34 A13 13 0 0 1 34 13 Z" fill="#F9E3B0"/><g fill="#FBEFDD"><circle cx="196" cy="30" r="2"/><circle cx="318" cy="28" r="2"/><circle cx="334" cy="66" r="1.6"/><circle cx="132" cy="22" r="1.6"/><circle cx="44" cy="34" r="2"/><circle cx="218" cy="72" r="1.6"/></g></g>' +
+    '<path d="M0 112 C58 82 128 90 192 110 C246 126 304 104 358 98 V176 H0 Z" fill="var(--hill1)"/>' +
+    '<path d="M52 122 V84 H112 V122 Z" fill="var(--wall)"/><path d="M43 87 L82 54 L121 87 Z" fill="var(--roof)" stroke="var(--roof)" stroke-width="6" stroke-linejoin="round"/>' +
+    '<rect x="99" y="56" width="9" height="18" rx="2" fill="var(--chim)"/><path d="M75 122 V104 a8 8 0 0 1 16 0 V122 Z" fill="var(--door)"/>' +
+    '<rect x="58" y="94" width="12" height="12" rx="3" fill="var(--win)"/><rect x="96" y="94" width="12" height="12" rx="3" fill="var(--win)"/>' +
+    '<use href="#tree" transform="translate(150 106)"/><use href="#tree" transform="translate(28 104) scale(.8)"/>' +
+    '<path d="M0 138 C68 112 140 122 214 140 C268 152 318 140 358 130 V176 H0 Z" fill="var(--hill2)"/>' +
+    '<path d="M75 121 H91 C94 132 130 134 164 143 C200 153 206 166 200 176 H138 C150 164 142 155 124 149 C96 141 76 136 75 121 Z" fill="var(--path)"/>' +
+    [[246, 156], [268, 162], [296, 154], [322, 161], [42, 158], [70, 164]].map(function (p) {
+      return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="var(--petal)"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="2" fill="var(--mid)"/>'
+    }).join('') + '</svg>'
+
+  var phone = function (label, scheme, classes, inside, lang) {
+    return '<div class="' + scheme + '"><div class="label">' + label + '</div><div class="phone ' + classes + '" lang="' + (lang || 'en') + '"><div class="status"><span>' + (scheme === 'dark' ? '21:14' : '9:41') + '</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>' + inside + '</div></div>'
+  }
+
+  var welcome = function (isBig) {
+    return '<div class="page"><div class="lang"><svg viewBox="0 0 24 24"><use href="#globe"/></svg>English</div><div class="bar"><i></i></div><div class="small" style="margin:8px 0 12px">Step 1 of 9</div>' + garden +
+      '<div style="margin:12px 0 8px">' + logo(isBig ? 78 : 52, true) + '</div><h1>Habits for a longer, healthier life</h1>' +
+      '<p style="margin:6px 0 12px">One score out of 100 for habits that research links to a longer, healthier life, and one small step each week.</p>' +
+      '<h2>What do you want to stay healthy for?</h2><div class="opt"><i></i>See my grandchildren grow up</div></div>' +
+      // From 150% the footer scrolls with the page, so it isn't in view here.
+      (isBig ? '' : '<div class="foot"><div class="btn">Continue</div><div class="link">I already have an account</div></div>')
+  }
+
+  var en = { date: 'Saturday 26 December', outOf: 'out of 100', score: 'Your score', trend: '3 higher than last week', areas: '8 of 11 areas · How it works', today: 'Today', steps: 'Steps', stepsValue: '6,240 / 8,000' }
+  var az = { date: '26 dekabr, şənbə', outOf: '100 baldan', score: 'Balınız', trend: 'Keçən həftədən 3&nbsp;bal&nbsp;çox', areas: 'Sahələr: 8/11 · Necə işləyir', today: 'Bu gün', steps: 'Addımlar', stepsValue: '6.240 / 8.000' }
+  var ja = { date: '12月26日（土）', outOf: '/ 100', score: 'スコア', trend: '先週より3点アップ', areas: '11項目中8項目・スコアのしくみ', today: '今日', steps: '歩数', stepsValue: '6,240 / 8,000' }
+
+  // From 150% the date is hidden today already, and the logo with it.
+  var home = function (text, greeting, isBig, date) {
+    return '<div class="page" style="padding-top:8px"><h1>' + greeting + '</h1>' +
+      (isBig ? '' : '<div class="dateline"><span class="small">' + (date || text.date) + '</span>' + logo(28, false) + '</div>') +
+      '<div class="card score"><div class="ring"><svg viewBox="-80 -80 160 160"><use href="#s68"/></svg><span class="small">' + text.outOf + '</span></div><div><b>' + text.score + '</b><br>' + text.trend + '<div class="small" style="margin-top:4px">' + text.areas + '</div></div></div>' +
+      '<div class="card"><h2>' + text.today + '</h2><div style="display:flex;justify-content:space-between;margin-top:12px"><span>' + text.steps + '</span><span style="color:var(--sec)">' + text.stepsValue + '</span></div></div></div>'
+  }
+
+  var fill = function (id, phones) { document.querySelector('#' + id + ' .three').innerHTML = phones.join('') }
+  fill('welcome', [
+    phone('Welcome, light', 'light', '', welcome(false)),
+    phone('Welcome, dark', 'dark', '', welcome(false)),
+    phone('Welcome, 200% text (scrolls)', 'light', 'big', welcome(true))
+  ])
+  fill('home', [
+    phone('Top of Home, light', 'light', 'top', home(en, 'Good morning', false)),
+    phone('Top of Home, dark', 'dark', 'top', home(en, 'Good evening', false)),
+    phone('Home, 200% text: no date, no logo', 'light', 'big', home(en, 'Good morning', true))
+  ])
+  fill('languages', [
+    phone('Azerbaijani, morning', 'light', 'top', home(az, 'Sabahınız xeyir', false), 'az'),
+    phone('Azerbaijani, longest greeting and date', 'light', 'top', home(az, 'Yenidən xoş gəlmisiniz', false, '29 dekabr, çərşənbə axşamı'), 'az'),
+    phone('Japanese, morning', 'light', 'top', home(ja, 'おはようございます', false), 'ja')
+  ])
+
+  var only = location.hash.slice(1)
+  if (/^(mark|welcome|home|languages)$/.test(only)) document.querySelectorAll('section').forEach(function (part) { if (part.id !== only) part.remove() })
+})()
+</script>
+</body>
+</html>

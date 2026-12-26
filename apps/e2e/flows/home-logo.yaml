@@ -1,0 +1,37 @@
+# The はれ logo: pictures of the welcome screen and Home (docs/design/brand/hale/README.md, "The はれ logo"). A person looks
+# at them: nothing overlaps on Home's date line, the logo stands apart from what is around it.
+# Expected: Welcome has the logo, read as the app's name, under the garden picture. Home has a small one at the end of the
+# date line; at 200% text the date and the logo are both gone.
+# Home's logo is decoration, hidden from screen readers, so Maestro can't see it: only the picture shows it.
+# `pnpm e2e` runs it once, in English at the phone's own look and text size. For the other pictures, set the look
+# (light or dark) and the text size on the phone first, and run this file with Maestro and `-e LANGUAGE=ja -e LOCALE=ja_JP
+# -e PICTURE=ja-dark` (iPhone; on Android clearing the data also clears the app's language).
+appId: com.tothe100.app
+name: Home - the logo on Welcome and on Home
+tags:
+  - home
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+  PICTURE: en
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome.logo
+      text: '(Hale|ハレ)'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: home-logo-01-welcome-${PICTURE}
+- runFlow: subflows/complete-onboarding.yaml
+- extendedWaitUntil:
+    visible:
+      id: home.header.greeting
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: home-logo-02-home-${PICTURE}
