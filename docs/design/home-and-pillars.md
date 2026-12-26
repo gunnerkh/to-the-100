@@ -277,7 +277,7 @@ Each missing item opens the shortest possible input. The build spec is below.
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 6 Dec 2026 (Halimat), RF-40. It gives a real target to every "Add now", to Home's building-state score card and to the Home card, so RF-30 can remove those dead ends |
+| Status | **1.1 for build**, 26 Dec 2026 (Halimat): the count is a count of areas (A1), Health numbers is one item, a skipped alcohol question is an item (RF-198), only the first list item has a button (A3), Dr. Fatima's [step 1 rulings](../compliance/step1-rulings-2026-12-26.md). Drawings: [screens-1.html](step1-2026-12-26/screens-1.html) 1-3. **1.0**, 6 Dec 2026 (Halimat), RF-40. It gives a real target to every "Add now", to Home's building-state score card and to the Home card, so RF-30 can remove those dead ends |
 | Goal | Add one missing area in one short step, then go back to where you were. Missing is never bad |
 | Reuses | Questions and storage from the [weekly review](weekly-review.md) (5.3, 6.2, 7) and [onboarding](onboarding.md) (screens 4, 5); health numbers from [health-numbers 3-4](health-numbers.md#3-routes-and-navigation); next-step lines from [area detail 5.1](pillar-detail.md#51-not-added-s3-how-to-add-it) |
 | Sign-off | Dr. Fatima (the blood sugar and cholesterol line in A6; the blood pressure line is her wording), Seima (AZ, JA, all **new** strings in A6), Hirao (A8), Malik (A9) |
@@ -286,29 +286,39 @@ Each missing item opens the shortest possible input. The build spec is below.
 
 An **item** is something the user can add now with one short answer. It is listed when its area is **not added** (area detail state S3, nothing stored or the input has expired). Areas that are **building** (some days in, not enough yet) are never items.
 
+**How the count is made.** Every one of the 11 areas is in exactly one group, so the three always add up to 11:
+
+| Group | Which areas | Where |
+|---|---|---|
+| Measured | `PillarResult.measured` is true | "{count} of 11 areas measured." |
+| To add | Not measured, and one answer now would start it: the items below. **One item per area** | "{count} left" on Home; the item rows |
+| Filling in | All other areas not measured: building, or waiting for the first check-in answer | "Filling in over time" on the list |
+
+Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, Purpose) + 2 filling in (Food, Mood) = 11. "{count} left" is never the number of readings or questions.
+
 | Item id | Area | Shown when | Line (exists unless marked) | Button | Opens |
 |---|---|---|---|---|---|
-| `bloodPressure` | Health numbers | No counted reading | "Measured at a pharmacy, a clinic or at home." (**new**, `areasToAdd.line.bloodPressure`) | "Add a reading" | `/health-numbers/add?number=bloodPressure` |
-| `bloodSugar` | Health numbers | No counted reading, and not "Leave blood sugar out" | "From a recent blood test, if you have one." (**new**, `areasToAdd.line.labTest`) | "Add a reading" | `/health-numbers/add?number=bloodSugar` |
-| `cholesterol` | Health numbers | No counted reading | Same as blood sugar | "Add a reading" | `/health-numbers/add?number=cholesterol` |
-| `body` | Body | No weight, or no height | `pillar.body.add` / `pillar.body.addWithHeight` | "Add now" | `/add/weight` (height first if missing) |
+| `healthNumbers` | Health numbers | No counted reading of any of the three. One is enough to start the area; the others are then added on its own page | "Blood pressure, blood sugar or cholesterol, if you have a recent reading." (**draft**, `areasToAdd.line.healthNumbers`; the two lines signed for single numbers are no longer used here) | "Add a reading" | `/health-numbers/add`, the chooser |
+| `body` | Body | No weight, no height, or neither | `pillar.body.add` / `pillar.body.addHeight` (**draft**) / `pillar.body.addWithHeight` | "Add now" | `/add/weight`; only the height missing: `/add/height`; both: height, then weight |
+| `alcohol` | Alcohol | Alcohol question skipped in setup (RF-198) | "Answer one question about alcohol." (**draft**, `pillar.alcohol.addQuestion`) | "Add now" | `/add/alcohol` |
 | `strength` | Fitness and strength | Not added | `pillar.fitness.add` | "Add now" | `/add/strength` |
 | `closePeople` | Family and friends | Not added | `pillar.familyFriends.add` | "Add now" | `/add/closePeople` |
 | `purpose` | Purpose | Not added | `pillar.purpose.add` | "Add now" | `/add/purpose` |
 | `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
 | `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → Connected data (still the stub until it's built; stays on Kataoka's RF-30 list). While this phone isn't connected, the Connect text and the connect step instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
-- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`, **new key, Sulaman adds to en.ts**) instead of the line above.
-- **Not items:** Food, Alcohol, Sleep and Mood. They fill in from the daily check-in, which Home already offers. They show only on the list screen, in "Filling in" (A3).
+- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, signed 26 Dec) instead of the line above. Health numbers keep their own line (`pillar.healthNumbers.gapExpired`).
+- **"Hide my weight numbers" on:** Body never shows on the Home card. It stays in the list, and the count includes it. If Body is the only item left, the Home card hides.
+- **Not items:** Food, Sleep and Mood, and Alcohol once its question is answered. They fill in from the daily check-in, which Home already offers. They show only on the list screen, in "Filling in" (A3).
 - **Parts, not items:** groups and waist. They are reached only from area detail "Add" (`/add/groups`, `/add/waist`), never from Home.
-- **Order:** the area matching the onboarding main focus first (`areasToAdd()` in `apps/mobile/src/firstScore.ts`), then by area points, largest first: Activity, Smoke-free, Fitness and strength, Health numbers (blood pressure, blood sugar, cholesterol), Family and friends, Body, Purpose.
+- **Order:** the area matching the onboarding main focus first (`areasToAdd()` in `apps/mobile/src/firstScore.ts`), then by area points, largest first: Activity, Smoke-free, Fitness and strength, Health numbers, Family and friends, Alcohol, Body, Purpose.
 
 ### A2. Home card (slot F, below the fold)
 
 | Part | Content | Key |
 |---|---|---|
 | Heading | "Areas to add · {count} left" (count = every item in A1, including ones put off with "Not now") | `home.areasToAdd.title` (**new**, plural) |
-| Suggestion | Area or number name, body bold; under it the item's line | Names as on Your areas and `pillar.healthNumbers.<number>.name` |
+| Suggestion | Area name, body bold; under it the item's line | Names as on Your areas |
 | Helper | "Areas you haven't added don't lower your score." | `pillar.detail.addHelper` |
 | Button | The item's button from A1, **secondary** style (Home's one primary stays "Start check-in") | As A1 |
 | Text button | "Not now" | `common.notNow` |
@@ -316,7 +326,7 @@ An **item** is something the user can add now with one short answer. It is liste
 - **Not now:** that item is put off for 14 days (config `areasToAdd.notNowDays` = 14) and the card shows the next item at once. When every item is put off, the card hides. A put-off item still shows on the list screen.
 - **Hidden** when there are no items, and when the score is off (H1).
 - **Large text:** button and "Not now" stack, full width. Nothing truncates.
-- **Screen reader:** the heading, then "Blood pressure. Measured at a pharmacy, a clinic or at home." as one element, then the two buttons.
+- **Screen reader:** the heading, then "Purpose. Answer 2 short questions. About 30 seconds." as one element, then the two buttons.
 
 ### A3. Areas to add screen (list)
 
@@ -325,8 +335,8 @@ Route `/add` (`app/add/index.tsx`), deep link `tothe100://add`. Pushed screen wi
 1. Title "Areas to add" (`areasToAdd.title`, **new**).
 2. Measured line: "{count} of 11 areas measured." (`scoreInfo.measuredCount`), or in the building state "{count} of 11 areas measured. Add {missing} more to see your score." (`scoreInfo.measuredBuilding`).
 3. Helper: `pillar.detail.addHelper`.
-4. **Item rows** in A1 order. Each row: name (bold), line, button. **The first row's button is primary**; the others are secondary. So there is one clear next step.
-5. **"Filling in"** (`areasToAdd.fillingIn`, **new**: "Filling in from your check-ins"), only when at least one check-in area isn't measured yet. One row per such area: name and either its building line (`pillar.detail.buildingLine`) or, with no days yet, its next-step line (`pillar.food.add` and so on). No button; the row opens area detail.
+4. **Items** in A1 order. **The first has its own card with a primary button**: name (bold), line, button. The others share one card: name, line and an arrow, and the whole row is the button (changed 26 Dec; was a secondary button in each row). So there is one clear next step and a short list. Screen reader: "Purpose. Answer 2 short questions. About 30 seconds. Button."
+5. **"Filling in over time"** (`areasToAdd.fillingIn`, **changed draft**; the signed "Filling in from your check-ins" is not true for steps or for weekly answers). One row for each area in the "Filling in" group (A1): name and its building line (`pillar.detail.buildingLine`) or, with no days yet, its next-step line (`pillar.food.add` and so on). The row opens area detail, which has the button. Hidden when the group is empty.
 6. **Empty** (no items and nothing filling in): "Nothing to add right now." (`areasToAdd.empty`, **new**). No button.
 
 Loading, error and app lock: as area detail 4.4. Score off: the screen closes to Home at once, with no message (health-numbers 3 pattern).
@@ -341,7 +351,8 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 | `/add/closePeople` | Weekly review 7: close-people question (F4 wording) and its 4 answers | Tapping an answer saves it and closes. `periodic_answers 'close_people'` |
 | `/add/groups` | Weekly review 7: groups question, Yes · No | Tap saves and closes. `periodic_answers 'groups'` |
 | `/add/purpose` | Weekly review 7: the two purpose statements, one per screen, with their helper | Statement 1: tap moves to statement 2. Statement 2: tap saves both and closes. Leaving before statement 2 saves nothing. Back from 2 shows 1's answer ticked |
-| `/add/weight` | Onboarding 4 height field (only if height is missing, on its own screen first), then weekly review 6.2 weight screen | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. "Hide weight numbers" works as in 6.2 |
+| `/add/weight`, `/add/height` | The fields, units, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). Height is asked first if it is missing too | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. With weights hidden: dots, then "Saved" |
+| `/add/alcohol` | Onboarding 6: question, "Why we ask", Yes · No or rarely | Tap saves and closes. After "Yes" the area moves to "Filling in over time": the drinks question is in the check-in. After "No or rarely" it is measured |
 | `/add/waist` | Weekly review 7: waist screen (illustration, number pad, cm or in) | Primary "Save". `periodic_answers 'waist'` |
 | `/add/tobacco` | Onboarding 5: question, follow-ups and "Why we ask". **Without** the quit plan offer: Smoke-free area detail already shows "Start a quit plan" | Primary "Save" after the last follow-up. Same storage as onboarding 5 |
 
@@ -364,9 +375,10 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 |---|---|---|
 | `home.areasToAdd.title` | Areas to add · {count} left | `{count}` formatted for the locale. An ICU plural if AZ or JA needs one (Seima) |
 | `areasToAdd.title` | Areas to add | List screen title |
-| `areasToAdd.line.bloodPressure` | Measured at a pharmacy, a clinic or at home. | Dr. Fatima's wording (PR #245 review) |
-| `areasToAdd.line.labTest` | From a recent blood test, if you have one. | Blood sugar and cholesterol. Dr. Fatima checks |
-| `areasToAdd.fillingIn` | Filling in from your check-ins | List heading |
+| `areasToAdd.line.healthNumbers` | Blood pressure, blood sugar or cholesterol, if you have a recent reading. | **Draft**, 26 Dec |
+| `areasToAdd.line.bloodPressure`, `.labTest` | | **Not used** since 26 Dec (one item for the area). Don't add them |
+| `areasToAdd.fillingIn` | Filling in over time | List heading. **Draft**, 26 Dec |
+| `pillar.alcohol.addQuestion`, `pillar.body.addHeight` | Answer one question about alcohol. / Add your height. | **Drafts**, 26 Dec. Also on area detail 5.1 |
 | `areasToAdd.empty` | Nothing to add right now. | |
 | `areasToAdd.needValue` | Choose a number of days first. | Strength, Save with "—" |
 | `common.save` | Save | Shared |
@@ -377,7 +389,7 @@ Everything else is reused (A1-A4). All **new** strings go to Seima after Dr. Fat
 
 Card: `home.areasToAdd` (root), `home.areasToAdd.item.<itemId>` (an empty marker view naming the shown item), `home.areasToAdd.add` (the button, whatever its label; as in health-numbers 3), `home.areasToAdd.notNow`.
 List: `area.add` (root), `area.add.back`, `area.add.row.<itemId>`, `area.add.row.<itemId>.button`, `area.add.fillingIn`, `area.add.empty`.
-Entry screens: root `area.add.<route>` (`area.add.strength`, `.closePeople`, `.groups`, `.purpose`, `.weight`, `.height`, `.waist`, `.tobacco`); `area.add.save`; answers `area.add.answer.<value>` (values as in the weekly review and onboarding IDs, for example `area.add.answer.3to5`); stepper `area.add.strength.days` (with `.increase`, `.decrease`).
+Entry screens: root `area.add.<route>` (`area.add.strength`, `.closePeople`, `.groups`, `.purpose`, `.weight`, `.height`, `.waist`, `.tobacco`, `.alcohol`); `area.add.save`; answers `area.add.answer.<value>` (values as in the weekly review and onboarding IDs, for example `area.add.answer.3to5`); stepper `area.add.strength.days` (with `.increase`, `.decrease`).
 First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`, IDs use `home.areasToAdd.*` and `area.add.*`.
 
 ### A8. Build notes (Sulaman, reviewed by Hirao)
@@ -400,6 +412,9 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 8. Score off: no card; deep link `tothe100://add` closes to Home.
 9. 200% text, 360 x 800, EN, AZ, JA: card, list and each entry screen with nothing truncated, one primary at most.
 10. No zeros for missing, no red, no points anywhere on these screens.
+11. For any stored result: measured + "{count} left" + rows under "Filling in over time" = 11 (test on many random results). No blood pressure, sugar or cholesterol: Health numbers counts once. After one blood pressure reading it is gone from the list.
+12. "Hide my weight numbers" on, Body and Purpose left: Home says "2 left" and never suggests Body; the list has both.
+13. Alcohol skipped in setup: it is an item. "Yes": it moves to "Filling in over time". "No or rarely": measured.
 
 ## Progress tab
 1. **Score history:** line chart, toggle 8 weeks / 6 months / 1 year. Points are weekly scores. Area changes (new area added, scoring update) marked with a small dot and label.

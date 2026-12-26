@@ -14,7 +14,7 @@
 - No account until screen 9. Data stays on the device until sign-in.
 
 ## Screen 1: Welcome and your why
-- **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English".
+- **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English". Full rules, and what is ticked before a choice: [Language and units](language-and-units.md) (26 Dec 2026).
 - **Notice above the title:** after a sign-out, an account deletion finished at app start, or an account mismatch delete. Plain text, read as one element. Texts: [other screens](other-screens.md). If a meal photo couldn't be deleted, its line comes last, or stands alone (RF-158).
 - **Top:** app name and a calm illustration.
 - **Title:** "Habits for a longer, healthier life"
@@ -50,7 +50,7 @@
   - Every other permission state (Health Connect needs an update, cancelled twice, the Health Connect rationale screen, iOS read permissions that can't be checked): [permissions.md](permissions.md#3-health-connect-android).
 
 ## Screen 4: Confirm your profile
-- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty with a stepper or picker.
+- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty. **Since 26 Dec 2026: number fields, not steppers, for birth year, height and weight, with the units, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens).**
 - Sex options: Female · Male · Prefer not to say ("We'll use averages for targets").
 - Toggle: "Hide weight numbers from me" (default off).
 - Short note: "We use these to set fair targets for your age."

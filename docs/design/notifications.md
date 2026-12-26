@@ -119,7 +119,8 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | **Allowed** (permission granted; Android 12 and lower by default) | No card. Sections as above |
 | **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
 | **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`settings.notifications.askBody`, **new**) and primary "Turn on" (`settings.notifications.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
-| **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7) |
+| **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7). Me's summary leaves out "Review on {day}" (Dr. Fatima, 26 Dec 2026) |
+| **Score paused** (RF-156) | As score off, with "The weekly review is paused while your score is paused." (`settings.notifications.review.scorePaused`, **new**, signed 26 Dec 2026) |
 | **Both switches off** | Nothing extra. Me's summary says "Reminders are off" |
 | **Review day changed** | If the new day starts later than the next review (the 4-day rule, [weekly review 2](weekly-review.md#2-weeks-days-and-when-the-review-runs)), a line under the day buttons: "Your next review is on {date}." (`settings.notifications.review.nextOn`, **new**; local long date, "Sunday 14 December"). Shown until that date. The reminder follows the same date (`reviewDayInEffect` in `apps/mobile/src/reminders.ts`) |
 | **Offline** | Works the same: everything is on the phone |
@@ -157,6 +158,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | `settings.notifications.review.timeA11y` | Review time, {time} | Screen reader |
 | `settings.notifications.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
 | `settings.notifications.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
+| `settings.notifications.review.scorePaused` | The weekly review is paused while your score is paused. | Score paused (RF-156). Signed 26 Dec 2026 |
 | `settings.notifications.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
 | `settings.notifications.showDetails` | Show details in notifications | **New key, Sulaman adds to en.ts.** Decision 65 and inventory string 357 call it existing, but it isn't in `en.ts` (checked 10 Dec 2026). Key name kept as decision 65 gave it. **Signed by Dr. Fatima, 12 Dec 2026**, only together with the helper below |
 | `settings.notifications.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | Helper under the switch, always shown with it. **Changed and signed by Dr. Fatima, 12 Dec 2026** (was "Your reminders stay neutral either way. Nothing personal shows on your lock screen."). See the sign-off below |
@@ -201,6 +203,8 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 ### Answered (PR #245 review, 6 Dec 2026)
 
 - **"Show details in notifications"** stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). It uses `settings.notifications.showDetails` and keeps its honest helper. Correction (10 Dec 2026): that key is not in `en.ts`, so it is a new key that Sulaman adds, not a reuse.
+
+- **Open again, for the founder (26 Dec 2026, Halimat).** The switch changes nothing today, and next to working switches it looks broken. My advice: leave it out until there is a notification with details to show. That would change decision 65 ("No, keep it"), so only the founder can decide it. **Until then it stays as specified and drawn.** Leaving it out needs no other change: the reminders are the same either way.
 
 ### "Show details in notifications": Dr. Fatima's sign-off (12 Dec 2026)
 
