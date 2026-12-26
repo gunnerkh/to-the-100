@@ -23,6 +23,7 @@ apps/e2e/
     home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
     home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works; "Turn it on" opens the health consent, ✕ keeps it off
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
+    home-logo.yaml               The logo on Welcome and Home: pictures (other looks, sizes and languages with -e, see the file)
     home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
     health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart; no Sleep or Steps rows (A5, fixed in #112)
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
@@ -119,6 +120,7 @@ apps/e2e/
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
 | home-areas-to-add | home | Yes | Added 26 Dec 2026. The main path of Areas to add: 1 of 11 to 3 of 11. No seed: `setup-check-in-user.yaml` with `DRINKER: "skip"`. The rest of Areas to add is by hand (MT-HOME-08, MT-AREA-07 to 12). Not run on a device yet. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. Needs a build that shows Snap (below, RF-192). |
+| home-logo | home | Yes | Added 26 Dec 2026. Pictures of the はれ logo on Welcome and Home, for a person to check; no device run yet. The file says how to take the dark, 200%, Azerbaijani and Japanese ones. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | home-trend-up, -down, -waiting, -old-config | home, seed | Only with `--dev-server` | RF-23 reader 1, score display rules rows 4b and 7: "3 higher than last week" (no See why), "2 lower than last week" with See why, the waiting line, and an old-config row recalculated in memory ("Same as last week"). Fresh install, then the trend seeds (section 2, "Home trend scenarios"). English only; for large text and AZ/JA see "Trend states at large text and in AZ/JA" there. Not run on a device yet. |
 | home-why-moved-areas | home, seed | Only with `--dev-server` | RF-23, Why your score moved part 4: the `trendDownAreas` seed, Home "6 lower than last week", See why, then exactly two area lines read from their labels, "Family and friends, 4 points lower." then "Food, 3 points lower.", no Sleep line and no "Small changes added up". Fresh install; English only. The wrap split ("Family and friends · " and "4 lower" as two texts) is checked on the 200% screenshots (section 2, "Trend states at large text and in AZ/JA") and in `apps/mobile/src/debugSeedTrend.test.tsx`. Not run on a device yet. |

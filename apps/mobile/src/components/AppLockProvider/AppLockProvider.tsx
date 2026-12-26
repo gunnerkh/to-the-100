@@ -4,6 +4,7 @@ import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AppLockServices } from '../../appLock'
 import { AppLockContext, useAppLockController, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { HareLogo } from '../Drawings'
 import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
 import { AppText, PrimaryButton } from '../OnboardingParts'
 import { WindowCover } from '../WindowCover'
@@ -17,13 +18,12 @@ export type AppLockProviderProps = {
   children: ReactNode
 }
 
-// The blank cover with the app name only: nothing from the screen under it (score display rules H17).
+// The blank cover with the logo only: nothing from the screen under it (score display rules H17).
 const PrivacyCover = ({ testID }: { testID: string }) => {
-  const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
     <View style={[styles.cover, { backgroundColor: themeColors.background }]} testID={testID}>
-      <AppText variant="question">{t('app.name')}</AppText>
+      <HareLogo testID={`${testID}.logo`} />
     </View>
   )
 }
