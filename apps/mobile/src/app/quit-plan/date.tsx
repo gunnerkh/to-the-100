@@ -1,14 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { QuitDateScreen } from '../../components'
-import { useQuitPlan } from '../../hooks'
-import { closeQuitScreen, closeToSmokeFree } from '../../quitPlanRoutes'
+import { useCloseToSmokeFree, useQuitPlan } from '../../hooks'
+import { closeQuitScreen } from '../../quitPlanRoutes'
 
 // Set your quit date: /quit-plan/date, tothe100://quit-plan/date; `?mode=change` while a plan is active (quit-plan
 // 2.3, 6.1). Someone who can't start a plan and has none goes to Smoke-free area detail.
 const QuitDateRoute = () => {
   const router = useRouter()
   const quitPlan = useQuitPlan()
+  const closeToSmokeFree = useCloseToSmokeFree()
   const { mode } = useLocalSearchParams<{ mode?: string }>()
   const isAllowed = quitPlan.activeQuitDate !== null || quitPlan.canStart
   // Only on the way in: after a save or a stop the screen closes by itself.
@@ -24,7 +25,7 @@ const QuitDateRoute = () => {
     <QuitDateScreen
       mode={mode === 'change' ? 'change' : 'start'}
       onBack={() => closeQuitScreen(router)}
-      onDone={(result) => (result === 'planEnded' ? closeToSmokeFree(router) : closeQuitScreen(router))}
+      onDone={(result) => (result === 'planEnded' ? closeToSmokeFree() : closeQuitScreen(router))}
     />
   )
 }
