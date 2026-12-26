@@ -1,0 +1,18 @@
+# Setup's profile screen with the iPhone's number pad open: two short, slow swipes bring the next answers above the pad.
+# scrollUntilVisible alone swipes 350 points there, so the answer went past the top of the small space that is left, and
+# the tap landed on the status bar (26 Dec 2026). The keyboard stays open: a tap on an answer works with it.
+appId: com.tothe100.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%,46%
+          end: 50%,34%
+          duration: 700
+      - swipe:
+          start: 50%,46%
+          end: 50%,34%
+          duration: 700
+      - waitForAnimationToEnd

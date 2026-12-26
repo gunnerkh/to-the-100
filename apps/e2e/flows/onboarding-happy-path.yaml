@@ -104,6 +104,7 @@ env:
 - assertVisible:
     id: onboarding.profile.birthYear.field
     text: "1965"
+- runFlow: subflows/scroll-above-number-pad.yaml
 # The answers can start under the pinned button: "above" keeps them clear of it, and of an open keyboard.
 - scrollUntilVisible:
     element:
