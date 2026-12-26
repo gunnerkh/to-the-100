@@ -5,7 +5,7 @@ import { createI18n, en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
 import { appHasTestId, readAppTestIds } from './appTestIds'
 import { extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, listSubflows, needsSeedLink, textWithSubflows } from './flows'
-import { reminderTestIds, reviewDayChoiceTestIds } from './reminderTestIds'
+import { reminderTestIds } from './reminderTestIds'
 import { isValidTestId } from './testIds'
 
 // Me → Notifications (docs/design/notifications.md NT7, story NT7): the walk-through and its test IDs.
@@ -18,7 +18,9 @@ const reminderFlows = flows.filter((flow) => flow.tags.includes('reminders'))
 const { t } = createI18n({ language: 'en' })
 const separator = t('settings.notifications.summarySeparator')
 const checkInAt = (time: string) => t('settings.notifications.summaryCheckIn', { time })
-const reviewOnSunday = t('settings.notifications.summaryReview', { day: 'Sunday' })
+const reviewOn = (day: string) => t('settings.notifications.summaryReview', { day })
+// The flow works out the day of the next review when it runs.
+const nextReview = '${output.nextReview}'
 
 describe('Reminder settings flow', () => {
   it('is reminder-settings.yaml, which runs by default and needs no seed', () => {
@@ -32,12 +34,14 @@ describe('Reminder settings flow', () => {
   })
 
   it('expects the strings from core-i18n', () => {
-    const text = reminderFlows[0]?.text ?? ''
+    const text = (reminderFlows[0]?.text ?? '').replaceAll(nextReview, 'Monday')
     const expected = [
       t('settings.notifications.title'),
-      [checkInAt('20:00'), reviewOnSunday].join(separator),
-      [checkInAt('19:00'), reviewOnSunday].join(separator),
-      reviewOnSunday,
+      [checkInAt('20:00'), reviewOn('Sunday')].join(separator),
+      [checkInAt('19:00'), reviewOn('Sunday')].join(separator),
+      [checkInAt('19:00'), reviewOn('Monday')].join(separator),
+      reviewOn('Monday'),
+      t('settings.notifications.review.nextOn', { date: 'Monday 7 December' }),
       t('settings.notifications.summaryOff'),
       ...['20:00', '19:00'].map((time) => t('settings.notifications.checkIn.timeA11y', { time })),
       ...['18:00', '21:00'].map((time) => t('settings.notifications.review.timeA11y', { time })),
@@ -49,31 +53,24 @@ describe('Reminder settings flow', () => {
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
   })
 
-  it('every flow uses only listed IDs of this screen, and never waits for the review day choice', () => {
+  it('every flow uses only listed IDs of this screen', () => {
     for (const flow of allFiles) {
       const used = extractTestIds(flow.text).filter((testId) => /^(tabs\.)?me\.notifications(\.|$)/.test(testId))
-      expect(used.filter((testId) => ![...reminderTestIds, ...reviewDayChoiceTestIds].includes(testId)), flow.name).toEqual([])
-      const lines = flow.text.split('\n')
-      lines.forEach((line, index) => {
-        if (!reviewDayChoiceTestIds.some((testId) => line.trim() === `id: ${testId}`)) return
-        expect(lines[index - 1]?.trim(), `${flow.name}:${index + 1}`).toBe('- assertNotVisible:')
-      })
+      expect(used.filter((testId) => !reminderTestIds.includes(testId)), flow.name).toEqual([])
     }
   })
 })
 
 describe('Reminder settings test IDs', () => {
-  const listed = [...reminderTestIds, ...reviewDayChoiceTestIds]
-
   it('follow the convention, each once', () => {
-    expect(listed.filter((testId) => !isValidTestId(testId))).toEqual([])
-    expect(new Set(listed).size).toBe(listed.length)
+    expect(reminderTestIds.filter((testId) => !isValidTestId(testId))).toEqual([])
+    expect(new Set(reminderTestIds).size).toBe(reminderTestIds.length)
   })
 
   it('are all set by the app', () => {
     // `${testID}Helper` ends inside a segment, which the reader of the app's IDs doesn't follow.
     const timeRow = readFileSync(join(mobileSource, 'components', 'NotificationsScreen', 'TimeRow.tsx'), 'utf8')
     expect(timeRow).toContain('testID={`${testID}Helper`}')
-    expect(listed.filter((testId) => testId !== 'me.notifications.review.timeHelper' && !appHasTestId(appIds, testId))).toEqual([])
+    expect(reminderTestIds.filter((testId) => testId !== 'me.notifications.review.timeHelper' && !appHasTestId(appIds, testId))).toEqual([])
   })
 })

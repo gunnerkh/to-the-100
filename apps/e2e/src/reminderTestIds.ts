@@ -1,6 +1,5 @@
 // Test IDs of Me → Notifications (docs/design/notifications.md NT7 7, and what the app adds to it). First segment `me`.
 
-/** On the screen or in Me today. */
 export const reminderTestIds: readonly string[] = [
   'tabs.me.notifications',
   'me.notifications',
@@ -35,14 +34,6 @@ export const reminderTestIds: readonly string[] = [
   'me.notifications.review.time.done',
   'me.notifications.review.time.saveError',
   'me.notifications.review.day',
-  'me.notifications.review.scoreOff',
-  'me.notifications.review.scorePaused',
-  'me.notifications.quietHours',
-  'me.notifications.details',
-]
-
-/** In the code, but on no screen before the review day can be stored (RF-210 R3). Flows may only check they are absent. */
-export const reviewDayChoiceTestIds: readonly string[] = [
   'me.notifications.review.day.options',
   'me.notifications.review.day.saturday',
   'me.notifications.review.day.sunday',
@@ -53,4 +44,8 @@ export const reviewDayChoiceTestIds: readonly string[] = [
   'me.notifications.review.day.errorText',
   'me.notifications.review.day.tryAgain',
   'me.notifications.review.nextOn',
+  'me.notifications.review.scoreOff',
+  'me.notifications.review.scorePaused',
+  'me.notifications.quietHours',
+  'me.notifications.details',
 ]
