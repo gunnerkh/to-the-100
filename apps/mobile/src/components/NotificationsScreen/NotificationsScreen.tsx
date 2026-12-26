@@ -10,12 +10,12 @@ import { newNotice, useCheckIn, useLeaveOnce, useOnboarding, useReminderPermissi
 import { localeFor } from '../../locale'
 import type { ReminderPermissionAccess } from '../../notificationServices'
 import type { ReminderChoices, ReviewDay } from '../../onboardingAnswers'
+import { onboardingCheckInDay } from '../../onboardingCheckIn'
 import { canCalculateScore } from '../../onboardingFlow'
 import { quitDateLabel } from '../../quitPlan'
-import { chosenReviewDay, delayedReviewDay, reviewDayEntryFor } from '../../reviewDays'
-import { reviewWeekdayNumber } from '../../weeklyReview'
+import { chosenReviewDay, delayedReviewDay, reviewDayEntryFor, reviewWeekdayNumber } from '../../reviewDays'
 import { CardRowLine } from '../CardRow'
-import { AppText, DividedCard, StatusMessage, ToggleRow } from '../OnboardingParts'
+import { AppText, DividedCard, StatusMessage, TextLink, ToggleRow } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { PermissionCard } from './PermissionCard'
 import { ReviewDayChoice } from './ReviewDayChoice'
@@ -33,9 +33,9 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const leave = useLeaveOnce()
-  const { answers, healthConsent, pauseReason, saveErrorNotice, services, update } = useOnboarding()
+  const { answers, completedAt, healthConsent, pauseReason, saveErrorNotice, services, update } = useOnboarding()
   const { checkInDay } = useCheckIn()
-  const { history, change } = useReviewDays()
+  const { status: reviewDaysStatus, history, change, retry: retryReviewDays } = useReviewDays()
   const { permission, request } = useReminderPermission(access)
   const formatTime = useReminderTime()
   const titleRef = useRef<ComponentRef<typeof Text>>(null)
@@ -71,7 +71,8 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
     const isSaved = await change(reviewDayEntryFor(history, checkInDay, day)).catch(() => false)
     if (!isSaved) setDayError(newNotice())
   }
-  const nextReview = delayedReviewDay(history, checkInDay)
+  const onboardingDay = completedAt ? onboardingCheckInDay({ completedAt, now: services.now() }) : null
+  const nextReview = delayedReviewDay(history, checkInDay, onboardingDay)
 
   const quietTimes = { from: formatTime(quietHours.start), to: formatTime(quietHours.end) }
   // The last time the picker offers, not the start of quiet hours: a plus button that stops before the line says it does
@@ -122,7 +123,16 @@ export const NotificationsScreen = ({ access, onDone }: NotificationsScreenProps
           <AppText variant="question">{t('settings.notifications.review.heading')}</AppText>
           {canCalculateScore(healthConsent) ? (
             <DividedCard>
-              {change ? (
+              {reviewDaysStatus === 'loading' ? (
+                <View style={styles.plainRow} accessible testID="me.notifications.review.day.loading">
+                  <AppText variant="quiet">{t('common.loading')}</AppText>
+                </View>
+              ) : reviewDaysStatus === 'error' ? (
+                <View style={styles.dayError} testID="me.notifications.review.day.error">
+                  <AppText>{t('me.privacy.loadError')}</AppText>
+                  <TextLink isFlush label={t('common.tryAgain')} onPress={retryReviewDays} testID="me.notifications.review.day.tryAgain" />
+                </View>
+              ) : change ? (
                 <View>
                   <ReviewDayChoice selected={chosenDay} onSelect={(day) => void chooseDay(day)} />
                   {nextReview ? (
@@ -211,6 +221,11 @@ const styles = StyleSheet.create({
   plainRow: {
     minHeight: 56,
     justifyContent: 'center',
+    paddingVertical: spacing.item,
+  },
+  dayError: {
+    alignItems: 'flex-start',
+    gap: spacing.item,
     paddingVertical: spacing.item,
   },
   underRow: {

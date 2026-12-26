@@ -4,6 +4,7 @@ import { useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
 import { focusViewFor, type FocusView } from './useHomeView'
 import { useOnboarding } from './useOnboarding'
+import { useReviewDays } from './useReviewDays'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type FinishedCheckIn = {
@@ -14,11 +15,12 @@ export type FinishedCheckIn = {
 
 // What the finished check-in screen says about the week. Both come from what is stored; the score isn't mentioned.
 export const useFinishedCheckIn = (): FinishedCheckIn => {
-  const { answers, healthConsent } = useOnboarding()
+  const { healthConsent } = useOnboarding()
   const { checkInDay, answersFor } = useCheckIn()
+  const { history } = useReviewDays()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
-  const { days } = currentReviewWeekFor(checkInDay, answers.rhythm.reviewDay)
+  const { days } = currentReviewWeekFor(checkInDay, history)
   // Home hides the focus without the health-data consent (H1), so this screen does too.
   const hasFocus = canCalculateScore(healthConsent) && weekly?.status === 'ready'
   return {

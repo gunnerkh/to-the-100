@@ -2,29 +2,25 @@ import { checkInDayFor, focusWeekMaxDays, isMorningWindow } from '@tothe100/core
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { FocusRecord } from '@tothe100/platform-storage'
-import { addDays, dateOf } from './checkInAnswers'
-import { alcoholCaution, focusIdeaById, reviewDayOptions, type FocusIdea } from './consts'
-import type { AlcoholAnswer, ReviewDay } from './onboardingAnswers'
+import { addDays } from './checkInAnswers'
+import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
+import type { AlcoholAnswer } from './onboardingAnswers'
+import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
 import { currentFocusFor } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
 
-const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
-
-/** The first review day on or after `day`. */
-export const nextReviewDayOnOrAfter = (day: string, reviewDay: ReviewDay): string => addDays(day, (weekdayOf(reviewDay) - dateOf(day).getDay() + 7) % 7)
-
 /**
  * The focus week of a live focus row (architecture 5.3.6): from its start to the day before the next row starts, else
  * to the next review day; at most 10 days (H8). `countsFrom` is set by a change of focus ("Make it my focus").
  */
-export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], reviewDay: ReviewDay, idea: FocusIdea): FocusWeek => {
+export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], history: ReviewDayHistory, idea: FocusIdea): FocusWeek => {
   const nextStart = rows
     .map((other) => other.weekStart)
     .filter((start) => start > row.weekStart)
     .sort()[0]
-  const lastDay = nextStart ? addDays(nextStart, -1) : nextReviewDayOnOrAfter(row.weekStart, reviewDay)
+  const lastDay = nextStart ? addDays(nextStart, -1) : nextReviewDay(history, row.weekStart)
   const maxLastDay = addDays(row.weekStart, focusWeekMaxDays - 1)
   return { weekStart: row.weekStart, lastDay: lastDay < maxLastDay ? lastDay : maxLastDay, action: row.action, countsFrom: row.countsFrom ?? null, targetDays: idea.targetDays }
 }

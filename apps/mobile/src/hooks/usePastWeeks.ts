@@ -1,15 +1,14 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { useCallback, useEffect, useState } from 'react'
-import { addDays } from '../checkInAnswers'
 import { baselineStartDayFor } from '../homeState'
 import { pastWeeksWaitMs } from '../consts'
 import { canCalculateScore } from '../onboardingFlow'
-import { pastWeeksFor, pastWeeksMax, type PastWeek } from '../pastWeeks'
-import { lastReviewDayBefore } from '../scoreTrend'
+import { pastReviewDaysFor, pastWeeksFor, type PastWeek } from '../pastWeeks'
 import { logStorageFailure } from '../storageFailureLog'
 import { useCheckIn } from './useCheckIn'
 import { useIsOffline } from './useIsOffline'
 import { useOnboarding } from './useOnboarding'
+import { useReviewDays } from './useReviewDays'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type PastWeeksState =
@@ -24,13 +23,14 @@ type ScoresRead = { day: string; scores: ReadonlyMap<string, number> | null }
 // The past weeks for Progress. `refreshKey` goes up each time the tab comes into view: another phone's scores may have
 // been pulled since.
 export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: () => void } => {
-  const { answers, completedAt, healthConsent } = useOnboarding()
+  const { completedAt, healthConsent } = useOnboarding()
   const { status, checkInDay: today, earliestScoreDay, lastWeeklyScore, readPastScores, requestFirstPull } = useCheckIn()
   const isOffline = useIsOffline()
   const weekly = useOptionalWeeklyReview()
-  const reviewDay = answers.rhythm.reviewDay
+  const { history } = useReviewDays()
   const hasConsent = canCalculateScore(healthConsent)
-  const latest = lastReviewDayBefore(today, reviewDay)
+  const listed = pastReviewDaysFor(today, history)
+  const [latest = today, oldest = today] = [listed[0], listed.at(-1)]
   const [read, setRead] = useState<ScoresRead | null>(null)
   const [attempt, setAttempt] = useState(0)
   // Read after the check-in's own pass, which fills in and corrects the last days.
@@ -43,7 +43,7 @@ export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: ()
       return undefined
     }
     let isActive = true
-    readPastScores(addDays(latest, -7 * (pastWeeksMax - 1)), latest).then(
+    readPastScores(oldest, latest).then(
       (scores) => {
         if (isActive) setRead({ day: latest, scores })
       },
@@ -56,7 +56,7 @@ export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: ()
       isActive = false
     }
     // `lastWeeklyScore` is a new object when the last week's score was corrected.
-  }, [canRead, latest, readPastScores, lastWeeklyScore, attempt, refreshKey])
+  }, [canRead, latest, oldest, readPastScores, lastWeeklyScore, attempt, refreshKey])
 
   // The scores of a signed-in person's other phone, or from before a reinstall, haven't come yet.
   const isFirstPullPending = lastWeeklyScore.status === 'ready' && earliestScoreDay.status === 'pending'
@@ -91,7 +91,7 @@ export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: ()
       eraseFloorDay: earliestScoreDay.eraseFloorDay,
       onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
     })
-    return { status: 'ready', weeks: pastWeeksFor({ today, reviewDay, startDay, scores: read.scores, focus: weekly?.data.focus ?? [] }) }
+    return { status: 'ready', weeks: pastWeeksFor({ today, history, startDay, scores: read.scores, focus: weekly?.data.focus ?? [] }) }
   }
 
   return { state: stateNow(), retry }

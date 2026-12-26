@@ -12,7 +12,7 @@ import {
 } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
 import { createMemoryCheckInStore } from './checkInTestHarness'
-import { CheckInProvider, FocusDaysProvider, MealLogProvider, WeeklyReviewProvider } from './components'
+import { CheckInProvider, FocusDaysProvider, MealLogProvider, ReviewDaysProvider, WeeklyReviewProvider } from './components'
 import { consentMarketFor } from './consts'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import type { OnboardingServices } from './hooks'
@@ -20,6 +20,7 @@ import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
+import type { ReviewDaysStore } from './reviewDays'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
 export type WeeklyReviewSetup = {
@@ -42,7 +43,12 @@ export type WeeklyReviewSetup = {
   openMealLogs?: () => Promise<MealLogStore>
   // Opens the weekly review's answers instead of the real store (one that is slow or can't be opened).
   openWeeklyReview?: () => Promise<WeeklyReviewStore>
+  // The stored review days (RF-201). Without it there is only the day from setup, as in the app until R3.
+  openReviewDays?: () => Promise<ReviewDaysStore>
 }
+
+const OptionalReviewDays = ({ openStore, children }: { openStore?: () => Promise<ReviewDaysStore>; children: ReactNode }) =>
+  openStore ? <ReviewDaysProvider openStore={openStore}>{children}</ReviewDaysProvider> : children
 
 // Sunday 29 November 2026, 15:00 (a review day for the default review day, Sunday). Onboarding on 20 November.
 export const reviewSunday = new Date(2026, 10, 29, 15, 0)
@@ -61,6 +67,7 @@ export const setUpWeeklyReview = async ({
   focusDaysOpenFails = false,
   openMealLogs,
   openWeeklyReview,
+  openReviewDays,
 }: WeeklyReviewSetup = {}) => {
   const db = await openTestDatabase()
   if (seed) await seed(db)
@@ -110,6 +117,7 @@ export const setUpWeeklyReview = async ({
   }
   const Providers = ({ children }: { children: ReactNode }) => (
     <OnboardingTestProviders repository={repository} services={services} language={language}>
+      <OptionalReviewDays openStore={openReviewDays}>
       <WeeklyReviewProvider openStore={openWeeklyReview ?? (async () => store)}>
         <CheckInProvider openStore={async () => checkInStore}>
           <FocusDaysProvider openStore={openFocusDays}>
@@ -117,6 +125,7 @@ export const setUpWeeklyReview = async ({
           </FocusDaysProvider>
         </CheckInProvider>
       </WeeklyReviewProvider>
+      </OptionalReviewDays>
     </OnboardingTestProviders>
   )
   return { db, repositories, weeklyReviewStore: store, focusDaysRepository, foodDays, mealLogStore, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }

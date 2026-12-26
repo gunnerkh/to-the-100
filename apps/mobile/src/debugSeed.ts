@@ -3,6 +3,7 @@ import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
+import { historyFromSetup } from './reviewDays'
 import { scoreForDay, type DayScoringSources } from './scoreSnapshots'
 import type { TobaccoRowValues } from './quitPlan'
 import { lastReviewDayBefore } from './scoreTrend'
@@ -318,7 +319,7 @@ export const seedTrendRowFor = (
   const current = scoreForDay(today, sources)
   if (current.score === null) throw new Error('No score today')
   if (trend.kind === 'none') return { day: addDays(today, -scenarioTrend.onboardingDaysAgo), result: current }
-  const day = lastReviewDayBefore(today, seedReviewDayFor(name, today) ?? trendReviewDayFor(today))
+  const day = lastReviewDayBefore(today, historyFromSetup(seedReviewDayFor(name, today) ?? trendReviewDayFor(today)))
   if (trend.kind === 'areas') return { day, result: withFractions(current, trend.fractions) }
   if (trend.kind === 'areaAdded') return { day, result: withoutPillar(current, trend.pillar) }
   const score = trend.kind === 'change' ? current.score - trend.change : current.score >= 50 ? current.score - 30 : current.score + 30
@@ -331,7 +332,7 @@ export const seedTrendRowFor = (
 export const seedWaitingReviewDayFor = (name: SeedScenarioName, today: string): string | null => {
   const { trend } = seedScenarioOf(name)
   if (trend?.row.kind !== 'none') return null
-  return lastReviewDayBefore(today, seedReviewDayFor(name, today) ?? trendReviewDayFor(today))
+  return lastReviewDayBefore(today, historyFromSetup(seedReviewDayFor(name, today) ?? trendReviewDayFor(today)))
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { ScoreSnapshotRecord } from '@tothe100/platform-storage'
+import { historyFromSetup } from './reviewDays'
 import { homeViewFor, type HomeInput } from './homeState'
 import {
   areaChangesFor,
@@ -42,10 +43,10 @@ const storeWith = (rows: ScoreSnapshotRecord[]) => ({ rowFor: async (day: string
 describe('lastReviewDayBefore', () => {
   it('is the latest review day before today; on review day itself, the one a week back (today is not final)', () => {
     // Monday 30 November 2026.
-    expect(lastReviewDayBefore('2026-11-30', 'sun')).toBe('2026-11-29')
-    expect(lastReviewDayBefore('2026-11-30', 'sat')).toBe('2026-11-28')
-    expect(lastReviewDayBefore('2026-11-30', 'mon')).toBe('2026-11-23')
-    expect(lastReviewDayBefore('2026-11-29', 'sun')).toBe('2026-11-22')
+    expect(lastReviewDayBefore('2026-11-30', historyFromSetup('sun'))).toBe('2026-11-29')
+    expect(lastReviewDayBefore('2026-11-30', historyFromSetup('sat'))).toBe('2026-11-28')
+    expect(lastReviewDayBefore('2026-11-30', historyFromSetup('mon'))).toBe('2026-11-23')
+    expect(lastReviewDayBefore('2026-11-29', historyFromSetup('sun'))).toBe('2026-11-22')
   })
 })
 
@@ -234,7 +235,7 @@ describe('Home status while the weekly score is read', () => {
     onboardingDay: '2026-11-10',
     lastWeeklyScore: { status: 'pending' },
     scoringUpdated: false,
-    reviewDay: 'sun',
+    reviewDays: historyFromSetup('sun'),
     reviewSavedToday: false,
     lastActiveDay: '2026-11-29',
     isOffline: false,

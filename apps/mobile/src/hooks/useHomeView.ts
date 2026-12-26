@@ -14,6 +14,7 @@ import { useOptionalFocusDays } from './useFocusDays'
 import { useIsOffline } from './useIsOffline'
 import { useLastAppOpenDay, type LastAppOpen } from './useLastAppOpenDay'
 import { useOnboarding } from './useOnboarding'
+import { useReviewDays } from './useReviewDays'
 import { useReviewToday } from './useReviewToday'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
@@ -104,6 +105,7 @@ export const useHomeView = (): HomeData => {
   const { fontScale } = useWindowDimensions()
   const isOffline = useIsOffline()
   const weekly = useOptionalWeeklyReview()
+  const reviewDays = useReviewDays()
   const reviewToday = useReviewToday()
   const focusDays = useOptionalFocusDays()
   const lastOpen = useLastAppOpenDay(services)
@@ -145,7 +147,7 @@ export const useHomeView = (): HomeData => {
         checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : { status: 'pending' },
       // Row 6 (RF-113 item 8): worked out in memory from the versioned configs by the check-in (`isScoringUpdated`).
       scoringUpdated: checkIn.scoringUpdated,
-      reviewDay: answers.rhythm.reviewDay,
+      reviewDays: reviewDays.status === 'ready' ? reviewDays.history : null,
       reviewSavedToday: reviewToday.review?.completed ?? false,
       lastActiveDay: lastActiveDayFor(
         checkInToday,

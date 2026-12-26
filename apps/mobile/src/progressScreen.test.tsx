@@ -11,6 +11,7 @@ import {
   type FocusRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native'
+import { historyFromSetup } from './reviewDays'
 import { expectFlushLink } from './linkTestHarness'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
@@ -558,7 +559,7 @@ describe('Progress, score and "Why your score moved"', () => {
 })
 
 describe('pastWeeksFor', () => {
-  const input = { today, reviewDay: 'sun' as const, startDay: '2026-11-02', scores: new Map<string, number>(), focus: [] }
+  const input = { today, history: historyFromSetup('sun'), startDay: '2026-11-02', scores: new Map<string, number>(), focus: [] }
 
   it('leaves out a first week whose review day came on day 1 or 2: it has no review', () => {
     expect(pastWeeksFor({ ...input, startDay: '2026-11-21' }).map(({ lastDay }) => lastDay)).toEqual(['2026-11-29'])

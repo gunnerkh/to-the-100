@@ -3,13 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ConnectStepReturn } from '../../connectStepReturn'
+import { addDays } from '../../checkInAnswers'
 import { spacing } from '../../consts'
-import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useThemeColors } from '../../hooks'
 import { AreasSection } from './AreasSection'
 import { AreasToAddCard } from './AreasToAddCard'
 import { FocusCard } from './FocusCard'
 import { HomeHeader } from './HomeHeader'
 import { localeFor } from '../../locale'
+import { nextReviewWeekday } from '../../reviewDays'
 import { formatHomeDate } from './homeFormat'
 import { LogNotSavedMessage } from './LogNotSavedMessage'
 import { ReviewCard } from './ReviewCard'
@@ -39,8 +41,9 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
-  const { services, answers } = useOnboarding()
-  const { status, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
+  const { services } = useOnboarding()
+  const { history: reviewDays } = useReviewDays()
+  const { status, checkInDay, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
   const [messageHeight, setMessageHeight] = useState(0)
   const messageOnHome = logNotSaved?.place === 'home' ? logNotSaved : null
   const home = useHomeView()
@@ -93,8 +96,8 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
       {/* A toast for the check-in sheet is drawn there, on top (CheckInSheet), not here under it. */}
       {toast && toastPlace === 'home' ? (
         <Toast
-          // "Week saved. See you next Sunday." uses the user's review day (weekly review section 8).
-          text={toast === 'weekSaved' ? t(`weeklyReview.focus.savedToast.${answers.rhythm.reviewDay}`) : t(toastTextKey[toast])}
+          // "Week saved. See you next Sunday." names the day of the next review (weekly review section 8).
+          text={toast === 'weekSaved' ? t(`weeklyReview.focus.savedToast.${nextReviewWeekday(reviewDays, addDays(checkInDay, 1))}`) : t(toastTextKey[toast])}
           onHide={dismissToast}
           bottom={messageOnHome ? messageHeight + spacing.section : undefined}
           testID={toastTestId[toast]}
