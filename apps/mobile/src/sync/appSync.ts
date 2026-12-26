@@ -15,7 +15,9 @@ import {
   createReviewDaysRepository,
   createScoreSnapshotRepository,
   createSetupAnswersRepository,
+  countHeldReviewDay,
   countHeldSetupAnswers,
+  countWaitingReviewDays,
   profileCopyPendingKey,
   queueFirstScoreEvent,
   tobaccoCopyPendingKey,
@@ -52,6 +54,7 @@ import {
   type ProfileRepository,
   type RecordChangeHook,
   type ScoreSnapshotRepository,
+  type ReviewDaysRepository,
   type SetupAnswersRepository,
   type SqlDatabase,
   type SyncStateRepository,
@@ -149,7 +152,7 @@ const heldOnboardingCopies = [
  * - consent **on**: the first complete pass has not run yet (offline, say). That pass settles it and the next pushes
  *   it, so Try again helps: it is counted in `pending`.
  * A stale mark (its row gone or a tombstone) counts nothing.
- * The setup answers that wait for their one-time copy (RF-210) count the same way, each on its own.
+ * The setup answers and a setup review day that wait for their one-time copy (RF-210) count the same way, each on its own.
  */
 export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number> => {
   let held = 0
@@ -160,7 +163,7 @@ export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number
     )
     held += row?.n ?? 0
   }
-  return held + (await countHeldSetupAnswers(db))
+  return held + (await countHeldSetupAnswers(db)) + (await countHeldReviewDay(db))
 }
 
 export const parkedEventName = 'sync_change_parked'
@@ -225,6 +228,9 @@ export const profileSyncTables: readonly SyncTable[] = ['profile']
 
 /** The alcohol answer and the main focus (RF-210): a pull or the one-time copy reloads the onboarding answers. */
 export const setupAnswersSyncTables: readonly SyncTable[] = ['setup_answers']
+
+/** The weekly review day (RF-210): a pull, its one-time copy or a refused change reloads it. */
+export const reviewDaysSyncTables: readonly SyncTable[] = ['review_days']
 
 /** The confirmed meal logs behind the check-in's Food and Drinks cards. */
 export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
@@ -423,6 +429,8 @@ export type AppSync = {
   scoreSnapshots: ScoreSnapshotRepository
   /** The alcohol answer and the main focus (RF-210). Screens read and change them through the onboarding store. */
   setupAnswers: SetupAnswersRepository
+  /** The weekly review day (RF-210). Screens read and change it through `createReviewDaysStore`. */
+  reviewDays: ReviewDaysRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -1068,7 +1076,17 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
   })
 
+  // A review day the server refused for good (RF-210) goes, and the account's rows are pulled from the start: the screens
+  // then show the day the account has.
+  const removeRefusedReviewDays = async ({ parked }: SyncRunResult) => {
+    const ids = parked.filter(({ table, reason }) => table === 'review_days' && reason === 'invalid').map(({ id }) => id)
+    if (ids.length === 0 || !(await own.reviewDays.removeRefused(ids))) return
+    await state.set(cursorKey('review_days'), null)
+    listeners.get('review_days')?.forEach((listener) => listener())
+  }
+
   const recordParked = async (result: SyncRunResult) => {
+    await removeRefusedReviewDays(result)
     if (result.parked.length === 0 || !(await allowsProductEvents())) return
     for (const event of parkedEvents(result.parked, { newId, now, appVersion, deviceId })) {
       await outbox.enqueue('events', event, 'insert')
@@ -1086,10 +1104,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // would be sent as an insert and land on that row. The copy stays held until a pass whose pull held nothing back.
   const settleOnboardingCopies = async (heldBack: readonly SyncTable[]) => {
     const isSetupHeldBack = heldBack.includes('setup_answers') || heldBack.includes('periodic_answers')
-    const [tobaccoSettle, profileSettle, setupSettle] = await Promise.allSettled([
+    const isReviewDayHeldBack = heldBack.includes('review_days')
+    const written = { updatedAt: now().toISOString(), newId, deviceId }
+    const [tobaccoSettle, profileSettle, setupSettle, reviewDaySettle] = await Promise.allSettled([
       heldBack.includes('tobacco') ? Promise.resolve('none' as const) : fullPass.records.tobacco.settleOnboardingCopy(),
       pullTables.includes('profile') && !heldBack.includes('profile') ? fullPass.records.profile.settleOnboardingCopy() : Promise.resolve('none' as const),
-      isSetupHeldBack ? Promise.resolve('none' as const) : fullPass.records.setupAnswers.settleSetupAnswers({ updatedAt: now().toISOString(), newId, deviceId }),
+      isSetupHeldBack ? Promise.resolve('none' as const) : fullPass.records.setupAnswers.settleSetupAnswers(written),
+      isReviewDayHeldBack ? Promise.resolve('none' as const) : fullPass.records.reviewDays.settleReviewDay(written),
     ])
     const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
@@ -1097,8 +1118,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     // setup answers are read without them.
     const isSetupCopied = setupSettle.status === 'fulfilled' && setupSettle.value === 'copied'
     if (isSetupCopied) for (const table of ['periodic_answers', 'setup_answers'] as const) listeners.get(table)?.forEach((listener) => listener())
+    const isReviewDayCopied = reviewDaySettle.status === 'fulfilled' && reviewDaySettle.value === 'copied'
+    if (isReviewDayCopied) listeners.get('review_days')?.forEach((listener) => listener())
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
-    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied) scheduler.request('recordSaved')
+    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isReviewDayCopied) scheduler.request('recordSaved')
     // RF-111 (Hirao, #401): a skipped settle needs a pass after the settle window. Nothing else may come for the whole
     // session, and a real write on a held copy is queued as an insert (architecture 6.3 rule 6) that would land on the
     // row the pull held back. One pass is asked for while a skipped table still has its held copy.
@@ -1108,8 +1131,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         .map(async ({ key }) => (await state.get(key)) !== null),
     )
     const isSetupWaiting = isSetupHeldBack && (await state.get(setupAnswersCopiedKey)) === null && (await countHeldSetupAnswers(db)) > 0
-    if (stillHeld.includes(true) || isSetupWaiting) scheduler.request('settleHeld')
-    const failed = [tobaccoSettle, profileSettle, setupSettle].find((settle) => settle.status === 'rejected')
+    const isReviewDayWaiting = isReviewDayHeldBack && (await own.reviewDays.isCopyWaiting())
+    if (stillHeld.includes(true) || isSetupWaiting || isReviewDayWaiting) scheduler.request('settleHeld')
+    const failed = [tobaccoSettle, profileSettle, setupSettle, reviewDaySettle].find((settle) => settle.status === 'rejected')
     if (failed?.status === 'rejected') throw failed.reason
   }
 
@@ -1363,11 +1387,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       )
       const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
       const held = await countHeldOnboardingCopies(db)
-      const consentOn = held > 0 && (await hasHealthConsent())
+      // A change of the review day can be made with health information off; it then waits here for good, so it is held too.
+      const waitingReviewDays = await countWaitingReviewDays(db)
+      const consentOn = held + waitingReviewDays > 0 && (await hasHealthConsent())
       return {
-        pending: changes.pending + (consentOn ? held : 0),
+        pending: changes.pending + (consentOn ? held : -waitingReviewDays),
         stuck: changes.stuck,
-        heldOnPhone: held > 0 && !consentOn,
+        heldOnPhone: held + waitingReviewDays > 0 && !consentOn,
         healthErasePending: (await eraseStore.getState()).serverErasePending,
       }
     },

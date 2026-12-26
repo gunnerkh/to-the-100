@@ -166,7 +166,7 @@ const closePeopleAnswers: readonly string[] = ['0', '1-2', '3-5', '6+'] satisfie
 const isClosePeopleAnswer = (value: string | null): value is ClosePeopleAnswer => value !== null && closePeopleAnswers.includes(value)
 
 // The day setup finished, or the first check-in day when that isn't known; null when neither is. The app's `setupDayFor`.
-const setupDayIn = async (transaction: SqlDatabase, completedAt: string): Promise<string | null> => {
+export const setupDayIn = async (transaction: SqlDatabase, completedAt: string): Promise<string | null> => {
   const finished = new Date(completedAt)
   if (!Number.isNaN(finished.getTime())) return checkInDayFor(finished)
   return (await transaction.getFirst<{ day: string | null }>('SELECT min(day) AS day FROM checkins WHERE deleted = 0'))?.day ?? null

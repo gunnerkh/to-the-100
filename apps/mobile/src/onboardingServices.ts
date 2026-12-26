@@ -70,6 +70,7 @@ import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
+import { createReviewDaysStore, type ReviewDaysStore } from './reviewDaysStore'
 import { appScreenLinks } from './screenLinks'
 import { mayCarryHealthErase } from './sync/carriedHealthErase'
 import { appWipeState } from './wipeState'
@@ -82,6 +83,7 @@ import {
   onAnyTableChanged,
   profileSyncTables,
   quitPlanSyncTables,
+  reviewDaysSyncTables,
   setupAnswersSyncTables,
   readPendingWipe,
   readSyncedProvider,
@@ -824,6 +826,19 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
   }
 }
 
+// The weekly review day (RF-210, RF-201), in the same encrypted database: `ReviewDaysProvider`'s store. A change is queued
+// for sync and asks for a pass; a pull, the copy of the setup day or a refused change reads the days again.
+const createAppReviewDaysStore = (sync: AppSync): ReviewDaysStore =>
+  createReviewDaysStore(sync.reviewDays, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onSaved: () => sync.request('recordSaved'),
+    onExternalChange: onAnyTableChanged(sync, reviewDaysSyncTables),
+  })
+
+export const openAppReviewDaysStore = async (): Promise<ReviewDaysStore> => createAppReviewDaysStore(await openPersonalSync())
+
 // The onboarding answers and the profile (RF-89). Every screen reads the profile through the answers; the store lays the
 // synced profile row over them, and a pull of the profile, a merge after the first pull or a health erase reads it
 // again. A profile answer queued for sync asks for a pass. In the phone-only build nothing syncs, and the row is the
@@ -845,6 +860,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
     setupAnswers: sync.setupAnswers,
     onSetupAnswersChanged: onAnyTableChanged(sync, setupAnswersSyncTables),
+    reviewDays: createAppReviewDaysStore(sync),
     onSetupFinished: () => sync.request('recordSaved'),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })

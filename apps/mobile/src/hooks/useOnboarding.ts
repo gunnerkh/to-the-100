@@ -10,7 +10,7 @@ import type { PauseReason } from '../healthConsent'
 import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
+import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
@@ -185,9 +185,9 @@ export const useOnboardingState = (
   const eraseCountRef = useRef<number | undefined>(undefined)
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
-  // The alcohol answer and main focus the person gave and that no save has stored yet (RF-210): a failed save keeps them
-  // for the next one.
-  const unsavedChoices = useRef<SetupChoices>({})
+  // The alcohol answer, main focus and review day the person gave and that no save has stored yet (RF-210): a failed save
+  // keeps them for the next one.
+  const unsavedChoices = useRef<GivenChoices>({})
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
   const waitingAnswers = useRef(0)
   // A change outside onboarding, heard during the first load and not read yet.
@@ -277,15 +277,18 @@ export const useOnboardingState = (
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
   const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, guard?: EraseGuard): Promise<void> => {
     const { alcohol, mainFocus } = toSave.answers
+    const { reviewDay } = toSave.answers.rhythm
     const waiting = unsavedChoices.current
-    const setupChoices: SetupChoices = {
+    const setupChoices: GivenChoices = {
       ...(waiting.alcohol !== undefined && waiting.alcohol === alcohol ? { alcohol } : {}),
       ...(waiting.main_focus !== undefined && waiting.main_focus === mainFocus ? { main_focus: mainFocus } : {}),
+      ...(waiting.reviewDay !== undefined && waiting.reviewDay === reviewDay ? { reviewDay } : {}),
     }
     await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...guard, setupChoices } : guard)
     unsavedChoices.current = {
       ...(unsavedChoices.current.alcohol === setupChoices.alcohol ? {} : { alcohol: unsavedChoices.current.alcohol }),
       ...(unsavedChoices.current.main_focus === setupChoices.main_focus ? {} : { main_focus: unsavedChoices.current.main_focus }),
+      ...(unsavedChoices.current.reviewDay === setupChoices.reviewDay ? {} : { reviewDay: unsavedChoices.current.reviewDay }),
     }
   }, [])
 

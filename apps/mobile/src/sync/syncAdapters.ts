@@ -214,6 +214,18 @@ const setupAnswersLocalTable = (repository: SetupAnswersRepository): LocalSyncTa
   }
 }
 
+/** The review days (RF-210). A live day this app doesn't know isn't stored, but remembered, as for the setup answers. */
+const reviewDaysLocalTable = (repository: ReviewDaysRepository): LocalSyncTable => {
+  const table = localSyncTable(repository, toReviewDaySyncRecord)
+  return {
+    ...table,
+    putWireRecords: async (records) => {
+      if (records.some((record) => !record.deleted && toReviewDaySyncRecord(record) === null)) await repository.markUnknownDay()
+      await table.putWireRecords(records)
+    },
+  }
+}
+
 /**
  * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
  * (not its local state), the tobacco row (the quit plan), the profile, the health numbers, the daily
@@ -282,7 +294,7 @@ export const localSyncTables = ({
   ...(healthNumberSettings ? { health_number_settings: localSyncTable(healthNumberSettings, toHealthNumberSettingsSyncRecord) } : {}),
   ...(scoreSnapshots ? { score_snapshots: localSyncTable(scoreSnapshots, toScoreSnapshotSyncRecord) } : {}),
   ...(setupAnswers ? { setup_answers: setupAnswersLocalTable(setupAnswers) } : {}),
-  ...(reviewDays ? { review_days: localSyncTable(reviewDays, toReviewDaySyncRecord) } : {}),
+  ...(reviewDays ? { review_days: reviewDaysLocalTable(reviewDays) } : {}),
 })
 
 // The consent market, then consent decisions, before every other table: platform-sync's `firstTables` (architecture
