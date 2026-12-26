@@ -111,6 +111,7 @@ export type ScoringInput = {
     inGroup?: boolean | null
   }
   alcohol?: {
+    /** "No or rarely", and no drinks in the drinks window: full points without a minimum of answered days. */
     nonDrinker: boolean
     daysAnswered: number
     totalDrinks7d: number
