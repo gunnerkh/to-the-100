@@ -58,6 +58,7 @@ There is never an empty or grey "units" part, and no "coming soon". Route and te
    - **After a change of unit the saved number is converted, not tidied up:** 5 ft 5 in shows as "165.1 cm". That is right, and no "about" is added. Changing back shows 5 ft 5 in again.
    - **Accepted exception:** with 72.5 typed in kg and then lb tapped, the field keeps "72.5" (rule 5), so that tapping kg again loses nothing. Once saved, it shows in whole pounds, "73 lb".
 5. On an entry screen, changing the unit with a number typed **keeps the typed number** and changes only the unit beside it. The usual reason is "I typed pounds". A saved number the person hasn't touched is shown converted instead. The check in [Profile 5](profile.md#5-entry-screens) runs on Save.
+   - **Height is the exception (26 Dec 2026, to build):** nobody types 164 and means feet, and "164 ft" looks like a mistake by the app. A typed height that is possible in the old unit is **shown converted**: 164 cm becomes 5 ft 5 in. Until the person types again, the number itself stays 164 cm: that is what is saved, and tapping cm shows 164 again. A height that would be refused in the old unit keeps its digits: "5" typed as cm becomes 5 ft. Weight and waist keep the typed number, as above.
    - **Weekly review, where a number is saved on leaving the field:** 80 kg is saved, then the person taps lb. The field says 80 lb. If 80 lb needs no question, it replaces the 80 kg at once. **If it needs "Is this right?" or is refused, 80 kg stays saved until the person answers**, as in setup ([Profile 5.1](profile.md#51-setup-several-fields-on-one-page-1e)). The question or the line comes on Continue, not at the tap on lb. "Yes, save it" replaces the 80 kg. After "Change it", Back or closing, 80 kg stays and 80 lb is dropped without a message. With weights hidden, "Saved" goes away at the tap on lb and comes back only when the new number is saved. The same holds for waist, cm and in.
 6. Height in feet has two fields, "ft" and "in". Inches 0 to 11.
 
@@ -87,6 +88,7 @@ No loading state: the values are on the phone.
 ## 7. Large text (from 150%, checked at 195%)
 
 - **Two unit buttons, every language and text size:** side by side only when both labels fit on one line, each with its circle. Otherwise both stack, full width. From 150% they always stack. Japanese 「フィートとインチ」 doesn't fit half the row, so cm and 「フィートとインチ」 stand under each other at 100%; kg and ポンド stay side by side. This is the same rule as the [review-day buttons](notifications.md#4-large-text-azerbaijani-and-japanese).
+- **The feet and inches boxes** stand side by side below 150%. From 150% they stack, each full width with its unit beside it: with 「フィート」 or "düym" at 200%, half a row leaves no room for two digits.
 - Nothing is cut; rows grow.
 - First screen: the language button keeps its place and may take two lines. The window scrolls inside itself, "Close" last.
 - Me: the helper wraps between its parts, never inside "ft and in".
@@ -99,7 +101,7 @@ No loading state: the values are on the phone.
 | Answer row | "English, selected, radio button, 1 of 3"; the native selected state, not the word in our label |
 | Language names | Spoken with that language's own voice (`accessibilityLanguage`) |
 | kg, lb, cm, ft and in | "kilograms", "pounds", "centimetres", "feet and inches" |
-| Height in feet, the two boxes | "Height, feet, text field" (`settings.units.ftA11y`, **new, not signed yet**) and "Height, inches, text field" (`settings.units.inA11y`). Never the visible "ft": a screen reader may spell it out. The visible "ft" and "in" beside the boxes are then hidden from the screen reader, as for the other units |
+| Height in feet, the two boxes | "Height, feet, text field" (`settings.units.ftA11y`, signed 26 Dec 2026) and "Height, inches, text field" (`settings.units.inA11y`). Never the visible "ft": a screen reader may spell it out. The visible "ft" and "in" beside the boxes are then hidden from the screen reader, as for the other units |
 | After a language change | The screen title is read in the new language; focus stays on the chosen row |
 
 Reading order: Back, title, then each heading with its rows.
@@ -122,10 +124,12 @@ Reading order: Back, title, then each heading with its rows.
 5. Change to Azerbaijani in Me: Home, tabs, dates and the next reminder are Azerbaijani; one reminder, not two.
 5a. Saving fails, on the first screen and in Me: the old language stays on the whole screen and stays ticked, and the line shows. Restart: still the old one.
 5b. Azerbaijani chosen on phone A, sign in on phone B in Japanese: B stays Japanese. A sync never changes either.
-5c. In 1c: the Me row and title say "Language", the helper "English", and no unit appears anywhere on the screen.
+5c. (1e) The Me row and the screen title say "Language and units". The helper is "English · kg · cm", or "English · lb · ft" after both units are changed. The screen has three headings, Language, Weight, Height and waist, each with one answer ticked, also before any choice.
 6. (1e) Change kg to lb in Me: Profile, the weight screen, the review and Body show lb. The score is the same. Back to kg: the first number again, no drift.
 7. (1e) Type 159, change kg to lb: the field still says 159, saved as 72.1 kg.
 7c. (1e) Save and reopen: 160 lb, 72.5 kg, 165.5 cm, 33.5 in and 5 ft 5 in each come back exactly. 72 kg never shows as "72.0". 5 ft 5 in shows as 165.1 cm after a change to cm, and as 5 ft 5 in after changing back. The lb keypad has no decimal key.
 7a. (1e) Weekly review, last weight 78 kg: type 80 in kg, leave the field, tap lb, close the review: 80 kg is saved. The same with Continue and "Yes, save it": 36.3 kg is saved, once. With Continue, "Change it", then close: 80 kg.
 7b. (1e) Height in feet with a screen reader: "Height, feet" and "Height, inches", never "ft" or "in" spelled out.
+7d. (1e) Height, in setup, Profile and `/add/height`: type 164 in cm, tap ft and in: 5 ft 5 in. Tap cm: 164. Tap ft and in, then save: 164 cm is saved. Type 5 in cm, tap ft and in: 5 ft.
+7e. (1e) 195% text, Japanese and Azerbaijani, height 5 ft 11 in: the boxes stack and "11" is whole.
 8. 195% text, 390 x 844 and 360 x 800, all three languages, light and dark: nothing cut.
