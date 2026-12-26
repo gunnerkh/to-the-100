@@ -75,6 +75,8 @@ describe('the lock screen', () => {
     await renderWithLock(fake)
     await screen.findByTestId('lock.stillLocked')
     expect(screen.getByTestId('lock.title')).toHaveTextContent(`${appNames.en} is locked`)
+    expect(screen.getByTestId('lock.logo')).toHaveProp('accessibilityLabel', appNames.en)
+    expect(screen.queryByText(appNames.en)).toBeNull()
     expect(screen.getByTestId('lock.stillLocked')).toHaveTextContent('Still locked. Tap Unlock to try again.')
     expect(screen.getByTestId('lock.unlock')).toHaveTextContent('Unlock')
     expect(fake.prompts).toEqual(['Unlock'])
@@ -134,12 +136,13 @@ describe('the lock screen', () => {
     expect(fake.prompts).toHaveLength(1)
   })
 
-  it('shows the cover with the app name only while the app is not in front', async () => {
+  it('shows the cover with the logo only while the app is not in front', async () => {
     const fake = createFakeAppLock({ isOn: true })
     await renderWithLock(fake)
     await waitFor(() => expect(screen.queryByTestId('lock.screen')).toBeNull())
     await act(async () => fake.sendAppState('inactive'))
-    expect(screen.getByTestId('lock.cover')).toHaveTextContent(appNames.en)
+    expect(screen.getByTestId('lock.cover')).toHaveTextContent('')
+    expect(screen.getByTestId('lock.cover.logo')).toHaveProp('accessibilityLabel', appNames.en)
     expect(fake.protection).toContain(true)
   })
 
