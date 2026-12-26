@@ -137,7 +137,7 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 - Bottom sheet title: "The camera is off for Hale"
 - Body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings."
 - Primary: "Choose foods". Secondary: "Choose from gallery". Text link: "Open settings" (opens the app's page in system settings).
-- Under the link, in words: iOS "Settings → Hale → Camera"; Android "Settings → Apps → Hale → Permissions → Camera".
+- Under the link, in words: iOS "Settings → Apps → Hale → Camera"; Android "Settings → Apps → Hale → Permissions → Camera".
 - Android: if the system can still show the prompt (denied once), the user's next tap on "Take a photo" shows the system prompt again instead of this sheet. After the second denial Android stops showing it, so this sheet appears.
 - Android "Only this time": treated as granted for this use; the system asks again next time, with no primer from us.
 
@@ -162,7 +162,7 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 ### 6.2 If the user says no
 - Nothing right away. The app works fully.
 - **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
-- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; renamed from `notifications.settings.blockedTitle` 12 Dec 2026, F7Q1; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications") and "Open settings".
+- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; renamed from `notifications.settings.blockedTitle` 12 Dec 2026, F7Q1; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → Apps → Hale → Notifications"; Android "Settings → Apps → Hale → Notifications") and "Open settings".
 - Me → Notifications shows a card above the time settings: "Turn on" while the phone can still ask, "Reminders are off in your phone's settings" with "Open settings" when it can't ([notifications, NT7 3](notifications.md#3-states)). The time settings stay editable so they're ready when reminders come back.
 - The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
 
@@ -296,7 +296,7 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no mic
 ## 9. Large text, languages, screen readers
 
 - Primers are bottom sheets at default text and full-height at 150% and above (same rule as the confirm sheet). "Continue" stays in a sticky footer, always visible.
-- Settings paths ("Settings → Hale → Camera") are written as text, wrap at the arrows, and the arrows are read as "then" by screen readers.
+- Settings paths ("Settings → Apps → Hale → Camera") are written as text, wrap at the arrows, and the arrows are read as "then" by screen readers.
 - AZ settings paths use the names Android and iOS show in Azerbaijani where they exist; where the system has no Azerbaijani, keep the English names in quotes **(Seima to decide)**. JA uses the Japanese system names (設定 → Hale → カメラ).
 - The rationale screen (3.3) is long; at 200% it's a simple scrolling page with headings that screen readers can jump between.
 

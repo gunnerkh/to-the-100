@@ -224,7 +224,7 @@ export const ja: TranslationResource = {
       body: "代わりに、アルバムから写真を選ぶか、食べ物を選んで記録できます。カメラを使うには、スマートフォンの設定でオンにしてください。",
       gallery: "アルバムから選ぶ",
       openSettings: "設定を開く",
-      iosPath: "設定 → {appIcon} → カメラ",
+      iosPath: "設定 → アプリ → {appIcon} → カメラ",
       androidPath: "設定 → アプリ → {appIcon} → 権限 → カメラ",
     },
     voice: {
@@ -2412,7 +2412,7 @@ export const ja: TranslationResource = {
       askBody: 'このスマートフォンにお知らせを表示するには、許可が必要です。',
       turnOn: 'オンにする',
       blockedTitle: 'スマートフォンの設定で、お知らせがオフになっています',
-      iosPath: '設定 → {appIcon} → 通知',
+      iosPath: '設定 → アプリ → {appIcon} → 通知',
       androidPath: '設定 → アプリ → {appIcon} → 通知',
       // Read in place of each arrow in the paths. Seima, 26 Dec 2026. NEEDS NATIVE REVIEW (batch 27).
       pathArrowA11y: '、次に、',

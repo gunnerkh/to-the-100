@@ -54,25 +54,35 @@ export const ConsentCheckbox = ({ label, isChecked, onToggle, testID }: ConsentC
   )
 }
 
+// The iPhone's switch, as measured in pictures (26 Dec).
+const switchHeight = 28
+const toggleRowPadding = (minTapTarget - switchHeight) / 2
+
 export type ToggleRowProps = {
   label: string
+  // The label with its line breaks (japaneseBreaks.ts), for drawing only.
+  drawnLabel?: string
   value: boolean
   onChange: (value: boolean) => void
   testID?: string
 }
 
-export const ToggleRow = ({ label, value, onChange, testID }: ToggleRowProps) => {
+export const ToggleRow = ({ label, drawnLabel = label, value, onChange, testID }: ToggleRowProps) => {
   const themeColors = useThemeColors()
+  const { fontScale } = useWindowDimensions()
+  // The switch stands beside the middle of the label's first line, also when the label takes more lines.
+  const firstLineOffset = (lineHeights.body * Math.min(fontScale, maxFontSizeMultiplier) - switchHeight) / 2
   return (
     <View style={styles.toggleRow}>
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-        {label}
+      <Text accessibilityLabel={label} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text, marginTop: Math.max(0, -firstLineOffset) }]}>
+        {drawnLabel}
       </Text>
       <Switch
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
         testID={testID}
+        style={{ marginTop: Math.max(0, firstLineOffset) }}
         trackColor={{ true: themeColors.accent, false: themeColors.border }}
       />
     </View>
@@ -92,13 +102,13 @@ const styles = StyleSheet.create({
   besideLastLine: {
     alignItems: 'flex-end',
   },
+  // One line of text and the padding make the 48 pt target; no wrapping, so the switch always has its place at the end.
   toggleRow: {
     minHeight: minTapTarget,
     flexDirection: 'row',
-    alignItems: 'center',
-    alignContent: 'center',
-    flexWrap: 'wrap',
+    alignItems: 'flex-start',
     gap: spacing.card,
+    paddingVertical: toggleRowPadding,
   },
   label: {
     flex: 1,
