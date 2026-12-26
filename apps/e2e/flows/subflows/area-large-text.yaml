@@ -162,10 +162,10 @@ appId: com.tothe100.app
 # How your score works: group headings and area rows wrap, nothing truncates.
 - tapOn:
     id: tabs.bar.me
+# Not centred: it is the second row of Me, so it can't reach the middle, and Maestro then scrolls past it.
 - scrollUntilVisible:
     element:
       id: tabs.me.howScoreWorks
-    centerElement: true
     timeout: 40000
 - tapOn:
     id: tabs.me.howScoreWorks
