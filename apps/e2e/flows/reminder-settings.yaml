@@ -55,6 +55,24 @@ env:
             - tapOn:
                 text: 'Allow'
                 optional: true
+      # A development build's "loading" bar has a window over the whole screen, which can take the first tap (seen 26 Dec
+      # 2026): tapped once more if the card is still there.
+      - runFlow:
+          when:
+            visible:
+              id: me.notifications.turnOn
+          commands:
+            - tapOn:
+                id: me.notifications.turnOn
+                optional: true
+            - runFlow:
+                when:
+                  visible:
+                    text: 'Allow'
+                commands:
+                  - tapOn:
+                      text: 'Allow'
+                      optional: true
       - extendedWaitUntil:
           notVisible:
             id: me.notifications.turnOn
