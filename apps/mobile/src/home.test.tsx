@@ -181,6 +181,9 @@ describe('Home header, Today and below', () => {
     await renderHome({ records: [checkInRecord('2026-11-29', { mood: 3 })] })
     expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Good afternoon')
     expect(screen.getByTestId('home.header.date')).toHaveTextContent('Monday 30 November')
+    // Screen readers skip the logo.
+    expect(screen.queryByTestId('home.header.logo')).toBeNull()
+    expect(screen.getByTestId('home.header.logo', { includeHiddenElements: true })).toHaveStyle({ width: 80, height: 28 })
     expect(screen.queryByTestId('home.header.offline')).toBeNull()
   })
 
@@ -322,6 +325,7 @@ describe('Home at 200% text', () => {
     await renderHome({ records: sixAreaRecords })
 
     expect(screen.queryByTestId('home.header.date')).toBeNull()
+    expect(screen.queryByTestId('home.header.logo', { includeHiddenElements: true })).toBeNull()
     expect(screen.getByTestId('home.score.areas')).toHaveTextContent('How it works')
     // The label keeps the area count.
     expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toContain('6 of 11 areas measured.')
