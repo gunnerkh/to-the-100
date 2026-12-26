@@ -137,10 +137,3 @@ export const focusPillarFor: Record<MainFocus, PillarId | null> = {
   drinkLess: 'alcohol',
   notSure: null,
 }
-
-// Areas to add: every unmeasured area, with the one matching the main focus first (onboarding screen 2).
-export const areasToAdd = (result: ScoreResult, mainFocus: MainFocus | null): PillarId[] => {
-  const unmeasured = result.pillars.filter((pillar) => !pillar.measured).map((pillar) => pillar.id)
-  const first = mainFocus ? focusPillarFor[mainFocus] : null
-  return first && unmeasured.includes(first) ? [first, ...unmeasured.filter((id) => id !== first)] : unmeasured
-}

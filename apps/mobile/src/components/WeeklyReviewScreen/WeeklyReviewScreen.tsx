@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
 import type { LastWeeklyScore } from '../../homeState'
+import { checkMeasure } from '../../measureCheck'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
@@ -326,10 +327,10 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const imperial = usesImperial(services.region)
   const commitMeasure = (kind: 'weight' | 'waist', value: number, typedAtEraseCount?: number) => {
     const metric = kind === 'weight' ? (imperial ? poundsToKg(value) : value) : imperial ? inchesToCm(value) : value
-    const rounded = Math.round(metric * 10) / 10
-    const valid = kind === 'weight' ? rounded >= 20 && rounded <= 400 : rounded >= 30 && rounded <= 250
-    if (!valid) return
-    weekly.savePeriodic({ answerType: kind, answeredOn: today, value: rounded, itemAnswers: null }, typedAtEraseCount)
+    // TODO(Sulaman): "Is this right?" for `ask`, with the window built for the first number fields.
+    const check = checkMeasure(kind, metric)
+    if (check.outcome === 'refused') return
+    void weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
     setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
@@ -474,7 +475,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('close_people')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
+              void weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />
@@ -485,7 +486,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('groups')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
+              void weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />

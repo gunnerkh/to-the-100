@@ -25,6 +25,21 @@ export const weeklyReviewConfig = {
   minutes: { normal: 1, monthly: 2, quarterly: 4 },
 } as const
 
+// "Not now" on Home's "Areas to add" card (home-and-pillars A2).
+export const areasToAddConfig = { notNowDays: 14 } as const
+
+// Kg and cm (Dr. Fatima's step 1 rulings, 3.1). `accepted`: outside it a number is refused. `unasked`: outside it the app
+// asks "Is this right?"; also for a weight further than `lastWeightShare` from the last one of `lastWeightDays`.
+export const measureLimits = {
+  height: { accepted: { min: 50, max: 260 }, unasked: { min: 130, max: 210 } },
+  weight: { accepted: { min: 20, max: 400 }, unasked: { min: 35, max: 200 } },
+  waist: { accepted: { min: 30, max: 250 }, unasked: { min: 50, max: 180 } },
+  lastWeightDays: 90,
+  lastWeightShare: 0.25,
+} as const
+
+export type MeasureKind = 'height' | 'weight' | 'waist'
+
 // WHO-5 is off in every language until the licence and the validated translation are confirmed
 // (licence-requests.md; Dr. Fatima F1: AZ stays off at launch). Turning a language on needs the licensed text in core-i18n.
 export const who5Enabled: Record<SupportedLanguage, boolean> = { en: false, az: false, ja: false }

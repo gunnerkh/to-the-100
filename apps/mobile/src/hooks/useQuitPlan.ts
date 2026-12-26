@@ -2,6 +2,7 @@ import { checkInDayFor } from '@tothe100/core-scoring'
 import type { TobaccoRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
+import type { TobaccoAnswers } from '../onboardingAnswers'
 import { canCalculateScore } from '../onboardingFlow'
 import {
   activeQuitDateFor,
@@ -58,6 +59,10 @@ export type QuitPlanContextValue = {
   // Both reject when the write fails (the screen says so and keeps the choice).
   setQuitDate: (quitDate: string) => Promise<QuitPlanWriteResult>
   stop: (answer: QuitPlanStopAnswer) => Promise<QuitPlanWriteResult>
+  // The tobacco question answered after setup (Areas to add), stored like in setup: the onboarding answer, then its copy in
+  // the row. False when it could not be stored, or when there is an answer already: another phone's answer, or its quit
+  // plan, is never replaced.
+  saveFirstAnswer: (tobacco: TobaccoAnswers) => Promise<boolean>
   // Section 5.1 D: "Yes" answers on card E from the quit date to today.
   loadFreeDays: () => Promise<number>
   toast: QuitPlanToast | null
@@ -82,7 +87,7 @@ type Snapshot = { row: TobaccoRecord | null; today: string }
 // (architecture 6.3 section 1), then works out the anniversary end on read, before anything is scored (6.3, decision
 // 61). The end writes the row in the same step and shows nothing.
 export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitPlanContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, healthConsent, services } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, healthConsent, saveAnswer, services } = useOnboarding()
   const [status, setStatus] = useState<QuitPlanStatus>('loading')
   const [snapshot, setSnapshot] = useState<Snapshot>(() => ({ row: null, today: checkInDayFor(services.now()) }))
   const [toast, setToast] = useState<QuitPlanToast | null>(null)
@@ -96,6 +101,8 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
   const readKey = `${tobaccoKey}|${healthConsent}`
   const tobaccoRef = useRef(answers.tobacco)
   tobaccoRef.current = answers.tobacco
+  // The day of an answer given after setup, for its copy.
+  const answeredAfterSetupOn = useRef<string | null>(null)
   const healthConsentRef = useRef(healthConsent)
   healthConsentRef.current = healthConsent
 
@@ -106,7 +113,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       // The one-time copy needs the health-data consent (the row is health data and syncs under it); without it the
       // score keeps the onboarding answer. The copy is never sent before a pull has shown the server has no row.
       if (!row && canCalculateScore(healthConsentRef.current)) {
-        const answeredOn = completedAt ? checkInDayFor(new Date(completedAt)) : today
+        const answeredOn = answeredAfterSetupOn.current ?? (completedAt ? checkInDayFor(new Date(completedAt)) : today)
         const copy = tobaccoRowFromOnboarding(tobaccoRef.current, answeredOn)
         if (copy) {
           await store.saveOnboardingCopy(copy)
@@ -220,6 +227,26 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
     [freshStore],
   )
 
+  const saveFirstAnswer = useCallback(
+    async (tobacco: TobaccoAnswers): Promise<boolean> => {
+      if (!tobacco.status || !canCalculateScore(healthConsentRef.current)) return false
+      try {
+        const { store, current } = await freshStore()
+        if (current.row) return false
+        answeredAfterSetupOn.current = current.today
+        if (!(await saveAnswer((answers) => ({ ...answers, tobacco })))) return false
+        tobaccoRef.current = tobacco
+        // The answer is stored. Without its copy the score uses the answer itself, and the next read makes the copy.
+        await read(store).then(setSnapshot, (error: unknown) => logStorageFailure('quitPlan', error))
+        return true
+      } catch (error) {
+        logStorageFailure('quitPlan', error)
+        return false
+      }
+    },
+    [freshStore, read, saveAnswer],
+  )
+
   const loadFreeDays = useCallback(async () => {
     const store = storeRef.current
     const quitDate = activeQuitDateFor(snapshot.row)
@@ -252,11 +279,12 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       canStart,
       setQuitDate,
       stop,
+      saveFirstAnswer,
       loadFreeDays,
       toast,
       dismissToast,
       retry,
     }),
-    [status, isRead, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, loadFreeDays, toast, dismissToast, retry],
+    [status, isRead, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, saveFirstAnswer, loadFreeDays, toast, dismissToast, retry],
   )
 }

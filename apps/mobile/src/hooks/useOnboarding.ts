@@ -126,6 +126,11 @@ export type OnboardingContextValue = {
   // answer from its argument. `guard`: for a change the person didn't make now; after an erase since that count it is
   // dropped instead (RF-134).
   update: (change: (answers: OnboardingAnswers) => OnboardingAnswers, guard?: EraseGuard) => void
+  // An answer given after setup (Areas to add). Resolves false when it could not be stored; the answers are then what is
+  // stored, so the question still counts as unanswered.
+  saveAnswer: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => Promise<boolean>
+  // The height, given after setup: also written to the synced profile.
+  saveHeight: (heightCm: number) => Promise<boolean>
   goToStep: (step: OnboardingStep) => void
   // Both reject when the write fails, so the screen can stay where it is and say so. `language` is the screen's. Answers
   // where the consent stands afterwards: a "yes" isn't stored when a newer text is required.
@@ -244,12 +249,6 @@ export const useOnboardingState = (
     return next
   }, [])
 
-  // Autosave of answers: a failure shows the save error banner, and the next successful write clears it.
-  const enqueue = useCallback(
-    (write: (store: OnboardingStore) => Promise<void>, isStepOnly?: boolean): Promise<void> => enqueueStrict(write, isStepOnly).catch(() => undefined),
-    [enqueueStrict],
-  )
-
   // A save was refused: a health erase came after the answers in memory were read. Reads the stored ones and makes the
   // changes that still wait on them, so no deleted answer is saved again (RF-160).
   const readAfterErase = useCallback(async (store: OnboardingStore): Promise<OnboardingSnapshot> => {
@@ -264,7 +263,7 @@ export const useOnboardingState = (
     return stored
   }, [])
 
-  const commit = useCallback(
+  const commitStrict = useCallback(
     (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean): Promise<void> => {
       const unsaved: SnapshotChange = { change, guard }
       const next = change(snapshotRef.current)
@@ -277,7 +276,7 @@ export const useOnboardingState = (
       }
       // Setup finished since this change was made: the save must not undo that.
       const keepDone = (snapshot: OnboardingSnapshot) => (snapshotRef.current.completed ? { ...snapshot, completed: true } : snapshot)
-      return enqueue(async (store) => {
+      return enqueueStrict(async (store) => {
         try {
           await store.save(keepDone(next), savedFrom)
         } catch (error) {
@@ -289,7 +288,13 @@ export const useOnboardingState = (
         }
       }, isStepOnly)
     },
-    [enqueue, readAfterErase],
+    [enqueueStrict, readAfterErase],
+  )
+
+  // Autosave of answers: a failure shows the save error banner, and the next successful write clears it.
+  const commit = useCallback(
+    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean): Promise<void> => commitStrict(change, guard, isStepOnly).catch(() => undefined),
+    [commitStrict],
   )
 
   const update = useCallback(
@@ -297,6 +302,37 @@ export const useOnboardingState = (
       void commit((current) => ({ ...current, answers: change(current.answers) }), guard)
     },
     [commit],
+  )
+
+  const saveAnswer = useCallback(
+    async (change: (answers: OnboardingAnswers) => OnboardingAnswers): Promise<boolean> => {
+      try {
+        await commitStrict((current) => ({ ...current, answers: change(current.answers) }))
+        return true
+      } catch {
+        // The answers on screen go back to what is stored.
+        const store = storeRef.current
+        if (store) await readAfterErase(store).catch(() => undefined)
+        return false
+      }
+    },
+    [commitStrict, readAfterErase],
+  )
+
+  const saveHeight = useCallback(
+    async (heightCm: number): Promise<boolean> => {
+      const withHeight = (answers: OnboardingAnswers) => ({ ...answers, profile: { ...answers.profile, heightCm } })
+      if (!storeRef.current?.saveHeight) return saveAnswer(withHeight)
+      try {
+        await enqueueStrict(async (store) => store.saveHeight?.(heightCm))
+      } catch {
+        return false
+      }
+      // The profile row is what a restart shows (RF-89), so the height is saved even if this copy isn't.
+      await saveAnswer(withHeight)
+      return true
+    },
+    [enqueueStrict, saveAnswer],
   )
 
   const saveHealthConnection = useCallback(
@@ -414,11 +450,13 @@ export const useOnboardingState = (
       saveErrorNotice,
       services,
       update,
+      saveAnswer,
+      saveHeight,
       goToStep,
       recordHealthConsent,
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, saveHeight, goToStep, recordHealthConsent, complete, retry],
   )
 }
