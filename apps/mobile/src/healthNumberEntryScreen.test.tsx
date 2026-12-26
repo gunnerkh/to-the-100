@@ -52,7 +52,7 @@ const createFakeServices = (lastTypes: Partial<Record<HealthNumberId, HealthNumb
   return fake
 }
 
-type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>> }
+type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>>; readFirst?: () => Promise<number>; completedAt?: string | null }
 
 let account: ReturnType<typeof useOnboarding>
 const AccountProbe = () => {
@@ -60,11 +60,11 @@ const AccountProbe = () => {
   return null
 }
 
-const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes }: Options = {}) => {
+const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes, readFirst, completedAt }: Options = {}) => {
   const services = createFakeServices(lastTypes)
   const onClose = jest.fn()
   const onHome = jest.fn()
-  const harness = setUpCheckIn({ consent, services: { region } })
+  const harness = setUpCheckIn({ consent, services: { region }, readHealthEraseCount: readFirst, completedAt })
   await render(
     <harness.Providers>
       <HealthNumberEntryScreen number={number} services={services} onClose={onClose} onHome={onHome} />
@@ -409,6 +409,38 @@ describe('leaving (design 5.1 E8, E10; cases 3, 5, 18)', () => {
     expect(screen.queryByTestId('healthNumbers.add')).toBeNull()
   })
 
+  it('a slow start from a link: waits for the agreement, stays, and keeps the test type used last (RF-205)', async () => {
+    let finishRead: (count: number) => void = () => undefined
+    const { onHome } = await renderEntry({ number: 'bloodSugar', lastTypes: { bloodSugar: 'hba1c' }, readFirst: () => new Promise((resolve) => { finishRead = resolve }) })
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))))
+    expect(screen.getByTestId('healthNumbers.add')).toBeOnTheScreen()
+    expect(onHome).not.toHaveBeenCalled()
+
+    await act(async () => finishRead(0))
+    expect(await screen.findByTestId('healthNumbers.add.value')).toBeOnTheScreen()
+    expect(isSelected('healthNumbers.add.type.hba1c')).toBe(true)
+    expect(onHome).not.toHaveBeenCalled()
+  })
+
+  it('opened by a link with setup not finished: goes Home, which goes on with setup, and no reading can be typed (RF-205)', async () => {
+    const { onHome } = await renderEntry({ completedAt: null })
+    await waitFor(() => expect(onHome).toHaveBeenCalled())
+    expect(screen.queryByTestId('healthNumbers.add')).toBeNull()
+  })
+
+  it('a start that cannot read the answers: the error with "Try again", then the entry (RF-205)', async () => {
+    let attempts = 0
+    const readFirst = async () => {
+      attempts += 1
+      if (attempts === 1) throw new Error('database')
+      return 0
+    }
+    const { onHome } = await renderEntry({ readFirst })
+    await fireEvent.press(await screen.findByTestId('onboarding.storageError.tryAgain'))
+    expect(await screen.findByTestId('healthNumbers.add.top')).toBeOnTheScreen()
+    expect(onHome).not.toHaveBeenCalled()
+  })
+
   // A window removed while it is open leaves VoiceOver with nothing to read in the next one (AppModal).
   it.each([
     ['the "please check" sheet', 'healthNumbers.check.confirm', ['healthNumbers.add.next', 'healthNumbers.add.target.yes', 'healthNumbers.add.save']],
@@ -420,8 +452,7 @@ describe('leaving (design 5.1 E8, E10; cases 3, 5, 18)', () => {
     for (const button of presses) await press(button)
     expect(screen.getByTestId(testID)).toBeOnTheScreen()
 
-    // The harness shows the screen before the agreement is read, so it can ask for Home once at the start.
-    onHome.mockClear()
+    expect(onHome).not.toHaveBeenCalled()
     let windowsAtHome = -1
     onHome.mockImplementation(() => {
       windowsAtHome = screen.queryAllByTestId(testID, { includeHiddenElements: true }).length
