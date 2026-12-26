@@ -92,7 +92,7 @@ In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: 
 |---|---|---|---|
 | 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | **Your yes to question 3.** Seima: "Scoring updated" text |
 | 2h, new | Saved readings count in the score | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again |
-| RF-211, new | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao names the builder | Dr. Fatima's yes. #565 |
+| RF-211, new | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | Dr. Fatima accepted it on 26 Dec (step 1 rulings, 5.10). Being built early, on top of #565 |
 | 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text |
 | 2b | Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. Hirao writes the storage rule (RF-39), Dr. Fatima approves it |
 | 2c | All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready |
