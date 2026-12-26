@@ -119,6 +119,8 @@ env:
     id: home.focus
 - assertNotVisible:
     id: home.areas
+- assertNotVisible:
+    id: home.areasToAdd
 # F6 (score display rules H1): Today keeps the check-in row and hides Sleep and Steps.
 - assertVisible:
     id: home.today.checkInRow
@@ -145,6 +147,8 @@ env:
     id: home.focus
 - assertNotVisible:
     id: home.areas
+- assertNotVisible:
+    id: home.areasToAdd
 - takeScreenshot: health-off-04-after-restart-${LANGUAGE}
 
 # Health back on from Me: AI reading stays Off.

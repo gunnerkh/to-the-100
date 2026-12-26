@@ -18,7 +18,8 @@ apps/e2e/
     onboarding-consent-given-health-skipped.yaml  Consent given, Health denied or not installed: score from answers only
     onboarding-resume.yaml                        Restarts on screens 3, 4, 8b and 9b open where the user left
     onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
-    home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; default-text Today layout; loading never 0
+    home-areas-to-add.yaml       Areas to add: Home's card and "Not now", the list, height and weight with "Is this right?", Alcohol; the count goes from 1 to 3
+    home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; the card opens Areas to add; default-text Today layout; loading never 0
     home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
     home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works; "Turn it on" opens the health consent, ✕ keeps it off
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
@@ -116,6 +117,7 @@ apps/e2e/
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
+| home-areas-to-add | home | Yes | Added 26 Dec 2026. The main path of Areas to add: 1 of 11 to 3 of 11. No seed: `setup-check-in-user.yaml` with `DRINKER: "skip"`. The rest of Areas to add is by hand (MT-HOME-08, MT-AREA-07 to 12). Not run on a device yet. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. Needs a build that shows Snap (below, RF-192). |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | home-trend-up, -down, -waiting, -old-config | home, seed | Only with `--dev-server` | RF-23 reader 1, score display rules rows 4b and 7: "3 higher than last week" (no See why), "2 lower than last week" with See why, the waiting line, and an old-config row recalculated in memory ("Same as last week"). Fresh install, then the trend seeds (section 2, "Home trend scenarios"). English only; for large text and AZ/JA see "Trend states at large text and in AZ/JA" there. Not run on a device yet. |
@@ -393,7 +395,7 @@ Rules:
 - Segments are camelCase ASCII: start with a lowercase letter or a digit, then letters and digits. No hyphens, underscores, spaces or non-ASCII. 2 to 5 segments.
 - **Never translated and never built from translated text.** IDs name the meaning (`sex.preferNotToSay`), not the label.
 - **Literal in flows.** No variables inside an ID in a flow file, so a search for the ID finds every flow that uses it.
-- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `focus`, `healthNumbers`, `family`, `me`, `language`, `paywall`, `quit`, `needHelp`, `lock`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids). `lock` (the app lock screen and its one-time dialog, F15, decision 52) was added on 1 Dec 2026 at Halimat's request; its IDs are in [other-screens, App lock](../design/other-screens.md#me-tab) (section below). `focus` (the focus detail screen, `focus.detail.*`, [focus detail](../design/focus-detail.md)) was added on 6 Dec 2026 (RF-42): the app already used it. `healthNumbers` (the F7 screens, [health numbers 12](../design/health-numbers.md#12-test-ids)) was added on 13 Dec 2026 with F7 part 1 (Hirao, F7Q2 on PR #299).
+- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `focus`, `healthNumbers`, `family`, `me`, `language`, `valueCheck`, `paywall`, `quit`, `needHelp`, `lock`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids). `lock` (the app lock screen and its one-time dialog, F15, decision 52) was added on 1 Dec 2026 at Halimat's request; its IDs are in [other-screens, App lock](../design/other-screens.md#me-tab) (section below). `focus` (the focus detail screen, `focus.detail.*`, [focus detail](../design/focus-detail.md)) was added on 6 Dec 2026 (RF-42): the app already used it. `healthNumbers` (the F7 screens, [health numbers 12](../design/health-numbers.md#12-test-ids)) was added on 13 Dec 2026 with F7 part 1 (Hirao, F7Q2 on PR #299).
 - Common element names, used the same way everywhere: `continue` (primary button), `skip`, `back`, `close`, `title`, `option.<value>` (one of several answers), `state.<name>` (an empty, error or permission state view), `answer.<value>` (one answer of a single question).
 - Option values in IDs are camelCase meanings, with number ranges written like `0to2`, `6to7`, `6plus`.
 - Selection state is checked with `selected: true`, so selectable chips and options must set `accessibilityState={{ selected }}`.
@@ -419,6 +421,11 @@ Already in the app (`apps/mobile`):
 | Today | `home.today` | `.checkInRow` (the row button), wrapped by `.checkInCount` (not done) or `.checkInDone` (done): a plain view around the button, so iOS finds it, `.sleepRow`, `.stepsRow`, `.checkSettings` (hidden until Connected data is built, RF-192), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay` (only in a build that shows Snap, RF-192), `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
 | Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
+| Areas to add card | `home.areasToAdd` | `.item.<id>` (an empty 1 x 1 view that names the area shown: `activity`, `tobacco`, `strength`, `healthNumbers`, `closePeople`, `alcohol`, `body`, `purpose`), `.add` (the button, whatever its label), `.notNow` |
+| Areas to add list | `area.add` | `.back`, `.measured` (the count), `.row.<id>` with `.row.<id>.button` (the button of the first one, the whole row of the others), `.fillingIn` with `.fillingIn.<pillarId>`, `.empty`, `.error`, `.tryAgain`, `.list.loading` |
+| Areas to add questions | `area.add.<question>`: `strength`, `closePeople`, `groups`, `purpose`, `weight`, `height`, `waist`, `tobacco`, `alcohol` | The same on every question, **not** under its name: `area.add.back`, `area.add.save`, `area.add.message`, `area.add.field`, `area.add.answer.<value>`, `area.add.whyWeAsk`, `area.add.loading`. Alcohol: `area.add.alcohol.title`, `area.add.alcoholCaution` |
+| "Is this right?" | `valueCheck.window` | `.confirm`, `.change` |
+| Area page, Why your score moved | | `area.detail.nextStep.saved` (saved, not measured right now), `progress.why.building` (the building line) |
 | Toasts | | `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
 | Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
 | Seed link | `debug.seed` | `.state.seeding`, `.state.notOnboarded`, `.state.unknownScenario`, `.state.error` (development builds with the seed flag only, section 2) |
@@ -616,6 +623,20 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 - Snap or say: no real camera, dictation or airplane mode on iOS; the photo comes from the gallery, speech is typed, offline runs on Android only, and the failure states other than "Didn't catch that" wait for the scenario link ([Snap or say flows](#snap-or-say-flows-malik-30-nov-2026)). The stepper value (`checkIn.drinks.count.value`) is an accessibility value; whether Maestro reads it as the element's text on iOS is still to be confirmed on the first run.
 
 ## 7. Device run results
+
+### 26 December 2026 (Malik): flows for Areas to add, not run
+
+Areas to add is built, so the score card in the building state and "Add now" open something. The flows below follow the code and pass the static checks in `pnpm test`. **None has run on a simulator or phone in its present form.** They replace what the table of 25 December says about "Add now" and the building card.
+
+| Flow | Changed |
+|---|---|
+| `home-areas-to-add` | New: the main path |
+| `subflows/setup-check-in-user.yaml` | `DRINKER: "skip"` skips the alcohol question. "true" and "false" do what they did |
+| `home-building` | A tap on the building card opens the list, "2 of 11 areas measured."; Home's card says 6 left |
+| `area-entry-points`, `scoreinfo-screen` | "Add now" shows on Fitness and strength and on Purpose. The first also opens the question and goes back |
+| `subflows/area-large-text.yaml` | Fitness and strength, not added: "Add now" must be on the first screen at 200% ([pillar detail 15](../design/pillar-detail.md#15-large-text-150-and-up-checked-at-200)) |
+| `home-large-text` | Also accepts the label "add N more areas"; one more screenshot, the end of Home |
+| `home-consent-off`, `health-off-promise` | No Areas to add card while the score is off |
 
 ### 25 December 2026 (Malik): flows corrected for RF-192, not run
 
