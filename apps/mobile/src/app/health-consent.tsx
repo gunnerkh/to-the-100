@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { appAiConsentGate } from '../aiConsentServices'
 import { ConnectHealthScreen, HealthConsentScreen, OnboardingLoadingView, OnboardingStorageErrorView } from '../components'
 import { useConnectStep, useOnboarding } from '../hooks'
@@ -7,11 +7,13 @@ import { useConnectStep, useOnboarding } from '../hooks'
 // turns AI reading back on (consent ruling 3). After a "yes" the step that connects Apple Health or Health Connect
 // takes its place; `?step=connect` (the row in Me and the links) opens that step at once, while health is on.
 const HealthConsentRoute = () => {
-  const { status } = useOnboarding()
+  const { status, completed } = useOnboarding()
   // RF-209: a link can start the app here. Until the agreement is read, it looks like "not given", and someone who agreed
   // would be asked again, next to a button that turns health information off.
   if (status === 'loading') return <OnboardingLoadingView />
   if (status === 'error') return <OnboardingStorageErrorView />
+  // Setup asks for the agreement at its own step. Home sends someone in the middle of setup back to it.
+  if (!completed) return <Redirect href="/" />
   return <LoadedHealthConsent />
 }
 

@@ -86,9 +86,10 @@ type Options = {
   language?: string
   // Runs before the saved answers are read: a slow or failed start.
   readFirst?: () => Promise<number>
+  completedAt?: string | null
 }
 
-const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language, readFirst }: Options = {}) => {
+const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language, readFirst, completedAt }: Options = {}) => {
   jest.replaceProperty(Platform, 'OS', platform)
   const phone = createHealthPhone(platform, initial)
   const changes = createHealthConsentChanges()
@@ -100,6 +101,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
     services: { healthAdapter: phone.adapter, openUrl },
     onHealthConsentChanged: changes.subscribe,
     readHealthEraseCount: readFirst,
+    completedAt,
   })
   let ids = 0
   mockGate = createAiConsentGate({
@@ -644,6 +646,15 @@ describe('a link that starts the app: /health-consent?step=connect (RF-209)', ()
     await press('onboarding.storageError.tryAgain')
     expect(isShown('me.connectHealth')).toBe(true)
     expect(app.repository.consents).toEqual(before)
+  })
+
+  it('with setup not finished it goes to Home, and no decision is written', async () => {
+    const app = await openApp({ at, completedAt: null })
+    expect(app.pathname()).toBe('/')
+    expect(isShown('snap.healthConsent.agree')).toBe(false)
+    expect(isShown('me.connectHealth')).toBe(false)
+    // Only the one the test started with.
+    expect(app.repository.consents.map(({ id }) => id)).toEqual(['consent'])
   })
 
   it('"Not now" with nothing under it goes to Home', async () => {
