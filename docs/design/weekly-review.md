@@ -219,6 +219,7 @@ One question per screen. Copy is final English; AZ and JA from Seima (section 16
 
 - **Shown only to users without automatic strength workouts:** no strength-type workout (Apple Health traditional or functional strength training, core training; Health Connect strength training, weightlifting, calisthenics) in the last 28 days (config `weeklyReview.strengthAutoWindowDays`). Those users' strength days are counted from their workouts.
 - The voice-log note is information, not a pre-fill: the stepper still starts at "—". If the user answers, the answer is the week's value; if they skip, the logged days count (Hirao H3).
+- **Already answered this review week in Areas to add (`/add/strength`, 26 Dec 2026):** the stepper opens with that answer filled in. A change replaces it; leaving it keeps it. One answer per week, never two.
 
 ### 5.4 Sitting and TV
 

@@ -54,7 +54,9 @@ English, Azərbaycanca and 日本語 are names and are never translated.
 
 | Key | English (signed) | Where it shows | Why it is needed |
 |---|---|---|---|
-| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Alcohol page and "Filling in over time", after a change to "No or rarely", while Alcohol isn't measured | Ruling 5.3 can leave Alcohol unmeasured for some days. The usual line, "2 of 4 days so far", would ask for answers the person can no longer give |
+| `pillar.healthNumbers.savedNotCounted` | Your reading is saved. It doesn't count in your score right now. | Health numbers page and "Filling in over time": a saved reading from the last 12 months, until readings count (2g) | Rulings 5.7. Without it, a saved reading looks as if it did nothing |
+| `pillar.fitness.countsFromReview` | Your answer counts from your review day. This area is measured once you have 2 weekly answers. | Fitness and strength page and "Filling in over time": this week answered, review day not reached, not measured | Rulings 5.7. The area isn't measured at once |
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Alcohol page and "Filling in over time": the saved answer is "No or rarely" and Alcohol isn't measured, with any number of answered days | Ruling 5.3 can leave Alcohol unmeasured for some days. The usual line, "2 of 4 days so far", would ask for answers the person can no longer give |
 
 ## 3. Keys for signed texts that had none
 
@@ -100,6 +102,11 @@ Seima's names ([step1-strings.md](../../localisation/step1-strings.md), marked \
 - **"Language choice", not "language":** someone who never chose has nothing to set again.
 - **"Reminder settings", not "reminder time":** from 1d the switches and the review time are only on the phone too. The new words are true before that as well, so the text changes once.
 - **Units (1e):** if they are also only on the phone, "your language choice" becomes "your language and unit choices".
+
+### RF-210: sign-out and "Save your score"
+
+- **Signed** ([RF-210 ruling, 4 and 5](../../compliance/rf210-answers-ruling-2026-12-26.md)): the five sentences `account.signOut.onlyHere.unfinishedReview`, `.scoreAnswers`, `.sleepTimes`, `.logDetails`, `.setupAnswers` ([full texts](../other-screens.md#answers-that-are-only-on-this-phone-rf-210-26-dec-2026)); `onboarding.save.body` (changed), `onboarding.save.healthOff.title`, `onboarding.save.healthOff.body` ([onboarding 9](../onboarding.md#screen-9-your-rhythm-and-save-your-score)).
+- **Not signed:** the short version of the same five as a list, with `.heading` "Saved only on this phone", `.intro` "If you sign out now, these are deleted:" and `.export` "To keep a copy, export your data first." Same facts, about half the words when several lines show. **Seima waits with the five lines** until Dr. Fatima chooses, so they are translated once.
 
 ## 5. Still open
 

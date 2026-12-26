@@ -114,6 +114,16 @@
   - "Stored in the EU" stays only while it is true for that market. Hirao confirms where each market's data is held, and that encryption holds on the phone and the server, before the first external build. If a market's data is not in the EU, that market gets its own line too.
   - Same size, place and style for both lines. Nothing else on the screen changes.
   - Seima writes the AZ and JA text (for AZ, the current line without the place, for example "Məlumatlarınız şifrələnmiş şəkildə saxlanılır."); Dr. Fatima checks it. Test ID (**new**, the line has none today): `onboarding.save.storage` on whichever line shows (not the key's name: a test ID may not equal a translation key, e2e 3). Malik's check: Azerbaijan market with the app in English shows "Your data is encrypted."; any other market shows the EU line.
+- **Title and text, two versions (RF-210, signed 26 Dec 2026).** The old "So it's safe if you change or lose your phone." isn't true and goes now, team builds included:
+
+  | Health agreement | Title | Text | Storage line |
+  |---|---|---|---|
+  | On (a valid yes) | "Save your score" (`onboarding.save.title`, unchanged) | "Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone." (`onboarding.save.body`, changed) | As above |
+  | Off or not given | "Create your account" (`onboarding.save.healthOff.title`, **new**) | "Health information is off, so your answers stay only on this phone, even after you sign in." (`onboarding.save.healthOff.body`, **new**) | None |
+
+  - Same layout for both: title, one paragraph, the sign-in buttons, "Not now". No icon and no warning. At 195% the text wraps and scrolls; nothing is shortened.
+  - The version is chosen when the screen opens and again when the agreement changes. A build without a server keeps its own text (below).
+  - **Open:** someone already signed in sees only "Continue", and "Sign in to keep…" or "Create your account" doesn't fit them. The same was true of the old text's buttons; needs its own words or no screen (Halimat, Dr. Fatima).
 - **Only what works is offered (RF-192, 25 Dec 2026):**
   - **Build without a server:** the title is "Your information is on this phone", then "Signing in isn't ready yet. We don't have a copy of your information." and "If you delete the app or lose this phone, we can't get it back for you." (`onboarding.save.phoneOnly.*`). One primary button, "Continue". No sign-in buttons and no storage line. Welcome hides "I already have an account".
   - **Build with a server:** the screen as above, with only the sign-in ways this build has, and a full-size secondary "Not now" below them that finishes on the phone. "Not now" stays while the email form is open. If a sign-in is unavailable, the screen says so and stays; it never finishes by itself. Already signed in: only "Continue".
