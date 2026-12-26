@@ -124,6 +124,10 @@ describe('the list (A3)', () => {
     expect(screen.getByLabelText('Purpose. Answer 2 short questions. About 30 seconds.')).toBeOnTheScreen()
     await press('area.add.row.healthNumbers.button')
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: null })
+    // Drawn with "check-in" in one piece; a screen reader gets the plain line (Halimat, 26 Dec).
+    const food = screen.getByTestId('area.add.fillingIn.food')
+    expect(food).toHaveTextContent(/today's c\u2060h\u2060e\u2060c\u2060k\u2060-\u2060i\u2060n\./)
+    expect(food.props.accessibilityLabel).toMatch(/today's check-in\.$/)
     await press('area.add.fillingIn.food')
     expect(onOpen).toHaveBeenLastCalledWith({ to: 'area', pillar: 'food' })
   })

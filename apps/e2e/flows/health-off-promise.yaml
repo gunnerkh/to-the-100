@@ -48,9 +48,11 @@ env:
 - scrollUntilVisible:
     element:
       id: home.focus
+# Taller than what is left of the screen, with Areas to add below it: a part in view is enough.
 - scrollUntilVisible:
     element:
       id: home.areas
+    visibilityPercentage: 20
 - takeScreenshot: health-off-01-before-${LANGUAGE}
 
 # Me → Privacy and data → Health information → Turn off.

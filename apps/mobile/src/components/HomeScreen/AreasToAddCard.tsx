@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import { useAreaItemTexts, useAreasToAdd, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
+import { keepCheckInWhole } from '../../japaneseBreaks'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import type { OpenHomeLink } from './types'
 
@@ -24,7 +25,7 @@ export const AreasToAddCard = ({ layout, onOpen }: AreasToAddCardProps) => {
       <View testID={`home.areasToAdd.item.${suggestion.id}`} pointerEvents="none" style={styles.marker} />
       <View accessible accessibilityLabel={`${area}. ${line}`}>
         <AppText variant="strong">{area}</AppText>
-        <AppText>{line}</AppText>
+        <AppText>{keepCheckInWhole(line)}</AppText>
       </View>
       <View style={layout === 'large' ? styles.stacked : styles.buttons}>
         {link ? (

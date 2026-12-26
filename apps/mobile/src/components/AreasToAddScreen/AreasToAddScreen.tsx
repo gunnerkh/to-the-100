@@ -8,6 +8,7 @@ import { savedLineFor } from '../../areasToAdd'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { minTapTarget, pillarLabelKeys, radius, spacing } from '../../consts'
 import { useAreaItemTexts, useAreasToAdd, useCheckIn, useLeaveInFront, useSavedReadings, useThemeColors, useWeeklyReview } from '../../hooks'
+import { keepCheckInWhole } from '../../japaneseBreaks'
 import type { OpenAreaLink } from '../AreaDetailScreen'
 import { measuredAreasText } from '../HomeScreen'
 import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
@@ -38,7 +39,7 @@ const Row = ({ area, line, onPress, testID }: RowProps) => {
     >
       <View style={styles.rowText}>
         <AppText variant="strong">{area}</AppText>
-        <AppText variant="secondary">{line}</AppText>
+        <AppText variant="secondary">{keepCheckInWhole(line)}</AppText>
       </View>
       <SmallIcon name="chevron-forward" size={18} color={themeColors.secondaryText} />
     </Pressable>
@@ -144,7 +145,7 @@ const Lists = ({ onOpen }: { onOpen: OpenAreaLink }) => {
         <View testID={`area.add.row.${lead.id}`} style={[styles.card, { backgroundColor: themeColors.card }]}>
           <View accessible accessibilityLabel={`${leadTexts.area}. ${leadTexts.line}`}>
             <AppText variant="strong">{leadTexts.area}</AppText>
-            <AppText>{leadTexts.line}</AppText>
+            <AppText>{keepCheckInWhole(leadTexts.line)}</AppText>
           </View>
           <View style={styles.button}>
             <PrimaryButton
@@ -169,9 +170,7 @@ const Lists = ({ onOpen }: { onOpen: OpenAreaLink }) => {
       ) : null}
       {fillingIn.length > 0 ? (
         <View testID="area.add.fillingIn" style={styles.section}>
-          <View style={styles.besideCard}>
-            <AppText variant="question">{t('areasToAdd.fillingIn')}</AppText>
-          </View>
+          <AppText variant="question">{t('areasToAdd.fillingIn')}</AppText>
           <DividedCard>
             {fillingIn.map((id) => (
               <Row key={id} area={t(pillarLabelKeys[id])} line={fillingLineFor(id)} onPress={() => onOpen({ to: 'area', pillar: id })} testID={`area.add.fillingIn.${id}`} />
@@ -216,9 +215,6 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.cardGap,
     marginTop: spacing.item,
-  },
-  besideCard: {
-    marginHorizontal: 4,
   },
   loading: {
     paddingVertical: spacing.section,
