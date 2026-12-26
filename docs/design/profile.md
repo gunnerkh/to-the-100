@@ -138,14 +138,15 @@ Weight opens a list, newest first, with primary **"Add weight"** (`/add/weight`)
 - The setup question with its follow-ups, "Why we ask" and "Does anyone smoke inside your home?", as in `/add/tobacco`. No quit plan offer: Smoke-free has "Start a quit plan".
 - The saved answers are filled in. Primary "Save". Back changes nothing.
 - "Yes" needs at least one product, "I used to" needs a time. Otherwise: "Choose an answer for each question first." (`profile.tobacco.needAnswer`) and nothing is saved. Without a product the app would guess between smoking and vaping.
+- With no answer yet the same screen opens with nothing ticked.
 - After Save: back to Profile. No message about the change, no praise, no "are you sure", in either direction.
 
 | From → to | What happens |
 |---|---|
-| Anything → Yes | Smoke-free shows "Start a quit plan". An older, finished quit date is removed. Smoke-free days already answered stay in the history |
+| Anything → Yes, or other products | Smoke-free shows "Start a quit plan". An older, finished quit date is removed. Smoke-free days already answered stay in the history |
 | Yes → I used to | Counts as quit, with the time the person chose |
 | Anything → Never | Counts as never |
-| Same answer saved again | **Nothing changes**, dates included. One exception: if the answer was too old to count (13 months), it counts as answered today |
+| Same answer saved again | **Nothing changes**, dates included. One exception: if the answer was too old to count (13 months), it counts as answered today. A new number a day or a new home answer is saved, and the dates stay |
 
 **After a finished quit plan the exact quit date is kept.** "I used to" is ticked, and "When did you stop?" shows the answer that fits the quit date, for example "Less than 1 year ago".
 
@@ -196,7 +197,14 @@ What the person sees in that time:
 
 - An answer can be changed but not cleared on its own. "Delete my health information" removes them.
 - With no answer yet, the row opens the same screen with nothing ticked.
-- **Two phones:** the alcohol answer and the number a day stay on the phone where they were given. A second phone keeps its own, or shows "—". Nothing in the app may say that they follow the person. The other tobacco answers and the quit plan do sync.
+- **Two phones:** the number a day stays on the phone where it was given; a second phone keeps its own, or shows none. Nothing in the app may say that it follows the person. The other tobacco answers and the quit plan sync, and so does the alcohol answer since RF-210 (26 Dec 2026).
+
+**As built, tobacco (27 Dec 2026, Gunduz).** `ProfileTobaccoEntry.tsx`, with the questions of setup and `/add/tobacco`; what a Save writes is in `tobaccoEdit.ts`.
+
+- The title with a plan running is the row's name, "Tobacco or nicotine" (`profile.tobacco.row`): the page needs a heading for screen readers, and the texts have none for it. **Halimat: please confirm.**
+- "At least one stays chosen": the last product can be unticked, so someone can swap one for another, but Save then says "Choose an answer for each question first." and saves nothing.
+- Another phone's plan or answer that arrives while the page is open is never replaced: the page shows it. If it arrives in the moment of the tap, nothing is saved and "That wasn't saved. Try again." stands above Save ([architecture 6.3](../architecture/architecture.md#63-quit-plan-storage-finished-plans-and-the-anniversary-end-2-dec-2026-hirao)).
+- The 13-month limit itself is not in the score yet (architecture 6.3), so today nothing asks the question again. The date it will count from is right.
 
 ## 8. Test IDs
 
@@ -216,7 +224,7 @@ What the person sees in that time:
 
 `onboarding.profile.birthYear`, `.height`, `.weight` and `.hideWeight` on their own are text keys, so they can't be test IDs: hence `.group` and `.switch`.
 
-**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
+**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco` with `.back`, `.save`, `.error`, and the IDs of setup's question under it (`.answer.<answer>`, `.stopped.<time>`, `.type.<product>`, `.perDay.increase`, `.smokeAtHome.yes`); with a plan running also `.openPlan` and `.newDate`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
 
 ## 9. Tests (Malik)
 

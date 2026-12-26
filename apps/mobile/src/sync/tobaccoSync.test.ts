@@ -4,7 +4,9 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import { createOnboardingRepository, migrations, runMigrations, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
 import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
+import { emptyTobacco, type TobaccoAnswers } from '../onboardingAnswers'
 import { createQuitPlanStore } from '../quitPlanStore'
+import { tobaccoAnswersFrom, tobaccoEditFor, type TobaccoEdit } from '../tobaccoEdit'
 import { appPullTables, createAppSync, healthEraseSyncTables, localOnlyRecordTables, onAnyTableChanged, quitPlanSyncTables, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -330,6 +332,65 @@ const serverPlan = { ...serverTobacco(), id: '44444444-4444-4444-8444-4444444444
 const preSyncRow = (products: string) =>
   `INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, updated_at, device_id)
    VALUES ('33333333-3333-4333-8333-333333333333', 'quitting', '2026-12-01', '${products}', 1, '2026-11-20', '2026-12-01T08:00:00.000Z', 'phone-b')`
+
+describe('a change in Me (profile 7.2, 7.3; architecture 6.3)', () => {
+  // What the page showed when it opened, and what the person chose there.
+  const editOf = (row: TobaccoInput, answers: Partial<TobaccoAnswers>): TobaccoEdit => {
+    const shown = tobaccoAnswersFrom(row, emptyTobacco, '2026-12-03')
+    return { row, shown, answers: { ...shown, ...answers } }
+  }
+  const save = async (store: ReturnType<typeof quitPlanStoreOf>, edit: TobaccoEdit) => {
+    let outcome = ''
+    await store.edit((current) => {
+      const result = tobaccoEditFor(edit, current, '2026-12-03')
+      outcome = result.outcome
+      return result.outcome === 'write' ? result.row : null
+    })
+    return outcome
+  }
+  const smokerRow = { ...serverPlan, status: 'current', quit_date: null, products: ['cigarettes'] }
+
+  it('a plan started on phone A arrives while the page is open on phone B: the answer there is not saved, and A keeps the plan', async () => {
+    const server = tobaccoServer(smokerRow)
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await sync.syncNow()
+    const opened = editOf((await store.load())!, { status: 'never', products: [] })
+    // Phone A.
+    await server.rpc('sync_push', { p_table: 'tobacco', p_records: [{ op: 'update', record: { ...serverPlan, products: ['cigarettes'] } }] })
+    await sync.syncNow()
+
+    expect(await save(store, opened)).toBe('changedElsewhere')
+    await sync.syncNow()
+    expect(server.row()).toMatchObject({ status: 'quitting', quit_date: '2026-12-04', products: ['cigarettes'] })
+    expect(server.tobaccoPushes).toHaveLength(1)
+  })
+
+  it('a quit date moved on phone A meanwhile stays moved: only the product goes up', async () => {
+    const server = tobaccoServer(serverPlan)
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await sync.syncNow()
+    const opened = editOf((await store.load())!, { products: ['vape'] })
+    await server.rpc('sync_push', { p_table: 'tobacco', p_records: [{ op: 'update', record: { ...serverPlan, quit_date: '2026-12-09', smoking_at_home: true } }] })
+    await sync.syncNow()
+
+    expect(await save(store, opened)).toBe('write')
+    await sync.syncNow()
+    expect(server.row()).toMatchObject({ status: 'quitting', quit_date: '2026-12-09', products: ['vape'], smoking_at_home: true, answered_on: '2026-11-20' })
+  })
+
+  it('on an onboarding copy still held for the first pull it is a real answer, and goes up as new (rule 6)', async () => {
+    const server = tobaccoServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await store.saveOnboardingCopy(smoker)
+    expect(await save(store, editOf(smoker, { status: 'never', products: [] }))).toBe('write')
+    expect(await copyPendingId()).toBeNull()
+    await sync.syncNow()
+    expect(server.tobaccoPushes).toEqual([{ op: 'insert', record: expect.objectContaining({ status: 'never', products: [], answered_on: '2026-12-03' }) }])
+  })
+})
 
 describe('pull before copying (Hirao, #167 review)', () => {
   it('(a) a server row with an active plan: after the first pull phone B shows the plan, and nothing B sends changes it', async () => {

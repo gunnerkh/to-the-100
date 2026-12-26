@@ -797,6 +797,10 @@ export const en = {
       row: 'Wheelchair',
     },
     tobacco: {
+      row: 'Tobacco or nicotine',
+      planRunning: "Your quit plan is running. Changes here don't stop it.",
+      quitting: 'What are you quitting?',
+      newDate: "If you've started using something new since your quit date, you can choose a new date in your quit plan.",
       needAnswer: 'Choose an answer for each question first.',
     },
   },

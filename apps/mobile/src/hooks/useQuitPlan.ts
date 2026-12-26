@@ -24,6 +24,7 @@ import {
 } from '../quitPlan'
 import type { QuitPlanStore } from '../quitPlanStore'
 import { logStorageFailure } from '../storageFailureLog'
+import { tobaccoEditFor, type TobaccoEdit, type TobaccoEditResult } from '../tobaccoEdit'
 import { useOnboarding } from './useOnboarding'
 
 export type QuitPlanStatus = 'loading' | 'error' | 'ready'
@@ -63,6 +64,10 @@ export type QuitPlanContextValue = {
   // the row. False when it could not be stored, or when there is an answer already: another phone's answer, or its quit
   // plan, is never replaced.
   saveFirstAnswer: (tobacco: TobaccoAnswers) => Promise<boolean>
+  // The tobacco answer changed in Profile (profile 7.2, 7.3): what `tobaccoEditFor` says, on the row as it is at the write,
+  // and the number a day on this phone. False when nothing was saved: a failed write, or another phone's plan or answer
+  // came between, which `row` then holds.
+  editAnswer: (edit: TobaccoEdit) => Promise<boolean>
   // Section 5.1 D: "Yes" answers on card E from the quit date to today.
   loadFreeDays: () => Promise<number>
   toast: QuitPlanToast | null
@@ -247,6 +252,31 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
     [freshStore, read, saveAnswer],
   )
 
+  const editAnswer = useCallback(
+    async (edit: TobaccoEdit): Promise<boolean> => {
+      if (!canCalculateScore(healthConsentRef.current)) return false
+      try {
+        const { store, current } = await freshStore()
+        // No row any more (a health erase): nothing is written.
+        let result: TobaccoEditResult = { outcome: 'changedElsewhere' }
+        await store.edit((row) => {
+          result = tobaccoEditFor(edit, row, current.today)
+          return result.outcome === 'write' ? result.row : null
+        })
+        setSnapshot({ row: await store.load(), today: current.today })
+        if ((result as TobaccoEditResult).outcome === 'changedElsewhere') return false
+        const { answers: tobacco, shown } = edit
+        if (JSON.stringify(tobacco) === JSON.stringify(shown)) return true
+        // This phone's own copy. Only the number a day is nowhere else, so only then a failure is one.
+        return (await saveAnswer((answers) => ({ ...answers, tobacco }))) || tobacco.perDay === shown.perDay
+      } catch (error) {
+        logStorageFailure('quitPlan', error)
+        return false
+      }
+    },
+    [freshStore, saveAnswer],
+  )
+
   const loadFreeDays = useCallback(async () => {
     const store = storeRef.current
     const quitDate = activeQuitDateFor(snapshot.row)
@@ -280,11 +310,12 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       setQuitDate,
       stop,
       saveFirstAnswer,
+      editAnswer,
       loadFreeDays,
       toast,
       dismissToast,
       retry,
     }),
-    [status, isRead, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, saveFirstAnswer, loadFreeDays, toast, dismissToast, retry],
+    [status, isRead, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, saveFirstAnswer, editAnswer, loadFreeDays, toast, dismissToast, retry],
   )
 }
