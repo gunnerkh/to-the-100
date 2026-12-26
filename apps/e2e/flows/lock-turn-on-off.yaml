@@ -38,6 +38,8 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:
@@ -87,6 +89,8 @@ env:
     visible:
       id: tabs.home
     timeout: 60000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
@@ -105,6 +109,8 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
@@ -127,6 +133,8 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
@@ -149,6 +157,8 @@ env:
     visible:
       id: tabs.home
     timeout: 10000
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:

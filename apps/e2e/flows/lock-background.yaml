@@ -43,6 +43,8 @@ env:
     timeout: 10000
 
 # 1. About 30 seconds away on Me, scrolled to the row: no lock, same place.
+# Still sliding in after the link: the tap would land on another tab.
+- waitForAnimationToEnd
 - tapOn:
     id: tabs.bar.me
 - extendedWaitUntil:
