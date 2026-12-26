@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-50 TODOs. By owner: Sulaman 30, Halimat 6, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
+49 TODOs. By owner: Sulaman 29, Halimat 6, Gunduz 4, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -47,10 +47,9 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/exportServices.ts:18` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
 | `apps/mobile/src/hooks/useCheckIn.ts:88` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/hooks/useMealLogs.ts:129` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
-| `apps/mobile/src/hooks/useReviewDays.ts:8` | Sulaman | TODO(Sulaman): mount ReviewDaysProvider with the `review_days` store once RF-210 R3 is there. Until then nothing is |
 | `apps/mobile/src/needHelpServices.ts:42` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:49` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:139` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:143` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:56` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:171` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/profileFields.ts:13` | Sulaman | TODO(Sulaman): build it on RF-210 R3, then add the routes /profile and /profile/[field]. |

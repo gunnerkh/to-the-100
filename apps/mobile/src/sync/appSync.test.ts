@@ -590,7 +590,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'setup_answers', 'review_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -1150,9 +1150,9 @@ describe('screens reload after a pull', () => {
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
     // One pull per table and pass, in appPullTables order: the market, consents, the profile, food days, check-ins, then
-    // the rest (13 tables a pass).
+    // the rest (15 tables a pass).
     const server = fakeRpc({
-      pulls: [noSettingsPage, empty, noProfilePage, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, empty, noSettingsPage, empty, noProfilePage, page(laterRow, 'f2'), empty],
+      pulls: [noSettingsPage, empty, noProfilePage, page(foodRow, 'f1'), ...Array.from({ length: 11 }, () => empty), noSettingsPage, empty, noProfilePage, page(laterRow, 'f2'), empty],
     })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })

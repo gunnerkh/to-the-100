@@ -80,6 +80,21 @@ const spec: SyncedTableSpec<PeriodicAnswerRow, PeriodicAnswerSyncRecord> = {
   naturalKey: null,
 }
 
+// A new answer in the caller's transaction, queued for sync. Also for the one-time copy of the setup answers.
+export const insertPeriodicAnswerIn = async (
+  transaction: SqlDatabase,
+  answer: PeriodicAnswer,
+  { updatedAt, newId, deviceId }: WriteOptions,
+  onRecordChanged?: RepositoryHooks['onRecordChanged'],
+): Promise<void> => {
+  const id = newId()
+  await transaction.run(
+    'INSERT INTO periodic_answers (id, answer_type, answered_on, value, item_answers, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [id, answer.answerType, answer.answeredOn, answer.value, answer.itemAnswers === null ? null : JSON.stringify(answer.itemAnswers), updatedAt, deviceId ?? null],
+  )
+  await queueRow(transaction, spec, id, 'insert', onRecordChanged)
+}
+
 // Typed reads and writes for `periodic_answers` (WHO-5, purpose, close people, groups, waist, typed weight). Each
 // change is queued in sync_outbox in the same transaction.
 export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): PeriodicAnswersRepository => ({
@@ -109,20 +124,23 @@ export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChang
         'SELECT id FROM periodic_answers WHERE answer_type = ? AND answered_on = ? AND deleted = 0',
         [answer.answerType, answer.answeredOn],
       )
-      const id = existing?.id ?? newId()
-      if (existing) {
-        await transaction.run(
-          `UPDATE periodic_answers SET value = ?, item_answers = ?, updated_at = ?${deviceId === undefined ? '' : ', device_id = ?'} WHERE id = ?`,
-          [answer.value, items, updatedAt, ...(deviceId === undefined ? [] : [deviceId]), id],
-        )
-      } else {
-        await transaction.run(
-          'INSERT INTO periodic_answers (id, answer_type, answered_on, value, item_answers, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, answer.answerType, answer.answeredOn, answer.value, items, updatedAt, deviceId ?? null],
-        )
+      if (!existing) {
+        await insertPeriodicAnswerIn(transaction, answer, { updatedAt, newId, deviceId }, onRecordChanged)
+        return
       }
-      await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)
+      await transaction.run(
+        `UPDATE periodic_answers SET value = ?, item_answers = ?, updated_at = ?${deviceId === undefined ? '' : ', device_id = ?'} WHERE id = ?`,
+        [answer.value, items, updatedAt, ...(deviceId === undefined ? [] : [deviceId]), existing.id],
+      )
+      await queueRow(transaction, spec, existing.id, 'update', onRecordChanged)
     }),
 
-  deleteAnswer: (id, options) => db.transaction((transaction) => tombstoneRow(transaction, spec, id, options, onRecordChanged)),
+  deleteAnswer: (id, options) =>
+    db.transaction(async (transaction) => {
+      const row = await transaction.getFirst<{ answer_type: string }>('SELECT answer_type FROM periodic_answers WHERE id = ? AND deleted = 0', [id])
+      const setupPath = row?.answer_type === 'weight' ? '$.profile.weightKg' : row?.answer_type === 'close_people' ? '$.baseline.closePeople' : null
+      // The value from setup goes too, or its one-time copy would bring a deleted answer back (RF-210).
+      if (setupPath) await transaction.run('UPDATE onboarding_state SET answers = json_replace(answers, ?, NULL) WHERE json_valid(answers)', [setupPath])
+      await tombstoneRow(transaction, spec, id, options, onRecordChanged)
+    }),
 })

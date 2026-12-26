@@ -24,7 +24,8 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   limit" below). Not synced, not in the Data API.
 - **Synced tables** (architecture 5.2): `profile`, `consents`, `checkins`, `food_days`,
   `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`,
-  `tobacco`, `extras`, `focus`, `focus_days`, `score_snapshots`, `buddies`, `events`, `user_settings`. Each has `id`,
+  `tobacco`, `extras`, `focus`, `focus_days`, `score_snapshots`, `setup_answers`, `review_days`, `buddies`, `events`,
+  `user_settings`. Each has `id`,
   `user_id`, `updated_at`, `deleted` and `device_id` (architecture 5.3).
 - **Only daily totals and user answers.** There are no columns for raw Health samples, photos,
   audio, OCR text or transcripts; a pgTAP guard fails if one is added.
@@ -297,6 +298,24 @@ stored values. Tombstones keep neither. Wire record and parser: `TobaccoSyncReco
 pull, consent gate, export, tombstone, both deletes); export test 15 and tombstone test 19 cover
 the columns too. Rollback drops both columns (phones keep their copies; push ignores the fields
 while they are gone).
+
+## Setup answers and the review day over sync
+
+RF-210 part A ([design](../../docs/architecture/rf210-answers-sync.md)), migration
+`20270106100000_setup_answers_and_review_days.sql`, pgTAP 40. No phone uses them until phone
+migration 20.
+
+- **`setup_answers`:** `question` (natural key) and `answer`. A check accepts only the app's choices:
+  `alcohol` (`noOrRarely`, `yes`) and `main_focus` (`energy`, `sleep`, `stress`, `fitness`, `eating`,
+  `quitSmoking`, `drinkLess`, `notSure`). Health data: erased by "Delete my health information", and
+  behind the health epoch. A new choice needs a migration before an app offers it.
+- **`review_days`:** `from_day` (natural key) and `day` (`sat`, `sun`, `mon`), one row per change. `from_day`
+  is at most 14 days ahead (UTC); a later one is refused as `invalid`. Each review week uses the latest `from_day`
+  before it; that rule is the app's. A setting: the health
+  delete keeps it, account deletion removes it.
+- Both sync only under a valid health agreement, in `edit` mode; the last change wins. A tombstone keeps
+  the key only. Wire records and parsers: `toSetupAnswerSyncRecord` and `toReviewDaySyncRecord` in
+  `platform-sync`, whose tests compare the choices with the migration.
 
 ## Free AI log limit (server only)
 

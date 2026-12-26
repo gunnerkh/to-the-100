@@ -4,7 +4,7 @@
 -- RF-15: the Data API only reads. Every write goes through public.sync_push, so the write cases call it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -45,6 +45,9 @@ insert into public.focus_days (user_id, week_start, day, action, source, marked_
   select id, '2026-11-23', '2026-11-27', 'walk_after_lunch', 'tap', '2026-11-27' from u;
 insert into public.health_number_settings (user_id, blood_sugar_left_out, glucose_unit)
   select id, false, 'mmol/L' from u;
+-- RF-210.
+insert into public.setup_answers (user_id, question, answer) select id, 'main_focus', 'sleep' from u;
+insert into public.review_days (user_id, from_day, day) select id, '2026-11-20', 'mon' from u;
 
 -- A's check-in id, for the push that tries to change it; push results, so each push runs once.
 create temporary table a_rows on commit drop as
@@ -80,6 +83,8 @@ select results_eq('select user_id from public.user_settings', $$ values (auth.ui
 select results_eq('select user_id from public.focus_days', $$ values (auth.uid()) $$, 'focus_days: own row only');
 select results_eq('select user_id from public.health_number_settings', $$ values (auth.uid()) $$,
   'health_number_settings: own row only');
+select results_eq('select user_id from public.setup_answers', $$ values (auth.uid()) $$, 'setup_answers: own row only');
+select results_eq('select user_id from public.review_days', $$ values (auth.uid()) $$, 'review_days: own row only');
 
 -- Direct writes are refused outright (RF-15): `authenticated` has SELECT only, on A's rows and on B's own.
 select throws_ok($$ update public.profile set birth_year = 1950
@@ -106,6 +111,10 @@ select throws_ok($$ delete from public.focus_days
 select throws_ok($$ update public.health_number_settings set blood_sugar_left_out = true,
   blood_sugar_left_out_on = '2026-11-27' where user_id = '11111111-1111-1111-1111-111111111111' $$,
   '42501', null, 'cannot update another user''s health number settings');
+select throws_ok($$ update public.setup_answers set answer = 'stress'
+  where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot update another user''s setup answer');
+select throws_ok($$ delete from public.review_days
+  where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot delete another user''s review day');
 
 -- Through sync_push: a change to A's row matches nothing, and a user_id in the record is ignored.
 insert into pushes values ('foreign', public.sync_push('checkins', jsonb_build_array(jsonb_build_object(

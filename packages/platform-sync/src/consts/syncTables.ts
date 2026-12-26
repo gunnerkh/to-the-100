@@ -18,6 +18,8 @@ export const syncTables = [
   'focus',
   'focus_days',
   'score_snapshots',
+  'setup_answers',
+  'review_days',
   'events',
   'user_settings',
 ] as const

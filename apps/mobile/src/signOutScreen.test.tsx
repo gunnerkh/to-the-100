@@ -387,7 +387,6 @@ describe('Sign out with a health delete not yet on the server (F15 E2)', () => {
 describe('Sign out: "Saved only on this phone" (RF-210; Dr. Fatima, ruling 4.1)', () => {
   const lineIDs: Record<OnlyHereLine, string> = {
     unfinishedReview: 'me.signOut.phoneOnly.review',
-    scoreAnswers: 'me.signOut.phoneOnly.score',
     sleepTimes: 'me.signOut.phoneOnly.sleep',
     logDetails: 'me.signOut.phoneOnly.logs',
     setupAnswers: 'me.signOut.phoneOnly.setup',

@@ -12,6 +12,7 @@ import {
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { saveOnboardingProfileIn } from './profileRepository'
+import { applySetupChoicesIn, type SetupChoices } from './setupAnswersRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -25,11 +26,18 @@ type OnboardingStateRow = {
   updated_at: string
 }
 
+export type SaveStateOptions = {
+  unlessHealthErasedSince?: number
+  setupChoices?: { choices: SetupChoices } & Pick<WriteOptions, 'newId' | 'deviceId'>
+}
+
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
   // With `unlessHealthErasedSince` (RF-134, RF-160): after a health erase since that count nothing is written, and it
   // throws `healthErased` (`isHealthErasedError`).
-  saveState: (state: OnboardingState, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
+  // `setupChoices`: the alcohol answer or main focus the person gave now, with what a new row needs (RF-210,
+  // setupAnswersRepository.ts).
+  saveState: (state: OnboardingState, options?: SaveStateOptions) => Promise<void>
   // Appends a decision; earlier decisions stay in the table as history. The row and its outbox entry (an insert
   // into the server's `consents`) commit together, so a decision always reaches the server with the next sync.
   // Decision 44: throws StorageError 'healthConsentRequired' (nothing stored) for an AI-logging grant without a
@@ -82,7 +90,7 @@ export const createOnboardingRepository = (
     }
   },
 
-  saveState: (state, { unlessHealthErasedSince } = {}) =>
+  saveState: (state, { unlessHealthErasedSince, setupChoices } = {}) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
       await transaction.run(
@@ -91,6 +99,8 @@ export const createOnboardingRepository = (
            completed_at = excluded.completed_at, updated_at = excluded.updated_at`,
         [state.currentStep, state.answers, state.completedAt, state.updatedAt],
       )
+      const options = setupChoices && { updatedAt: state.updatedAt, newId: setupChoices.newId, deviceId: setupChoices.deviceId }
+      await applySetupChoicesIn(transaction, setupChoices?.choices ?? {}, options, onRecordChanged)
     }),
 
   recordConsent: (consent) => recordConsentIn(db, consent, isHealthConsentOn),

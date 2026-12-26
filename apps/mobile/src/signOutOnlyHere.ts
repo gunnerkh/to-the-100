@@ -2,7 +2,7 @@ import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ItemsDraft } from './weeklyReview'
 
 /** The lines of "Saved only on this phone" on the sign-out screen, in their order (other-screens.md, RF-210). */
-export const onlyHereLines = ['unfinishedReview', 'scoreAnswers', 'sleepTimes', 'logDetails', 'setupAnswers'] as const
+export const onlyHereLines = ['unfinishedReview', 'sleepTimes', 'logDetails', 'setupAnswers'] as const
 
 export type OnlyHereLine = (typeof onlyHereLines)[number]
 
@@ -16,10 +16,8 @@ export type OnlyHereSources = {
   hasLogDetails: () => Promise<boolean>
 }
 
-// Until RF-210 part A: these answers are only on this phone.
-const hasScoreAnswers = ({ alcohol, profile, baseline }: OnboardingAnswers): boolean =>
-  alcohol !== null || profile.weightKg !== null || baseline.closePeople !== null
-
+// The alcohol answer, main focus, weight and close people aren't here: they are in the account, or `heldLine` names them
+// (RF-210 part A).
 const hasSetupAnswers = ({ reasons, reasonOther, baseline, tobacco }: OnboardingAnswers): boolean =>
   reasons.length > 0 || reasonOther.trim() !== '' || baseline.vegDays !== null || baseline.bloodPressure !== null || tobacco.perDay !== null
 
@@ -43,7 +41,6 @@ export const readOnlyHereLines = async (sources: OnlyHereSources): Promise<OnlyH
   const { answers, hasSleepTimes, hasLogDetails } = sources
   const reads: Record<OnlyHereLine, () => Promise<boolean>> = {
     unfinishedReview: () => hasUnfinishedReview(sources),
-    scoreAnswers: async () => answers === null || hasScoreAnswers(answers),
     sleepTimes: hasSleepTimes,
     logDetails: hasLogDetails,
     setupAnswers: async () => answers === null || hasSetupAnswers(answers),

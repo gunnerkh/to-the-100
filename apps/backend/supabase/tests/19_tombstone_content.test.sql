@@ -93,7 +93,8 @@ select set_eq(
      join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and t.tgname = 'tombstone_clear' and not t.tgisinternal $$,
   $$ values ('activities'), ('checkins'), ('extras'), ('focus'), ('focus_days'), ('food_days'), ('health_daily'), ('health_numbers'),
-            ('health_number_settings'), ('periodic_answers'), ('score_snapshots'), ('tobacco'), ('weekly_answers') $$,
+            ('health_number_settings'), ('periodic_answers'), ('review_days'), ('score_snapshots'), ('setup_answers'), ('tobacco'),
+            ('weekly_answers') $$,
   'every public synced table with content has the tombstone_clear trigger (not profile, user_settings, consents, events, buddies)');
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -125,9 +126,11 @@ select set_eq(
             ('periodic_answers.periodic_answers_answer_type_live_check'),
             ('periodic_answers.periodic_answers_answered_on_live_check'),
             ('periodic_answers.periodic_answers_value_live_check'),
+            ('review_days.review_days_day_live_check'),
             ('score_snapshots.score_snapshots_config_version_live_check'),
             ('score_snapshots.score_snapshots_measured_count_live_check'),
-            ('score_snapshots.score_snapshots_score_live_check'), ('tobacco.tobacco_status_live_check') $$,
+            ('score_snapshots.score_snapshots_score_live_check'),
+            ('setup_answers.setup_answers_answer_live_check'), ('tobacco.tobacco_status_live_check') $$,
   'each relaxed column has its live-row check');
 select ok(
   not has_function_privilege('authenticated', 'private.clear_stored_tombstones()', 'execute')

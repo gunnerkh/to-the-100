@@ -74,7 +74,7 @@ describe('migration 13: focus_days', () => {
          ('fo-live', '2026-12-01', 'sleep', 'bedBy23', 2, '["food"]', 't1', 0, 'd')`,
     )
     const outboxBefore = await createSyncOutboxRepository(old).peek(100)
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 12, applied: ['create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 12, applied: ['create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days'] })
     expect(await old.getFirst('SELECT * FROM focus')).toMatchObject({ id: 'fo-live', action: 'bedBy23', progress_days: 2, counts_from: null })
     expect(await createSyncOutboxRepository(old).peek(100)).toEqual(outboxBefore)
   })

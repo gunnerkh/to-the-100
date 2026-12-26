@@ -294,13 +294,13 @@ describe('other SnapFrame screens at 200% text', () => {
       <SignOutScreen variant="signOut" openSync={async () => unsynced} onClose={jest.fn()} onWiped={jest.fn()} readOnlyHere={async () => onlyHereLines} onOpenExport={jest.fn()} />,
       language,
     )
-    const names = ['title', 'phoneOnly', 'phoneOnly.review', 'phoneOnly.score', 'phoneOnly.sleep', 'phoneOnly.logs', 'phoneOnly.setup', 'phoneOnly.exportLine', 'confirm', 'cancel']
+    const names = ['title', 'phoneOnly', 'phoneOnly.review', 'phoneOnly.sleep', 'phoneOnly.logs', 'phoneOnly.setup', 'phoneOnly.exportLine', 'confirm', 'cancel']
     for (const name of names) expect(inScroll(`me.signOut.${name}`, 'me.signOut')).toBe(true)
     const tree = JSON.stringify(screen.toJSON())
     const places = names.map((name) => tree.indexOf(`"testID":"me.signOut.${name}"`))
     expect(places).toEqual([...places].sort((a, b) => a - b))
     // Nothing in the list is shortened.
-    expect(tree.slice(places[1], places[8])).not.toContain('numberOfLines')
+    expect(tree.slice(places[1], places[7])).not.toContain('numberOfLines')
 
     await act(async () => fireEvent.press(screen.getByTestId('me.signOut.confirm')))
     await screen.findByTestId('me.signOut.unsyncedCancel')

@@ -1,7 +1,7 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import type { ScoringConfig } from '@tothe100/core-scoring'
-import { isHealthErasedError } from '@tothe100/platform-storage'
+import { isHealthErasedError, type SetupChoices } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, type ConsentMarket } from '../consts'
@@ -10,7 +10,7 @@ import type { PauseReason } from '../healthConsent'
 import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { firstStep, withSyncedProfile, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
+import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
@@ -159,6 +159,10 @@ const initialSnapshot: OnboardingSnapshot = { answers: emptyAnswers, currentStep
 const readSyncedProfile = async (store: OnboardingStore | null): Promise<SyncedProfile | null> =>
   (await store?.loadProfile?.().catch(() => null)) ?? null
 
+// The synced setup answers, or null without them, as for the profile.
+const readSetupChoices = async (store: OnboardingStore | null): Promise<SetupChoices | null> =>
+  (await store?.loadSetupChoices?.().catch(() => null)) ?? null
+
 type EraseGuard = { unlessHealthErasedSince?: number }
 type SnapshotChange = { change: (current: OnboardingSnapshot) => OnboardingSnapshot; guard?: EraseGuard }
 
@@ -184,6 +188,9 @@ export const useOnboardingState = (
   const eraseCountRef = useRef<number | undefined>(undefined)
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
+  // The alcohol answer, main focus and review day the person gave and that no save has stored yet (RF-210): a failed save
+  // keeps them for the next one.
+  const unsavedChoices = useRef<GivenChoices>({})
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
   const waitingAnswers = useRef(0)
   // A change outside onboarding, heard during the first load and not read yet.
@@ -263,10 +270,29 @@ export const useOnboardingState = (
     snapshotRef.current = unsavedChanges.current
       .filter(({ guard }) => guard === undefined || guard.unlessHealthErasedSince === healthEraseCount)
       .reduce((current, { change }) => change(current), stored)
+    unsavedChoices.current = changedSetupChoices(answers, snapshotRef.current.answers)
     eraseCountRef.current = healthEraseCount
     setSnapshot(snapshotRef.current)
     setAnswersHealthEraseCount(healthEraseCount)
     return stored
+  }, [])
+
+  // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
+  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, guard?: EraseGuard): Promise<void> => {
+    const { alcohol, mainFocus } = toSave.answers
+    const { reviewDay } = toSave.answers.rhythm
+    const waiting = unsavedChoices.current
+    const setupChoices: GivenChoices = {
+      ...(waiting.alcohol !== undefined && waiting.alcohol === alcohol ? { alcohol } : {}),
+      ...(waiting.main_focus !== undefined && waiting.main_focus === mainFocus ? { main_focus: mainFocus } : {}),
+      ...(waiting.reviewDay !== undefined && waiting.reviewDay === reviewDay ? { reviewDay } : {}),
+    }
+    await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...guard, setupChoices } : guard)
+    unsavedChoices.current = {
+      ...(unsavedChoices.current.alcohol === setupChoices.alcohol ? {} : { alcohol: unsavedChoices.current.alcohol }),
+      ...(unsavedChoices.current.main_focus === setupChoices.main_focus ? {} : { main_focus: unsavedChoices.current.main_focus }),
+      ...(unsavedChoices.current.reviewDay === setupChoices.reviewDay ? {} : { reviewDay: unsavedChoices.current.reviewDay }),
+    }
   }, [])
 
   const commitStrict = useCallback(
@@ -274,6 +300,7 @@ export const useOnboardingState = (
       const unsaved: SnapshotChange = { change, guard }
       const next = change(snapshotRef.current)
       const savedFrom = guard ?? { unlessHealthErasedSince: eraseCountRef.current }
+      unsavedChoices.current = { ...unsavedChoices.current, ...changedSetupChoices(snapshotRef.current.answers, next.answers) }
       snapshotRef.current = next
       unsavedChanges.current = [...unsavedChanges.current, unsaved]
       setSnapshot(next)
@@ -284,17 +311,17 @@ export const useOnboardingState = (
       const keepDone = (snapshot: OnboardingSnapshot) => (snapshotRef.current.completed ? { ...snapshot, completed: true } : snapshot)
       return enqueueStrict(async (store) => {
         try {
-          await store.save(keepDone(next), savedFrom)
+          await saveWithChoices(store, keepDone(next), savedFrom)
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
           const stored = await readAfterErase(store)
-          if (!guard) await store.save(change(stored), { unlessHealthErasedSince: eraseCountRef.current })
+          if (!guard) await saveWithChoices(store, change(stored), { unlessHealthErasedSince: eraseCountRef.current })
         } finally {
           isDone()
         }
       }, isStepOnly)
     },
-    [enqueueStrict, readAfterErase],
+    [enqueueStrict, readAfterErase, saveWithChoices],
   )
 
   // Autosave of answers: a failure shows the save error banner, and the next successful write clears it.
@@ -391,9 +418,13 @@ export const useOnboardingState = (
     const finish = async (store: OnboardingStore) => {
       const guard = { unlessHealthErasedSince: eraseCountRef.current }
       await store.saveProfile(snapshotRef.current.answers, guard)
-      const synced = await readSyncedProfile(store)
-      const asFinished = (current: OnboardingSnapshot) => ({ ...current, answers: withSyncedProfile(current.answers, synced, true), completed: true })
-      await store.save(asFinished(snapshotRef.current), guard)
+      const [synced, choices] = [await readSyncedProfile(store), await readSetupChoices(store)]
+      const asFinished = (current: OnboardingSnapshot) => ({
+        ...current,
+        answers: withSetupChoices(withSyncedProfile(current.answers, synced, true), choices, true),
+        completed: true,
+      })
+      await saveWithChoices(store, asFinished(snapshotRef.current), guard)
       snapshotRef.current = asFinished(snapshotRef.current)
       setSnapshot(snapshotRef.current)
     }
@@ -407,7 +438,7 @@ export const useOnboardingState = (
       }
     })
     setCompletedAt((current) => current ?? services.now().toISOString())
-  }, [enqueueStrict, readAfterErase, services])
+  }, [enqueueStrict, readAfterErase, saveWithChoices, services])
 
   // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
   // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4). A pull
