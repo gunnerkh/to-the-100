@@ -15,6 +15,8 @@ import { addDays } from './checkInAnswers'
 import { AddEntryScreen, AreaDetailScreen, AreasToAddScreen, HomeScreen } from './components'
 import { colors } from './consts'
 import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { joinCharacters } from './japaneseBreaks'
+import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 
 // The Home card, the list and the area pages of Areas to add (home-and-pillars A2, A3, A9; pillar-detail 5) on the app's
@@ -290,6 +292,60 @@ describe('the weight from setup stops counting after 90 days (RF-210)', () => {
     await screen.findByTestId('area.detail.state.error')
     expect(screen.queryByText(/Last added/)).toBeNull()
     warn.mockRestore()
+  })
+})
+
+// Only the drawn text has joiners (Halimat, 26 Dec); a screen reader and the walk-throughs get the plain one.
+describe('Japanese words that stay in one piece', () => {
+  const asDrawn = { normalizer: (text: string) => text }
+  const helper = '追加していない項目があっても、スコアは下がりません。'
+  const drawnHelper = `追加していない項目があっても、スコアは${joinCharacters('下がりません。')}`
+  const noLabelHasJoiners = () => {
+    const labelled = screen.getAllByLabelText(/./)
+    expect(labelled.length).toBeGreaterThan(3)
+    for (const { props } of labelled) expect(props.accessibilityLabel ?? '').not.toContain('\u2060')
+  }
+
+  it.each([
+    ['ios', 'ヘルスケアと連携する'],
+    ['android', 'ヘルスコネクトと連携する'],
+  ] as const)('%s: the button on Home and the line under it', async (platform, label) => {
+    const setup: AreasToAddSetup = { onboarding: { ...threeAreas, mainFocus: 'energy' }, language: 'ja', services: { healthAdapter: createFakeHealthAdapter(platform) } }
+    const drawnLabel = label.replace('連携する', joinCharacters('連携する'))
+    const { onOpen } = await renderHome(setup)
+    while (!screen.queryByTestId('home.areasToAdd.item.activity', { includeHiddenElements: true })) await press('home.areasToAdd.notNow')
+    const button = screen.getByTestId('home.areasToAdd.add')
+    expect(within(button).getByText(drawnLabel, asDrawn)).toBeOnTheScreen()
+    expect(button.props.accessibilityLabel).toBe(label)
+    expect(screen.getByText(drawnHelper, asDrawn).props.accessibilityLabel).toBe(helper)
+    noLabelHasJoiners()
+    await fireEvent.press(button)
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'connectHealth' })
+  })
+
+  it('the same button in the list', async () => {
+    const { onOpen } = await renderList({
+      onboarding: { ...threeAreas, mainFocus: 'energy' },
+      language: 'ja',
+      services: { healthAdapter: createFakeHealthAdapter('ios') },
+      seed: async (db) => void (await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-12-01', value: 4, itemAnswers: [4, 4] }, writeOptions)),
+    })
+    const button = screen.getByTestId('area.add.row.activity.button')
+    expect(within(button).getByText(`ヘルスケアと${joinCharacters('連携する')}`, asDrawn)).toBeOnTheScreen()
+    expect(button.props.accessibilityLabel).toBe('ヘルスケアと連携する')
+    noLabelHasJoiners()
+    await fireEvent.press(button)
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'connectHealth' })
+  })
+
+  it('the list: the line about the score, Mood and Health numbers', async () => {
+    await renderList({ onboarding: threeAreas, language: 'ja' })
+    expect(screen.getByText(drawnHelper, asDrawn).props.accessibilityLabel).toBe(helper)
+    const mood = screen.getByTestId('area.add.fillingIn.mood')
+    expect(within(mood).getByText(`今日のチェックで、今の気分をタップして${joinCharacters('ください。')}`, asDrawn)).toBeOnTheScreen()
+    const numbers = screen.getByTestId('area.add.row.healthNumbers.button')
+    expect(within(numbers).getByText(`血圧、血糖値、コレステロールのうち、最近の${joinCharacters('数値')}があれば追加できます。`, asDrawn)).toBeOnTheScreen()
+    noLabelHasJoiners()
   })
 })
 

@@ -13,3 +13,9 @@ export const keepWordsWhole = (text: string): string => text.replace(wholeWords,
 // English breaks at the hyphen and leaves "in" alone on a line. For the lines of Areas to add and its card on Home
 // (Halimat, 26 Dec); for drawing only, like the above.
 export const keepCheckInWhole = (text: string): string => text.replace(/check-in/gi, joinCharacters)
+
+// The words of Areas to add and its card on Home, in Japanese and English (Halimat, 26 Dec). Not in `wholeWords`: there
+// they would change how other screens break. With their full stop, so it never starts a line.
+const areasToAddWords = /連携する|下がりません。|ください。|数値/g
+
+export const keepAreasToAddWhole = (text: string): string => keepCheckInWhole(text).replace(areasToAddWords, joinCharacters)

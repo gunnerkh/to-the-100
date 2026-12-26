@@ -8,7 +8,7 @@ import { savedLineFor } from '../../areasToAdd'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { minTapTarget, pillarLabelKeys, radius, spacing } from '../../consts'
 import { useAreaItemTexts, useAreasToAdd, useCheckIn, useLeaveInFront, useSavedReadings, useThemeColors, useWeeklyReview } from '../../hooks'
-import { keepCheckInWhole } from '../../japaneseBreaks'
+import { keepAreasToAddWhole } from '../../japaneseBreaks'
 import type { OpenAreaLink } from '../AreaDetailScreen'
 import { measuredAreasText } from '../HomeScreen'
 import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
@@ -39,7 +39,7 @@ const Row = ({ area, line, onPress, testID }: RowProps) => {
     >
       <View style={styles.rowText}>
         <AppText variant="strong">{area}</AppText>
-        <AppText variant="secondary">{keepCheckInWhole(line)}</AppText>
+        <AppText variant="secondary">{keepAreasToAddWhole(line)}</AppText>
       </View>
       <SmallIcon name="chevron-forward" size={18} color={themeColors.secondaryText} />
     </Pressable>
@@ -138,18 +138,21 @@ const Lists = ({ onOpen }: { onOpen: OpenAreaLink }) => {
     <>
       <View style={styles.lines}>
         <AppText testID="area.add.measured">{measuredAreasText(t, result)}</AppText>
-        <AppText variant="secondary">{t('pillar.detail.addHelper')}</AppText>
+        <AppText variant="secondary" accessibilityLabel={t('pillar.detail.addHelper')}>
+          {keepAreasToAddWhole(t('pillar.detail.addHelper'))}
+        </AppText>
       </View>
       {items.length === 0 && fillingIn.length === 0 ? <AppText testID="area.add.empty">{t('areasToAdd.empty')}</AppText> : null}
       {lead && leadTexts ? (
         <View testID={`area.add.row.${lead.id}`} style={[styles.card, { backgroundColor: themeColors.card }]}>
           <View accessible accessibilityLabel={`${leadTexts.area}. ${leadTexts.line}`}>
             <AppText variant="strong">{leadTexts.area}</AppText>
-            <AppText>{keepCheckInWhole(leadTexts.line)}</AppText>
+            <AppText>{keepAreasToAddWhole(leadTexts.line)}</AppText>
           </View>
           <View style={styles.button}>
             <PrimaryButton
-              label={leadTexts.buttonLabel}
+              label={keepAreasToAddWhole(leadTexts.buttonLabel)}
+              accessibilityLabel={leadTexts.buttonLabel}
               onPress={() => onOpen(leadTexts.link ?? { to: 'area', pillar: lead.pillar })}
               testID={`area.add.row.${lead.id}.button`}
             />
