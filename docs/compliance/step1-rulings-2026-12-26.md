@@ -287,3 +287,21 @@ No objection to a new label: "not added yet" is untrue here. My wording for Hali
 - The label never gives the reading, the number of drinks or the answer about the doctor's target.
 - **The same mistake is visible on the area's own page:** it says "Not added yet" for every area that isn't measured and isn't building. In the first case it should say "Saved, not measured right now". Signed. Change both together.
 - A different wording from Halimat comes back to me. AZ and JA come to me for a meaning check.
+
+### 5.9 AZ and JA of rows 91 to 110: meaning check (26 Dec)
+
+Checked against [step1-strings.md](../localisation/step1-strings.md). I judged meaning only. Every row stays a draft until native review.
+
+**Approved, no changes:** rows 91 to 93 ("Save your score") in both languages, rows 94 to 104, 106 and 110, and JA of rows 105 and 107. "Not in your score" in JA rows 105 to 107 is right: it says what is true and doesn't deny that something was saved.
+
+**Must change**
+
+| Row | Now | Change to | Why |
+|---|---|---|---|
+| 105, AZ | {area}: yadda saxlanılıb, hazırda ölçülmür | {area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır | Beside a saved blood pressure reading, "ölçülmür" can be heard as "your blood pressure isn't being measured". These are the words of row 94, and the same solution as in JA |
+| 107, AZ | Yadda saxlanılıb, hazırda ölçülmür | Yadda saxlanılıb, hazırda balınızda nəzərə alınmır | The same |
+| 14, JA | 「お酒を飲んだ」と答えた最後の「今日のチェック」から7日後に… | お酒の記録がある最後の「今日のチェック」から7日後に… (the rest stays) | I approved this before 5.7. A logged drink can fill in the check-in, so the person may not have "answered" anything |
+
+**Rows 108 and 109, JA: approved for team builds only.** 「記録済み」 ("recorded") counts one too few for someone with a saved reading. Before anyone outside the team, all these count lines change to words that mean "counted in your score", together, as Seima proposes. The native reviewer confirms the words.
+
+Seima may improve the AZ and JA of my changes if the meaning stays.
