@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
-| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2) |
-| Last updated | 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
+| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2); 26 Dec 2026: drinks keep counting for 7 days after "No or rarely" (Dr. Fatima's [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)) in 5, 6.8, 8 and 12; config `v1` `releasedOn` 26 Dec 2026 |
+| Last updated | 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -76,7 +76,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 | Steps, active minutes | Rolling 7 days | Needs at least 4 days with data in the window |
 | Sitting and TV answers | Latest weekly answer | 21 days |
 | Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last value carries for up to 14 days |
-| Drinks | Rolling 7 days | Needs at least 4 days answered; non-drinkers from onboarding are always measured |
+| Drinks | Rolling 7 days | Needs at least 4 days answered. After "No or rarely", always measured once no day in the window has a drink (6.8) |
 | Sleep | Rolling 7 nights | Needs at least 4 nights |
 | Mood taps | Rolling 30 days | Needs at least 8 taps |
 | WHO-5 | Latest answer | 60 days |
@@ -238,12 +238,18 @@ Thresholds come from the country config (section 11). **Founder decision 31 (29 
 
 | Pattern over 7 days | Points |
 |---|---|
-| No alcohol (including non-drinkers from onboarding) | 6 |
+| No alcohol (including "No or rarely" with no drinks in the 7 days, below) | 6 |
 | No heavy day and on average 1 drink a day or less (7 or fewer a week) | 4 |
 | No heavy day and within the weekly limit | 2 |
 | Above the weekly limit, or any heavy day | 0 |
 
 For women the second and third rows collapse into one (7 drinks), so the "within the limit" row gives 4 points.
+
+**"No or rarely"** (Dr. Fatima, 26 Dec 2026, [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)). The answer alone never outweighs drinks answered in the check-in, before or after it. **Only check-in answers count.** A drink confirmed in Snap or say counts only where it filled in the check-in's drinks answer, which it does while the alcohol answer is "Yes"; after "No or rarely" it doesn't:
+
+- While any of the last 7 days (today and the 6 before it) has a drinks answer above 0, the points come from the answered days, as for anyone who drinks. With fewer than 4 answered days Alcohol is **not measured**, never 0.
+- Full points come once 7 days have passed since the last check-in day with drinks: last drinks on 1 December, full points from 04:00 on 8 December. No answered days are needed.
+- With no check-in drinks in those 7 days, full points at once, as before.
 
 ### 6.9 Body (6)
 
@@ -296,6 +302,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
   - **Today:** saved after each recalculation, from the same score Home shows. It is final once the check-in day ends.
   - **Missed days:** on each load the phone fills up to 7 past days that have no row. Each is scored as at that day's end (03:59:59.999 the next morning). Past days wait until the weekly answers have loaded; if the floor can't be read (offline), they are tried again later. They also wait, and are tried again later, until a signed-in phone has finished its first full sync pull (so it never replaces another phone's rows before it has them), and while Health is connected but returned no steps and no sleep (permission or read failed), so no past day is stored without them. That Health wait is not forever: after 3 app loads over at least 2 different days with Health still empty, past days are written anyway, without steps and sleep (someone with truly no steps or sleep still gets missed days, and answered past days are not lost when the app closes). The count is kept on the phone, so a restart does not reset it; it starts again when Health returns data or after "Delete my health information". The other waits still apply (RF-113 12).
   - **Rewrites:** a past day is rescored when an answer for it is saved, and yesterday is rescored on each load (Health data can arrive late). When weekly review answers change (a review filed late for a finished week, or one pulled from another phone), the days that count them are rescored: from the week's review day (or a periodic answer's day) to yesterday, within the 7 days. Two phones that both rescore yesterday: last write wins.
+  - **A changed "No or rarely" or "Yes" answer** rewrites no other past day. Yesterday and missed days are scored with the answer as it is now, but from their own 7 days of drinks (6.8), so "No or rarely" never raises a day that had drinks in its window.
   - **Past days are never written:** more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); over a row from an older config version (section 10).
 - **Weekly score:** the daily snapshot at the end of the user's weekly review day.
 - **Trend:** this week's score minus last week's, shown as "X higher than last week" or "X lower than last week · See why". Hidden until 7 days of data exist ("Building your baseline").
@@ -330,7 +337,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 ```json
 {
   "version": "v1",
-  "releasedOn": "2026-12-02",
+  "releasedOn": "2026-12-26",
   "minPillarsForScore": 6,
   "checkIn": { "dayStartsAt": { "hour": 4, "minute": 0 }, "morningUntil": { "hour": 12, "minute": 0 } },
   "levels": { "good": 0.45, "great": 0.80 },
@@ -418,12 +425,18 @@ The engine must pass these before release (more to add with the advisors).
 | 20 | HbA1c measured 30 days ago, "Yes"; fasting glucose measured 10 days ago, "No" | Blood sugar = 1 of 3 (the latest reading across both markers) |
 | 21 | Two blood pressure readings on the same day: saved 08:00 "Yes", saved 08:10 "Not sure" | Blood pressure = 1 of 4 (the later `saved_at`) |
 | 22 | Only cholesterol reading measured 366 days before the check-in day | Cholesterol unmeasured |
+| 23 | Woman, 2 drinks on each of 6 of the last 7 days, then "No or rarely" | Alcohol = 0, as with "Yes", not 6 |
+| 24 | "No or rarely", drinks in the last 7 days, 3 days answered | Alcohol unmeasured, not 0 |
+| 25 | "No or rarely", no answers since the last drink: it was 6 days ago; exactly 7 days ago | Alcohol unmeasured; Alcohol = 6 |
+| 26 | "No or rarely", then 1 drink in today's check-in, the 6 days before answered with 0 | Alcohol = 4; the 7 days start again |
 
 Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
 Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) section 9 (HN8, RF-13). The `core-scoring` tests for it are tagged "19" in `specRules.test.ts` and `calculateScore.test.ts`.
 
 Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11).
+
+Tests 23-26 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer) section 5.3. They are in `core-scoring` `checkInInputs.test.ts`; the daily snapshots are covered in the app's `scoreSnapshots.test.ts` and `scoreSnapshotWriter.test.tsx`.
 
 ## 13. Open items for advisor sign-off
 

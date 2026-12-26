@@ -234,6 +234,20 @@ describe('the score writer in the check-in', () => {
     expect(await db.getAll('SELECT id FROM score_snapshots')).toHaveLength(8)
   })
 
+  it('"No or rarely" chosen after a week of drinks: no stored day changes, yesterday (scored again) and today included', async () => {
+    const first = await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    const before = (await rowsFrom(backfillDays[0]!)).map(stored)
+    const queued = await outboxSize()
+    await first.view.unmount()
+
+    await mount({ onboarding: { ...onboarding, alcohol: 'noOrRarely' } })
+    await until(async () => screen.queryByText('ready') !== null)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map(stored)).toEqual(before)
+    expect(await outboxSize()).toBe(queued)
+  })
+
   it("rewrites yesterday's row when an answer is saved for yesterday", async () => {
     const { store } = await mount()
     await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
