@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1, 26 December 2026. **Drafts,** not checked by a native speaker. Dr. Fatima approved the meaning of the HW rows up to 90 and rows 88 and 89 (26 Dec, [rulings 5.6](../compliance/step1-rulings-2026-12-26.md#56-az-and-ja-meaning-check-26-dec)); rows 91 to 110 wait for her |
+| Version | 0.1, 26 December 2026. **Drafts,** not checked by a native speaker. Dr. Fatima approved the meaning of the HW rows up to 90 and rows 88 and 89 (26 Dec, [rulings 5.6](../compliance/step1-rulings-2026-12-26.md#56-az-and-ja-meaning-check-26-dec)), and rows 91 to 110 ([rulings 5.9](../compliance/step1-rulings-2026-12-26.md#59-az-and-ja-of-rows-91-to-110-meaning-check-26-dec)), with her changes to rows 14, 105 and 107 made. **JA rows 108 and 109: team builds only** (section 10) |
 | Owner | Seima (localisation) |
 | English from | [texts.md](../design/step1-2026-12-26/texts.md), [Dr. Fatima's rulings](../compliance/step1-rulings-2026-12-26.md) sections 1 to 3 and 5, [Home A6](../design/home-and-pillars.md#a6-strings), [notifications, NT7](../design/notifications.md#me--notifications-nt7-build-spec). All signed |
 | Native review | [Batch 27](native-review-batch-27.md), same row numbers, with back-translations |
@@ -30,7 +30,7 @@
 | 11 | `pillar.alcohol.addQuestion` | Answer one question about alcohol. | Spirtli içkilər barədə bir suala cavab verin. | お酒について、1つの質問に答えてください。 | Alcohol page, list | |
 | 12 | `pillar.alcohol.buildingLater` | The drinks question comes back at {time}. | Spirtli içkilər sualı saat {time} olanda yenidən görünəcək. | お酒の質問は、{time}にまた表示されます。 | Alcohol page, morning | "saat {time} olanda" as in the quit plan lines |
 | 13 | `pillar.food.buildingLater` | The food question comes back at {time}. | Yemək sualı saat {time} olanda yenidən görünəcək. | 食事の質問は、{time}にまた表示されます。 | Food page, morning | |
-| 14 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Spirtli içki içdiyinizi bildirdiyiniz son gündəlik qeyddən 7 gün sonra bu sahə özü yenilənir. | 「お酒を飲んだ」と答えた最後の「今日のチェック」から7日後に、この項目は自動で更新されます。 | Alcohol page and list, not measured | Says it in full: the last daily check-in where the person answered that they drank. Not a photo or voice log |
+| 14 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Spirtli içki içdiyinizi bildirdiyiniz son gündəlik qeyddən 7 gün sonra bu sahə özü yenilənir. | お酒の記録がある最後の「今日のチェック」から7日後に、この項目は自動で更新されます。 | Alcohol page and list, not measured | Says it in full: the last daily check-in with alcohol in it. JA not 「答えた」 (answered): a logged drink can fill in the check-in (rulings 5.9) |
 | 15 | `pillar.body.addHeight` | Add your height. | Boyunuzu əlavə edin. | 身長を追加してください。 | Body page, list | |
 
 `areasToAdd.line.labTest` and `.bloodPressure` are signed but **not used** (Home A6), so they are not translated.
@@ -174,9 +174,9 @@ kg, lb, cm and in on screen: reuse `weeklyReview.weight.unitKg`, `.unitLb`, `wee
 | 102 | `account.signOut.onlyHere.setupAnswers` | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke | Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla), həftədə neçə gün tərəvəz yediyiniz, qan təzyiqinizi bilib-bilmədiyiniz və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz | はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）、野菜を食べるのは週に何日か、血圧の値を知っているかどうか、たばこを吸う場合は1日の本数 | List line | Follows the setup questions |
 | 103 | `account.signOut.onlyHere.export` | To keep a copy, export your data first. | Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin. | 控えを残したい場合は、先にデータを書き出してください。 | Last in the card | Same as `me.privacy.deleteHealth.exportLine`. Has the exact link words once: "məlumatlarınızı ixrac edin", 「データを書き出して」 |
 | 104 | `onboarding.why.otherInputHelper`\*\* | Saved only on this phone. | Yalnız bu telefonda saxlanılır. | このスマートフォンにだけ保存されます。 | Setup, under the text box "Your reason" | |
-| 105 | `home.areas.savedA11yLabel` | {area}, saved, not measured right now | {area}: yadda saxlanılıb, hazırda ölçülmür | {area}、保存済みですが、現在スコアには入っていません | Screen reader, Home | See section 9 on JA "measured" |
+| 105 | `home.areas.savedA11yLabel` | {area}, saved, not measured right now | {area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır | {area}、保存済みですが、現在スコアには入っていません | Screen reader, Home | See section 9 on JA "measured" |
 | 106 | `home.areas.notMeasuredA11yLabel` | {area}, not measured yet | {area}: hələ ölçülmür | {area}、まだスコアに入っていません | Screen reader, Home | |
-| 107 | `pillar.detail.savedNotMeasured` | Saved, not measured right now | Yadda saxlanılıb, hazırda ölçülmür | 保存済みですが、現在スコアには入っていません | Area page, under the name | Same words as row 105 |
+| 107 | `pillar.detail.savedNotMeasured` | Saved, not measured right now | Yadda saxlanılıb, hazırda balınızda nəzərə alınmır | 保存済みですが、現在スコアには入っていません | Area page, under the name | Same words as row 105 |
 | 108 | `home.score.buildingMeasured` | Building your score · {count} of {total} areas measured | Balınız formalaşır · Ölçülən sahələr: {count}/{total} | スコアを準備中・{total}項目中{count}項目を記録済み | Home, weekly review, Why my score moved | Words of `home.score.building` and `areasLine` |
 | 109 | `home.score.a11y.buildingMeasured` | Your score is not shown yet. {count} of {total} areas measured. | Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. | スコアはまだ表示されません。{total}項目中{count}項目を記録済み。 | Screen reader | As the start of `a11y.building` |
 | 110 | `home.score.a11y.buildingMeasuredNone` | Your score is not shown yet. | Balınız hələ göstərilmir. | スコアはまだ表示されません。 | Screen reader, 0 areas | |
@@ -221,6 +221,29 @@ Judged by counting characters against the drawings (390 pt wide). Nothing was re
 
 - **Row 14, "check-in with drinks":** can be heard as checking in while drinking. AZ and JA say it in full.
 - **Rows 55, 58, 59, "setup":** neither language has a short everyday word for it. AZ says "added at the start", JA "entered in the first settings".
-- **"Measured", JA (rows 105 to 109):** the app's word for a measured area is 「記録済み」, "recorded". "Saved, not measured" would then read "saved, not recorded", so rows 105 to 107 say "not in your score" instead. The count in rows 108 and 109 keeps 「記録済み」 to match the app, but someone with a saved reading may think it is one short. **Proposal:** change 「記録済み」 to 「スコアに反映」 in all these count lines, in one later pull request, after the native reviewer has answered.
+- **"Measured", JA (rows 105 to 109):** the app's word for a measured area is 「記録済み」, "recorded". "Saved, not measured" would then read "saved, not recorded", so rows 105 to 107 say "not in your score" instead. The count in rows 108 and 109 keeps 「記録済み」 for now, to match the app: see section 10.
+- **"Measured", AZ (rows 105 and 107):** beside a saved blood pressure reading, "ölçülmür" can be heard as "your blood pressure isn't being measured". Both use the words of row 94 instead (rulings 5.9).
 - **Row 48, "Profile":** the Me tab is already "Profil" in AZ.
 - **Row 2, "Areas to add":** AZ has no natural noun phrase, so the title is an invitation, "Add an area" (G43).
+
+## 10. To change before anyone outside the team
+
+**JA count lines: "recorded" becomes "counted in your score"** ([rulings 5.9](../compliance/step1-rulings-2026-12-26.md#59-az-and-ja-of-rows-91-to-110-meaning-check-26-dec)). 「記録済み」 counts one too few for someone with a saved reading that isn't in the score. Change all ten keys together, in one pull request, after the native reviewer has confirmed the words (batch 27, question 14).
+
+- **Now:** 「…{count}項目を記録済み」
+- **Proposed:** 「…{count}項目をスコアに反映」. The rest of each text stays.
+
+| Key | State |
+|---|---|
+| `home.score.a11y.areas` | In the app |
+| `home.score.a11y.building` | In the app |
+| `home.score.a11y.buildingHome` | In the app |
+| `scoreInfo.measuredCount` | In the app |
+| `scoreInfo.measuredBuilding` | In the app |
+| `onboarding.firstScore.areasLine` | In the app |
+| `onboarding.firstScore.a11yLabel` | In the app |
+| `onboarding.firstScore.buildingA11yLabel` | In the app |
+| `home.score.buildingMeasured` | Row 108 |
+| `home.score.a11y.buildingMeasured` | Row 109 |
+
+Before that pull request, search `ja.ts` for 「記録済み」 again, in case a new count line was added.
