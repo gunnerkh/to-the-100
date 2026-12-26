@@ -615,7 +615,8 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 |---|---|---|---|
 | 1 | Persona C: open the check-in | No "Alcohol today" card, no "Smoke-free today?" card | |
 | 2 | Persona A without a quit plan | No "Smoke-free today?" card | |
-| 3 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
+| 3 | Persona C, after 12:00: log a beer with Snap or say, then open the check-in | "Alcohol today" shows with 1 chosen. "None" can be chosen and stays. The Alcohol page doesn't say "You told us you don't drink" while the answer is 1 (RF-211) | |
+| 4 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
 
 #### MT-CHK-07 · Alcohol card: "3 or more" and drink sizes · **P1**
 
