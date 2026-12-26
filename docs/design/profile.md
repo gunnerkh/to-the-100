@@ -178,14 +178,14 @@ This week's focus stays until the week ends, with no message, as for alcohol (ru
 - The note on the Alcohol page looks at logged drinks, so changing the answer never removes it.
 - An alcohol focus already chosen finishes its week.
 
-**Points after "No or rarely" (ruling 5.3; Hirao builds this before the row is merged).** While any of the last 7 days has a drinks answer above 0, Alcohol is worked out from those answers. With fewer than 4 answered days it is not measured, never 0. Full points come once 7 days have passed since the last recorded drink.
+**Points after "No or rarely" (ruling 5.3; Hirao builds this before the row is merged).** While any of the last 7 days has a drinks answer above 0, Alcohol is worked out from those answers. With fewer than 4 answered days it is not measured, never 0. Full points come once 7 days have passed since the last check-in with drinks.
 
 What the person sees in that time:
 
 | Alcohol is | Shows |
 |---|---|
 | Measured from the saved answers | The usual level. Next step: "Nothing to change here right now." |
-| Not measured | "—" on Home. On the Alcohol page and in "Filling in over time": "This area updates by itself 7 days after your last recorded drink." (`pillar.alcohol.updatesItself`, **not signed yet**). No button and no "of 4 days": there is no drinks question any more, so the page must not ask for one |
+| Not measured | "—" on Home. On the Alcohol page and in "Filling in over time": "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`, signed). No button and no "of 4 days": there is no drinks question any more, so the page must not ask for one |
 
 ### 7.5 Both
 

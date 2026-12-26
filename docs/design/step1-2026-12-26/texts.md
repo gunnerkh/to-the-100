@@ -50,14 +50,13 @@ English, Azərbaycanca and 日本語 are names and are never translated.
 
 **Retired:** `pillar.body.bmi.gapHeight` ("Add your height in Me").
 
-## 2. NOT signed: don't translate or build yet
+## 2. Signed later on 26 Dec, with changed words
 
-| Key | English (draft) | Where it shows | Why it is needed |
+| Key | English (signed) | Where it shows | Why it is needed |
 |---|---|---|---|
-| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last recorded drink. | Alcohol page and "Filling in over time", after a change to "No or rarely", while Alcohol isn't measured | Ruling 5.3 can leave Alcohol unmeasured for some days. The usual line, "2 of 4 days so far", would ask for answers the person can no longer give |
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | Alcohol page and "Filling in over time", after a change to "No or rarely", while Alcohol isn't measured | Ruling 5.3 can leave Alcohol unmeasured for some days. The usual line, "2 of 4 days so far", would ask for answers the person can no longer give |
 
 ## 3. Still open
 
-- **Dr. Fatima:** the text in section 2.
 - **Founder:** leave out "Show details in notifications" until it does something? It would change decision 65 ([notifications](../notifications.md#answered-pr-245-review-6-dec-2026)).
 - **Hirao:** the Alcohol points rule in ruling 5.3, before the Alcohol row is merged; architecture 6.3 for a running plan.

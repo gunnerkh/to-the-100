@@ -110,7 +110,8 @@ Weight is changed to kg, rounded to 0.1, and then checked. Height is changed to 
 **Signed with these rules:**
 - Weights the person typed can be deleted, **the one from setup included**. Each row shows the number and its date; with weight hidden, only the date. The weight from setup has no date of its own, so it shows "From setup".
 - No change since last time, no arrows, no chart and no colour.
-- Deleting asks once. It then goes from the phone, the account and the person's other phones, and from later exports.
+- Deleting asks once. A weight added after setup then goes from the phone, the account and the person's other phones, and from later exports.
+- **The weight from setup is different** (corrected 26 Dec): it is saved only on the phone where it was typed and never syncs, so deleting it removes it from that phone and its later exports. A weight typed in setup on another phone stays there until it is deleted on that phone. If setup weights ever sync, the rule above applies to them too.
 - The score is worked out again from the latest weight still valid. If none is left, that part is **not measured**, never 0.
 - A weight from Apple Health or Health Connect can't be deleted here, because the app only reads it.
 - The same rules apply to a waist.
@@ -184,7 +185,7 @@ This changes architecture 6.3 (the "Changed in Me" row, and "the question in Me 
 **The points must stay honest too.** In the code, "No or rarely" gives the full 6 Alcohol points at once, whatever was logged. Someone with drinks on 6 of the last 7 days could go from 0 to 6 with one tap. New rule, for **Hirao**, before this row is merged:
 
 - While any of the last 7 days has a drinks answer above 0, Alcohol is worked out from those answers as for anyone who drinks. With fewer than 4 answered days it is **not measured**, never 0.
-- Full points come once 7 days have passed since the last recorded drink.
+- Full points come once 7 days have passed since the last check-in with drinks.
 - For someone who has no drinks saved, nothing changes.
 
 The rest of the proposal in profile.md 7.4 is right.
@@ -207,6 +208,7 @@ The rest of the proposal in profile.md 7.4 is right.
 |---|---|---|
 | `profile.tobacco.quitting` (new) | What are you quitting? | 5.1 |
 | `profile.tobacco.newDate` (new) | If you've started using something new since your quit date, you can choose a new date in your quit plan. | 5.1 |
+| `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts check-in answers. A drink logged with Snap or say is recorded too, but doesn't count here |
 | `areasToAdd.line.healthNumbers` | Signed as written. With "Leave blood sugar out of my score" on, use: "Blood pressure or cholesterol, if you have a recent reading." (new: `areasToAdd.line.healthNumbersNoSugar`) | We don't bring up what someone chose to leave out |
 | `profile.weights.deleteA11y` | Signed as written. For the weight from setup, which has no date: "Delete {value}, from setup" (new: `profile.weights.deleteSetupA11y`) | The date would be missing |
 | `profile.weights.deleteHiddenA11y` | Signed as written. For the weight from setup: "Delete weight from setup" (new: `profile.weights.deleteSetupHiddenA11y`) | The same |
