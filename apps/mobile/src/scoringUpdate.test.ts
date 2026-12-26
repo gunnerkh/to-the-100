@@ -1,10 +1,10 @@
-import { calculateScore, currentScoringConfig, type ScoringConfig } from '@tothe100/core-scoring'
+import { calculateScore, type ScoringConfig } from '@tothe100/core-scoring'
 import { addDays } from './checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import { checkInRecord } from './checkInTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { isScoringUpdated } from './scoringUpdate'
-import { derivationOnlyConfig, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
+import { derivationOnlyConfig, olderScoringConfig, releasedScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
 
 // Score display rules row 6 (RF-113 item 8): worked out in memory from the versioned configs (Hirao, #423 answer 1).
 
@@ -25,8 +25,8 @@ const score = calculateScore(input).score
 // As `useCheckIn`: the inputs are derived under the config too.
 const scoreUnder = (config: ScoringConfig) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
 
-// The current config, released on 2 December 2026 (v1's `releasedOn`).
-const current: ScoringConfig = currentScoringConfig
+// The current config, as if released on 2 December 2026.
+const current: ScoringConfig = releasedScoringConfig
 const check = (change: Partial<Parameters<typeof isScoringUpdated>[0]> = {}) =>
   isScoringUpdated({ score, scoreUnder, today, current, previous: olderScoringConfig, ...change })
 

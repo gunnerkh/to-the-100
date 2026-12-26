@@ -129,7 +129,8 @@ export const toCheckInScoringInput = (
   const days = toCheckInDays(records, dateKeys)
   const sleep = sleepFromNightlyHours(nightlyHours(dateKeys, records, health), config)
   const rested = restedFromCheckIns(days, config)
-  // Non-drinkers are measured from onboarding; drinkers from their check-ins, or the onboarding answer before the first one.
+  // Non-drinkers are measured from their answer once 7 days have no drinks (core-scoring); drinkers from their check-ins, or
+  // the onboarding answer before the first one.
   const alcohol = answers.alcohol === null ? undefined : (alcoholFromCheckIns(days, { nonDrinker: answers.alcohol === 'noOrRarely' }, config) ?? base.alcohol)
 
   return {
