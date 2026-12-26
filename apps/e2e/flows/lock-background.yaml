@@ -97,6 +97,17 @@ env:
 - takeScreenshot: lock-background-01-locked-over-check-in-${LANGUAGE}
 - tapOn:
     id: lock.unlock
+# A development build can show its "loading" bar when the app comes back; its window covers the screen and takes the first
+# tap (seen 26 Dec 2026). Tapped once more if the lock screen is still there.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: lock.unlock
+    commands:
+      - tapOn:
+          id: lock.unlock
+          optional: true
 - extendedWaitUntil:
     notVisible:
       id: lock.screen
