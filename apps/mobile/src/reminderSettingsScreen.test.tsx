@@ -11,6 +11,7 @@ import NotificationsRoute from './app/notifications'
 import { setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { ReminderSync } from './components'
 import { AppLockContext, ReviewDaysContext, type AppLockContextValue } from './hooks'
+import { joinCharacters } from './japaneseBreaks'
 import type { ReminderPermission } from './notificationServices'
 import { parseAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { historyFromSetup, withReviewDay, type ReviewDayEntry, type ReviewDays } from './reviewDays'
@@ -197,6 +198,12 @@ describe('changing a time', () => {
     for (let step = 0; step < 3; step += 1) await press(id(`review.picker.${direction}`))
     expect(saved().reminders.weeklyReviewTime).toBe(last)
     expect(waiting('weeklyReview')[0]).toBe(`2026-12-06 ${last}`)
+    // The button at the end is switched off, the other one is not.
+    const isOff = (button: string) => screen.getByTestId(id(`review.picker.${button}`)).props.accessibilityState?.disabled === true
+    expect(isOff(direction)).toBe(true)
+    expect(isOff(direction === 'increase' ? 'decrease' : 'increase')).toBe(false)
+    await press(id(`review.picker.${direction === 'increase' ? 'decrease' : 'increase'}`))
+    expect(isOff(direction)).toBe(false)
   })
 
   it('check-in: one tap to the usual morning or evening time; ticked only at that time, and the window stays open', async () => {
@@ -445,6 +452,18 @@ describe('the row in Me', () => {
     await openApp({ completedAt: null })
     expect(screen).toHavePathname('/')
   })
+})
+
+it('Japanese: お知らせ stays in one piece on both switches, and a screen reader gets the plain label', async () => {
+  await openApp({ language: 'ja' })
+  for (const [name, start] of [
+    ['checkIn.switch', 'チェックの'],
+    ['review.switch', '週のふりかえりの'],
+  ] as const) {
+    const drawn = screen.getByText(`${start}${joinCharacters('お知らせ')}`, { normalizer: (text) => text })
+    expect(drawn.props.accessibilityLabel).toBe(`${start}お知らせ`)
+    expect(screen.getByTestId(id(name)).props.accessibilityLabel).toBe(`${start}お知らせ`)
+  }
 })
 
 describe.each(['en', 'az', 'ja'])('195%% text in %s', (language) => {

@@ -56,17 +56,19 @@ export const ConsentCheckbox = ({ label, isChecked, onToggle, testID }: ConsentC
 
 export type ToggleRowProps = {
   label: string
+  // The label with its line breaks (japaneseBreaks.ts), for drawing only.
+  drawnLabel?: string
   value: boolean
   onChange: (value: boolean) => void
   testID?: string
 }
 
-export const ToggleRow = ({ label, value, onChange, testID }: ToggleRowProps) => {
+export const ToggleRow = ({ label, drawnLabel = label, value, onChange, testID }: ToggleRowProps) => {
   const themeColors = useThemeColors()
   return (
     <View style={styles.toggleRow}>
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-        {label}
+      <Text accessibilityLabel={label} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
+        {drawnLabel}
       </Text>
       <Switch
         accessibilityLabel={label}
