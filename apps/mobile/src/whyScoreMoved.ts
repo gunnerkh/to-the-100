@@ -1,6 +1,7 @@
 import type { PillarId, ScoreMove, ScoreResult, TobaccoStatus } from '@tothe100/core-scoring'
 import type { ReviewDay } from './onboardingAnswers'
 import type { ScoreCardView } from './homeState'
+import type { ExpiredAnswers } from './setupAnswers'
 import { weeklyMovesFor, type WeeklyScoreState } from './scoreTrend'
 
 // Why your score moved (docs/design/why-score-moved.md; Dr. Fatima's rulings, compliance 6.4). Which state the screen
@@ -33,6 +34,9 @@ export const skippedPillarsFor = ({ tobaccoStatus, inQuitPlan, hideWeight }: Why
 /** What changed this week (part 3): the scoring update, then the areas added and paused. */
 export type WhyChanges = { updated: boolean; added: readonly PillarId[]; paused: readonly PillarId[] }
 
+// `expired`: the areas with an answer that became too old since the review day, each with that answer's day (Dr. Fatima's
+// step 1 rulings, 5.7 item 3). Their lines give the month as the reason.
+
 const noChanges: WhyChanges = { updated: false, added: [], paused: [] }
 
 export const hasChanges = (changes: WhyChanges): boolean => changes.updated || changes.added.length > 0 || changes.paused.length > 0
@@ -45,7 +49,7 @@ export type WhyView =
   | { kind: 'scoreOff' }
   | { kind: 'scorePaused' }
   // Fewer than 6 areas (H3): no numbers; part 3 when it has items.
-  | { kind: 'building'; measured: number; total: number; missing: number | null; changes: WhyChanges }
+  | { kind: 'building'; measured: number; total: number; missing: number | null; changes: WhyChanges; expired: ExpiredAnswers }
   // Baseline days 1-7 (H4).
   | { kind: 'baseline'; day: number; total: number }
   // Day 8 or later with no weekly score, or a weekly score that couldn't be read (H5, row 4b). Never an error look.
@@ -60,6 +64,7 @@ export type WhyView =
       lines: readonly ScoreMove[]
       // Part 6: "No one area moved by a whole point."
       small: boolean
+      expired: ExpiredAnswers
     }
 
 /**
@@ -82,17 +87,20 @@ export type WhyViewInput = {
   weekly: WeeklyScoreState
   result: ScoreResult | null
   skipped: ReadonlySet<PillarId>
+  // The answers that became too old after `day`, the review day compared with.
+  expiredSince: (day: string) => ExpiredAnswers
 }
 
 /** The screen's state, first true row wins, as Home (section 5). Worked out once, when the screen opens (rule 6). */
-export const whyViewFor = ({ card, weekly, result, skipped }: WhyViewInput): WhyView => {
+export const whyViewFor = ({ card, weekly, result, skipped, expiredSince }: WhyViewInput): WhyView => {
   if (card.kind === 'loading') return { kind: 'loading' }
   if (card.kind === 'off') return { kind: 'scoreOff' }
   if (card.kind === 'paused') return { kind: 'scorePaused' }
   const weeklyScore = weekly.status === 'ready' ? weekly.weekly : null
   const moves = result ? weeklyMovesFor(weekly, result) : null
+  const expired = weeklyScore ? expiredSince(weeklyScore.day) : {}
   if (card.kind === 'building') {
-    return { kind: 'building', measured: card.measured, total: card.total, missing: card.missing, changes: moves ? { updated: false, added: moves.added, paused: moves.paused } : noChanges }
+    return { kind: 'building', measured: card.measured, total: card.total, missing: card.missing, changes: moves ? { updated: false, added: moves.added, paused: moves.paused } : noChanges, expired }
   }
   const { status } = card
   if (status.kind === 'pending') return { kind: 'loading' }
@@ -108,6 +116,7 @@ export const whyViewFor = ({ card, weekly, result, skipped }: WhyViewInput): Why
     then: { score: weeklyScore.score, day: weeklyScore.day },
     trend,
     changes,
+    expired,
     ...areaLinesFor(moves.moves, skipped, { trend, changes }),
   }
 }

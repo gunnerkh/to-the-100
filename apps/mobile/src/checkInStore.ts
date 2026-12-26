@@ -13,6 +13,8 @@ export type CheckInStore = {
   readHealthEraseCount?: () => Promise<number>
   // Saved days among `dateKeys` (oldest first). Days with nothing saved are left out.
   loadDays: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
+  // The oldest saved day, or null: the setup day when the time setup finished isn't known.
+  firstDay?: () => Promise<string | null>
   // One tap: writes only these answers for `day`. Rejects when the write fails. `guard`: the erase count of the
   // answers it was made on; rejects with `healthErased` after an erase since that count (RF-134, RF-165).
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: HealthEraseGuard) => Promise<void>
@@ -60,6 +62,7 @@ export const createCheckInStore = (
       const last = dateKeys.at(-1)
       return first && last ? repository.listDays(first, last) : []
     },
+    firstDay: () => repository.firstDay(),
     saveAnswers: (day, answers, guard) => andNotify(repository.saveAnswers(day, answers, { ...options(), ...guard })),
     setDoneAt: async (day, doneAt, guard) => {
       await andNotify(repository.setDoneAt(day, doneAt, { ...options(), ...guard }))

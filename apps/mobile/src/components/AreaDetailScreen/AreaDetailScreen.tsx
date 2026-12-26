@@ -93,20 +93,22 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const area = t(pillarLabelKeys[pillarId])
   const today = checkIn.checkInDay
   const format = formattersFor(t, locale)
-  const now = services.now()
-  const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
 
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
   // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
-  // (RF-147).
+  // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
+  // failed read it doesn't wait.
+  const isWaiting = (pillarId === 'alcohol' && offer.isLoadingAlcoholLogs) || (pillarId === 'body' && weekly?.status === 'loading')
+  // The weekly answers couldn't be read, so an area they fill in may have a saved answer. A measured one shows its level.
+  const hasUnreadAnswers = weekly?.status === 'error' && pillar?.measured === false && areaAnswers.isUnread(pillarId)
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
-      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error')
+      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error') || hasUnreadAnswers
         ? { status: 'error' }
-        : pillar && areaAnswers.isReady && !(pillarId === 'alcohol' && offer.isLoadingAlcoholLogs)
+        : pillar && areaAnswers.isReady && !isWaiting
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
@@ -156,7 +158,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         ...gapContext,
         hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
         smokeAtHome: answers.tobacco.smokeAtHome,
-        ageYears,
+        lowBmi: offer.lowBmi,
         wheelchair: answers.profile.wheelchair === true,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         hasRecentSteps: offer.hasRecentSteps,
@@ -191,6 +193,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const tryAgain = () => {
     if (checkIn.status === 'error') checkIn.retry()
+    if (weekly?.status === 'error') weekly.retry()
     saved?.retry()
   }
 

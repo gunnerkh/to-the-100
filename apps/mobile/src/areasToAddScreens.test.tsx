@@ -236,6 +236,65 @@ describe('the Home card (A2)', () => {
   })
 })
 
+describe('the weight from setup stops counting after 90 days (RF-210)', () => {
+  // Setup finished on 20 November 2026: the last day that counts is 18 February 2027.
+  const lastDay = new Date(2027, 1, 18, 15, 0)
+  const dayAfter = new Date(2027, 1, 19, 15, 0)
+  const lastAdded = 'Last added November 2026. You can add a new one.'
+  // Everything the Home card can offer, in order.
+  const suggestions = async () => {
+    const shown: Record<string, string> = {}
+    while (screen.queryByTestId('home.areasToAdd')) {
+      const id = (screen.getByTestId(/^home\.areasToAdd\.item\./, { includeHiddenElements: true }).props.testID as string).replace('home.areasToAdd.item.', '')
+      shown[id] = within(screen.getByTestId('home.areasToAdd')).queryByText(lastAdded) ? 'expired' : 'other'
+      await press('home.areasToAdd.notNow')
+    }
+    return shown
+  }
+  const typedWeight = (answeredOn: string) => async (db: SqlDatabase) =>
+    void (await createPeriodic(db).saveAnswer({ answerType: 'weight', answeredOn, value: 71, itemAnswers: null }, writeOptions))
+
+  it("Home's card offers it from day 91, not on day 90", async () => {
+    await renderHome({ onboarding: threeAreas, now: lastDay })
+    expect(await suggestions()).not.toHaveProperty('body')
+    await screen.unmount()
+    await renderHome({ onboarding: threeAreas, now: dayAfter })
+    expect(await suggestions()).toHaveProperty('body', 'expired')
+  })
+
+  it('the list says when it was added', async () => {
+    await renderList({ onboarding: threeAreas, now: dayAfter })
+    expect(within(screen.getByTestId('area.add.row.body')).getByText(lastAdded)).toBeOnTheScreen()
+  })
+
+  it('the list asks for the weight again with the height, when that is missing too', async () => {
+    await renderList({ onboarding: { ...threeAreas, profile: profile({ weightKg: 72 }) }, now: dayAfter })
+    expect(within(screen.getByTestId('area.add.row.body')).getByText('Add your height and weight.')).toBeOnTheScreen()
+  })
+
+  it("Body's page says when it was added, with the question", async () => {
+    const { onOpen } = await renderArea('body', { onboarding: threeAreas, now: dayAfter })
+    expect(screen.getAllByText(lastAdded).length).toBeGreaterThan(0)
+    await press('area.detail.nextStep.addNow')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'weight' })
+  })
+
+  it('a newer weight typed since then counts instead', async () => {
+    await renderList({ onboarding: threeAreas, now: dayAfter, seed: typedWeight('2027-01-10') })
+    expect(rows()).not.toContain('body')
+  })
+
+  it('weekly answers that could not be read: no month, as a newer weight may be among them', async () => {
+    const app = await setUpAreasToAdd({ onboarding: threeAreas, now: dayAfter, seed: typedWeight('2027-01-10') })
+    jest.spyOn(app.weekly, 'load').mockRejectedValue(new Error('disk'))
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await render(<app.Providers><AreaDetailScreen pillar="body" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+    await screen.findByTestId('area.detail.state.error')
+    expect(screen.queryByText(/Last added/)).toBeNull()
+    warn.mockRestore()
+  })
+})
+
 // Only the drawn text has joiners (Halimat, 26 Dec); a screen reader and the walk-throughs get the plain one.
 describe('Japanese words that stay in one piece', () => {
   const asDrawn = { normalizer: (text: string) => text }
@@ -441,6 +500,22 @@ describe('saved readings that could not be read', () => {
     expect(screen.queryByTestId('area.add.error')).toBeNull()
   })
 
+  it('Home gives no count and never calls Health numbers not added', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><HomeScreen onOpen={jest.fn()} /></app.Providers>)
+    await waitFor(() => expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, not measured yet'))
+    await waitFor(() => expect(console.warn).toHaveBeenCalled())
+    await act(async () => undefined)
+    expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, not measured yet')
+    expect(screen.queryByTestId('home.areasToAdd')).toBeNull()
+  })
+
+  it('an area that needs no readings still opens', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><AreaDetailScreen pillar="purpose" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+    expect(await screen.findByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
+  })
+
   it('Health numbers never says "Not added yet" for them; "Try again" shows the reading', async () => {
     const app = await setUpFailing()
     await render(<app.Providers><AreaDetailScreen pillar="healthNumbers" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
@@ -448,5 +523,74 @@ describe('saved readings that could not be read', () => {
     expect(screen.queryByText(/Not added yet/)).toBeNull()
     await press('area.detail.tryAgain')
     await waitFor(() => expect(screen.getByTestId('area.detail.reading.bloodPressure')).toHaveTextContent(/Measured .*1 .*Dec/))
+  })
+})
+
+describe('weekly answers that could not be read (RF-216)', () => {
+  const weeklyAreas = [
+    ['body', 'Body'],
+    ['purpose', 'Purpose'],
+    ['familyFriends', 'Family and friends'],
+    ['fitness', 'Fitness and strength'],
+  ] as const
+  const saveWeekly = async (db: SqlDatabase) => {
+    const periodic = createPeriodic(db)
+    await periodic.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-29', value: 72, itemAnswers: null }, writeOptions)
+    await periodic.saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, writeOptions)
+    await periodic.saveAnswer({ answerType: 'close_people', answeredOn: '2026-11-29', value: 4, itemAnswers: null }, writeOptions)
+    await strengthAnswered(db)
+  }
+  const setUpFailing = async (onboarding: Partial<OnboardingAnswers> = { profile: profile({ heightCm: 170 }) }) => {
+    const app = await setUpAreasToAdd({ onboarding, seed: saveWeekly })
+    jest.spyOn(app.weekly, 'load').mockRejectedValueOnce(new Error('disk'))
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    return app
+  }
+  const renderPage = async (app: App, pillar: 'body' | 'purpose' | 'familyFriends' | 'fitness' | 'sleep') => {
+    await render(<app.Providers><AreaDetailScreen pillar={pillar} onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+  }
+  const rowLabel = (pillar: string) => screen.getByTestId(`home.area.${pillar}`).props.accessibilityLabel
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it.each(weeklyAreas)('%s: the error in place of "Not added yet", also under the name; "Try again" shows what is saved', async (pillar, name) => {
+    await renderPage(await setUpFailing(), pillar)
+    expect(await screen.findByTestId('area.detail.state.error')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.header').props.accessibilityLabel).toBe(name)
+    expect(screen.queryByTestId('area.detail.level')).toBeNull()
+    expect(screen.queryByText(/not added yet/i)).toBeNull()
+    expect(screen.queryByTestId('area.detail.nextStep')).toBeNull()
+    await press('area.detail.tryAgain')
+    // Strength days count from the review day, so Fitness and strength is saved but not measured yet.
+    if (pillar === 'fitness') expect(await screen.findByText('Saved, not measured right now')).toBeOnTheScreen()
+    else expect(await screen.findByTestId('area.detail.levelPill')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.state.error')).toBeNull()
+  })
+
+  it('an area that is measured keeps its level, and one that needs no weekly answers still opens', async () => {
+    await renderPage(await setUpFailing(threeAreas), 'body')
+    expect(await screen.findByTestId('area.detail.levelPill')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.state.error')).toBeNull()
+    await screen.unmount()
+    await renderPage(await setUpFailing(), 'sleep')
+    expect(await screen.findByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
+  })
+
+  it('Home says "not measured yet" for the four areas, and only for them', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><HomeScreen onOpen={jest.fn()} /></app.Providers>)
+    await waitFor(() => expect(console.warn).toHaveBeenCalled())
+    await screen.findByTestId('home.area.sleep')
+    await act(async () => undefined)
+    for (const [pillar, name] of weeklyAreas) expect(rowLabel(pillar)).toBe(`${name}, not measured yet`)
+    expect(rowLabel('sleep')).toBe('Sleep, not added yet')
+    expect(screen.queryByTestId('home.areasToAdd')).toBeNull()
+  })
+
+  it('Home still says "not added yet" once the weekly answers are read and hold nothing', async () => {
+    const app = await setUpAreasToAdd({})
+    await render(<app.Providers><HomeScreen onOpen={jest.fn()} /></app.Providers>)
+    for (const [pillar, name] of weeklyAreas) await waitFor(() => expect(rowLabel(pillar)).toBe(`${name}, not added yet`))
   })
 })

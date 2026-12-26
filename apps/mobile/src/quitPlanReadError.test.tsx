@@ -55,6 +55,7 @@ const sources = (tobaccoRow: TobaccoInput | null): DayScoringSources => ({
   weekly: null,
   quitPlan: tobaccoRow ? scoringQuitPlanFor(tobaccoRow) : null,
   tobaccoRow,
+  setupDay: '2026-11-20',
 })
 const scoreWithPlan = scoreForDay(today, sources(quitting)).score!
 // What Home scored on main after a failed read: the onboarding answer, a smoker.

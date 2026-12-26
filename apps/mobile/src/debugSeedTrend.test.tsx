@@ -208,6 +208,7 @@ const todayScoreOf = (harness: Awaited<ReturnType<typeof seed>>) =>
     weekly: null,
     quitPlan: null,
     tobaccoRow: null,
+    setupDay: '2026-11-01',
   })
 
 describe('Home trend seed scenarios', () => {
@@ -347,6 +348,7 @@ describe('Home trend seed scenarios', () => {
         weekly: null,
         quitPlan: null,
         tobaccoRow: null,
+        setupDay: '2026-11-01',
       })
       expect(() => checkWaitingReviewDay(reviewDay, false, sourcesWith('trendWaiting'))).not.toThrow()
       expect(() => checkWaitingReviewDay(reviewDay, true, sourcesWith('trendWaiting'))).toThrow(/already has a score row/)
@@ -522,6 +524,7 @@ describe('Weekly review trend seed scenarios', () => {
         weekly: null,
         quitPlan: null,
         tobaccoRow: null,
+        setupDay: '2026-11-01',
       })
       return { storage, onOpenScoreReason, harness, today }
     }

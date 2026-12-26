@@ -44,7 +44,7 @@ const trend = (change: number, areasChanged = false): ScoreStatus => ({ kind: 't
 const weeklyOf = (score: number, areas: Areas): WeeklyScoreState => ({ status: 'ready', weekly: { day: '2026-12-13', score, fractions: fractionsOf(areas) } })
 
 const numberView = (today: Areas, lastWeek: Areas, change: number, skipped = none) =>
-  whyViewFor({ card: numberCard(60, trend(change)), weekly: weeklyOf(60 - change, lastWeek), result: resultOf(today), skipped })
+  whyViewFor({ card: numberCard(60, trend(change)), weekly: weeklyOf(60 - change, lastWeek), result: resultOf(today), skipped, expiredSince: () => ({}) })
 
 describe('skippedPillarsFor (3.3)', () => {
   it('skips Smoke-free for a current smoker and for anyone in a quit plan, vapers included', () => {
@@ -140,22 +140,23 @@ describe('whyViewFor states (section 5)', () => {
   const result = resultOf(base)
 
   it('loading and Home pending: the skeleton', () => {
-    expect(whyViewFor({ card: { kind: 'loading' }, weekly, result: null, skipped: none })).toEqual({ kind: 'loading' })
-    expect(whyViewFor({ card: numberCard(60, { kind: 'pending', afterBaseline: true, scoringUpdated: false }), weekly: { status: 'pending' }, result, skipped: none })).toEqual({ kind: 'loading' })
+    expect(whyViewFor({ card: { kind: 'loading' }, weekly, result: null, skipped: none, expiredSince: () => ({}) })).toEqual({ kind: 'loading' })
+    expect(whyViewFor({ card: numberCard(60, { kind: 'pending', afterBaseline: true, scoringUpdated: false }), weekly: { status: 'pending' }, result, skipped: none, expiredSince: () => ({}) })).toEqual({ kind: 'loading' })
   })
 
   it('score off, building, baseline and waiting', () => {
-    expect(whyViewFor({ card: { kind: 'off' }, weekly, result: null, skipped: none })).toEqual({ kind: 'scoreOff' })
-    expect(whyViewFor({ card: { kind: 'building', measured: 4, total: 11, missing: 2 }, weekly: { status: 'ready', weekly: null }, result, skipped: none })).toEqual({
+    expect(whyViewFor({ card: { kind: 'off' }, weekly, result: null, skipped: none, expiredSince: () => ({}) })).toEqual({ kind: 'scoreOff' })
+    expect(whyViewFor({ card: { kind: 'building', measured: 4, total: 11, missing: 2 }, weekly: { status: 'ready', weekly: null }, result, skipped: none, expiredSince: () => ({}) })).toEqual({
       kind: 'building',
       measured: 4,
       total: 11,
       missing: 2,
       changes: { updated: false, added: [], paused: [] },
+      expired: {},
     })
-    expect(whyViewFor({ card: numberCard(60, { kind: 'baseline', day: 4, total: 7 }), weekly, result, skipped: none })).toEqual({ kind: 'baseline', day: 4, total: 7 })
+    expect(whyViewFor({ card: numberCard(60, { kind: 'baseline', day: 4, total: 7 }), weekly, result, skipped: none, expiredSince: () => ({}) })).toEqual({ kind: 'baseline', day: 4, total: 7 })
     // A failed read gives `weekly: null`, so Home and this screen show the waiting line (no error state).
-    expect(whyViewFor({ card: numberCard(60, { kind: 'waiting', reviewDay: 'sun' }), weekly: { status: 'ready', weekly: null }, result, skipped: none })).toEqual({
+    expect(whyViewFor({ card: numberCard(60, { kind: 'waiting', reviewDay: 'sun' }), weekly: { status: 'ready', weekly: null }, result, skipped: none, expiredSince: () => ({}) })).toEqual({
       kind: 'waiting',
       reviewDay: 'sun',
     })
@@ -163,14 +164,14 @@ describe('whyViewFor states (section 5)', () => {
 
   it('building lists a paused area in part 3 (often why the number went away)', () => {
     const { purpose: _paused, ...today } = base
-    expect(whyViewFor({ card: { kind: 'building', measured: 5, total: 11, missing: 1 }, weekly, result: resultOf(today), skipped: none })).toMatchObject({
+    expect(whyViewFor({ card: { kind: 'building', measured: 5, total: 11, missing: 1 }, weekly, result: resultOf(today), skipped: none, expiredSince: () => ({}) })).toMatchObject({
       changes: { paused: ['purpose'] },
     })
   })
 
   it('scoring updated: part 4 as normal, the update is recorded in the changes (not shown in part 3 yet), no part 6', () => {
     const today = { ...base, activity: { weight: 15, fraction: 0.7 } }
-    expect(whyViewFor({ card: numberCard(62, { kind: 'updated' }), weekly, result: resultOf(today), skipped: none })).toMatchObject({
+    expect(whyViewFor({ card: numberCard(62, { kind: 'updated' }), weekly, result: resultOf(today), skipped: none, expiredSince: () => ({}) })).toMatchObject({
       kind: 'number',
       trend: { kind: 'updated' },
       changes: { updated: true },
@@ -180,7 +181,7 @@ describe('whyViewFor states (section 5)', () => {
   })
 
   it('number: now is Home\'s score, then is the weekly score row', () => {
-    expect(whyViewFor({ card: numberCard(66, trend(-2)), weekly: weeklyOf(68, base), result, skipped: none })).toMatchObject({
+    expect(whyViewFor({ card: numberCard(66, trend(-2)), weekly: weeklyOf(68, base), result, skipped: none, expiredSince: () => ({}) })).toMatchObject({
       now: 66,
       then: { score: 68, day: '2026-12-13' },
       trend: { kind: 'trend', change: -2 },

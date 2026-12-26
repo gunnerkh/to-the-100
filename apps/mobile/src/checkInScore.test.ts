@@ -7,7 +7,7 @@ import { emptyAnswers, emptyTobacco, type OnboardingAnswers } from './onboarding
 
 const today = '2026-11-30'
 const dateKeys = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
-const context = { now: new Date(2026, 10, 30, 15, 0), country: 'AZ', dateKeys, health: null }
+const context = { now: new Date(2026, 10, 30, 15, 0), country: 'AZ', dateKeys, setupDay: '2026-11-20', health: null }
 const drinker: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes' }
 
 const pillar = (result: ReturnType<typeof calculateCheckInScore>, id: string) => result.pillars.find((entry) => entry.id === id)
@@ -118,7 +118,7 @@ describe('quit mode: the quit date scores 0, points start on the next check-in d
   ) => {
     const checkInDay = checkInDayFor(now)
     const keys = Array.from({ length: 30 }, (_, index) => addDays(checkInDay, index - 29))
-    return calculateCheckInScore(answers, records, { now, country: 'AZ', dateKeys: keys, health: null, quitPlan: plan ? { status, quitDate: plan } : null })
+    return calculateCheckInScore(answers, records, { now, country: 'AZ', dateKeys: keys, setupDay: '2026-11-20', health: null, quitPlan: plan ? { status, quitDate: plan } : null })
   }
   const slips = (...days: string[]) => days.map((day) => checkInRecord(day, { smokeFree: false }))
   const smokeFree = (result: ReturnType<typeof calculateCheckInScore>) => ({

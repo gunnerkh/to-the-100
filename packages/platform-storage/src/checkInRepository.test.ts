@@ -19,6 +19,16 @@ beforeEach(async () => {
 })
 
 describe('check-in repository', () => {
+  it('reads the first live day, or null', async () => {
+    const options = { updatedAt: '2026-11-29T10:00:00.000Z', newId: (() => { let id = 0; return () => `first-${(id += 1)}` })() }
+    expect(await repository.firstDay()).toBeNull()
+    await repository.saveAnswers('2026-11-20', { mood: 3 }, options)
+    await repository.saveAnswers('2026-08-01', { mood: 3 }, options)
+    expect(await repository.firstDay()).toBe('2026-08-01')
+    await repository.deleteDay('2026-08-01', { updatedAt: '2026-11-30T10:00:00.000Z' })
+    expect(await repository.firstDay()).toBe('2026-11-20')
+  })
+
   it('returns null for a day with nothing saved', async () => {
     expect(await repository.loadDay(day)).toBeNull()
   })

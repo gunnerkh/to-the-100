@@ -2,9 +2,10 @@ import { calculateScore, checkInDayFor, type ScoreResult } from '@tothe100/core-
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import { useEffect, useRef, useState } from 'react'
 import type { FocusIdea } from '../consts'
-import { isLowBmiForIdeas, summarizeHealth, toScoringInput } from '../firstScore'
+import { summarizeHealth, toScoringInput } from '../firstScore'
 import { hasRecentStepsFor } from '../focusDays'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
+import { hasLowWeight } from '../setupAnswers'
 import { firstStepIdeaFor } from '../weeklyReview'
 import { useOnboarding } from './useOnboarding'
 
@@ -51,7 +52,7 @@ export const useFirstScore = (): FirstScoreState => {
         drinksAlcohol: answers.alcohol === 'yes',
         // Day 1: how much the person drinks isn't known yet (RF-146).
         canOfferAlcoholFreeDay: false,
-        lowBmi: isLowBmiForIdeas(input.body?.bmi, input.ageYears),
+        lowBmi: hasLowWeight(answers, { periodic: [], setupDay: null, now }),
         tobaccoStatus: input.tobacco?.status ?? null,
         // Onboarding: no focus week has been counted yet.
         heldBackIdeas: [],

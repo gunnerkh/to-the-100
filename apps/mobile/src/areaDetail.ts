@@ -13,7 +13,6 @@ import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { entryFor, type AreaAnswers, type EntryQuestion } from './areasToAdd'
 import { isCardAnswered, type CheckInCardId, type CheckInPlan } from './checkInAnswers'
 import type { FocusIdea, TypicalDay } from './consts'
-import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
 import { firstIdeaForArea, type IdeaOffer } from './weeklyReview'
 
@@ -126,7 +125,8 @@ export type NextStepContext = {
   // Apple Health or Health Connect sent sleep in the last 30 days.
   hasHealthSleep: boolean
   smokeAtHome: boolean | null
-  ageYears: number | null
+  // The low-weight protection (`hasLowWeight`), as in `IdeaOffer`.
+  lowBmi: boolean
   wheelchair: boolean
   typicalDay: TypicalDay | null
   // focus-detail 10.3: a Health step total in the last 7 check-in days (the steps idea needs one).
@@ -200,13 +200,13 @@ const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   return null
 }
 
-const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, drinksAlcohol, canOfferAlcoholFreeDay, heldBackIdeas, input, ageYears }: NextStepContext): IdeaOffer => ({
+const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, drinksAlcohol, canOfferAlcoholFreeDay, heldBackIdeas, input, lowBmi }: NextStepContext): IdeaOffer => ({
   wheelchair,
   smokeAtHome,
   hasRecentSteps,
   drinksAlcohol,
   canOfferAlcoholFreeDay,
-  lowBmi: isLowBmiForIdeas(input?.body?.bmi, ageYears),
+  lowBmi,
   tobaccoStatus: input?.tobacco?.status ?? null,
   heldBackIdeas,
 })

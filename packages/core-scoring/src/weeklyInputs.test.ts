@@ -133,6 +133,16 @@ describe('withWeeklyReviewInputs', () => {
     expect(withWeeklyReviewInputs(base, { weeks: [], periodic: [], heightCm: 170 })).toEqual(base)
   })
 
+  it('keeps no Body or close people from the input itself: without a date nothing counts (scoring spec 5)', () => {
+    const undated = { ...base, body: { bmi: 24 }, familyFriends: { weeksAnswered: 0, closePeople: '3-5' as const } }
+    const input = withWeeklyReviewInputs(undated, { weeks: [], periodic: [], heightCm: 170 })
+    expect(input.body).toBeUndefined()
+    expect(input.familyFriends).toBeUndefined()
+    const withWaist = withWeeklyReviewInputs(undated, { weeks: [week(0, { socialDays: 5 })], periodic: [{ type: 'waist', ageDays: 0, value: 85 }], heightCm: 170 })
+    expect(withWaist.body).toEqual({ waistToHeight: 0.5 })
+    expect(withWaist.familyFriends?.closePeople).toBeUndefined()
+  })
+
   it('adds every answer to the right component', () => {
     const input = withWeeklyReviewInputs(
       { ...base, activity: { stepDays: 7, avgDailySteps: 8000 }, familyFriends: { weeksAnswered: 0, closePeople: '1-2' } },

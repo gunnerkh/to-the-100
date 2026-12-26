@@ -210,6 +210,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Not measured | "—" (no pill) | "Purpose, not added yet. Button." (G27) |
 | Answered, but not measured yet: the three cases in [Areas to add A1](#a1-what-counts-as-an-item) | "—" (no pill) | "Health numbers, saved, not measured right now. Button." (`home.areas.savedA11yLabel`, **new**, signed 26 Dec, [rulings 5.8](../compliance/step1-rulings-2026-12-26.md#58-saved-but-not-measured-what-the-screen-reader-says-26-dec)) |
 | Filling in: some answers or steps, not enough yet (Food with 2 of 3 days, Mood) | "—" (no pill) | "Mood, not measured yet. Button." (`home.areas.notMeasuredA11yLabel`, **new**, signed 26 Dec) |
+| Not measured, and what is saved for it can't be read: the health readings (Health numbers) or the weekly answers (Body, Purpose, Family and friends, Fitness and strength) (26 Dec 2026) | "—" (no pill) | "Purpose, not measured yet. Button." (`home.areas.notMeasuredA11yLabel`). Never "not added yet": something may be saved. The area's page shows its error with "Try again" ([area detail 4.4](pillar-detail.md)) |
 | Current smoker, no quit plan | Outline pill "Quit plan ›" | "Smoke-free. Quit plan. Button." |
 | Quit mode | Outline pill "Quit plan · day 12 ›" | "Smoke-free. Quit plan, day 12. Button." |
 | Quit mode, today is the quit date (decision 54) | Outline pill "Quit plan · day 1 ›" (the quit date is always day 1; no points that day, [pillar detail 11](pillar-detail.md#11-smoke-free)) | "Smoke-free. Quit plan, day 1. Button." |
@@ -345,6 +346,7 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
 
 - **Not now:** that item is put off for 14 days (config `areasToAdd.notNowDays` = 14) and the card shows the next item at once. When every item is put off, the card hides. A put-off item still shows on the list screen.
 - **Hidden** when there are no items, and when the score is off (H1).
+- **Also hidden while the saved health readings or the weekly answers can't be read** (26 Dec 2026): the count could be wrong, and the card could ask for something already added. No message on Home. The card comes back once they can be read. The list screen, if opened, shows its error with "Try again" instead of a count or items.
 - **Large text:** button and "Not now" stack, full width. Nothing truncates.
 - **Screen reader:** the heading, then "Purpose. Answer 2 short questions. About 30 seconds." as one element, then the two buttons.
 
@@ -442,7 +444,7 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 11d. 5 measured; only Strength and Health numbers left: Strength first, and "5 of 11 areas measured." without "Add 1 more".
 11e. 4 measured; Purpose and Strength left: no "Add 2 more", because only one counts at once. 4 measured; Purpose and Body left: "Add 2 more to see your score."
 11f. 6 measured; Strength and Purpose left: Strength first (by points).
-11g. Home, screen reader: Strength answered before the review day, a saved reading while readings don't count, and Alcohol with `pillar.alcohol.updatesItself`: `home.areas.savedA11yLabel`, and the area's own page says "Saved, not measured right now". Food with 2 of 3 days: "Food, not measured yet". Nothing saved: "not added yet". No label gives a reading, a number of drinks or the target answer.
+11g. Home, screen reader: Strength answered before the review day, a saved reading while readings don't count, and Alcohol with `pillar.alcohol.updatesItself`: `home.areas.savedA11yLabel`, and the area's own page says "Saved, not measured right now". Food with 2 of 3 days: "Food, not measured yet". Nothing saved: "not added yet". No label gives a reading, a number of drinks or the target answer. Weekly answers can't be read: Body, Purpose, Family and friends, and Fitness and strength, when not measured, say "not measured yet", their pages show the error with "Try again", and Home has no Areas to add card. The same for Health numbers when the readings can't be read. After a good read, all of it is back to normal.
 11h. Building line, 5 measured. Purpose left: "add 1 more area" on Home, the first-score screen, the weekly review and Why my score moved. Only Strength left: Home "Building your score · your check-ins and weekly review can add areas"; the other three "Building your score · 5 of 11 areas measured"; the screen reader never says "Add 1 more". 0 measured: Home the same line; the other three "Building your score", no 0.
 11b. Strength answered before the review day: in "Filling in" with the signed line, no "so far" line. The review shows the same number; change it, and one weekly answer is stored.
 11i. The three saved cases, on the area's own page: "Not counted yet…" doesn't show under Points. Alcohol: "Parts you haven't added don't lower this area." doesn't show either.

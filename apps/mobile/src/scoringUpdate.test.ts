@@ -19,7 +19,7 @@ const answers: OnboardingAnswers = {
 const records = Array.from({ length: 30 }, (_, index) =>
   checkInRecord(addDays(today, index - 29), { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }),
 )
-const context = { now: new Date(2026, 11, 3, 15, 0), country: 'GB', dateKeys: checkInHistoryFor(today), health: null }
+const context = { now: new Date(2026, 11, 3, 15, 0), country: 'GB', dateKeys: checkInHistoryFor(today), setupDay: '2026-11-20', health: null }
 const input = checkInScoringInputFor(answers, records, context)
 const score = calculateScore(input).score
 // As `useCheckIn`: the inputs are derived under the config too.
