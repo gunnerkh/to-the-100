@@ -199,11 +199,19 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 **Not part of 1f. It must be in before the first build for anyone outside the team** (ruling 5.12, condition 4): people must be able to read the policy before they agree, and Me comes too late for that.
 
 - **Where:** onboarding screen 3 and the health agreement screen, which asks the same question later. A text link "Privacy policy" (`settings.help.privacyPolicy`) on its own line after the explanation ("Read more") and **above the tick box**. At least 48 pt tall. Also when the agreement is asked again after a change.
-- **It opens the web page in the phone's browser.** When the person comes back, everything is as they left it: the same step, the tick, "Read more" open or closed, the scroll position. The focus is on the link. Opening it never counts as agreeing, and it is never required.
-- **Offline:** "Needs internet" under the link, and a tap does nothing. The space for that line is always kept, so the tick box doesn't move ([onboarding, screen 3](onboarding.md#screen-3-your-data-your-choice), RF-179).
-- **Team builds without an address:** no link and no space.
-- **Open, Dr. Fatima and counsel:** may someone agree while offline, when the link can't open? "Read more" is in the app and always works.
-- **No new text.** The picture and the exact place are drawn when this piece is planned.
+- **It opens the policy text kept in the app** (ruling 5.12, point 5), on iPhone and Android, in the same version as the web page. It is made once: the same text as on the Health Connect screen ([permissions 3.3](permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). The rows in Me still open the web pages.
+- **The page:** pushed, with Back, the title "Privacy policy", the version and date, and the text in 17 pt. Headings are marked, so a screen reader can jump between them. It scrolls, with no tick box and no main button.
+- **Back** returns to the agreement with everything as the person left it: the same step, the tick, "Read more" open or closed, the scroll position. The focus is on the link. Opening the page never counts as agreeing, and it is never required.
+- **Offline:** works as normal. People can read and agree without internet, and nothing says "Needs internet".
+- **Team builds without the text:** no link. Agreeing offline works as today.
+
+**If a build for people outside the team doesn't have the text** (the fallback in 5.12). My advice is not to need it: preview and production builds refuse without the text, as they do without the web addresses. If it is needed after all:
+- The link opens the web page. Offline, a tap on it does nothing.
+- **Decided 26 Dec 2026 (project lead, on Halimat's advice): preview and production builds refuse when the policy text is missing**, as they do for the web addresses, so nobody outside the team sees the case below. The line isn't built or translated; it is kept only in case that check can't be made.
+- Offline, nobody can agree. A tap on the main button saves nothing and asks the phone for nothing. This line then shows under the tick box, in the place of "Tick the box to connect Health.", and is announced: **"You need internet to read our privacy policy before you agree. You can also agree later in Me."** (`healthConsent.needsInternet`, **new, not signed**; Dr. Fatima signs first, then Seima). It follows the message rules of [onboarding, screen 3](onboarding.md#screen-3-your-data-your-choice): one message at a time, and its space stays.
+- The tick stays, and "Continue without agreeing" works as always. When the internet is back, the line goes, but nothing is agreed by itself: the person taps the button again.
+
+The picture and the exact place are drawn when this piece is planned.
 
 ### Your country (22 Dec 2026, Halimat)
 
