@@ -1,6 +1,6 @@
 # Step 1: new English texts
 
-26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)), **except the one text in section 2.** Seima can translate everything in section 1.
+26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 and 2.
 
 The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight, the paused review and so on) are signed too. They are listed there and need translating as well.
 
