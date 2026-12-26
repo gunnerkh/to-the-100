@@ -237,6 +237,8 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 - **Hidden weight (52, 71, 74):** both say that the numbers still count, and that the file can include them.
 - **Alcohol (11, 12, 14):** row 14 is clearer than my English. It can't be read as checking in while drinking.
 
+**Added later the same day: rows 88, 89 (sign-out) and 90 ("Added {date}") are approved for meaning, no changes.** Row 89 replaces 88 only if the units are saved only on the phone. Both name everything on the English list, and both say that it has to be set again and that reminders stop until then.
+
 **"Added {date}"** (`pillar.body.bmi.statusHidden`): **no objection, signed** for weights and waists the person typed. AZ "Əlavə olunub: {date}" and JA 「{date}に追加」 keep the meaning.
 - The weight from setup has no date, so it shows "From setup" instead, also with weight hidden.
 - From step 2, a weight from the phone's health app must not say "Added": the date is when it was measured. Show the date alone.
