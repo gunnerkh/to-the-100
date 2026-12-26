@@ -224,7 +224,7 @@ export const az: TranslationResource = {
       body: "Əvəzində qalereyadan şəkil və ya yeməkləri özünüz seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",
       gallery: "Qalereyadan seçin",
       openSettings: "Ayarları açın",
-      iosPath: "Settings (Ayarlar) → {appIcon} → Camera (Kamera)",
+      iosPath: "Settings (Ayarlar) → Apps (Tətbiqlər) → {appIcon} → Camera (Kamera)",
       androidPath: "Ayarlar → Tətbiqlər → {appIcon} → İcazələr → Kamera",
     },
     voice: {
@@ -2406,7 +2406,7 @@ export const az: TranslationResource = {
       askBody: 'Xatırlatmaların bu telefonda görünməsi üçün icazəniz lazımdır.',
       turnOn: 'Açın',
       blockedTitle: 'Telefonunuzun ayarlarında xatırlatmalar söndürülüb',
-      iosPath: 'Settings (Ayarlar) → {appIcon} → Notifications (Bildirişlər)',
+      iosPath: 'Settings (Ayarlar) → Apps (Tətbiqlər) → {appIcon} → Notifications (Bildirişlər)',
       androidPath: 'Ayarlar → Tətbiqlər → {appIcon} → Bildirişlər',
       // Read in place of each arrow in the paths. Seima, 26 Dec 2026. NEEDS NATIVE REVIEW (batch 27).
       pathArrowA11y: ', sonra ',

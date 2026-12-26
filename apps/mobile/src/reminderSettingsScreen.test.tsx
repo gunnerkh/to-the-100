@@ -288,7 +288,7 @@ describe('what the phone allows', () => {
   })
 
   it.each([
-    ['ios', 'Settings → Hale → Notifications', 'Settings, then Hale, then Notifications'],
+    ['ios', 'Settings → Apps → Hale → Notifications', 'Settings, then Apps, then Hale, then Notifications'],
     ['android', 'Settings → Apps → Hale → Notifications', 'Settings, then Apps, then Hale, then Notifications'],
   ] as const)('blocked on %s: the way in words, the button, and coming back with it allowed', async (platform, path, spoken) => {
     jest.replaceProperty(Platform, 'OS', platform)
@@ -491,8 +491,8 @@ it('Azerbaijani: a day on a button starts with a capital letter', async () => {
 })
 
 it.each([
-  ['az', 'Settings (Ayarlar), sonra Hale, sonra Notifications (Bildirişlər)'],
-  ['ja', '設定、次に、Hale、次に、通知'],
+  ['az', 'Settings (Ayarlar), sonra Apps (Tətbiqlər), sonra Hale, sonra Notifications (Bildirişlər)'],
+  ['ja', '設定、次に、アプリ、次に、Hale、次に、通知'],
 ])('%s: the arrows in the spoken path are read as "then"', async (language, spoken) => {
   mockPhone.permission = 'blocked'
   await openApp({ language })

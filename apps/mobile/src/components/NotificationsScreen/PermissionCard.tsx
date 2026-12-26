@@ -46,12 +46,16 @@ export const PermissionCard = ({ permission, titleRef, onTurnOn, onOpenSettings 
             {t('settings.notifications.blockedTitle')}
           </AppText>
           <AppText accessibilityLabel={spokenPath}>{path}</AppText>
-          <PrimaryButton label={t('snap.cameraOff.openSettings')} onPress={() => void run(onOpenSettings)} isBusy={isBusy} testID="me.notifications.openSettings" />
+          <View style={styles.button}>
+            <PrimaryButton label={t('snap.cameraOff.openSettings')} onPress={() => void run(onOpenSettings)} isBusy={isBusy} testID="me.notifications.openSettings" />
+          </View>
         </>
       ) : (
         <>
           <AppText>{t('settings.notifications.askBody')}</AppText>
-          <PrimaryButton label={t('settings.notifications.turnOn')} onPress={() => void run(onTurnOn)} isBusy={isBusy} testID="me.notifications.turnOn" />
+          <View style={styles.button}>
+            <PrimaryButton label={t('settings.notifications.turnOn')} onPress={() => void run(onTurnOn)} isBusy={isBusy} testID="me.notifications.turnOn" />
+          </View>
         </>
       )}
     </View>
@@ -63,5 +67,9 @@ const styles = StyleSheet.create({
     gap: spacing.item,
     padding: spacing.card,
     borderRadius: radius.card,
+  },
+  // With the card's gap, 16 above the button (Halimat, 26 Dec).
+  button: {
+    marginTop: spacing.item,
   },
 })
