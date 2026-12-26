@@ -5,7 +5,7 @@
 -- A = 1111... (consent, two phones, erases), B = 2222... (consent), C = 3333... (no health consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(39);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -83,6 +83,23 @@ select is(
   (select array_agg(r ->> 'reason') from pushes, jsonb_array_elements(result -> 'rejected') as r where name = 'bad_days'),
   array_fill('invalid'::text, array[4]),
   'refused: a day the app does not offer, no day, no date, a date that does not exist');
+
+-- `from_day` is at most 14 days ahead (a phone with a wrong clock).
+insert into pushes values ('too_far', public.sync_push('review_days', jsonb_build_array(jsonb_build_object('op', 'insert',
+  'record', jsonb_build_object('id', 'f4000000-0000-0000-0000-000000000015', 'from_day', current_date + 15, 'day', 'mon',
+                               'deleted', false)))));
+select is((select result -> 'rejected' from pushes where name = 'too_far'),
+  '[{"id": "f4000000-0000-0000-0000-000000000015", "reason": "invalid"}]'::jsonb,
+  'refused: a review day that counts from 15 days ahead');
+reset role;
+select lives_ok(
+  $$ do $do$
+     begin
+       insert into public.review_days (user_id, from_day, day) values ('33333333-3333-3333-3333-333333333333', current_date + 14, 'mon');
+       delete from public.review_days where user_id = '33333333-3333-3333-3333-333333333333';
+     end $do$ $$,
+  'accepted: 14 days ahead');
+set local role authenticated;
 
 -- Two phones ----------------------------------------------------------------------------------------------------------
 

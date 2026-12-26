@@ -55,8 +55,10 @@ where table_schema = 'public' and table_name = 'setup_answers' and user_column =
 create table public.review_days (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  -- The check-in day this review day counts from. No limit against current_date: it is often a few days ahead.
-  from_day date not null,
+  -- The check-in day this review day counts from: today or the next review week. 14 days leaves room for that and for
+  -- phones ahead of UTC, and stops a phone with a wrong clock from saving a day that would win for years.
+  from_day date not null
+    constraint review_days_from_day_check check (deleted or from_day <= current_date + 14),
   day text constraint review_days_day_live_check check (deleted or day is not null),
   updated_at timestamptz not null default now(),
   deleted boolean not null default false,

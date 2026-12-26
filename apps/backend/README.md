@@ -309,8 +309,9 @@ migration 20.
   `alcohol` (`noOrRarely`, `yes`) and `main_focus` (`energy`, `sleep`, `stress`, `fitness`, `eating`,
   `quitSmoking`, `drinkLess`, `notSure`). Health data: erased by "Delete my health information", and
   behind the health epoch. A new choice needs a migration before an app offers it.
-- **`review_days`:** `from_day` (natural key) and `day` (`sat`, `sun`, `mon`), one row per change. Each
-  review week uses the latest `from_day` before it; that rule is the app's. A setting: the health
+- **`review_days`:** `from_day` (natural key) and `day` (`sat`, `sun`, `mon`), one row per change. `from_day`
+  is at most 14 days ahead (UTC); a later one is refused as `invalid`. Each review week uses the latest `from_day`
+  before it; that rule is the app's. A setting: the health
   delete keeps it, account deletion removes it.
 - Both sync only under a valid health agreement, in `edit` mode; the last change wins. A tombstone keeps
   the key only. Wire records and parsers: `toSetupAnswerSyncRecord` and `toReviewDaySyncRecord` in
