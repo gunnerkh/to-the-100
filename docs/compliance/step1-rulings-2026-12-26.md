@@ -422,5 +422,5 @@ A person should be able to read the privacy policy at the moment they agree. **(
 Until counsel answers:
 - **Inside the team:** agreeing offline works as today. "Read more" is in the app and needs no internet.
 - **Outside the team:** the link before the agreement opens the **policy text kept in the app**, on iPhone and Android, in the same version as the web page. It is the same text that the Health Connect screen needs, so it is made once. Then people can read it offline and agree offline.
-- **If that text isn't in the build,** nobody outside the team can agree while offline. They can continue without agreeing and agree later in Me. The app says why in one short line, which I sign first.
+- **If that text isn't in the build,** nobody outside the team can agree while offline. They can continue without agreeing and agree later in Me. The app says why in one short line, which I sign first. **Not needed as long as preview and production builds refuse when the policy text is missing** (decided 26 Dec, [other screens](../design/other-screens.md)). That fits this ruling.
 - The links in Me still open the web pages.

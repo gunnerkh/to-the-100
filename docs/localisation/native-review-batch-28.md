@@ -13,7 +13,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | Check the AZ and JA meaning of rows 1 to 5. The English is signed (26 Dec, [rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)) | Dr. Fatima | Sending |
+| 1 | **Done 26 Dec:** AZ and JA of rows 1 to 5 have the same meaning as the signed English; approved, no changes ([rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)). How kind row 2 sounds is for the native reviewers (question 1) | Dr. Fatima | Sending |
 | 2 | Add the texts to the app | Sulaman | Merging |
 | 3 | The texts are merged, so each row here is the text in the app | Kataoka | Sending |
 | 4 | Founder sends it, with batch 27 or after it | Founder | Answers |
