@@ -16,7 +16,7 @@
 ## Screen 1: Welcome and your why
 - **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English". Full rules, and what is ticked before a choice: [Language and units](language-and-units.md) (26 Dec 2026).
 - **Notice above the title:** after a sign-out, an account deletion finished at app start, or an account mismatch delete. Plain text, read as one element. Texts: [other screens](other-screens.md). If a meal photo couldn't be deleted, its line comes last, or stands alone (RF-158).
-- **Top:** app name and a calm illustration.
+- **Top:** a calm illustration, and under it [the はれ logo](brand/hale/README.md) in every language (26 Dec 2026), 12 below the picture and 8 above the title. Screen readers read the app's name.
 - **Title:** "Habits for a longer, healthier life"
 - **Body:** "One score out of 100 for the habits research links to living well for longer, and one small step each week."
 - **Question:** "What do you want to stay healthy for?" Multi-select chips: See my grandchildren grow up · Stay independent · Travel · More energy · Be there for my family · Something else (opens text or voice).

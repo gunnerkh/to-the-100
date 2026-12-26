@@ -216,7 +216,7 @@ Only on the page background: never on a card, a photo or the garden picture.
 |---|---|
 | Welcome | Under the garden picture, in place of the word "Hale": 12 below the picture, 8 above the title, start-aligned |
 | Top of Home | At the end of the **date line**, not beside the greeting. おはようございます and "Yenidən xoş gəlmisiniz" leave no room there, and the logo must not jump when the greeting changes. The header gets 8 pt taller. A long date wraps beside the logo |
-| App lock screen, the cover when the app is in the background, "checking your account" and its "try again" screen | In place of the name standing alone today, in the same position |
+| App lock screen, the cover when the app is in the background, "checking your account", and the full-page messages with "Try again" that stand in place of the app (can't open right now, key missing, deleting failed) | Where the name stood alone before, in the same position |
 
 **Not** in sentences, notifications, emails, agreements, the Help screens, the score or anything shared, and not on the launch screen, which keeps the icon's picture. Store pictures wait for the native reviewers.
 
@@ -253,5 +253,4 @@ Welcome, lock screen and covers use the larger size. **On Home the logo is hidde
 
 ### When it is built
 
-- [Home and pillars 2](../../home-and-pillars.md) says that nothing else ever goes in the header. The logo becomes the one exception, and that line changes with the build.
 - **Checks (Malik):** at 360 x 800 and 390 x 844, 100% and 200%, light and dark, three languages: nothing overlaps on the date line; "Start check-in" is as visible on Home as before; from 150% no logo on Home; the screen reader says "Hale" once on the welcome screen and nothing for the logo on Home; no text file contains はれ as the name.
