@@ -523,6 +523,8 @@ The saved country outlives a flow (the region flows keep app data), so `needhelp
 
 Proposed before the screens (#111); Sulaman's screens (#112) set them. The pending `privacy-*` flows use only the IDs in `apps/e2e/src/privacyTestIds.ts`; `privacyFlows.test.ts` keeps the two in step and checks that every ID the flows select exists in `apps/mobile/src`, except the ones in `privacyIdsAwaitingApp` (empty since #147 added `me.deleteHealth.exportLine`). When an awaited ID appears in the app, that test fails until the entry is removed. Plan: [f15-test-plan.md](f15-test-plan.md).
 
+**Sign out** (RF-210): the card "Saved only on this phone" is `me.signOut.phoneOnly`, with `.review`, `.score`, `.sleep`, `.logs`, `.setup` (each only when true), `.exportLine` (the link: tap this one) and `.exportLink` (the words drawn as the link).
+
 | Area | Root | Elements | Source |
 |---|---|---|---|
 | Delete my health information, row | `me.privacy.deleteHealth` | — | [other-screens](../design/other-screens.md) test ID table (Halimat); in the app |
@@ -563,7 +565,7 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 |---|---|---|
 | All screens | | `onboarding.progress` (progress bar), `onboarding.back` (not on Welcome); `onboarding.<screen>.skip` on focus, profile, tobacco, alcohol, baseline, checkIn and rhythm only |
 | Steppers (any screen) | | `<stepper>.increase`, `<stepper>.decrease`, `<stepper>.value`, for example `onboarding.profile.birthYear.increase`. An empty stepper's first tap sets its start value |
-| 1 Welcome | `onboarding.welcome` | `.continue`, `.haveAccount`; `.why.grandchildren`, `.why.independent`, `.why.travel`, `.why.energy`, `.why.family`, `.why.other`, `.why.otherText` (text field after "Other"); `.language` (the language button, which opens `language.window`). **No `.skip`** (Continue works with nothing chosen) |
+| 1 Welcome | `onboarding.welcome` | `.continue`, `.haveAccount`; `.why.grandchildren`, `.why.independent`, `.why.travel`, `.why.energy`, `.why.family`, `.why.other`, `.why.otherText` (text field after "Other") with `.why.otherNote` under it; `.language` (the language button, which opens `language.window`). **No `.skip`** (Continue works with nothing chosen) |
 | 2 Main focus | `onboarding.focus` | `.continue`, `.skip`; `.option.energy`, `.option.sleep`, `.option.stress`, `.option.fitness`, `.option.eatingWell`, `.option.quitSmoking`, `.option.drinkLess`, `.option.notSure` |
 | 3 Your data | `onboarding.consent` | `.healthDataCheckbox` (checked state, not selected; asserted with `subflows/assert-consent-checkbox.yaml`, RF-122), `.tickBoxError`, `.readMore`, `.connectHealth`, `.notNow`; states `.state.noConsent`, `.state.denied`, `.state.unsupported` (each with `.continue`), `.state.notInstalled` (with `.openPlayStore`, `.skipInstall`). **No `.skip`** (consent is never skipped) |
 | 4 Profile | `onboarding.profile` | `.continue` ("Looks right"), `.skip`; steppers `.birthYear`, `.height`, `.weight`; `.sex.female`, `.sex.male`, `.sex.preferNotToSay`; `.hideWeight`; `.wheelchair.yes`, `.wheelchair.no` |
