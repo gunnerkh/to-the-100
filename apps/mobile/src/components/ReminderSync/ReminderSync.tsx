@@ -2,7 +2,7 @@ import { syncReminders, type LocalNotifier } from '@tothe100/platform-notificati
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState } from 'react-native'
-import { useCheckIn, useOnboarding, useOptionalWeeklyReview } from '../../hooks'
+import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewDays } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { reminderSettingsFor, reminderStateFor, reminderSyncKey, type ReminderInputs } from '../../reminders'
 
@@ -19,7 +19,7 @@ const phoneTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /**
  * Keeps the waiting local reminders in line with the app (stories NT1-NT5; platform-notifications README). Renders
  * nothing. Syncs on start, when the app comes to the foreground, and whenever what decides the reminders changes: a
- * check-in done, a weekly review saved, the check-in time or review day, the score consent, the app language or the
+ * check-in done, a weekly review saved, the reminder settings or review day, the score consent, the app language or the
  * time zone. Before onboarding is done (and right after a wipe) it plans nothing, so nothing waits. Waits for the
  * stores to load, so a half-loaded state never cancels a reminder by mistake. Failures are quiet: reminders are a help,
  * not a requirement, and the next sync tries again.
@@ -29,8 +29,10 @@ export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = (
   const { status, completed, completedAt, answers, healthConsent, services } = useOnboarding()
   const checkIn = useCheckIn()
   const weekly = useOptionalWeeklyReview()
+  const { history: reviewDayHistory } = useReviewDays()
   const [foregroundCount, setForegroundCount] = useState(0)
   const queue = useRef<Promise<void>>(Promise.resolve())
+  const lastAsked = useRef(0)
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -44,6 +46,8 @@ export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = (
     now: services.now(),
     onboardingCompletedAt: completed ? completedAt : null,
     rhythm: answers.rhythm,
+    reminders: answers.reminders,
+    reviewDayHistory,
     hasScoreConsent: canCalculateScore(healthConsent),
     checkInDay: checkIn.checkInDay,
     isCheckInDone: checkIn.isDone,
@@ -57,10 +61,13 @@ export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = (
 
   useEffect(() => {
     if (isLoading) return
-    // One sync at a time, in order, with the inputs as they are when it runs.
+    // One sync at a time, with the inputs as they are when it runs. A newer one makes a waiting one unnecessary: each tap
+    // on a time's plus or minus asks for one.
+    lastAsked.current += 1
+    const asked = lastAsked.current
     queue.current = queue.current
       .then(() => {
-        if (stoppedRef.current()) return undefined
+        if (stoppedRef.current() || asked !== lastAsked.current) return undefined
         const current = { ...inputsRef.current, now: services.now() }
         return syncReminders(notifier, reminderSettingsFor(current), reminderStateFor(current))
       })

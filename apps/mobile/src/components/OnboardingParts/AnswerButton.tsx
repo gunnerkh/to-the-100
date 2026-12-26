@@ -16,8 +16,9 @@ export type AnswerButtonProps = {
   accessibilityLabel?: string
   // The label's language, when it isn't the app's: VoiceOver then uses that voice (iPhone only).
   accessibilityLanguage?: string
-  // Chips sit side by side and wrap; answer buttons fill the width.
-  layout?: 'fill' | 'chip'
+  // Chips sit side by side and wrap; answer buttons fill the width. `compact`: a chip with less room at the sides, for a
+  // row that must fit on one line.
+  layout?: 'fill' | 'chip' | 'compact'
   testID?: string
   // Lets a screen move screen-reader focus back to this answer.
   ref?: Ref<ViewInstance>
@@ -52,7 +53,8 @@ export const AnswerButton = ({
       style={({ pressed }) => [
         styles.button,
         layout === 'fill' ? styles.fill : styles.chip,
-        selectionFrame(isSelected, framePadding),
+        selectionFrame(isSelected, layout === 'compact' ? compactFramePadding : framePadding),
+        layout === 'compact' && styles.compact,
         {
           minHeight,
           borderColor: isSelected ? themeColors.accent : themeColors.border,
@@ -70,6 +72,7 @@ export const AnswerButton = ({
 }
 
 const framePadding = { horizontal: spacing.card, vertical: spacing.item }
+const compactFramePadding = { horizontal: spacing.item, vertical: spacing.item }
 
 const styles = StyleSheet.create({
   button: {
@@ -84,6 +87,10 @@ const styles = StyleSheet.create({
   chip: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
+  },
+  compact: {
+    justifyContent: 'center',
+    gap: spacing.item / 2,
   },
   label: {
     flexShrink: 1,

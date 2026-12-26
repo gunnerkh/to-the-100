@@ -1,4 +1,5 @@
 import type { PillarId, QuitAgoAnswer, TobaccoProduct as ScoringTobaccoProduct } from '@tothe100/core-scoring'
+import { defaultWeeklyReviewTime } from '@tothe100/platform-notifications'
 
 // The answers collected during onboarding (docs/design/onboarding.md). Kept as one JSON document in the
 // encrypted local database until the domain tables (tobacco, weekly answers, check-ins) are built.
@@ -77,6 +78,16 @@ export type RhythmAnswers = {
   appLock: boolean
 }
 
+// Me → Notifications (NT7). On this phone only, next to the check-in time and review day in `rhythm`. Off keeps the time.
+export type ReminderChoices = {
+  checkInReminderOn: boolean
+  weeklyReviewReminderOn: boolean
+  // Local time, "HH:MM", 08:00 to 21:29.
+  weeklyReviewTime: string
+  // "Show details in notifications" (decision 65). Stored only: nothing reads it, and no reminder changes with it (NT4).
+  notificationDetails: boolean
+}
+
 export type OnboardingAnswers = {
   version: 1
   reasons: Reason[]
@@ -95,6 +106,7 @@ export type OnboardingAnswers = {
   // after onboarding, so it saves the focus row then (useWeeklyReview).
   focusAction: string | null
   rhythm: RhythmAnswers
+  reminders: ReminderChoices
 }
 
 export const emptyTobacco: TobaccoAnswers = {
@@ -122,6 +134,13 @@ export const emptyCheckIn: CheckInAnswers = { mood: null, drinksToday: null }
 // Design README 6: the weekly review defaults to Sunday (the local weekend).
 export const defaultRhythm: RhythmAnswers = { checkInTime: '20:00', reviewDay: 'sun', appLock: false }
 
+export const defaultReminders: ReminderChoices = {
+  checkInReminderOn: true,
+  weeklyReviewReminderOn: true,
+  weeklyReviewTime: defaultWeeklyReviewTime,
+  notificationDetails: false,
+}
+
 export const emptyAnswers: OnboardingAnswers = {
   version: 1,
   reasons: [],
@@ -136,6 +155,7 @@ export const emptyAnswers: OnboardingAnswers = {
   focusPillar: null,
   focusAction: null,
   rhythm: defaultRhythm,
+  reminders: defaultReminders,
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -160,6 +180,7 @@ export const parseAnswers = (json: string | null | undefined): OnboardingAnswers
       baseline: section(emptyBaseline, stored.baseline),
       checkIn: section(emptyCheckIn, stored.checkIn),
       rhythm: section(defaultRhythm, stored.rhythm),
+      reminders: section(defaultReminders, stored.reminders),
     }
   } catch {
     return emptyAnswers

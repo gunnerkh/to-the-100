@@ -8,7 +8,8 @@ import {
   reviewDayOptions,
 } from '../../consts'
 import { useDelayedFlag, useFinishOnboarding, useOnboarding, useOnboardingNavigation, useOptionalAppLock } from '../../hooks'
-import { clockTimeFormat, localeFor } from '../../locale'
+import { clockText, minutesPerDay, toMinutes, toTime, weekdayName } from '../../clockTimes'
+import { localeFor } from '../../locale'
 import type { RhythmAnswers } from '../../onboardingAnswers'
 import { skipStep } from '../../onboardingFlow'
 import { AppText, LoadingLine, OnboardingScreen, PrimaryButton, SingleChoice, Stepper, ToggleRow } from '../OnboardingParts'
@@ -16,31 +17,11 @@ import { FinishFailedScreen } from './FinishFailedScreen'
 
 type TimeChoice = 'morning' | 'evening' | 'custom'
 
-const minutesPerDay = 24 * 60
-
-export const toMinutes = (time: string): number => {
-  const [hours = 0, minutes = 0] = time.split(':').map(Number)
-  return hours * 60 + minutes
-}
-
-export const toTime = (minutes: number): string => {
-  const wrapped = ((minutes % minutesPerDay) + minutesPerDay) % minutesPerDay
-  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`
-}
-
 const timeChoiceFor = (time: string): TimeChoice => {
   if (time === morningCheckInTime) return 'morning'
   if (time === eveningCheckInTime) return 'evening'
   return 'custom'
 }
-
-// A Sunday, so `weekday` 0-6 maps to a real date for Intl weekday names.
-const referenceSunday = new Date(2026, 0, 4)
-
-const weekdayName = (language: string, weekday: number, style: 'short' | 'long') =>
-  new Intl.DateTimeFormat(language, { weekday: style }).format(
-    new Date(referenceSunday.getFullYear(), referenceSunday.getMonth(), referenceSunday.getDate() + weekday),
-  )
 
 // Screen 9a: check-in time, weekly review day, app lock, then the notification permission.
 // App lock is the real setting (F15, PD5): the toggle asks for the phone's authentication like the one in Me. The
@@ -59,11 +40,7 @@ export const RhythmStep = () => {
   const [isPickingTime, setIsPickingTime] = useState(timeChoiceFor(rhythm.checkInTime) === 'custom')
   const timeChoice = isPickingTime ? 'custom' : timeChoiceFor(rhythm.checkInTime)
   // RF-108: the times follow the phone's region ("08:00" on a GB phone, "8:00 AM" on a US one).
-  const timeFormat = clockTimeFormat(localeFor(i18n.language, services.region))
-  const formatTime = (time: string) => {
-    const minutes = toMinutes(time)
-    return timeFormat.format(new Date(2026, 0, 4, Math.floor(minutes / 60), minutes % 60))
-  }
+  const formatTime = (time: string) => clockText(localeFor(i18n.language, services.region), time)
 
   const set = (change: Partial<RhythmAnswers>) =>
     update((current) => ({ ...current, rhythm: { ...current.rhythm, ...change } }))

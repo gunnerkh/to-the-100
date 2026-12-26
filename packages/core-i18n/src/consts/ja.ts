@@ -2321,6 +2321,35 @@ export const ja: TranslationResource = {
       // Back-translation: "Whichever setting, notifications stay low-key in content. Things about your health aren't
       // shown on the lock screen."
       detailsHelper: 'どちらの設定でも、通知の内容は控えめなままです。健康に関することは、ロック画面に表示されません。',
+      // Me → Notifications (step 1, 1d). Seima, 26 Dec 2026, step1-strings.md rows 16-33; `review.timeHelper` batch 8 row 4; the
+      // paths batch 2 rows 294 and 295. NEEDS NATIVE REVIEW (batch 27).
+      title: '通知',
+      summaryCheckIn: 'チェック：{time}',
+      summaryReview: 'ふりかえり：{day}',
+      summarySeparator: '・',
+      summaryOff: 'お知らせはオフです',
+      time: '時間',
+      quietHours: '{from}から{to}までは、お知らせが届きません。ただし、チェックの時間をこの間に設定した場合は届きます。',
+      askBody: 'このスマートフォンにお知らせを表示するには、許可が必要です。',
+      turnOn: 'オンにする',
+      blockedTitle: 'スマートフォンの設定で、お知らせがオフになっています',
+      iosPath: '設定 → {appIcon} → 通知',
+      androidPath: '設定 → アプリ → {appIcon} → 通知',
+      checkIn: {
+        heading: '今日のチェック',
+        switch: 'チェックのお知らせ',
+        timeA11y: 'チェックの時間、{time}',
+      },
+      review: {
+        heading: '週のふりかえり',
+        day: 'ふりかえりの曜日',
+        switch: '週のふりかえりのお知らせ',
+        timeA11y: 'ふりかえりの時間、{time}',
+        nextOn: '次のふりかえりは{date}です。',
+        scoreOff: 'スコアがオフの間は、週のふりかえりもオフになります。',
+        scorePaused: 'スコアが一時停止している間は、週のふりかえりも一時停止します。',
+        timeHelper: '{from}から{to}までのお好きな時間',
+      },
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.

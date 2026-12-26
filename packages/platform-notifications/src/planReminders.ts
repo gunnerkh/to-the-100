@@ -69,11 +69,13 @@ const isReviewEligible = (day: LocalDay, onboardingDay: LocalDay | null): boolea
 
 const weeklyReviewReminders = (settings: ReminderSettings, state: ReminderState, days: readonly LocalDay[]) => {
   if (settings.weeklyReview === null) return []
-  const { weekday, time = defaultWeeklyReviewTime } = settings.weeklyReview
+  const { weekday, time = defaultWeeklyReviewTime, changed } = settings.weeklyReview
+  if (changed) assertLocalDay(changed.from)
+  const weekdayFor = (day: LocalDay) => (changed && day < changed.from ? changed.before : weekday)
   const at = outsideQuietHours(assertLocalTime(time))
   const done = new Set(state.reviewDoneDays)
   return days
-    .filter((day) => weekdayOf(day) === reviewWeekdayNumbers[weekday])
+    .filter((day) => weekdayOf(day) === reviewWeekdayNumbers[weekdayFor(day)])
     .filter((day) => isFuture(day, at, state) && !done.has(day) && isReviewEligible(day, state.onboardingDay))
     .map((day) => request('weeklyReview', day, at))
 }

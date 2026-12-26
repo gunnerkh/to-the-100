@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { clearFirstScoreMark, storeFirstScoreMark, storeLastAppOpenDay, type SqlDatabase } from '@tothe100/platform-storage'
-import { buildExportDocument, checkInTimeFrom, type ExportSettings } from './exportFlow'
+import { buildExportDocument, checkInTimeFrom, reminderSettingsFrom, type ExportSettings } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
 import { appLockSettingKey, languageChoiceKey, needHelpCountryKey } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
@@ -14,6 +14,9 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { 
 
 // EF4 (export test plan; architecture 5.4.2 section 8a): `phone.settings` has the app lock setting, the Need help
 // country, the check-in time and the language, each null when there is nothing to report.
+
+// The other reminder settings (NT7), as the app has them until the person changes one.
+const reminderDefaults = { checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false }
 
 const onboardingRow = (answers: string) => ({ onboarding_state: [{ id: 1, current_step: 'done', answers, completed_at: null, updated_at: '2026-12-01T08:00:00.000Z' }] })
 
@@ -34,6 +37,22 @@ describe('checkInTimeFrom (the onboarding answers, rhythm.checkInTime)', () => {
   })
 })
 
+describe('reminderSettingsFrom (the onboarding answers, reminders)', () => {
+  const changed = { checkInReminderOn: false, weeklyReviewReminderOn: false, weeklyReviewTime: '09:30', notificationDetails: true }
+
+  it('reads what is stored', () => {
+    expect(reminderSettingsFrom(onboardingRow(JSON.stringify({ version: 1, reminders: changed })))).toEqual(changed)
+  })
+
+  it.each([
+    ['no onboarding row', {}],
+    ['answers saved before these settings existed', onboardingRow(JSON.stringify({ version: 1, rhythm: { checkInTime: '20:00' } }))],
+    ['damaged values', onboardingRow(JSON.stringify({ version: 1, reminders: { checkInReminderOn: 'no', weeklyReviewTime: '6pm' } }))],
+  ])('is what the app uses for %s', (_case, tables) => {
+    expect(reminderSettingsFrom(tables)).toEqual(reminderDefaults)
+  })
+})
+
 describe('buildExportDocument settings', () => {
   const build = (settings: ExportSettings) =>
     buildExportDocument({
@@ -44,13 +63,13 @@ describe('buildExportDocument settings', () => {
       now: new Date(2026, 11, 3, 9, 0),
     }).phone.settings
 
-  it('writes all four settings', () => {
-    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az' })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az' })
+  it('writes every setting', () => {
+    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', ...reminderDefaults })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', ...reminderDefaults })
   })
 
   it('writes the nulls as null, not as missing keys', () => {
-    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null })
-    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null })
+    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults })
+    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults })
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('needHelpCountry', null)
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('checkInTime', null)
   })
@@ -71,10 +90,10 @@ describe('createBuildExportDocument (the app wiring)', () => {
   const buildWith = (entries: Array<[string, string]>) =>
     createBuildExportDocument(async () => ({ db, invoke: null, sendWaitingErase: async () => undefined }), fakeSecureStore(entries))()
 
-  it('reads the saved country and app lock from secure storage, and the check-in time from the onboarding answers', async () => {
+  it('reads the saved country and app lock from secure storage, and the reminder settings from the onboarding answers', async () => {
     await db.run('INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)', [
       'done',
-      JSON.stringify({ version: 1, rhythm: { checkInTime: '21:15', reviewDay: 'sun', appLock: true } }),
+      JSON.stringify({ version: 1, rhythm: { checkInTime: '21:15', reviewDay: 'sun', appLock: true }, reminders: { weeklyReviewReminderOn: false, weeklyReviewTime: '10:00' } }),
       null,
       '2026-12-01T08:00:00.000Z',
     ])
@@ -83,13 +102,13 @@ describe('createBuildExportDocument (the app wiring)', () => {
       [needHelpCountryKey, 'JP'],
       [languageChoiceKey, 'az'],
     ])
-    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az' })
+    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az', ...reminderDefaults, weeklyReviewReminderOn: false, weeklyReviewTime: '10:00' })
     expect(document.serverIncluded).toBe(false)
   })
 
   it('a fresh phone: no saved country, no onboarding answers, app lock off', async () => {
     const document = await buildWith([])
-    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null })
+    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults })
   })
 
   it('"Another country" (ZZ) is written as "ZZ", still a two-letter code', async () => {
@@ -138,7 +157,7 @@ describe('the first score seen mark in the export (RF-100)', () => {
     const parts = {
       tables: {},
       serverSection: { serverIncluded: false as const, server: null, reason: 'noAccount' as const },
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, ...reminderDefaults },
       appVersion: '1.0.0',
       now: new Date(2026, 11, 17, 9, 0),
     }
