@@ -18,6 +18,8 @@ export type LanguageChoiceControl = {
   failed: Notice | null
   choose: (language: SupportedLanguage) => void
   clearFailed: () => void
+  // The window was closed: a save still running says only that the language changed, and never closes a window opened since.
+  stopWaiting: () => void
 }
 
 /** One tap saves the language and then changes the app; when it can't be saved, nothing changes (language-and-units.md 2). */
@@ -28,6 +30,7 @@ export const useLanguageChoice = ({ setting, titleKey, onSaved }: LanguageChoice
   const isShown = useRef(true)
   // Only the answer to the last tap counts.
   const lastTap = useRef(0)
+  const closings = useRef(0)
   useEffect(() => {
     isShown.current = true
     return () => {
@@ -38,20 +41,31 @@ export const useLanguageChoice = ({ setting, titleKey, onSaved }: LanguageChoice
   const save = async (language: SupportedLanguage) => {
     lastTap.current += 1
     const tap = lastTap.current
+    const closing = closings.current
     const isLast = () => isShown.current && lastTap.current === tap
+    const isWaiting = () => isLast() && closings.current === closing
     const before = setting.language()
     try {
       await setting.choose(language)
     } catch {
-      if (isLast()) setFailed(newNotice())
+      if (isWaiting()) setFailed(newNotice())
       return
     }
     if (!isLast()) return
-    setFailed(null)
     // In the queue, so that it doesn't cut off the answer that was just tapped.
     if (language !== before) AccessibilityInfo.announceForAccessibilityWithOptions(i18n.getFixedT(language)(titleKey), { queue: true })
+    if (!isWaiting()) return
+    setFailed(null)
     onSaved?.()
   }
 
-  return { selected: setting.language(), failed, choose: (language) => void save(language), clearFailed: () => setFailed(null) }
+  return {
+    selected: setting.language(),
+    failed,
+    choose: (language) => void save(language),
+    clearFailed: () => setFailed(null),
+    stopWaiting: () => {
+      closings.current += 1
+    },
+  }
 }

@@ -1271,6 +1271,8 @@ export const en = {
       other: 'Something else',
       // new: text field that opens after "Something else" (voice input comes later)
       otherInputLabel: 'Your reason',
+      // RF-210 (Dr. Fatima, 26 Dec 2026), under the text box.
+      otherInputHelper: 'Saved only on this phone.',
     },
     mainFocus: {
       title: 'What would you most like to improve?',
@@ -2069,6 +2071,18 @@ export const en = {
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
       settingsLine:
         "App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
+      // RF-210 (Dr. Fatima, 26 Dec 2026, ruling 4.1): what a sign-out deletes for good. `export` holds the words of
+      // `me.privacy.export.linkWords` once.
+      onlyHere: {
+        heading: 'Saved only on this phone',
+        intro: "If you sign out now, these are deleted and won't come back:",
+        unfinishedReview: 'The answers in your unfinished weekly review',
+        scoreAnswers: 'Some answers that your score uses, such as whether you drink alcohol and your weight from setup',
+        sleepTimes: 'The sleep times you confirmed',
+        logDetails: 'Some details of your food and drink logs, such as amounts of alcohol',
+        setupAnswers: 'Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke',
+        export: 'To keep a copy, export your data first.',
+      },
       // F10 (Dr. Fatima, 22 Dec 2026): when an item is on, or the phone can't tell (family.md 12.4).
       buddiesLine: 'Your buddies can still see anything you share with them. To stop, turn it off in Family first.',
       healthAppLine: 'Nothing in {healthApp} changes.',

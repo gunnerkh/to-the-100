@@ -55,6 +55,7 @@ export type {
   SignInProvider,
   SignInResult,
 } from './useOnboarding'
+export { useOnlyHereLines } from './useOnlyHereLines'
 export { useOnboardingNavigation } from './useOnboardingNavigation'
 export { useReducedMotion } from './useReducedMotion'
 export { useScrollRowToTop } from './useScrollRowToTop'

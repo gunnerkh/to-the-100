@@ -133,6 +133,7 @@ export const WelcomeStep = () => {
           <TextInput
             ref={otherFieldRef}
             accessibilityLabel={t('onboarding.why.otherInputLabel')}
+            accessibilityHint={t('onboarding.why.otherInputHelper')}
             testID="onboarding.welcome.why.otherText"
             value={answers.reasonOther}
             // The text holds what was typed before too: it goes with its reason when a delete removed that (RF-160).
@@ -141,6 +142,9 @@ export const WelcomeStep = () => {
             multiline
             style={[styles.input, { color: themeColors.text, borderColor: themeColors.border, backgroundColor: themeColors.card }]}
           />
+          <AppText variant="secondary" testID="onboarding.welcome.why.otherNote">
+            {t('onboarding.why.otherInputHelper')}
+          </AppText>
         </View>
       ) : null}
     </OnboardingScreen>

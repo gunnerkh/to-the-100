@@ -7,16 +7,17 @@ import { useThemeColors } from '../../hooks'
 export type ExportLineProps = {
   // Leaves the delete screen the way Cancel does and lands on Me → Privacy and data, on the Export my data row.
   onPress: () => void
-  screen: 'deleteHealth' | 'deleteAccount'
+  screen: 'deleteHealth' | 'deleteAccount' | 'signOut'
 }
 
 // Literal, so the e2e ID check sees them: the line (the link, what Maestro taps) and the words drawn as the link.
 const ids = {
   deleteHealth: { line: 'me.deleteHealth.exportLine', link: 'me.deleteHealth.exportLink', key: 'me.privacy.deleteHealth.exportLine' },
   deleteAccount: { line: 'me.deleteAccount.exportLine', link: 'me.deleteAccount.exportLink', key: 'me.privacy.deleteAccount.exportLine' },
+  signOut: { line: 'me.signOut.phoneOnly.exportLine', link: 'me.signOut.phoneOnly.exportLink', key: 'account.signOut.onlyHere.export' },
 } as const
 
-// "To keep a copy, export your data first." on step 1 of both deletes (W8): a link, not a step. It never starts the
+// "To keep a copy, export your data first." on step 1 of both deletes (W8) and on the sign-out screen: a link, not a step. It never starts the
 // export itself: the person reads the Export row's notice that the file isn't protected once it leaves the app first
 // (Dr. Fatima H6). The whole line is one link with a 48 pt target and the full sentence as its label (Hirao, #157:
 // our 48 pt rule, no inline-link exception), so a screen reader hears one link. Only `me.privacy.export.linkWords` are

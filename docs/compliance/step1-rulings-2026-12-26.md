@@ -322,6 +322,19 @@ Seima may improve the AZ and JA of my changes if the meaning stays.
 
 **(physician)** confirms this before anyone outside the team uses it. The spec texts that say no drinks answer is written after "No or rarely" change in the same pull request.
 
+**Check of the build** (branch `rf211-logged-drinks`; I read the specs and the code, and ran nothing)
+
+| # | Hirao's point | Answer |
+|---|---|---|
+| 1 | A confirmed log can't be removed today | **All right.** Condition 3 applies from the day a log can be removed. Until then, the person can correct the card |
+| 2 | Under 5 g rounds to 0: "None", full points stay | **All right,** as after "Yes". It is the day's total that is rounded, so small drinks add up, and the safety note still counts the day **(physician)** |
+| 3 | Before 12:00, yesterday's filled-in answer can only be corrected in the weekly review | **All right inside the team only.** See below |
+| 4 | A second drink fills in the day's total, with a log from before this rule | **No conflict.** The person confirms a new drink that day, and the total is the true number. My rule means that old days aren't filled in by themselves |
+
+**Point 3, before anyone outside the team.** The weekly review often can't correct it either: it lists days only in a week with fewer than 4 check-in days, and leaves out a day whose food and drinks are both answered. Then a drink logged in the evening can only be corrected until 04:00. For a number that the app filled in, that is too short. **Rule:** in the morning, "Alcohol yesterday" also shows when yesterday's answer was filled in from a log and the person hasn't changed it, with the number already chosen. This applies after "Yes" and after "No or rarely". Leaving it as it is keeps the number.
+
+**Texts and docs:** I found no new text for users. The health wording in scoring spec 6.8 and in the check-in, weekly review, area page and snap-confirm specs is right. In snap-confirm, open question 5 (meal photos with weight hidden) is answered in [5.2](#52-meal-photos-with-weight-hidden-they-stay-on); it closes with PR 1e-2.
+
 ### 5.11 "Save your score": signed in, but finishing setup failed (26 Dec)
 
 Once sign-in has worked, neither "Create your account" nor "Save your score" fits. **With health information on or off,** the screen then shows only signed texts:
@@ -335,3 +348,4 @@ Once sign-in has worked, neither "Create your account" nor "Save your score" fit
 - Nothing else from the screen shows: no "Sign in to keep…", no sign-in buttons, no storage line. The other `phoneOnly` texts must not show either, because "Signing in isn't ready yet" would be untrue.
 - The same three parts show when the screen was skipped for someone already signed in and finishing failed (RF-210, section 5).
 - The title makes no promise about the account, so it is true in every one of these cases.
+- **Sign-in noticed while the screen is open, nothing failed:** the same title, with the button "Continue" (`common.continue`) and no other text. If finishing then fails, the three parts above show.

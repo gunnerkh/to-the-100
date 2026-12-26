@@ -1,14 +1,17 @@
-import type {
-  FocusInput,
-  FocusRecord,
-  FocusRepository,
-  PeriodicAnswer,
-  PeriodicAnswerRecord,
-  PeriodicAnswersRepository,
-  WeeklyAnswers,
-  WeeklyAnswersRecord,
-  WeeklyAnswersRepository,
-  WeeklyReviewStateRepository,
+import {
+  createWeeklyAnswersRepository,
+  createWeeklyReviewStateRepository,
+  type FocusInput,
+  type FocusRecord,
+  type FocusRepository,
+  type PeriodicAnswer,
+  type PeriodicAnswerRecord,
+  type PeriodicAnswersRepository,
+  type SqlDatabase,
+  type WeeklyAnswers,
+  type WeeklyAnswersRecord,
+  type WeeklyAnswersRepository,
+  type WeeklyReviewStateRepository,
 } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import type { ProductEventName } from './sync'
@@ -115,3 +118,10 @@ export const createWeeklyReviewStore = (
     onHealthErased,
   }
 }
+
+/** The review's own JSON on this phone, or null without one. For the sign-out screen. */
+export const readReviewState = (db: SqlDatabase): Promise<string | null> => createWeeklyReviewStateRepository(db).get(stateKey)
+
+/** Whether the review of that week was finished. */
+export const isReviewCompleted = async (db: SqlDatabase, weekStart: string): Promise<boolean> =>
+  (await createWeeklyAnswersRepository(db).listWeeks(weekStart, weekStart)).some((week) => week.completedAt !== null)
