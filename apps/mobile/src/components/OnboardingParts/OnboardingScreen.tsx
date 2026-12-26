@@ -70,7 +70,8 @@ export type OnboardingFrameProps = {
   isBusy?: boolean
 }
 
-export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onBack' | 'onSkip'> & { step: OnboardingStep }
+// `onSkip` replaces the step's own Skip, for a step that may be the last one.
+export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onBack'> & { step: OnboardingStep }
 
 // From this text size the footer scrolls with the content instead of being pinned, so large buttons
 // never cover the question (design README 7, "Large text").
@@ -80,7 +81,7 @@ export const doesFooterScroll = (fontScale: number): boolean => fontScale >= lar
 
 // A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
 // Android back keep the saved step right, not only the Back link.
-export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
+export const OnboardingScreen = ({ step, onSkip, ...frame }: OnboardingScreenProps) => {
   const { currentStep, goToStep, healthConsent } = useOnboarding()
   const { goBack, skip } = useOnboardingNavigation(step)
   // Read through a ref so the effect runs on focus only, not when Next changes the step on the way out.
@@ -99,7 +100,7 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
         {...frame}
         progress={{ progress: progressFor(step, healthConsent), showsText: showsStepText(step) }}
         onBack={goBack}
-        onSkip={skip}
+        onSkip={onSkip ?? skip}
       />
     </AnswerHeightContext>
   )

@@ -24,8 +24,9 @@
 // `newArea`) are AZ/JA drafts awaiting native review. `small` carries health wording and is listed in
 // healthWordingUnchecked.ts until Dr. Fatima checks it by back-translation.
 //
-// 26 Dec 2026: the new save screen text (Dr. Fatima's RF-210 ruling, section 5) waits for Seima.
+// Empty again since Seima's step 1 texts (26 Dec 2026, docs/localisation/step1-strings.md rows 91 to 93): the save screen,
+// meaning checked by Dr. Fatima the same day, awaiting native review.
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
-  az: ['onboarding.save.body', 'onboarding.save.healthOff.title', 'onboarding.save.healthOff.body'],
-  ja: ['onboarding.save.body', 'onboarding.save.healthOff.title', 'onboarding.save.healthOff.body'],
+  az: [],
+  ja: [],
 }

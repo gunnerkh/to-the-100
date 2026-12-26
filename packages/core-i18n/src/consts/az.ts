@@ -1402,12 +1402,12 @@ export const az: TranslationResource = {
     },
     save: {
       title: 'Balınızı yadda saxlayın',
-      // English until Seima translates it (untranslated.ts): the old text promised too much (RF-210 ruling 5).
+      // NEEDS NATIVE REVIEW: step1-strings.md rows 91 to 93 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
       body:
-        "Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone.",
+        'Balınızı və bir çox cavabınızı hesabınızda saxlamaq üçün daxil olun. Yeni telefonda hesabınıza daxil olanda onlar geri qayıdacaq. Bəzi cavablar yalnız bu telefonda qalır.',
       healthOff: {
-        title: 'Create your account',
-        body: 'Health information is off, so your answers stay only on this phone, even after you sign in.',
+        title: 'Hesab yaradın',
+        body: 'Sağlamlıq məlumatlarından istifadə bağlıdır, ona görə hesabınıza daxil olsanız da, cavablarınız yalnız bu telefonda qalır.',
       },
       apple: 'Apple ilə davam edin',
       google: 'Google ilə davam edin',

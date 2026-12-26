@@ -73,6 +73,13 @@ const press = async (testId: string) => {
   await fireEvent.press(screen.getByTestId(testId))
 }
 
+/** Every text under a view, without icon glyphs. */
+const textsOn = (testID: string): string[] => {
+  type Node = ReturnType<typeof screen.getByTestId>
+  const read = (node: Node | string): string[] => (typeof node === 'string' ? [node] : (node.children as (Node | string)[]).flatMap(read))
+  return read(screen.getByTestId(testID)).filter((text) => !/^[\uE000-\uF8FF]|^\p{Co}/u.test(text))
+}
+
 const storedAnswers = (repository: MemoryRepository) => parseAnswers(repository.state?.answers)
 
 const en = createI18n({ language: 'en' })
@@ -1011,19 +1018,6 @@ describe('save: the sign-in and the account gate (RF-126)', () => {
     await screen.findByTestId('tabs.home')
   })
 
-  it('signed in, but finishing failed: only finishing is left, not a second sign-in', async () => {
-    let isSignedIn = false
-    const signIn = async () => {
-      isSignedIn = true
-      return 'signedIn' as const
-    }
-    const { repository } = await start({ step: 'save', services: { signIn, isSignedIn: async () => isSignedIn } })
-    repository.saveState = failingWrite()
-    await press('onboarding.save.signIn.google')
-    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
-    expect(await screen.findByTestId('onboarding.save.continue')).toBeOnTheScreen()
-  })
-
   it('Continue is busy while onboarding finishes, and one tap finishes it once', async () => {
     const { repository } = await start({ step: 'save', services: { isSignedIn: async () => true } })
     await screen.findByTestId('onboarding.save.continue')
@@ -1041,8 +1035,7 @@ describe('save: the sign-in and the account gate (RF-126)', () => {
     expect(await screen.findByTestId('onboarding.save.busy')).toHaveTextContent('Loading…')
     expect(saveState).toHaveBeenCalledTimes(1)
     await act(async () => fail())
-    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
-    expect(screen.getByTestId('onboarding.save.continue')).toBeEnabled()
+    expect(await screen.findByTestId('onboarding.finishFailed.tryAgain')).toBeEnabled()
   })
 
   it('follows a session that ends while the step is open', async () => {
@@ -1063,6 +1056,145 @@ describe('save: the sign-in and the account gate (RF-126)', () => {
     await act(async () => tell())
     expect(await screen.findByTestId('onboarding.save.signIn.google')).toBeOnTheScreen()
     expect(screen.queryByTestId('onboarding.save.continue')).toBeNull()
+  })
+})
+
+describe('signed in already: "Save your score" is skipped (Dr. Fatima, RF-210 ruling 5)', () => {
+  const signedIn = { isSignedIn: async () => true }
+
+  it.each(['onboarding.rhythm.continue', 'onboarding.rhythm.skip'])('%s finishes setup and opens Home', async (button) => {
+    const { repository, view } = await start({ step: 'rhythm', services: signedIn })
+    await press('onboarding.rhythm.checkInTime.morning')
+    await press(button)
+    await screen.findByTestId('tabs.home')
+    expect(view.getPathname()).toBe('/')
+    expect(repository.state?.completedAt).toEqual(expect.any(String))
+    expect(storedAnswers(repository).rhythm.checkInTime).toBe(button.endsWith('skip') ? '20:00' : '08:00')
+  })
+
+  it('while setup finishes, Back and a second tap do nothing', async () => {
+    const { repository, view } = await start({ step: 'rhythm', services: signedIn })
+    const saveProfile = jest.fn(() => new Promise<never>(() => undefined))
+    repository.saveProfile = saveProfile
+    await press('onboarding.rhythm.continue')
+    await press('onboarding.rhythm.continue')
+    await press('onboarding.back')
+    expect(await screen.findByTestId('onboarding.rhythm.busy')).toHaveTextContent('Loading…')
+    expect(view.getPathname()).toBe('/onboarding/rhythm')
+    expect(saveProfile).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['signed out', async () => false],
+    ['not known', async () => Promise.reject(new Error('keychain'))],
+  ])('%s: the save step shows', async (_name, isSignedIn) => {
+    const { repository } = await start({ step: 'rhythm', services: { isSignedIn } })
+    await press('onboarding.rhythm.continue')
+    expect(await screen.findByTestId('onboarding.save.signIn.google')).toBeOnTheScreen()
+    expect(repository.state?.completedAt).toBeNull()
+  })
+
+  it.each([
+    [true, '/onboarding/rhythm'],
+    [false, '/onboarding/save'],
+  ])('a restart on the save step, signed in %s: resumes on %s', async (isSignedIn, path) => {
+    const repository = createMemoryRepository({ currentStep: 'save', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't0' })
+    storeMemoryHealthDecision(repository)
+    const view = await renderRouter(createRouteMap(repository, createFakeServices({ isSignedIn: async () => isSignedIn })), { initialUrl: '/onboarding' })
+    await waitFor(() => expect(view.getPathname()).toBe(path))
+  })
+
+  it('signed in while the save step is open: "Sign in to…" goes', async () => {
+    await start({ step: 'save', consent: 'granted', services: signedIn })
+    await screen.findByTestId('onboarding.save.continue')
+    expect(screen.queryByTestId('onboarding.save.body')).toBeNull()
+  })
+})
+
+describe('signed in, but finishing setup failed (step 1 rulings, 5.11)', () => {
+  const email = { sendCode: jest.fn(async () => 'sent' as const), verifyCode: jest.fn(async () => 'signedIn' as const) }
+  const ways = {
+    'a sign-in with Google': { step: 'save', known: false, go: () => press('onboarding.save.signIn.google') },
+    'a sign-in by email': {
+      step: 'save',
+      known: false,
+      go: async () => {
+        await press('onboarding.save.signIn.email')
+        await fireEvent.changeText(screen.getByTestId('onboarding.save.email.address'), 'someone@example.com')
+        await press('onboarding.save.email.sendCode')
+        await fireEvent.changeText(await screen.findByTestId('onboarding.save.email.code'), '123456')
+        await press('onboarding.save.email.verify')
+      },
+    },
+    'known only while the save step is open': {
+      step: 'save',
+      known: true,
+      go: async () => {
+        await screen.findByTestId('onboarding.save.continue')
+        await press('onboarding.save.continue')
+      },
+    },
+    'the save step skipped, by Continue': { step: 'rhythm', known: true, go: () => press('onboarding.rhythm.continue') },
+    'the save step skipped, by Skip': { step: 'rhythm', known: true, go: () => press('onboarding.rhythm.skip') },
+  } as const
+  const cases = (Object.keys(ways) as (keyof typeof ways)[]).flatMap((way) => (['granted', 'declined'] as const).map((consent) => [way, consent] as const))
+
+  it.each(cases)('%s, health information %s: only the three signed texts, and Try again finishes', async (way, consent) => {
+    const { step, known, go } = ways[way]
+    let isSignedIn: boolean = known
+    const signIn = jest.fn(async () => {
+      isSignedIn = true
+      return 'signedIn' as const
+    })
+    const { repository } = await start({ step, consent, services: { signIn, emailSignIn: email, isSignedIn: async () => isSignedIn } })
+    const saveState = repository.saveState
+    repository.saveState = failingWrite()
+    await go()
+    await screen.findByTestId('onboarding.finishFailed')
+    await act(async () => undefined)
+    expect(screen.queryByTestId('onboarding.save')).toBeNull()
+    expect(screen.queryByTestId('onboarding.rhythm')).toBeNull()
+    expect(textsOn('onboarding.finishFailed')).toEqual(['Your information is on this phone', "We couldn't finish saving. Your answers are still on this phone. Try again.", 'Try again'])
+    expect(repository.state?.completedAt).toBeNull()
+
+    await press('onboarding.finishFailed.tryAgain')
+    expect(await screen.findByTestId('onboarding.finishFailed.tryAgain')).toBeEnabled()
+    repository.saveState = saveState
+    await press('onboarding.finishFailed.tryAgain')
+    await screen.findByTestId('tabs.home')
+    expect(repository.state?.completedAt).toEqual(expect.any(String))
+  })
+
+  it('not signed in, "Not now" failed: the save step stays, with the message', async () => {
+    const { repository } = await start({ step: 'save' })
+    repository.saveState = failingWrite()
+    await press('onboarding.save.notNow')
+    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.save.signIn.google')).toBeOnTheScreen()
+  })
+})
+
+describe('the storage line on "I already have an account" (Dr. Fatima, RF-210 ruling 5)', () => {
+  const eu = 'Your data is stored in the EU and encrypted.'
+  const noPlace = 'Your data is encrypted.'
+  it.each([
+    ['GB', eu],
+    ['AZ', noPlace],
+    ['BR', eu],
+    [null, noPlace],
+  ])('region %s: %s', async (region, line) => {
+    await start({ services: { region } })
+    await press('onboarding.welcome.haveAccount')
+    expect(await screen.findByTestId('onboarding.signIn.storage')).toHaveTextContent(line)
+  })
+
+  it('stays with the email form open', async () => {
+    const emailSignIn = { sendCode: jest.fn(async () => 'sent' as const), verifyCode: jest.fn(async () => 'signedIn' as const) }
+    await start({ services: { emailSignIn } })
+    await press('onboarding.welcome.haveAccount')
+    await press('onboarding.signIn.email')
+    expect(screen.getByTestId('onboarding.signIn.emailForm.address')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.signIn.storage')).toBeOnTheScreen()
   })
 })
 
