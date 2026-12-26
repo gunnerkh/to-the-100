@@ -137,7 +137,7 @@ Ruled in [5.1](#51-tobacco-while-a-quit-plan-is-running) and [5.3](#53-alcohol-c
 
 | Who | What |
 |---|---|
-| Physician | The "Is this right?" limits, waist included; the low BMI limits; whether a very low weight needs a line; Body ideas after a low weight is deleted; the alcohol note on the answer screen (5.3) |
+| Physician | The "Is this right?" limits, waist included; the low BMI limits; whether a very low weight needs a line; Body ideas after a low weight is deleted; the alcohol note on the answer screen (5.3); the low-weight protection with an old weight (5.7); logged drinks after "No or rarely" (5.10) |
 | Mental-health advisor | Meal photos while weight is hidden (5.2) |
 | Counsel | How we make sure users are adults; hidden numbers in the export; no way to clear only the tobacco or alcohol answer (5.4) |
 | Native reviewers | All AZ and JA |
@@ -250,8 +250,8 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 
 **2. Alcohol: the signed text is right.** "This area updates by itself 7 days after your last check-in with drinks."
 - While the answer is "Yes", a logged drink fills in that day's check-in, unless the person answered the drinks card differently. That day is then a check-in with drinks, and the text is true.
-- After "No or rarely", a logged drink doesn't change the check-in or the points. The text stays true, because it speaks only of check-ins.
-- **Still open, before anyone outside the team:** someone who answers "No or rarely" and then logs drinks keeps the full 6 points. That isn't honest scoring. **Hirao and Kataoka** propose a rule and I sign it. It doesn't hold up the present change.
+- **Until step 2:** after "No or rarely", a logged drink doesn't change the check-in or the points. The text stays true, because it speaks only of check-ins.
+- **From step 2 (RF-211):** a logged drink fills in that day's check-in after "No or rarely" too. Ruled in [5.10](#510-logged-drinks-after-no-or-rarely-rf-211-26-dec). It must be in before anyone outside the team, because until then the full 6 points stay whatever was logged.
 - The safety note already looks at logged drinks as well as check-ins. It must stay that way, also on the answer screen (5.3).
 
 **3. Setup weight and close people as dated answers: no objection.** They count for 90 days and 6 months, as the scoring spec says. Conditions:
@@ -305,3 +305,33 @@ Checked against [step1-strings.md](../localisation/step1-strings.md). I judged m
 **Rows 108 and 109, JA: approved for team builds only.** 「記録済み」 ("recorded") counts one too few for someone with a saved reading. Before anyone outside the team, all these count lines change to words that mean "counted in your score", together, as Seima proposes. The native reviewer confirms the words.
 
 Seima may improve the AZ and JA of my changes if the meaning stays.
+
+### 5.10 Logged drinks after "No or rarely" (RF-211, 26 Dec)
+
+**Hirao's proposal is accepted, with the trade-off and the card.** A confirmed drink above 0 g fills in that day's drinks answer after "No or rarely", as it already does after "Yes". The 7-day rule (5.3) then works unchanged.
+
+**The trade-off is fair.** One logged drink can leave Alcohol "not measured" for up to 7 days. We then don't know enough, and saying so is more honest than full points. It is never 0 and never described as something bad. If too few areas are left for a score, the existing "Building your score" text shows.
+
+**Conditions**
+1. **The drinks card shows only for the day that has a logged drink.** On other days, "No or rarely" is still not asked about drinks.
+2. The card shows the filled-in number and can be corrected, to 0 too. The person's own answer wins over the log. After a correction to 0, that day no longer counts as a day with drinks.
+3. If the log is removed and the person hasn't changed the card, the filled-in answer goes too.
+4. **No comment:** nothing says "you told us you don't drink", asks why, or suggests changing the setup answer. While that week has a day with drinks, the Alcohol page doesn't show "You told us you don't drink".
+5. The setup answer stays "No or rarely", so there are still no alcohol ideas. The safety note works as before.
+6. Only with a valid health agreement, as today. Drinks logged before this rule aren't filled in afterwards.
+
+**(physician)** confirms this before anyone outside the team uses it. The spec texts that say no drinks answer is written after "No or rarely" change in the same pull request.
+
+### 5.11 "Save your score": signed in, but finishing setup failed (26 Dec)
+
+Once sign-in has worked, neither "Create your account" nor "Save your score" fits. **With health information on or off,** the screen then shows only signed texts:
+
+| Part | English | Key |
+|---|---|---|
+| Title | Your information is on this phone | `onboarding.save.phoneOnly.title` (signed 25 Dec, AZ and JA exist) |
+| Text | We couldn't finish saving. Your answers are still on this phone. Try again. | `onboarding.save.finishError` |
+| Button | Try again | `common.tryAgain` |
+
+- Nothing else from the screen shows: no "Sign in to keep…", no sign-in buttons, no storage line. The other `phoneOnly` texts must not show either, because "Signing in isn't ready yet" would be untrue.
+- The same three parts show when the screen was skipped for someone already signed in and finishing failed (RF-210, section 5).
+- The title makes no promise about the account, so it is true in every one of these cases.
