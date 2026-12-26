@@ -59,7 +59,8 @@ export type HealthNumberEntryScreenProps = {
   services: HealthNumberEntryServices
   // After saving, or Back with nothing typed or after "Discard": to where the entry was opened from (design 3).
   onClose: () => void
-  // Health information off (decision 51): closes to Home at once, with no message, discarding input (E10).
+  // Health information off (decision 51), or setup not finished: closes to Home at once, with no message, discarding
+  // input (E10).
   onHome: () => void
 }
 
@@ -98,10 +99,18 @@ const defaultPreferences: HealthNumberEntryPreferences = { settings: defaultHeal
 // Add a reading by number pad (docs/design/health-numbers.md 4 and 5; F7 part 1). Two steps: the reading, then the
 // target question; the confirm sheet only for a confirm-band value. Nothing is saved until "Save reading".
 export const HealthNumberEntryScreen = (props: HealthNumberEntryScreenProps) => {
-  const { status } = useOnboarding()
-  // RF-205: a link can start the app here. Until the agreement is read, it looks like "not given".
+  const { status, completed } = useOnboarding()
+  const { onHome } = props
+  // RF-205: a link can start the app here. Home sends someone in the middle of setup back to their step.
+  const isSetupUnfinished = status === 'ready' && !completed
+  useEffect(() => {
+    if (isSetupUnfinished) onHome()
+  }, [isSetupUnfinished, onHome])
+
+  // Until the answers are read, the agreement looks like "not given".
   if (status === 'loading') return <Loading />
   if (status === 'error') return <OnboardingStorageErrorView />
+  if (isSetupUnfinished) return null
   return <LoadedEntryScreen {...props} />
 }
 

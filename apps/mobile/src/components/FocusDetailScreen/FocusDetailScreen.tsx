@@ -19,7 +19,7 @@ export type FocusDetailScreenProps = {
   // "Change focus" (the picker in change mode) and S8's "Choose a focus" (the picker on its own).
   onChange: () => void
   onChoose: () => void
-  // Health information off (S9): closes to Home with no message.
+  // Health information off (S9), or setup not finished: closes to Home with no message.
   onClose: () => void
 }
 
@@ -37,7 +37,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const { status: onboardingStatus, healthConsent, services } = useOnboarding()
+  const { status: onboardingStatus, completed, healthConsent, services } = useOnboarding()
   const focusDays = useFocusDays()
   const offer = useFocusOffer()
   const { status: checkInStatus } = useCheckIn()
@@ -50,8 +50,9 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const countedYesterdayRef = useRef<ViewInstance>(null)
   const saveErrorRef = useRef<ViewInstance>(null)
   const progressRef = useRef<TextInstance>(null)
-  // RF-205: a link can start the app here. Until the agreement is read, it looks like "not given".
-  const isHealthOff = onboardingStatus === 'ready' && !canCalculateScore(healthConsent)
+  // RF-205: a link can start the app here. Until the answers are read, setup looks unfinished and the agreement not given.
+  // Home sends someone in the middle of setup back to their step.
+  const mustClose = onboardingStatus === 'ready' && (!completed || !canCalculateScore(healthConsent))
   const language = i18n.language
   // Dates and numbers in the person's region ("Sunday 6 December" in en-GB), as area detail.
   const locale = services.region ? `${language}-${services.region}` : language
@@ -59,8 +60,8 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
 
   // S9: closes at once, at open or while open.
   useEffect(() => {
-    if (isHealthOff) onClose()
-  }, [isHealthOff, onClose])
+    if (mustClose) onClose()
+  }, [mustClose, onClose])
 
   // 5.3: worked out again when the screen appears (the app returning to the foreground is in the hook).
   useEffect(() => {
@@ -91,7 +92,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   }, [saveErrors])
 
   if (onboardingStatus === 'error') return <OnboardingStorageErrorView />
-  if (isHealthOff) return null
+  if (mustClose) return null
 
   const write = async (action: () => Promise<boolean | void>, next: Announcement) => {
     // Set before the write, so the announcement is there whenever the new state renders.

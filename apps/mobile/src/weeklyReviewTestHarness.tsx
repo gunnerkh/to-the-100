@@ -28,7 +28,8 @@ export type WeeklyReviewSetup = {
   consent?: boolean | 'paused' | 'neverAnswered'
   now?: Date
   records?: CheckInRecord[]
-  completedAt?: string
+  // Null: setup is not finished yet.
+  completedAt?: string | null
   language?: 'en' | 'az' | 'ja'
   services?: Partial<OnboardingServices>
   // Runs on the database before the providers open it (seed weekly rows, focus, state).
@@ -115,5 +116,5 @@ export const setUpWeeklyReview = async ({
       </WeeklyReviewProvider>
     </OnboardingTestProviders>
   )
-  return { db, repositories, focusDaysRepository, foodDays, mealLogStore, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
+  return { db, repositories, weeklyReviewStore: store, focusDaysRepository, foodDays, mealLogStore, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
 }
