@@ -19,9 +19,10 @@ export const HareLogo = ({ variant = 'page', testID }: HareLogoProps) => {
   const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const isHeader = variant === 'header'
   const { width, height } = hareLogoSizes[isHeader ? 'header' : isLarge ? 'pageLarge' : 'page']
+  // Android's touch exploration (TalkBack) skips a view with 'none', so only the decoration has it.
   const accessibility = isHeader ? hiddenFromScreenReaders : ({ accessible: true, accessibilityRole: 'image', accessibilityLabel: t('app.name') } as const)
   return (
-    <View {...accessibility} pointerEvents="none" testID={testID} style={{ width, height }}>
+    <View {...accessibility} pointerEvents={isHeader ? 'none' : 'auto'} testID={testID} style={{ width, height }}>
       <Svg width="100%" height="100%" viewBox={hareLogoViewBox}>
         <Circle cx={26} cy={26} r={13} fill={themeColors.sun} />
         <Path d={hareLogoPaths.rays} fill="none" stroke={themeColors.scoreArc} strokeWidth={3.6} strokeLinecap="round" />
