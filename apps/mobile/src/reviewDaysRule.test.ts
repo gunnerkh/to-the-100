@@ -226,6 +226,17 @@ describe('the weeks around a changed day', () => {
     }
   })
 
+  it('the strength answer from setup goes to the week of the last review day, also when the day changed before it was stored', () => {
+    expect([later, sooner].map((history) => onboardingStrengthWeekStart('2026-12-16', history))).toEqual(['2026-12-07', '2026-12-07'])
+  })
+
+  it('"Same as last week" has the strength answer from setup when the day changed in the week of setup', () => {
+    for (const history of [later, sooner]) {
+      const row = week(onboardingStrengthWeekStart('2026-12-16', history), 2)
+      expect(lastWeekValue([row], history, currentReviewWeekFor('2026-12-16', history).weekStart, 'strengthDays')).toBe(2)
+    }
+  })
+
   it("a skipped week's questions come for 6 days, also when the next review is later", () => {
     const skippedOn = (today: string) => skippedWeekFor({ today, history: later, onboardingDay: '2026-11-01', weeks: [] })?.reviewDay ?? null
     expect(daysFrom('2026-12-14', 9).map(skippedOn)).toEqual([...Array<string>(6).fill('2026-12-13'), null, null, '2026-12-21'])

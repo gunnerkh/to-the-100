@@ -54,9 +54,9 @@ export const firstReviewDayFor = (onboardingDay: string, history: ReviewDayHisto
 export const isFirstReview = (reviewDayKey: string, onboardingDay: string, history: ReviewDayHistory): boolean =>
   reviewDayKey === firstReviewDayFor(onboardingDay, history)
 
-// H2: the onboarding strength answer is stored for the week before the review week that contains the onboarding day.
+// H2: the onboarding strength answer is stored for the week of the last review day before the onboarding day.
 export const onboardingStrengthWeekStart = (onboardingDay: string, history: ReviewDayHistory): string =>
-  addDays(currentReviewWeekFor(onboardingDay, history).weekStart, -7)
+  reviewWeekFor(lastReviewDay(history, addDays(onboardingDay, -1))).weekStart
 
 export const monthOf = (day: string): string => day.slice(0, 7)
 
