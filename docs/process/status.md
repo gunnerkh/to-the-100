@@ -8,7 +8,7 @@ Last updated: 26 December 2026: the new look is finished (part 5, #562); [plan w
 
 **Where we are.** The new look, Morning Garden, is finished: part 5 was merged on 26 December (#562). The founder decided on 25 December: "No, finish first" (decision 88). So all 16 features come first, where possible, and real phones after that.
 
-**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Thu 31 December, late Mon 4 January. Steps 1 to 4 are likely done by Mon 11 January, and everything is ready for real phones by Wed 27 January (late: Sun 21 February). The plan is a proposal until the founder answers.
+**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Thu 31 December, late Mon 4 January. Steps 1 to 4 are likely done by Mon 11 January, and everything is ready for real phones by Wed 27 January (late: Sun 21 February). Step 1 has started (decision 92); the questions in section 5 are still open.
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 
