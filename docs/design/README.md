@@ -68,7 +68,7 @@ Bottom tab bar, always visible on top-level screens:
 | Checklist row | Today card | Tick circle + label + right-aligned value |
 | Choice chip | Check-in answers | Single or multi-select; selected state uses tint and a tick icon, not colour alone. **Picking never changes a chip's size** (MF-16, built in #283): the mark sits in a slot of the same size in both states (empty box or circle when not picked; the row of faces keeps an empty slot under the word), and the thicker picked border is taken back from the padding. The chips after it never move |
 | Answer button | Single choice with large targets (faces, yes/no) | Full-width or equal-width, at least 48 pt tall |
-| Stepper | Numbers (days, hours, drinks) | Minus and plus buttons with the value in the middle; replaces sliders. At the lowest or highest value that button is switched off: grey edge and sign, and a screen reader says so (26 Dec) |
+| Stepper | Numbers (days, hours, drinks) | Minus and plus buttons with the value in the middle; replaces sliders. At the lowest or highest value that button is switched off: quiet edge and sign, and a screen reader says so (26 Dec) |
 | Primary button | The one main action per screen | Full width, 56 pt tall; while busy: quiet fill, edge and label, never faded |
 | Secondary button | Other actions | Outline style, same height |
 | Bottom sheet | Confirm AI results, short choices | Drag handle, close button, never more than one at a time |

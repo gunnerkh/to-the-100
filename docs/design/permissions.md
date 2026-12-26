@@ -137,7 +137,8 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 - Bottom sheet title: "The camera is off for Hale"
 - Body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings."
 - Primary: "Choose foods". Secondary: "Choose from gallery". Text link: "Open settings" (opens the app's page in system settings).
-- Under the link, in words: iOS "Settings → Apps → Hale → Camera"; Android "Settings → Apps → Hale → Permissions → Camera".
+- Under the link, in words: iOS "Settings → Apps → Hale → Camera"; Android "Settings → Apps → Hale → Permissions → Camera". The iPhone path goes through Apps since 26 Dec 2026, seen on the iOS 26 simulator; in Azerbaijani "Apps (Tətbiqlər)", confirmed by Seima.
+- **Open check on a real iPhone (26 Dec 2026):** does "Open settings" open Hale's own page? In the simulator the reminders' button opened the first page of Settings. Until this is checked, the path in words stays ([notifications, NT7 10](notifications.md#10-open-checks-on-real-phones-halimat-26-dec-2026)).
 - Android: if the system can still show the prompt (denied once), the user's next tap on "Take a photo" shows the system prompt again instead of this sheet. After the second denial Android stops showing it, so this sheet appears.
 - Android "Only this time": treated as granted for this use; the system asks again next time, with no primer from us.
 
