@@ -22,6 +22,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Quit plan](quit-plan.md) | Build spec 1.0 for PRD F9's date flow: set a quit date (Today = the check-in day), the plan screen before the date, on day 1 and day N, slips, change and stop, smokers and vapers (decision 59), strings, test IDs, tests |
 | [Family tab](family.md) | Build spec 1.0 for PRD F10 Part 1 (22 Dec 2026): buddies, invites, What I share per buddy, cheers, remove and block, all states, Home's Family card, strings, test IDs, open questions |
 | [Family tab dot, quit mode and Me](other-screens.md) | Family tab dot (RF-110), quit mode, Me, app lock, privacy and delete screens, sign out |
+| [Profile](profile.md) | Birth year, sex, height, wheelchair, weight and waist, hide weight numbers, tobacco and alcohol; "Is this right?"; deleting a weight |
+| [Language and units](language-and-units.md) | Language on the first screen and in Me; kg or lb, cm or ft and in |
 | [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |
 | [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
 | [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, notifications (no microphone: voice uses the keyboard's dictation); denied states; Me → Phone permissions |
@@ -111,7 +113,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Launch languages: English, Azerbaijani, Japanese.
 - Design every screen with the longest translation in mind: allow 40% extra length for Azerbaijani; check Japanese line breaks and vertical rhythm.
 - Layout uses start and end, not left and right, so right-to-left languages can be added later.
-- Dates, times, units (kg/lb, cm/in, mmol/L and mg/dL) follow the region setting.
+- Dates, times, units (kg/lb, cm/in, mmol/L and mg/dL) follow the region setting until the person chooses another unit ([Language and units](language-and-units.md)).
 - Food chips, drink pictures and example meals are localised per language (see [daily check-in](daily-check-in.md)).
 - Weekly review default day follows the local weekend (Sunday by default).
 

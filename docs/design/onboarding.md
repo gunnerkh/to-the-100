@@ -14,7 +14,7 @@
 - No account until screen 9. Data stays on the device until sign-in.
 
 ## Screen 1: Welcome and your why
-- **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English".
+- **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English". Full rules, and what is ticked before a choice: [Language and units](language-and-units.md) (26 Dec 2026).
 - **Notice above the title:** after a sign-out, an account deletion finished at app start, or an account mismatch delete. Plain text, read as one element. Texts: [other screens](other-screens.md). If a meal photo couldn't be deleted, its line comes last, or stands alone (RF-158).
 - **Top:** app name and a calm illustration.
 - **Title:** "Habits for a longer, healthier life"
@@ -50,7 +50,7 @@
   - Every other permission state (Health Connect needs an update, cancelled twice, the Health Connect rationale screen, iOS read permissions that can't be checked): [permissions.md](permissions.md#3-health-connect-android).
 
 ## Screen 4: Confirm your profile
-- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty with a stepper or picker.
+- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty. **Since 26 Dec 2026: number fields, not steppers, for birth year, height and weight, with the units, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). When each field is checked and saved, and the order of the questions: [Profile 5.1](profile.md#51-setup-several-fields-on-one-page-1e). Built with 1e; steppers until then.**
 - Sex options: Female · Male · Prefer not to say ("We'll use averages for targets").
 - Toggle: "Hide weight numbers from me" (default off).
 - Short note: "We use these to set fair targets for your age."
@@ -114,9 +114,20 @@
   - "Stored in the EU" stays only while it is true for that market. Hirao confirms where each market's data is held, and that encryption holds on the phone and the server, before the first external build. If a market's data is not in the EU, that market gets its own line too.
   - Same size, place and style for both lines. Nothing else on the screen changes.
   - Seima writes the AZ and JA text (for AZ, the current line without the place, for example "Məlumatlarınız şifrələnmiş şəkildə saxlanılır."); Dr. Fatima checks it. Test ID (**new**, the line has none today): `onboarding.save.storage` on whichever line shows (not the key's name: a test ID may not equal a translation key, e2e 3). Malik's check: Azerbaijan market with the app in English shows "Your data is encrypted."; any other market shows the EU line.
+- **Title and text, two versions (RF-210, signed 26 Dec 2026).** The old "So it's safe if you change or lose your phone." isn't true and goes now, team builds included:
+
+  | Health agreement | Title | Text | Storage line |
+  |---|---|---|---|
+  | On (a valid yes) | "Save your score" (`onboarding.save.title`, unchanged) | "Sign in to keep your score and many of your answers in your account. They come back when you sign in on a new phone. Some answers stay only on this phone." (`onboarding.save.body`, changed) | As above |
+  | Off or not given | "Create your account" (`onboarding.save.healthOff.title`, **new**) | "Health information is off, so your answers stay only on this phone, even after you sign in." (`onboarding.save.healthOff.body`, **new**) | None |
+
+  - Same layout for both: title, one paragraph, the sign-in buttons, "Not now". No icon and no warning. At 195% the text wraps and scrolls; nothing is shortened.
+  - The version is chosen when the screen opens and again when the agreement changes. A build without a server keeps its own text (below).
+  - **Already signed in: skip this screen** (Dr. Fatima, 26 Dec 2026), only when the app is sure. If it can't tell, the screen shows. Setup then finishes from the step before. If saving fails, the person stays on that step and sees the existing message, "We couldn't finish saving. Your answers are still on this phone. Try again." (`onboarding.save.finishError`); its main button tries again.
+  - **Before anyone outside the team:** the storage line also shows under the sign-in buttons on the "I already have an account" screen, by market, with the same two keys. Market not known there: "Your data is encrypted." (`onboarding.save.storageNoteAz`). Test ID `onboarding.signIn.storage`. Without it, someone who signs in there would never see the line.
 - **Only what works is offered (RF-192, 25 Dec 2026):**
   - **Build without a server:** the title is "Your information is on this phone", then "Signing in isn't ready yet. We don't have a copy of your information." and "If you delete the app or lose this phone, we can't get it back for you." (`onboarding.save.phoneOnly.*`). One primary button, "Continue". No sign-in buttons and no storage line. Welcome hides "I already have an account".
-  - **Build with a server:** the screen as above, with only the sign-in ways this build has, and a full-size secondary "Not now" below them that finishes on the phone. "Not now" stays while the email form is open. If a sign-in is unavailable, the screen says so and stays; it never finishes by itself. Already signed in: only "Continue".
+  - **Build with a server:** the screen as above, with only the sign-in ways this build has, and a full-size secondary "Not now" below them that finishes on the phone. "Not now" stays while the email form is open. If a sign-in is unavailable, the screen says so and stays; it never finishes by itself. Already signed in: the screen is skipped (above). If the app finds out only while the screen is open: only "Continue".
 - After sign-in: land on Home. **No free-month offer or paywall appears after sign-in** (founder decision 26). The store's 1-month trial is offered only where the paywall opens ([paywall 3](paywall.md#3-when-the-paywall-appears)).
 
 ## Later in the app (not onboarding)
