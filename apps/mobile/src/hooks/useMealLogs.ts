@@ -5,7 +5,7 @@ import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
 import type { LoggedAlcohol } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
-import { checkInPatchFor, confirmedLogOf, type SnapItem, type SnapSource } from '../snapItems'
+import { checkInPatchFor, confirmedLogOf, fillsDrinksAnswer, type SnapItem, type SnapSource } from '../snapItems'
 import { snapLanguageOf } from '../snapDrinks'
 import { useCheckIn } from './useCheckIn'
 import { useExternalReload } from './useExternalReload'
@@ -112,9 +112,12 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
     [logs, status],
   )
 
-  // The Alcohol card exists only for drinkers with score consent; nobody else gets a drinks answer from a log.
-  const writesDrinks = answers.alcohol === 'yes' && canCalculateScore(healthConsent)
-  const { answer } = checkIn
+  // The check-in's drinks card depends on the logs after "No or rarely" (RF-211).
+  const { answer, setLoggedAlcohol } = checkIn
+  useEffect(() => setLoggedAlcohol(hasLoggedAlcohol), [hasLoggedAlcohol, setLoggedAlcohol])
+
+  const isHealthOn = canCalculateScore(healthConsent)
+  const alcoholAnswer = answers.alcohol
 
   const confirm = useCallback(
     async (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => {
@@ -141,10 +144,11 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
         setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
         // From the stored day, not from memory: after a delete the earlier meals are gone.
         const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
+        const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
         answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks }), { dropIfErasedSince })
       }
     },
-    [answer, writesDrinks, setAll],
+    [alcoholAnswer, answer, isHealthOn, setAll],
   )
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])

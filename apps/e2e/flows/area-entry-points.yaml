@@ -109,9 +109,23 @@ env:
     id: area.detail.state.notAdded
 - assertVisible:
     id: area.detail.nextStep
-# "Add now" is hidden until Areas to add is built (RF-192).
-- assertNotVisible:
+# "Add now" opens this area's question. Back saves nothing and returns here.
+- assertVisible:
     id: area.detail.nextStep.addNow
+- tapOn:
+    id: area.detail.nextStep.addNow
+- extendedWaitUntil:
+    visible:
+      id: area.add.strength
+    timeout: 5000
+- tapOn:
+    id: area.add.back
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.fitness
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.notAdded
 - tapOn:
     id: area.back
 - extendedWaitUntil:

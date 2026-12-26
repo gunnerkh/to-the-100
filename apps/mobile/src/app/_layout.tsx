@@ -16,6 +16,7 @@ import {
   QuitPlanToastHost,
   ReminderSync,
   ReminderTapRouter,
+  SavedReadingsProvider,
   SyncProvider,
   WeeklyReviewProvider,
 } from '../components'
@@ -24,8 +25,8 @@ import { appCrashReports } from '../crashReportServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
-import { ScreenHoldsContext, useAccountGateState, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
-import { i18n } from '../i18n'
+import { ScreenHoldsContext, useAccountGateState, useLanguageRefresh, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
+import { appLanguage, i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
 import {
@@ -42,6 +43,7 @@ import {
   openAppMealLogStore,
   openAppOnboardingStore,
   openAppQuitPlanStore,
+  openAppSavedReadingsStore,
   openAppSync,
   openAppWeeklyReviewStore,
   resetAppServices,
@@ -92,6 +94,7 @@ const RootLayout = () => {
     void clearExportFolder()
     clearPhotoFiles()
   }, [])
+  useLanguageRefresh(appLanguage)
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
@@ -164,6 +167,7 @@ const RootLayout = () => {
                       <CheckInProvider openStore={openAppCheckInStore}>
                         <FocusDaysProvider openStore={openAppFocusDaysStore}>
                         <MealLogProvider openStore={openAppMealLogStore}>
+                        <SavedReadingsProvider openStore={openAppSavedReadingsStore}>
                           <StatusBar style="auto" />
                           {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
                           <ReminderSync notifier={notifier} isStopped={appWipeState.isActive} />
@@ -180,6 +184,7 @@ const RootLayout = () => {
                           </Stack>
                           <QuitPlanToastHost />
                           <HealthNumbersToastHost />
+                        </SavedReadingsProvider>
                         </MealLogProvider>
                         </FocusDaysProvider>
                       </CheckInProvider>

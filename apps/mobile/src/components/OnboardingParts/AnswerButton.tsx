@@ -14,6 +14,8 @@ export type AnswerButtonProps = {
   // "radio" for single choice, "checkbox" for multi-select chips.
   kind?: 'radio' | 'checkbox'
   accessibilityLabel?: string
+  // The label's language, when it isn't the app's: VoiceOver then uses that voice (iPhone only).
+  accessibilityLanguage?: string
   // Chips sit side by side and wrap; answer buttons fill the width.
   layout?: 'fill' | 'chip'
   testID?: string
@@ -30,6 +32,7 @@ export const AnswerButton = ({
   onPress,
   kind = 'radio',
   accessibilityLabel,
+  accessibilityLanguage,
   layout = 'fill',
   testID,
   ref,
@@ -41,6 +44,7 @@ export const AnswerButton = ({
       ref={ref}
       accessibilityRole={kind}
       accessibilityLabel={accessibilityLabel}
+      accessibilityLanguage={accessibilityLanguage}
       // `selected` on both kinds, so tests and Maestro read one state (docs/qa/e2e.md 3).
       accessibilityState={kind === 'radio' ? { selected: isSelected } : { selected: isSelected, checked: isSelected }}
       testID={testID}

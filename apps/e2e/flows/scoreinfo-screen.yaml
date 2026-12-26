@@ -6,7 +6,7 @@
 #     K5 method line in Dr. Fatima's wording of 1 Dec 2026 (#94, replaces "After that, points rise each year");
 #     "Research: Moderate", never "Research: Good" (F1); footer "A habits score, not a medical test.";
 #     no "Full method and sources" link anywhere (K4), and no primary button.
-#   - Purpose never answered (test case 5): Not added, "Answer 2 short questions…" without "Add now" (RF-192), no "Your data",
+#   - Purpose never answered (test case 5): Not added, "Answer 2 short questions…" with "Add now", no "Your data",
 #     Points has only the weight line and the not-counted line, no 0 anywhere.
 #   - Area detail's "How your score works" pops back to the screen under it (no second copy; test case 3).
 #   - Deep links (test case 4): tothe100://area/sleep opens Sleep and Back goes to Home; an unknown area opens How
@@ -205,7 +205,7 @@ env:
     id: area.detail.nextStep
 - assertVisible:
     text: 'Answer 2 short questions\. About 30 seconds\.'
-- assertNotVisible:
+- assertVisible:
     id: area.detail.nextStep.addNow
 - assertNotVisible:
     id: area.detail.data

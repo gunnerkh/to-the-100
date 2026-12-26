@@ -1,8 +1,10 @@
+import { noAreaAnswers } from './areasToAddTestHarness'
+import { noSavedReadings } from './savedReadings'
 import { createI18n } from '@tothe100/core-i18n'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { NeedHelpScreen, type NeedHelpServices } from './components'
+import { NeedHelpScreen, SignOutScreen, type NeedHelpServices } from './components'
 import { formattersFor } from './components/AreaDetailScreen/areaFormat'
 import { setUpCheckIn } from './checkInTestHarness'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
@@ -43,6 +45,13 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
     expect(screen.getByRole('button', { name: /はじめの1週間、3日目（7日中）/ }).props.accessibilityLabel).not.toContain('\u2060')
   })
 
+  it('Sign out: ログアウト in the title is drawn whole, and a screen reader gets the plain title', async () => {
+    await render(inJapanese(<SignOutScreen variant="signOut" openSync={jest.fn()} onWiped={jest.fn()} onClose={jest.fn()} />))
+    const title = screen.getByTestId('me.signOut.title')
+    expect(title.props.children).toBe(`このスマートフォンで${joinCharacters('ログアウト')}しますか？`)
+    for (const header of screen.getAllByRole('header')) expect(header.props.accessibilityLabel).toBe('このスマートフォンでログアウトしますか？')
+  })
+
   it('Need help: 大丈夫です and ください are drawn whole; the number has nothing added, and a call goes to it', async () => {
     const openUrl = jest.fn(async () => undefined)
     const services: NeedHelpServices = {
@@ -69,9 +78,13 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           input={null}
           format={formattersFor(i18n.t, 'ja-JP')}
           wheelchair={false}
-          heightCm={null}
           smokeAtHome={null}
           measuredDate={() => ''}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          savedReadings={noSavedReadings}
+          today="2026-12-02"
+          expiredLine={(day) => day}
+          readingDate={(day) => day}
           onOpen={jest.fn()}
           onConnectHealth={jest.fn()}
         />,

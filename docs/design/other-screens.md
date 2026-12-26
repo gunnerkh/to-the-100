@@ -109,15 +109,17 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 
 **Look (part 5, 26 Dec 2026):** three cards: Need help? and How your score works; the rows of Privacy and data under their heading; Sign in or Sign out. Sizes and lines: [notes.md 32](looks-2026-12-25/notes.md). Rows are at least 56 pt high.
 
+**Step 1 (26 Dec 2026, Halimat):** a new second card with Profile, Notifications, and Language and units, between the first card and Privacy and data ([screens-2.html](step1-2026-12-26/screens-2.html) 6). All other rows stay as they are.
+
 1. Name and plan ("Plus · renews 28 Dec"; all plan states in [paywall 5.3](paywall.md#53-me--plan-and-family)).
 2. **Need help?** (row 2, directly under the name, and on Me's first screen at 200% text; see [need-help.md](need-help.md#2-how-to-reach-it)).
-3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
+3. Profile (birth year, sex, height, wheelchair, weight, waist, hide weight numbers, tobacco, alcohol): [profile.md](profile.md). Main focus, typical day and your why come later.
 4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
-5. Privacy and data: consents (health data, AI features) with toggles; directly under the health row, **Connect Apple Health** or **Connect to Health Connect** while health is on and this phone isn't connected (RF-154, [permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)); **Your country**, directly after them ([below](#your-country-22-dec-2026-halimat)); **What I share**, a row that opens that section on Family (with F10; sharing is set per buddy, so there is no single switch, [family.md 12.4](family.md#124-other-places)); app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
+5. Privacy and data: consents (health data, AI features) with toggles; directly under the health row, **Connect Apple Health** or **Connect to Health Connect** while health is on and this phone isn't connected (RF-154, [permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)); **Your country**, directly after them ([below](#your-country-22-dec-2026-halimat)); **What I share**, a row that opens that section on Family (with F10; sharing is set per buddy, so there is no single switch, [family.md 12.4](family.md#124-other-places)); app lock; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
 6. Notifications: daily check-in reminder (on or off, time), weekly review (day, reminder on or off, time), "Show details in notifications". Shows "Reminders are off in your phone's settings" when the permission is off. Build spec: [notifications, NT7](notifications.md#me--notifications-nt7-build-spec). No nudge setting (the app's own nudge is Coming soon, decision 71). Quit-plan and sleep reminders, buddy cheers (off until turned on) and the free-month notice get a switch here when they are built.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
-9. Language and units.
+9. Language and units: [language-and-units.md](language-and-units.md). Until the units are built (1e) the row and its screen are called "Language".
 10. Help and contact; About; Terms.
 11. **Sign out** (signed in only; last row; [below](#sign-out-and-the-account-mismatch-screen-architecture-533-4-dec-2026)).
 
@@ -728,7 +730,8 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 |---|---|---|---|---|
 | Ask | Title | `account.signOut.title` | Sign out on this phone? | **Changed** (says where; the sign-out is local) |
 | Ask | Body | `account.signOut.body` | Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen. | **Changed** (says both places plainly) |
-| Ask | Line | `account.signOut.settingsLine` | App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | **New** (5.3.3 trade-off: local-only settings go too). **Dr. Fatima, 4 Dec:** names the reminder time (phone-only, EF4 `checkInTime`); "saved only", not "kept only" |
+| Ask | Line | `account.signOut.settingsLine` | App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | **New** (5.3.3 trade-off: local-only settings go too). **Dr. Fatima, 4 Dec:** names the reminder time (phone-only, EF4 `checkInTime`); "saved only", not "kept only". **Changed with the language choice (step 1c):** names the language and the reminder settings; signed by Dr. Fatima, 26 Dec 2026 ([strings, row 88](../localisation/step1-strings.md)) |
+| Ask | Group "only on this phone" | `account.signOut.onlyHere.*` | Up to five lines on answers that are deleted | **New, RF-210** (26 Dec 2026). Between the body and the settings line. Layout, order and texts: [below](#answers-that-are-only-on-this-phone-rf-210-26-dec-2026) |
 | Ask | Line | `account.signOut.buddiesLine` | Your buddies can still see anything you share with them. To stop, turn it off in Family first. | **New with F10** (Dr. Fatima, 22 Dec 2026). When an item is on, or the phone can't tell. Not while sharing is paused. After the settings line |
 | Ask | Line | `account.signOut.healthAppLine` | Nothing in {healthApp} changes. | **New** (same idea as `deleteAccount.keptHealthApp`; `{healthApp}` as there, no AZ suffix) |
 | Ask | Primary | `account.signOut.confirm` | Sign out | Same |
@@ -753,9 +756,36 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Welcome screen | Notice | `account.signOut.doneNotice` | You're signed out. | **New**. Once, above the welcome title, after a sign-out (same place and style as `deleteAccount.deletedNotice`). If a meal photo is still there, `deleteHealth.donePhotoLeft` follows it (RF-158). If the app's copy of an export file is still there, `deleteHealth.doneExportLeft` follows the notice, before the photo line; each has its own line, and they are never combined (RF-183) |
 
 - Checking and working: show the line only after 300 ms, so a fast pass doesn't flash; busy state, ✕ hidden (as built). The line is the spinner's label and is announced once (polite).
-- Screen reader order (ask): title, body, settings line, buddies line (with F10, when shown), {healthApp} line, Sign out, Cancel. Focus on the title on every state change; the failed line is announced.
+- Screen reader order (ask): title, body, the "only on this phone" group (heading, then each line as its own element, then the export link), settings line, buddies line (with F10, when shown), {healthApp} line, Sign out, Cancel. Focus on the title on every state change; the failed line is announced.
 - `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0, or held copies exist (`heldLine`, no count).
 - **Dr. Fatima's conditions for `heldLine` (#273):** (1) a test shows that signing out anyway really deletes held copies from the phone: `apps/mobile/src/sync/profileSync.test.ts`, "signing out anyway deletes the held copies from this phone (Dr. Fatima, condition 1)", with platform-storage `openEncryptedDatabase.test.ts`, "deleteEncryptedDatabase closes the open connection, deletes the file, then removes the key"; (2) the line shows only when held items exist, and only for the health-consent cause: `heldOnPhone` is set only when the consent is off (`appSync.ts` `countHeldOnboardingCopies`); with it on they count in `pending` (tests in `profileSync.test.ts` and `signOutScreen.test.tsx`). AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
+
+##### Answers that are only on this phone (RF-210, 26 Dec 2026)
+
+Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). The lines are true and must all be readable before the tap, so nothing is hidden behind "Show more". What keeps it from becoming a wall of text: one card for everything that is deleted, a heading, short list lines instead of repeated sentences, and only the lines that are true for this person.
+
+**From top to bottom:** title · body · **the card** · settings line · buddies line · {healthApp} line · buttons. The card is a white card (dark: the card colour) with a heading, one list line per row below, and the export sentence last. A plain dot before each line, 12 pt between lines, 17 pt text in the normal text colour. No icon, no red. No line applies: no card.
+
+**Signed by Dr. Fatima, 26 Dec 2026** (RF-210 ruling, 4.1). This list replaces the full sentences in section 4 of the ruling.
+
+| Order | Key (`account.signOut.onlyHere.…`) | Shown | English (signed) |
+|---|---|---|---|
+| Heading | `heading` | With the card | Saved only on this phone |
+| Intro | `intro` | With the card | If you sign out now, these are deleted and won't come back: |
+| 1 | `unfinishedReview` | An unfinished weekly review exists | The answers in your unfinished weekly review |
+| 2 | `scoreAnswers` | Until Part A, at least one of them answered | Some answers that your score uses, such as whether you drink alcohol and your weight from setup |
+| 3 | `sleepTimes` | Until Part S, at least one time confirmed | The sleep times you confirmed |
+| 4 | `logDetails` | At least one food or drink log | Some details of your food and drink logs, such as amounts of alcohol |
+| 5 | `setupAnswers` | At least one of the four answered. One fixed text, whatever was answered | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke |
+| Last | `export` | With the card | To keep a copy, export your data first. |
+
+- **If the app can't tell whether a line applies, it shows the line.** A failed read never hides one.
+- **"Export your data" is a link**, made as on the delete screens (`me.privacy.export.linkWords`, once and verbatim in the text). It closes this screen as Cancel does and goes to the Export my data row. It never starts the export by itself.
+- **Health agreement off:** the existing held line on the unsynced step covers the answers that would have gone to the account. If line 2 shows, it says the same thing earlier; that is fine.
+- **The buttons come after the text on this step, at every size**, so nobody signs out with part of the list below the edge (`scrollsAtEverySize` in `SnapFrame`, for the ask step only). The other steps keep fixed buttons below 150% and scroll as a whole from 150%, like the mismatch screen (`largeTextStep`). This replaces "Sign out: at 200% the body scrolls and the footer grows" in section 4.
+- **At 195%:** the card is full width with 16 pt padding. The dot stays level with the first line and wrapped text lines up with the text, not the dot. Nothing is shortened. The buttons stack at the end.
+- **Test IDs:** `me.signOut.phoneOnly` (card), `.review`, `.score`, `.sleep`, `.logs`, `.setup`, `.exportLink`.
+- **Check (Malik):** each line alone, all five together, none, and a failed read (the line shows); EN, AZ, JA at 100% and 195% on 360 x 800, light and dark; the last line and "Cancel" can be reached.
 
 #### 3. "This phone has information from another account" (mismatch)
 
@@ -892,7 +922,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 17 pt body, 20 pt title, 48 pt buttons; nothing truncates, primary first in the footer. The unsynced state has three buttons stacked full width at every size.
 
 **Large text:**
-- **Sign out:** at 200% the body scrolls and the footer grows. The footer must not cover the last line.
+- **Sign out (changed 26 Dec 2026, RF-210):** the first step scrolls as a whole at every size, buttons last; the other steps do so from 150%.
 - **Mismatch screen, every state (Halimat, 22 Dec 2026):** from 150% text size nothing is sticky. The title (with ✕ when shown), Need help?, the text and the buttons scroll together, in that order, and each new state starts at the top. Below 150% the title and the buttons stay fixed. Why: at 200% on a small phone a fixed title and footer leave only about 2 lines for the text that says what is deleted.
 - **Other screens that use `SnapFrame`** don't change here. The AI consent sheet has its own rule ([snap-confirm 15.7](snap-confirm.md#157-layout-accessibility-and-tests), RF-169).
 

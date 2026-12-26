@@ -613,11 +613,11 @@ describe('voice and drinks (snap-confirm 5; test case 8)', () => {
     expect(todaysCheckIn(store)?.drinks).toBe(1)
   })
 
-  it('a non-drinker gets no Alcohol answer from a log', async () => {
+  it('after "No or rarely" a logged drink fills the Alcohol answer too (RF-211)', async () => {
     const { store, mealStore } = await renderSnap({ checkIn: { onboarding: { alcohol: 'noOrRarely' } } })
     await sayTwoBeers()
     await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
-    expect(todaysCheckIn(store)?.drinks ?? null).toBeNull()
+    expect(todaysCheckIn(store)?.drinks).toBe(3)
     expect(mealStore.records[0]?.alcoholGrams).toBeGreaterThan(0)
   })
 

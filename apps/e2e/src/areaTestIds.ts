@@ -101,6 +101,31 @@ export const areaEntryTestIds: readonly string[] = ['tabs.me.howScoreWorks', 'ho
 export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds, ...scoreInfoTestIds, ...areaEntryTestIds]
 
 /**
+ * Areas to add: the list and the entry screens (docs/design/home-and-pillars.md A7), the IDs the flows use. `.save`,
+ * `.field`, `.back`, `.whyWeAsk` and `.answer.<value>` are the same on every entry screen.
+ */
+export const areasToAddTestIds: readonly string[] = [
+  'area.add.back',
+  'area.add.measured',
+  'area.add.row.alcohol',
+  'area.add.row.alcohol.button',
+  'area.add.row.body',
+  'area.add.row.body.button',
+  'area.add.row.closePeople.button',
+  'area.add.fillingIn.alcohol',
+  'area.add.fillingIn.food',
+  'area.add.strength',
+  'area.add.height',
+  'area.add.weight',
+  'area.add.alcohol',
+  'area.add.alcoholCaution',
+  'area.add.whyWeAsk',
+  'area.add.answer.noOrRarely',
+  'area.add.field',
+  'area.add.save',
+]
+
+/**
  * Section 19 IDs the app does not set yet, with why. The flows only assert them as NOT visible (areaFlows.test.ts
  * checks that), so the flows can run today; a positive check waits until the element exists. areaFlows.test.ts fails
  * once one appears in apps/mobile/src, so each entry goes in the change that adds it.

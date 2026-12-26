@@ -148,6 +148,8 @@ describe('whyViewFor states (section 5)', () => {
     expect(whyViewFor({ card: { kind: 'off' }, weekly, result: null, skipped: none, expiredSince: () => ({}) })).toEqual({ kind: 'scoreOff' })
     expect(whyViewFor({ card: { kind: 'building', measured: 4, total: 11, missing: 2 }, weekly: { status: 'ready', weekly: null }, result, skipped: none, expiredSince: () => ({}) })).toEqual({
       kind: 'building',
+      measured: 4,
+      total: 11,
       missing: 2,
       changes: { updated: false, added: [], paused: [] },
       expired: {},

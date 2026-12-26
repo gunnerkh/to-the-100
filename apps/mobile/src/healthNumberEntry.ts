@@ -142,6 +142,9 @@ export const cleanNumberText = (text: string, unit: HealthNumberUnit | null, sep
 /** The decimal separator for a language: Azerbaijani writes "5,6"; English and Japanese "5.6" (design 4.4). */
 export const decimalSeparatorFor = (language: string): '.' | ',' => (language.startsWith('az') ? ',' : '.')
 
+/** A typed number as the language writes it: "70,5" in Azerbaijani. */
+export const numberText = (value: number, language: string): string => String(value).replace('.', decimalSeparatorFor(language))
+
 /**
  * The value as typed, in the language's form: "128/82" for blood pressure, "5,6" in Azerbaijani, "6" for a typed "6"
  * (no added ",0"). At most the unit's decimals; trailing zeros dropped.

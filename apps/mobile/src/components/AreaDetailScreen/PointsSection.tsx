@@ -12,6 +12,8 @@ import type { OpenAreaLink } from './types'
 export type PointsSectionProps = {
   pillar: PillarResult
   state: AreaState
+  // Something is saved, but it doesn't measure the area right now (`savedLineFor`): "Not counted yet" would promise more.
+  isSavedNotMeasured: boolean
   area: string
   parts: readonly ComponentResult[]
   sources: string
@@ -36,6 +38,7 @@ const Line = ({ text, testID }: { text: string; testID?: string }) => (
 export const PointsSection = ({
   pillar,
   state,
+  isSavedNotMeasured,
   area,
   parts,
   sources,
@@ -94,7 +97,7 @@ export const PointsSection = ({
         {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start; vapers keep theirs
             (quit-plan 4.1). One test ID on whichever line shows, so the checks don't depend on the language (section 11). */}
         {quitLineKey ? <Line text={t(quitLineKey, { time })} testID="area.detail.pointsFromQuit" /> : null}
-        {state === 'notAdded' || state === 'building' ? <Line text={t('pillar.detail.notCounted')} /> : null}
+        {!isSavedNotMeasured && (state === 'notAdded' || state === 'building') ? <Line text={t('pillar.detail.notCounted')} /> : null}
         {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
         {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}
         <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar: pillar.id })} testID="area.detail.whyMatters" />

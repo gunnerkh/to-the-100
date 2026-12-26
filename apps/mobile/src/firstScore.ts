@@ -2,6 +2,7 @@ import {
   activityFromDailySteps,
   calculateScore,
   currentScoringConfig,
+  isBuilding,
   sleepFromNightlyHours,
   strengthDaysForOnboardingAnswer,
   tobaccoStatusFor,
@@ -9,6 +10,7 @@ import {
 } from '@tothe100/core-scoring'
 import type { Level, PillarId, ScoreResult, ScoringConfig, ScoringInput, TobaccoStatus as ScoringTobaccoStatus, TobaccoUse } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { areasToAddConfig } from './consts'
 import type { MainFocus, OnboardingAnswers, TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
 // Steps and sleep from the 30-day import. The rolling windows are core-scoring rules; this only reads
@@ -99,6 +101,20 @@ export const minimumAreasForNumber = currentScoringConfig.minPillarsForScore
 export const missingAreasForNumber = (result: ScoreResult): number =>
   Math.max(0, minimumAreasForNumber - result.measuredCount)
 
+// One answer measures these areas at once. The others need more days, or a second week.
+export const countsAtOnce = (pillar: PillarId): boolean =>
+  pillar === 'smokeFree' || pillar === 'familyFriends' || pillar === 'body' || pillar === 'purpose' || (pillar === 'healthNumbers' && areasToAddConfig.readingsCount)
+
+/**
+ * The number in "add {missing} more", or null when that would not be true: fewer than that many areas are left that one
+ * answer measures (score display rules, "Too few areas that count at once"). Every building-state text reads this.
+ */
+export const promisedAreasFor = (result: ScoreResult): number | null => {
+  const missing = missingAreasForNumber(result)
+  const left = result.pillars.filter((pillar) => countsAtOnce(pillar.id) && !pillar.measured && pillar.level !== 'quitPlan' && !isBuilding(pillar))
+  return left.length >= missing ? missing : null
+}
+
 type ShownLevel = Extract<Level, 'gettingStarted' | 'good' | 'great'>
 
 export type KnownLine = { pillar: PillarId; level: ShownLevel } | { pillar: 'activity'; fromSteps: true }
@@ -136,11 +152,4 @@ export const focusPillarFor: Record<MainFocus, PillarId | null> = {
   quitSmoking: 'smokeFree',
   drinkLess: 'alcohol',
   notSure: null,
-}
-
-// Areas to add: every unmeasured area, with the one matching the main focus first (onboarding screen 2).
-export const areasToAdd = (result: ScoreResult, mainFocus: MainFocus | null): PillarId[] => {
-  const unmeasured = result.pillars.filter((pillar) => !pillar.measured).map((pillar) => pillar.id)
-  const first = mainFocus ? focusPillarFor[mainFocus] : null
-  return first && unmeasured.includes(first) ? [first, ...unmeasured.filter((id) => id !== first)] : unmeasured
 }

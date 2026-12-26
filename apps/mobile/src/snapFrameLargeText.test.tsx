@@ -10,6 +10,7 @@ import { HealthConsentUpdateView } from './components/SnapScreen/HealthConsentUp
 import { HealthConsentView } from './components/SnapScreen/HealthConsentView'
 import type { PauseReason } from './healthConsent'
 import type { SignOutSync } from './signOutFlow'
+import { onlyHereLines } from './signOutOnlyHere'
 
 // The test renderer has no native views, so here findNodeHandle answers whether there is a view to give focus to.
 jest.mock('react-native', () =>
@@ -24,14 +25,16 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 360, height: 800, scale: 3, fontScale: mockFontScale }),
 }))
 
-const i18n = createI18n({ language: 'az' })
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
-const Providers = ({ children }: { children: ReactNode }) => (
-  <SafeAreaProvider initialMetrics={metrics}>
-    <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
-  </SafeAreaProvider>
-)
-const renderInApp = (element: ReactElement) => render(element, { wrapper: Providers })
+const providersFor = (language: string) => {
+  const i18n = createI18n({ language })
+  return ({ children }: { children: ReactNode }) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+    </SafeAreaProvider>
+  )
+}
+const renderInApp = (element: ReactElement, language = 'az') => render(element, { wrapper: providersFor(language) })
 
 const sync = (signOut: () => Promise<unknown>) => ({ signOut, wipe: async () => undefined }) as unknown as SignOutSync
 const unsynced = sync(async () => ({ pending: 2, stuck: 1, healthErasePending: false, heldOnPhone: false }))
@@ -277,11 +280,30 @@ describe.each([false, true])('the AI reading agreement, tick box: %s', (usesChec
 })
 
 describe('other SnapFrame screens at 200% text', () => {
-  it('Sign out keeps its fixed title and buttons', async () => {
-    mockFontScale = 2
-    await renderSignOut('signOut')
-    expect(inScroll('me.signOut.body', 'me.signOut')).toBe(true)
-    expect(inScroll('me.signOut.title', 'me.signOut')).toBe(false)
-    expect(inScroll('me.signOut.confirm', 'me.signOut')).toBe(false)
+  // RF-210: the list of what is deleted comes before the buttons, so the first step scrolls as a whole at every size.
+  it.each([
+    [1, 'en', false],
+    [1, 'az', false],
+    [1, 'ja', false],
+    [1.95, 'en', true],
+    [1.95, 'az', true],
+    [1.95, 'ja', true],
+  ] as const)('Sign out at %s in %s: the buttons come after the whole list; the next step scrolls whole: %s', async (fontScale, language, isWhole) => {
+    mockFontScale = fontScale
+    await renderInApp(
+      <SignOutScreen variant="signOut" openSync={async () => unsynced} onClose={jest.fn()} onWiped={jest.fn()} readOnlyHere={async () => onlyHereLines} onOpenExport={jest.fn()} />,
+      language,
+    )
+    const names = ['title', 'phoneOnly', 'phoneOnly.review', 'phoneOnly.score', 'phoneOnly.sleep', 'phoneOnly.logs', 'phoneOnly.setup', 'phoneOnly.exportLine', 'confirm', 'cancel']
+    for (const name of names) expect(inScroll(`me.signOut.${name}`, 'me.signOut')).toBe(true)
+    const tree = JSON.stringify(screen.toJSON())
+    const places = names.map((name) => tree.indexOf(`"testID":"me.signOut.${name}"`))
+    expect(places).toEqual([...places].sort((a, b) => a - b))
+    // Nothing in the list is shortened.
+    expect(tree.slice(places[1], places[8])).not.toContain('numberOfLines')
+
+    await act(async () => fireEvent.press(screen.getByTestId('me.signOut.confirm')))
+    await screen.findByTestId('me.signOut.unsyncedCancel')
+    expect(inScroll('me.signOut.unsyncedCancel', 'me.signOut')).toBe(isWhole)
   })
 })

@@ -6,7 +6,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { missingAreasForNumber } from '../../firstScore'
 import { areaChangesFor } from '../../scoreTrend'
 import {
   areaGroups,
@@ -22,6 +21,7 @@ import {
 } from '../../consts'
 import { useCheckIn, useThemeColors } from '../../hooks'
 import type { OpenAreaLink } from '../AreaDetailScreen'
+import { measuredAreasText } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
 import { TopBar } from '../TopBar'
@@ -119,12 +119,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
       return <TextLink role="link" label={t('home.score.off')} accessibilityLabel={t('home.score.a11y.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.turnOn" />
     }
     if (score.status !== 'ready') return null
-    const { result } = score
-    const text =
-      result.score === null
-        ? t('scoreInfo.measuredBuilding', { count: result.measuredCount, missing: missingAreasForNumber(result) })
-        : t('scoreInfo.measuredCount', { count: result.measuredCount })
-    return <AppText>{text}</AppText>
+    return <AppText>{measuredAreasText(t, score.result)}</AppText>
   })()
 
   return (

@@ -4,11 +4,11 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { baselineDays, levelLabelKeys, pillarLabelKeys, spacing, type FocusIdea } from '../../consts'
-import { knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
+import { knownLines, promisedAreasFor, type KnownLine } from '../../firstScore'
 import { homeLayoutFor } from '../../homeState'
 import { useFirstScore, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import { lateConsentParam, stepPaths } from '../../onboardingFlow'
-import { ScoreSun } from '../HomeScreen'
+import { buildingA11y, buildingText, ScoreSun } from '../HomeScreen'
 import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 type ScoreCardProps = { result: ScoreResult }
@@ -36,17 +36,19 @@ const NumberCard = ({ result }: ScoreCardProps) => {
   )
 }
 
-// Fewer than 6 areas: a segmented ring "X of 11" and no number (score display rules row 1b).
+// Fewer than 6 areas: a segmented ring "X of 11" and no number (score display rules row 1b). "Add {missing} more" only
+// when that many areas that count at once are left.
 const BuildingCard = ({ result }: ScoreCardProps) => {
   const { t } = useTranslation()
   const layout = homeLayoutFor(useWindowDimensions().fontScale)
   const counts = { count: result.measuredCount, total: result.totalPillars }
-  const missing = missingAreasForNumber(result)
+  const missing = promisedAreasFor(result)
+  const building = { measured: result.measuredCount, total: result.totalPillars, missing }
 
   return (
     <View
       accessible
-      accessibilityLabel={t('onboarding.firstScore.buildingA11yLabel', { ...counts, missing })}
+      accessibilityLabel={missing === null ? buildingA11y(t, building) : t('onboarding.firstScore.buildingA11yLabel', { ...counts, missing })}
       testID="onboarding.firstScore.building"
       style={styles.card}
     >
@@ -55,9 +57,18 @@ const BuildingCard = ({ result }: ScoreCardProps) => {
         layout={layout}
         testID="onboarding.firstScore.ring"
       />
-      <AppText variant="question">{t('onboarding.firstScore.buildingLine')}</AppText>
-      <AppText>{t('onboarding.firstScore.areasLine', counts)}</AppText>
-      <AppText>{t('onboarding.firstScore.buildingHint', { missing })}</AppText>
+      {missing === null ? (
+        <>
+          <AppText variant="question">{buildingText(t, building)}</AppText>
+          <AppText>{t('pillar.detail.addHelper')}</AppText>
+        </>
+      ) : (
+        <>
+          <AppText variant="question">{t('onboarding.firstScore.buildingLine')}</AppText>
+          <AppText>{t('onboarding.firstScore.areasLine', counts)}</AppText>
+          <AppText>{t('onboarding.firstScore.buildingHint', { missing })}</AppText>
+        </>
+      )}
     </View>
   )
 }

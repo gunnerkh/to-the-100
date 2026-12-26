@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 151 cases: 67 P0, 77 P1, 7 P2. 132 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 3 are Blocked: MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 161 cases: 67 P0, 87 P1, 7 P2. 142 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -384,18 +384,47 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 5 | Tap "Continue" twice, quickly | Home opens once; no error; nothing says the information is backed up | |
 | 6 | Fresh install as Persona D (skip everything), then as Persona E (no agreement) | Both reach this screen and finish with "Continue" | |
 
-#### MT-ONB-19 · Language button on screen 1 (T7) · **P1** · Blocked (not built)
+#### MT-ONB-19 · Language button on screen 1 (T7) · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| Team decision T7; onboarding.md screen 1; MF-11; G-01 ruling (Language second) | Fresh install; phone language Russian (an Azerbaijani user on a phone without Azerbaijani, as on every iPhone) | 200%, TalkBack | Candidate (`language-*.yaml` switch in the app once built) |
+| Team decision T7; [language and units](../design/language-and-units.md) 2, 4 and 11 | From the build with the language choice (1c). Fresh install; phone language Russian (an Azerbaijani user on a phone without Azerbaijani, as on every iPhone). On Android and on iPhone. On iPhone a choice can outlive a reinstall: if the app doesn't start in English, use "Delete my account" in Me first | JA | Partly: `language-switch.yaml` (English and Japanese, iPhone simulator) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open the app | Screen 1 in English (the phone's language is not EN, AZ or JA), with a language button at the top, end side, showing "English"; TalkBack: "Language: English"; at least 48 x 48 | |
-| 2 | Tap it and choose "Azərbaycanca" | Screen 1 at once in Azerbaijani, without a restart; the answers so far kept | |
-| 3 | Swipe the app away and reopen | Still Azerbaijani (the in-app choice wins over the phone's language) | |
-| 4 | Run today | **Blocked (not built)**: `WelcomeStep.tsx` has no language button (MF-11) | |
+| 1 | Open the app | Screen 1 in English (the phone's language is not EN, AZ or JA), with a language button at the top, end side, showing "English" | |
+| 2 | Tap it | A window "Language" (`settings.language.heading`) with English, Azərbaycanca and 日本語, English ticked, and "Close" | |
+| 3 | Tap "Close", set the phone to Japanese and return to the app | Screen 1 is in Japanese: "Close" stored nothing. Set the phone back to Russian: English again | |
+| 4 | Choose one of your reasons on screen 1, open the window and tap "Azərbaycanca" | The window closes and screen 1 is at once in Azerbaijani, without a restart. The reason is still chosen. ə ğ ı İ ş ç ö ü are correct, and no English is left (the app's name stays) | |
+| 5 | Swipe the app away and reopen it | Still Azerbaijani (the choice wins over the phone's language) | |
+| 6 | Finish setup | Every setup screen and Home are in Azerbaijani; the button is only on screen 1 | |
+
+#### MT-ONB-21 · Large text on screen 1 and in the language window · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [Language and units](../design/language-and-units.md) 4, 7 and 11 (test 8) | From the build with the language choice (1c). Fresh install. At 150% and at the largest text size, on a small phone (iPhone SE or 360 x 800) and a normal one | EN, AZ, JA; Dark; Android and iPhone | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Read screen 1 and scroll to the end | The language button keeps its place at the top and may take two lines. It covers nothing. Nothing is cut, and "Continue" can be reached | |
+| 2 | Open the window | The title, all three languages and "Close" can be reached. If they don't fit, the window scrolls inside itself, with "Close" last | |
+| 3 | Choose each language in turn | The window closes each time, and screen 1 in the new language has no cut or overlapping text | |
+| 4 | Turn the largest text size off with the window open, then on again | The window still fits and can be closed | |
+
+#### MT-ONB-22 · Screen reader: the language button and window · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [Language and units](../design/language-and-units.md) 8 | From the build with the language choice (1c). Fresh install, phone in English. VoiceOver on a real iPhone; TalkBack on Android | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Move to the language button | "Language: English, button" (`settings.language.buttonA11y`) | |
+| 2 | Double-tap it | The window opens and focus is inside it. Swiping never reaches the screen behind it | |
+| 3 | Swipe through the window | "Language", then the three answers, then "Close". The ticked one is read as selected. On iPhone each name is read with its own language's voice; write down which voice Azerbaijani gets | |
+| 4 | Choose 日本語 | The window closes, the title of screen 1 is read in Japanese, and focus is on the language button | |
+| 5 | Open it again and use the escape gesture (VoiceOver) or Back (TalkBack) | The window closes, nothing changes, and focus is on the button | |
 
 #### MT-ONB-20 · 30 days of Health Connect history at onboarding · **P1**
 
@@ -425,7 +454,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Home | The score card shows the segmented ring with "X" and "of 11" (`home.score.ringTotal`) and "Building your score · your check-ins and weekly review can add areas" (`home.score.buildingHome`, RF-192). With 0 areas measured: an empty ring with no number in it. **No number out of 100 anywhere on Home** | |
-| 2 | With TalkBack, focus the score card, then double-tap it | "Your score is not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is not read as a button, and the double-tap does nothing. "How it works" is its own link | |
+| 2 | With TalkBack, focus the score card, then double-tap it | "Your score is not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is read as a button, and the double-tap opens "Areas to add" (MT-AREA-07). "How it works" is its own link | |
 | 3 | Look at "Your areas" (`home.areas.title`) | Areas not added show "—", never 0 and never a warning; TalkBack reads "{area}, not added yet" (`notAddedA11yLabel`) | |
 | 4 | Look for colours | No red on the score or any area; every colour has words next to it | |
 
@@ -487,7 +516,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the score card in the building state. Look at the Steps row on a connected phone without step data | The card opens nothing. No "Check settings". No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
+| 1 | Look at the Steps row on a connected phone without step data. Open Activity from the list "Areas to add" | No "Check settings" on Home or on the Activity page: the row opens the page, which has no button. No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
 | 2 | Look at the tab bar, then tap Progress | Three tabs: Home, Progress, Me. No Family tab. Progress opens a placeholder page; no crash; Back to Home works | |
 
 #### MT-HOME-07 · The first screen without scrolling · **P1**
@@ -505,6 +534,20 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | 4 | Set text to 200% and open Home | "Start check-in" is still on the first screen. Also run with 3-button navigation (648 dp tall): "Start check-in" must still be fully on the first screen; "Snap or say a meal", in a build that shows it, may sit on the fold | |
 | 5 | Put the screen size back (`adb shell wm size reset`, `wm density reset`) | — | |
 | — | Known, accepted gap (don't file) | AZ + review day + baseline + offline may cut the focus title (home-and-pillars open question 3) | |
+
+#### MT-HOME-08 · The "Areas to add" card on Home · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A1, A2, A9 cases 2 and 8 | A build with Areas to add. Persona D on Home, day 1. Clock moves (section 0.6) | AZ, JA, 200%, TalkBack | Partly: `home-areas-to-add.yaml`, `home-consent-off.yaml` |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Scroll Home to the end | Under "Your areas": "Areas to add · 8 left" (`home.areasToAdd.title`), one area with its line, "Add now", "Not now" and "Areas you haven't added don't lower your score." The first area is Smoke-free. "Start check-in" stays the only filled button on Home | |
+| 2 | Tap "Not now", once per area, until the card is gone | Each tap shows the next area at once: Family and friends, Body, Purpose, then Activity (only if this phone isn't connected to Health Connect or Apple Health), Fitness and strength, Alcohol. The number left stays 8. Health numbers never shows here. After the last one the card hides | |
+| 3 | Tap the score card | The list still shows all 8 areas | |
+| 4 | Move the clock 13 days on and open Home, then one more day | Day 13: no card. Day 14: the card is back with Smoke-free | |
+| 5 | Turn health information off in Me. Look at Home, then open `tothe100://add` | No card. The link ends on Home, with no message and no empty page | |
 
 ---
 
@@ -586,7 +629,8 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 |---|---|---|---|
 | 1 | Persona C: open the check-in | No "Alcohol today" card, no "Smoke-free today?" card | |
 | 2 | Persona A without a quit plan | No "Smoke-free today?" card | |
-| 3 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
+| 3 | Persona C, after 12:00: log a beer with Snap or say, then open the check-in | "Alcohol today" shows with 1 chosen. "None" can be chosen and stays. The Alcohol page doesn't say "You told us you don't drink" while the answer is 1 (RF-211) | |
+| 4 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
 
 #### MT-CHK-07 · Alcohol card: "3 or more" and drink sizes · **P1**
 
@@ -667,9 +711,9 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Home → Your areas → each area in turn | Each opens its page; title is the area name (`term.pillar.*`); "Not added yet" (`pillar.detail.notAddedYet`) and "Areas you haven't added don't lower your score." (`addHelper`) for an area with no data | |
-| 2 | Check the next-step line per area | Activity: "Steps come from your phone or watch. None have arrived yet." · Food: "Answer the food question in today's check-in." · Alcohol: "Answer the drinks question in today's check-in." · Sleep: "Confirm last night's sleep in today's check-in." · Mood: "Tap how you feel in today's check-in." · Fitness and strength: "Tell us on how many days you did strength exercise this week." · Family and friends: "Answer one question about people you can count on." · Body: "Add your weight. It takes a few seconds." (or "Add your height and weight.") · Purpose: "Answer 2 short questions. About 30 seconds." · Smoke-free: "Answer one question about tobacco. About 10 seconds." (`pillar.<area>.add`) · Health numbers: see MT-AREA-06. Known gap, open since RF-192: Fitness and strength, Family and friends, Body, Purpose and Smoke-free show the line with no button and don't say where the question is asked. Persona D also gets no drinks question behind Alcohol's "Start check-in". Record it, don't file it again | |
-| 3 | Tap the Food next-step button | Today's check-in opens at the food card | |
-| 4 | Open Purpose, Body and Smoke-free, not added | No "Add now" on the card and no "Add" under a part (RF-192). Nothing opens "This part isn't built yet" | |
+| 2 | Check the next-step line per area | Activity: "Steps come from your phone or watch. None have arrived yet." · Food: "Answer the food question in today's check-in." · Alcohol: "Answer one question about alcohol." (`pillar.alcohol.addQuestion`); after "Yes" it is "Answer the drinks question in today's check-in." · Sleep: "Confirm last night's sleep in today's check-in." · Mood: "Tap how you feel in today's check-in." · Fitness and strength: "Tell us on how many days you did strength exercise this week." · Family and friends: "Answer one question about people you can count on." · Body: "Add your weight. It takes a few seconds." (or "Add your height and weight.") · Purpose: "Answer 2 short questions. About 30 seconds." · Smoke-free: "Answer one question about tobacco. About 10 seconds." (`pillar.<area>.add`) · Health numbers: see MT-AREA-06. | |
+| 3 | Tap the Food next-step button after 12:00. Between 04:00 and 12:00, with yesterday's food answered, look at the card instead | Today's check-in opens at the food card. In the morning: no button, and "The food question comes back at 12:00." (`pillar.food.buildingLater`, RF-208). On the day setup was finished there is no morning rule | |
+| 4 | Open Purpose, Body, Smoke-free, Alcohol, Family and friends and Fitness and strength, not added. Tap "Add now" on each, then Back | "Add now" (`pillar.detail.addNow`) opens that area's question, and Back returns to the area with nothing changed. Nothing opens "This part isn't built yet" | |
 | 5 | Look at every page | No "missing", "incomplete", "low"; no red; no 0 for an area not added | |
 
 #### MT-AREA-02 · An area with data: level, points, sources, "Why this matters" · **P1**
@@ -732,6 +776,90 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 2 | Persona B: open Smoke-free | "Vapes only, no tobacco" and "A quit plan works for vaping too, when you're ready." (`vapeQuit`) | |
 | 3 | Persona C: open Smoke-free | "Never used tobacco or nicotine"; no quit-plan button | |
 | 4 | Open Health numbers, no readings yet | "Add a reading" opens the page where a reading is typed, not "This part isn't built yet" | |
+
+#### MT-AREA-07 · Add areas from the list, and where each one returns · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A3, A4, A5, A9 cases 1, 3 and 6; Dr. Fatima, step 1 rulings 3.1 | A build with Areas to add. Persona D on Home | AZ, JA, Offline, Dark | Partly: `home-areas-to-add.yaml`, `area-entry-points.yaml` |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Tap the score card | "Areas to add" (`areasToAdd.title`) opens. With nothing measured the count reads "0 of 11 areas measured." without "Add 6 more". The first area has its own card with the only filled button; the others are rows. "Filling in over time" (`areasToAdd.fillingIn`) has Food, Sleep and Mood | |
+| 2 | Tap Family and friends and choose an answer | Saves on the tap and returns to the list. Family and friends is gone, one more area measured | |
+| 3 | Tap Body. Tap Save with nothing typed. Type 40, then 215, tapping Save after each | "Enter a number first." (`profile.needValue`). 40: "This doesn't look like a height in cm. Check the number and the unit." and nothing saved. 215: "Is this right?" with "You entered 215 cm." | |
+| 4 | Tap "Change it". Save again and tap "Yes, save it" | The field still has 215. After "Yes, save it" the weight is asked | |
+| 5 | Tap Back, then Save, then type a weight of 75 and save | Back goes to the height with its number, not to the list. After the weight: the list, without Body | |
+| 6 | Your areas → Purpose → "Add now", answer both questions | Returns to the Purpose page, which shows a level at once | |
+| 7 | Home's card: "Add now", then Back without answering (Android: the phone's own Back too) | Home, nothing changed, no question asked | |
+| 8 | Close the app fully and open it | Every answer is still there: the same count on the card and the list | |
+
+#### MT-AREA-08 · Saved, but not measured yet: strength and a reading · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A1, A9 cases 4, 11, 11b, 11g and 11i; Dr. Fatima, step 1 rulings 5.7 | A build with Areas to add. Persona D. Today is **not** the review day | AZ, JA, TalkBack | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | List → Fitness and strength. Tap Save with "—" | "Choose a number of days first." (`areasToAdd.needValue`). Nothing saved, the screen stays | |
+| 2 | Choose 0 and save | 0 is an answer. The list has the area under "Filling in over time": "Your answer counts from your review day. This area is measured once you have 2 weekly answers." (`pillar.fitness.countsFromReview`). The measured count is the same, the number left on Home is 1 lower | |
+| 3 | Open its page. With TalkBack, focus its row on Home | Page: "Saved, not measured right now" (`savedNotMeasured`), no "Add now", no "Not counted yet" under Points. Row: "Fitness and strength, saved, not measured right now" | |
+| 4 | Add a blood pressure reading from the list | Health numbers moves to "Filling in over time": "Your reading is saved. It doesn't count in your score right now." (`savedNotCounted`). Neither the list, nor Home, nor the row's label gives the numbers of the reading | |
+| 5 | On the review day open the weekly review | The strength question already has 0. Change it to 2 and finish: one answer for the week, not two (check the export) | |
+
+#### MT-AREA-09 · Purpose left half-way, and tobacco without a quit offer · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A4, A9 cases 5 and 7 | A build with Areas to add. Persona D | AZ, JA | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | List → Purpose. Answer the first question | The second question shows. Nothing is saved yet | |
+| 2 | Back once, then Back again | First the first question with its answer ticked, then the list with Purpose still on it | |
+| 3 | Close the app fully during the second question and open it | Purpose is still not added | |
+| 4 | List → Smoke-free. Tap Save with no answer, then "Yes" and Save | "Choose an answer for each question first." (`profile.tobacco.needAnswer`) both times: the follow-ups are needed too | |
+| 5 | Answer everything with cigarettes and save | No quit plan offer on the way. Back on the list without Smoke-free. Its page says "Currently smoking" and offers "Start a quit plan" | |
+
+#### MT-AREA-10 · Adding a weight with weight numbers hidden · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| Dr. Fatima, step 1 rulings 1 and 3.1; home-and-pillars A1, A9 cases 6 and 12 | A build with Areas to add. Persona C, with "Hide my weight numbers" on and no height or weight given in setup | AZ, JA, TalkBack | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Tap "Not now" on Home's card until it hides | Body is never suggested, but the number left counts it. The list has it | |
+| 2 | List → Body. Type a height of 172 and save, then type a weight | The height shows. The weight shows as dots, and TalkBack says no digits | |
+| 3 | Type 210 and save | "Is this right?" with "You chose to hide weight numbers, so the number isn't shown. If you're not sure, enter it again." (`valueCheck.bodyHidden`). No number in the window | |
+| 4 | "Yes, save it" | "Saved" shows. No weight or BMI number on the list, on Home or on the Body page | |
+
+#### MT-AREA-11 · Alcohol added later, with drinks logged · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A9 case 13; Profile 7.4; Dr. Fatima (safety note) | A build with Areas to add. The alcohol question skipped in setup. Steps 2 and 3 need the in-room build ("Say it" logs the drinks) and clock moves (section 0.6) | AZ, JA, TalkBack | Partly: `home-areas-to-add.yaml` ("No or rarely", no drinks) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | No drinks logged. List → Alcohol | "Do you drink alcohol?", "Why we ask", "Yes" and "No or rarely". **No** safety note. "Yes" saves on the tap: Alcohol moves to "Filling in over time" and the check-in now asks about drinks | |
+| 2 | Fresh install, alcohol skipped. Log a drink with "Say it" on 6 of the last 7 days. List → Alcohol | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`) is under the answers from the start. TalkBack reads it with the question, before the first answer | |
+| 3 | Choose "No or rarely" | Not measured: under "Filling in over time" with "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`). Never "3 of 4 days so far", never a number of drinks | |
+
+#### MT-AREA-12 · Areas to add at 200% text and with a screen reader · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A2, A3, A9 cases 9 and 10 | A build with Areas to add. Persona D. 360 x 800 dp as in MT-HOME-07, text 200%. Android and iPhone | EN, AZ and JA are all required; TalkBack and VoiceOver; Dark | No (`home-large-text.yaml` saves one screenshot of the card, if it shows) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Look at the card, the list and each question: Smoke-free, Strength, Family and friends, Alcohol, Height, Weight, Purpose (both) | Nothing cut off or overlapping. The card's two buttons are one above the other. Save can be reached by scrolling, also with the keyboard open. At most one filled button per screen | |
+| 2 | Open "Is this right?" (height 215) | The whole text and both buttons can be reached | |
+| 3 | With the screen reader, read the card and the list | The card: the heading, then area and line together, then "Add now" and "Not now". A row is one button: "Body. Add your height and weight." The number fields say the unit in words | |
+| 4 | With the screen reader, "Change it", then "Yes, save it" | After "Change it" the focus is on Save. After "Yes, save it" it is on the next screen, never on something behind it | |
+| 5 | Look for zeros, red and points | No 0 for an area not added, no red, no points on any of these screens. The "0 of 11" count is the only zero | |
 
 #### MT-SCORE-01 · "How your score works" · **P1**
 
@@ -1315,7 +1443,7 @@ Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), and connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154). Me has **no** Profile, hide-weight, Notifications, Connected data or Language rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), and the language (MT-ME-22). Me has **no** Profile, hide-weight, Notifications or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1411,7 +1539,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| PRD 5 (EN, AZ, JA); e2e.md "How the language is set"; device checklist SM2 | Onboarding finished | 200% with AZ and JA | Yes: `language-en.yaml`, `language-az.yaml`, `language-ja.yaml` |
+| PRD 5 (EN, AZ, JA); e2e.md "How the language is set"; device checklist SM2 | Onboarding finished, no language chosen in the app (a choice wins: MT-ONB-19, MT-ME-22) | 200% with AZ and JA | Yes: `language-en.yaml`, `language-az.yaml`, `language-ja.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1419,7 +1547,6 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 2 | Set 日本語, force-stop, open | All in Japanese; no clipped text | |
 | 3 | Set a language the app doesn't have (Deutsch) | English | |
 | 4 | Android 13+: Settings → Apps → Hale → Language | Record whether the per-app language page exists. If it does, choosing AZ changes the app without changing the phone | |
-| 5 | Look in Me for a language setting | **Blocked: not built** (Me "Language and units", finding MF-02) | |
 
 #### MT-ME-09 · Dark mode on the main screens · **P2**
 
@@ -1641,6 +1768,24 @@ The text shows `{AI_VENDOR_NAME}` in the in-room build. **Before anyone outside 
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail.** Steps 1 to 3 in 10 of 10 combinations of language, country and size (EN only at 200%). Step 4 without checking that a tick is kept; steps 5 and 8 (forced) at 100% and 200%; step 6 at 100%; step 7 without a restart; step 9; step 10 in AZ at 200%. In AZ at 200% the empty box is far above the message in step 5 (point O1, now RF-174). Not run: step 11, 360 x 800.
 
+#### MT-ME-22 · Me → Language · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [Language and units](../design/language-and-units.md) 2, 5, 6, 8 and 11 | From the build with the language choice (1c). Onboarding finished, phone in English, no language chosen yet, daily reminder on. On Android and on iPhone | 200%, Dark, TalkBack, VoiceOver | Partly: `language-switch.yaml` (English and Japanese, iPhone simulator) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Me | A row "Language" (`settings.language.heading`) with "English" under it. Nothing about units | |
+| 2 | Tap it | The screen "Language" with the three languages, English ticked. No units and no Save button | |
+| 3 | Tap "Azərbaycanca" | The screen is at once in Azerbaijani and stays open; the tick moves. With a screen reader the title is read in the new language and focus stays on the answer | |
+| 4 | Go back and look at Me, Home, the check-in and the tab bar | All in Azerbaijani, the dates too. With a screen reader, focus is on the Language row after Back | |
+| 5 | Wait for the next daily reminder | One reminder, in Azerbaijani, not two | |
+| 6 | Set the phone to Japanese, close the app fully and open it | Still Azerbaijani | |
+| 7 | Tap "Delete my account" and finish it, then close the app fully and open it | Screen 1 follows the phone again: Japanese | |
+
+Not possible by hand: a choice that can't be saved (unit tests: `languageScreens.test.tsx`). A second phone on the same account keeps its own language; check that with MT-BE-03.
+
 ---
 
 ## 13. Export and deletion (MT-PRIV)
@@ -1843,7 +1988,7 @@ Coverage: the permission at onboarding, the daily and weekly reminders, neutral 
 | 2 | Long-press it → notification settings | The channel is named "Reminders" (`notifications.channel.reminders`) | |
 | 3 | Tap it | The app opens on the check-in | |
 | 4 | In AZ and JA | The text is in the app's language | |
-| 5 | With a reminder already scheduled, change the phone language EN → AZ (or the in-app language once MT-ONB-19 is built), open the app once, then wait for the reminder | The reminder comes in Azerbaijani: scheduled reminders switch language (NT4) | |
+| 5 | With a reminder already scheduled, change the phone language EN → AZ (or the language in Me, MT-ME-22), open the app once, then wait for the reminder | The reminder comes in Azerbaijani: scheduled reminders switch language (NT4) | |
 
 #### MT-NOT-04 · No reminder when the check-in is done · **P1**
 
@@ -2040,7 +2185,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 1 | Finish onboarding and tap "Continue with Google" | Google's sheet; after sign-in, Home; Me shows "Sign out" | |
 | 2 | Cancel Google's sheet instead | Back on "Save your score" with the buttons; nothing lost | |
 | 3 | "Continue with email" → an email → "Send code" | "We sent a code to {email}. Enter it here."; a wrong code gives "That code didn't work. Check it, or send a new code." With the keyboard open, also at 200%, the whole field comes into view by itself when it is tapped (RF-176), and the button can be scrolled into view (RF-141), for the email and for the code | |
-| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip | |
+| 4 | Read the screen before signing in | "Save your score" with only the ways to sign in that this build has, "Not now" (`onboarding.save.notNow`) and the storage line. No Skip. The text says that some answers stay only on this phone (`onboarding.save.body`). With the health agreement declined: "Create your account" (`onboarding.save.healthOff.title`), "Health information is off, so your answers stay only on this phone, even after you sign in." (`healthOff.body`) and no storage line | |
 | 5 | Airplane mode on, tap a Google or Apple sign-in | The screen stays and says "Signing in isn't ready yet. Your information stays on this phone." (`account.signIn.unavailable`), read out once. Home doesn't open by itself. Open question: offline, "isn't ready yet" is not the real reason | |
 | 6 | Tap "Not now", also with the email form open | Home opens. Me doesn't show "Sign out" | |
 
@@ -2080,6 +2225,9 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 2 | With unsent changes (airplane mode) | "Some changes aren't in your account yet" with the count, "Try again" (primary) and "Sign out anyway" | |
 | 3 | With the health consent off and onboarding copies held | "Some changes can't reach your account" with "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone." (`account.unsynced.heldLine`); no Try again; "Sign out anyway" is the primary | |
 | 4 | Sign out | "Signing out and removing your information from this phone…", then onboarding screen 1 with "You're signed out."; no reminders left | |
+| 5 | Before signing out: leave a weekly review half finished, confirm a sleep time, log a drink, and answer the alcohol and "What do you want to stay healthy for?" questions in setup. Then Me → "Sign out" | "Saved only on this phone" lists the five things that will be deleted, above the settings line. With none of them, no card (RF-210) | |
+| 6 | Tap "export your data" in the card | Me opens at the Export my data row. Nothing is exported and you are still signed in | |
+| 7 | Step 5 at normal and at the largest text size, light and dark, on a small phone | The buttons come after the list. The last line and "Cancel" can be reached; nothing is cut | |
 
 #### MT-BE-05 · Account mismatch · **P1**
 
@@ -2231,8 +2379,8 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-ME-08 step 5, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data |
-| MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`); "Add your height in Me" (`pillar.body.bmi.gapHeight`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The other two lines: open, true once MF-02 lands |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Language built** with 1c, 26 Dec (MT-ME-22); the units come with the Profile. The others are open |
+| MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10, MT-NOT-11 (Blocked) | Sulaman, Halimat. In scope first under G-01 |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
@@ -2240,7 +2388,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only. **Fixed by RF-192**, not yet seen on a device |
 | MF-09 | Self-harm SF3: whether the onboarding "why" text is stored and exported when it matched | self-harm plan SF3; MT-SAFE-04 | **Closed. Ruled: SF3, 4 Dec** (the text is kept as typed, `reasonOther`; nothing records the sheet) |
 | MF-10 | **An unanswered wheelchair answer is scored as "No".** `wheelchair === true` turns `null` into `false` in `AreaDetailScreen.tsx:120` (also `:215`, `:231`), `firstScore.ts:73`, `useFirstScore.ts:49` and `useFocusOffer.ts:17`. After "Delete my health information" a wheelchair user is scored on steps. There is no Activity key for the wheelchair question yet. A wheelchair answer skipped at onboarding may hit the same default | MT-PRIV-06 step 2 | Hirao, Gunduz; Halimat for the wording. **Beta blocker** (Dr. Fatima) |
-| MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 (Blocked) | Sulaman; second under G-01 |
+| MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 | Sulaman; second under G-01. **Built** with 1c, 26 Dec (Gunduz); Azerbaijani, large text and screen readers still to check (MT-ONB-19, 21, 22) |
 | MF-12 | **WR6 story vs `en.ts`:** the story asks "How many people could you call in a crisis?"; `en.ts` has "How many people could you count on if you had a problem?" (`weeklyReview.quarterly.closePeople`). MT-WR-09 quotes `en.ts` | stories/weekly-review.md WR6 | Kataoka (story), Halimat. **Ruled:** `en.ts` is right ("How many people could you count on if you had a problem?", Dr. Fatima's F4 wording, RF-12); Kataoka updates WR6 and PRD F1. Still open: scoring spec 6.7 says this question is asked every 6 months, WR6 asks it quarterly; Hirao and Halimat to agree |
 | MF-13 | **"Choose foods instead" opens the check-in at the top, not at the Food card** (snap-confirm 2, lines 40 and 430; daily-check-in line 230). Seen on the #276 release APK: it opens on "Last night" | MT-SNAP-01 step 4, MT-CHK-10 steps 2-4 | Sulaman (Halimat). **Fixed in #277** (`checkInFoodFocus.test.tsx`). Morning limit open: G-15 |
 | MF-14 | **`HealthConsentView` borrows the AI consent's keys** `aiConsent.tickBoxError` and `aiConsent.agree`. Split them into `healthConsent.tickBoxError` and `healthConsent.agree` with the same English. P2 | `HealthConsentView.tsx:48`, `:59`; MT-ME-03 step 2 | Sulaman (Halimat). **Fixed in #277** |
@@ -2253,10 +2401,10 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | Area | P0 | P1 | P2 | Total |
 |---|---|---|---|---|
 | MT-INS | 4 | 0 | 0 | 4 |
-| MT-ONB | 5 | 14 | 1 | 20 |
-| MT-HOME | 3 | 2 | 2 | 7 |
+| MT-ONB | 5 | 16 | 1 | 22 |
+| MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 1 | 5 | 0 | 6 |
+| MT-AREA | 1 | 11 | 0 | 12 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 9 | 1 | 11 |
 | MT-FOC | 1 | 4 | 0 | 5 |
@@ -2264,13 +2412,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 8 | 1 | 21 |
+| MT-ME | 12 | 9 | 1 | 22 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 8 | 6 | 0 | 14 |
-| **All** | **67** | **77** | **7** | **151** |
+| **All** | **67** | **80** | **7** | **154** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2278,14 +2426,14 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 
 | Story or area | Cases |
 |---|---|
-| PRD F1 Onboarding | MT-ONB-01 to 20 (19 Blocked, not built), MT-SAFE-01 to 04 |
-| PRD F2 Home | MT-HOME-01 to 07 |
+| PRD F1 Onboarding | MT-ONB-01 to 22, MT-SAFE-01 to 04 |
+| PRD F2 Home | MT-HOME-01 to 08 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 10, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
-| PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) |
-| PRD F8 Area detail, How your score works | MT-AREA-01 to 06, MT-SCORE-01, 02 |
+| PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) and MT-AREA-08 step 4 |
+| PRD F8 Area detail, How your score works | MT-AREA-01 to 12, MT-SCORE-01, 02 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
@@ -2297,7 +2445,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 11 (10, 11 Blocked) |
-| T7 In-app language | MT-ONB-19 (Blocked), MT-ME-08 |
+| T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
 | PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |

@@ -22,6 +22,7 @@ export type ScoreCardProps = {
 }
 
 const cardTarget = (card: ScoreCardView) => {
+  if (card.kind === 'building') return { to: 'areasToAdd' } as const
   if (card.kind === 'off' || card.kind === 'paused') return { to: 'scoreConsent' } as const
   return { to: 'howScoreWorks' } as const
 }
@@ -95,7 +96,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
   )
 
   const seeWhatChanged = status?.kind === 'updated'
-  // The building card isn't tappable, and the consent-off and paused cards go elsewhere, so "How it works" is its own link.
+  // The building card opens Areas to add, and the consent-off and paused cards go elsewhere, so "How it works" is its own link.
   const ownHowItWorks = card.kind === 'building' || card.kind === 'off' || card.kind === 'paused'
 
   const hasLinks = keepsSeeWhyRoom(card) || keepsSeeWhatChangedRoom(card) || seeWhatChanged || ownHowItWorks || (status?.kind === 'trend' && status.seeWhy)
@@ -114,23 +115,16 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
 
   return (
     <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.score">
-      {card.kind === 'building' ? (
-        // TODO(Sulaman): opens Areas to add once that screen exists; until then it isn't a button.
-        <View accessible accessibilityLabel={scoreCardA11yLabel(t, card)} testID={testIdFor.building} style={scoreRowStyles[layout]}>
-          {content}
-        </View>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={scoreCardA11yLabel(t, card)}
-          disabled={card.kind === 'loading'}
-          onPress={() => onOpen(cardTarget(card))}
-          testID={testIdFor[card.kind]}
-          style={({ pressed }) => [scoreRowStyles[layout], { opacity: pressed ? 0.7 : 1 }]}
-        >
-          {content}
-        </Pressable>
-      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={scoreCardA11yLabel(t, card)}
+        disabled={card.kind === 'loading'}
+        onPress={() => onOpen(cardTarget(card))}
+        testID={testIdFor[card.kind]}
+        style={({ pressed }) => [scoreRowStyles[layout], { opacity: pressed ? 0.7 : 1 }]}
+      >
+        {content}
+      </Pressable>
       {/* The links start where the text above them starts, beside the ring; at large text that is the card's edge. */}
       {hasLinks ? (
         <View style={isLarge ? null : styles.besideRing}>

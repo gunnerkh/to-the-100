@@ -3,9 +3,9 @@
 #   - Sleep with 2 confirmed nights of the last 7: level line "Building · 2 of 4 nights", next step "2 of 4 nights so
 #     far. Sleep joins your score at 4.", the progress line in What counts, Points with the weight line and the
 #     not-counted line only, no part points and no 0; Home's Sleep row still has no level ("—").
-#   - Food with 1 logged day: "Building · 1 of 3 days"; today's check-in is open, so the card has "Start check-in",
-#     which opens the check-in and returns to Food area detail. The food card is in it from 12:00 to 04:00 only: in the
-#     morning the check-in asks about yesterday, which the seed has answered.
+#   - Food with 1 logged day: "Building · 1 of 3 days". From 12:00 to 04:00 the check-in asks about food, so the card has
+#     "Start check-in", which opens the check-in and returns to Food area detail. From 04:00 to 12:00 the check-in asks
+#     about yesterday, which the seed has answered: no button, and when the question comes back (RF-208).
 #   - Plurals render (A2, #96): no raw "{…, plural, …}" text anywhere.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml: sleep 2 days ago, sleep and food yesterday, today's
 # check-in not started; review day today on the development clock). Not pending (T-RS4): F8 is on main (IDs:
@@ -106,43 +106,38 @@ env:
 - assertVisible:
     id: area.detail.level
     text: 'Building · 1 of 3 days'
-- assertVisible:
-    id: area.detail.nextStep.startCheckIn
-- tapOn:
-    id: area.detail.nextStep.startCheckIn
-- extendedWaitUntil:
-    visible:
-      id: checkIn.sheet
-    timeout: 5000
-# Which cards the check-in asks depends on the time (daily check-in 4.3). From 04:00 to 12:00 food and alcohol are asked
-# about yesterday, and only if yesterday has no answer. The seed answered yesterday's food but not its alcohol, so the
-# alcohol card always shows and its title says which case this is; it stands before the food card.
-- scrollUntilVisible:
-    element:
-      text: '(Yesterday · .+, Alcohol yesterday|Alcohol (today|yesterday))'
-# Morning: no food card. Sleep, mood and alcohol are the 3 questions; food would make it 4.
+# Morning (04:00 to 12:00): the food question is not in the check-in, so there is no button that leads to it.
 - runFlow:
     when:
       visible:
-        text: '(Yesterday · .+, )?Alcohol yesterday'
+        text: 'The food question comes back at .+'
     commands:
       - assertVisible:
-          text: '0 of 3 (questions )?answered'
+          text: 'The food question comes back at 12:00\.'
       - assertNotVisible:
-          id: checkIn.food
-# Any other time: the food card. It can be taller than what is left of the screen, so a part of it is enough.
+          id: area.detail.nextStep.startCheckIn
+# Any other time: the button, and the food card in the check-in it opens.
 - runFlow:
     when:
       notVisible:
-        text: '(Yesterday · .+, )?Alcohol yesterday'
+        text: 'The food question comes back at .+'
     commands:
+      - assertVisible:
+          id: area.detail.nextStep.startCheckIn
+      - tapOn:
+          id: area.detail.nextStep.startCheckIn
+      - extendedWaitUntil:
+          visible:
+            id: checkIn.sheet
+          timeout: 5000
+      # It can be taller than what is left of the screen, so a part of it is enough.
       - scrollUntilVisible:
           element:
             id: checkIn.food
           visibilityPercentage: 20
-- tapOn:
-    id: checkIn.sheet.close
-# Back on Food area detail, not Home (2.2).
+      - tapOn:
+          id: checkIn.sheet.close
+# On Food area detail, not Home (2.2).
 - extendedWaitUntil:
     visible:
       id: area.detail.pillar.food
