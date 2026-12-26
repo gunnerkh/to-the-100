@@ -1,4 +1,4 @@
-import { hasConfirmedSleepTimes, hasFoodLogDetails } from '@tothe100/platform-storage'
+import { hasConfirmedSleepTimes, hasFoodLogDetails, type SqlDatabase } from '@tothe100/platform-storage'
 import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { SignOutScreen } from '../components'
@@ -12,14 +12,25 @@ import { isReviewCompleted, readReviewState } from '../weeklyReviewStore'
 
 const openSignOutSync = createAppOpenSignOutSync(openAppSync)
 
-const readOnlyHereFrom = (answers: OnboardingAnswers | null) =>
-  readOnlyHereLines({
+const readOnlyHereFrom = (answers: OnboardingAnswers | null, signal: AbortSignal) => {
+  // Asked again after the open: the database can be a new one by then.
+  const stopWhenAborted = () => {
+    if (signal.aborted) throw new Error('Stopped reading for the sign-out screen')
+  }
+  const read = async <Result,>(query: (db: SqlDatabase) => Promise<Result>): Promise<Result> => {
+    stopWhenAborted()
+    const db = await openPersonalDatabase()
+    stopWhenAborted()
+    return query(db)
+  }
+  return readOnlyHereLines({
     answers,
-    readReviewState: async () => readReviewState(await openPersonalDatabase()),
-    isReviewCompleted: async (weekStart) => isReviewCompleted(await openPersonalDatabase(), weekStart),
-    hasSleepTimes: async () => hasConfirmedSleepTimes(await openPersonalDatabase()),
-    hasLogDetails: async () => hasFoodLogDetails(await openPersonalDatabase()),
+    readReviewState: () => read(readReviewState),
+    isReviewCompleted: (weekStart) => read((db) => isReviewCompleted(db, weekStart)),
+    hasSleepTimes: () => read(hasConfirmedSleepTimes),
+    hasLogDetails: () => read(hasFoodLogDetails),
   })
+}
 
 // Me → Sign out (architecture 5.3.3). After the wipe the app starts again at onboarding screen 1 with "You're signed
 // out." once: the root layout remounts its providers on the reset, and the tabs redirect to onboarding because the new
@@ -27,7 +38,7 @@ const readOnlyHereFrom = (answers: OnboardingAnswers | null) =>
 const SignOutRoute = () => {
   const router = useRouter()
   const { status, answers } = useOnboarding()
-  const readOnlyHere = useRef(() => readOnlyHereFrom(status === 'ready' ? answers : null)).current
+  const readOnlyHere = useRef((signal: AbortSignal) => readOnlyHereFrom(status === 'ready' ? answers : null, signal)).current
   const openExport = () => {
     requestExportRowFocus()
     router.back()

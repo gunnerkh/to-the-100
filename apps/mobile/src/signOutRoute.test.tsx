@@ -15,7 +15,10 @@ import { emptyLocalState } from './weeklyReview'
 
 jest.mock('./onboardingServices', () => ({
   ...jest.requireActual('./onboardingServices'),
-  openAppSync: jest.fn(async () => ({ signOut: jest.fn(), wipe: jest.fn() })),
+  openAppSync: jest.fn(async () => ({
+    signOut: jest.fn(async () => ({ pending: 1, stuck: 0, healthErasePending: false, heldOnPhone: false })),
+    wipe: jest.fn(),
+  })),
   openPersonalDatabase: jest.fn(),
 }))
 
@@ -23,8 +26,9 @@ const updatedAt = '2026-12-20T10:00:00.000Z'
 let ids = 0
 const options = { updatedAt, newId: () => `id-${(ids += 1)}` }
 
-const openSignOut = async (answers: Partial<OnboardingAnswers>, database: SqlDatabase | null) => {
+const openSignOut = async (answers: Partial<OnboardingAnswers>, database: SqlDatabase | null, opened: Promise<void> = Promise.resolve()) => {
   jest.mocked(openPersonalDatabase).mockImplementation(async () => {
+    await opened
     if (!database) throw new Error('locked')
     return database
   })
@@ -78,6 +82,43 @@ describe('Me → Sign out', () => {
     await openSignOut({}, null)
     await screen.findByTestId('me.signOut.phoneOnly')
     expect(shown()).toEqual(['review', 'sleep', 'logs'])
+  })
+
+  // Hirao: a slow read must not start another one later, when the wipe may have made a new, empty database.
+  it.each([
+    ['the limit passes', false],
+    ['the limit passes and "Sign out" is tapped', true],
+  ])('a slow first read, then %s: no second read starts', async (_name, tapsSignOut) => {
+    const db = await withHalfReview(false)
+    let finishFirstRead = () => {}
+    const firstRead = new Promise<void>((resolve) => (finishFirstRead = resolve))
+    const getFirst = jest.spyOn(db, 'getFirst').mockImplementation(async (sql) => {
+      if (!sql.includes('weekly_review_state')) return null
+      await firstRead
+      return { value: JSON.stringify({ ...emptyLocalState, who5Draft: { weekStart: '2026-12-14', answers: [3, null, null, null, null] } }) } as never
+    })
+    const getAll = jest.spyOn(db, 'getAll')
+    await openSignOut({}, db)
+    await act(async () => jest.advanceTimersByTime(1000))
+    expect(shown()).toEqual(lines)
+    if (tapsSignOut) await fireEvent.press(screen.getByTestId('me.signOut.confirm'))
+    const opens = jest.mocked(openPersonalDatabase).mock.calls.length
+    const reads = getFirst.mock.calls.length + getAll.mock.calls.length
+    await act(async () => finishFirstRead())
+    await act(async () => jest.advanceTimersByTime(100))
+    expect(jest.mocked(openPersonalDatabase).mock.calls.length).toBe(opens)
+    expect(getFirst.mock.calls.length + getAll.mock.calls.length).toBe(reads)
+  })
+
+  it('a database that opens only after the limit is not read', async () => {
+    const db = await openTestDatabase()
+    let open = () => {}
+    await openSignOut({}, db, new Promise<void>((resolve) => (open = resolve)))
+    await act(async () => jest.advanceTimersByTime(1000))
+    const reads = [jest.spyOn(db, 'getFirst'), jest.spyOn(db, 'getAll')]
+    await act(async () => open())
+    await act(async () => jest.advanceTimersByTime(100))
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
   })
 
   it('the export link goes back to Me, onto the Export my data row', async () => {

@@ -22,8 +22,8 @@ export type SignOutScreenProps = SignOutFlowServices & {
   isSignedIn?: boolean
   /** Mismatch only: opens Need help?, the only way to it while the app's other screens are closed. */
   onNeedHelp?: () => void
-  /** Sign out only: what is saved only on this phone (RF-210). Left out: no card (tests). Never changes. */
-  readOnlyHere?: () => Promise<readonly OnlyHereLine[]>
+  /** Sign out only: what is saved only on this phone (RF-210). Left out: no card (tests). Never changes. Starts no read once `signal` is aborted. */
+  readOnlyHere?: (signal: AbortSignal) => Promise<readonly OnlyHereLine[]>
   /** Sign out only: leaves as Cancel does, onto Me's Export my data row. */
   onOpenExport?: () => void
 }
