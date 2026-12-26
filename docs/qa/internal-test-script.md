@@ -53,7 +53,7 @@ Things to watch on **every** screen (write a note whenever one fails):
 - **Kind words.** No blame, no guilt, no "missed", "failed", "streak", "error". No exclamation marks in praise.
 - **No red** for scores or areas, and colour never carries meaning alone: there are always words too.
 - **Missing is not bad.** Something you didn't answer shows "—" or "Not added yet", **never 0**, and never a warning.
-- **No sliders.** Numbers use + and − steppers or buttons.
+- **No sliders.** Numbers use + and − steppers, buttons or the number keys.
 - **Language** (runs C and D): the meaning is right; the words are the ones a 40-70 year old would use; Azerbaijani long words wrap without breaking the layout; Japanese lines don't break in the middle of a word and no line starts with 。 or 、.
 
 ### Step 1. Onboarding
@@ -66,7 +66,7 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 - "Step 1 of 9" and "Step 2 of 9" are written out on the first two screens only. The bar shows progress on the rest.
 - Every question screen has Skip. The consent screen has "Continue without agreeing" instead.
 - "Why we ask" opens a short, calm reason on the tobacco and alcohol screens.
-- "Check your details": birth year, height and weight use steppers, not sliders or a keyboard you must fight.
+- "Check your details": birth year, height and weight are typed with the number keys, in kg or lb and cm or feet and inches. Nothing you typed gets lost or changes by itself.
 - "Your rhythm": the check-in time, the review day, app lock and the reminder question are clear.
 - "Your information is on this phone": the screen says that signing in isn't ready, that we don't have a copy, and that we can't get your information back if you delete the app or lose the phone. Tap "Continue". Home should open. Write a note if it gets stuck or if anything on it frightens you.
 - Write roughly how many minutes onboarding took.

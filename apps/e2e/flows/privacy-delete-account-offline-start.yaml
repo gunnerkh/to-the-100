@@ -81,6 +81,10 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: me.privacy.deleteAccount
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: me.privacy.deleteAccount
 - extendedWaitUntil:

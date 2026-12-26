@@ -23,6 +23,10 @@ export const testIdFeatures = [
   'language',
   // "Is this right?", the same window wherever a height, weight or waist is typed (docs/design/profile.md)
   'valueCheck',
+  // "Are you 18 or older?", the same window in setup and in Profile (docs/design/profile.md)
+  'ageCheck',
+  // The entry pages of Me → Profile, `profile.edit.<field>` (docs/design/profile.md 8)
+  'profile',
   'paywall',
   'quit',
   'needHelp',

@@ -1,0 +1,101 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createI18n, en, flattenKeys } from '@tothe100/core-i18n'
+import { describe, expect, it } from 'vitest'
+import { appHasTestId, readAppTestIds } from './appTestIds'
+import { extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, listSubflows, needsSeedLink, textWithSubflows } from './flows'
+import { profileTestIds, unitTestIds } from './profileTestIds'
+import { isValidTestId } from './testIds'
+
+// Me → Profile and the units. The units are kept in secure storage, which on iPhone outlives clearState, so a flow that
+// leaves a choice behind changes the unit of every number typed after it.
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const flows = listFlows(join(packageRoot, 'flows'))
+const allFiles = [...flows, ...listSubflows(join(packageRoot, 'flows'))]
+const mobileSource = join(packageRoot, '..', 'mobile', 'src')
+const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
+const fullText = (flow: (typeof flows)[number]) => textWithSubflows(flow.path, flow.text).join('\n')
+const unitTap = /- tapOn:\n +id: (?:me\.language\.(?:weight|length)|area\.add\.unit)\./g
+const listed = [...profileTestIds, ...unitTestIds]
+// Put together from two variables, which the reader of the app's IDs doesn't follow: these are looked up in their components.
+const isComposed = (testId: string) =>
+  /^(me\.language\.(weight\.(kg|lb)|length\.(cm|ftIn))|profile\.edit\.(height\.field\.inches|sex\.answer\.(female|male|preferNotToSay)))$/.test(testId)
+
+describe('Profile and units flow', () => {
+  const profileFlows = flows.filter((flow) => flow.tags.includes('profile'))
+
+  it('is profile-and-units.yaml, which runs by default and needs no seed', () => {
+    expect(profileFlows.map((flow) => flow.name)).toEqual(['profile-and-units.yaml'])
+    expect(profileFlows.every((flow) => isRunnableByDefault(flow) && !needsSeedLink(flow))).toBe(true)
+  })
+
+  it('selects only test IDs the app sets', () => {
+    const ids = profileFlows.flatMap((flow) => extractTestIds(fullText(flow)))
+    expect([...new Set(ids)].filter((testId) => !isComposed(testId) && !appHasTestId(appIds, testId))).toEqual([])
+  })
+
+  it('expects the strings from core-i18n', () => {
+    const { t } = createI18n({ language: 'en' })
+    const text = profileFlows[0]?.text ?? ''
+    const row = (label: string, value: string) => `${label}, ${value}`
+    const birthYear = t('onboarding.profile.birthYear')
+    const height = t('onboarding.profile.height')
+    const summary = (weightUnit: string, lengthUnit: string) => t('settings.language.summary', { language: 'English', weightUnit, lengthUnit })
+    const expected = [
+      ...[birthYear, height].map((label) => t('profile.rowEmptyA11y', { label })),
+      row(birthYear, '1965'),
+      row(birthYear, '1962'),
+      row(height, t('onboarding.profile.heightValue', { value: '165' })),
+      row(height, t('onboarding.profile.heightValue', { value: '167.6' })),
+      ...[5, 6].map((inches) => row(height, t('settings.units.feetInches', { feet: 5, inches }))),
+      summary('kg', 'cm'),
+      summary('lb', 'ft'),
+      summary('lb', 'cm'),
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+  })
+})
+
+describe('flows that choose a unit', () => {
+  it('are profile-and-units.yaml only', () => {
+    expect(flows.filter((flow) => fullText(flow).match(unitTap)).map((flow) => flow.name)).toEqual(['profile-and-units.yaml'])
+  })
+
+  it('remove the choice after the last one, and start no new setup', () => {
+    const text = flows.find((flow) => flow.name === 'profile-and-units.yaml')?.text ?? ''
+    const removes = text.indexOf('- runFlow: subflows/delete-account-confirm.yaml')
+    expect(Math.max(...[...text.matchAll(unitTap)].map((match) => match.index))).toBeLessThan(removes)
+    expect(text.slice(removes)).toContain('id: me.deleteAccount.state.done')
+    expect(text.slice(removes)).not.toMatch(/- tapOn:|complete-onboarding/)
+  })
+})
+
+describe('Profile and unit test IDs', () => {
+  it('follow the convention, each once', () => {
+    expect(listed.filter((testId) => !isValidTestId(testId))).toEqual([])
+    expect(new Set(listed).size).toBe(listed.length)
+  })
+
+  it('are all set by the app', () => {
+    expect(listed.filter((testId) => !isComposed(testId) && !appHasTestId(appIds, testId))).toEqual([])
+    const component = (...path: string[]) => readFileSync(join(mobileSource, 'components', ...path), 'utf8')
+    const unitChoice = component('UnitChoice', 'UnitChoice.tsx')
+    expect(unitChoice).toContain('testID: `${testID}.${unit}`')
+    expect(unitChoice).toContain("WeightUnit[] = ['kg', 'lb']")
+    expect(unitChoice).toContain("LengthUnit[] = ['cm', 'ftIn']")
+    const languageScreen = component('LanguageChoice', 'LanguageScreen.tsx')
+    expect(['me.language.weight', 'me.language.length'].filter((testId) => !languageScreen.includes(`testID="${testId}"`))).toEqual([])
+    expect(component('MeasureField', 'MeasureInput.tsx')).toContain('testID={`${testID}.inches`}')
+    const choiceEntry = component('ProfileScreen', 'ProfileChoiceEntry.tsx')
+    expect(choiceEntry).toContain('testID={`${testID}.answer.${id}`}')
+    expect(['female', 'male', 'preferNotToSay'].filter((id) => !choiceEntry.includes(`, '${id}']`))).toEqual([])
+  })
+
+  it('every flow uses only listed ones', () => {
+    const own = /^((tabs\.)?me\.profile|profile\.edit|me\.language\.(weight|length))(\.|$)/
+    for (const flow of allFiles) {
+      expect(extractTestIds(flow.text).filter((testId) => own.test(testId) && !listed.includes(testId)), flow.name).toEqual([])
+    }
+  })
+})

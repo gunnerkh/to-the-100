@@ -1,0 +1,26 @@
+# From any tab: Me → "Language and units".
+appId: com.tothe100.app
+---
+# The tool reads a place while the screen still slides in and then taps beside it (25 Dec, iPhone simulator).
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: tabs.me.language
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.me.language
+- extendedWaitUntil:
+    visible:
+      id: me.language.title
+    timeout: 5000
+- waitForAnimationToEnd

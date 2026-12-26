@@ -37,7 +37,7 @@ describe('flows that choose a language', () => {
   it.each(['en', 'ja'] as const)('language-switch.yaml expects the real %s titles', (language) => {
     const text = flows.find((flow) => flow.name === 'language-switch.yaml')?.text ?? ''
     const { t } = createI18n({ language })
-    const titles = [t('onboarding.welcome.title'), t('settings.language.heading')]
+    const titles = [t('onboarding.welcome.title'), t('settings.language.title')]
     expect(titles.filter((title) => !flowMatchesText(text, title))).toEqual([])
   })
 })
