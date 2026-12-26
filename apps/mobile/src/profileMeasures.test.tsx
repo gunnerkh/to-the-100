@@ -13,9 +13,11 @@ import WeightsRoute from './app/profile/weights'
 import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
 import { addDays } from './checkInAnswers'
 import { HealthNumbersToastHost, healthNumbersToast } from './components'
+import { spacing } from './consts'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { useCheckIn, useFocusOffer, useOnboarding } from './hooks'
 import { emptyAnswers, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
+import { safeAreaMetrics } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 import { createMemoryUnits } from './unitTestHarness'
 
@@ -357,6 +359,28 @@ describe('the list of weights', () => {
     await press('me.weights.confirm')
     expect(await app.live('weight')).toEqual([])
     expect(listed('me.weights')).toEqual([])
+  })
+
+  // The phone's own bar at the bottom is part of the footer's height.
+  it.each([
+    ['weight', 'me.weights', 1.45, 98],
+    ['waist', 'me.waists', 1, 98],
+    ['weight', 'me.weights', 1.5, safeAreaMetrics.insets.bottom],
+    ['waist', 'me.waists', 1.95, safeAreaMetrics.insets.bottom],
+  ] as const)('the message after a deleted %s (%s) at text size %s stands %s and a little from the bottom, never over the add button', async (kind, list, fontScale, below) => {
+    mockFontScale = fontScale
+    await start({ measures: [[kind, '2026-11-28', 72]] })
+    await press(`me.profile.${kind}`)
+    await fireEvent(screen.getByTestId(`${list}.footer`), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 98 } } })
+    await press(`${list}.row0.delete`)
+    await press(`${list}.confirm`)
+    expect(screen.getByTestId('home.toast.healthNumbers')).toHaveStyle({ bottom: below + spacing.item })
+    // Adding one at once: "Save" is in the same place.
+    await press(`${list}.add`)
+    expect(screen.getByTestId('home.toast.healthNumbers')).toHaveStyle({ bottom: below + spacing.item })
+    await press('area.add.back')
+    await press(`${list}.back`)
+    expect(screen.getByTestId('home.toast.healthNumbers')).toHaveStyle({ bottom: spacing.section })
   })
 
   it('from 150% text "Delete" stands under the number and its date', async () => {

@@ -73,6 +73,7 @@ describe('Profile flows', () => {
       row(alcohol, t('common.yes')),
       t('pillar.detail.notAddedYet'),
       t('profile.weights.deleteTitle'),
+      t('profile.weights.deleted'),
       `${kg} · Saturday 26 December`,
     ]
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])

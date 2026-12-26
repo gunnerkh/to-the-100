@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusTarget } from '../../accessibilityFocus'
 import { largeTextFontScale, spacing } from '../../consts'
 import { useEntrySave, useLeaveInFront, useMeasureList, useOnboarding, useUnits } from '../../hooks'
@@ -11,7 +12,7 @@ import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
 import { canCalculateScore } from '../../onboardingFlow'
 import { EntryFrame } from '../AreasToAddScreen'
 import { healthNumbersToast } from '../HealthNumbers'
-import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
+import { AppText, DividedCard, doesFooterScroll, PrimaryButton, TextLink } from '../OnboardingParts'
 import { measureListKeys } from './consts'
 import { MeasureDeleteDialog } from './MeasureDeleteDialog'
 import { MeasuresGate, ProfileGate } from './ProfileGate'
@@ -37,7 +38,10 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
   const { answers, healthConsent, services } = useOnboarding()
   const { entries, today, remove } = useMeasureList(kind)
   const unit = measureUnitFor(kind, useUnits())
-  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
+  const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
+  const insets = useSafeAreaInsets()
+  const [footerHeight, setFooterHeight] = useState(0)
   const { run, message, show, clear } = useEntrySave()
   const { leave, openOnTop } = useLeaveInFront()
   const [asked, setAsked] = useState<MeasureEntry | null>(null)
@@ -58,6 +62,12 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
     const frame = requestAnimationFrame(close)
     return () => cancelAnimationFrame(frame)
   }, [close, isShown])
+
+  // The message about a delete stands above the add button, so it never takes its taps; from 150% text the button scrolls,
+  // and the message stands above the phone's own bar. Kept while adding one, which has "Save" in the same place.
+  const toastBottom = (doesFooterScroll(fontScale) ? insets.bottom : footerHeight) + spacing.item
+  useEffect(() => healthNumbersToast.setBottom(toastBottom), [toastBottom])
+  useEffect(() => () => healthNumbersToast.setBottom(null), [])
 
   // Back from adding one: the button gets the screen reader's focus.
   useFocusEffect(
@@ -104,7 +114,7 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
   return (
     <>
       {isShown ? (
-        <EntryFrame testID={keys.screen} backTestID={keys.back} onBack={close} footer={<PrimaryButton ref={(view) => void (addRef.current = view)} label={t(keys.add)} onPress={add} testID={keys.addButton} />}>
+        <EntryFrame testID={keys.screen} backTestID={keys.back} onBack={close} onFooterHeight={setFooterHeight} footer={<PrimaryButton ref={(view) => void (addRef.current = view)} label={t(keys.add)} onPress={add} testID={keys.addButton} />}>
           <AppText variant="title" ref={(view) => void (titleRef.current = view)}>
             {t(keys.title)}
           </AppText>

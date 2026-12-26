@@ -271,10 +271,17 @@ env:
 - takeScreenshot: profile-weights-05-window-${LANGUAGE}
 - tapOn:
     id: me.weights.confirm
+# The message is there for 4 seconds, above "Add weight" and not over it: see the picture. Its ID and its text are two
+# elements on iPhone, so two steps.
 - extendedWaitUntil:
     visible:
       id: home.toast.healthNumbers
     timeout: 5000
+- takeScreenshot: profile-weights-06-deleted-${LANGUAGE}
+- assertVisible:
+    text: 'Weight deleted\.'
+- assertVisible:
+    id: me.weights.add
 - extendedWaitUntil:
     notVisible:
       id: me.weights.delete.detail
@@ -341,4 +348,4 @@ env:
       id: me.profile.alcohol
       text: 'Alcohol, Yes'
     timeout: 5000
-- takeScreenshot: profile-weights-06-alcohol-${LANGUAGE}
+- takeScreenshot: profile-weights-07-alcohol-${LANGUAGE}
