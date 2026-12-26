@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AppLockServices } from '../../appLock'
 import { AppLockContext, useAppLockController, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -44,6 +44,9 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
     if (!snapshot.isLocked) setShowsNeedHelp(false)
   }, [snapshot.isLocked])
 
+  // Nothing on the screen opened the notice, so the focus goes to the screen under it.
+  const contentRef = useRef<ViewInstance | null>(null)
+
   const isLoading = snapshot.setting === 'loading'
   const hidesContent = isLoading || snapshot.isLocked || snapshot.isCovered
   const isLockModalVisible = snapshot.isLocked || snapshot.isCovered
@@ -54,6 +57,8 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
         {/* Hidden from screen readers until the setting is known, and while locked or covered: Home's number and the
             tab bar must not be reachable under the lock (Malik's L3). The cover alone isn't relied on for that. */}
         <View
+          ref={contentRef}
+          collapsable={false}
           style={styles.fill}
           accessibilityElementsHidden={hidesContent}
           importantForAccessibility={hidesContent ? 'no-hide-descendants' : 'auto'}
@@ -83,7 +88,7 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
           <PrivacyCover testID="lock.cover" />
         )}
       </WindowCover>
-      <ConfirmDialog visible={snapshot.showsTurnedOffNotice} onCancel={controller.dismissTurnedOffNotice} testID="lock.turnedOff">
+      <ConfirmDialog visible={snapshot.showsTurnedOffNotice} onCancel={controller.dismissTurnedOffNotice} returnFocusRef={contentRef} testID="lock.turnedOff">
         <AppText>{t('appLock.turnedOffNotice')}</AppText>
         <PrimaryButton label={t('common.ok')} onPress={controller.dismissTurnedOffNotice} testID="lock.turnedOff.ok" />
       </ConfirmDialog>

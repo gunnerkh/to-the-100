@@ -3,7 +3,7 @@ import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
-export type AppTextVariant = 'title' | 'question' | 'body' | 'strong' | 'quiet' | 'secondary'
+export type AppTextVariant = 'title' | 'question' | 'body' | 'strong' | 'quiet' | 'secondary' | 'small'
 
 export type AppTextProps = {
   children: ReactNode
@@ -69,6 +69,11 @@ const styles = StyleSheet.create({
     lineHeight: lineHeights.body,
   },
   secondary: {
+    fontSize: typography.secondary,
+    lineHeight: lineHeights.secondary,
+  },
+  // The secondary size in the text colour (Need help).
+  small: {
     fontSize: typography.secondary,
     lineHeight: lineHeights.secondary,
   },

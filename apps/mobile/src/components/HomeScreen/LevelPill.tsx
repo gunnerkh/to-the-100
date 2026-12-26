@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Level } from '@tothe100/core-scoring'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { levelLabelKeys, lineHeights, maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
+import { SmallIcon } from '../SmallIcon'
 
 type ShownLevel = keyof typeof levelLabelKeys
 
@@ -48,7 +48,7 @@ export const LevelPill = ({ level, quitPhase, showChevron = true, isLarge = fals
   const background = { gettingStarted: themeColors.levelNeutral, good: themeColors.levelGood, great: themeColors.levelGreat }[level]
   return (
     <View testID={testID} style={[styles.pill, isLarge && styles.largePill, { backgroundColor: background }]}>
-      {level === 'great' ? <Ionicons name="checkmark" size={16} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      {level === 'great' ? <SmallIcon name="checkmark" size={16} color={themeColors.text} /> : null}
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.pillText, isLarge && styles.largeText, { color: themeColors.text }]}>
         {t(levelLabelKeys[level])}
       </Text>

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ScrollView, StyleSheet, View, type TextInstance, type ViewInstance } from 'react-native'
@@ -8,9 +7,10 @@ import { addDays } from '../../checkInAnswers'
 import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
 import { useCheckIn, useFocusDays, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
-import { TopBar } from '../AreaDetailScreen'
 import { Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, ProgressBar, SecondaryButton, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
+import { TopBar } from '../TopBar'
 import { daysCountedLineFor, howItCountsFor, isCountedBySteps, progressLineFor, untilLineFor } from './focusDetailText'
 
 export type FocusDetailScreenProps = {
@@ -109,10 +109,11 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const frame = (testID: string, children: ReactNode) => (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="focus.detail" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
-        <TopBar onBack={onBack} testID="focus.detail.back" />
-        <View testID={testID} style={styles.section}>
-          {children}
-        </View>
+        <TopBar onBack={onBack} testID="focus.detail.back">
+          <View testID={testID} style={styles.section}>
+            {children}
+          </View>
+        </TopBar>
       </ScrollView>
       {toast ? (
         <Toast
@@ -307,7 +308,7 @@ const CountedLine = ({ text, testID, ref }: CountedLineProps) => {
   const themeColors = useThemeColors()
   return (
     <View ref={ref} accessible style={styles.counted} testID={testID}>
-      <Ionicons name="checkmark" size={22} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
+      <SmallIcon name="checkmark" size={22} color={themeColors.text} />
       <AppText>{text}</AppText>
     </View>
   )

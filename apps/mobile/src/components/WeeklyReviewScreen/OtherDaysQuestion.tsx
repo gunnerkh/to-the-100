@@ -1,18 +1,20 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { dateOf, emptyAnswers, isCardAnswered } from '../../checkInAnswers'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useScrollRowToTop, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
 import { DrinksCard, FoodCard } from '../CheckInCards'
 import { AppText } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 
 export type OtherDaysQuestionProps = {
   // Fixed when the screen opens (newest first, at most 6), so a row doesn't vanish once it is filled in.
   days: readonly string[]
   isDrinker: boolean
+  // The page's scroll view.
+  scrollRef: RefObject<ScrollViewInstance | null>
 }
 
 const formatDay = (language: string, day: string) =>
@@ -20,12 +22,27 @@ const formatDay = (language: string, day: string) =>
 
 // 5.6 Fill in other days: one day open at a time, with the check-in's Food and Alcohol cards for that day. Answers
 // save on tap to that day's check-in, with the check-in's rules; untouched questions stay unanswered.
-export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) => {
+export const OtherDaysQuestion = ({ days, isDrinker, scrollRef }: OtherDaysQuestionProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const checkIn = useCheckIn()
   const { services } = useOnboarding()
   const [openDay, setOpenDay] = useState<string | null>(null)
+  const scrollRowToTop = useScrollRowToTop(scrollRef)
+  const dayRefs = useRef(new Map<string, ViewInstance | null>())
+  const dayToShow = useRef<string | null>(null)
+
+  const toggle = (day: string, isOpen: boolean) => {
+    dayToShow.current = isOpen ? null : day
+    setOpenDay(isOpen ? null : day)
+  }
+  // The opened day has its new size, so the day that was open before has closed too: both change in one layout. Its row
+  // comes to the top then, or closing a long day above it would leave the food question off the screen.
+  const onDayLayout = (day: string) => {
+    if (dayToShow.current !== day) return
+    dayToShow.current = null
+    void scrollRowToTop(dayRefs.current.get(day) ?? null)
+  }
   const locale = localeFor(i18n.language, services.region)
 
   return (
@@ -38,12 +55,21 @@ export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) =
         const label = formatDay(locale, day)
         const isOpen = openDay === day
         return (
-          <View key={day} style={styles.day}>
+          <View
+            key={day}
+            ref={(view) => {
+              dayRefs.current.set(day, view)
+            }}
+            collapsable={false}
+            onLayout={() => onDayLayout(day)}
+            style={styles.day}
+            testID={`weeklyReview.otherDays.group${index}`}
+          >
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
               accessibilityLabel={t(isAdded ? 'weeklyReview.otherDays.rowAddedA11yLabel' : 'weeklyReview.otherDays.rowAddA11yLabel', { date: label })}
-              onPress={() => setOpenDay(isOpen ? null : day)}
+              onPress={() => toggle(day, isOpen)}
               testID={`weeklyReview.otherDays.day${index}`}
               style={({ pressed }) => [styles.row, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
             >
@@ -51,7 +77,7 @@ export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) =
                 {label}
               </Text>
               <View style={styles.action}>
-                {isAdded ? <Ionicons name="checkmark-circle" size={20} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+                {isAdded ? <SmallIcon name="checkmark-circle" size={20} color={themeColors.accent} /> : null}
                 <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.actionText, { color: themeColors.accent }]}>
                   {t(isAdded ? 'weeklyReview.otherDays.added' : 'weeklyReview.otherDays.add')}
                 </Text>

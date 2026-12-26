@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { keepWordsWhole } from '../../japaneseBreaks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
 import { ScoreRingBlock, scoreCardA11yLabel, scoreRowStyles, ScoreStatusLine, statusLineFor, trendIconFor } from '../HomeScreen'
 import { AppText, StatusMessage, TextLink } from '../OnboardingParts'
@@ -47,7 +48,7 @@ export const ProgressScoreCard = ({ card, layout, failed, onRetry, onOpenConsent
               testID="progress.score.consent"
             />
           ) : (
-            <ScoreStatusLine text={line} icon={card.kind === 'number' ? trendIconFor(card.status) : null} testID="progress.score.status" iconTestID="progress.score.trendIcon" />
+            <ScoreStatusLine text={keepWordsWhole(line)} icon={card.kind === 'number' ? trendIconFor(card.status) : null} testID="progress.score.status" iconTestID="progress.score.trendIcon" />
           )}
         </View>
       </View>

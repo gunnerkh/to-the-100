@@ -5,7 +5,7 @@
 | Version | 1 |
 | Owner | Seima (localisation). Health rows also go to Dr. Fatima; English questions to Halimat; locale-file fixes to Sulaman |
 | Last updated | 30 November 2026 |
-| Strings | **226**, all already in the app's locale files on `main` and marked NEEDS NATIVE REVIEW: Snap or say (`snap.*`, 129), AI messages (`ai.*`, 4), sign-in and the email code (`onboarding.signIn.*`, `onboarding.emailSignIn.*`, 14), four new Need help lines (`help.*`, 4) and Home (`home.*`, 75) |
+| Strings | **225** (226 until 26 Dec 2026: row 95 `snap.edit.back` is gone, the app has one Back text, `common.back`), all already in the app's locale files on `main` and marked NEEDS NATIVE REVIEW: Snap or say (`snap.*`, 128), AI messages (`ai.*`, 4), sign-in and the email code (`onboarding.signIn.*`, `onboarding.emailSignIn.*`, 14), four new Need help lines (`help.*`, 4) and Home (`home.*`, 75) |
 | Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** **Corrected 6 Dec 2026 (RF-48):** the proposed fixes were applied to `az.ts` and `ja.ts` after this batch was written (for example `snap.screen.intro`, `snap.title.meal`; found in the 5 Dec review, Seima S-07). So the "AZ now" / "JA now" columns are older than the app: reviewers read the app or the "Proposed fix" column. State per batch: [batch register](batch-register.md) |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 2](native-review-batch-2.md), [glossary](../process/glossary.md), [string inventory](string-inventory.md), [snap-confirm](../design/snap-confirm.md), [need help 7.1](../design/need-help.md#71-final-wording-en-approved-az-and-ja-are-drafts-for-seima-and-the-native-reviewers), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
@@ -182,7 +182,6 @@ Drinks rows are **HW**: the count is information, never a judgement ([snap-confi
 | 92 | `snap.add.needsName` | Type a name first. | Əvvəlcə adını yazın. | まず名前を入力してください。 | Fine | — | Inline message | short | — | 3 |
 | 93 | `snap.edit.title` | Change item | Dəyişin | 項目を変更 | AZ: the title is the same word as the button; acceptable? **Fix JA** (項目) | JA → `内容を変更` | Editor title | short | GL G91 | 2 |
 | 94 | `snap.edit.drinkTitle` | Change drink | İçkini dəyişin | 飲み物を変更 | Fine | — | Editor title | short | — | 3 |
-| 95 | `snap.edit.back` | Back | Geri | 戻る | Fine | — | Back arrow label | short | — | 3 |
 | 96 | `snap.edit.name` | Name | Ad | 名前 | Fine | — | Field label | short | — | 3 |
 | 97 | `snap.edit.countsAs` | Counts as | Aid olduğu qrup | 食品グループ | Fine | — | Chip group heading | short | GL G90 | 3 |
 | 98 | `snap.edit.anyOfThese` | Any of these? | Bunlardan hansısa? | この中にありますか？ | **Fix AZ** to the glossary pattern for the same limit chips (G51: "Bu gün bunlardan nəsə oldu?"). "hansısa" (any particular one) is a little odd | AZ → `Bunlardan nəsə var?` | Heading over the 5 limit chips | short | GL G51 | 2 |

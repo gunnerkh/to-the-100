@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { PillarId, ScoreMove } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
@@ -8,13 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { areaGroups, lineHeights, maxFontSizeMultiplier, pillarLabelKeys, primaryButtonHeight, radius, spacing, typography } from '../../consts'
-import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useIconSize, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import { joinCharacters } from '../../japaneseBreaks'
 import { localeFor } from '../../locale'
 import { quitDateLabel } from '../../quitPlan'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
-import { TopBar } from '../AreaDetailScreen'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
+import { TopBar } from '../TopBar'
 
 export type WhyScoreMovedLink = { to: 'area'; pillar: PillarId } | { to: 'scoreConsent' } | { to: 'howScoreWorks' }
 
@@ -63,7 +64,7 @@ const reviewDayLabel = (day: string, language: string, locale: string): string =
 const noBreak = (text: string): string => text.replace(/ /g, '\u00A0')
 
 const unbreakableDate = (date: string, language: string): string => {
-  if (language === 'ja') return [...date].join('\u2060')
+  if (language === 'ja') return joinCharacters(date)
   if (date.includes(', ')) return date.split(', ').map(noBreak).join(', ')
   const weekdayEnd = date.indexOf(' ')
   if (weekdayEnd < 0) return date
@@ -96,6 +97,7 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
   const themeColors = useThemeColors()
   const parts = area ? splitAreaLine(label, area) : [label]
   const { lineHeight } = useStatusLineHeight()
+  const shownChevronSize = useIconSize(chevronSize)
   return (
     <Pressable
       ref={lineRef}
@@ -112,7 +114,7 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
           </Text>
         ))}
       </View>
-      <Ionicons name="chevron-forward" size={chevronSize} color={themeColors.accent} style={{ marginTop: (lineHeight - chevronSize) / 2 }} accessibilityElementsHidden importantForAccessibility="no" />
+      <SmallIcon name="chevron-forward" size={chevronSize} color={themeColors.accent} style={{ marginTop: (lineHeight - shownChevronSize) / 2 }} />
     </Pressable>
   )
 }
@@ -333,10 +335,11 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="progress.why" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
-        <TopBar onBack={onBack} testID="progress.why.back" />
-        <AppText variant="title" ref={title} testID="progress.why.title">
-          {t('progress.moved.title')}
-        </AppText>
+        <TopBar onBack={onBack} testID="progress.why.back">
+          <AppText variant="title" ref={title} testID="progress.why.title">
+            {t('progress.moved.title')}
+          </AppText>
+        </TopBar>
         {stateContent()}
         <View style={styles.links}>
           <TextLink isFlush role="link" label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="progress.why.howScoreWorks" />

@@ -58,7 +58,6 @@ export const ItemEditor = ({ item, onDone, onBack, onRemove }: ItemEditorProps) 
       title={t('snap.edit.title')}
       onBack={onBack}
       backTestID="snap.edit.back"
-      backLabel={t('snap.edit.back')}
       testID="snap.edit"
       footer={
         <>

@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { maxFontSizeMultiplier, spacing, typography } from '../../consts'
+import { lineHeights, maxFontSizeMultiplier, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
 export type PlaceholderScreenProps = {
@@ -46,9 +46,11 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.screenPadding,
     paddingTop: spacing.screenPadding,
+    paddingBottom: spacing.section,
   },
   title: {
     fontSize: typography.screenTitle,
+    lineHeight: lineHeights.screenTitle,
     fontWeight: '600',
   },
 })

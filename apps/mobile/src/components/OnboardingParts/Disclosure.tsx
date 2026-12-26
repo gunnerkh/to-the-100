@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useReadOnShow, useThemeColors, type Notice } from '../../hooks'
+import { SmallIcon } from '../SmallIcon'
 
 export type DisclosureProps = {
   label: string
@@ -27,13 +28,7 @@ export const Disclosure = ({ label, children, testID }: DisclosureProps) => {
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.accent }]}>
           {label}
         </Text>
-        <Ionicons
-          name={isOpen ? 'chevron-up' : 'chevron-down'}
-          size={20}
-          color={themeColors.accent}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
+        <SmallIcon name={isOpen ? 'chevron-up' : 'chevron-down'} size={20} color={themeColors.accent} />
       </Pressable>
       {isOpen ? <View style={[styles.body, { borderColor: themeColors.divider }]}>{children}</View> : null}
     </View>

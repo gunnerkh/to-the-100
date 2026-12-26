@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
+import { BackButton } from '../TopBar'
+import { AnswerHeightContext } from './AnswerButton'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
@@ -71,6 +73,7 @@ export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onB
 // From this text size the footer scrolls with the content instead of being pinned, so large buttons
 // never cover the question (design README 7, "Large text").
 const largeTextFontScale = 1.5
+const setupAnswerHeight = 52
 export const doesFooterScroll = (fontScale: number): boolean => fontScale >= largeTextFontScale
 
 // A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
@@ -89,12 +92,14 @@ export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
   )
 
   return (
-    <OnboardingFrame
-      {...frame}
-      progress={{ progress: progressFor(step, healthConsent), showsText: showsStepText(step) }}
-      onBack={goBack}
-      onSkip={skip}
-    />
+    <AnswerHeightContext value={setupAnswerHeight}>
+      <OnboardingFrame
+        {...frame}
+        progress={{ progress: progressFor(step, healthConsent), showsText: showsStepText(step) }}
+        onBack={goBack}
+        onSkip={skip}
+      />
+    </AnswerHeightContext>
   )
 }
 
@@ -133,12 +138,12 @@ export const OnboardingFrame = ({ title, drawing, children, footer, scrollRef, c
   return (
     <KeyboardAvoidingView behavior="padding" testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
+        <View style={styles.headerSide}>{onBack ? <BackButton onBack={onBack} testID="onboarding.back" isBusy={isBusy} /> : null}</View>
         <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} isBusy={isBusy} /> : null}</View>
       </View>
       {progress ? <SetupProgress {...progress} /> : null}
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
-        <View ref={contentRef} collapsable={false} style={styles.content}>
+        <View ref={contentRef} collapsable={false} style={[styles.content, onBack && !progress && styles.contentUnderBack]}>
           {drawing}
           {title ? <AppText variant="title">{title}</AppText> : null}
           {children}
@@ -157,7 +162,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.item,
+    paddingStart: spacing.screenPadding,
+    paddingEnd: spacing.item,
   },
   headerSide: {
     minHeight: 48,
@@ -170,6 +176,10 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.screenPadding,
     gap: spacing.section,
+  },
+  // Nothing between Back and the title.
+  contentUnderBack: {
+    paddingTop: spacing.item,
   },
   footer: {
     paddingHorizontal: spacing.screenPadding,

@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { FocusRef } from '../../accessibilityFocus'
 import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useAnnounceOnShow, useThemeColors } from '../../hooks'
 import { AppModal } from '../AppModal'
@@ -20,13 +21,15 @@ export type ConfirmSheetProps = {
   // "Change it", Back, the close button or a swipe down: back to step 1 (design 4.7).
   onChange: () => void
   onCall: () => void
+  // "Save reading", or after "Change it" the value on step 1.
+  returnFocusRef: FocusRef
 }
 
 // "Please check this reading" (design 4.7, ruling 4): the only place a value changes what the app shows. Names no
 // category, never changes the score or the answer, and stores nothing about having opened. One primary ("Yes, save
 // it"); the call button is outline, right under the urgent line (ruling 11.6). The wording of the safety lines waits
 // for the physician (ruling 10, open item 1).
-export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumber, onYes, onChange, onCall }: ConfirmSheetProps) => {
+export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumber, onYes, onChange, onCall, returnFocusRef }: ConfirmSheetProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -36,7 +39,7 @@ export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumbe
 
   return (
     // At 200% the sheet can fill the screen: keep its title below the notch or status bar.
-    <AppModal visible={visible} onRequestClose={onChange} style={{ paddingTop: insets.top }}>
+    <AppModal visible={visible} onRequestClose={onChange} returnFocusRef={returnFocusRef} style={{ paddingTop: insets.top }}>
       <View
         testID="healthNumbers.check.confirm"
         style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}
@@ -53,7 +56,7 @@ export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumbe
               hitSlop={spacing.item}
               style={styles.close}
             >
-              <Ionicons name="close" size={24} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
+              <Ionicons name="close" size={28} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
             </Pressable>
           </View>
           <AppText>{t('healthNumbers.check.confirmBody', { value, unit: unitSymbol })}</AppText>

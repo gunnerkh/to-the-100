@@ -1294,8 +1294,9 @@ describe('who gets in at app start', () => {
     // Long enough for Supabase to try the refresh before the gate asks who is signed in.
     await settle(300)
     void services.appAccountGate().refresh()
-    // Opening the database (sql.js) takes real time, more on a busy machine, so not a fixed number of turns.
-    for (let turns = 0; turns < 5_000 && services.appAccountGate().state() === 'checking'; turns += 10) await settle(10)
+    // Opening the database (sql.js) takes real time, more on a busy machine, so a time limit and not a number of turns.
+    const giveUpAt = performance.now() + 20_000
+    while (performance.now() < giveUpAt && services.appAccountGate().state() === 'checking') await settle(10)
     await settle()
     // Supabase removed the session meanwhile.
     expect(mockSecureItems.has('tothe100.auth.count')).toBe(false)

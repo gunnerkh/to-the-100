@@ -1,11 +1,12 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
-import { lineHeights, maxFontSizeMultiplier, radius, spacing, typography, type CrisisLine } from '../../consts'
-import { openStateAt, serviceLanguageNote, smsUrl, spokenDigits, telUrl, unbreakable, type ClockReading } from '../../needHelp'
+import { StyleSheet, View } from 'react-native'
+import { radius, spacing, type CrisisLine } from '../../consts'
+import { openStateAt, serviceLanguageNote, smsUrl, spokenDigits, telUrl, type ClockReading } from '../../needHelp'
 import { useThemeColors } from '../../hooks'
 import { AppText, SecondaryButton } from '../OnboardingParts'
 import { CopyNumberButton } from './CopyNumberButton'
+import { PhoneNumber } from './PhoneNumber'
 
 export type CrisisLineCardProps = {
   line: CrisisLine
@@ -62,19 +63,10 @@ export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial
       <View accessible accessibilityLabel={groupLabel} style={styles.info}>
         <AppText variant="question">{line.name}</AppText>
         {details.map((detail) => (
-          <AppText key={detail} variant="secondary">
-            {detail}
-          </AppText>
+          <AppText key={detail}>{detail}</AppText>
         ))}
         {shownNumber ? (
-          <Text
-            selectable
-            maxFontSizeMultiplier={maxFontSizeMultiplier}
-            testID={`${testID}.number`}
-            style={[styles.number, { color: themeColors.text }, !canCall && styles.numberLarge]}
-          >
-            {unbreakable(shownNumber)}
-          </Text>
+          <PhoneNumber number={shownNumber} testID={`${testID}.number`} />
         ) : null}
       </View>
       {line.call && canCall ? (
@@ -111,7 +103,7 @@ export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial
             testID={`${testID}.chat`}
           />
           {/* Stays visible offline, with a note (need-help.md 6). */}
-          {isOffline ? <AppText variant="secondary">{t('help.chat.offline')}</AppText> : null}
+          {isOffline ? <AppText variant="small">{t('help.chat.offline')}</AppText> : null}
         </>
       ) : null}
     </View>
@@ -126,14 +118,5 @@ const styles = StyleSheet.create({
   },
   info: {
     gap: 2,
-  },
-  number: {
-    fontSize: typography.body,
-    lineHeight: lineHeights.body,
-    fontWeight: '600',
-  },
-  numberLarge: {
-    fontSize: typography.sectionTitle,
-    lineHeight: lineHeights.sectionTitle,
   },
 })

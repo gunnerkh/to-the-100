@@ -436,7 +436,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           />
         )
       case 'otherDays':
-        return <OtherDaysQuestion days={session.otherDays} isDrinker={answers.alcohol === 'yes'} />
+        return <OtherDaysQuestion days={session.otherDays} isDrinker={answers.alcohol === 'yes'} scrollRef={scrollRef} />
       case 'who5.0':
       case 'who5.1':
       case 'who5.2':
@@ -535,7 +535,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     <ReviewFrame
       testID={rootTestID[screen] ?? (screen.startsWith('who5') ? 'weeklyReview.who5' : 'weeklyReview.purpose')}
       showProgress
-      progress={index / screens.length}
+      // This step included, so step 1 isn't empty. The words count what is done.
+      progress={(index + 1) / screens.length}
       progressLabel={t('weeklyReview.progressA11yLabel', { done: index, total: screens.length })}
       stepLine={isAreaPicker ? null : shownStepLine}
       stepLineA11yLabel={stepLine}

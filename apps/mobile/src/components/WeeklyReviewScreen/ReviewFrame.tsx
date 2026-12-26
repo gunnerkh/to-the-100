@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { KeyboardAvoidingView, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
+import { minTapTarget, spacing } from '../../consts'
 import { useThemeColors, type Notice, type SecondQuestionPage } from '../../hooks'
 import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, ProgressBar, StatusMessage, TextLink } from '../OnboardingParts'
+import { BackButton } from '../TopBar'
 
 export type ReviewFrameProps = {
   // Hidden on the standalone focus picker, which has no review around it.
   showProgress: boolean
+  // 0 to 1, this step included.
   progress: number
   progressLabel: string
   stepLine: string | null
@@ -102,21 +104,7 @@ export const ReviewFrame = ({
       style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
     >
       <View style={styles.topRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={onBack}
-          testID="weeklyReview.back"
-          hitSlop={spacing.item}
-          style={({ pressed }) => [styles.topButton, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Ionicons name="chevron-back" size={26} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-          {isLarge ? null : (
-            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.backLabel, { color: themeColors.accent }]}>
-              {t('common.back')}
-            </Text>
-          )}
-        </Pressable>
+        <BackButton onBack={onBack} testID="weeklyReview.back" />
         <View style={styles.progressSlot}>
           {showProgress ? (
             <ProgressBar share={progress} accessible accessibilityRole="progressbar" accessibilityLabel={progressLabel} testID="weeklyReview.progress" />
@@ -127,7 +115,7 @@ export const ReviewFrame = ({
           accessibilityLabel={t('weeklyReview.closeA11yLabel')}
           onPress={onClose}
           testID="weeklyReview.close"
-          style={({ pressed }) => [styles.topButton, styles.close, { opacity: pressed ? 0.6 : 1 }]}
+          style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}
         >
           <Ionicons name="close" size={28} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
@@ -199,21 +187,15 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.item,
+    paddingStart: spacing.screenPadding,
+    paddingEnd: spacing.item,
     gap: spacing.item,
   },
-  topButton: {
+  close: {
     minHeight: minTapTarget,
     minWidth: minTapTarget,
-    flexDirection: 'row',
     alignItems: 'center',
-  },
-  close: {
     justifyContent: 'center',
-  },
-  backLabel: {
-    fontSize: typography.body,
-    fontWeight: '600',
   },
   progressSlot: {
     flex: 1,

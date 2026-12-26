@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, radius, scoreRing, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import type { HomeLayout, ScoreCardView } from '../../homeState'
+import { keepWordsWhole } from '../../japaneseBreaks'
 import { StatusMessage, TextLink, TextLinkRoom } from '../OnboardingParts'
 import { ScoreRingBlock, scoreRowStyles } from './ScoreRingBlock'
 import { ScoreStatusLine, trendIconFor, useStatusLineHeight } from './ScoreStatusLine'
@@ -68,7 +69,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
         <View testID="home.score.status.pending">
           <View style={styles.invisible} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <ScoreStatusLine
-              text={waitingStatusSample(t, card)}
+              text={keepWordsWhole(waitingStatusSample(t, card))}
               icon={keepsSeeWhyRoom(card) ? 'arrow-down' : null}
               testID="home.score.status.sample"
               iconTestID="home.score.trendIcon.sample"
@@ -77,7 +78,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
           <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.skeleton" />
         </View>
       ) : (
-        <ScoreStatusLine text={statusLine} linkPart={statusLinkPartFor(t, card)} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
+        <ScoreStatusLine text={keepWordsWhole(statusLine)} linkPart={statusLinkPartFor(t, card)} icon={icon} testID="home.score.status" iconTestID="home.score.trendIcon" />
       )}
       {thirdLine ? (
         <Text
@@ -87,7 +88,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
           testID={isLoading ? 'home.score.areas.room' : 'home.score.areas'}
           style={[styles.secondary, { color: themeColors.secondaryText }, isLoading && styles.invisible]}
         >
-          {thirdLine}
+          {keepWordsWhole(thirdLine)}
         </Text>
       ) : null}
     </View>
@@ -163,7 +164,7 @@ export const ScoreCard = ({ card, layout, failed, onRetry, onOpen }: ScoreCardPr
             <TextLink isFlush role="link" label={t('home.score.seeWhatChanged')} onPress={() => onOpen({ to: 'whatChanged' })} testID="home.score.seeWhatChanged" />
           ) : null}
           {ownHowItWorks ? (
-            <TextLink isFlush role="link" label={t('home.score.howItWorks')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="home.score.howItWorks" />
+            <TextLink isFlush role="link" label={keepWordsWhole(t('home.score.howItWorks'))} accessibilityLabel={t('home.score.howItWorks')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="home.score.howItWorks" />
           ) : null}
         </View>
       ) : null}

@@ -28,7 +28,7 @@ describe('busy buttons (Morning Garden)', () => {
     expect(screen.getByTestId('link')).toHaveStyle({ opacity: 1 })
   })
 
-  it.each(['light', 'dark'] as const)('the back arrow of the delete screens does the same, in %s', async (scheme) => {
+  it.each(['light', 'dark'] as const)('Back on the delete screens does the same, in %s', async (scheme) => {
     setScheme(scheme)
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}>

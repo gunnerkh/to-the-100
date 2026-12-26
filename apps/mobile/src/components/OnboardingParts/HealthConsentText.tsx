@@ -1,18 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
-import { spacing } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import { drawingColors, largeTextFontScale } from '../../consts'
+import { useAppColorScheme, useThemeColors } from '../../hooks'
 import { AppText } from './AppText'
 import { Disclosure } from './Disclosure'
+import { DividedCard } from './DividedCard'
 
-type PointProps = { icon: 'heart-outline' | 'ban-outline' | 'trash-outline'; text: string }
+type PointProps = { icon: 'heart-outline' | 'ban-outline' | 'trash-outline'; iconColor: string; circle: string; text: string }
 
-const Point = ({ icon, text }: PointProps) => {
-  const themeColors = useThemeColors()
+const Point = ({ icon, iconColor, circle, text }: PointProps) => {
+  // The circle keeps its size, so beside large text it stands at the top.
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   return (
-    <View style={styles.point}>
-      <Ionicons name={icon} size={26} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+    <View style={[styles.point, isLarge && styles.pointLarge]}>
+      <View style={[styles.circle, { backgroundColor: circle }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name={icon} size={24} color={iconColor} />
+      </View>
       <View style={styles.pointText}>
         <AppText>{text}</AppText>
       </View>
@@ -24,12 +28,14 @@ const Point = ({ icon, text }: PointProps) => {
 // health-data consent asked before AI reading (decision 44), so both show the same text for the same version.
 export const HealthConsentPoints = () => {
   const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const { agreement } = drawingColors[useAppColorScheme()]
   return (
-    <View style={styles.points}>
-      <Point icon="heart-outline" text={t('onboarding.consent.pointUse')} />
-      <Point icon="ban-outline" text={t('onboarding.consent.pointAds')} />
-      <Point icon="trash-outline" text={t('onboarding.consent.pointDelete')} />
-    </View>
+    <DividedCard>
+      <Point icon="heart-outline" iconColor={agreement.heart} circle={themeColors.highlight} text={t('onboarding.consent.pointUse')} />
+      <Point icon="ban-outline" iconColor={themeColors.text} circle={themeColors.areaCircle} text={t('onboarding.consent.pointAds')} />
+      <Point icon="trash-outline" iconColor={agreement.bin} circle={themeColors.levelGreat} text={t('onboarding.consent.pointDelete')} />
+    </DividedCard>
   )
 }
 
@@ -46,14 +52,25 @@ export const HealthConsentDetails = ({ testID }: { testID: string }) => {
   )
 }
 
+const circleSize = 44
+
 const styles = StyleSheet.create({
-  points: {
-    gap: spacing.card,
-  },
   point: {
+    minHeight: 64,
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 10,
+  },
+  pointLarge: {
     alignItems: 'flex-start',
-    gap: spacing.card,
+  },
+  circle: {
+    width: circleSize,
+    height: circleSize,
+    borderRadius: circleSize / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pointText: {
     flex: 1,

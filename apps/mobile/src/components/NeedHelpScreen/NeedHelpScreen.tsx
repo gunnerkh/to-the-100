@@ -4,8 +4,9 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { crisisCountries, fallbackEmergencyNumber, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
+import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
+import { keepWordsWhole } from '../../japaneseBreaks'
 import {
   anotherCountry,
   clockFor,
@@ -20,8 +21,10 @@ import {
   type HelpContent,
 } from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { BackButton } from '../TopBar'
 import { CopyNumberButton } from './CopyNumberButton'
 import { CrisisLineCard } from './CrisisLineCard'
+import { PhoneNumber } from './PhoneNumber'
 import type { AutoHelpKind, NeedHelpPresentation, NeedHelpServices } from './types'
 
 export type NeedHelpScreenProps = {
@@ -111,15 +114,7 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
     return (
       <View style={styles.block}>
         <AppText testID="needHelp.noCalls">{t('help.noCalls.text')}</AppText>
-        <Text
-          selectable
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          accessibilityLabel={spokenDigits(number)}
-          testID="needHelp.emergency.number"
-          style={[styles.bigNumber, { color: themeColors.text }]}
-        >
-          {unbreakable(number)}
-        </Text>
+        <PhoneNumber number={number} accessibilityLabel={spokenDigits(number)} testID="needHelp.emergency.number" />
         <EmergencyCopy number={number} actions={actions} testID="needHelp.emergency.copy" />
         {/* Without the Call buttons the second number needs a plain label, not the button text (Japan: "Police: 110"). */}
         {secondEmergency ? (
@@ -131,15 +126,7 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
           </AppText>
         ) : null}
         {secondEmergency ? (
-          <Text
-            selectable
-            maxFontSizeMultiplier={maxFontSizeMultiplier}
-            accessibilityLabel={spokenDigits(secondEmergency.number)}
-            testID="needHelp.emergency.secondNumber"
-            style={[styles.bigNumber, { color: themeColors.text }]}
-          >
-            {unbreakable(secondEmergency.number)}
-          </Text>
+          <PhoneNumber number={secondEmergency.number} accessibilityLabel={spokenDigits(secondEmergency.number)} testID="needHelp.emergency.secondNumber" />
         ) : null}
         {secondEmergency ? <EmergencyCopy number={secondEmergency.number} actions={actions} testID="needHelp.emergency.secondCopy" /> : null}
       </View>
@@ -203,7 +190,7 @@ const DirectoryLink = ({ actions, url }: DirectoryProps) => {
         onPress={() => actions.openUrl(url)}
         testID="needHelp.directory"
       />
-      <AppText variant="secondary">{t('help.fallback.directoryNote')}</AppText>
+      <AppText variant="small">{t('help.fallback.directoryNote')}</AppText>
     </View>
   )
 }
@@ -227,7 +214,7 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLin
       <View style={styles.body} testID="needHelp.state.notCovered">
         <View style={styles.block}>
           {otherCountryLinks ? <AppText testID="needHelp.country.otherShowing">{t('help.country.otherShowing')}</AppText> : null}
-          <AppText>{t('help.fallback.text')}</AppText>
+          <AppText accessibilityLabel={t('help.fallback.text')}>{keepWordsWhole(t('help.fallback.text'))}</AppText>
           <AppText accessibilityLabel={t('help.fallback.usually112', { number: spokenDigits(fallbackEmergencyNumber) })}>
             {t('help.fallback.usually112', { number: unbreakable(fallbackEmergencyNumber) })}
           </AppText>
@@ -243,7 +230,7 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLin
   const emergency = (
     <>
       <AppText accessibilityLabel={t('help.emergency.text', { number: spokenDigits(content.emergency) })} testID="needHelp.emergency.text">
-        {t('help.emergency.text', { number: unbreakable(content.emergency) })}
+        {keepWordsWhole(t('help.emergency.text', { number: unbreakable(content.emergency) }))}
       </AppText>
       <EmergencyBlock number={content.emergency} canCall={canCall} actions={actions} secondEmergency={content.secondEmergency} />
     </>
@@ -465,17 +452,21 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
       style={[styles.screen, { backgroundColor: themeColors.background }]}
       testID="needHelp.screen"
     >
-      <View style={[styles.topBar, { paddingTop: insets.top }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isPushed ? t('common.back') : t('common.close')}
-          onPress={onClose}
-          hitSlop={spacing.item}
-          testID={isPushed ? 'needHelp.back' : 'needHelp.close'}
-          style={styles.closeButton}
-        >
-          <Ionicons name={isPushed ? 'arrow-back' : 'close'} size={28} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
-        </Pressable>
+      <View style={[isPushed ? styles.backBar : styles.closeBar, { paddingTop: insets.top }]}>
+        {isPushed ? (
+          <BackButton onBack={onClose} testID="needHelp.back" />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            onPress={onClose}
+            hitSlop={spacing.item}
+            testID="needHelp.close"
+            style={styles.closeButton}
+          >
+            <Ionicons name="close" size={28} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          </Pressable>
+        )}
       </View>
       <View ref={viewportRef} collapsable={false} style={styles.viewport}>
         <ScrollView
@@ -484,7 +475,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
             scrollOffset.current = event.nativeEvent.contentOffset.y
           }}
           scrollEventThrottle={16}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
+          contentContainerStyle={[styles.content, isPushed && styles.contentUnderBack, { paddingBottom: insets.bottom + spacing.section }]}
         >
           {showUnverified ? <StatusMessage isSilent text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
           {onBackToLog ? (
@@ -492,9 +483,9 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
               <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText>
             </View>
           ) : null}
-          <View ref={titleRef} accessible accessibilityRole="header">
+          <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={t('help.title')}>
             <AppText variant="title" testID="needHelp.title">
-              {t('help.title')}
+              {keepWordsWhole(t('help.title'))}
             </AppText>
           </View>
           {isPickingCountry ? (
@@ -513,9 +504,9 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
               }
             />
           )}
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
+          <AppText variant="small" testID="needHelp.footer">
             {t('help.footer')}
-          </Text>
+          </AppText>
           {isPickingCountry || isOtherCountry ? null : (
             <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
           )}
@@ -537,7 +528,11 @@ const styles = StyleSheet.create({
   viewport: {
     flex: 1,
   },
-  topBar: {
+  backBar: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.screenPadding,
+  },
+  closeBar: {
     paddingHorizontal: spacing.item,
   },
   closeButton: {
@@ -549,6 +544,9 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.screenPadding,
     gap: spacing.section,
+  },
+  contentUnderBack: {
+    paddingTop: spacing.item,
   },
   body: {
     gap: spacing.section,
@@ -569,17 +567,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
-  bigNumber: {
-    fontSize: typography.screenTitle,
-    fontWeight: '600',
-  },
   autoFooter: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.screenPadding,
     paddingTop: spacing.card,
-  },
-  footer: {
-    fontSize: typography.secondary,
-    lineHeight: lineHeights.secondary,
   },
 })

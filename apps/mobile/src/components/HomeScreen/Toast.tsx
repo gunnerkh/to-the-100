@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect } from 'react'
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, radius, spacing, toastDurationMs, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { SmallIcon } from '../SmallIcon'
 
 export type ToastProps = {
   text: string
@@ -28,7 +28,7 @@ export const Toast = ({ text, onHide, testID, bottom = spacing.section }: ToastP
       testID={testID}
       style={[styles.toast, { bottom, backgroundColor: themeColors.surface, borderColor: themeColors.divider }]}
     >
-      <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+      <SmallIcon name="checkmark-circle" size={22} color={themeColors.accent} />
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.text, { color: themeColors.text }]}>
         {text}
       </Text>

@@ -1,0 +1,11 @@
+// Japanese has no spaces, so a line can break inside a word. These stay in one piece where they are drawn (Halimat,
+// looks-2026-12-25, notes.md 24): two words on Home and Sleep, Need help's title and emergency sentence, and Home's first
+// week, "（7日中）".
+const wholeWords = /スコアのしくみ|数えられます|大丈夫です|ください|（\d+日中）/g
+
+const wordJoiner = '\u2060'
+
+export const joinCharacters = (text: string): string => [...text].join(wordJoiner)
+
+// For drawing only: a screen reader gets the plain text.
+export const keepWordsWhole = (text: string): string => text.replace(wholeWords, joinCharacters)

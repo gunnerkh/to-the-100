@@ -1,17 +1,18 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { CrashReports } from '@tothe100/platform-crash-reports'
 import { useCallback, useEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
 import type { AiConsentGate } from '../../aiConsent'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import type { ExportMyData } from '../../exportFlow'
-import { aiConsentPlaceholders, countryOptions, lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, storeNameKeys, typography } from '../../consts'
+import { aiConsentPlaceholders, countryOptions, lineHeights, maxFontSizeMultiplier, radius, spacing, storeNameKeys, typography } from '../../consts'
 import { connectHealthLabelKeys, type HealthLink } from '../../healthAccess'
 import { newNotice, useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue, type Notice } from '../../hooks'
+import { CardRow, CardRowButton, CardRowLine } from '../CardRow'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { appStoreUrl, AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 import { ExportRow } from './ExportRow'
 
 export type PrivacySectionProps = {
@@ -68,7 +69,7 @@ const SettingRow = ({ label, helper, state, onPress, testID, ref }: SettingRowPr
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
-    <Pressable
+    <CardRowButton
       ref={ref}
       // Paused is neither on nor off, so it is read as a value.
       {...(state === 'paused'
@@ -78,23 +79,22 @@ const SettingRow = ({ label, helper, state, onPress, testID, ref }: SettingRowPr
       accessibilityHint={helper}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={styles.rowTop}>
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
-          {label}
-        </Text>
-        {/* The state in words, not only in colour. */}
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowState, { color: themeColors.accent }]} testID={state === 'paused' ? `${testID}.paused` : `${testID}.${state === 'on' ? 'on' : 'off'}`}>
-          {t(stateKeys[state])}
-        </Text>
-      </View>
+      <CardRowLine
+        label={label}
+        // The state in words, not only in colour.
+        state={
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowState, { color: themeColors.accent }]} testID={state === 'paused' ? `${testID}.paused` : `${testID}.${state === 'on' ? 'on' : 'off'}`}>
+            {t(stateKeys[state])}
+          </Text>
+        }
+      />
       {helper ? (
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
           {helper}
         </Text>
       ) : null}
-    </Pressable>
+    </CardRowButton>
   )
 }
 
@@ -124,7 +124,7 @@ const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
     if (result === 'saveError') setHasSaveError(true)
   }
   return (
-    <>
+    <CardRow>
       <SettingRow
         label={t('me.privacy.appLock.row')}
         helper={t('me.privacy.appLock.helper')}
@@ -133,12 +133,16 @@ const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
         testID="me.privacy.appLock"
       />
       {!isOn && hasScreenLock === false ? (
-        <View accessibilityLiveRegion="polite">
+        <View accessibilityLiveRegion="polite" style={styles.message}>
           <AppText testID="me.privacy.appLock.needsScreenLock">{t('appLock.needsScreenLock')}</AppText>
         </View>
       ) : null}
-      {hasSaveError ? <StatusMessage text={t('common.saveError')} testID="me.privacy.appLock.saveError" /> : null}
-    </>
+      {hasSaveError ? (
+        <View style={styles.message}>
+          <StatusMessage text={t('common.saveError')} testID="me.privacy.appLock.saveError" />
+        </View>
+      ) : null}
+    </CardRow>
   )
 }
 
@@ -187,7 +191,7 @@ const CrashReportsRow = ({ crashReports, onOpen, reloadKey, focusRequest }: Cras
     }
   }
   return (
-    <>
+    <CardRow>
       <SettingRow
         ref={rowRef}
         label={t('me.privacy.crashReports.row')}
@@ -195,8 +199,12 @@ const CrashReportsRow = ({ crashReports, onOpen, reloadKey, focusRequest }: Cras
         onPress={isOn ? () => void turnOff() : onOpen}
         testID="me.privacy.crashReports"
       />
-      {saveErrorNotice ? <StatusMessage text={t('common.saveError')} notice={saveErrorNotice} testID="me.privacy.crashReports.saveError" /> : null}
-    </>
+      {saveErrorNotice ? (
+        <View style={styles.message}>
+          <StatusMessage text={t('common.saveError')} notice={saveErrorNotice} testID="me.privacy.crashReports.saveError" />
+        </View>
+      ) : null}
+    </CardRow>
   )
 }
 
@@ -224,7 +232,7 @@ const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID, ref 
   }, [focusRequest, rowRef])
   const line = value ?? helper
   return (
-    <Pressable
+    <CardRowButton
       ref={rowRef}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -232,20 +240,14 @@ const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID, ref 
       accessibilityValue={value ? { text: value } : undefined}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, { backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={styles.rowTop}>
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
-          {label}
-        </Text>
-        <Ionicons name="chevron-forward" size={22} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
-      </View>
+      <CardRowLine label={label} end={<SmallIcon name="chevron-forward" size={24} color={themeColors.accent} />} />
       {line ? (
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
           {line}
         </Text>
       ) : null}
-    </Pressable>
+    </CardRowButton>
   )
 }
 
@@ -283,6 +285,7 @@ export const PrivacySection = ({
   isAiAvailable = true,
 }: PrivacySectionProps) => {
   const { t, i18n } = useTranslation()
+  const themeColors = useThemeColors()
   const appLock = useOptionalAppLock()
   // Turning health off can turn AI reading off too: the AI row reads the table again afterwards.
   const [cascadeCount, setCascadeCount] = useState(0)
@@ -295,6 +298,7 @@ export const PrivacySection = ({
   const country = countryOptions.find(({ market }) => market === savedMarket)
   const storeUrl = appStoreUrl()
   const healthRowRef = useRef<ViewInstance>(null)
+  const aiRowRef = useRef<ViewInstance>(null)
   const connectRowRef = useRef<ViewInstance>(null)
   useEffect(() => {
     if (connectStepReturn.count === 0) return undefined
@@ -306,88 +310,138 @@ export const PrivacySection = ({
   const onLayout = (event: LayoutChangeEvent) => {
     sectionTop.current = event.nativeEvent.layout.y
   }
+  // And the card within the section.
+  const cardTop = useRef(0)
+  const onCardLayout = (event: LayoutChangeEvent) => {
+    cardTop.current = event.nativeEvent.layout.y
+  }
 
   const healthSetting = health.setting.status === 'ready' ? health.setting : null
   const aiSetting = ai.setting.status === 'ready' ? ai.setting : null
 
   return (
     <View style={styles.section} testID="me.privacy" onLayout={onLayout}>
-      <AppText variant="question" testID="me.privacy.title">
-        {t('me.privacy.title')}
-      </AppText>
-      {isLoading ? <LoadingRow testID="me.privacy.state.loading" /> : null}
-      {hasError ? (
-        <>
-          <StatusMessage text={t('me.privacy.loadError')} testID="me.privacy.state.error" />
-          <TextLink
-            label={t('common.tryAgain')}
-            onPress={() => {
-              health.reload()
-              ai.reload()
-            }}
-            testID="me.privacy.tryAgain"
-          />
-        </>
-      ) : null}
-      {health.setting.status === 'ready' && ai.setting.status === 'ready' ? (
-        <>
-          <SettingRow
-            label={t('me.privacy.healthData')}
-            helper={t('me.privacy.healthDataHelper')}
-            state={health.setting.state === 'updateApp' ? 'paused' : health.setting.state}
-            onPress={health.press}
-            ref={healthRowRef}
-            testID="me.privacy.healthData"
-          />
-          {health.setting.state === 'on' && healthLink === 'notConnected' ? (
-            <LinkRow
-              label={t(connectHealthLabelKeys[Platform.OS === 'ios' ? 'ios' : 'android'])}
-              helper={t('me.privacy.connectHealthHelper')}
-              onPress={onConnectHealth}
-              ref={connectRowRef}
-              testID="me.privacy.connectHealth"
-            />
-          ) : null}
-          {health.setting.state === 'updateApp' ? (
-            <View>
-              <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPausedUpdate')}</AppText>
-              {/* Team builds have no store page: the line stands alone. */}
-              {storeUrl ? (
-                <TextLink
-                  role="link"
-                  label={t('healthConsent.updateApp.open', { store: t(storeNameKeys[Platform.OS === 'ios' ? 'ios' : 'android']) })}
-                  onPress={() => void Linking.openURL(storeUrl).catch(() => undefined)}
-                  testID="me.privacy.healthData.openStore"
-                />
+      <View style={styles.title}>
+        <AppText variant="question" testID="me.privacy.title">
+          {t('me.privacy.title')}
+        </AppText>
+      </View>
+      <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="me.privacy.rows" onLayout={onCardLayout}>
+        {isLoading ? (
+          <CardRow isFirst>
+            <LoadingRow testID="me.privacy.state.loading" />
+          </CardRow>
+        ) : null}
+        {hasError ? (
+          <CardRow isFirst={!isLoading}>
+            <View style={styles.loadError}>
+              <StatusMessage text={t('me.privacy.loadError')} testID="me.privacy.state.error" />
+              <TextLink
+                isFlush
+                label={t('common.tryAgain')}
+                onPress={() => {
+                  health.reload()
+                  ai.reload()
+                }}
+                testID="me.privacy.tryAgain"
+              />
+            </View>
+          </CardRow>
+        ) : null}
+        {health.setting.status === 'ready' && ai.setting.status === 'ready' ? (
+          <>
+            <CardRow isFirst>
+              <SettingRow
+                label={t('me.privacy.healthData')}
+                helper={t('me.privacy.healthDataHelper')}
+                state={health.setting.state === 'updateApp' ? 'paused' : health.setting.state}
+                onPress={health.press}
+                ref={healthRowRef}
+                testID="me.privacy.healthData"
+              />
+              {health.setting.state === 'updateApp' ? (
+                <View style={styles.message}>
+                  <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPausedUpdate')}</AppText>
+                  {/* Team builds have no store page: the line stands alone. */}
+                  {storeUrl ? (
+                    <TextLink
+                      isFlush
+                      role="link"
+                      label={t('healthConsent.updateApp.open', { store: t(storeNameKeys[Platform.OS === 'ios' ? 'ios' : 'android']) })}
+                      onPress={() => void Linking.openURL(storeUrl).catch(() => undefined)}
+                      testID="me.privacy.healthData.openStore"
+                    />
+                  ) : null}
+                </View>
               ) : null}
-            </View>
-          ) : null}
-          {health.setting.state === 'paused' ? (
-            <View>
-              <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPaused')}</AppText>
-              <TextLink label={t('me.privacy.country.readAgreement')} onPress={onTurnOnHealthData} testID="me.privacy.healthData.readAgreement" />
-            </View>
-          ) : null}
-          {isAiAvailable ? (
-            <SettingRow
-              label={t('me.privacy.aiReading')}
-              helper={t('me.privacy.aiReadingHelper', aiConsentPlaceholders)}
-              state={ai.setting.isOn ? 'on' : 'off'}
-              onPress={ai.press}
-              testID="me.privacy.aiReading"
-            />
-          ) : null}
+              {health.setting.state === 'paused' ? (
+                <View style={styles.message}>
+                  <AppText testID="me.privacy.healthData.pausedLine">{t('me.privacy.healthPaused')}</AppText>
+                  <TextLink isFlush label={t('me.privacy.country.readAgreement')} onPress={onTurnOnHealthData} testID="me.privacy.healthData.readAgreement" />
+                </View>
+              ) : null}
+            </CardRow>
+            {health.setting.state === 'on' && healthLink === 'notConnected' ? (
+              <CardRow>
+                <LinkRow
+                  label={t(connectHealthLabelKeys[Platform.OS === 'ios' ? 'ios' : 'android'])}
+                  helper={t('me.privacy.connectHealthHelper')}
+                  onPress={onConnectHealth}
+                  ref={connectRowRef}
+                  testID="me.privacy.connectHealth"
+                />
+              </CardRow>
+            ) : null}
+            {isAiAvailable ? (
+              <CardRow>
+                <SettingRow
+                  ref={aiRowRef}
+                  label={t('me.privacy.aiReading')}
+                  helper={t('me.privacy.aiReadingHelper', aiConsentPlaceholders)}
+                  state={ai.setting.isOn ? 'on' : 'off'}
+                  onPress={ai.press}
+                  testID="me.privacy.aiReading"
+                />
+              </CardRow>
+            ) : null}
+            <CardRow>
+              <LinkRow
+                label={t('me.privacy.country.row')}
+                value={country ? t(country.labelKey) : undefined}
+                onPress={onOpenCountry}
+                focusRequest={focusCountryRequest}
+                testID="me.privacy.country"
+              />
+            </CardRow>
+          </>
+        ) : null}
+        {/* App lock is a phone setting, not a consent: it doesn't wait for the consent rows. */}
+        {appLock ? <AppLockRow appLock={appLock} reloadKey={reloadKey} /> : null}
+        {crashReports?.isAvailable ? (
+          <CrashReportsRow crashReports={crashReports} onOpen={onOpenCrashReports} reloadKey={reloadKey} focusRequest={focusCrashReportsRequest} />
+        ) : null}
+        {/* Export and the delete rows don't depend on the consent rows loading: they work with health on or off (E13).
+            Export comes after "Phone permissions" (not built yet) and before the delete rows (Me tab item 5). */}
+        <ExportRow
+          exportMyData={exportMyData}
+          reloadKey={reloadKey}
+          focusRequest={focusExportRequest}
+          onScrollTo={(yInCard) => onScrollTo?.(sectionTop.current + cardTop.current + yInCard)}
+        />
+        <CardRow>
           <LinkRow
-            label={t('me.privacy.country.row')}
-            value={country ? t(country.labelKey) : undefined}
-            onPress={onOpenCountry}
-            focusRequest={focusCountryRequest}
-            testID="me.privacy.country"
+            label={t('me.privacy.deleteHealth.row')}
+            helper={t('me.privacy.deleteHealth.rowHelper')}
+            onPress={onDeleteHealth}
+            testID="me.privacy.deleteHealth"
           />
-        </>
-      ) : null}
+        </CardRow>
+        <CardRow>
+          <LinkRow label={t('me.privacy.deleteAccount.row')} onPress={onDeleteAccount} testID="me.privacy.deleteAccount" />
+        </CardRow>
+      </View>
       {/* Outside the rows, so they stay mounted when the rows are read again (AppModal). */}
-      <ConfirmDialog visible={healthSetting?.isConfirmingOff ?? false} onCancel={health.cancelOff} testID="me.healthOff">
+      <ConfirmDialog visible={healthSetting?.isConfirmingOff ?? false} onCancel={health.cancelOff} returnFocusRef={healthRowRef} testID="me.healthOff">
         <AppText variant="question" testID="me.healthOff.title">
           {t('me.privacy.healthOff.title')}
         </AppText>
@@ -401,7 +455,7 @@ export const PrivacySection = ({
         <PrimaryButton label={t('me.privacy.healthOff.confirm')} onPress={health.confirmOff} testID="me.healthOff.confirm" />
         <SecondaryButton label={t('me.privacy.healthOff.cancel')} onPress={health.cancelOff} testID="me.healthOff.cancel" />
       </ConfirmDialog>
-      <ConfirmDialog visible={aiSetting?.isConfirmingOff ?? false} onCancel={ai.cancelOff} testID="me.aiOff">
+      <ConfirmDialog visible={aiSetting?.isConfirmingOff ?? false} onCancel={ai.cancelOff} returnFocusRef={aiRowRef} testID="me.aiOff">
         <AppText variant="question" testID="me.aiOff.title">
           {t('me.privacy.aiOff.title')}
         </AppText>
@@ -410,26 +464,6 @@ export const PrivacySection = ({
         <PrimaryButton label={t('me.privacy.aiOff.confirm')} onPress={ai.confirmOff} testID="me.aiOff.confirm" />
         <SecondaryButton label={t('me.privacy.aiOff.cancel')} onPress={ai.cancelOff} testID="me.aiOff.cancel" />
       </ConfirmDialog>
-      {/* App lock is a phone setting, not a consent: it doesn't wait for the consent rows. */}
-      {appLock ? <AppLockRow appLock={appLock} reloadKey={reloadKey} /> : null}
-      {crashReports?.isAvailable ? (
-        <CrashReportsRow crashReports={crashReports} onOpen={onOpenCrashReports} reloadKey={reloadKey} focusRequest={focusCrashReportsRequest} />
-      ) : null}
-      {/* Export and the delete rows don't depend on the consent rows loading: they work with health on or off (E13).
-          Export comes after "Phone permissions" (not built yet) and before the delete rows (Me tab item 5). */}
-      <ExportRow
-        exportMyData={exportMyData}
-        reloadKey={reloadKey}
-        focusRequest={focusExportRequest}
-        onScrollTo={(yInSection) => onScrollTo?.(sectionTop.current + yInSection)}
-      />
-      <LinkRow
-        label={t('me.privacy.deleteHealth.row')}
-        helper={t('me.privacy.deleteHealth.rowHelper')}
-        onPress={onDeleteHealth}
-        testID="me.privacy.deleteHealth"
-      />
-      <LinkRow label={t('me.privacy.deleteAccount.row')} onPress={onDeleteAccount} testID="me.privacy.deleteAccount" />
     </View>
   )
 }
@@ -437,35 +471,34 @@ export const PrivacySection = ({
 const styles = StyleSheet.create({
   section: {
     marginTop: spacing.section,
-    gap: spacing.item,
+    gap: 10,
+  },
+  title: {
+    marginHorizontal: 4,
+  },
+  card: {
+    borderRadius: radius.card,
+    paddingHorizontal: spacing.card,
+    paddingVertical: 4,
   },
   loading: {
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
-  },
-  row: {
-    minHeight: minTapTarget,
-    gap: spacing.item / 2,
-    paddingHorizontal: spacing.card,
     paddingVertical: spacing.item,
-    borderRadius: radius.card,
   },
-  rowTop: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.item,
+  // Under its row.
+  message: {
+    paddingBottom: spacing.item,
   },
-  rowLabel: {
-    flex: 1,
-    minWidth: 160,
-    fontSize: typography.body,
-    lineHeight: lineHeights.body,
+  // In place of a row.
+  loadError: {
+    paddingVertical: spacing.item,
   },
   rowState: {
-    flexShrink: 1,
     fontSize: typography.body,
+    lineHeight: lineHeights.body,
     fontWeight: '600',
   },
   helper: {

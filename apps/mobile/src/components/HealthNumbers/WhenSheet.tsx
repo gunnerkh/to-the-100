@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { FocusRef } from '../../accessibilityFocus'
 import { radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { AppModal } from '../AppModal'
@@ -13,17 +14,19 @@ export type WhenSheetProps = {
   choice: WhenChoice
   onChoose: (choice: WhenChoice) => void
   onDone: () => void
+  // The date link.
+  returnFocusRef: FocusRef
 }
 
 // The date sheet (design 4.6), part 1: Today and Yesterday. "Another day" needs the native calendar picker, a new
 // native dependency (TODO(Sulaman), F7 part 2 with Hirao); the time is not stored (no column, Q-H1), so the sheet has
 // no time row.
-export const WhenSheet = ({ visible, choice, onChoose, onDone }: WhenSheetProps) => {
+export const WhenSheet = ({ visible, choice, onChoose, onDone, returnFocusRef }: WhenSheetProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   return (
-    <AppModal visible={visible} onRequestClose={onDone}>
+    <AppModal visible={visible} onRequestClose={onDone} returnFocusRef={returnFocusRef}>
       <View
         testID="healthNumbers.when.sheet"
         style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider, paddingBottom: insets.bottom + spacing.card }]}

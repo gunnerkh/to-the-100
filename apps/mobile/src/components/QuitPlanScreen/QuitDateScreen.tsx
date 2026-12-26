@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { CheckInContext, newNotice, useAnnounceOnShow, useOnboarding, useQuitPlan, useReadOnShow, useThemeColors, type Notice, type QuitPlanWriteResult } from '../../hooks'
 import { daysBetween, quitDateLabel, quitDateOptionsFor, type QuitDateOptions } from '../../quitPlan'
-import { TopBar } from '../AreaDetailScreen'
 import { localeFor } from '../../locale'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
+import { TopBar } from '../TopBar'
 import { ChoiceRow } from './ChoiceRow'
 
 export type QuitDateScreenProps = {
@@ -107,20 +107,20 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   return (
     <View testID="quit.setup" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="quit.setup.scroll" contentContainerStyle={[styles.content, { paddingTop: spacing.item }]}>
-        <TopBar onBack={onBack} testID="quit.setup.back" />
-        {isChange ? <View testID="quit.setup.mode.change" pointerEvents="none" style={styles.marker} /> : null}
-        <View style={styles.header}>
-          <AppText variant="title" testID="quit.setup.title">
-            {isChange ? t('quitPlan.change.title') : t('quitPlan.setup.title', { product })}
-          </AppText>
-          {isChange && quitPlan.activeQuitDate ? (
-            <AppText variant="secondary" testID="quit.setup.current">
-              {t('quitPlan.change.current', { date: quitDateLabel(quitPlan.activeQuitDate, locale) })}
+        <TopBar onBack={onBack} testID="quit.setup.back" markerTestID={isChange ? 'quit.setup.mode.change' : undefined}>
+          <View style={styles.header}>
+            <AppText variant="title" testID="quit.setup.title">
+              {isChange ? t('quitPlan.change.title') : t('quitPlan.setup.title', { product })}
             </AppText>
-          ) : (
-            <AppText variant="secondary">{t('quitPlan.setup.helper')}</AppText>
-          )}
-        </View>
+            {isChange && quitPlan.activeQuitDate ? (
+              <AppText variant="secondary" testID="quit.setup.current">
+                {t('quitPlan.change.current', { date: quitDateLabel(quitPlan.activeQuitDate, locale) })}
+              </AppText>
+            ) : (
+              <AppText variant="secondary">{t('quitPlan.setup.helper')}</AppText>
+            )}
+          </View>
+        </TopBar>
 
         <View accessibilityRole="radiogroup" style={styles.options}>
           <ChoiceRow
@@ -213,10 +213,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.section,
     gap: spacing.card,
-  },
-  marker: {
-    width: 1,
-    height: 1,
   },
   header: {
     gap: spacing.item,

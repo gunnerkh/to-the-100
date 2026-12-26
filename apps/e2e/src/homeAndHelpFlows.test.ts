@@ -398,7 +398,7 @@ describe('Flow helpers', () => {
   })
 
   it('find the IDs the app really sets, and not translation keys', () => {
-    // snap.edit.back is also a translation key; it counts because it is set with backTestID="snap.edit.back".
+    // snap.edit.back counts because it is set with backTestID="snap.edit.back".
     for (const testId of ['tabs.me.needHelp', 'needHelp.line.0.call', 'checkIn.mood.answer.4', 'home.score.state.building', 'snap.edit.back']) {
       expect(appHasTestId(appIds, testId), testId).toBe(true)
     }

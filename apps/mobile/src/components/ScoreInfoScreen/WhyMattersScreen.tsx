@@ -5,8 +5,9 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { pillarLabelKeys, researchSources, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
-import { TopBar, type OpenAreaLink } from '../AreaDetailScreen'
+import type { OpenAreaLink } from '../AreaDetailScreen'
 import { AppText, TextLink } from '../OnboardingParts'
+import { TopBar } from '../TopBar'
 import { useEvidenceLine } from './ScoreInfoScreen'
 
 export type WhyMattersScreenProps = {
@@ -26,10 +27,11 @@ export const WhyMattersScreen = ({ pillar, onOpen, onBack }: WhyMattersScreenPro
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="area.why" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
-        <TopBar onBack={onBack} testID="area.why.back" />
-        <AppText variant="title" testID="area.why.title">
-          {t('pillar.why.title', { area: t(pillarLabelKeys[pillar]) })}
-        </AppText>
+        <TopBar onBack={onBack} testID="area.why.back">
+          <AppText variant="title" testID="area.why.title">
+            {t('pillar.why.title', { area: t(pillarLabelKeys[pillar]) })}
+          </AppText>
+        </TopBar>
         <AppText testID="area.why.text">{t(`pillar.${pillar}.why` as TranslationKey)}</AppText>
         <View testID="area.why.evidence" accessible style={styles.lines}>
           <AppText>{evidence.label}</AppText>

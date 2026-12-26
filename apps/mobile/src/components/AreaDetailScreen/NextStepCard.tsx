@@ -99,24 +99,6 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
     )
   }
 
-  // All points of what counts so far, and a part is still missing: a text link, not the primary button.
-  const addPartLink = (action: AreaAction) => {
-    if (action === 'checkSettings' && healthLink === 'notConnected') {
-      return (
-        <TextLink
-          ref={connectRef}
-          isFlush
-          label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
-          onPress={() => onConnectHealth(connectRef)}
-          testID="area.detail.nextStep.connectHealth"
-        />
-      )
-    }
-    const link = linkForAction(action)
-    if (!link) return null
-    return <TextLink isFlush label={t('pillar.detail.addNow')} onPress={() => onOpen(link)} testID="area.detail.nextStep.addNow" />
-  }
-
   const body = (() => {
     switch (step.kind) {
       case 'scoreOff':
@@ -169,11 +151,11 @@ export const NextStepCard = ({ step, area, locale, onOpen, onConnectHealth, onMa
             <TextLink isFlush label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
           </View>
         )
+      // Nothing to add beside it, even with a part missing: that part has its own link under "What counts" (5, rule 2).
       case 'allPoints':
         return (
-          <View testID="area.detail.nextStep.allPoints" style={styles.lines}>
+          <View testID="area.detail.nextStep.allPoints">
             <AppText>{t('pillar.detail.allPoints', { points: step.points })}</AppText>
-            {step.addPart ? addPartLink(step.addPart) : null}
           </View>
         )
       case 'idea': {

@@ -1,7 +1,11 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { createContext, useContext, type Ref } from 'react'
+import { Pressable, StyleSheet, Text, type ViewInstance } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { SelectionMark, selectionFrame } from './SelectionMark'
+
+// Setup's answers are a little taller than the ones in the check-in and the review (looks-2026-12-25, notes.md 28).
+export const AnswerHeightContext = createContext<number>(minTapTarget)
 
 export type AnswerButtonProps = {
   label: string
@@ -13,6 +17,8 @@ export type AnswerButtonProps = {
   // Chips sit side by side and wrap; answer buttons fill the width.
   layout?: 'fill' | 'chip'
   testID?: string
+  // Lets a screen move screen-reader focus back to this answer.
+  ref?: Ref<ViewInstance>
 }
 
 // Selected state uses a tint, a thicker border and a filled mark, never colour alone (design README 3). The mark shows
@@ -26,10 +32,13 @@ export const AnswerButton = ({
   accessibilityLabel,
   layout = 'fill',
   testID,
+  ref,
 }: AnswerButtonProps) => {
   const themeColors = useThemeColors()
+  const minHeight = useContext(AnswerHeightContext)
   return (
     <Pressable
+      ref={ref}
       accessibilityRole={kind}
       accessibilityLabel={accessibilityLabel}
       // `selected` on both kinds, so tests and Maestro read one state (docs/qa/e2e.md 3).
@@ -41,6 +50,7 @@ export const AnswerButton = ({
         layout === 'fill' ? styles.fill : styles.chip,
         selectionFrame(isSelected, framePadding),
         {
+          minHeight,
           borderColor: isSelected ? themeColors.accent : themeColors.border,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
           opacity: pressed ? 0.8 : 1,
@@ -59,7 +69,6 @@ const framePadding = { horizontal: spacing.card, vertical: spacing.item }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: minTapTarget,
     borderRadius: radius.answer,
     flexDirection: 'row',
     alignItems: 'center',

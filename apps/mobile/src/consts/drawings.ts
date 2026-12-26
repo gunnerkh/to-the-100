@@ -11,6 +11,8 @@ export type DrawingColors = {
   shelf: string
   tea: { cup: string; tea: string; dot: string; steam: string; saucer: string; pot: string; potEdge: string }
   phone: { body: string; screen: string; line: string; pot: string; potEdge: string }
+  // The icons beside the health agreement's points. The third, "not allowed", is `text`.
+  agreement: { heart: string; bin: string }
 }
 
 export const drawingColors: Record<ColorScheme, DrawingColors> = {
@@ -21,6 +23,7 @@ export const drawingColors: Record<ColorScheme, DrawingColors> = {
     shelf: '#8A6246',
     tea: { cup: '#C9692F', tea: '#7A3E14', dot: '#FFE6B3', steam: '#FFFFFF', saucer: '#FFF8EC', pot: '#FFF8EC', potEdge: '#F1DDB8' },
     phone: { body: '#6B5744', screen: '#FFFFFF', line: '#EAD9B8', pot: '#C9692F', potEdge: '#A84E0C' },
+    agreement: { heart: '#C9692F', bin: '#58783F' },
   },
   dark: {
     face: '#F9CF7A',
@@ -29,6 +32,7 @@ export const drawingColors: Record<ColorScheme, DrawingColors> = {
     shelf: '#A0754F',
     tea: { cup: '#D2743A', tea: '#7A3E14', dot: '#FFE6B3', steam: '#FBEFDD', saucer: '#F1DDB8', pot: '#F1DDB8', potEdge: '#D9C096' },
     phone: { body: '#D3BFA6', screen: '#241A12', line: '#A88A5E', pot: '#D2743A', potEdge: '#E58A4C' },
+    agreement: { heart: '#F0A04B', bin: '#A6C785' },
   },
 }
 

@@ -1,13 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
 import { changeSleepTime, clearPatch, isCardAnswered, sleepTimesOf, sleepWindowFor, type SleepTimes } from '../../checkInAnswers'
 import { defaultSleepTimes, largestTextFontScale, largeTextFontScale, lastMinuteOfDay, minTapTarget, restedFaceOptions, sleepTimeStepMinutes, spacing } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useIconSize, useThemeColors } from '../../hooks'
 import { clockTimeFormat } from '../../locale'
 import { AppText, SingleChoice, Stepper, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 import { CheckInCard } from './CheckInCard'
 import { FaceScale } from './FaceScale'
 import type { CardProps } from './types'
@@ -28,6 +28,7 @@ export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
   const isLarge = fontScale >= largeTextFontScale
+  const shownTickSize = useIconSize(tickSize)
   const timesRef = useRef<ViewInstance | null>(null)
   const [isChanging, setIsChanging] = useState(false)
   const confirmed = sleepTimesOf(answers)
@@ -85,12 +86,12 @@ export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout
       {confirmed && !isChanging ? (
         <View style={isLarge ? null : styles.confirmedRow} testID="checkIn.sleep.confirmed">
           <View ref={timesRef} accessible style={[styles.times, isLarge ? null : styles.timesBesideLink]}>
-            <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+            <SmallIcon name="checkmark-circle" size={tickSize} color={themeColors.accent} />
             <View style={styles.timesText}>
               <AppText>{question}</AppText>
             </View>
           </View>
-          <View style={isLarge ? styles.underTimes : null}>
+          <View style={isLarge ? [styles.underTimes, { paddingStart: shownTickSize + spacing.cardGap }] : null}>
             <TextLink label={t('checkIn.sleep.change')} onPress={change} isFlush testID="checkIn.sleep.answer.change" />
           </View>
         </View>
@@ -153,7 +154,6 @@ const styles = StyleSheet.create({
   },
   underTimes: {
     alignItems: 'flex-start',
-    paddingStart: tickSize + spacing.cardGap,
   },
   group: {
     gap: spacing.card,

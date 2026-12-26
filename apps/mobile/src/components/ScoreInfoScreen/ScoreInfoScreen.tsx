@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import type { TranslationKey } from '@tothe100/core-i18n'
 import { useEffect, useRef, type ComponentRef, type ReactNode, type Ref } from 'react'
@@ -22,8 +21,10 @@ import {
   typography,
 } from '../../consts'
 import { useCheckIn, useThemeColors } from '../../hooks'
-import { TopBar, type OpenAreaLink } from '../AreaDetailScreen'
+import type { OpenAreaLink } from '../AreaDetailScreen'
 import { AppText, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
+import { TopBar } from '../TopBar'
 
 export type ScoreInfoScreenProps = {
   onOpen: OpenAreaLink
@@ -136,10 +137,11 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
         testID="scoreInfo.screen"
         contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}
       >
-        <TopBar onBack={onBack} testID="scoreInfo.back" />
-        <AppText ref={title} variant="title" testID="scoreInfo.screen.title">
-          {t('scoreInfo.title')}
-        </AppText>
+        <TopBar onBack={onBack} testID="scoreInfo.back">
+          <AppText ref={title} variant="title" testID="scoreInfo.screen.title">
+            {t('scoreInfo.title')}
+          </AppText>
+        </TopBar>
         <View testID="scoreInfo.screen.measured">{measuredLine}</View>
 
         <Section testID="scoreInfo.section.whatItIs" title={t('scoreInfo.whatItIsTitle')}>
@@ -185,7 +187,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
                         </AppText>
                       ))}
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
+                    <SmallIcon name="chevron-forward" size={18} color={themeColors.secondaryText} />
                   </Pressable>
                 )
               })}

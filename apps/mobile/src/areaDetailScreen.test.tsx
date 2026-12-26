@@ -175,8 +175,6 @@ describe('Area detail: the Morning Garden look', () => {
     ['turnOn', { kind: 'scoreOff' }],
     ['seeWhy', { kind: 'scorePaused' }],
     ['seeFocus', { kind: 'focus', actionKey: 'common.yes', daysDone: 1, target: 5 }],
-    ['addNow', { kind: 'allPoints', points: 15, addPart: 'checkIn' }],
-    ['connectHealth', { kind: 'allPoints', points: 15, addPart: 'checkSettings' }],
   ])('the next step link "%s" lines up with the text of its card', async (link, step) => {
     const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
     await render(

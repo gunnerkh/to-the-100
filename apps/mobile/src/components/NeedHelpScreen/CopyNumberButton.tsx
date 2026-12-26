@@ -22,7 +22,7 @@ export const CopyNumberButton = ({ number, accessibilityLabel, onCopy, copiedTar
     <View style={styles.group}>
       <SecondaryButton label={t('help.noCalls.copy')} accessibilityLabel={accessibilityLabel} onPress={() => onCopy(number, testID)} testID={testID} />
       {copiedTarget === testID ? (
-        <AppText variant="secondary" testID={`${testID}.copied`}>
+        <AppText variant="small" testID={`${testID}.copied`}>
           {t('help.noCalls.copied')}
         </AppText>
       ) : null}

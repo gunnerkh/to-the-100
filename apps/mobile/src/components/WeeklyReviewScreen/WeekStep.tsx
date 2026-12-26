@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
@@ -19,6 +18,7 @@ import {
   type ScoreReasonLink,
 } from '../HomeScreen'
 import { AppText, ProgressBar, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 
 /** Row 6: "Scoring updated" in the trend's place, as on Home. */
 export type ReviewTrend = TrendStatus | { kind: 'updated' }
@@ -130,7 +130,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
           <AppText variant="question">{t('weeklyReview.week.wentWell')}</AppText>
           {view.wentWell.map((line, index) => (
             <View key={line.kind} style={styles.line} testID={`weeklyReview.week.wentWell.line${index}`}>
-              <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+              <SmallIcon name="checkmark-circle" size={tickSize} color={themeColors.accent} />
               <View style={styles.lineText}>
                 <AppText>{lineText(t, line, locale, isVaper)}</AppText>
               </View>

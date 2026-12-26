@@ -16,6 +16,7 @@ import {
 import { spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
 import { useOnboarding } from '../../hooks'
+import { keepWordsWhole } from '../../japaneseBreaks'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { linkForAction } from './NextStepCard'
 import type { OpenAreaLink, OpenConnectStep } from './types'
@@ -42,7 +43,7 @@ const PartRow = ({ testID, name, help, line }: RowProps) => (
   <View accessible accessibilityLabel={[name, help, line].filter(Boolean).join('. ')} testID={testID} style={styles.row}>
     <AppText variant="strong">{name}</AppText>
     {help ? <AppText variant="secondary">{help}</AppText> : null}
-    {line ? <AppText variant="quiet">{line}</AppText> : null}
+    {line ? <AppText variant="quiet">{keepWordsWhole(line)}</AppText> : null}
   </View>
 )
 
@@ -160,13 +161,13 @@ const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRo
     : [showStatus ? t('pillar.detail.notAddedYet') : null]
 
   return (
-    <View>
-      <View accessible accessibilityLabel={[name, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={styles.row}>
+    <View style={counted ? null : styles.notAdded}>
+      <View accessible accessibilityLabel={[name, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={[styles.row, !counted && styles.besideLink]}>
         <AppText variant="strong">{name}</AppText>
         {lines.map((line) => (line ? <AppText key={line} variant="quiet">{line}</AppText> : null))}
       </View>
       {showStatus ? (
-        <View style={styles.addLink}>
+        <View style={[styles.addLink, !counted && styles.linkBeside]}>
           <TextLink
             isFlush
             isEndAligned
@@ -194,5 +195,21 @@ const styles = StyleSheet.create({
   },
   addLink: {
     alignItems: 'flex-end',
+  },
+  // "Add a reading" beside "Not added yet" when both fit, else under it, at the end side (looks-2026-12-25, notes.md 27).
+  notAdded: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    columnGap: spacing.cardGap,
+  },
+  // 12 at the bottom puts the last line level with the 48 pt link.
+  besideLink: {
+    paddingBottom: 12,
+  },
+  // Under the text: 12 - 4 = 8 between them.
+  linkBeside: {
+    marginStart: 'auto',
+    marginTop: -4,
   },
 })

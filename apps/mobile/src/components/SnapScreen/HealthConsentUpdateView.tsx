@@ -15,6 +15,7 @@ export const HealthConsentUpdateView = ({ onClose }: { onClose: () => void }) =>
   return (
     <SnapFrame
       title={title}
+      hasPageTitle
       titleRef={titleRef}
       onClose={onClose}
       testID="snap.healthConsent.updateApp"
