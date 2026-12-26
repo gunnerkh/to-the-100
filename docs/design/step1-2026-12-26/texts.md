@@ -112,7 +112,7 @@ All signed ([RF-210 ruling, 4.1 and 5](../../compliance/rf210-answers-ruling-202
 | `account.signOut.onlyHere.heading` | Saved only on this phone |
 | `account.signOut.onlyHere.intro` | If you sign out now, these are deleted and won't come back: |
 | `account.signOut.onlyHere.unfinishedReview` | The answers in your unfinished weekly review |
-| `account.signOut.onlyHere.scoreAnswers` | Some answers that your score uses, such as whether you drink alcohol and your weight from setup |
+| `account.signOut.onlyHere.scoreAnswers` | **Removed from the app, don't check** (RF-210, 26 Dec 2026). Some answers that your score uses, such as whether you drink alcohol and your weight from setup |
 | `account.signOut.onlyHere.sleepTimes` | The sleep times you confirmed |
 | `account.signOut.onlyHere.logDetails` | Some details of your food and drink logs, such as amounts of alcohol |
 | `account.signOut.onlyHere.setupAnswers` | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke |
