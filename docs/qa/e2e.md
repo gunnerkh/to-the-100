@@ -12,6 +12,7 @@ apps/e2e/
     language-az.yaml             ... in Azerbaijani
     language-ja.yaml             ... in Japanese
     language-switch.yaml         Japanese and back on the first screen and in Me, kept after a restart, removed by "Delete my account"
+    reminder-settings.yaml       Reminders in Me: on, off, both times, Me's row, kept after a restart
     onboarding-happy-path.yaml                    Answers on every screen, consent and Health allowed, Back keeps answers
     onboarding-skip-all.yaml                      Consent given, everything else skipped: "Building your score"
     onboarding-consent-declined.yaml              "Continue without agreeing" (also ticked) gives no consent, no screens 5-7, no score
@@ -113,6 +114,7 @@ apps/e2e/
 | smoke-launch | smoke | Yes | Ready. Accepts Home or the onboarding welcome screen as the first screen. |
 | language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
 | language-switch | language | Yes | Added 26 Dec 2026 (1c). Passed on the iPhone simulator, 26 Dec 2026 (181 s). `languageFlows.test.ts` checks the IDs, the titles and that the choice is removed at the end. Azerbaijani, large text, screen readers and Android are by hand (MT-ONB-19, 21, 22, MT-ME-22). |
+| reminder-settings | reminders | Yes | Added 26 Dec 2026 (1d). Fresh install, no seed. `reminderFlows.test.ts` checks the IDs and the strings. It shows what the screen says, not what waits on the phone: that is in `apps/mobile/src/reminderSettingsScreen.test.tsx` and MT-NOT-11. The flow taps "Turn on" where the phone can still ask. A refusal, the score off, large text, AZ, JA and screen readers are by hand (MT-NOT-12 to 14). Not run on a device yet. |
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. All three need a build that shows Snap (below, RF-192). |
@@ -537,6 +539,7 @@ Proposed before the screens (#111); Sulaman's screens (#112) set them. The pendi
 | App lock row in Me | `me.privacy.appLock` | `.on`, `.off`, `.needsScreenLock` | Same |
 | Crash reports, row and question (hidden without an address) | `me.privacy.crashReports`; `me.crashReports` | `.saveError`; `.back`, `.title`, `.body`, `.yes`, `.no`, `.saveError` | RF-196, [architecture 11.2](../architecture/architecture.md) |
 | Language (1c), row and screen | `tabs.me.language`; `me.language` | `.back`, `.title`, `.saveError`; answers `language.answer.en`, `.az`, `.ja` | [Language and units 9](../design/language-and-units.md#9-test-ids) |
+| Reminders (1d), row and screen | `tabs.me.notifications`; `me.notifications` | `.back`, `.title`, `.saveError`, `.quietHours`, `.details`; one of `.state.allowed` (an empty marker), `.state.blocked`, `.state.canAsk`; `.blockedTitle`, `.openSettings`, `.turnOn`; `.checkIn.switch`, `.checkIn.time` with `.window`, `.picker`, `.done`, `.saveError` and the two buttons `.morning`, `.evening`; `.review.switch`, `.review.time` with the first four, `.review.timeHelper`, `.review.scoreOff`, `.review.scorePaused`, `.review.day` (the day in words). Only once the day can be stored (RF-210 R3): `.review.day.options`, `.review.day.saturday`, `.sunday`, `.monday`, `.review.day.saveError`, `.review.nextOn`. The app also sets `.picker.decrease`, `.picker.increase` and `.picker.value`, which have 6 segments, one more than allowed above: flows use their words ("Less: Time") | [Notifications NT7 7](../design/notifications.md#7-test-ids); `apps/e2e/src/reminderTestIds.ts` |
 | Language, window on onboarding screen 1 | `language.window` | `.close`, `.saveError`; the same answers | Same. A flow that chooses a language must remove the choice at the end ([How the language is set](#how-the-language-is-set)) |
 | Smoke-free points line (decision 54) | `area.detail.pointsFromQuit` | One ID on whichever S2 points line shows (`pointsFromQuit` or `pointsStartTomorrow`) | Halimat, pillar detail 11 and 19 (branch `halimat-answers-day1`). Added to `areaTestIds.ts` and `area-smoke-free.yaml` once that branch is on main: `areaFlows.test.ts` checks every area ID against section 19 on main |
 
