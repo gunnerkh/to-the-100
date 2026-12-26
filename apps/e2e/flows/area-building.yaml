@@ -4,7 +4,8 @@
 #     far. Sleep joins your score at 4.", the progress line in What counts, Points with the weight line and the
 #     not-counted line only, no part points and no 0; Home's Sleep row still has no level ("—").
 #   - Food with 1 logged day: "Building · 1 of 3 days"; today's check-in is open, so the card has "Start check-in",
-#     which opens the check-in and returns to Food area detail.
+#     which opens the check-in and returns to Food area detail. The food card is in it from 12:00 to 04:00 only: in the
+#     morning the check-in asks about yesterday, which the seed has answered.
 #   - Plurals render (A2, #96): no raw "{…, plural, …}" text anywhere.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml: sleep 2 days ago, sleep and food yesterday, today's
 # check-in not started; review day today on the development clock). Not pending (T-RS4): F8 is on main (IDs:
@@ -113,11 +114,32 @@ env:
     visible:
       id: checkIn.sheet
     timeout: 5000
-# The card can be taller than what is left of the screen, so a part of it is enough.
+# Which cards the check-in asks depends on the time (daily check-in 4.3). From 04:00 to 12:00 food and alcohol are asked
+# about yesterday, and only if yesterday has no answer. The seed answered yesterday's food but not its alcohol, so the
+# alcohol card always shows and its title says which case this is; it stands before the food card.
 - scrollUntilVisible:
     element:
-      id: checkIn.food
-    visibilityPercentage: 20
+      text: '(Yesterday · .+, Alcohol yesterday|Alcohol (today|yesterday))'
+# Morning: no food card. Sleep, mood and alcohol are the 3 questions; food would make it 4.
+- runFlow:
+    when:
+      visible:
+        text: '(Yesterday · .+, )?Alcohol yesterday'
+    commands:
+      - assertVisible:
+          text: '0 of 3 (questions )?answered'
+      - assertNotVisible:
+          id: checkIn.food
+# Any other time: the food card. It can be taller than what is left of the screen, so a part of it is enough.
+- runFlow:
+    when:
+      notVisible:
+        text: '(Yesterday · .+, )?Alcohol yesterday'
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: checkIn.food
+          visibilityPercentage: 20
 - tapOn:
     id: checkIn.sheet.close
 # Back on Food area detail, not Home (2.2).
