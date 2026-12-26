@@ -108,10 +108,12 @@ Weight is changed to kg, rounded to 0.1, and then checked. Height is changed to 
 ### 3.5 Deleting a wrong weight
 
 **Signed with these rules:**
-- Weights the person typed can be deleted, **the one from setup included**. Each row shows the number and its date; with weight hidden, only the date. The weight from setup has no date of its own, so it shows "From setup".
+- Weights the person typed can be deleted, **the one from setup included**. Each row shows the number and its date; with weight hidden, only the date. The weight from setup shows "From setup" until it is copied to the account, and its date after that (see below).
 - No change since last time, no arrows, no chart and no colour.
 - Deleting asks once. A weight added after setup then goes from the phone, the account and the person's other phones, and from later exports.
-- **The weight from setup is different** (corrected 26 Dec): it is saved only on the phone where it was typed and never syncs, so deleting it removes it from that phone and its later exports. A weight typed in setup on another phone stays there until it is deleted on that phone. If setup weights ever sync, the rule above applies to them too.
+- **The weight from setup** (corrected 27 Dec, since RF-210): with a valid health agreement it is copied to the account once, dated the day setup was finished.
+  - **After the copy** it is a weight like any other: it shows its date, and deleting it follows the rule above.
+  - **Before the copy** it is only on the phone where it was typed, and shows "From setup". Deleting it removes it from that phone and its later exports, and it is never copied afterwards.
 - The score is worked out again from the latest weight still valid. If none is left, that part is **not measured**, never 0.
 - A weight from Apple Health or Health Connect can't be deleted here, because the app only reads it.
 - The same rules apply to a waist.
@@ -171,7 +173,7 @@ This changes architecture 6.3 (the "Changed in Me" row, and "the question in Me 
 
 **Conditions, for everyone:** a meal photo result never shows calories, portion weights or a judgement about the food, and never mentions body weight. No reminder asks for a photo.
 
-- **This is less strict than the [intended-purpose memo](intended-purpose.md),** which says "meal photos off when weight is hidden". I found nothing in the app that does that. The memo's words must be removed in the same PR as the switch. I will make that change when the coordinator tells me which PR.
+- **The [intended-purpose memo](intended-purpose.md) said the opposite** ("meal photos off when weight is hidden"). Nothing in the app did that. The memo was corrected on 27 Dec 2026, in the same pull request as the switch in Profile.
 - The line "Meal photos are off while weight numbers are hidden…" in snap-confirm 7.3 is **not signed** and isn't built.
 - **(mental-health advisor)** confirms this before anyone outside the team can use meal photos. If the answer is no, photos go off with the switch.
 
@@ -210,8 +212,8 @@ The rest of the proposal in profile.md 7.4 is right.
 | `profile.tobacco.newDate` (new) | If you've started using something new since your quit date, you can choose a new date in your quit plan. | 5.1 |
 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. (Draft: "…after your last recorded drink.") Only while Alcohol is not measured because of the rule in 5.3 | The rule counts the drinks answers in check-ins. Drinks logged with Snap or say: see [5.7](#57-hiraos-check-four-answers-26-dec) |
 | `areasToAdd.line.healthNumbers` | Signed as written. With "Leave blood sugar out of my score" on, use: "Blood pressure or cholesterol, if you have a recent reading." (new: `areasToAdd.line.healthNumbersNoSugar`) | We don't bring up what someone chose to leave out |
-| `profile.weights.deleteA11y` | Signed as written. For the weight from setup, which has no date: "Delete {value}, from setup" (new: `profile.weights.deleteSetupA11y`) | The date would be missing |
-| `profile.weights.deleteHiddenA11y` | Signed as written. For the weight from setup: "Delete weight from setup" (new: `profile.weights.deleteSetupHiddenA11y`) | The same |
+| `profile.weights.deleteA11y` | Signed as written. For the weight from setup, while it shows no date (3.5): "Delete {value}, from setup" (new: `profile.weights.deleteSetupA11y`) | The date would be missing |
+| `profile.weights.deleteHiddenA11y` | Signed as written. For the weight from setup, while it shows no date (3.5): "Delete weight from setup" (new: `profile.weights.deleteSetupHiddenA11y`) | The same |
 
 **Signed as written**
 
@@ -240,7 +242,7 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 **Added later the same day: rows 88, 89 (sign-out) and 90 ("Added {date}") are approved for meaning, no changes.** Row 89 replaces 88 only if the units are saved only on the phone. Both name everything on the English list, and both say that it has to be set again and that reminders stop until then.
 
 **"Added {date}"** (`pillar.body.bmi.statusHidden`): **no objection, signed** for weights and waists the person typed. AZ "Əlavə olunub: {date}" and JA 「{date}に追加」 keep the meaning.
-- The weight from setup has no date, so it shows "From setup" instead, also with weight hidden.
+- The weight from setup shows "From setup" instead until it is copied to the account, also with weight hidden. After that, "Added {date}" is right for it too (3.5, corrected 27 Dec).
 - From step 2, a weight from the phone's health app must not say "Added": the date is when it was measured. Show the date alone.
 - A different line from Halimat comes back to me.
 
