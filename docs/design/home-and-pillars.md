@@ -317,7 +317,7 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
 | `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
 | `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → Connected data (still the stub until it's built; stays on Kataoka's RF-30 list). While this phone isn't connected, the Connect text and the connect step instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
-- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, signed 26 Dec) instead of the line above. Health numbers keep their own line (`pillar.healthNumbers.gapExpired`).
+- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, signed 26 Dec) instead of the line above. Two exceptions (decided 26 Dec 2026, as built): **Health numbers** keep the line in the table, which already asks for a recent reading; **Body without a height** says "Add your height and weight.", because a new weight alone wouldn't be enough. The Weight row on the Body page still says when the old weight was added.
 - **"Hide my weight numbers" on:** Body never shows on the Home card. It stays in the list, and the count includes it. If Body is the only item left, the Home card hides.
 - **Not items:** Food, Sleep and Mood, and Alcohol once its question is answered. They fill in from the daily check-in, which Home already offers. They show only on the list screen, in "Filling in" (A3).
 - **Parts, not items:** groups and waist. They are reached only from area detail "Add" (`/add/groups`, `/add/waist`), never from Home.
@@ -329,7 +329,8 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
   | Counts at once | Smoke-free, Family and friends, Body, Purpose; Health numbers once readings count | One entry measures the area |
   | Counts later | Activity (needs 4 days with steps), Fitness and strength (2 weekly answers), Alcohol ("Yes" needs 4 days of answers, and we can't know the answer before), Health numbers until readings count | The score wouldn't come after adding it |
 
-- **Until readings count, Health numbers is never first in the list and never on the Home card** (Dr. Fatima, 5.7), also when it is the onboarding main focus. If it would be first, the next item goes before it; the rest of the order stays. It is still an item and in "{count} left". If it is the only item left, or all the others are put off or hidden, the Home card hides. One setting (`readingsCount`, false until 2g) turns this rule and the reading line off together.
+- **Until readings count, Health numbers is never first in the list and never on the Home card** (Dr. Fatima, 5.7). Setup doesn't offer it as a main focus, so nothing else can put it first. If it would be first, the next item goes before it; the rest of the order stays. It is still an item and in "{count} left". If it is the only item left, or all the others are put off or hidden, the Home card hides. One setting (`readingsCount`, false until 2g) turns this rule and the reading line off together.
+- **Activity on a connected phone with no steps** follows the same rule until Connected data is built (RF-192; as built): never first and never on Home, because it has no button to offer. In the list it is a plain row that opens its page. On a phone that isn't connected it can be first, with the Connect button.
 
 ### A2. Home card (slot F, below the fold)
 
@@ -371,7 +372,7 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 | `/add/purpose` | Weekly review 7: the two purpose statements, one per screen, with their helper | Statement 1: tap moves to statement 2. Statement 2: tap saves both and closes. Leaving before statement 2 saves nothing. Back from 2 shows 1's answer ticked |
 | `/add/weight`, `/add/height` | The fields, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). **In 1a kg and cm only; lb and ft come with 1e.** Height is asked first if it is missing too | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. With weights hidden: dots, then "Saved" |
 | `/add/alcohol` | Onboarding 6: question, "Why we ask", Yes · No or rarely, and the safety note when it applies ([Profile 7.4](profile.md#74-alcohol)) | Tap saves and closes. After "Yes" the area moves to "Filling in over time": the drinks question is in the check-in. After "No or rarely" it is measured, unless drinks were logged in the last 7 days (Profile 7.4) |
-| `/add/waist` | Weekly review 7: waist screen (illustration, number pad, cm; in with 1e), with the check of [Profile 5](profile.md#5-entry-screens) | Primary "Save". `periodic_answers 'waist'` |
+| `/add/waist` | Weekly review 7: waist screen (number pad, cm; in with 1e; the illustration of where to measure isn't drawn yet, here or in the review), with the check of [Profile 5](profile.md#5-entry-screens) | Primary "Save". `periodic_answers 'waist'` |
 | `/add/tobacco` | Onboarding 5: question, follow-ups and "Why we ask". **Without** the quit plan offer: Smoke-free area detail already shows "Start a quit plan" | Primary "Save" after the last follow-up. Same storage as onboarding 5 |
 
 - Answers save on the phone at once and the score recalculates on save (scoring spec 8). They sync like the same answer from the review or onboarding.
@@ -435,7 +436,7 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 9. 200% text, 360 x 800, EN, AZ, JA: card, list and each entry screen with nothing truncated, one primary at most.
 10. No zeros for missing, no red, no points anywhere on these screens.
 11. For any stored result: measured + "{count} left" + rows under "Filling in over time" = 11 (test on many random results). No blood pressure, sugar or cholesterol: Health numbers counts once. After one blood pressure reading it moves to "Filling in over time" with the saved line, "left" goes down by one, measured stays the same, and the total is still 11. The same with "Yes", "No" and "Not sure". A reading 366 days old: still an item.
-11a. Until readings count: Health numbers as main focus is never first in the list and never on Home (6 or more areas measured: second). Health numbers the only item: no Home card, a plain row, no primary button, no "Add 1 more".
+11a. Until readings count: 6 or more areas measured, Health numbers and Purpose left: Purpose is first in the list and on Home, Health numbers second, although it has more points. Health numbers the only item: no Home card, a plain row, no primary button, no "Add 1 more".
 11c. 5 areas measured; Strength (main focus), Health numbers and Purpose left: Purpose is first in the list and on Home, then Strength, then Health numbers; "Add 1 more to see your score." Add Purpose: the score shows.
 11d. 5 measured; only Strength and Health numbers left: Strength first, and "5 of 11 areas measured." without "Add 1 more".
 11e. 4 measured; Purpose and Strength left: no "Add 2 more", because only one counts at once. 4 measured; Purpose and Body left: "Add 2 more to see your score."
@@ -443,6 +444,8 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 11g. Home, screen reader: Strength answered before the review day, a saved reading while readings don't count, and Alcohol with `pillar.alcohol.updatesItself`: `home.areas.savedA11yLabel`, and the area's own page says "Saved, not measured right now". Food with 2 of 3 days: "Food, not measured yet". Nothing saved: "not added yet". No label gives a reading, a number of drinks or the target answer.
 11h. Building line, 5 measured. Purpose left: "add 1 more area" on Home, the first-score screen, the weekly review and Why my score moved. Only Strength left: Home "Building your score · your check-ins and weekly review can add areas"; the other three "Building your score · 5 of 11 areas measured"; the screen reader never says "Add 1 more". 0 measured: Home the same line; the other three "Building your score", no 0.
 11b. Strength answered before the review day: in "Filling in" with the signed line, no "so far" line. The review shows the same number; change it, and one weekly answer is stored.
+11i. The three saved cases, on the area's own page: "Not counted yet…" doesn't show under Points. Alcohol: "Parts you haven't added don't lower this area." doesn't show either.
+11j. Weight older than 90 days. Height saved: "Last added {monthYear}. You can add a new one." No height: "Add your height and weight." on Home, in the list and on the Body page.
 12. "Hide my weight numbers" on, Body and Purpose left: Home says "2 left" and never suggests Body; the list has both.
 13. Alcohol skipped in setup: it is an item. "Yes": it moves to "Filling in over time". "No or rarely": measured. "No or rarely" with a check-in with drinks in the last 7 days and 3 answered days: "Filling in over time", `pillar.alcohol.updatesItself`, never "3 of 4 days so far". With 4 answered days: measured.
 
