@@ -223,3 +223,17 @@ The rest of the proposal in profile.md 7.4 is right.
 - All `settings.language.*` and `settings.units.*` in the list
 
 **Not signed:** none of the texts in the list.
+
+### 5.6 AZ and JA: meaning check (26 Dec)
+
+Checked: every row marked HW in [batch 27](../localisation/native-review-batch-27.md), against [step1-strings.md](../localisation/step1-strings.md) 0.1. **All approved for meaning, no changes.** I judged meaning only, not how natural the language is. Every row stays a draft until native review.
+
+- **Refusal and "Is this right?" lines (72 to 82):** no reason given, and no hint of a healthy or unhealthy number.
+- **Quit plan (83 to 87):** no blame, and the plan clearly goes on.
+- **Hidden weight (52, 71, 74):** both say that the numbers still count, and that the file can include them.
+- **Alcohol (11, 12, 14):** row 14 is clearer than my English. It can't be read as checking in while drinking.
+
+**"Added {date}"** (`pillar.body.bmi.statusHidden`): **no objection, signed** for weights and waists the person typed. AZ "Əlavə olunub: {date}" and JA 「{date}に追加」 keep the meaning.
+- The weight from setup has no date, so it shows "From setup" instead, also with weight hidden.
+- From step 2, a weight from the phone's health app must not say "Added": the date is when it was measured. Show the date alone.
+- A different line from Halimat comes back to me.
