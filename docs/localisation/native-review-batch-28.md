@@ -5,7 +5,7 @@
 | Version | 0.1 (26 Dec 2026). **Don't send yet:** see section 1 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 26 December 2026 |
-| Strings | **10 rows** for one screen, "Help and contact" (step 1, 1f): 8 new keys and 2 texts used again from other screens |
+| Strings | **11 rows**: row 11 is one word from Profile (1e-1); the others are one screen, "Help and contact" (step 1, 1f): 8 new keys and 2 texts used again from other screens |
 | Status | Drafts. The 8 new keys aren't in `az.ts` / `ja.ts` yet. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Read with | [step1-strings.md, section 11](step1-strings.md#11-help-and-contact-1f-batch-28): the same row numbers, with the reason for each choice |
 
@@ -27,10 +27,11 @@ The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-revie
 1. **Where it is.** A row in the Me tab opens this screen. From top to bottom: the title (row 1), the text (row 2), the row "Need help?", "Email us" with our address (row 9), "Copy address" (row 3), the privacy policy and the terms (rows 6 and 7), and the app version (row 8).
 2. **"Need help?"** (AZ “Kömək lazımdır?”, JA 「困ったときは」) is the name of another screen, with phone numbers for people who are having a very hard time. Row 2 must use exactly that name, because the person looks for it right below the text.
 3. **Row 2 is a kind request, not a warning.** It mustn't sound as if we don't want the person's email.
+4. **Row 11 is from another screen, Profile.** The screen reader says it for the feet box: “Boy, fut”, 「身長、フィート」.
 
 ## 3. Rows
 
-Flags: **HW** health wording (Dr. Fatima first). **LEN** check length at 200% text. **PZ** placeholder. **GL** glossary term. **LEGAL** counsel may change it.
+Flags: **HW** health wording (Dr. Fatima first). **LEN** check length at 200% text. **PZ** placeholder. **GL** glossary term. **LEGAL** counsel may change it. **A11Y** screen reader only.
 
 | # | Key | English | AZ | AZ back-translation | JA | JA back-translation | In the app | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|
@@ -44,6 +45,7 @@ Flags: **HW** health wording (Dr. Fatima first). **LEN** check length at 200% te
 | 8 | `settings.help.appVersion` | App version: {version} | Tətbiq versiyası: {version} | App version: {version} | アプリのバージョン：{version} | App version: {version} | No (same words on a test screen) | PZ | 3 |
 | 9 | `me.privacy.deleteAccount.emailUs`, used again | Email us | Bizə e-poçtla yazın | Write to us by email | メールで連絡する | Contact by email | Yes | LEN | 3 |
 | 10 | `help.chat.offline`, used again | Needs internet | İnternet lazımdır | Internet is needed | インターネット接続が必要です | An internet connection is needed | Yes | | 3 |
+| 11 | `settings.units.ftA11y` | feet | fut | foot, feet | フィート | feet | No | A11Y | 3 |
 
 ## 4. Questions for the native reviewer
 
