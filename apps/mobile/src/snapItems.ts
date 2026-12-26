@@ -151,10 +151,10 @@ export const confirmedLogOf = (items: readonly SnapItem[], source: SnapSource, l
 // The check-in `drinks` column allows 0-50.
 const maxDrinksAnswer = 50
 
-// Whether a confirmed log fills in the day's drinks answer. After "No or rarely" only once alcohol above 0 g is logged that
-// day: a 0% beer must not become an answer to a question the person isn't asked (Dr. Fatima, RF-211).
-export const fillsDrinksAnswer = (alcohol: AlcoholAnswer | null, dayGrams: number): boolean =>
-  alcohol === 'yes' || (alcohol === 'noOrRarely' && dayGrams > 0)
+// Whether a confirmed log fills in the day's drinks answer. After "No or rarely" only a log with alcohol above 0 g, also on
+// a day with an older drink: a 0% beer must not become an answer to a question the person isn't asked (Dr. Fatima, RF-211).
+export const fillsDrinksAnswer = (alcohol: AlcoholAnswer | null, logGrams: number): boolean =>
+  alcohol === 'yes' || (alcohol === 'noOrRarely' && logGrams > 0)
 
 export type CheckInMerge = {
   log: ConfirmedLog

@@ -408,10 +408,12 @@ describe('a drink logged after "No or rarely"', () => {
     if (score.status !== 'ready') throw new Error('no score yet')
     return score.result.pillars.find(({ id }) => id === 'alcohol')
   }
-  const log = async ({ current }: App, day: string) => {
+  const log = async ({ current }: App, day: string, item = beerItem) => {
     await waitFor(() => expect(current().mealLogs.status).toBe('ready'))
-    await act(async () => current().mealLogs.confirm(day, [beerItem], 'photo', 'en'))
+    await act(async () => current().mealLogs.confirm(day, [item], 'photo', 'en'))
   }
+  // 0 g of an alcoholic kind: no item can be entered like this today, but the rule must hold for a 0% beer too.
+  const zeroBeer: SnapItem = { ...beerItem, drink: { kind: 'beer', count: 0, volumeMl: 330, strengthPercent: null } }
 
   it('fills the day in: Alcohol is not measured instead of full points, and "You told us" goes', async () => {
     const app = await open(area, rarely)
@@ -458,6 +460,30 @@ describe('a drink logged after "No or rarely"', () => {
     await waitFor(() => expect(app.current().mealLogs.hasLoggedAlcohol(yesterday)).toBe(true))
     expect(drinksOn(app, yesterday)).toBeNull()
     await waitFor(() => expect(alcoholArea(app)).toMatchObject({ measured: true, earned: 6 }))
+  })
+
+  // The older log has 13 g and the beer about 13 g: 2.6 drinks.
+  it('a new beer on a day with a log from before fills in the total of that day', async () => {
+    const app = await open(null, { ...rarely, logs: { [today]: 13 } })
+    await log(app, today)
+    await waitFor(() => expect(drinksOn(app, today)).toBe(3))
+  })
+
+  it('a 0% beer on a day with a log from before fills in nothing', async () => {
+    const app = await open(null, { ...rarely, logs: { [today]: 13 } })
+    await log(app, today, zeroBeer)
+    expect(app.current().mealLogs.forDay(today)?.alcoholGrams).toBe(13)
+    expect(drinksOn(app, today)).toBeNull()
+  })
+
+  it.each<[string, () => Promise<MealLogStore>]>([
+    ['not read yet', () => new Promise<never>(() => undefined)],
+    ['that cannot be read', async () => Promise.reject(new Error('disk'))],
+  ])('a check-in opened with logs %s has the card for a day with an answer', async (_name, openMealLogs) => {
+    const app = await open(null, { ...rarely, answers: [1], openMealLogs })
+    await waitFor(() => expect(app.current().checkIn.status).toBe('ready'))
+    expect(app.current().mealLogs.status).not.toBe('ready')
+    expect(app.current().checkIn.planNow().cards.map(({ card }) => card)).toContain('drinks')
   })
 
   it('health information off: nothing is filled in', async () => {

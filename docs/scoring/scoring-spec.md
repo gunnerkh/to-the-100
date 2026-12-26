@@ -253,10 +253,10 @@ For women the second and third rows collapse into one (7 drinks), so the "within
 
 **Drinks confirmed in Snap or say** (RF-211, Dr. Fatima, 26 Dec 2026, step 1 ruling 5.10; **(physician)** confirms before anyone outside the team):
 
-- After "No or rarely", confirmed drinks above 0 g in a day fill that day's drinks answer with the nearest number, as after "Yes". The rule above then works unchanged: one logged drink can leave Alcohol **not measured** for up to 7 days, never 0.
+- After "No or rarely", a confirmed log with alcohol above 0 g fills that day's drinks answer with the nearest number for the whole day, as after "Yes". A log of 0 g fills in nothing. The rule above then works unchanged: one logged drink can leave Alcohol **not measured** for up to 7 days, never 0.
 - The person's own answer always wins, 0 too. After a correction to 0 the day no longer counts as a day with drinks.
-- After "No or rarely" the drinks card shows only for a day with a logged drink. The other days stay unanswered.
-- The setup answer doesn't change. Without a valid health agreement, or with the alcohol question skipped, nothing is filled in. Drinks logged before this rule aren't filled in afterwards.
+- After "No or rarely" the drinks card shows only for a day with a logged drink, or, while the logs aren't read or can't be read, for a day that has a drinks answer. The other days stay unanswered.
+- The setup answer doesn't change. Without a valid health agreement, or with the alcohol question skipped, nothing is filled in. Drinks logged before this rule aren't filled in afterwards; only a new drink on the same day brings them in, because it fills in the day's total.
 - Under 5 g rounds to 0 drinks, so the day counts as a day without drinks, as after "Yes". The safety note still counts it.
 
 ### 6.9 Body (6)

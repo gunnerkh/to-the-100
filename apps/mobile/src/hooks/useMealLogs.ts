@@ -144,7 +144,7 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
         setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
         // From the stored day, not from memory: after a delete the earlier meals are gone.
         const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
-        const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, saved.alcoholGrams)
+        const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
         answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks }), { dropIfErasedSince })
       }
     },

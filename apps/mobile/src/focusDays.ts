@@ -64,12 +64,12 @@ export type LoggedAlcohol = boolean | 'otherPhone' | null
 /**
  * Whether the drinks card is asked on a day. After "No or rarely" only on a day with a logged drink, so the answer that the
  * log filled in can be seen and corrected (Dr. Fatima, RF-211). The grams of another phone never get here: a drinks answer on
- * a day it logged stands in for them.
+ * a day it logged stands in for them. The same while the logs aren't known: the check-in can open before they are read.
  */
 export const asksDrinksFor = (alcohol: AlcoholAnswer | null, logged: LoggedAlcohol, drinks: number | null): boolean => {
   if (alcohol === 'yes') return true
   if (alcohol !== 'noOrRarely') return false
-  return logged === true || (logged === 'otherPhone' && drinks !== null)
+  return logged === true || (logged !== false && drinks !== null)
 }
 
 /**
