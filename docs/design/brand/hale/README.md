@@ -174,3 +174,84 @@ In `apps/mobile/app.json` (or `app.config`), using exported PNGs:
 - **Launch screen (1024, transparent):** `launch-ios-light` (ios-light without its background) and `launch-android-dark` (the shape of android-foreground in the dark colours), drawn from their SVGs on 25 Dec 2026. The iPhone's dark one is `ios-dark` and Android's light one is `android-foreground`.
 
 Re-export from the SVGs after any colour change, then copy the PNGs to `apps/mobile/assets`.
+
+## The はれ logo (26 Dec 2026, Halimat)
+
+**Founder's choice:** the sun and はれ, in every language, with no "Hale" beside it. Drawing: [hare-logo-final.html](hare-logo-final.html). The three variants before it: [hare-logo.html](hare-logo.html).
+
+**The name doesn't change.** Sentences and notifications keep "Hale", and ハレ in Japanese, until the native reviewers have answered ([Hale rename](../../../localisation/hale-rename.md)). Their answer, on はれ too, comes before outsiders see the Japanese app: 腫れ ("swelling") sounds the same.
+
+### Shape and size
+
+The logo is one drawing, 148 x 52, always scaled as a whole.
+
+| Part | In the 148 x 52 drawing |
+|---|---|
+| Sun | Circle, radius 13, centre (26, 26) |
+| Rays | Eight, 4.2 long, 3.6 wide, round ends, starting 19.2 from the centre |
+| は and れ | Font size 44, about 41 high, in the middle of the height: `translate(60 42.6) scale(0.044)` on both paths |
+| Space, edge to edge | About 13 from the rays to は, about 5 from は to れ. That is the font's own spacing, not tighter: at 28 high the letters must stay apart |
+
+| Where | Height x width | From 150% text |
+|---|---|---|
+| Welcome, lock screen and covers | 52 x 148 | 78 x 222 |
+| Home | 28 x 80 | Hidden |
+
+- **Clear space:** at least a quarter of the logo's height on every side, 13 at 52 and 7 at 28. Never smaller than 24 high.
+- The logo doesn't grow with the text setting, except for the one step in the table.
+
+### Colours
+
+| Part | Light, on `#FFF8EC` | Dark, on `#241A12` | Theme name |
+|---|---|---|---|
+| Letters | `#3B2A1A`, about 13:1 | `#FBEFDD`, about 15:1 | `text` |
+| Rays | `#BD5D14`, about 4:1 | `#F0A04B`, about 8:1 | `scoreArc` |
+| Sun | `#F2B544`, about 1.7:1; the rays and letters carry the logo | `#F2B544` | `sun` |
+
+Only on the page background: never on a card, a photo or the garden picture.
+
+### Where it appears
+
+| Place | How |
+|---|---|
+| Welcome | Under the garden picture, in place of the word "Hale": 12 below the picture, 8 above the title, start-aligned |
+| Top of Home | At the end of the **date line**, not beside the greeting. おはようございます and "Yenidən xoş gəlmisiniz" leave no room there, and the logo must not jump when the greeting changes. The header gets 8 pt taller. A long date wraps beside the logo |
+| App lock screen, the cover when the app is in the background, "checking your account" and its "try again" screen | In place of the name standing alone today, in the same position |
+
+**Not** in sentences, notifications, emails, agreements, the Help screens, the score or anything shared, and not on the launch screen, which keeps the icon's picture. Store pictures wait for the native reviewers.
+
+### Rules
+
+- **Never without the sun, and はれ never stands alone as text.** Nobody types はれ in a text, a title or a translation file: it exists only as this drawing.
+- **No ring around the sun and no number in it:** that is the score.
+- **Nothing round at the top right of は:** it would read as ぱ ("pa").
+- Not turned, outlined, recoloured, animated or pulled apart. One version for all languages.
+
+### From 150% text
+
+Welcome, lock screen and covers use the larger size. **On Home the logo is hidden together with the date**, as the date is today, so that the score and Today stay high on the screen.
+
+### Screen reader
+
+- **Welcome, lock screen and covers:** one image, label `app.name`: "Hale", in Japanese "ハレ". Never "はれ, sun".
+- **Home: decoration, skipped.** The person knows which app is open, and the greeting stays the first thing read.
+- Never a button.
+
+### Test IDs
+
+`onboarding.welcome.logo`, `home.header.logo`, `lock.logo`; on the covers the cover's own ID with `.logo`, for example `me.accountChecking.logo`.
+
+### The drawing file
+
+- **Letters:** outlines from Zen Maru Gothic **Black (900)**, は (U+306F) and れ (U+308C). Their source is [hare-letters.svg](hare-letters.svg). No other weight, no added thickness, never redrawn by hand.
+- **One file for the whole logo:** [final/hare-logo.svg](final/hare-logo.svg), viewBox `0 0 148 52`, with four parts by ID: `sun` (circle), `rays` (one path, a line 3.6 wide), `ha` (one filled path), `re` (one filled path). One file keeps the distances fixed; four parts let the app colour them for light and dark. The file has the light colours. No text, no font, no gradients.
+- **Licence:** SIL Open Font License 1.1, "Copyright 2021 The Zen Maru Gothic Project Authors (https://github.com/googlefonts/zen-marugothic)". The full licence text is beside the drawing, [final/OFL-ZenMaruGothic.txt](final/OFL-ZenMaruGothic.txt), and the copyright line is a comment in the SVG. The font itself doesn't go into the app.
+
+### The app icon stays
+
+**Yes, it stays as it is:** at the size of a home screen icon はれ would be too small to read well, and the sun already links the icon to the logo.
+
+### When it is built
+
+- [Home and pillars 2](../../home-and-pillars.md) says that nothing else ever goes in the header. The logo becomes the one exception, and that line changes with the build.
+- **Checks (Malik):** at 360 x 800 and 390 x 844, 100% and 200%, light and dark, three languages: nothing overlaps on the date line; "Start check-in" is as visible on Home as before; from 150% no logo on Home; the screen reader says "Hale" once on the welcome screen and nothing for the logo on Home; no text file contains はれ as the name.
