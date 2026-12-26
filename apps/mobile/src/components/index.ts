@@ -55,6 +55,8 @@ export {
   TobaccoStep,
   WelcomeStep,
 } from './OnboardingSteps'
+export { ReviewDaysProvider } from './ReviewDaysProvider'
+export type { ReviewDaysProviderProps } from './ReviewDaysProvider'
 export { SavedReadingsProvider } from './SavedReadingsProvider'
 export type { SavedReadingsProviderProps } from './SavedReadingsProvider'
 export { MealLogProvider } from './MealLogProvider'

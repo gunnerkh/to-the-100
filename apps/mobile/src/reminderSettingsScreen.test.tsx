@@ -328,6 +328,8 @@ it('the score is paused: its own line, no weekly review reminder, and the check-
 const createReviewDays = (isSaved = true) => {
   const entries: ReviewDayEntry[] = []
   const reviewDays: ReviewDays = {
+    status: 'ready',
+    retry: jest.fn(),
     history: historyFromSetup('sun'),
     change: async (entry) => {
       if (!isSaved) return false
@@ -369,6 +371,36 @@ describe('the review day', () => {
     await openApp({ reviewDays: createReviewDays(false).reviewDays })
     await press(id('review.day.monday'))
     expect(isShown(id('review.day.saveError'))).toBe(true)
+  })
+
+  it('while the days are read: nothing to tap, no day named, and no reminder planned for a guessed day', async () => {
+    const { waiting } = await openApp({ reviewDays: { ...createReviewDays().reviewDays, status: 'loading' } })
+    expect(screen.getByTestId(id('review.day.loading'))).toHaveTextContent('Loading…')
+    expect(screen.queryByText(/Sunday/)).toBeNull()
+    expect(isShown(id('review.day.monday'))).toBe(false)
+    expect([waiting('weeklyReview'), waiting('checkIn')]).toEqual([[], []])
+  })
+
+  it('days that could not be read: it says so, and "Try again" reads them again', async () => {
+    const { reviewDays } = createReviewDays()
+    const { waiting } = await openApp({ reviewDays: { ...reviewDays, status: 'error' } })
+    expect(screen.getByTestId(id('review.day.error'))).toHaveTextContent(/This setting couldn't be loaded\./)
+    expect(screen.queryByText(/Sunday/)).toBeNull()
+    await press(id('review.day.tryAgain'))
+    expect(reviewDays.retry).toHaveBeenCalledTimes(1)
+    expect(waiting('weeklyReview')).toEqual([])
+  })
+
+  it.each(['loading', 'error'] as const)('the row in Me says nothing while the day is not known (%s)', async (status) => {
+    await openApp({ at: '/me', reviewDays: { ...createReviewDays().reviewDays, status } })
+    expect(screen.getByTestId('tabs.me.notifications')).not.toHaveTextContent(/Sunday|Off|20:00/)
+  })
+
+  it('a day more than 14 days ahead is not the chosen one', async () => {
+    const { reviewDays } = createReviewDays()
+    await openApp({ reviewDays: { ...reviewDays, history: withReviewDay(reviewDays.history, { fromDay: '2036-12-03', day: 'mon' }) } })
+    expect(screen.getByTestId(id('review.day.sunday')).props.accessibilityState).toEqual({ selected: true })
+    expect(isShown(id('review.nextOn'))).toBe(false)
   })
 
   const layOut = async (room: number, needed: number) => {

@@ -1,7 +1,7 @@
 import { strengthDaysForOnboardingAnswer, checkInDayFor } from '@tothe100/core-scoring'
 import { isHealthErasedError } from '@tothe100/platform-storage'
 import type { FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { focusIdeaById, type TypicalDay } from '../consts'
 import { focusSlotFor } from '../focusDays'
 import { onboardingCheckInDay } from '../onboardingCheckIn'
@@ -11,6 +11,7 @@ import type { HealthEraseGuard, WeeklyReviewSnapshot, WeeklyReviewStore } from '
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
+import { useReviewDays } from './useReviewDays'
 import { useStoredAnswers } from './useStoredAnswers'
 import { logStorageFailure } from '../storageFailureLog'
 
@@ -107,10 +108,13 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     eraseCountNow,
   } = useStoredAnswers<WeeklyReviewStore, WeeklyReviewSnapshot>({ initial: emptySnapshot, read: loadToday })
   const [attempt, setAttempt] = useState(0)
-  const isReadyToLoad = onboardingStatus === 'ready' && completed
+  const reviewDays = useReviewDays()
+  // Read when the answers load: a day changed later doesn't load them again.
+  const reviewDayHistory = useRef(reviewDays.history)
+  reviewDayHistory.current = reviewDays.history
+  const isReadyToLoad = onboardingStatus === 'ready' && completed && reviewDays.status === 'ready'
   const hasConsent = canCalculateScore(healthConsent)
   const onboardingStrength = answers.baseline.strengthDays
-  const reviewDay = answers.rhythm.reviewDay
   const onboardingFocusAction = answers.focusAction
 
   useEffect(() => {
@@ -154,7 +158,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         // The check-in day onboarding finished (04:00 boundary), as on Home and in useReviewToday (RF-53 follow-up).
         const onboardingDay = completedAt ? onboardingCheckInDay({ completedAt, now: services.now() }) : null
         if (mayWrite() && hasConsent && onboardingDay && !snapshot.state.onboardingStrengthWritten && onboardingStrength && onboardingStrength !== 'notSure') {
-          const weekStart = onboardingStrengthWeekStart(onboardingDay, reviewDay)
+          const weekStart = onboardingStrengthWeekStart(onboardingDay, reviewDayHistory.current)
           if (!snapshot.weeks.some((week) => week.weekStart === weekStart && week.strengthDays !== null)) {
             await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }, guard))
           }
@@ -189,7 +193,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
       isActive = false
       unsubscribeErase?.()
     }
-  }, [isReadyToLoad, openStore, services, attempt, setStored, storeRef, hasConsent, completedAt, onboardingStrength, reviewDay, onboardingFocusAction, answersHealthEraseCount])
+  }, [isReadyToLoad, openStore, services, attempt, setStored, storeRef, hasConsent, completedAt, onboardingStrength, onboardingFocusAction, answersHealthEraseCount])
 
   // Sync pulled weekly answers, periodic answers or focus from another phone: the review and Home's focus card
   // reload quietly, after any answer still being saved here.
@@ -312,10 +316,16 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     [commit],
   )
 
-  const retry = useCallback(() => setAttempt((value) => value + 1), [])
+  // The weeks end on the review days, so without those the answers can't be used either.
+  const shownStatus = reviewDays.status === 'ready' ? status : reviewDays.status
+  const { retry: retryReviewDays } = reviewDays
+  const retry = useCallback(() => {
+    retryReviewDays()
+    setAttempt((value) => value + 1)
+  }, [retryReviewDays])
 
   return useMemo(
-    () => ({ status, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
-    [status, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
+    () => ({ status: shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
+    [shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
   )
 }

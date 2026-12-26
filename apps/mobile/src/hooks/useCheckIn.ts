@@ -18,6 +18,7 @@ import { useExternalReload } from './useExternalReload'
 import { useHealthOnReturn } from './useHealthOnReturn'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
+import { useReviewDays } from './useReviewDays'
 import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
@@ -569,8 +570,10 @@ export const useCheckInState = (
   // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
   // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
   // an old comparison never shows.
-  const reviewDay = answers.rhythm.reviewDay
-  const weeklyKey = `${loadCount}|${lastReviewDayBefore(scored.day, reviewDay)}`
+  const reviewDays = useReviewDays()
+  // Null while the review days aren't known: comparing with another day's score would be wrong.
+  const reviewDayBefore = reviewDays.status === 'ready' ? lastReviewDayBefore(scored.day, reviewDays.history) : null
+  const weeklyKey = `${loadCount}|${reviewDayBefore}`
   const [weeklyRead, setWeeklyRead] = useState<WeeklyRead | null>(null)
   // Bumped when the first full pull ends, so the rows it brought are read again (RF-113 14).
   const [firstPullTick, setFirstPullTick] = useState(0)
@@ -651,8 +654,7 @@ export const useCheckInState = (
     // Read once the weekly answers have loaded (or failed to): the backfill waits for them, and a read before it would
     // show the waiting line and then the trend.
     const readWeekly = async () => {
-      if (weeklyStatus === 'loading') return
-      const reviewDayBefore = lastReviewDayBefore(day, reviewDay)
+      if (weeklyStatus === 'loading' || reviewDayBefore === null) return
       const key = `${loadCount}|${reviewDayBefore}`
       let next: WeeklyScore | null = null
       try {
@@ -721,7 +723,7 @@ export const useCheckInState = (
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
-  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus, firstPullTick, isQuitPlanFailed, healthEraseCount, answersHealthEraseCount])
+  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, healthEraseCount, answersHealthEraseCount])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(

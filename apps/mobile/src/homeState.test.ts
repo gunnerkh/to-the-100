@@ -1,5 +1,6 @@
 import type { ScoreResult } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { historyFromSetup } from './reviewDays'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardRowsFor, waitingStatusSample } from './components/HomeScreen/scoreText'
@@ -23,7 +24,7 @@ const input = (change: Partial<HomeInput> = {}): HomeInput => ({
   onboardingDay: '2026-11-10',
   lastWeeklyScore: weeklyOf(65),
   scoringUpdated: false,
-  reviewDay: 'sun',
+  reviewDays: historyFromSetup('sun'),
   reviewSavedToday: false,
   lastActiveDay: addDays(today, -1),
   isOffline: false,
@@ -33,6 +34,27 @@ const input = (change: Partial<HomeInput> = {}): HomeInput => ({
 })
 
 const view = (change: Partial<HomeInput> = {}) => homeViewFor(input(change))
+
+describe('a changed review day (RF-201)', () => {
+  // Reviews on Sunday 22 November, then Monday 30.
+  const reviewDays = [{ fromDay: '2026-11-01', day: 'sun' }, { fromDay: '2026-11-26', day: 'mon' }] as const
+  const noScoreYet: HomeInput['lastWeeklyScore'] = { status: 'ready', weekly: null }
+  const cardOn = (day: number, change: Partial<HomeInput> = {}) => view({ now: new Date(2026, 10, day, 15, 0), reviewDays, ...change }).showReviewCard
+
+  it('the review card follows the history, also on the weekday of the new day before it counts', () => {
+    // Monday 23 is a Monday, but the change starts on Thursday 26.
+    expect([22, 23, 29, 30].map((day) => cardOn(day))).toEqual([true, false, false, true])
+  })
+
+  it('the waiting line names the coming review', () => {
+    expect(view({ now: new Date(2026, 10, 25, 15, 0), reviewDays, lastWeeklyScore: noScoreYet }).scoreCard).toMatchObject({ status: { kind: 'waiting', reviewDay: 'mon' } })
+  })
+
+  it('while the days are not known: no review card, and no line that names a day', () => {
+    expect(cardOn(29, { reviewDays: null })).toBe(false)
+    expect(view({ reviewDays: null, lastWeeklyScore: noScoreYet }).scoreCard).toMatchObject({ status: { kind: 'pending' } })
+  })
+})
 
 describe('score card (decision table)', () => {
   it('H1: consent off beats every row and hides review, focus and areas', () => {

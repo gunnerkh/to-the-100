@@ -7,6 +7,7 @@ import { currentReviewWeekFor } from '../weeklyReview'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useCheckIn } from './useCheckIn'
 import { useOnboarding } from './useOnboarding'
+import { useReviewDays } from './useReviewDays'
 import { useSavedReadings } from './useSavedReadings'
 import { emptySnapshot, useOptionalWeeklyReview } from './useWeeklyReview'
 
@@ -34,7 +35,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const today = checkInDayFor(services.now())
   const { heightCm } = answers.profile
   const { alcohol } = answers
-  const { reviewDay } = answers.rhythm
+  const { history } = useReviewDays()
   const data = weekly?.data ?? emptySnapshot
   const readings = saved?.readings ?? noSavedReadings
   const areReadingsKnown = saved === null || saved.status === 'ready'
@@ -43,7 +44,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const isReady = weekly?.status !== 'loading' && saved?.status !== 'loading'
 
   return useMemo(() => {
-    const week = currentReviewWeekFor(today, reviewDay)
+    const week = currentReviewWeekFor(today, history)
     const record = data.weeks.find(({ weekStart }) => weekStart === week.weekStart)
     const isStrengthAnswered = (record?.strengthDays ?? null) !== null
     const isSocialAnswered = (record?.socialDays ?? null) !== null
@@ -69,5 +70,5 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
       isWeekAnswered: (pillar) => (pillar === 'fitness' ? isStrengthAnswered : pillar === 'familyFriends' && isSocialAnswered),
       expiredOn,
     }
-  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, isReady, readings, reviewDay, setupDay, today])
+  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, history, isReady, readings, setupDay, today])
 }

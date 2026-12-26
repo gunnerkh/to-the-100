@@ -1,17 +1,16 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
-import type { ReviewDay } from '../onboardingAnswers'
 import { onboardingCheckInDay } from '../onboardingCheckIn'
 import { canCalculateScore } from '../onboardingFlow'
+import { isReviewDay, lastReviewDay } from '../reviewDays'
 import {
   isFirstReview,
-  isReviewDayKey,
   isReviewEligible,
-  latestReviewDayOnOrBefore,
   reviewWeekFor,
   skippedWeekFor,
   type ReviewWeek,
 } from '../weeklyReview'
 import { useOnboarding } from './useOnboarding'
+import { useReviewDays } from './useReviewDays'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type ThisWeeksReview = {
@@ -28,7 +27,6 @@ export type ReviewToday = {
   today: string
   // The check-in day onboarding finished (04:00 boundary).
   onboardingDay: string | null
-  reviewDay: ReviewDay
   // Section 14: with score consent off there is no review anywhere.
   hasConsent: boolean
   // Today is an eligible review day (from onboarding day 3): this week's review.
@@ -41,31 +39,32 @@ export type ReviewToday = {
 
 // When the weekly review runs, and what Home, Progress and the check-in offer for it (sections 2, 11, 12, 14).
 export const useReviewToday = (): ReviewToday => {
-  const { answers, completedAt, healthConsent, services } = useOnboarding()
+  const { completedAt, healthConsent, services } = useOnboarding()
+  const { history } = useReviewDays()
+  // Not ready before the review days are.
   const weekly = useOptionalWeeklyReview()
   const now = services.now()
   const today = checkInDayFor(now)
   // A check-in day like `today`, the same day Home's review card counts from (RF-53 follow-up).
   const onboardingDay = completedAt ? onboardingCheckInDay({ completedAt, now }) : null
-  const reviewDay = answers.rhythm.reviewDay
   const hasConsent = canCalculateScore(healthConsent)
-  const base = { today, onboardingDay, reviewDay, hasConsent }
+  const base = { today, onboardingDay, hasConsent }
   if (!hasConsent || !onboardingDay || !weekly || weekly.status !== 'ready') return { ...base, review: null, editable: null, skipped: null }
 
   const { weeks, state } = weekly.data
   const isCompleted = (week: ReviewWeek) => !!weeks.find((record) => record.weekStart === week.weekStart)?.completedAt
-  const isToday = isReviewDayKey(today, reviewDay) && isReviewEligible(today, onboardingDay)
+  const isToday = isReviewDay(history, today) && isReviewEligible(today, onboardingDay)
   const thisWeek = reviewWeekFor(today)
   const review = isToday
     ? {
         week: thisWeek,
-        isFirst: isFirstReview(today, onboardingDay, reviewDay),
+        isFirst: isFirstReview(today, onboardingDay, history),
         completed: isCompleted(thisWeek),
         started: state.reached?.weekStart === thisWeek.weekStart,
       }
     : null
-  const lastWeek = reviewWeekFor(latestReviewDayOnOrBefore(today, reviewDay))
+  const lastWeek = reviewWeekFor(lastReviewDay(history, today))
   const editable = isCompleted(lastWeek) ? lastWeek : null
-  const skipped = isToday ? null : skippedWeekFor({ today, reviewDay, onboardingDay, weeks })
+  const skipped = isToday ? null : skippedWeekFor({ today, history, onboardingDay, weeks })
   return { ...base, review, editable, skipped }
 }

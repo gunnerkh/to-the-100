@@ -1,5 +1,6 @@
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import { historyFromSetup } from './reviewDays'
 import { checkInRecord } from './checkInTestHarness'
 import { focusIdeaById } from './consts'
 import {
@@ -95,18 +96,18 @@ describe('review weeks', () => {
 
   it('test 1: review day on onboarding day 2 has no review; the first one is a week later (day 9)', () => {
     expect(isReviewEligible(sunday, '2026-11-28')).toBe(false)
-    expect(firstReviewDayFor('2026-11-28', 'sun')).toBe('2026-12-06')
+    expect(firstReviewDayFor('2026-11-28', historyFromSetup('sun'))).toBe('2026-12-06')
   })
 
   it('test 2: review day on onboarding day 3 runs and is the first review', () => {
     expect(isReviewEligible(sunday, '2026-11-27')).toBe(true)
-    expect(isFirstReview(sunday, '2026-11-27', 'sun')).toBe(true)
-    expect(isFirstReview('2026-12-06', '2026-11-27', 'sun')).toBe(false)
+    expect(isFirstReview(sunday, '2026-11-27', historyFromSetup('sun'))).toBe(true)
+    expect(isFirstReview('2026-12-06', '2026-11-27', historyFromSetup('sun'))).toBe(false)
   })
 
   it('H2: the onboarding strength week is the one before the review week containing the onboarding day', () => {
     // Onboarding Wednesday 25 November: its review week is 23-29 November, so the row is for 16 November.
-    expect(onboardingStrengthWeekStart('2026-11-25', 'sun')).toBe('2026-11-16')
+    expect(onboardingStrengthWeekStart('2026-11-25', historyFromSetup('sun'))).toBe('2026-11-16')
   })
 })
 
@@ -304,11 +305,11 @@ describe('focus (section 8, H8)', () => {
 
 describe('skipped week (section 12)', () => {
   it('the latest unsaved review week, for the days after it', () => {
-    expect(skippedWeekFor({ today: '2026-12-01', reviewDay: 'sun', onboardingDay: '2026-11-01', weeks: [] })?.weekStart).toBe('2026-11-23')
+    expect(skippedWeekFor({ today: '2026-12-01', history: historyFromSetup('sun'), onboardingDay: '2026-11-01', weeks: [] })?.weekStart).toBe('2026-11-23')
     expect(
-      skippedWeekFor({ today: '2026-12-01', reviewDay: 'sun', onboardingDay: '2026-11-01', weeks: [weekRow('2026-11-23', { completedAt: 't' })] }),
+      skippedWeekFor({ today: '2026-12-01', history: historyFromSetup('sun'), onboardingDay: '2026-11-01', weeks: [weekRow('2026-11-23', { completedAt: 't' })] }),
     ).toBeNull()
-    expect(skippedWeekFor({ today: '2026-12-01', reviewDay: 'sun', onboardingDay: '2026-11-28', weeks: [] })).toBeNull()
+    expect(skippedWeekFor({ today: '2026-12-01', history: historyFromSetup('sun'), onboardingDay: '2026-11-28', weeks: [] })).toBeNull()
   })
 
   it('test 25: one unanswered question a day, each offered once', () => {

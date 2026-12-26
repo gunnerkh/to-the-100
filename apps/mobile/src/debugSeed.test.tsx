@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react-native'
 import { Text as MockText } from 'react-native'
+import { historyFromSetup } from './reviewDays'
 import SeedHomeRoute from './app/debug/seed-home'
 import { setUpCheckIn } from './checkInTestHarness'
 import { DebugSeedScreen, HomeScreen } from './components'
@@ -398,7 +399,7 @@ describe('reviewDay scenario', () => {
     expect(harness.onboardingRepository.consents.at(-1)?.granted).toBe(true)
     // First review; fewer than 4 check-in days, so "Fill in other days" lists the 6 days before Sunday.
     const week = reviewWeekFor('2026-12-06')
-    expect(isFirstReview('2026-12-06', '2026-11-30', 'sun')).toBe(true)
+    expect(isFirstReview('2026-12-06', '2026-11-30', historyFromSetup('sun'))).toBe(true)
     expect(harness.checkInStore.records.map((record) => record.day)).toEqual(['2026-12-04', '2026-12-05'])
     expect(checkInDaysIn(week.days, harness.checkInStore.records)).toBe(2)
     expect(
@@ -479,7 +480,7 @@ describe('monthlyReviewDue scenarios', () => {
     expect(harness.onboardingRepository.consents.at(-1)?.granted).toBe(true)
     const reviewDay = '2026-12-06'
     const onboardingDay = '2026-11-01'
-    expect(isFirstReview(reviewDay, onboardingDay, 'sun')).toBe(false)
+    expect(isFirstReview(reviewDay, onboardingDay, historyFromSetup('sun'))).toBe(false)
     const periodic = await harness.repositories.periodicAnswers.listAnswers('2020-01-01')
     const monthly = monthlyDueFor({
       isFirstReview: false,
@@ -494,7 +495,7 @@ describe('monthlyReviewDue scenarios', () => {
     expect(monthly).toEqual({ who5: false, weight: true })
     const quarterly = quarterlyDueFor({
       reviewDay,
-      firstReviewDay: firstReviewDayFor(onboardingDay, 'sun'),
+      firstReviewDay: firstReviewDayFor(onboardingDay, historyFromSetup('sun')),
       periodic,
       state: emptyLocalState,
       onboardingClosePeopleDay: onboardingDay,

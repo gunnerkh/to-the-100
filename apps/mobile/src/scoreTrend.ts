@@ -1,8 +1,7 @@
 import { scoreMoves, type PillarFractionMap, type ScoreMoves, type ScoreResult } from '@tothe100/core-scoring'
-import { addDays, dateOf } from './checkInAnswers'
-import { reviewDayOptions } from './consts'
+import { addDays } from './checkInAnswers'
 import type { LastWeeklyScoreState } from './homeState'
-import type { ReviewDay } from './onboardingAnswers'
+import { lastReviewDay, type ReviewDayHistory } from './reviewDays'
 import { measuredPillarsOf, toScoreSnapshotInput, type ScoreSnapshotStore } from './scoreSnapshots'
 
 // The Home trend's side of the daily score rows (RF-23 reader 1, and What changed, reader 2; score display rules rows 4b, 7 and 8; scoring spec 8).
@@ -29,16 +28,11 @@ export type WeeklyScoreState = { status: 'pending' } | { status: 'ready'; weekly
  */
 export type EarliestScoreDayState = { status: 'pending' } | { status: 'ready'; day: string | null; eraseFloorDay: string | null }
 
-const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
-
 /**
- * The last completed review day: the latest check-in day before `today` that falls on the review day. Today's row is not
+ * The last completed review day: the latest one before `today`. Today's row is not
  * final until the day ends, so on review day itself this is the one a week back.
  */
-export const lastReviewDayBefore = (today: string, reviewDay: ReviewDay): string => {
-  const back = (dateOf(today).getDay() - weekdayOf(reviewDay) + 7) % 7
-  return addDays(today, -(back === 0 ? 7 : back))
-}
+export const lastReviewDayBefore = (today: string, history: ReviewDayHistory): string => lastReviewDay(history, addDays(today, -1))
 
 /**
  * The last in-memory recalculation of a row from another config (row 7), kept by the read's key plus the row's and the
