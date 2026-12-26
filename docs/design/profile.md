@@ -160,6 +160,7 @@ This week's focus stays until the week ends, with no message, as for alcohol (ru
 
 **A change here never stops, moves or restarts the plan.** Only the plan's own "Stop the quit plan" ends it.
 
+- Title: "Tobacco or nicotine" (`profile.tobacco.row`), the name of the row that was tapped.
 - "Do you use tobacco or nicotine?" is **not shown**. In its place: "Your quit plan is running. Changes here don't stop it." (`profile.tobacco.planRunning`) and the link "Open your quit plan" (`pillar.smokeFree.openQuit`).
 - Below it, in this order, filled in:
   1. **"What are you quitting?"** (`profile.tobacco.quitting`), the products, before and after the quit date. At least one stays chosen.

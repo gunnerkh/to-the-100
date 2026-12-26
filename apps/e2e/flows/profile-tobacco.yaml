@@ -86,6 +86,11 @@ env:
 - tapOn:
     id: tabs.bar.home
 - runFlow: subflows/start-quit-plan.yaml
+# "Your quit plan is set." lies over the tab bar for 4 seconds and takes its taps (RF-222).
+- extendedWaitUntil:
+    notVisible:
+      id: quit.toast
+    timeout: 10000
 - runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
