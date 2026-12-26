@@ -8,9 +8,9 @@ Last updated: 26 December 2026: the new look is finished (part 5, #562); [plan w
 
 **Where we are.** The new look, Morning Garden, is finished: part 5 was merged on 26 December (#562). The founder decided on 25 December: "No, finish first" (decision 88). So all 16 features come first, where possible, and real phones after that.
 
-**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Sat 2 January, late Wed 6 January. Steps 1 to 4 are likely done by Tue 12 January, and everything is ready for real phones by Thu 28 January (late: Tue 23 February). **That is one day later than the first plan (late: two),** because of RF-210: some setup answers are lost when a person signs out or changes phones. It must be fixed before the profile screens and before anyone outside the team.
+**Next:** step 1 of the plan: Areas to add, language choice, reminder settings and profile. Likely done Sat 2 January, late Wed 6 January. Steps 1 to 4 are likely done by Tue 12 January, and everything is ready for real phones by Thu 28 January (late: Tue 23 February). **That is one day later than the first plan (late: two),** because of RF-210: some setup answers are lost when a person signs out or changes phones. Most of it must be fixed before the profile screens, and all of it before anyone outside the team.
 
-**Step 1 today:** started (decision 92), screens approved (decision 93). Language is built and in review. The logic of Areas to add is built, and its screens are in progress. Nothing from step 1 is merged yet. Questions 2 to 5 in section 5 of the plan are still open.
+**Step 1 today:** started (decision 92), screens approved (decision 93). Language is built and in review. The logic of Areas to add is built, and its screens are in progress. The link fixes are merged, and the alcohol points rule is open (#565). Nothing else from step 1 is merged yet. Questions 2 to 5 in section 5 of the plan are still open.
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 

@@ -4,13 +4,13 @@
 |---|---|
 | Author | Kataoka, 26 December 2026 |
 | For | The founder and the team |
-| Status | Started: the founder said "Yes, start step 1" on 26 December (decision 92). You approved the step 1 screens the same day: "Yes, build them" (decision 93). Questions 2 to 5 in section 5 are still open. Hirao approved the first version on 26 December. **Updated later that day:** step 1 has grown and the dates moved (section 3). Hirao hasn't checked this update yet |
+| Status | Started: the founder said "Yes, start step 1" on 26 December (decision 92). You approved the step 1 screens the same day: "Yes, build them" (decision 93). Questions 2 to 5 in section 5 are still open. Hirao approved the first version on 26 December. **Updated later that day:** step 1 has grown and the dates moved (section 3). Hirao approved this update the same day and finds the step 1 dates reasonable. His four corrections are in |
 | Based on | The code and specs on `main` at ed9f33ed (#562), and founder decision 88: "No, finish first" |
 | Replaces | The order and dates in the [25 Dec minutes](../meetings/2026-12-25-team-review.md), the February plan, and the 1 February plan on the [status page](status.md) |
 
 ## The short answer
 
-- **Step 1 has grown, so everything is likely one day later than I first wrote,** and two days later in the slow case. We found that some setup answers are lost when a person signs out or changes phones (RF-210). That must be fixed first.
+- **Step 1 has grown, so everything is likely one day later than I first wrote,** and two days later in the slow case. We found that some setup answers are lost when a person signs out or changes phones (RF-210). Most of that must be fixed before the profile screens, and all of it before anyone outside the team.
 - **Steps 1 to 4 are likely done by Tue 12 January,** and by Sat 23 January if things go slowly. The "roughly two and a half weeks" we told you ends around 12 January, so there is no spare time left in it.
 - **Family and lab photos come after that:** likely by Tue 26 January, late by Wed 17 February.
 - **Ready for real phones:** likely Thu 28 January, late Tue 23 February.
@@ -52,43 +52,50 @@ From the code and specs, not run by me. "Outside" is what we can't finish alone.
 
 ### Step 1: Areas to add, language, reminders, profile
 
-State on 26 December, about 12:35. The specs are written, and the texts are signed and drafted in Azerbaijani and Japanese. Nothing in this table is merged yet.
+State on 26 December, afternoon. The specs are written, and the texts are signed and drafted in Azerbaijani and Japanese. Of this table, only the link fixes are merged.
 
 | PR | Work | Owner | State, or what it needs first |
 |---|---|---|---|
-| Links | RF-205, RF-207, RF-209: links that start the app, closing the quit plan | Sulaman | Built, tried on the simulator |
+| Links | RF-205, RF-207, RF-209: links that start the app, closing the quit plan | Sulaman | **Merged** |
 | 1c | Language choice on the first screen and in Me; dates and reminders follow; the choice is in the export | Gunduz | Screens built, in review with Hirao |
-| Points | After "No or rarely", check-ins with drinks still count for 7 days | Hirao | Built; approved by Gunduz and Dr. Fatima; PR coming. Before the Alcohol screen in 1a |
+| Points | After "No or rarely", check-ins with drinks still count for 7 days | Hirao | Open as #565; approved by Gunduz and Dr. Fatima. Before R1 and the Alcohol screen in 1a |
 | 1a, 1b | Areas to add: entry screens, list and Home card, with **RF-198** and **RF-208**. 1a is larger than planned | Sulaman | Logic built, screens in progress |
 | R0 | **RF-210:** the sign-out warning says what is lost. Small, so it goes first | Gunduz | Words signed |
-| R1 | **RF-210:** setup weight and close people get a date and expire; the low-weight protection stays | Gunduz | Hirao approves the design |
+| R1 | **RF-210:** setup weight and close people get a date and expire; the low-weight protection stays | Gunduz | #565 merged. Hirao approves the design |
 | R2 | **RF-210:** server tables | Gunduz | Hirao approves the design |
 | R3 | **RF-210:** phone, with migration 20 | Gunduz; Sulaman reviews | R2, and 1a and 1b |
-| R4 | **RF-210:** confirmed sleep times | Gunduz | R3; the privacy texts change in the same PR |
+| R4 | **RF-210:** confirmed sleep times | Gunduz | R3; the privacy texts change in the same PR. Doesn't block 1e; must be in before outsiders |
 | 1d | Reminder settings, in the export too. With **RF-201**: uses RF-210's history of review days, probably without its own migration | Sulaman | 1c, R3 |
 | 1f | Help and contact, terms, version | Gunduz | 1d. Address and texts stay placeholders, which release builds refuse |
-| 1e-1 | Units (kg or lb, cm or ft; moved here from 1c), setup fields, profile fields, "Is this right?" | Sulaman | R3, 1f |
+| 1e-1 | Units (kg or lb, cm or ft; moved here from 1c), setup fields, profile fields, "Is this right?" | Sulaman | R1 to R3, 1f |
 | 1e-2 | Lists of weights and waists with delete, hide weight, tobacco, alcohol | Sulaman | 1e-1 |
 
-**RF-210 is required before 1e,** and before anyone outside the team (P1). [Design](../architecture/rf210-answers-sync.md), [ruling](../compliance/rf210-answers-ruling-2026-12-26.md). The alcohol answer, main focus, setup weight, close people, review day and confirmed sleep times go to the account. The other setup answers stay on the phone, and the app says so.
+**RF-210 (P1): R1 to R3 before 1e; R4 before outsiders.** If R4 takes longer, it doesn't hold up step 1. [Design](../architecture/rf210-answers-sync.md), [ruling](../compliance/rf210-answers-ruling-2026-12-26.md). The alcohol answer, main focus, setup weight, close people, review day and confirmed sleep times go to the account. The other setup answers stay on the phone, and the app says so.
 
 **Pictures:** approved (decision 93). **At the same time:** 1a and 1b beside 1c, R0, R1 and R2.
 
-**Drinks logged with Snap after "No or rarely" (open).** They don't change the points today, so someone could log drinks and keep all 6. **I propose:** a logged drink the person confirmed counts like a check-in with drinks. **Who decides:** Hirao checks the rule and writes it into the scoring spec, Dr. Fatima signs. **By Mon 4 January.** Hirao builds it in step 2, after 2g and before 2b. The physician confirms it before anyone outside the team uses the app.
+**Drinks logged with Snap after "No or rarely" (RF-211, open).** They don't change the points today, so someone could log drinks and keep all 6.
+- **Hirao proposes:** a confirmed drink also fills in that day's check-in, as it already does after "Yes". The rule in #565 then does the rest.
+- **Size and place:** about 0.75 day in step 2. The scoring package doesn't change, so it needn't wait for 2g or 2b. Hirao names who builds it.
+- **Trade-off:** one drink can leave Alcohol "not measured" for up to 7 days. It never becomes 0 because of missing answers.
+- **Still needed:** Dr. Fatima's yes, by Mon 4 January. The physician confirms it before anyone outside the team uses the app.
 
 ### Step 2: health data and health numbers
 
-In this order where it matters: 2g, then 2h, then 2b, then 2d.
+In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: otherwise a mistyped reading counts and can't be corrected.
+
+**Hirao builds 2h,** about 1.5 days, because it doesn't fit in Sulaman's free time. Step 2 stays at 7 January. **The trade-off:** Hirao has less time for reviews that week, so other PRs may wait longer.
 
 **Correction (Hirao, 26 Dec).** Readings don't reach the score at all today, so a reading can't cost anyone points now. The numbers in RF-193 came from the scoring code alone. The rule must be right before we connect readings to the score (2h).
 
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
 | 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | **Your yes to question 3.** Seima: "Scoring updated" text |
-| 2h, new | Saved readings count in the score | Sulaman | 2g. Dr. Fatima: the line about saved readings again |
+| 2h, new | Saved readings count in the score | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again |
+| RF-211, new | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao names the builder | Dr. Fatima's yes. #565 |
 | 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text |
 | 2b | Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. Hirao writes the storage rule (RF-39), Dr. Fatima approves it |
-| 2c | All readings, change, delete | Sulaman | Spec and words ready |
+| 2c | All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c |
 | 2e | Connected data; "Check settings" comes back | Sulaman | Halimat: spec, about a day. 2a |
 | 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information" | Gunduz: storage. Sulaman: screens and the build block | **Your yes to question 2.** Halimat: screens. Dr. Fatima: words |
@@ -99,7 +106,7 @@ In this order where it matters: 2g, then 2h, then 2b, then 2d.
 - With "No" or "Not sure", that reading is left out of the score. It neither adds nor costs points. This covers blood pressure, blood sugar and cholesterol.
 - The reading stays saved. "Ask your doctor what your target is" and all safety lines stay. The app says the reading isn't counted, never that it is fine.
 - Preview and production builds refuse until the physician signs. RF-193 stays open until then.
-- If you say no, 2g drops out. Then adding a reading with "No" or "Not sure" could cost points once 2h is in, so 2h waits until we have talked about it.
+- If you say no, 2g drops out. Then adding a reading with "No" or "Not sure" could cost points once 2h is in, so 2h waits until we have talked about it. 2c can go ahead without it.
 
 **2b, the storage rule (RF-39, HC4), waiting for Dr. Fatima's approval.** Blood pressure values from the health app are read live and never stored or synced. We store only the date, the person's answer about the doctor's target, and the source. Without an answer, the reading doesn't count. The server needs a change because its table requires a value and accepts only typed or lab-photo readings.
 
@@ -170,7 +177,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 
 **Why one day later (late: two)**
 - **What was really done on 26 December,** from 11:46 to 12:36: specs, signed texts and translations for step 1, the language screens, the logic of Areas to add, the alcohol points rule, the link fixes and the RF-210 design. That is much faster than the first plan assumed.
-- **But none of it is merged.** Earlier, checks took longer than building: look parts 4 and 5 took about 8 and 4.5 hours from start to merge, and for part 5 only about one hour of that was writing. So I don't count today's speed as a gain yet.
+- **But only the link fixes are merged so far.** Earlier, checks took longer than building: look parts 4 and 5 took about 8 and 4.5 hours from start to merge, and for part 5 only about one hour of that was writing. So I don't count today's speed as a gain yet.
 - **RF-210 is new and sits in the middle.** The reminders and the profile wait for it. Gunduz expects 2 to 3 hours without reviews; with four parts, reviews and tests I count one day, or two if it goes slowly. That is my judgement.
 - **It could go faster.** If 1c and Areas to add are merged by Mon 28 December, step 1 can still be done by 31 December. I check the dates then.
 
@@ -188,7 +195,7 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 - **The sample is small and uneven:** 24 merges on 25 December, none on 24 December.
 - **Your answers on pictures.** I count on the same day. Each extra day can move the step by a day.
 - **New screens** may need more rounds than restyling did. Several specs aren't written yet: Connected data, alcohol questions, chart, badges.
-- **Sizes:** badges, pounds and feet, and lab photos are rough estimates. So are Hirao's numbers of 26 December. Drink pictures, most open findings, 2h and the rule for logged drinks aren't in the sizes. 2h should fit in the day Sulaman has free in step 2.
+- **Sizes:** badges, pounds and feet, and lab photos are rough estimates. So are Hirao's numbers of 26 December. Drink pictures, most open findings, 2h (Hirao, about 1.5 days) and RF-211 (about 0.75) aren't in the sizes.
 - **Family** is the least certain. Nobody has tried the family plan yet.
 - **The final check** can find more than three days of fixes.
 
@@ -198,8 +205,8 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 
 | When | Findings |
 |---|---|
-| **Step 1** | RF-205, RF-207, RF-209 (links, built); RF-198, RF-208 (Areas to add); **RF-210, P1 before outsiders**; RF-201 (reminders) |
-| **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score |
+| **Step 1** | RF-205, RF-207, RF-209 (links, merged); RF-198, RF-208 (Areas to add); **RF-210, P1 before outsiders**; RF-201 (reminders) |
+| **Step 2** | RF-211 (logged drinks), before outsiders; RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score |
 | **Step 3** | RF-203 |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e) |
 | **Step 5** | RF-110. While Sulaman waits for Family's server: RF-170, RF-199, RF-151, RF-171, RF-187 |
