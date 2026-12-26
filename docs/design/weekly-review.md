@@ -321,7 +321,7 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 | Part | English | Key |
 |---|---|---|
 | Title | Your weight | `weeklyReview.weight.title` **new** |
-| Field | Number pad, unit from the region setting (kg or lb) | — |
+| Field | Number pad, in the person's unit (kg or lb), with the unit choice under it. Changing the unit after a number is saved: [Language and units 3, rule 5](language-and-units.md#3-unit-rules-from-1e) | — |
 | Link | Why we ask | `common.whyWeAsk` |
 | Primary | Continue | `common.continue` |
 | After saving, "hide weight numbers" on | Saved | `common.saved` |

@@ -47,6 +47,7 @@ There is never an empty or grey "units" part, and no "coming soon". Route and te
 3. A change is a change of display only. Weights stay stored in kg and heights and waists in cm, so nothing is converted twice and the score doesn't move.
 4. Shown values: kg and lb with at most one decimal; cm whole; feet and inches whole ("5 ft 5 in").
 5. On an entry screen, changing the unit with a number typed **keeps the typed number** and changes only the unit beside it. The usual reason is "I typed pounds". A saved number the person hasn't touched is shown converted instead. The check in [Profile 5](profile.md#5-entry-screens) runs on Save.
+   - **Weekly review, where a number is saved on leaving the field:** 80 kg is saved, then the person taps lb. The field says 80 lb. If 80 lb needs no question, it replaces the 80 kg at once. **If it needs "Is this right?" or is refused, 80 kg stays saved until the person answers**, as in setup ([Profile 5.1](profile.md#51-setup-several-fields-on-one-page-1e)). The question or the line comes on Continue, not at the tap on lb. "Yes, save it" replaces the 80 kg. After "Change it", Back or closing, 80 kg stays and 80 lb is dropped without a message. With weights hidden, "Saved" goes away at the tap on lb and comes back only when the new number is saved. The same holds for waist, cm and in.
 6. Height in feet has two fields, "ft" and "in". Inches 0 to 11.
 
 ## 4. First screen
@@ -87,13 +88,14 @@ No loading state: the values are on the phone.
 | Answer row | "English, selected, radio button, 1 of 3"; the native selected state, not the word in our label |
 | Language names | Spoken with that language's own voice (`accessibilityLanguage`) |
 | kg, lb, cm, ft and in | "kilograms", "pounds", "centimetres", "feet and inches" |
+| Height in feet, the two boxes | "Height, feet, text field" (`settings.units.ftA11y`, **new, not signed yet**) and "Height, inches, text field" (`settings.units.inA11y`). Never the visible "ft": a screen reader may spell it out. The visible "ft" and "in" beside the boxes are then hidden from the screen reader, as for the other units |
 | After a language change | The screen title is read in the new language; focus stays on the chosen row |
 
 Reading order: Back, title, then each heading with its rows.
 
 ## 9. Test IDs
 
-`onboarding.welcome.language`; window `language.window`, `language.window.close`; answers `language.answer.en`, `.az`, `.ja` in both places. Me row `tabs.me.language`; screen `me.language`, `me.language.back`, `me.language.weight.kg`, `.weight.lb`, `me.language.length.cm`, `.length.ftIn`. On entry screens: `area.add.unit.<unit>`.
+`onboarding.welcome.language`; window `language.window`, `language.window.close`; answers `language.answer.en`, `.az`, `.ja` in both places. Me row `tabs.me.language`; screen `me.language`, `me.language.back`, `me.language.weight.kg`, `.weight.lb`, `me.language.length.cm`, `.length.ftIn`; not saved: `me.language.saveError`, `me.language.weight.saveError`, `me.language.length.saveError`. On entry screens: `area.add.unit.<unit>`.
 
 ## 10. For the build (Gunduz)
 
@@ -112,4 +114,6 @@ Reading order: Back, title, then each heading with its rows.
 5c. In 1c: the Me row and title say "Language", the helper "English", and no unit appears anywhere on the screen.
 6. (1e) Change kg to lb in Me: Profile, the weight screen, the review and Body show lb. The score is the same. Back to kg: the first number again, no drift.
 7. (1e) Type 159, change kg to lb: the field still says 159, saved as 72.1 kg.
+7a. (1e) Weekly review, last weight 78 kg: type 80 in kg, leave the field, tap lb, close the review: 80 kg is saved. The same with Continue and "Yes, save it": 36.3 kg is saved, once. With Continue, "Change it", then close: 80 kg.
+7b. (1e) Height in feet with a screen reader: "Height, feet" and "Height, inches", never "ft" or "in" spelled out.
 8. 195% text, 390 x 844 and 360 x 800, all three languages, light and dark: nothing cut.

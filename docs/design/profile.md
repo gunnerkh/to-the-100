@@ -197,7 +197,23 @@ What the person sees in that time:
 
 ## 8. Test IDs
 
-Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry `profile.edit.<field>`, `.field`, `.save`, `.clear`, `.error`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
+**Setup page (1e):** page `onboarding.profile`, `onboarding.profile.continue` ("Looks right"), `onboarding.profile.skip`. For `<field>` = `birthYear`, `height`, `weight`:
+
+| Part | Test ID |
+|---|---|
+| Label, field, line and unit choice together | `onboarding.profile.<field>.group` |
+| Number box; with feet and inches, the feet box | `onboarding.profile.<field>.field` |
+| Inches box | `onboarding.profile.height.field.inches` |
+| The line under the field | `onboarding.profile.<field>.error` |
+| "Saved", weights hidden | `onboarding.profile.weight.saved` |
+| Unit choice | `area.add.unit.kg`, `.lb`, `.cm`, `.ftIn` |
+| Sex | `onboarding.profile.sex.<answer>` |
+| Hide my weight numbers | `onboarding.profile.hideWeight.switch` |
+| Wheelchair | `onboarding.profile.wheelchair.yes`, `.no` |
+
+`onboarding.profile.birthYear`, `.height`, `.weight` and `.hideWeight` on their own are text keys, so they can't be test IDs: hence `.group` and `.switch`.
+
+**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco`, `.save`, `.openPlan`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
 
 ## 9. Tests (Malik)
 
