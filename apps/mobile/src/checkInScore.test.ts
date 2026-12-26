@@ -53,6 +53,29 @@ describe('calculateCheckInScore', () => {
     expect(pillar(calculateCheckInScore(drinker, records.slice(1), context), 'alcohol')?.measured).toBe(false)
   })
 
+  it('"No or rarely" after a week of drinks: the drinks count until 7 days have passed (scoring spec 6.8)', () => {
+    const nonDrinker: OnboardingAnswers = { ...drinker, alcohol: 'noOrRarely' }
+    const lastDrink = '2026-11-30'
+    const records = [-6, -5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(lastDrink, offset), { drinks: offset === -3 ? 0 : 6 }))
+    const alcoholAfter = (days: number) => {
+      const day = addDays(lastDrink, days)
+      return pillar(
+        calculateCheckInScore(nonDrinker, records, {
+          ...context,
+          now: new Date(2026, 10, 30 + days, 15, 0),
+          dateKeys: Array.from({ length: 30 }, (_, index) => addDays(day, index - 29)),
+        }),
+        'alcohol',
+      )
+    }
+    // The day of the change: 0, as before it. Then too few answered days: not measured, never the full points of the answer.
+    expect(alcoholAfter(0)?.earned).toBe(0)
+    expect(alcoholAfter(3)?.earned).toBe(0)
+    expect(alcoholAfter(4)?.measured).toBe(false)
+    expect(alcoholAfter(6)?.measured).toBe(false)
+    expect(alcoholAfter(7)?.earned).toBe(6)
+  })
+
   it('uses confirmed sleep when the phone has none', () => {
     const records = [-3, -2, -1, 0].map((offset) =>
       checkInRecord(addDays(today, offset), {

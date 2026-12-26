@@ -21,7 +21,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
 | `apps/mobile/src/areaRoutes.ts:6` | Sulaman | TODO(Sulaman): these are hidden until their screens exist (RF-192). Bring each one back with its screen: |
 | `apps/mobile/src/components/AreaDetailScreen/PointsSection.tsx:99` | Sulaman | TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. |
-| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:147` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
+| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:148` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
 | `apps/mobile/src/components/AreaDetailScreen/areaFormat.ts:105` | Sulaman | TODO(Sulaman): the 4-week lists for Fitness, Family and friends and Mood (weekly_answers, practice days). |
 | `apps/mobile/src/components/CheckInCards/DrinksCard.tsx:26` | Halimat | TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link. |
 | `apps/mobile/src/components/CheckInCards/FoodCard.tsx:26` | Halimat | TODO(Halimat): chip icons and "What counts?" examples. |

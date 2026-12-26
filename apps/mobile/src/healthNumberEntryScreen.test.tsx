@@ -52,7 +52,7 @@ const createFakeServices = (lastTypes: Partial<Record<HealthNumberId, HealthNumb
   return fake
 }
 
-type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>>; readFirst?: () => Promise<number> }
+type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>>; readFirst?: () => Promise<number>; completedAt?: string | null }
 
 let account: ReturnType<typeof useOnboarding>
 const AccountProbe = () => {
@@ -60,11 +60,11 @@ const AccountProbe = () => {
   return null
 }
 
-const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes, readFirst }: Options = {}) => {
+const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes, readFirst, completedAt }: Options = {}) => {
   const services = createFakeServices(lastTypes)
   const onClose = jest.fn()
   const onHome = jest.fn()
-  const harness = setUpCheckIn({ consent, services: { region }, readHealthEraseCount: readFirst })
+  const harness = setUpCheckIn({ consent, services: { region }, readHealthEraseCount: readFirst, completedAt })
   await render(
     <harness.Providers>
       <HealthNumberEntryScreen number={number} services={services} onClose={onClose} onHome={onHome} />
@@ -420,6 +420,12 @@ describe('leaving (design 5.1 E8, E10; cases 3, 5, 18)', () => {
     expect(await screen.findByTestId('healthNumbers.add.value')).toBeOnTheScreen()
     expect(isSelected('healthNumbers.add.type.hba1c')).toBe(true)
     expect(onHome).not.toHaveBeenCalled()
+  })
+
+  it('opened by a link with setup not finished: goes Home, which goes on with setup, and no reading can be typed (RF-205)', async () => {
+    const { onHome } = await renderEntry({ completedAt: null })
+    await waitFor(() => expect(onHome).toHaveBeenCalled())
+    expect(screen.queryByTestId('healthNumbers.add')).toBeNull()
   })
 
   it('a start that cannot read the answers: the error with "Try again", then the entry (RF-205)', async () => {

@@ -23,7 +23,7 @@ const foodProgress = (input: ScoringInput, config: ScoringConfig): PillarProgres
   return progressOf(food?.loggedDays, hasValue, config.minimumData.foodLoggedDays, 'days')
 }
 
-/** Non-drinkers are measured from onboarding, and without country rules no count can measure it. */
+/** Non-drinkers are measured from their answer, and without country rules no count can measure it. */
 const alcoholProgress = (input: ScoringInput, config: ScoringConfig): PillarProgress | null => {
   const alcohol = input.alcohol
   if (alcohol?.nonDrinker) return null

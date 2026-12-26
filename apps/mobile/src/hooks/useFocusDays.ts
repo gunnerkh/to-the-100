@@ -241,8 +241,16 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
 
   const view = useMemo(() => (week ? focusDayView(week, days, clock) : null), [week, days, clock])
 
+  // The focus is in the weekly review's data: without it there is nothing to load, now or later.
+  const hasNoFocusRows = weekly?.status === 'error'
+  const retryWeekly = weekly?.retry
+  const retry = () => {
+    if (hasNoFocusRows) retryWeekly?.()
+    setAttempt((value) => value + 1)
+  }
+
   return {
-    status: isReadyToLoad ? status : 'loading',
+    status: hasNoFocusRows ? 'error' : isReadyToLoad ? status : 'loading',
     clock,
     focus,
     week,
@@ -253,7 +261,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     mark,
     undo,
     refresh,
-    retry: () => setAttempt((value) => value + 1),
+    retry,
     toast,
     showToast: setToast,
     dismissToast: () => setToast(null),

@@ -116,8 +116,51 @@ describe('windows end with today', () => {
   })
 })
 
-describe('non-drinkers', () => {
-  it('are always measured as alcohol-free', () => {
+describe('"No or rarely" (scoring spec 6.8, Dr. Fatima 26 Dec 2026)', () => {
+  const alcoholFree = { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 }
+  const drinkDays = (...drinks: (number | null)[]) => drinks.map((count) => day({ drinks: count }))
+  const alcoholOf = (days: CheckInDay[], nonDrinker = true) =>
+    calculateScore({ ageYears: 50, sex: 'female', country: 'AZ', wheelchair: false, alcohol: alcoholFromCheckIns(days, { nonDrinker }) }).pillars.find(
+      (pillar) => pillar.id === 'alcohol',
+    )
+
+  it('test 23: after drinks on 6 of the last 7 days, scores exactly as "Yes" does: 0, not 6', () => {
+    const days = drinkDays(2, 2, 2, 0, 2, 2, 2)
+
+    expect(alcoholFromCheckIns(days, { nonDrinker: true })).toEqual(alcoholFromCheckIns(days, { nonDrinker: false }))
+    expect(alcoholOf(days)?.earned).toBe(0)
+  })
+
+  it('test 24: a drink in the window and fewer than 4 answered days: not measured, never 0', () => {
+    const result = alcoholOf(drinkDays(null, null, 2, 0, 2, null, null))
+
+    expect(result?.measured).toBe(false)
+    expect(result?.progress).toEqual({ have: 3, need: 4, unit: 'days' })
+  })
+
+  it('test 25: the last drink 6 days ago still counts; exactly 7 days ago gives full points', () => {
+    const lastDrinkDaysAgo = (count: number) => [...blanks(3), day({ drinks: 2 }), ...blanks(count)]
+
+    expect(alcoholOf(lastDrinkDaysAgo(6))?.measured).toBe(false)
+    expect(alcoholFromCheckIns(lastDrinkDaysAgo(7), { nonDrinker: true })).toEqual(alcoholFree)
+    expect(alcoholOf(lastDrinkDaysAgo(7))?.earned).toBe(6)
+  })
+
+  it('test 26: a check-in with a drink after the answer counts again, and starts the 7 days again', () => {
+    expect(alcoholFromCheckIns([...blanks(6), day({ drinks: 1 })], { nonDrinker: true })).toEqual({
+      nonDrinker: false,
+      daysAnswered: 1,
+      totalDrinks7d: 1,
+      maxDrinksOneDay: 1,
+    })
+    expect(alcoholOf(drinkDays(0, 0, 0, 0, 0, 0, 1))?.earned).toBe(4)
+  })
+
+  it('answered days with 0 drinks change nothing, however few', () => {
+    expect(alcoholFromCheckIns([...blanks(6), day({ drinks: 0 })], { nonDrinker: true })).toEqual(alcoholFree)
+  })
+
+  it('with no drinks saved, always measured as alcohol-free', () => {
     expect(alcoholFromCheckIns(blanks(7), { nonDrinker: true })).toEqual({
       nonDrinker: true,
       daysAnswered: 0,

@@ -3,6 +3,7 @@ import { router, Stack, useNavigationContainerRef } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 import AreaRoute from './app/area/[pillar]/index'
+import QuitDateRoute from './app/quit-plan/date'
 import QuitPlanRoute from './app/quit-plan/index'
 import { setUpCheckIn } from './checkInTestHarness'
 
@@ -27,9 +28,9 @@ const screens = (): Routes => {
 }
 const stack = () => screens().map(({ name, params }) => params?.pillar ?? name)
 
-const start = async (initialUrl = '/') => {
-  // The harness clock is Monday 30 November 2026: day 1, so stopping asks no question.
-  const app = setUpCheckIn({ tobacco: { status: 'quitting', quitDate: '2026-11-30', products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null } })
+// The harness clock is Monday 30 November 2026, or `now`. Day 1 by default, so stopping asks no question.
+const start = async (initialUrl = '/', { quitDate = '2026-11-30', now }: { quitDate?: string; now?: () => Date } = {}) => {
+  const app = setUpCheckIn({ tobacco: { status: 'quitting', quitDate, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }, services: now ? { now } : {} })
   const Layout = () => {
     root = useNavigationContainerRef()
     return (
@@ -38,7 +39,7 @@ const start = async (initialUrl = '/') => {
       </app.Providers>
     )
   }
-  await renderRouter({ _layout: Layout, index: () => <Text>Home</Text>, 'area/[pillar]/index': AreaRoute, 'quit-plan/index': QuitPlanRoute }, { initialUrl })
+  await renderRouter({ _layout: Layout, index: () => <Text>Home</Text>, 'area/[pillar]/index': AreaRoute, 'quit-plan/index': QuitPlanRoute, 'quit-plan/date': QuitDateRoute }, { initialUrl })
   await settle()
 }
 
@@ -84,4 +85,21 @@ it('opened by a link with nothing under it: Smoke-free takes its place', async (
   await start('/quit-plan')
   await stopPlan()
   expect(stack()).toEqual(['smokeFree'])
+})
+
+// 6.3: the plan ended at its first anniversary while the date screen was open over it.
+it.each([
+  ['no Smoke-free page is open: Smoke-free takes the place of both plan screens', [], ['index', 'smokeFree']],
+  ['another area is open: that page stays under Smoke-free', ['/area/food'], ['index', 'food', 'smokeFree']],
+] as const)('changing the date of a plan that has just ended, %s', async (_name, under, expected) => {
+  let clock = new Date(2026, 10, 30, 15, 0)
+  await start('/', { quitDate: '2025-12-01', now: () => clock })
+  for (const href of under) await open(href)
+  await open('/quit-plan')
+  await press('quit.screen.changeDate')
+  expect(stack().slice(-2)).toEqual(['quit-plan/index', 'quit-plan/date'])
+  clock = new Date(2026, 11, 1, 4, 0)
+  await press('quit.setup.option.tomorrow')
+  await press('quit.setup.confirm')
+  expect(stack()).toEqual(expected)
 })
