@@ -161,10 +161,11 @@ export const focusWeekMaxDays = 10
 /** Scoring config v1. Values marked provisional in the scoring spec need advisor sign-off. */
 export const scoringConfigV1: ScoringConfig = {
   version: 'v1',
-  releasedOn: '2026-12-02',
+  releasedOn: '2026-12-26',
   releaseNotes: [
     'Smoke-free, quit mode (decision 54): the quit date still scores as smoking (0, level quitPlan); from the next check-in day (04:00) the user counts as quit less than 1 year, with the 1, 5 and 15-year steps on the anniversaries of the quit date. Smoking on 3 or more of the last 7 days within the first year counts as current again; the quit date itself is not counted.',
     'Smoke-free, quit mode for vape-only users (decision 59, Dr. Fatima 2 Dec 2026): up to and including the quit date the vape-only points stay (level quitPlan), so starting a plan never lowers the score. From the next check-in day the same steps as for smokers apply. Slips on 3 or more of the last 7 days within the first year count as vape-only again, never as current.',
+    'Alcohol after "No or rarely" (Dr. Fatima, 26 Dec 2026): while any of the last 7 days has drinks in its check-in answer, the points come from the answered days as for anyone who drinks, and with fewer than 4 answered days Alcohol is not measured. Full points come once 7 days have passed since the last check-in with drinks.',
   ],
   minPillarsForScore: 6,
   checkIn: { dayStartsAt: { hour: 4, minute: 0 }, morningUntil: { hour: 12, minute: 0 } },

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import type * as CoreScoring from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import type { ReactNode } from 'react'
@@ -14,9 +15,13 @@ import { openTestDatabase } from './sync/testDatabase'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // Score display rules row 6, "Scoring updated" (RF-113 item 8), worked out in memory from the versioned configs (Hirao,
-// #423 review, answer 1) and shown on Home, weekly review step 1 and Why your score moved. Only v1 has shipped (released
-// 2 December 2026), so each test passes a config history with an older test version before it.
+// #423 review, answer 1) and shown on Home, weekly review step 1 and Why your score moved. Only v1 exists (released on
+// 2 December 2026 here, whatever its own day is), so each test passes a config history with an older test version before it.
 
+jest.mock('@tothe100/core-scoring', () => {
+  const actual = jest.requireActual<typeof CoreScoring>('@tothe100/core-scoring')
+  return { ...actual, currentScoringConfig: { ...actual.currentScoringConfig, releasedOn: '2026-12-02' } }
+})
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),

@@ -190,6 +190,19 @@ describe('a backfilled past day', () => {
     expect(scoreForDay(quitDay, sources).pillars.find((pillar) => pillar.id === 'smokeFree')?.earned).toBe(0)
     expect(scoreForDay(today, sources).pillars.find((pillar) => pillar.id === 'smokeFree')?.earned).toBeGreaterThan(0)
   })
+
+  it('"No or rarely" chosen today: every past day keeps the Alcohol points of its own drinks (scoring spec 6.8)', () => {
+    const changed = { ...sources, answers: { ...answers, alcohol: 'noOrRarely' as const } }
+    const alcoholOn = (day: string, from: DayScoringSources) => scoreForDay(day, from).pillars.find((pillar) => pillar.id === 'alcohol')
+    for (let back = 7; back >= 0; back -= 1) {
+      const day = addDays(today, -back)
+      expect(alcoholOn(day, changed)).toEqual(alcoholOn(day, sources))
+      expect(alcoholOn(day, changed)?.fraction).toBeLessThan(1)
+    }
+    // The last drink is today's: the 6 days after it are not measured or below full, the 7th has full points.
+    expect(alcoholOn(addDays(today, 6), changed)?.measured).toBe(false)
+    expect(alcoholOn(addDays(today, 7), changed)?.fraction).toBe(1)
+  })
 })
 
 describe('checkInDayEnd', () => {
