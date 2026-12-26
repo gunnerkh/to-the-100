@@ -796,6 +796,27 @@ export const en = {
     wheelchair: {
       row: 'Wheelchair',
     },
+    hideWeightHelper: "Your weight and waist still count in your score. The numbers just aren't shown.",
+    weights: {
+      add: 'Add weight',
+      fromSetup: 'From setup',
+      deleteA11y: 'Delete {value}, {date}',
+      deleteHiddenA11y: 'Delete weight from {date}',
+      deleteSetupA11y: 'Delete {value}, from setup',
+      deleteSetupHiddenA11y: 'Delete weight from setup',
+      deleteTitle: 'Delete this weight?',
+      deleteBody: 'Your score will be worked out again without it.',
+      keep: 'Keep it',
+      delete: 'Delete',
+      deleted: 'Weight deleted.',
+      deleteError: "Couldn't delete it. Try again.",
+    },
+    waists: {
+      add: 'Add waist measurement',
+      deleteHiddenA11y: 'Delete waist measurement from {date}',
+      deleteTitle: 'Delete this waist measurement?',
+      deleted: 'Waist measurement deleted.',
+    },
     tobacco: {
       needAnswer: 'Choose an answer for each question first.',
     },
@@ -969,7 +990,7 @@ export const en = {
       addHeight: 'Add your height.',
       why: 'Your waist and weight compared with your height are linked to long-term health. The ranges are wider from age 65.',
       pointsHidden: 'Points are hidden because you chose to hide weight numbers.',
-      bmi: { name: 'Weight and height' },
+      bmi: { name: 'Weight and height', statusHidden: 'Added {date}' },
       waistToHeight: { name: 'Waist', help: 'Measured around your middle, level with your belly button' },
     },
     purpose: {

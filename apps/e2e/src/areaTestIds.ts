@@ -117,6 +117,7 @@ export const areasToAddTestIds: readonly string[] = [
   'area.add.strength',
   'area.add.height',
   'area.add.weight',
+  'area.add.waist',
   'area.add.alcohol',
   'area.add.alcoholCaution',
   'area.add.whyWeAsk',

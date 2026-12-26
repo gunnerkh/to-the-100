@@ -39,7 +39,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 - **One-time copy,** after the first complete download, with a valid agreement. In **one transaction** it writes the rows, clears the old setup weight and close people, and sets the mark.
   - It writes only what the account doesn't have. Weight and close people are skipped when the account has one from that day or later; the old value is cleared all the same.
   - An answer the table refuses is left out, so it can't stop the copy of the others on every pass.
-  - **Deletions (corrected after Hirao's review):** a deleted row no longer says that it was a weight, so the copy can't tell it from another deleted answer. Two things prevent a deleted weight from coming back: the mark, so the copy runs only once, and clearing the setup value in the same transaction when the person deletes the weight. A health delete clears the setup value already.
+  - **Deletions (corrected after Hirao's review):** a deleted row no longer says that it was a weight, so the copy can't tell it from another deleted answer. Two things prevent a deleted weight from coming back: the mark, so the copy runs only once, and clearing the setup value in the same transaction when the person deletes that weight. **Built with the list of weights (1e-2, 27 Dec 2026):** only the weight from setup itself clears it: the same value on the setup day, or "From setup" in the list. Another weight deleted before the copy leaves it, and it is still copied. A screen that still shows "From setup" after the copy deletes the copied row in the same transaction as the setup value. A health delete clears the setup value already.
 - **Sign-out check (Dr. Fatima, ruling 4.2).** The main focus is asked before the health agreement, so someone can choose one and then decline. `heldLine` must show when the only thing still held on the phone is a main focus, an alcohol answer, or a review day other than Sunday. Once the line about score answers is gone, a setup weight or close people too. One test for each. A review day changed in Me with the agreement off counts as held too: it is never sent. **No build for anyone outside the team before Part A contains the main focus and the review day.**
 - **Review day, rules for the phone (Hirao, 26 Dec 2026):**
   - It ignores rows whose `from_day` is more than 14 days ahead, and deletes them when the person picks a day again.
@@ -82,7 +82,7 @@ Not before the text changes in ruling 2, in the same pull request. Only confirme
 - "Saved only on this phone." stands under the text box in setup.
 - The save screen (ruling 5) changes already in the language pull request.
 - The lawyer lists, compliance 3.4 and L13 change with each part (ruling 6). The new agreement text is needed before anyone outside the team gets a build.
-- **For Halimat (1e):** the setup weight now has a real date, so the list of weights can show it instead of "From setup".
+- **For Halimat (1e):** the setup weight now has a real date, so the list of weights can show it instead of "From setup". Settled 27 Dec 2026: the copied weight shows its date; "From setup" shows only until the copy ([Profile 6](../design/profile.md#6-weights-and-waists)). No source column.
 
 ## 7. Pull requests and time
 

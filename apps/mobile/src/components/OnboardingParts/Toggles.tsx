@@ -64,10 +64,11 @@ export type ToggleRowProps = {
   drawnLabel?: string
   value: boolean
   onChange: (value: boolean) => void
+  accessibilityHint?: string
   testID?: string
 }
 
-export const ToggleRow = ({ label, drawnLabel = label, value, onChange, testID }: ToggleRowProps) => {
+export const ToggleRow = ({ label, drawnLabel = label, value, onChange, accessibilityHint, testID }: ToggleRowProps) => {
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
   // The switch stands beside the middle of the label's first line, also when the label takes more lines.
@@ -79,6 +80,7 @@ export const ToggleRow = ({ label, drawnLabel = label, value, onChange, testID }
       </Text>
       <Switch
         accessibilityLabel={label}
+        accessibilityHint={accessibilityHint}
         value={value}
         onValueChange={onChange}
         testID={testID}

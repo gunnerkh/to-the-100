@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 173 cases: 70 P0, 96 P1, 7 P2. 151 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 175 cases: 70 P0, 98 P1, 7 P2. 153 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses), MT-ME-26 and 27 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1474,7 +1474,7 @@ Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), the language (MT-ME-22), and Help and contact (MT-ME-25). "Notifications" is in MT-NOT-11 to 15. Me has **no** Profile, hide-weight or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), the language (MT-ME-22), and Help and contact (MT-ME-25). "Notifications" is in MT-NOT-11 to 15. Profile is in MT-ME-23, 26 and 27. Me has **no** Connected data row yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1882,6 +1882,38 @@ Every number that can be typed comes back exactly: unit tests in `measureUnits.t
 | 11 | At 200% with a long address, in all three languages | Nothing cut, no "…", no added hyphen, everything reachable. Japanese breaks after プライバシー, メールで, アプリの, and ヘルプと in Me's row. Azerbaijani keeps "e-poçtla" together | |
 
 A copy that fails, and a browser that doesn't open: unit tests in `helpContact.test.tsx`.
+
+#### MT-ME-26 · Me → Profile: weights, waists and "Hide my weight numbers" · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| profile.md 1, 2, 6 and 9 tests 5, 6 and 11 | From the backend build with 1e-2. Setup finished with consent and offline, height 175 cm and weight 73 kg typed in setup; still offline. A number score | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `profile-weights-alcohol.yaml` (add, hide, delete) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → Profile → Weight | One row: "73 kg", "From setup", "Delete". No arrow, chart or colour | |
+| 2 | "Add weight", 172, "Yes, save it". Note the score | 172 kg first with today's date, then 73 kg "From setup" | |
+| 3 | "Delete" on 172, then "Keep it" | "Delete this weight?", "172 kg" with today's date, the text, "Keep it" first. It is kept; a screen reader is back on "Delete" | |
+| 4 | "Delete" again, then "Delete" in the window | "Weight deleted.", read aloud; only 73 kg is left. Body and the score use 73 kg | |
+| 5 | Hide my weight numbers on | At once: "From setup" on the row, no number in the list, the window, the review, or anything a screen reader says. The score stays the same | |
+| 6 | Off, then go online and wait for the sync. Open the list on this phone and on a second one | The same weight once, now with the day setup was finished, on both phones | |
+| 7 | Delete it on the first phone, then open the second one | Gone on both. Body is "—", never 0. It doesn't come back after a restart or after turning health information off and on | |
+| 8 | New install and account, the same setup offline. Delete the weight "From setup", then go online | It is not on a second phone either, also later | |
+| 9 | Add a waist, then choose lb and "ft and in" in Language and units | Rows, lists and windows say lb and in. "Delete this waist measurement?" and "Waist measurement deleted." | |
+| 10 | Turn health information off, open Profile | No Weight, Waist, switch or Alcohol, and no line about it | |
+
+#### MT-ME-27 · Me → Profile: Alcohol · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| profile.md 7.4, 7.5 and 9 test 10; ruling 5.3 | From the build with 1e-2. Alcohol answered "Yes", check-ins with drinks on 6 of the last 7 days | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `profile-weights-alcohol.yaml` (the answer, without drinks) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Profile → Alcohol | "Yes" is ticked. The safety note is under the answers before any tap. A screen reader says it after the question and before the answers | |
+| 2 | "No or rarely" | Saves and closes; the row says "No or rarely". The points don't jump to full. No Alcohol card the next time the check-in opens | |
+| 3 | The same with drinks on 5 days | No note | |
+| 4 | Backend build: a second phone on the same account | The same answer after the sync | |
 
 ---
 
@@ -2596,7 +2628,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). Open: weight, waist, hide weight, tobacco and alcohol in Profile (1e-2), phone permissions, Connected data |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). **Weight, waist, hide weight and alcohol built** with 1e-2, 27 Dec (MT-ME-26, 27). Open: tobacco in Profile (1e-2), phone permissions, Connected data |
 | MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. The review day: RF-210 R3. **Open:** NT6's card on Home |
@@ -2629,13 +2661,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 12 | 1 | 25 |
+| MT-ME | 12 | 14 | 1 | 27 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 11 | 7 | 0 | 18 |
-| **All** | **70** | **96** | **7** | **173** |
+| **All** | **70** | **98** | **7** | **175** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2663,7 +2695,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
-| Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, MT-WR-12 |
+| Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, 26, 27, MT-WR-12 |
 | Help and contact in Me (feature plan 1f) | MT-ME-25 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |

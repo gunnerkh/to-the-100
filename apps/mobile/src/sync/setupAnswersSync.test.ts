@@ -190,6 +190,66 @@ describe('the one-time copy', () => {
   })
 })
 
+describe('the setup weight deleted in Profile', () => {
+  const withWeight = { ...emptyAnswers, ...everything }
+  const deleteWeight = async ({ store }: Awaited<ReturnType<typeof openPhone>>) => {
+    const { answers, currentStep, completed } = await store.load()
+    await store.save({ answers: { ...answers, profile: { ...answers.profile, weightKg: null } }, currentStep, completed }, { deletedSetupWeightKg: 70 })
+  }
+  const liveWeights = (account: Account) => (account.tables.periodic_answers ?? []).filter((row) => !row.deleted && row.answer_type === 'weight')
+
+  it('before the copy: it never goes up, also when the agreement is given again', async () => {
+    const account = fakeAccount()
+    let hasConsent = false
+    const phone = await openPhone(account, { hasHealthConsent: async () => hasConsent })
+    await finishSetup(phone.db, withWeight)
+    await phone.store.load()
+    await phone.sync.syncNow()
+    expect(await isCopied(phone.db)).toBe(false)
+    await deleteWeight(phone)
+    hasConsent = true
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    expect(await isCopied(phone.db)).toBe(true)
+    expect(sentTo(account, 'periodic_answers')).toEqual([expect.objectContaining({ answer_type: 'close_people' })])
+  })
+
+  it('while the copy runs: no phone keeps it', async () => {
+    const account = fakeAccount()
+    const phone = await openPhone(account)
+    await finishSetup(phone.db, withWeight)
+    await phone.store.load()
+    await Promise.all([phone.sync.syncNow(), deleteWeight(phone)])
+    await phone.sync.syncNow()
+    expect(await isCopied(phone.db)).toBe(true)
+    expect(liveWeights(account)).toEqual([])
+    expect((await phone.store.load()).answers.profile.weightKg).toBeNull()
+  })
+
+  it('after the copy, from a screen that still shows "From setup": it goes from the account and the other phone', async () => {
+    const account = fakeAccount()
+    const phone = await openPhone(account)
+    await finishSetup(phone.db, withWeight)
+    const shown = await phone.store.load()
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    const other = await openPhone(account)
+    await other.sync.syncNow()
+    expect(await other.sync.periodicAnswers.listAnswersOf(['weight'])).toHaveLength(1)
+
+    const { answers, currentStep, completed } = shown
+    await phone.store.save({ answers: { ...answers, profile: { ...answers.profile, weightKg: null } }, currentStep, completed }, { deletedSetupWeightKg: 70 })
+    // Another screen saves what it held before.
+    await phone.store.save({ answers, currentStep, completed })
+    await phone.sync.syncNow()
+    await other.sync.syncNow()
+    expect(liveWeights(account)).toEqual([])
+    expect(await phone.sync.periodicAnswers.listAnswersOf(['weight'])).toEqual([])
+    expect(await other.sync.periodicAnswers.listAnswersOf(['weight'])).toEqual([])
+    expect((await phone.store.load()).answers.profile.weightKg).toBeNull()
+  })
+})
+
 describe('two phones', () => {
   it('setup repeated on a second phone: the account answers win, and nothing of the old ones is sent', async () => {
     const account = fakeAccount({ setup_answers: [setupRow('alcohol', 'noOrRarely')] })

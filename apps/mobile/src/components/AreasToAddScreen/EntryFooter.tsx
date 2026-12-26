@@ -4,8 +4,8 @@ import type { Pressable } from 'react-native'
 import type { EntryMessage } from '../../hooks'
 import { PrimaryButton, StatusMessage } from '../OnboardingParts'
 
-export const EntryStatus = ({ message }: { message: EntryMessage | null }) =>
-  message ? <StatusMessage text={message.text} notice={message.notice} testID="area.add.message" /> : null
+export const EntryStatus = ({ message, testID = 'area.add.message' }: { message: EntryMessage | null; testID?: string }) =>
+  message ? <StatusMessage text={message.text} notice={message.notice} testID={testID} /> : null
 
 export type EntryFooterProps = { onSave: () => void; message: EntryMessage | null; saveRef?: Ref<ComponentRef<typeof Pressable>> }
 

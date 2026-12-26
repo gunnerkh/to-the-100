@@ -1,10 +1,12 @@
 import type { ProfileAnswers } from './onboardingAnswers'
 
-// The answers of Profile's first card (docs/design/profile.md 1). Weight, waist and the switch that hides them, tobacco and
-// alcohol have their own places.
+// The answers with a page of their own (docs/design/profile.md 1).
 export type ProfileField = 'birthYear' | 'sex' | 'height' | 'wheelchair'
 
-export type ProfileChange = Partial<Pick<ProfileAnswers, 'birthYear' | 'sex' | 'heightCm' | 'wheelchair'>>
+/** The rows of Profile that open a page: the fields above, the two lists and the alcohol answer. */
+export type ProfileRowId = ProfileField | 'weight' | 'waist' | 'alcohol'
+
+export type ProfileChange = Partial<Pick<ProfileAnswers, 'birthYear' | 'sex' | 'heightCm' | 'wheelchair' | 'hideWeight'>>
 
 /** Saves a change made after setup, `null` clears. False: nothing was saved (`editProfile` in useOnboarding). */
 export type SaveProfile = (change: ProfileChange) => Promise<boolean>

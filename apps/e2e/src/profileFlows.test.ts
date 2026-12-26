@@ -22,11 +22,15 @@ const listed = [...profileTestIds, ...unitTestIds]
 const isComposed = (testId: string) =>
   /^(me\.language\.(weight\.(kg|lb)|length\.(cm|ftIn))|profile\.edit\.(height\.field\.inches|sex\.answer\.(female|male|preferNotToSay)))$/.test(testId)
 
-describe('Profile and units flow', () => {
+describe('Profile flows', () => {
   const profileFlows = flows.filter((flow) => flow.tags.includes('profile'))
 
-  it('is profile-and-units.yaml, which runs by default and needs no seed', () => {
-    expect(profileFlows.map((flow) => flow.name)).toEqual(['profile-and-units.yaml'])
+  const textOf = (name: string) => profileFlows.find((flow) => flow.name === name)?.text ?? ''
+  const row = (label: string, value: string) => `${label}, ${value}`
+  const { t } = createI18n({ language: 'en' })
+
+  it('run by default and need no seed', () => {
+    expect(profileFlows.map((flow) => flow.name)).toEqual(['profile-and-units.yaml', 'profile-weights-alcohol.yaml'])
     expect(profileFlows.every((flow) => isRunnableByDefault(flow) && !needsSeedLink(flow))).toBe(true)
   })
 
@@ -35,10 +39,8 @@ describe('Profile and units flow', () => {
     expect([...new Set(ids)].filter((testId) => !isComposed(testId) && !appHasTestId(appIds, testId))).toEqual([])
   })
 
-  it('expects the strings from core-i18n', () => {
-    const { t } = createI18n({ language: 'en' })
-    const text = profileFlows[0]?.text ?? ''
-    const row = (label: string, value: string) => `${label}, ${value}`
+  it('profile-and-units.yaml expects the strings from core-i18n', () => {
+    const text = textOf('profile-and-units.yaml')
     const birthYear = t('onboarding.profile.birthYear')
     const height = t('onboarding.profile.height')
     const summary = (weightUnit: string, lengthUnit: string) => t('settings.language.summary', { language: 'English', weightUnit, lengthUnit })
@@ -52,6 +54,26 @@ describe('Profile and units flow', () => {
       summary('kg', 'cm'),
       summary('lb', 'ft'),
       summary('lb', 'cm'),
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+  })
+
+  it('profile-weights-alcohol.yaml expects the strings from core-i18n', () => {
+    const text = textOf('profile-weights-alcohol.yaml')
+    const weight = t('onboarding.profile.weight')
+    const waist = t('pillar.body.waistToHeight.name')
+    const alcohol = t('term.pillar.alcohol')
+    const added = t('pillar.body.bmi.statusHidden', { date: '26 December' })
+    const kg = t('onboarding.profile.weightValue', { value: '73' })
+    const expected = [
+      ...[weight, waist, alcohol].map((label) => t('profile.rowEmptyA11y', { label })),
+      ...[added, kg].map((value) => row(weight, value)),
+      ...[added, t('onboarding.profile.heightValue', { value: '90' })].map((value) => row(waist, value)),
+      row(alcohol, t('onboarding.alcohol.noOrRarely')),
+      row(alcohol, t('common.yes')),
+      t('pillar.detail.notAddedYet'),
+      t('profile.weights.deleteTitle'),
+      `${kg} · Saturday 26 December`,
     ]
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
   })
@@ -93,7 +115,7 @@ describe('Profile and unit test IDs', () => {
   })
 
   it('every flow uses only listed ones', () => {
-    const own = /^((tabs\.)?me\.profile|profile\.edit|me\.language\.(weight|length))(\.|$)/
+    const own = /^((tabs\.)?me\.profile|me\.(weights|waists|alcohol)|profile\.edit|me\.language\.(weight|length))(\.|$)/
     for (const flow of allFiles) {
       expect(extractTestIds(flow.text).filter((testId) => own.test(testId) && !listed.includes(testId)), flow.name).toEqual([])
     }

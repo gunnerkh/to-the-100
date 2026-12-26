@@ -1,6 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { reviewDayCopiedKey, reviewDayUnknownKey } from './setupAnswersKeys'
-import { setupDayIn } from './setupAnswersRepository'
+import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 

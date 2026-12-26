@@ -36,6 +36,8 @@ export type HealthDecision = {
 // What the person answered or changed now, of the answers that have rows in the account (RF-210).
 export type GivenChoices = SetupChoices & { reviewDay?: ReviewDay }
 
+export type SaveSnapshotOptions = { unlessHealthErasedSince?: number; setupChoices?: GivenChoices; deletedSetupWeightKg?: number }
+
 // Everything onboarding writes. Local only: nothing here talks to a server.
 export type OnboardingStore = {
   load: () => Promise<LoadedOnboarding>
@@ -52,7 +54,8 @@ export type OnboardingStore = {
   // `guard`: after a health erase since that count nothing is stored, and it rejects with `healthErased` (RF-134, RF-160).
   // `setupChoices`: what the person answered or changed now of the alcohol answer and the main focus (RF-210). Only that
   // goes to the account's rows, never an answer that is merely in memory. The review day too, when the account has one.
-  save: (snapshot: OnboardingSnapshot, options?: { unlessHealthErasedSince?: number; setupChoices?: GivenChoices }) => Promise<void>
+  // `deletedSetupWeightKg`: the person deleted this weight from setup, also when it was copied to the account just now.
+  save: (snapshot: OnboardingSnapshot, options?: SaveSnapshotOptions) => Promise<void>
   // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
   // longer counts. A "yes" to a text the server no longer accepts, or over a "yes" to a newer text, is not stored
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
@@ -230,7 +233,7 @@ export const createOnboardingStore = (
 
     onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged, onSetupAnswersChanged, reviewDays?.onExternalChange]),
 
-    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
+    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, deletedSetupWeightKg, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
       await repository.saveState(
@@ -240,7 +243,11 @@ export const createOnboardingStore = (
           completedAt: nextCompletedAt,
           updatedAt: timestamp,
         },
-        { unlessHealthErasedSince, ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}) },
+        {
+          unlessHealthErasedSince,
+          ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}),
+          ...(deletedSetupWeightKg === undefined ? {} : { deletedSetupWeight: { weightKg: deletedSetupWeightKg, deviceId } }),
+        },
       )
       if (reviewDay !== undefined) await changeAccountReviewDay(reviewDay)
       const isFinishedNow = completedAt === null && nextCompletedAt !== null

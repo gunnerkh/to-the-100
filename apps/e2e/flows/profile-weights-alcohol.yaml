@@ -1,0 +1,344 @@
+# Me → Profile, the second and third card: weights, waists, "Hide my weight numbers" and alcohol (docs/design/profile.md 1, 2,
+# 6, 7.4; its tests 5 and 6, the parts a screen can show).
+# Setup: a fresh install with the health agreement given and the profile and alcohol questions skipped. The phone's region uses
+# kg and cm.
+# Expected:
+#   - The three rows start with "not added yet". A weight and a waist added from their lists show on the rows and in the lists.
+#   - "Hide my weight numbers" works at once: both rows say when it was added, and the list and the delete window name the day
+#     only. A restart keeps it. Switched off, the numbers are back.
+#   - "Keep it" keeps the weight. "Delete" takes it away: the message, the empty list, and "not added yet" on Profile.
+#   - Alcohol: a tap saves and closes, and the row shows the answer. With no drinks logged there is no safety note.
+# Maestro sees no element that is hidden from screen readers, so it can't look for the safety note itself: unit tests.
+# Not here, by hand (MT-ME-26, 27): "From setup", two phones, pounds and inches, the safety note, the score after a delete, the
+# health agreement off, large text, AZ, JA, screen readers.
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Profile - weights, waists, hidden numbers and alcohol
+tags:
+  - profile
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: skip
+      SMOKER: "false"
+
+# 1. Nothing added.
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.profile.waist
+- extendedWaitUntil:
+    visible:
+      id: me.profile.waist
+      text: 'Waist, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, not added yet'
+    timeout: 5000
+- takeScreenshot: profile-weights-01-empty-${LANGUAGE}
+
+# 2. A weight, from its list. The dot stands for the space that keeps a number and its unit on one line.
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.empty
+      text: 'Not added yet'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.add
+- extendedWaitUntil:
+    visible:
+      id: area.add.weight
+    timeout: 5000
+- tapOn:
+    id: area.add.field
+- inputText: '72'
+- tapOn:
+    id: area.add.save
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: '72.kg'
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: '\w+ \d+ \w+'
+    timeout: 5000
+# A second one on the same day takes the place of the first.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.add
+- extendedWaitUntil:
+    visible:
+      id: area.add.weight
+    timeout: 5000
+- tapOn:
+    id: area.add.field
+- eraseText: 6
+- inputText: '73'
+- tapOn:
+    id: area.add.save
+- extendedWaitUntil:
+    visible:
+      text: '73.kg'
+    timeout: 5000
+- assertNotVisible:
+    id: me.weights.row1
+- takeScreenshot: profile-weights-02-list-${LANGUAGE}
+- tapOn:
+    id: me.weights.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 73.kg'
+    timeout: 5000
+
+# 3. A waist.
+- scrollUntilVisible:
+    element:
+      id: me.profile.waist
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.waist
+- extendedWaitUntil:
+    visible:
+      id: me.waists.empty
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.waists.add
+- extendedWaitUntil:
+    visible:
+      id: area.add.waist
+    timeout: 5000
+- tapOn:
+    id: area.add.field
+- inputText: '90'
+- tapOn:
+    id: area.add.save
+- extendedWaitUntil:
+    visible:
+      id: me.waists.row0
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: '90.cm'
+    timeout: 5000
+- tapOn:
+    id: me.waists.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.waist
+      text: 'Waist, 90.cm'
+    timeout: 5000
+
+# 4. Hidden: at once on both rows, in the list and in the delete window, and after a restart.
+- scrollUntilVisible:
+    element:
+      id: me.profile.hideWeight
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.hideWeight
+- extendedWaitUntil:
+    visible:
+      id: me.profile.waist
+      text: 'Waist, Added .+'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, Added .+'
+    timeout: 5000
+- takeScreenshot: profile-weights-03-hidden-${LANGUAGE}
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- assertNotVisible:
+    text: '.*73.*'
+- tapOn:
+    id: me.weights.row0.delete
+- extendedWaitUntil:
+    visible:
+      id: me.weights.delete.detail
+      text: '\w+ \d+ \w+'
+    timeout: 5000
+- assertNotVisible:
+    text: '.*73.*'
+- takeScreenshot: profile-weights-04-hidden-window-${LANGUAGE}
+- tapOn:
+    id: me.weights.keep
+- extendedWaitUntil:
+    notVisible:
+      id: me.weights.delete.detail
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- tapOn:
+    id: me.weights.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+    timeout: 5000
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, Added .+'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.profile.hideWeight
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.hideWeight
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 73.kg'
+    timeout: 5000
+
+# 5. Delete it.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.row0.delete
+- extendedWaitUntil:
+    visible:
+      id: me.weights.delete.detail
+      text: '73.kg · \w+ \d+ \w+'
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: 'Delete this weight\?'
+    timeout: 5000
+- takeScreenshot: profile-weights-05-window-${LANGUAGE}
+- tapOn:
+    id: me.weights.confirm
+- extendedWaitUntil:
+    visible:
+      id: home.toast.healthNumbers
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: me.weights.delete.detail
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.weights.empty
+    timeout: 5000
+- assertNotVisible:
+    id: me.weights.row0
+- tapOn:
+    id: me.weights.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, not added yet'
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.profile.waist
+      text: 'Waist, 90.cm'
+    timeout: 5000
+
+# 6. Alcohol: a tap saves and closes; opened again, the saved answer is ticked.
+- scrollUntilVisible:
+    element:
+      id: me.profile.alcohol
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 5000
+- assertVisible:
+    id: me.alcohol.whyWeAsk
+- tapOn:
+    id: me.alcohol.answer.noOrRarely
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.title
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, No or rarely'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.answer.noOrRarely
+      selected: true
+    timeout: 5000
+- tapOn:
+    id: me.alcohol.answer.yes
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.title
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, Yes'
+    timeout: 5000
+- takeScreenshot: profile-weights-06-alcohol-${LANGUAGE}

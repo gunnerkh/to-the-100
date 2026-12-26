@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
-import { AlcoholEntry } from './AlcoholEntry'
+import { AlcoholEntry, type AlcoholEntryPlace } from './AlcoholEntry'
 import { ClosePeopleEntry, GroupsEntry, PurposeEntry } from './AnswerEntries'
 import { MeasureEntry } from './MeasureEntry'
 import { StrengthEntry } from './StrengthEntry'
@@ -16,6 +16,8 @@ export type AddEntryScreenProps = {
   onClose: () => void
   // The health agreement is off: these questions aren't asked.
   onHome: () => void
+  // Where the alcohol question was opened.
+  place?: AlcoholEntryPlace
 }
 
 // One missing answer: the question of setup or of the weekly review on its own page, saved in the same place
@@ -46,7 +48,7 @@ const Loading = () => {
   )
 }
 
-const LoadedEntry = ({ question, onClose, onHome }: AddEntryScreenProps) => {
+const LoadedEntry = ({ question, onClose, onHome, place }: AddEntryScreenProps) => {
   const hasConsent = canCalculateScore(useOnboarding().healthConsent)
   const { leave } = useLeaveInFront()
   const close = useCallback(() => leave(onClose), [leave, onClose])
@@ -74,7 +76,7 @@ const LoadedEntry = ({ question, onClose, onHome }: AddEntryScreenProps) => {
     case 'purpose':
       return hasConsent ? <PurposeEntry {...entryProps} /> : null
     case 'alcohol':
-      return hasConsent ? <AlcoholEntry {...entryProps} /> : null
+      return hasConsent ? <AlcoholEntry place={place} {...entryProps} /> : null
     case 'tobacco':
       return hasConsent ? <TobaccoEntry {...entryProps} /> : null
   }

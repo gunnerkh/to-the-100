@@ -1,6 +1,7 @@
-import { checkInDayFor, closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
+import { closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
 import { insertPeriodicAnswerIn } from './periodicAnswersRepository'
 import { setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions, type SetupQuestionId } from './setupAnswersKeys'
+import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -168,13 +169,6 @@ const closePeopleAnswers: readonly string[] = ['0', '1-2', '3-5', '6+'] satisfie
 const isStorableWeight = (value: unknown): value is number => typeof value === 'number' && value >= 20 && value <= 400
 
 const isClosePeopleAnswer = (value: string | null): value is ClosePeopleAnswer => value !== null && closePeopleAnswers.includes(value)
-
-// The day setup finished, or the first check-in day when that isn't known; null when neither is. The app's `setupDayFor`.
-export const setupDayIn = async (transaction: SqlDatabase, completedAt: string): Promise<string | null> => {
-  const finished = new Date(completedAt)
-  if (!Number.isNaN(finished.getTime())) return checkInDayFor(finished)
-  return (await transaction.getFirst<{ day: string | null }>('SELECT min(day) AS day FROM checkins WHERE deleted = 0'))?.day ?? null
-}
 
 export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): SetupAnswersRepository => ({
   ...createSyncedTable(db, spec),

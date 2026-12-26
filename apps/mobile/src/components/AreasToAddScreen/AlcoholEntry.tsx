@@ -11,8 +11,17 @@ import { EntryFrame } from './EntryFrame'
 import type { EntryProps } from './types'
 
 // The setup question. With drinks on 6 or 7 of the last 7 days the signed safety note stands under the answers from the
-// start (profile 7.4). The screen reader hears it with the question, before the first tap.
-export const AlcoholEntry = ({ onSaved, onBack }: EntryProps) => {
+// start (profile 7.4, ruling 5.3). The screen reader hears it with the question, before the first tap.
+const testIDs = {
+  areasToAdd: { screen: 'area.add.alcohol', back: 'area.add.back', why: 'area.add.whyWeAsk', answer: 'area.add.answer', caution: 'area.add.alcoholCaution', message: 'area.add.message' },
+  profile: { screen: 'me.alcohol', back: 'me.alcohol.back', why: 'me.alcohol.whyWeAsk', answer: 'me.alcohol.answer', caution: 'me.alcohol.caution', message: 'me.alcohol.message' },
+} as const
+
+// Profile asks the same question on the same screen, under its own test IDs.
+export type AlcoholEntryPlace = keyof typeof testIDs
+
+export const AlcoholEntry = ({ place = 'areasToAdd', onSaved, onBack }: EntryProps & { place?: AlcoholEntryPlace }) => {
+  const ids = testIDs[place]
   const { t } = useTranslation()
   const areas = useAreasToAdd()
   const { alcoholCaution } = useFocusOffer()
@@ -29,24 +38,24 @@ export const AlcoholEntry = ({ onSaved, onBack }: EntryProps) => {
   }
 
   return (
-    <EntryFrame testID="area.add.alcohol" onBack={onBack}>
-      <AppText variant="title" accessibilityLabel={note ? `${title} ${note}` : undefined} testID="area.add.alcohol.title">
+    <EntryFrame testID={ids.screen} backTestID={ids.back} onBack={onBack}>
+      <AppText variant="title" accessibilityLabel={note ? `${title} ${note}` : undefined} testID={`${ids.screen}.title`}>
         {title}
       </AppText>
-      <Disclosure label={t('common.whyWeAsk')} testID="area.add.whyWeAsk">
+      <Disclosure label={t('common.whyWeAsk')} testID={ids.why}>
         <AppText>{t('onboarding.alcohol.whyWeAskBody')}</AppText>
       </Disclosure>
       <SingleChoice
-        options={alcoholOptions.map((option) => ({ value: option.value, label: t(option.labelKey), testID: `area.add.answer.${option.value}` }))}
+        options={alcoholOptions.map((option) => ({ value: option.value, label: t(option.labelKey), testID: `${ids.answer}.${option.value}` }))}
         selected={value}
         onSelect={choose}
       />
       {note ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="area.add.alcoholCaution">
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={ids.caution}>
           <AppText variant="secondary">{note}</AppText>
         </View>
       ) : null}
-      <EntryStatus message={message} />
+      <EntryStatus message={message} testID={ids.message} />
     </EntryFrame>
   )
 }

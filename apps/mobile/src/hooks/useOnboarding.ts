@@ -10,7 +10,7 @@ import type { PauseReason } from '../healthConsent'
 import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
+import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SaveSnapshotOptions, type SyncedProfile } from '../onboardingStore'
 import type { ProfileChange, SaveProfile } from '../profileFields'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
@@ -136,7 +136,10 @@ export type OnboardingContextValue = {
   // An answer given after setup (Areas to add). Resolves false when it could not be stored; the answers are then what is
   // stored, so the question still counts as unanswered.
   saveAnswer: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => Promise<boolean>
-  // Birth year, sex, height or wheelchair, given or cleared after setup: also written to the synced profile.
+  // Deletes the weight from setup, on this phone or, when its one-time copy ran just now, in the account. No copy brings it
+  // back afterwards. False: it is still there.
+  deleteSetupWeight: (weightKg: number) => Promise<boolean>
+  // Birth year, sex, height, wheelchair or "Hide my weight numbers", given or cleared after setup: also written to the synced profile.
   editProfile: SaveProfile
   goToStep: (step: OnboardingStep) => void
   // Both reject when the write fails, so the screen can stay where it is and say so. `language` is the screen's. Answers
@@ -279,7 +282,7 @@ export const useOnboardingState = (
   }, [])
 
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
-  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, guard?: EraseGuard): Promise<void> => {
+  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, guard?: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg'>): Promise<void> => {
     const { alcohol, mainFocus } = toSave.answers
     const { reviewDay } = toSave.answers.rhythm
     const waiting = unsavedChoices.current
@@ -297,7 +300,7 @@ export const useOnboardingState = (
   }, [])
 
   const commitStrict = useCallback(
-    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean): Promise<void> => {
+    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean, deletedSetupWeightKg?: number): Promise<void> => {
       const unsaved: SnapshotChange = { change, guard }
       const next = change(snapshotRef.current)
       const savedFrom = guard ?? { unlessHealthErasedSince: eraseCountRef.current }
@@ -312,7 +315,7 @@ export const useOnboardingState = (
       const keepDone = (snapshot: OnboardingSnapshot) => (snapshotRef.current.completed ? { ...snapshot, completed: true } : snapshot)
       return enqueueStrict(async (store) => {
         try {
-          await saveWithChoices(store, keepDone(next), savedFrom)
+          await saveWithChoices(store, keepDone(next), deletedSetupWeightKg === undefined ? savedFrom : { ...savedFrom, deletedSetupWeightKg })
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
           const stored = await readAfterErase(store)
@@ -338,10 +341,10 @@ export const useOnboardingState = (
     [commit],
   )
 
-  const saveAnswer = useCallback(
-    async (change: (answers: OnboardingAnswers) => OnboardingAnswers): Promise<boolean> => {
+  const saveChange = useCallback(
+    async (change: (answers: OnboardingAnswers) => OnboardingAnswers, deletedSetupWeightKg?: number): Promise<boolean> => {
       try {
-        await commitStrict((current) => ({ ...current, answers: change(current.answers) }))
+        await commitStrict((current) => ({ ...current, answers: change(current.answers) }), undefined, false, deletedSetupWeightKg)
         return true
       } catch {
         // The answers on screen go back to what is stored.
@@ -351,6 +354,15 @@ export const useOnboardingState = (
       }
     },
     [commitStrict, readAfterErase],
+  )
+
+  const saveAnswer = useCallback((change: (answers: OnboardingAnswers) => OnboardingAnswers) => saveChange(change), [saveChange])
+
+  // Out of memory in the same step as the tap: no other save can write it back from there.
+  const deleteSetupWeight = useCallback(
+    (weightKg: number) =>
+      saveChange((answers) => (answers.profile.weightKg === weightKg ? { ...answers, profile: { ...answers.profile, weightKg: null } } : answers), weightKg),
+    [saveChange],
   )
 
   const editProfile = useCallback(
@@ -489,12 +501,13 @@ export const useOnboardingState = (
       services,
       update,
       saveAnswer,
+      deleteSetupWeight,
       editProfile,
       goToStep,
       recordHealthConsent,
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, editProfile, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
   )
 }

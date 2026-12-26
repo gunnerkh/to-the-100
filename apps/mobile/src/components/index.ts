@@ -77,8 +77,8 @@ export type {
   SnapScreenProps,
 } from './SnapScreen'
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
-export { ProfileEntryScreen, ProfileScreen } from './ProfileScreen'
-export type { ProfileEntryScreenProps, ProfileScreenProps } from './ProfileScreen'
+export { MeasureListScreen, ProfileEntryScreen, ProfileScreen } from './ProfileScreen'
+export type { MeasureListScreenProps, ProfileEntryScreenProps, ProfileScreenProps } from './ProfileScreen'
 export { ProgressScreen } from './ProgressScreen'
 export type { ProgressLink, ProgressScreenProps } from './ProgressScreen'
 export { CatchUpCard, FocusPickerScreen, ReviewProgressEntry, WeeklyReviewScreen } from './WeeklyReviewScreen'
