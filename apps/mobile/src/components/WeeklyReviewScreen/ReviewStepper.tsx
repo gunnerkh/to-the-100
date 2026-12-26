@@ -65,9 +65,14 @@ export const ReviewStepper = ({ id, question, questionVariant = 'question', help
     if (number !== null) onChange(roundToStep(Math.min(config.max, Math.max(config.min, number)), config.step), openedAtEraseCount.current)
   }
 
-  const saveOnLeaving = () => {
-    const number = closeField()
+  const saveIfAllowed = (number: number | null) => {
     if (number !== null && number >= config.min && number <= config.max) onChange(roundToStep(number, config.step), openedAtEraseCount.current)
+  }
+
+  const saveOnLeaving = () => saveIfAllowed(closeField())
+
+  const saveAndStay = () => {
+    if (isOpen.current) saveIfAllowed(numberFrom(typed))
   }
 
   const setInstead = (next: number | null) => {
@@ -75,7 +80,7 @@ export const ReviewStepper = ({ id, question, questionVariant = 'question', help
     onChange(next)
   }
 
-  useTypedNumber({ save: saveOnLeaving, drop: closeField })
+  useTypedNumber({ save: saveOnLeaving, saveAndStay, drop: closeField })
 
   return (
     <View style={styles.container} onLayout={onLayout} testID={`${testID}.group`}>

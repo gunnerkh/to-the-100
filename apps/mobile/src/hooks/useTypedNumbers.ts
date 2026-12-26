@@ -1,13 +1,17 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 
 export type TypedNumber = {
   save: () => void
+  // Saves what is typed and leaves the field as it is. Without it, `save` is used.
+  saveAndStay?: () => void
   drop: () => void
 }
 
 export type TypedNumbers = {
-  add: (field: TypedNumber) => () => void
+  add: (field: Required<TypedNumber>) => () => void
   saveAll: () => void
+  saveAllAndStay: () => void
   dropAll: () => void
 }
 
@@ -15,7 +19,7 @@ export type TypedNumbers = {
 export const TypedNumbersContext = createContext<TypedNumbers | null>(null)
 
 const createTypedNumbers = (): TypedNumbers => {
-  const fields = new Set<TypedNumber>()
+  const fields = new Set<Required<TypedNumber>>()
   return {
     add: (field) => {
       fields.add(field)
@@ -24,6 +28,7 @@ const createTypedNumbers = (): TypedNumbers => {
       }
     },
     saveAll: () => fields.forEach((field) => field.save()),
+    saveAllAndStay: () => fields.forEach((field) => field.saveAndStay()),
     dropAll: () => fields.forEach((field) => field.drop()),
   }
 }
@@ -41,5 +46,27 @@ export const useTypedNumber = (field: TypedNumber): void => {
   const typedNumbers = useContext(TypedNumbersContext)
   const latest = useRef(field)
   latest.current = field
-  useEffect(() => typedNumbers?.add({ save: () => latest.current.save(), drop: () => latest.current.drop() }), [typedNumbers])
+  useEffect(
+    () =>
+      typedNumbers?.add({
+        save: () => latest.current.save(),
+        saveAndStay: () => (latest.current.saveAndStay ?? latest.current.save)(),
+        drop: () => latest.current.drop(),
+      }),
+    [typedNumbers],
+  )
+}
+
+// For a screen that saves as the person goes: the phone can close the app in the background, without an `onBlur`. A
+// screen where only "Save" saves must not use it.
+export const useSaveOnAppLeave = ({ saveAllAndStay }: TypedNumbers): void => {
+  useEffect(() => {
+    let wasActive = true
+    const subscription = AppState.addEventListener('change', (state) => {
+      const isActive = state === 'active'
+      if (wasActive && !isActive) saveAllAndStay()
+      wasActive = isActive
+    })
+    return () => subscription.remove()
+  }, [saveAllAndStay])
 }

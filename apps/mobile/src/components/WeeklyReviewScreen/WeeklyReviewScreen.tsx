@@ -28,6 +28,7 @@ import {
   useReducedMotion,
   useReviewDays,
   useReviewToday,
+  useSaveOnAppLeave,
   useScreenReaderEnabled,
   useSecondQuestion,
   useThemeColors,
@@ -215,6 +216,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [quitOfferHidden, setQuitOfferHidden] = useState(false)
   const stepLineRef = useRef<ViewInstance | null>(null)
   const typedNumbers = useTypedNumbers()
+  useSaveOnAppLeave(typedNumbers)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
   const secondQuestion = useSecondQuestion(scrollRef)
   const { canStop, stop, letGo, startVisit } = secondQuestion

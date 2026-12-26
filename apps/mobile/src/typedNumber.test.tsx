@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { eraseHealthData } from '@tothe100/platform-storage'
-import { AccessibilityInfo, BackHandler, ScrollView } from 'react-native'
+import { AccessibilityInfo, AppState, BackHandler, ScrollView, type AppStateStatus } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, WeeklyReviewScreen } from './components'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
@@ -35,8 +35,22 @@ const pressAndroidBack = async () => {
   })
 }
 
+let appStateListeners: ((state: AppStateStatus) => void)[] = []
+const setAppState = (...states: AppStateStatus[]) =>
+  act(async () => states.forEach((state) => [...appStateListeners].forEach((listener) => listener(state))))
+
 beforeEach(() => {
   mockFontScale = 1
+  appStateListeners = []
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+    const added = listener as (state: AppStateStatus) => void
+    appStateListeners.push(added)
+    return {
+      remove: () => {
+        appStateListeners = appStateListeners.filter((other) => other !== added)
+      },
+    }
+  })
   backListeners = []
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
     backListeners.push(listener)
@@ -460,6 +474,86 @@ describe('weight and waist', () => {
     expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.secureTextEntry).toBe(true)
     await press('weeklyReview.continue')
     expect(within(screen.getByTestId('valueCheck.window')).queryByText(/210/)).toBeNull()
+  })
+})
+
+// The phone can close an app in the background, and the field gets no `onBlur` for it.
+describe('going out of the app while typing', () => {
+  const typeMeasure = async (kind: 'weight' | 'waist', typed: string) => {
+    await fireEvent.changeText(await screen.findByTestId(`weeklyReview.${kind}.field`), typed)
+  }
+  const openWith = (kind: 'weight' | 'waist') => renderReview({ screens: ['week', kind, 'focus'] })
+
+  it.each([
+    { kind: 'weight', typed: '80' },
+    { kind: 'waist', typed: '90' },
+  ] as const)('$kind: saves the number, and the field keeps it', async ({ kind, typed }) => {
+    const harness = await openWith(kind)
+    await typeMeasure(kind, typed)
+    await setAppState('inactive', 'background')
+    expect(await loadMeasures(harness)).toEqual([{ answerType: kind, value: Number(typed) }])
+    await setAppState('active')
+    expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.value).toBe(typed)
+  })
+
+  it.each([
+    { kind: 'weight', earlier: '80', typed: '172', name: 'one that needs "Is this right?"' },
+    { kind: 'waist', earlier: '90', typed: '29', name: 'one that is refused' },
+  ] as const)('$kind, $name: the earlier number stays saved, and nothing is shown until Continue', async ({ kind, earlier, typed }) => {
+    const harness = await openWith(kind)
+    await typeMeasure(kind, earlier)
+    await fireEvent(screen.getByTestId(`weeklyReview.${kind}.field`), 'blur')
+    await typeMeasure(kind, typed)
+    await setAppState('background')
+    await setAppState('active')
+    expect(await loadMeasures(harness)).toEqual([{ answerType: kind, value: Number(earlier) }])
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
+    expect(screen.queryByTestId(`weeklyReview.${kind}.refused`)).toBeNull()
+    expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.value).toBe(typed)
+    await press('weeklyReview.continue')
+    expect(screen.getByTestId(kind === 'weight' ? 'valueCheck.window' : 'weeklyReview.waist.refused')).toBeOnTheScreen()
+  })
+
+  it('an empty field saves nothing', async () => {
+    const harness = await openWith('weight')
+    await screen.findByTestId('weeklyReview.weight.field')
+    await setAppState('background')
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it('social days: saves the number and leaves the field open, so typing goes on', async () => {
+    const harness = await renderReview({ screens: socialScreens })
+    await typeIn(social, '1')
+    await setAppState('inactive')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 1 })
+    await setAppState('active')
+    await fireEvent.changeText(screen.getByTestId(`${social}.input`), '5')
+    await setAppState('background')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 5 })
+  })
+
+  it('social days: one that is not allowed is not saved, stays in the field, and the earlier 3 stays', async () => {
+    const harness = await renderReview({ screens: socialScreens, week: { social_days: 3 } })
+    await typeIn(social, '40')
+    await setAppState('background')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 3 })
+    expect(screen.getByTestId(`${social}.input`).props.value).toBe('40')
+  })
+
+  it('"Clear" stays cleared', async () => {
+    const harness = await renderReview({ screens: socialScreens, week: { social_days: 3 } })
+    await typeIn(social, '5')
+    await press(`${social}.clear`)
+    await setAppState('background')
+    expect((await loadWeek(harness))?.socialDays ?? null).toBeNull()
+  })
+
+  it('the check-in saves its typed number too, and stays open', async () => {
+    const harness = await renderCheckIn()
+    await typeIn('checkIn.catchUp.days', '5')
+    await setAppState('background')
+    expect(await loadWeek(harness)).toMatchObject({ socialDays: 5 })
+    expect(harness.onClose).not.toHaveBeenCalled()
   })
 })
 

@@ -495,6 +495,16 @@ describe('units on the entry screens', () => {
     expect(periodic.find(({ answerType }) => answerType === 'weight')?.value).toBe(72.1)
   })
 
+  it('pounds are whole: no decimal key, and a pasted "159.5" is 159', async () => {
+    const { setting } = createMemoryUnits('US')
+    await open('weight', { ...profileWith({}), services: { units: setting } })
+    await type('159.5')
+    expect(screen.getByTestId('area.add.field').props.keyboardType).toBe('number-pad')
+    expect(screen.getByTestId('area.add.field').props.value).toBe('159')
+    await press('area.add.unit.kg')
+    await waitFor(() => expect(screen.getByTestId('area.add.field').props.keyboardType).toBe('decimal-pad'))
+  })
+
   it('a waist is in inches with feet and inches chosen', async () => {
     const { setting } = createMemoryUnits('US')
     const app = await open('waist', { services: { units: setting } })
