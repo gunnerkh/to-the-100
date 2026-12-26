@@ -202,8 +202,13 @@ export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged 
         }
         for (const { answerType, value } of dated) {
           if (setupDay === null) continue
-          const newer = await transaction.getFirst('SELECT 1 AS found FROM periodic_answers WHERE deleted = 0 AND answer_type = ? AND answered_on >= ?', [answerType, setupDay])
-          if (!newer) await insertPeriodicAnswerIn(transaction, { answerType, answeredOn: setupDay, value, itemAnswers: null }, options, onRecordChanged)
+          // Every weight is in the person's list and export, so a newer one doesn't replace the one from setup: only one on the
+          // same day does. The score uses the latest. For close people, shown nowhere as a list, a newer answer is enough.
+          const known = await transaction.getFirst(
+            `SELECT 1 AS found FROM periodic_answers WHERE deleted = 0 AND answer_type = ? AND answered_on ${answerType === 'weight' ? '=' : '>='} ?`,
+            [answerType, setupDay],
+          )
+          if (!known) await insertPeriodicAnswerIn(transaction, { answerType, answeredOn: setupDay, value, itemAnswers: null }, options, onRecordChanged)
         }
         await emptyHeldAnswers(transaction)
         await setState(transaction, setupAnswersCopiedKey)

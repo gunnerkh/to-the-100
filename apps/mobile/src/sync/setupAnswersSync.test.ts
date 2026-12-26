@@ -2,9 +2,11 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
+import { calculateScore } from '@tothe100/core-scoring'
 import { createOnboardingRepository, setupAnswersCopiedKey, setupAnswerValues, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
 import { setupAnswerChoices, type RpcCaller } from '@tothe100/platform-sync'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
+import { hasLowWeight } from '../setupAnswers'
 import { emptyAnswers, emptyBaseline, emptyProfile, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
@@ -159,6 +161,41 @@ describe('the one-time copy', () => {
     await phone.sync.syncNow()
     expect(await isCopied(phone.db)).toBe(true)
     expect(await input()).toEqual(before)
+  })
+
+  // 50 kg at 170 cm is a low BMI, 70 kg isn't.
+  it.each([
+    [70, 50, true],
+    [50, 70, false],
+  ])('setup weight %s kg, then %s kg typed before the first sync: both stay, on both phones, and the newer one counts as before', async (fromSetup, typed, isLow) => {
+    const account = fakeAccount()
+    const phone = await openPhone(account)
+    const heightCm = 170
+    await finishSetup(phone.db, { ...everything, profile: { ...emptyProfile, birthYear: 1965, heightCm, weightKg: fromSetup } })
+    await phone.sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: '2026-12-11', value: typed, itemAnswers: null }, { updatedAt: '2026-12-11T10:00:00.000Z', newId })
+    const effects = async () => {
+      const { answers } = await phone.store.load()
+      const rows = await phone.sync.periodicAnswers.listAnswers('2026-01-01')
+      const setupDay = '2026-12-01'
+      const periodic = rows.map((row) => toPeriodicAnswerInput(row, '2026-12-26'))
+      const context = { now: now(), country: 'GB', dateKeys: checkInHistoryFor('2026-12-26'), health: null, setupDay, weekly: { weeks: [], periodic, healthWeights: [], heightCm } }
+      const score = calculateScore(checkInScoringInputFor(answers, [], context))
+      return { score: score.score, body: score.pillars.find(({ id }) => id === 'body'), isLow: hasLowWeight(answers, { periodic: rows, setupDay, now: now() }) }
+    }
+    const before = await effects()
+    expect(before).toMatchObject({ body: { measured: true }, isLow })
+
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    expect(await effects()).toEqual(before)
+    const other = await openPhone(account)
+    await other.sync.syncNow()
+    for (const { sync } of [phone, other]) {
+      expect((await sync.periodicAnswers.listAnswersOf(['weight'])).map(({ answeredOn, value }) => [answeredOn, value])).toEqual([
+        ['2026-12-11', typed],
+        ['2026-12-01', fromSetup],
+      ])
+    }
   })
 
   it('waits while a pull holds rows back, and asks for another pass', async () => {

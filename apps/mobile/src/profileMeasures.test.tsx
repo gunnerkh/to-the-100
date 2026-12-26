@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { createCheckInRepository, createSetupAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, Text } from 'react-native'
+import AreaRoute from './app/area/[pillar]/index'
 import AddEntryRoute from './app/add/[question]'
 import ProfileEntryRoute from './app/profile/[field]'
 import AlcoholRoute from './app/profile/alcohol'
@@ -95,7 +96,7 @@ const start = async ({ profile = {}, onboarding = {}, measures = [], drinkDays =
       <Probe />
     </app.Providers>
   )
-  const router = await renderRouter(
+  const view = await renderRouter(
     {
       _layout: Layout,
       index: () => <Text>Home</Text>,
@@ -106,6 +107,7 @@ const start = async ({ profile = {}, onboarding = {}, measures = [], drinkDays =
       'profile/waists': WaistsRoute,
       'profile/alcohol': AlcoholRoute,
       'add/[question]': AddEntryRoute,
+      'area/[pillar]/index': AreaRoute,
     },
     { initialUrl: url },
   )
@@ -113,7 +115,7 @@ const start = async ({ profile = {}, onboarding = {}, measures = [], drinkDays =
   const body = () => (seen.score?.status === 'ready' ? (seen.score.result.pillars.find(({ id }) => id === 'body') ?? null) : null)
   const live = async (kind: Kind) =>
     (await app.db.getAll<{ value: number }>('SELECT value FROM periodic_answers WHERE deleted = 0 AND answer_type = ? ORDER BY answered_on DESC', [kind])).map(({ value }) => value)
-  return { ...app, units, seen, body, live, path: () => router.getPathname() }
+  return { ...app, units, seen, body, live, path: () => view.getPathname() }
 }
 
 const plain = (text: string) => text.replace(/\u00A0/g, ' ')
@@ -432,6 +434,14 @@ it('waists: the same screen with its own words', async () => {
   expect((await app.storedAnswers()).profile.weightKg).toBe(73)
   await press('me.waists.add')
   expect(app.path()).toBe('/add/waist')
+})
+
+it('a waist older than 400 days: Body says when it was added, and Profile still lists it', async () => {
+  await start({ measures: [['waist', '2025-08-01', 90], ['weight', '2026-11-28', 72]], url: '/area/body' })
+  expect(screen.getByTestId('area.detail.part.waistToHeight')).toHaveTextContent(/Last added August 2025\. You can add a new one\./)
+  await act(async () => router.push('/profile/waists'))
+  await settle()
+  expect(listed('me.waists')).toEqual([expect.stringMatching(/^90 cm \| Friday,? 1 August 2025$/)])
 })
 
 describe('Alcohol', () => {
