@@ -92,7 +92,7 @@ const PlanQuestions = ({ onOpenPlan, ...questionProps }: TobaccoQuestionProps & 
       <AppText variant="title">{t('profile.tobacco.row')}</AppText>
       <View style={styles.group}>
         <AppText>{t('profile.tobacco.planRunning')}</AppText>
-        <TextLink label={t('pillar.smokeFree.openQuit')} onPress={onOpenPlan} testID="me.tobacco.openPlan" />
+        <TextLink isFlush label={t('pillar.smokeFree.openQuit')} onPress={onOpenPlan} testID="me.tobacco.openPlan" />
       </View>
       <View style={styles.group}>
         <TobaccoProductsQuestion question={t('profile.tobacco.quitting')} {...questionProps} />

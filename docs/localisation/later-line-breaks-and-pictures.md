@@ -42,5 +42,5 @@ Collected from Halimat's reviews of the real screens, 26 Dec 2026. None of it bl
 - Profile with values at 195% in Azerbaijani and Japanese; Profile and height in dark mode; "Is this right?" and "Are you 18 or older?" at 100% and 195%.
 - Logo: the longest Azerbaijani date at 360 wide (100% and 140%), the lock screen and "deleting failed" at 200%, Home with the offline line.
 - Help and contact: "No email app opened…", "Needs internet" under the two web rows, a long email address at 200%.
-- Tobacco in Profile from the day after the quit date, with the line about a new date, at 100% and 200%.
+- Tobacco in Profile from the day after the quit date, with the line about a new date, at 100% and at 200% in Azerbaijani.
 - The main screens once at 360 wide.
