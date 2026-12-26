@@ -46,18 +46,23 @@ export const foodFromCheckIns = (
 }
 
 export type AlcoholFromCheckInsOptions = {
-  /** "No or rarely" in onboarding: always measured as alcohol-free, whatever the check-ins say. */
+  /** "No or rarely". Counts as alcohol-free only when no answered day in the drinks window has a drink. */
   nonDrinker: boolean
 }
 
-/** Alcohol input from check-ins, oldest first. Unanswered days are left out, never counted as 0 drinks. */
+/**
+ * Alcohol input from check-ins, oldest first. Unanswered days are left out, never counted as 0 drinks. After "No or
+ * rarely", days with drinks still in the window count as for anyone who drinks (scoring spec 6.8), so changing the
+ * answer never gives full points for a week of drinks.
+ */
 export const alcoholFromCheckIns = (
   days: readonly CheckInDay[],
   { nonDrinker }: AlcoholFromCheckInsOptions,
   config: ScoringConfig = currentScoringConfig,
 ): ScoringInput['alcohol'] => {
-  if (nonDrinker) return { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 }
   const answered = lastDays(days, config.windows.drinkDays).flatMap((day) => (day.drinks === null ? [] : [day.drinks]))
+  const hasDrinks = answered.some((drinks) => drinks > 0)
+  if (nonDrinker && !hasDrinks) return { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 }
   if (answered.length === 0) return undefined
   return {
     nonDrinker: false,
