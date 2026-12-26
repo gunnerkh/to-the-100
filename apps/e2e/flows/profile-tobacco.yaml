@@ -58,8 +58,10 @@ env:
 - extendedWaitUntil:
     visible:
       id: me.tobacco.error
-      text: '(.*, )?Choose an answer for each question first\.'
     timeout: 5000
+# On iOS the message's ID and its text are two elements.
+- assertVisible:
+    text: '(.*, )?Choose an answer for each question first\.'
 - scrollUntilVisible:
     element:
       id: me.tobacco.type.vape

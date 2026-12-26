@@ -167,7 +167,7 @@ This week's focus stays until the week ends, with no message, as for alcohol (ru
   3. "About how many a day?", **only up to and including the quit date**. Later the saved number stays as it is.
   4. "Does anyone smoke inside your home?"
 - Primary "Save".
-- Kept: the quit date, the day number, all smoke-free days and slips, past scores, the reminders.
+- Kept: the quit date, the day number, all smoke-free days and slips, past scores, the reminders. **Not yet for yesterday's score** (RF-219): the next app start works it out again with the new answer.
 - **Vape only → any tobacco:** the plan carries on with the smoker words and points. The points can fall the same day.
 - **Any tobacco → vape only:** the plan carries on with the vaper words and points. The points can rise. No comment, no praise, nothing that suggests vaping.
 - Someone who wants "I used to" or "Never" opens the plan and stops it there; its question "Are you smoke-free now?" already covers this.

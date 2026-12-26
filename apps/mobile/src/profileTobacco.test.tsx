@@ -44,10 +44,11 @@ const finished: TobaccoInput = { ...smoker, status: 'former', quitDate: '2026-09
 // Today is day 12.
 const plan: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2026-11-21', products: ['vape'] }
 
-const start = async (row: TobaccoInput | null, { onPhone = {}, url = '/profile', consent }: { onPhone?: Partial<TobaccoAnswers>; url?: string; consent?: boolean } = {}) => {
+const start = async (row: TobaccoInput | null, { onPhone = {}, url = '/profile', consent, now }: { onPhone?: Partial<TobaccoAnswers>; url?: string; consent?: boolean; now?: Date } = {}) => {
   const app = await setUpAreasToAdd({
     onboarding: { tobacco: { ...emptyTobacco, ...onPhone }, profile: { ...emptyAnswers.profile, birthYear: 1965 } },
     consent,
+    now,
   })
   if (row) await app.tobacco.save(row, { updatedAt: '2026-11-20T10:00:00.000Z', newId: newTestId })
   await app.db.run('DELETE FROM sync_outbox')
@@ -214,6 +215,21 @@ describe('no quit plan running (7.2)', () => {
     await pressAll('smokeAtHome.yes', 'save')
     expectSaved(app)
     expect(await app.stored()).toEqual({ ...finished, smokingAtHome: true })
+  })
+
+  it('left open into the day the quit date turns 1 year: a changed home answer keeps the exact date', async () => {
+    const now = new Date('2026-12-02T12:00:00+09:00')
+    const yearAgoTomorrow: TobaccoInput = { ...finished, quitDate: '2025-12-03' }
+    const app = await start(yearAgoTomorrow, { now })
+    await open()
+    await pressAll('smokeAtHome.yes')
+    now.setTime(new Date('2026-12-03T12:00:00+09:00').getTime())
+    await act(async () => app.tobaccoChanges.notify())
+    await settle()
+    expect(app.seen.plan?.today).toBe('2026-12-03')
+    await pressAll('save')
+    expectSaved(app)
+    expect(await app.stored()).toEqual({ ...yearAgoTomorrow, smokingAtHome: true })
   })
 
   it('only the number a day changed: it stays on this phone', async () => {

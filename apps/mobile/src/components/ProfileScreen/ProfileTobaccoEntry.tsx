@@ -23,13 +23,18 @@ export const ProfileTobaccoEntry = ({ onSaved, onBack, onOpenPlan }: ProfileToba
   const { tobacco: onThisPhone } = useOnboarding().answers
   const { row, today, saveFirstAnswer, editAnswer } = useQuitPlan()
   const { run, message, show, clear } = useEntrySave()
-  const shown = row ? tobaccoAnswersFrom(row, onThisPhone, today) : emptyTobacco
   // What the person changed belongs to the answer it was changed from: when another phone's plan or answer comes in, the
   // screen shows that one.
   const rowKey = row ? JSON.stringify([row.status, row.quitDate, row.products, row.smokingAtHome, row.stoppedAgo]) : ''
-  const [edited, setEdited] = useState<{ rowKey: string; tobacco: TobaccoAnswers } | null>(null)
-  const answersIn = (current: typeof edited) => (current?.rowKey === rowKey ? current.tobacco : shown)
-  const tobacco = answersIn(edited)
+  const [edited, setEdited] = useState<{ rowKey: string; shown: TobaccoAnswers; tobacco: TobaccoAnswers } | null>(null)
+  // An edit keeps what the page showed when it began. On a new day "When did you stop?" can be worked out differently, and
+  // that is not a change the person made: the exact quit date would be lost.
+  const pageIn = (current: typeof edited) => {
+    if (current?.rowKey === rowKey) return current
+    const saved = row ? tobaccoAnswersFrom(row, onThisPhone, today) : emptyTobacco
+    return { rowKey, shown: saved, tobacco: saved }
+  }
+  const { shown, tobacco } = pageIn(edited)
 
   const saveAnswer = () => {
     clear()
@@ -46,7 +51,10 @@ export const ProfileTobaccoEntry = ({ onSaved, onBack, onOpenPlan }: ProfileToba
   const questionProps: TobaccoQuestionProps = {
     tobacco,
     onChange: (change) => {
-      setEdited((current) => ({ rowKey, tobacco: change(answersIn(current)) }))
+      setEdited((current) => {
+        const page = pageIn(current)
+        return { ...page, tobacco: change(page.tobacco) }
+      })
       clear()
     },
     testIDPrefix: 'me.tobacco',
