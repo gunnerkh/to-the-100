@@ -2,13 +2,14 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { createI18n, flattenKeys, supportedLanguages, translations } from '@tothe100/core-i18n'
 import { Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
+import { useState, type ReactNode } from 'react'
 import { AccessibilityInfo, AppState, Linking, type AppStateStatus } from 'react-native'
 import { createMemoryAiConsentGate as mockCreateGate } from './aiConsentTestHarness'
 import type { AccountRow } from './accountRow'
 import MeRoute from './app/(tabs)/me'
 import HelpAndContactRoute from './app/help-and-contact'
 import NeedHelpRoute from './app/need-help'
-import { initialAppLockSnapshot } from './appLock'
+import { initialAppLockSnapshot, type AppLockSnapshot } from './appLock'
 import { setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { supportEmailPlaceholder } from './consts'
 import { AppLockContext, type AppLockContextValue } from './hooks'
@@ -35,6 +36,8 @@ jest.mock('./consts/support', () => {
     },
   )
 })
+let mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 }
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockWindow }))
 let mockIsConnected = true
 jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: mockIsConnected, isInternetReachable: mockIsConnected }) }))
 const mockCopy = jest.fn(async (_text: string) => undefined)
@@ -47,11 +50,25 @@ jest.mock('./onboardingServices', () => ({ appAccountGate: () => undefined, canS
 let mockAccountRow: AccountRow | null = null
 jest.mock('./accountRow', () => ({ accountRowFor: () => mockAccountRow }))
 
-const noAppLock: AppLockContextValue = {
-  snapshot: initialAppLockSnapshot,
+const lockOff: AppLockSnapshot = { ...initialAppLockSnapshot, setting: 'off' }
+const lockOpen: AppLockSnapshot = { ...initialAppLockSnapshot, setting: 'on' }
+const appLockControls: Omit<AppLockContextValue, 'snapshot'> = {
   setEnabled: async () => 'saveError',
   confirmIdentity: async () => true,
   checkScreenLock: async () => undefined,
+}
+
+// The lock changes in its own state, as in the app.
+let setSnapshot: (snapshot: AppLockSnapshot) => void = () => undefined
+let firstSnapshot = lockOff
+const Lock = ({ children }: { children: ReactNode }) => {
+  const [snapshot, set] = useState(firstSnapshot)
+  setSnapshot = set
+  return <AppLockContext.Provider value={{ ...appLockControls, snapshot }}>{children}</AppLockContext.Provider>
+}
+const setLock = async (snapshot: AppLockSnapshot) => {
+  await act(async () => setSnapshot(snapshot))
+  await settle()
 }
 
 let appStateListeners = new Set<(state: AppStateStatus) => void>()
@@ -59,6 +76,8 @@ let focus: jest.SpyInstance
 let announce: jest.SpyInstance
 let openUrl: jest.SpyInstance
 beforeEach(() => {
+  firstSnapshot = lockOff
+  mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 }
   mockConfig = fullConfig
   mockIsConnected = true
   mockAccountRow = null
@@ -83,11 +102,13 @@ const press = async (testID: string) => {
   await fireEvent.press(screen.getByTestId(testID))
   await settle()
 }
-const comeBack = async () => {
-  await act(async () => {
-    for (const state of ['background', 'active'] as const) appStateListeners.forEach((listener) => listener(state))
-  })
+const appState = async (state: AppStateStatus) => {
+  await act(async () => appStateListeners.forEach((listener) => listener(state)))
   await settle()
+}
+const comeBack = async () => {
+  await appState('background')
+  await appState('active')
 }
 const lastFocus = () => focus.mock.calls.at(-1)?.[0] as string | undefined
 
@@ -95,9 +116,9 @@ const openApp = async ({ at = '/help-and-contact', ...setup }: CheckInSetup & { 
   const app = setUpCheckIn(setup)
   const Layout = () => (
     <app.Providers>
-      <AppLockContext.Provider value={noAppLock}>
+      <Lock>
         <Stack screenOptions={{ headerShown: false }} />
-      </AppLockContext.Provider>
+      </Lock>
     </app.Providers>
   )
   await renderRouter({ _layout: Layout, me: MeRoute, 'help-and-contact': HelpAndContactRoute, 'need-help': NeedHelpRoute }, { initialUrl: at })
@@ -305,6 +326,58 @@ describe('with a screen reader (test case 7)', () => {
   })
 })
 
+describe('with app lock on', () => {
+  it.each(['emailUs', 'privacyPolicy'])('back from what %s opened, locked: no focus until it is unlocked, then on the row, once', async (part) => {
+    firstSnapshot = lockOpen
+    await openApp()
+    await press(own(part))
+    focus.mockClear()
+    await setLock({ ...lockOpen, isCovered: true })
+    await appState('background')
+    await setLock({ ...lockOpen, isLocked: true })
+    await appState('active')
+    expect(focus).not.toHaveBeenCalled()
+    await setLock(lockOpen)
+    expect(focus.mock.calls).toEqual([[own(part)]])
+    await setLock({ ...lockOpen, isLocked: true })
+    await setLock(lockOpen)
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('back within the minute: covered, not locked. No focus under the cover', async () => {
+    firstSnapshot = lockOpen
+    await openApp()
+    await press(own('terms'))
+    focus.mockClear()
+    await setLock({ ...lockOpen, isCovered: true })
+    await comeBack()
+    expect(focus).not.toHaveBeenCalled()
+    await setLock(lockOpen)
+    expect(focus.mock.calls).toEqual([[own('terms')]])
+  })
+
+  it('unlocked before the app is active again (Face ID): focus waits for the app', async () => {
+    firstSnapshot = lockOpen
+    await openApp()
+    await press(own('terms'))
+    focus.mockClear()
+    await setLock({ ...lockOpen, isLocked: true })
+    await appState('inactive')
+    await setLock(lockOpen)
+    expect(focus).not.toHaveBeenCalled()
+    await appState('active')
+    expect(focus.mock.calls).toEqual([[own('terms')]])
+  })
+
+  it('opened from a link while locked: focus goes to the title after unlocking', async () => {
+    firstSnapshot = { ...lockOpen, isLocked: true }
+    await openApp()
+    expect(focus).not.toHaveBeenCalled()
+    await setLock(lockOpen)
+    expect(focus.mock.calls).toEqual([[own('title')]])
+  })
+})
+
 describe('words that stay in one piece at large text (test case 6)', () => {
   it.each([
     ['ja', 'tabs.me.helpAndContact', ['ヘルプと', 'お問い合わせ']],
@@ -320,6 +393,20 @@ describe('words that stay in one piece at large text (test case 6)', () => {
     else expect(within(row).getByText(drawn, asDrawn)).toBeOnTheScreen()
     // Read out without the joiners.
     expect(row.props.accessibilityLabel).toContain(words.join(''))
+  })
+
+  it.each([
+    [390, 1, true],
+    [390, 2, true],
+    [360, 1, true],
+    // Too narrow for お問い合わせ in one piece.
+    [360, 2, false],
+  ])('the Japanese title at %i wide, %i times text: kept in two words %s, and read out plain', async (width, fontScale, isKept) => {
+    mockWindow = { ...mockWindow, width, fontScale }
+    await openApp({ language: 'ja' })
+    const title = screen.getByTestId(own('title'))
+    expect(title.props.children).toBe(isKept ? `${joinCharacters('ヘルプと')}${joinCharacters('お問い合わせ')}` : 'ヘルプとお問い合わせ')
+    expect(title.props.accessibilityLabel).toBe('ヘルプとお問い合わせ')
   })
 
   it('nothing on the screen is cut to a number of lines', async () => {

@@ -27,6 +27,7 @@ export type MenuRowProps = {
 // A row that opens a screen, the mail app or a web page.
 export const MenuRow = ({ label, drawnLabel, helper, accessibilityLabel, accessibilityHint, role = 'button', icon, onPress, testID, ref }: MenuRowProps) => {
   const themeColors = useThemeColors()
+  // A row with `drawnLabel` and `helper` also needs `accessibilityLabel`: without it the helper isn't read.
   return (
     <CardRowButton
       ref={ref}

@@ -651,6 +651,19 @@ describe('support email (RF-31)', () => {
     ['production', 'help@example.com', true],
     ['preview', 'help@mail.example.org', true],
     ['development', 'help@example.com', false],
+    // Only the address itself: the app writes `mailto:` in front of it and copies it as it is.
+    ['production', 'mailto:help@hale.app', true],
+    ['production', 'help@hale.app?subject=Hi', true],
+    ['production', '<help@hale.app>', true],
+    ['production', 'help@hale.app,', true],
+    ['production', 'help@hale.app.', true],
+    ['production', 'help@example.com?subject=x', true],
+    ['production', '.help@hale.app', true],
+    ['production', 'help@hale..app', true],
+    ['production', 'help@-hale.app', true],
+    ['production', 'help@hale.app', false],
+    ['production', 'Help.me_2+app-1@mail.hale-app.co.uk', false],
+    ['production', 'help@hale.xn--q9jyb4c', false],
     ['preview', 'support@tothe100.app', false],
     ['production', ' support@tothe100.app ', false],
   ] as const)('%s build, address %j: refused %s', (variant, address, isRefused) => {
@@ -695,6 +708,14 @@ describe('web pages of Help and contact (rulings 5.12)', () => {
     ['preview', 'https://localhost/privacy', true],
     ['preview', 'https://tothe100.app/{language}/privacy', false],
     ['production', ' https://tothe100.app/terms?lang={language} ', false],
+    ['production', 'https://{language}.tothe100.app/terms', false],
+    ['production', 'https://tothe100.app/terms', true],
+    ['production', 'https://tothe100.app/{lang}/terms', true],
+    ['production', 'https://tothe100.app/{Language}/terms', true],
+    ['production', 'https://tothe100.app/{language/terms', true],
+    ['production', 'https://tothe100.app/{language}/terms?v={version}', true],
+    ['production', 'https://tothe100.app/{{language}}/terms', true],
+    ['development', 'https://tothe100.app/terms', false],
   ] as const)('%s build, page %j: refused %s', (variant, address, isRefused) => {
     const problem = webPageReleaseProblem(variant, 'EXPO_PUBLIC_TERMS_URL', address)
     expect(problem !== null).toBe(isRefused)
@@ -708,6 +729,8 @@ describe('web pages of Help and contact (rulings 5.12)', () => {
     ['http://tothe100.app/privacy', 'does not start with https://'],
     ['https://example.com/privacy', 'placeholder or test address'],
     ['https://tothe100', 'is not a web address'],
+    ['https://tothe100.app/{lang}/privacy', 'has a brace that is not part of {language}'],
+    ['https://tothe100.app/privacy', 'has no {language}'],
   ])('page %j: says why', (address, reason) => {
     expect(webPageReleaseProblem('production', 'EXPO_PUBLIC_PRIVACY_POLICY_URL', address)).toContain(reason)
   })
