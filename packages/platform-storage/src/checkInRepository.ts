@@ -39,6 +39,8 @@ export type CheckInRepository = {
   loadDay: (day: string) => Promise<CheckInRecord | null>
   // Saved days from `fromDay` to `toDay` (inclusive, "YYYY-MM-DD"), oldest first.
   listDays: (fromDay: string, toDay: string) => Promise<CheckInRecord[]>
+  // The oldest live day, or null.
+  firstDay: () => Promise<string | null>
   // Writes only the answers in `answers`; the others keep their stored value. Called on every tap.
   // When this leaves every answer empty, the day is no longer "done". Queues the record for sync.
   // With `unlessHealthErasedSince` (WriteOptions): throws `healthErased`, nothing written, after an erase since that count.
@@ -259,6 +261,9 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
   return {
     loadDay: async (day) => (await listDays(day, day))[0] ?? null,
     listDays,
+
+    firstDay: async () => (await db.getFirst<{ day: string | null }>('SELECT MIN(day) AS day FROM checkins WHERE deleted = 0'))?.day ?? null,
+
 
     saveAnswers: (day, answers, options) =>
       db.transaction(async (transaction) => {

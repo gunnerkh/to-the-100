@@ -1,14 +1,17 @@
-import type {
-  FocusInput,
-  FocusRecord,
-  FocusRepository,
-  PeriodicAnswer,
-  PeriodicAnswerRecord,
-  PeriodicAnswersRepository,
-  WeeklyAnswers,
-  WeeklyAnswersRecord,
-  WeeklyAnswersRepository,
-  WeeklyReviewStateRepository,
+import {
+  createWeeklyAnswersRepository,
+  createWeeklyReviewStateRepository,
+  type FocusInput,
+  type FocusRecord,
+  type FocusRepository,
+  type PeriodicAnswer,
+  type PeriodicAnswerRecord,
+  type PeriodicAnswersRepository,
+  type SqlDatabase,
+  type WeeklyAnswers,
+  type WeeklyAnswersRecord,
+  type WeeklyAnswersRepository,
+  type WeeklyReviewStateRepository,
 } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import type { ProductEventName } from './sync'
@@ -21,6 +24,7 @@ import { parseLocalState, type ReviewLocalState } from './weeklyReview'
 
 export type WeeklyReviewSnapshot = {
   weeks: WeeklyAnswersRecord[]
+  // Newest first. The newest weight is always here, however old: the low-weight protection uses it (compliance 6.3).
   periodic: PeriodicAnswerRecord[]
   focus: FocusRecord[]
   state: ReviewLocalState
@@ -93,13 +97,15 @@ export const createWeeklyReviewStore = (
     healthEraseCount,
     readHealthEraseCount,
     load: async (today) => {
-      const [weeks, periodic, focusRows, stored, typicalDay] = await Promise.all([
+      const [weeks, recent, lastWeight, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
         periodicAnswers.listAnswers(addDays(today, -periodicBack)),
+        periodicAnswers.latestAnswer('weight'),
         focus.listFocus(addDays(today, -weeksBack), addDays(today, 14)),
         state.get(stateKey),
         state.getTypicalDay(),
       ])
+      const periodic = lastWeight === null || recent.some(({ id }) => id === lastWeight.id) ? recent : [...recent, lastWeight]
       return { weeks, periodic, focus: focusRows, state: parseLocalState(stored), typicalDay: isTypicalDay(typicalDay) ? typicalDay : null }
     },
     saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
@@ -115,3 +121,10 @@ export const createWeeklyReviewStore = (
     onHealthErased,
   }
 }
+
+/** The review's own JSON on this phone, or null without one. For the sign-out screen. */
+export const readReviewState = (db: SqlDatabase): Promise<string | null> => createWeeklyReviewStateRepository(db).get(stateKey)
+
+/** Whether the review of that week was finished. */
+export const isReviewCompleted = async (db: SqlDatabase, weekStart: string): Promise<boolean> =>
+  (await createWeeklyAnswersRepository(db).listWeeks(weekStart, weekStart)).some((week) => week.completedAt !== null)

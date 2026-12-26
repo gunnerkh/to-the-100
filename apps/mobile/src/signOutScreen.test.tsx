@@ -1,4 +1,4 @@
-import { act, fireEvent, render as renderView, screen } from '@testing-library/react-native'
+import { act, fireEvent, render as renderView, screen, within } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -6,6 +6,7 @@ import { BackHandler } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SignOutScreen, type SignOutScreenProps } from './components'
 import { colors } from './consts'
+import { onlyHereLines, type OnlyHereLine } from './signOutOnlyHere'
 import type { SignInMethod, SignOutSync, UnsyncedChanges } from './signOutFlow'
 
 // Other-screens, "Sign out and the account mismatch screen" (Halimat, Dr. Fatima 4 Dec); architecture 5.3.3 decided
@@ -380,5 +381,85 @@ describe('Sign out with a health delete not yet on the server (F15 E2)', () => {
     await pressAndWait('me.signOut.erasePending.anyway')
     expect(sync.wipe).toHaveBeenCalledWith('signOut')
     expect(props.onWiped).toHaveBeenCalled()
+  })
+})
+
+describe('Sign out: "Saved only on this phone" (RF-210; Dr. Fatima, ruling 4.1)', () => {
+  const lineIDs: Record<OnlyHereLine, string> = {
+    unfinishedReview: 'me.signOut.phoneOnly.review',
+    scoreAnswers: 'me.signOut.phoneOnly.score',
+    sleepTimes: 'me.signOut.phoneOnly.sleep',
+    logDetails: 'me.signOut.phoneOnly.logs',
+    setupAnswers: 'me.signOut.phoneOnly.setup',
+  }
+  const shownLines = () => onlyHereLines.filter((line) => screen.queryByTestId(lineIDs[line]) !== null)
+  const open = (readOnlyHere: () => Promise<readonly OnlyHereLine[]>, sync: SignOutSync = fakeSync()) =>
+    renderScreen('signOut', sync, { readOnlyHere, onOpenExport: jest.fn() })
+
+  it('no line applies: no card', async () => {
+    await open(async () => [])
+    expect(screen.queryByTestId('me.signOut.phoneOnly')).toBeNull()
+    expect(screen.getByTestId('me.signOut.confirm')).toBeEnabled()
+  })
+
+  it.each(onlyHereLines)('%s alone: the heading, the intro, this line and the export link', async (line) => {
+    await open(async () => [line])
+    expect(shownLines()).toEqual([line])
+    expect(screen.getByRole('header', { name: 'Saved only on this phone' })).toBeOnTheScreen()
+    expect(screen.getByText("If you sign out now, these are deleted and won't come back:")).toBeOnTheScreen()
+    expect(screen.getByTestId('me.signOut.phoneOnly.exportLine')).toHaveTextContent('To keep a copy, export your data first.')
+  })
+
+  it('all of them: the card is between the body and the settings line, and the buttons come last, in the scroll', async () => {
+    await open(async () => onlyHereLines)
+    const tree = JSON.stringify(screen.toJSON())
+    const order = ['me.signOut.scroll', 'me.signOut.title', 'me.signOut.body', 'me.signOut.phoneOnly', ...onlyHereLines.map((line) => lineIDs[line]), 'me.signOut.phoneOnly.exportLine', 'me.signOut.settingsLine', 'me.signOut.healthAppLine', 'me.signOut.confirm', 'me.signOut.cancel']
+    const places = order.map((testID) => tree.indexOf(`"testID":"${testID}"`))
+    expect(places).not.toContain(-1)
+    expect(places).toEqual([...places].sort((a, b) => a - b))
+    for (const testID of ['me.signOut.title', 'me.signOut.confirm', 'me.signOut.cancel']) {
+      expect(within(screen.getByTestId('me.signOut.scroll')).getByTestId(testID)).toBeOnTheScreen()
+    }
+  })
+
+  it('a list that cannot be read shows every line', async () => {
+    await open(async () => Promise.reject(new Error('disk')))
+    expect(shownLines()).toEqual([...onlyHereLines])
+  })
+
+  it('"Sign out" waits for the list, at most a second, then every line shows', async () => {
+    jest.useFakeTimers()
+    try {
+      const sync = fakeSync()
+      await open(() => new Promise<never>(() => undefined), sync)
+      expect(screen.getByTestId('me.signOut.confirm')).toBeDisabled()
+      expect(screen.getByTestId('me.signOut.cancel')).toBeEnabled()
+      await act(async () => jest.advanceTimersByTime(1000))
+      expect(shownLines()).toEqual([...onlyHereLines])
+      expect(screen.getByTestId('me.signOut.confirm')).toBeEnabled()
+      expect(sync.signOut).not.toHaveBeenCalled()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('the export link leaves without signing out or deleting anything', async () => {
+    const sync = fakeSync()
+    const props = await open(async () => ['sleepTimes'], sync)
+    await pressAndWait('me.signOut.phoneOnly.exportLine')
+    expect(props.onOpenExport).toHaveBeenCalledTimes(1)
+    expect(sync.signOut).not.toHaveBeenCalled()
+    expect(sync.wipe).not.toHaveBeenCalled()
+  })
+
+  it('only on the first step, and never on the account mismatch screen', async () => {
+    await open(async () => onlyHereLines, fakeSync({ changes: { pending: 1, stuck: 0 } }))
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.queryByTestId('me.signOut.phoneOnly')).toBeNull()
+    await screen.unmount()
+    const readOnlyHere = jest.fn(async () => onlyHereLines)
+    await renderScreen('accountMismatch', fakeSync(), { readOnlyHere })
+    expect(readOnlyHere).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('me.signOut.phoneOnly')).toBeNull()
   })
 })

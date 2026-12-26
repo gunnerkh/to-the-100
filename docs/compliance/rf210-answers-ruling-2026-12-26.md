@@ -75,6 +75,42 @@ It is one fixed text. It never quotes the person's words and doesn't say which a
 | Language in the settings line | Signed on 26 Dec |
 | Health agreement off | The existing `heldLine` is right for the new answers too |
 
+### 4.1 The short list (Halimat, 26 Dec): signed, with one change
+
+It replaces the full sentences above. The facts are the same, and people are more likely to read it.
+
+| Part | English | Ruling |
+|---|---|---|
+| Heading | Saved only on this phone | Signed |
+| Intro | If you sign out now, these are deleted **and won't come back**: | **Changed.** The text above it says that everything in the account "comes back to this phone when you sign in again". These don't |
+| Weekly review | The answers in your unfinished weekly review | Signed |
+| Until Part A | Some answers that your score uses, such as whether you drink alcohol and your weight from setup | Signed |
+| Until Part S | The sleep times you confirmed | Signed |
+| Logs | Some details of your food and drink logs, such as amounts of alcohol | Signed |
+| Setup answers | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke | Signed. It stays one fixed text, whatever the person answered |
+| Last | To keep a copy, export your data first. | Signed |
+
+- Each line shows only when something of its kind is saved on this phone. If the app can't tell, the line shows.
+- Every line can be read before the "Sign out" button, as Halimat's design says. Nothing is behind "Show more".
+- **(counsel)** checks these with the other deletion texts. AZ and JA come to me for a meaning check.
+
+### 4.2 The main focus (Dr. Fatima, 26 Dec, after the build)
+
+The built texts and the rules for each line are signed. The main focus chosen in setup is also only on this phone, but no line names it. Accepted for team builds, because it is one tap to answer again and isn't used in the score.
+
+- **Release block:** no build goes to anyone outside the team until Part A is merged with the main focus in it. If Part A slips past that point, this line is added, shown when a main focus is saved or the app can't tell: "The main focus you chose in setup".
+- **Condition for Part A:** the main focus is asked before the health agreement, so someone can choose it and then decline. The sign-out check must count a main focus or an alcohol answer still held on the phone, so the line about health information being off (`heldLine`) shows even when the main focus is the only answer. A test for exactly that case.
+- When Part A removes the "Some answers that your score uses" line, `heldLine` must also cover a setup weight and an answer about close people still held on the phone.
+
+**Review day (Hirao, 26 Dec).** Also only on this phone and not named. Accepted for team builds until Part A: it is a setting, one tap to choose again, and Sunday is used until then.
+
+- The same release block applies. If Part A slips past that point, this line is added, shown when the day isn't Sunday or the app can't tell: "The review day you chose".
+- After Part A, the review day still stays on the phone while the health agreement is off (section 1, condition 2). The sign-out check then counts a review day other than Sunday too, so `heldLine` shows.
+
+**Typical day: no line, and nothing to add to Part A.** From the code, it is already in the account: the weekly review saves it on the synced profile, and it comes back after signing in. With the health agreement off, `heldLine` already covers a profile held on the phone. It stays only on the phone when there is no profile row at all. Finishing setup should always create that row; Hirao confirms this, also when the profile questions were skipped. If it can be missing, the typical day is moved to the profile once the row exists, before anyone outside the team uses the app.
+
+**Logged drinks, RF-212 (Hirao, 26 Dec).** Accepted for team builds: a later logged drink may replace a "None" the person tapped after a drink under 5 g. Fixed before anyone outside the team, together with the morning rule (step 1 rulings, 5.10). The mark records **who gave the answer**, not only zeros: today any answer that equals the logged total counts as filled in by the app. Once the person taps an answer, also the same number, later logs that day don't change it.
+
 ## 5. "So it's safe if you change or lose your phone."
 
 **Change `onboarding.save.body` now, team builds included.** It isn't true today. It won't be true after the fix either, because some answers stay on the phone. Builds without a server already show a different, true text. Builds that are already installed don't need to be recalled.
@@ -90,6 +126,11 @@ It is one fixed text. It never quotes the person's words and doesn't say which a
 > "Health information is off, so your answers stay only on this phone, even after you sign in."
 
 Leave out the storage line there. Halimat may improve the wording if the meaning stays. AZ and JA come to me for a meaning check.
+
+**Already signed in: skip the screen** (26 Dec). Nothing on it is needed for consent. The health agreement has its own screen and already says that without it, check-ins stay on this phone only. Conditions:
+- Skip it only when the app knows that the person is signed in. If it can't tell, show the screen.
+- Setup must still finish properly. If saving fails, the person sees the existing message, "We couldn't finish saving. Your answers are still on this phone. Try again.", and can try again.
+- **The storage line must not be lost.** In the code it shows only on this screen, so someone who used "I already have an account" never sees it. Before anyone outside the team: show it under the buttons on that sign-in screen too, by market. If the market isn't known there, use "Your data is encrypted."
 
 **Release block:** no one outside the team gets a build with the old sentence.
 

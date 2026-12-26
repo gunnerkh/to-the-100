@@ -37,7 +37,8 @@ export const createQuitPlanStore = (
     onSaved?.()
   },
   saveOnboardingCopy: async (row) => {
-    await repository.saveOnboardingCopy(row, { updatedAt: now().toISOString(), newId, deviceId })
+    // It goes up only after a complete pull, so ask for one.
+    if (await repository.saveOnboardingCopy(row, { updatedAt: now().toISOString(), newId, deviceId })) onSaved?.()
   },
   loadCheckIns: (firstDay, lastDay) => checkIns.listDays(firstDay, lastDay),
   onExternalChange,

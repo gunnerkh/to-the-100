@@ -20,8 +20,11 @@ export const LanguageButton = ({ setting }: LanguageButtonProps) => {
   const themeColors = useThemeColors()
   const [isOpen, setIsOpen] = useState(false)
   const buttonRef = useRef<ViewInstance | null>(null)
-  const close = () => setIsOpen(false)
-  const { selected, failed, choose, clearFailed } = useLanguageChoice({ setting, titleKey: 'onboarding.welcome.title', onSaved: close })
+  const { selected, failed, choose, clearFailed, stopWaiting } = useLanguageChoice({ setting, titleKey: 'onboarding.welcome.title', onSaved: () => setIsOpen(false) })
+  const close = () => {
+    stopWaiting()
+    setIsOpen(false)
+  }
   const open = () => {
     clearFailed()
     setIsOpen(true)

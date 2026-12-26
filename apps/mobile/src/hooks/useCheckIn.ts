@@ -7,8 +7,10 @@ import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChan
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
+import { asksDrinksFor, type LoggedAlcohol } from '../focusDays'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
+import { setupDayFor } from '../setupAnswers'
 import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useLogNotSaved, type LogNotSavedState } from './useLogNotSaved'
@@ -89,9 +91,15 @@ export type CheckInContextValue = {
   status: CheckInStatus
   // Today's check-in day ("YYYY-MM-DD"); the day starts at 04:00.
   checkInDay: string
+  // The check-in day setup finished (`setupDayFor`): the date of its weight and close people. Null: not known.
+  setupDay: string | null
   // Quit mode's quit date (a check-in day), or null when quit mode is off. Area detail picks the quit day 1 row from it.
   quitDate: string | null
   answersFor: (day: string) => CheckInAnswers | null
+  // Whether the drinks card applies on that day: every day after "Yes", only days with a logged drink after "No or rarely".
+  asksDrinksOn: (day: string) => boolean
+  // The meal logs sit below this provider and hand in their lookup here, for `asksDrinksOn`.
+  setLoggedAlcohol: (lookup: LoggedAlcoholLookup) => void
   // The cards that apply right now. The sheet keeps the plan it opened with.
   planNow: () => CheckInPlan
   isDone: boolean
@@ -137,6 +145,10 @@ export type CheckInContextValue = {
   dismissToast: () => void
   retry: () => void
 } & LogNotSavedState
+
+type LoggedAlcoholLookup = (day: string) => LoggedAlcohol
+
+const noLogsRead: LoggedAlcoholLookup = () => null
 
 export const CheckInContext = createContext<CheckInContextValue | null>(null)
 
@@ -214,6 +226,8 @@ export const useCheckInState = (
     setStored,
   } = useStoredAnswers<CheckInStore, CheckInRecord[]>({ initial: noRecords, read: readDays })
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
+  const [loggedAlcoholOn, setLoggedAlcoholOn] = useState<LoggedAlcoholLookup>(() => noLogsRead)
+  const setLoggedAlcohol = useCallback((lookup: LoggedAlcoholLookup) => setLoggedAlcoholOn(() => lookup), [])
   const [healthEraseCount, setHealthEraseCount] = useState<number | undefined>(undefined)
   const [toast, setToast] = useState<CheckInToast | null>(null)
   const [toastPlace, setToastPlace] = useState<CheckInToastPlace>('home')
@@ -228,7 +242,7 @@ export const useCheckInState = (
   // MF-18: today's check-in day, read again when the app comes to the foreground and at the next 04:00 or 12:00 while it
   // is open. Before, it was read once at load, so an app left open overnight showed yesterday's check-in as done.
   const [today, setToday] = useState(() => checkInDayFor(services.now()))
-  const [, setClockTick] = useState(0)
+  const [clockTick, setClockTick] = useState(0)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const refresh = () => {
@@ -254,6 +268,9 @@ export const useCheckInState = (
       subscription.remove()
     }
   }, [services])
+  // Read only when the time setup finished isn't known.
+  const [firstCheckInDay, setFirstCheckInDay] = useState<string | null>(null)
+  const setupDay = setupDayFor(completedAt, firstCheckInDay)
   // The day the records were last loaded for: a new day reloads them quietly, without the loading state.
   const loadedDay = useRef<string | null>(null)
   // The time that load used. Until the new day's records are in, the score keeps it, so the old records are never
@@ -339,6 +356,7 @@ export const useCheckInState = (
           } while (isActive && localWrites.current !== writes)
         }
         await readHistory()
+        const firstDay = setupDayFor(onboarding.completedAt, null) === null ? ((await store.firstDay?.()) ?? null) : null
         if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
@@ -355,6 +373,7 @@ export const useCheckInState = (
         storeRef.current = store
         loadedDay.current = today
         setLoadedAt(now)
+        setFirstCheckInDay(firstDay)
         setLoadCount((count) => count + 1)
         // The count from before the days were read.
         setStored({ answers: loaded, eraseCount: store.healthEraseCount })
@@ -437,19 +456,25 @@ export const useCheckInState = (
     [commit, services],
   )
 
+  const asksDrinksOn = useCallback(
+    (day: string) => asksDrinksFor(answers.alcohol, loggedAlcoholOn(day), answersFor(day)?.drinks ?? null),
+    [answers.alcohol, answersFor, loggedAlcoholOn],
+  )
+
+  // `clockTick`: the plan reads the time, so at 12:00 it must be a new one for the screens that use it (RF-208).
   const planNow = useCallback(
     () =>
       planCheckIn({
         now: services.now(),
         answersFor,
         asksSleep: !hasSleepForLastNight(health, checkInDay) || Boolean(answersFor(checkInDay)?.sleepStart),
-        isDrinker: answers.alcohol === 'yes',
+        asksDrinksOn,
         hasScoreConsent,
         quitDate,
         extrasTurnedOn,
         onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
       }),
-    [answers.alcohol, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
+    [asksDrinksOn, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services, clockTick],
   )
 
   const doneAt = answersFor(checkInDay)?.doneAt ?? null
@@ -498,6 +523,7 @@ export const useCheckInState = (
       now: isNewDayLoading ? loadedAt : services.now(),
       country: services.region ?? '',
       dateKeys,
+      setupDay,
       health,
       weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
       quitPlan,
@@ -506,7 +532,7 @@ export const useCheckInState = (
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:
@@ -527,11 +553,11 @@ export const useCheckInState = (
   // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
-  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled, mayReadHealth })
-  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled, mayReadHealth }
+  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, setupDay, isWeeklySettled, mayReadHealth })
+  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, setupDay, isWeeklySettled, mayReadHealth }
   const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
-    const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow } = snapshotSources.current
-    return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow }
+    const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, setupDay: setupDayNow } = snapshotSources.current
+    return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, setupDay: setupDayNow }
   }, [])
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
   const backfilledLoad = useRef<number | null>(null)
@@ -564,13 +590,12 @@ export const useCheckInState = (
     if (!store) return
     const { result } = scored.state
     const day = scored.day
-    const { completedAt: finishedAt, isWeeklySettled: weeklySettled, weeklyData: weeklyNow, mayReadHealth: healthExpected, ...rest } = snapshotSources.current
+    const { isWeeklySettled: weeklySettled, weeklyData: weeklyNow, mayReadHealth: healthExpected, ...rest } = snapshotSources.current
     const sources = { ...rest, weekly: weeklyNow }
     // RF-131: a score worked out from data an erase has deleted since is never stored. The older of the two reads counts:
     // the check-ins with Health, or the onboarding answers.
     const eraseCounts = [healthEraseCount, answersHealthEraseCount].filter((count): count is number => count !== undefined)
     const guard: HealthEraseGuard = { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined }
-    const onboardingDay = finishedAt ? checkInDayFor(new Date(finishedAt)) : null
     if (weeklySettled && weeklyNow) {
       const saves = weeklyAnswerSaves(weeklyNow)
       if (weeklySeen.current) {
@@ -609,7 +634,7 @@ export const useCheckInState = (
       if (isHealthMissingNow && !(await healthCounted.current?.isWaitOver)) return false
       const floor = await snapshotStore.pastDaysFloor()
       if (!floor.canWrite) return false
-      const bounds = { today: day, onboardingDay, floorDay: floor.floorDay }
+      const bounds = { today: day, onboardingDay: sources.setupDay, floorDay: floor.floorDay }
       const missed = shouldBackfill
         ? [...daysToBackfill(await snapshotStore.storedDays(addDays(day, -backfillDayCount), addDays(day, -1)), bounds), addDays(day, -1)]
         : []
@@ -751,7 +776,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
+    () => ({ status, checkInDay, setupDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
+    [status, checkInDay, setupDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
   )
 }

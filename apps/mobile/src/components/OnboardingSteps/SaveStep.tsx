@@ -22,10 +22,11 @@ export const SaveStep = () => {
   const hasServer = services.hasBackend ?? true
   // Without the health agreement nothing goes to the account, so the screen doesn't offer to save the score there.
   const isHealthOn = canCalculateScore(healthConsent)
-  const titleKey = !hasServer ? 'onboarding.save.phoneOnly.title' : isHealthOn ? 'onboarding.save.title' : 'onboarding.save.healthOff.title'
   const [unavailable, setUnavailable] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isSignedIn, setIsSignedIn] = useState(false)
+  // Signed in already: neither other title is true, and nothing but "Continue" is left (Dr. Fatima, 26 Dec 2026).
+  const titleKey = !hasServer || isSignedIn ? 'onboarding.save.phoneOnly.title' : isHealthOn ? 'onboarding.save.title' : 'onboarding.save.healthOff.title'
   const showsFinishing = useDelayedFlag(isBusy && (isSignedIn || !hasServer), deletingLineDelayMs)
 
   // Signed in while this step is open, which the app knows only now: only finishing
@@ -120,7 +121,7 @@ export const SaveStep = () => {
               <SecondaryButton label={t('common.notNow')} onPress={() => void finishNow()} testID="onboarding.save.notNow" isBusy={isBusy} />
             </>
           )}
-          {hasServer && isHealthOn ? (
+          {hasServer && isHealthOn && !isSignedIn ? (
             <AppText variant="secondary" testID="onboarding.save.storage">
               {t(storageNoteKeys[consentMarket])}
             </AppText>
@@ -140,8 +141,8 @@ export const SaveStep = () => {
       {showEmailForm && services.emailSignIn && !isSignedIn ? (
         <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={() => finish({ isSignedIn: true })} onOtherAccount={() => undefined} onBusyChange={changeBusy} testID="onboarding.save.email" />
       ) : null}
-      {unavailable ? <StatusMessage text={t('account.signIn.unavailable')} notice={unavailable} testID="onboarding.save.unavailable" /> : null}
-      {finishError ? <StatusMessage text={t('onboarding.save.finishError')} notice={finishError} testID="onboarding.save.finishError" /> : null}
+      {unavailable && !isSignedIn ? <StatusMessage text={t('account.signIn.unavailable')} notice={unavailable} testID="onboarding.save.unavailable" /> : null}
+      {finishError && !isSignedIn ? <StatusMessage text={t('onboarding.save.finishError')} notice={finishError} testID="onboarding.save.finishError" /> : null}
     </OnboardingScreen>
   )
 }

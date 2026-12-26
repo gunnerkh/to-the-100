@@ -45,6 +45,8 @@ export const az: TranslationResource = {
     clear: 'Silin',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). `aiConsent.saveError` without "Seçiminiz".
     saveError: 'Yadda saxlanılmadı. Yenidən cəhd edin.',
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    save: 'Yadda saxlayın',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
     next: 'Növbəti',
     today: 'Bu gün',
@@ -376,6 +378,10 @@ export const az: TranslationResource = {
     },
   },
   home: {
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    areasToAdd: {
+      title: 'Sahə əlavə edin · {count} qalıb',
+    },
     todayTitle: 'Bu gün',
     checkInLabel: 'Gündəlik qeyd',
     questions: '{count, plural, other {# sual}}',
@@ -401,6 +407,8 @@ export const az: TranslationResource = {
       // Home's card: what can add areas, with no number to reach. `building` stays for the weekly review and Why your
       // score moved. NEEDS NATIVE REVIEW: Seima's draft (25 Dec 2026).
       buildingHome: 'Balınız formalaşır · gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingMeasured: 'Balınız formalaşır · Ölçülən sahələr: {count}/{total}',
       baseline: 'İlk həftə · gün {day}/{total}',
       waiting: {
         sat: 'İlk müqayisə şənbə günü, icmaldan sonra',
@@ -439,6 +447,9 @@ export const az: TranslationResource = {
         buildingHome:
           'Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
         buildingHomeNone: 'Balınız hələ göstərilmir. Gündəlik qeydləriniz və həftəlik icmalınızla sahələr əlavə oluna bilər.',
+        // NEEDS NATIVE REVIEW (batch 27, step 1).
+        buildingMeasured: 'Balınız hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}.',
+        buildingMeasuredNone: 'Balınız hələ göstərilmir.',
         off: 'Balınız söndürülüb. Açın',
         // HW checked by Dr. Fatima 23 Dec 2026 (RF-156). NEEDS NATIVE REVIEW. Back-translation: "Your score is
         // temporarily stopped. See the reason"
@@ -491,6 +502,9 @@ export const az: TranslationResource = {
       },
       levelA11yLabel: '{area}: {level}',
       notAddedA11yLabel: '{area}: hələ əlavə olunmayıb',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      notMeasuredA11yLabel: '{area}: hələ ölçülmür',
+      savedA11yLabel: '{area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       quitPlan: 'Tərk etmə planı',
       quitPlanA11yLabel: '{area}. Tərk etmə planı',
       // Seima, 2 Dec 2026 (inventory 421; G53 ordinal pattern; the endings are allow-listed in checks/allowList.ts)
@@ -756,6 +770,37 @@ export const az: TranslationResource = {
       smokeFreeHome: 'Evdəkilərlə bayırda tütün çəkmək barədə danışın',
     },
   },
+  // Areas to add (docs/localisation/step1-strings.md).
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  areasToAdd: {
+    title: 'Sahə əlavə edin',
+    line: {
+      healthNumbers: 'Son vaxtlarda ölçülmüş nəticəniz varsa: qan təzyiqi, qan şəkəri və ya xolesterin.',
+      healthNumbersNoSugar: 'Son vaxtlarda ölçülmüş nəticəniz varsa: qan təzyiqi və ya xolesterin.',
+    },
+    fillingIn: 'Zamanla formalaşır',
+    empty: 'Hazırda əlavə etməli bir şey yoxdur.',
+    needValue: 'Əvvəlcə günlərin sayını seçin.',
+  },
+  // One height, weight or waist, wherever it is typed (Dr. Fatima's step 1 rulings, 3.1).
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  valueCheck: {
+    title: 'Bu düzdür?',
+    body: 'Yazdığınız: {value}.',
+    bodyHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün rəqəm göstərilmir. Əmin deyilsinizsə, onu yenidən yazın.',
+    confirm: 'Bəli, yadda saxlayın',
+    change: 'Dəyişin',
+    weightRefused: 'Bu rəqəm {unit} ilə göstərilən çəkiyə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+    heightRefused: 'Bu rəqəm {unit} ilə göstərilən boya oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+    waistRefused: 'Bu rəqəm {unit} ilə göstərilən bel ölçüsünə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+  },
+  // NEEDS NATIVE REVIEW (batch 27, step 1).
+  profile: {
+    needValue: 'Əvvəlcə rəqəmi yazın.',
+    tobacco: {
+      needAnswer: 'Əvvəlcə hər suala cavab seçin.',
+    },
+  },
   // String inventory 7a (Seima's drafts, not native-approved).
   pillar: {
     detail: {
@@ -769,6 +814,11 @@ export const az: TranslationResource = {
       buildingLine: 'Hələlik {progress}. Bu say {unit, select, other {{need}}} olanda, {area} sahəsi balınıza qoşulacaq.',
       buildingDoneToday: 'Bu gün başqa heç nə lazım deyil.',
       buildingAuto: 'Məlumatlar telefonunuzdan və ya ağıllı saatınızdan özü gəlir.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingWeekly: 'Həftəlik icmalda bu, hər həftə soruşulur.',
+      gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       seeFocus: 'Həftənin hədəfinə baxın',
       allPoints: 'Bu sahədəki {points} xalın hamısını toplamısınız.',
       nothingToChange: 'Hazırda burada dəyişməli bir şey yoxdur.',
@@ -841,6 +891,8 @@ export const az: TranslationResource = {
     },
     food: {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingLater: 'Yemək sualı saat {time} olanda yenidən görünəcək.',
       data: 'Yemək, son 7 gün',
       dataRow: '{good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}}',
       why: 'Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq, daha az emal olunmuş və çox duzlu yeməklər uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq.',
@@ -857,6 +909,10 @@ export const az: TranslationResource = {
     },
     alcohol: {
       add: 'Bugünkü gündəlik qeyddə spirtli içkilər sualına cavab verin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      buildingLater: 'Spirtli içkilər sualı saat {time} olanda yenidən görünəcək.',
+      addQuestion: 'Spirtli içkilər barədə bir suala cavab verin.',
+      updatesItself: 'Spirtli içki içdiyinizi bildirdiyiniz son gündəlik qeyddən 7 gün sonra bu sahə özü yenilənir.',
       data: 'Spirtli içkilər, son 7 gün',
       dataRow: '{count, plural, other {#\u00A0içki}}',
       why: 'Daha az spirtli içki uzun və sağlam həyatla əlaqəlidir. Heç içməmək bütün xalları verir.',
@@ -897,6 +953,8 @@ export const az: TranslationResource = {
     },
     fitness: {
       add: 'Bu həftə neçə gün güc məşqi etdiyinizi bizə deyin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      countsFromReview: 'Cavabınız icmal gününüzdən etibarən nəzərə alınır. 2 ayrı həftə üzrə cavabınız olanda bu sahə ölçüləcək.',
       why: 'Yaxşı dözümlülük və müntəzəm güc məşqləri istənilən yaşda uzun və sağlam həyatla əlaqəlidir.',
       cardio: {
         name: 'Kardio dözümlülük',
@@ -915,9 +973,11 @@ export const az: TranslationResource = {
     body: {
       add: 'Çəkinizi əlavə edin. Bir neçə saniyəlik işdir.',
       addWithHeight: 'Boyunuzu və çəkinizi əlavə edin.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      addHeight: 'Boyunuzu əlavə edin.',
       why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir.',
       pointsHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir.',
-      bmi: { name: 'Çəki və boy', gapHeight: 'Boyunuzu Profil bölməsində əlavə edin' },
+      bmi: { name: 'Çəki və boy' },
       waistToHeight: { name: 'Bel ölçüsü', help: 'Göbək səviyyəsində, belin ətrafından ölçülür' },
     },
     purpose: {
@@ -982,6 +1042,8 @@ export const az: TranslationResource = {
       addReading: 'Nəticə əlavə edin',
       addReadingA11y: 'Nəticə əlavə edin: {number}',
       addFirst: 'Qan təzyiqinizi əlavə edin. Aptekdə ölçdürmək təxminən 2 dəqiqə çəkir.',
+      // NEEDS NATIVE REVIEW (batch 27, step 1).
+      savedNotCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.',
       addFromTest: 'Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar.',
     },
   },
@@ -1255,6 +1317,8 @@ export const az: TranslationResource = {
       family: 'Ailəmə dayaq olmaq',
       other: 'Başqa bir şey',
       otherInputLabel: 'Səbəbiniz',
+      // RF-210, NEEDS NATIVE REVIEW: row 104.
+      otherInputHelper: 'Yalnız bu telefonda saxlanılır.',
     },
     mainFocus: {
       title: 'Ən çox nəyi yaxşılaşdırmaq istərdiniz?',
@@ -2087,6 +2151,17 @@ export const az: TranslationResource = {
       // Seima, 26 Dec 2026, step1-strings.md row 88. NEEDS NATIVE REVIEW (batch 27).
       settingsLine:
         'Tətbiq kilidi, dil seçiminiz, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma ayarlarınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+      // RF-210, NEEDS NATIVE REVIEW: step1-strings.md rows 96 to 103 (Seima); meaning checked by Dr. Fatima, 26 Dec 2026.
+      onlyHere: {
+        heading: 'Yalnız bu telefonda saxlanılır',
+        intro: 'Hesabdan indi çıxsanız, bunlar silinəcək və geri qayıtmayacaq:',
+        unfinishedReview: 'Hələ bitməmiş həftəlik icmaldakı cavablarınız',
+        scoreAnswers: 'Balınızda nəzərə alınan bəzi cavablar, məsələn, spirtli içki içib-içmədiyiniz və başlanğıcda əlavə etdiyiniz çəki',
+        sleepTimes: 'Təsdiqlədiyiniz yuxu vaxtları',
+        logDetails: 'Yemək və içki qeydlərinizin bəzi təfərrüatları, məsələn, spirtin miqdarı',
+        setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla), həftədə neçə gün tərəvəz yediyiniz, qan təzyiqinizi bilib-bilmədiyiniz və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',
+        export: 'Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin.',
+      },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "nə varsa" (whatever there is): true also when nothing is.
       buddiesLine:
         'Paylaşdığınız nə varsa, sağlamlıq yoldaşlarınız onu yenə də görə bilər. Bunu dayandırmaq üçün əvvəlcə Yaxınlar bölməsində paylaşımı söndürün.',
@@ -2302,6 +2377,11 @@ export const az: TranslationResource = {
     },
   },
   settings: {
+    // NEEDS NATIVE REVIEW (batch 27, step 1).
+    units: {
+      kgA11y: 'kiloqram',
+      cmA11y: 'santimetr',
+    },
     // Language (step 1, 1c). Seima, 26 Dec 2026, step1-strings.md rows 34 and 36. NEEDS NATIVE REVIEW (batch 27).
     language: {
       heading: 'Dil',

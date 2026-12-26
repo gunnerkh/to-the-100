@@ -61,6 +61,7 @@ export {
   familyFriendsFromWeeks,
   fitnessFromWeeks,
   isAutomaticStrengthUser,
+  isPeriodicAnswerCurrent,
   latestPeriodicValue,
   latestWeightKg,
   sittingTvFromWeeklyAnswers,

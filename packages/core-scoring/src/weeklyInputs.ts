@@ -145,13 +145,17 @@ const validDaysFor = (type: PeriodicAnswerType, config: ScoringConfig): number =
     weight: config.freshness.weightDays,
   })[type]
 
+/** True while an answer of this age still counts (scoring spec 5). */
+export const isPeriodicAnswerCurrent = (type: PeriodicAnswerType, ageDays: number, config: ScoringConfig = currentScoringConfig): boolean =>
+  isCurrent(ageDays, validDaysFor(type, config))
+
 /** The latest answer of a type that is still valid (scoring spec 5), or null. */
 export const latestPeriodicValue = (
   answers: readonly PeriodicAnswerInput[],
   type: PeriodicAnswerType,
   config: ScoringConfig = currentScoringConfig,
 ): number | null =>
-  newestFirst(answers).find((answer) => answer.type === type && isCurrent(answer.ageDays, validDaysFor(type, config)))?.value ?? null
+  newestFirst(answers).find((answer) => answer.type === type && isPeriodicAnswerCurrent(type, answer.ageDays, config))?.value ?? null
 
 /**
  * The latest valid weight from typed answers and Health (architecture 5.3.4, H4): the newest date wins; on the
@@ -184,6 +188,8 @@ export type WeeklyReviewSources = {
 /**
  * Adds the weekly review's inputs to a score input built from onboarding, check-ins and Health. A valid weekly or
  * periodic answer replaces the onboarding answer for the same component; anything without one stays as it was.
+ * Body and Family and friends are built from these sources alone, so nothing without a date counts in them: the
+ * caller passes the weight and close people from setup in `periodic`, with their age (Dr. Fatima, 26 Dec 2026).
  */
 export const withWeeklyReviewInputs = (
   input: ScoringInput,
@@ -208,18 +214,17 @@ export const withWeeklyReviewInputs = (
   const hasFamily = social !== undefined || closePeople !== null || groups !== null
   const familyFriends = hasFamily
     ? {
-        ...(input.familyFriends ?? { weeksAnswered: 0 }),
-        ...(social ?? {}),
+        ...(social ?? { weeksAnswered: 0 }),
         ...(closePeople === null ? {} : { closePeople: closePeopleAnswerFor(closePeople) }),
         ...(groups === null ? {} : { inGroup: groups >= 1 }),
       }
-    : input.familyFriends
+    : undefined
   const bmi = bodyMassIndexFor(heightCm, weight)
   const waistToHeight = heightCm && waist !== null ? waist / heightCm : null
   const body =
     bmi === null && waistToHeight === null
-      ? input.body
-      : { ...input.body, ...(bmi === null ? {} : { bmi }), ...(waistToHeight === null ? {} : { waistToHeight }) }
+      ? undefined
+      : { ...(bmi === null ? {} : { bmi }), ...(waistToHeight === null ? {} : { waistToHeight }) }
 
   return {
     ...input,

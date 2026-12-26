@@ -7,7 +7,7 @@ import { answeredCount } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, sideBySideMinWidth, spacing, todayButtonMinWidth, typography } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
-import { useCheckIn, useIconSize, useOnboarding, useThemeColors } from '../../hooks'
+import { useCheckIn, useIconSize, useOnboarding, useSavedReadings, useThemeColors } from '../../hooks'
 import type { HomeLayout } from '../../homeState'
 import type { SleepRow, StepsRow } from '../../homeToday'
 import { sentenceLines } from '../../sentenceLines'
@@ -101,6 +101,11 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   const themeColors = useThemeColors()
   const shownTickSize = useIconSize(tickSize)
   const checkIn = useCheckIn()
+  const savedReadings = useSavedReadings()
+  const tryAgain = () => {
+    checkIn.retry()
+    savedReadings?.retry()
+  }
   const [cardWidth, setCardWidth] = useState<number | null>(null)
   const isLarge = layout === 'large'
   const { healthLink, services } = useOnboarding()
@@ -123,7 +128,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
     return (
       <View style={[styles.card, { backgroundColor: themeColors.card }]}>
         <StatusMessage isSilent={isErrorSilent} text={t('checkIn.loadError')} testID="home.today.state.error" />
-        <TextLink label={t('common.tryAgain')} onPress={checkIn.retry} testID="home.today.tryAgain" />
+        <TextLink label={t('common.tryAgain')} onPress={tryAgain} testID="home.today.tryAgain" />
       </View>
     )
   }

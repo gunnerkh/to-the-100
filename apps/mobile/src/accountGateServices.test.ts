@@ -259,7 +259,7 @@ jest.mock('expo-router', () => ({
   // The screen under test is always in front here.
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
-jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }) }))
+jest.mock('./hooks', () => ({ ...jest.requireActual('./hooks'), useAppLock: () => ({ confirmIdentity: async () => true }), useOnboarding: () => ({ status: 'loading', answers: null }) }))
 jest.mock('./components', () => ({
   DeleteAccountScreen: (props: MockDeletionScreen) => {
     mockAccountDeletionScreen = props

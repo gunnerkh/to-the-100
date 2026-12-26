@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 158 cases: 67 P0, 84 P1, 7 P2. 139 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-15. Per area: section 18.1 |
+| Case count | 165 cases: 67 P0, 91 P1, 7 P2. 146 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 14 (MT-BE) need a backend build; MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 2 are Blocked: MT-NOT-10, MT-NOT-15. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -454,7 +454,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Home | The score card shows the segmented ring with "X" and "of 11" (`home.score.ringTotal`) and "Building your score · your check-ins and weekly review can add areas" (`home.score.buildingHome`, RF-192). With 0 areas measured: an empty ring with no number in it. **No number out of 100 anywhere on Home** | |
-| 2 | With TalkBack, focus the score card, then double-tap it | "Your score is not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is not read as a button, and the double-tap does nothing. "How it works" is its own link | |
+| 2 | With TalkBack, focus the score card, then double-tap it | "Your score is not shown yet. X of 11 areas measured. Your check-ins and weekly review can add areas." (`home.score.a11y.buildingHome`); with 0 areas, without the sentence that counts them (`buildingHomeNone`). It is read as a button, and the double-tap opens "Areas to add" (MT-AREA-07). "How it works" is its own link | |
 | 3 | Look at "Your areas" (`home.areas.title`) | Areas not added show "—", never 0 and never a warning; TalkBack reads "{area}, not added yet" (`notAddedA11yLabel`) | |
 | 4 | Look for colours | No red on the score or any area; every colour has words next to it | |
 
@@ -516,7 +516,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the score card in the building state. Look at the Steps row on a connected phone without step data | The card opens nothing. No "Check settings". No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
+| 1 | Look at the Steps row on a connected phone without step data. Open Activity from the list "Areas to add" | No "Check settings" on Home or on the Activity page: the row opens the page, which has no button. No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
 | 2 | Look at the tab bar, then tap Progress | Three tabs: Home, Progress, Me. No Family tab. Progress opens a placeholder page; no crash; Back to Home works | |
 
 #### MT-HOME-07 · The first screen without scrolling · **P1**
@@ -534,6 +534,20 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 | 4 | Set text to 200% and open Home | "Start check-in" is still on the first screen. Also run with 3-button navigation (648 dp tall): "Start check-in" must still be fully on the first screen; "Snap or say a meal", in a build that shows it, may sit on the fold | |
 | 5 | Put the screen size back (`adb shell wm size reset`, `wm density reset`) | — | |
 | — | Known, accepted gap (don't file) | AZ + review day + baseline + offline may cut the focus title (home-and-pillars open question 3) | |
+
+#### MT-HOME-08 · The "Areas to add" card on Home · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A1, A2, A9 cases 2 and 8 | A build with Areas to add. Persona D on Home, day 1. Clock moves (section 0.6) | AZ, JA, 200%, TalkBack | Partly: `home-areas-to-add.yaml`, `home-consent-off.yaml` |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Scroll Home to the end | Under "Your areas": "Areas to add · 8 left" (`home.areasToAdd.title`), one area with its line, "Add now", "Not now" and "Areas you haven't added don't lower your score." The first area is Smoke-free. "Start check-in" stays the only filled button on Home | |
+| 2 | Tap "Not now", once per area, until the card is gone | Each tap shows the next area at once: Family and friends, Body, Purpose, then Activity (only if this phone isn't connected to Health Connect or Apple Health), Fitness and strength, Alcohol. The number left stays 8. Health numbers never shows here. After the last one the card hides | |
+| 3 | Tap the score card | The list still shows all 8 areas | |
+| 4 | Move the clock 13 days on and open Home, then one more day | Day 13: no card. Day 14: the card is back with Smoke-free | |
+| 5 | Turn health information off in Me. Look at Home, then open `tothe100://add` | No card. The link ends on Home, with no message and no empty page | |
 
 ---
 
@@ -615,7 +629,8 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 |---|---|---|---|
 | 1 | Persona C: open the check-in | No "Alcohol today" card, no "Smoke-free today?" card | |
 | 2 | Persona A without a quit plan | No "Smoke-free today?" card | |
-| 3 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
+| 3 | Persona C, after 12:00: log a beer with Snap or say, then open the check-in | "Alcohol today" shows with 1 chosen. "None" can be chosen and stays. The Alcohol page doesn't say "You told us you don't drink" while the answer is 1 (RF-211) | |
+| 4 | Persona A with a quit plan whose quit date is today | "Smoke-free today?" (`checkIn.smokeFree.question`) shows (MT-QP-03) | |
 
 #### MT-CHK-07 · Alcohol card: "3 or more" and drink sizes · **P1**
 
@@ -696,9 +711,9 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Home → Your areas → each area in turn | Each opens its page; title is the area name (`term.pillar.*`); "Not added yet" (`pillar.detail.notAddedYet`) and "Areas you haven't added don't lower your score." (`addHelper`) for an area with no data | |
-| 2 | Check the next-step line per area | Activity: "Steps come from your phone or watch. None have arrived yet." · Food: "Answer the food question in today's check-in." · Alcohol: "Answer the drinks question in today's check-in." · Sleep: "Confirm last night's sleep in today's check-in." · Mood: "Tap how you feel in today's check-in." · Fitness and strength: "Tell us on how many days you did strength exercise this week." · Family and friends: "Answer one question about people you can count on." · Body: "Add your weight. It takes a few seconds." (or "Add your height and weight.") · Purpose: "Answer 2 short questions. About 30 seconds." · Smoke-free: "Answer one question about tobacco. About 10 seconds." (`pillar.<area>.add`) · Health numbers: see MT-AREA-06. Known gap, open since RF-192: Fitness and strength, Family and friends, Body, Purpose and Smoke-free show the line with no button and don't say where the question is asked. Persona D also gets no drinks question behind Alcohol's "Start check-in". Record it, don't file it again | |
-| 3 | Tap the Food next-step button | Today's check-in opens at the food card | |
-| 4 | Open Purpose, Body and Smoke-free, not added | No "Add now" on the card and no "Add" under a part (RF-192). Nothing opens "This part isn't built yet" | |
+| 2 | Check the next-step line per area | Activity: "Steps come from your phone or watch. None have arrived yet." · Food: "Answer the food question in today's check-in." · Alcohol: "Answer one question about alcohol." (`pillar.alcohol.addQuestion`); after "Yes" it is "Answer the drinks question in today's check-in." · Sleep: "Confirm last night's sleep in today's check-in." · Mood: "Tap how you feel in today's check-in." · Fitness and strength: "Tell us on how many days you did strength exercise this week." · Family and friends: "Answer one question about people you can count on." · Body: "Add your weight. It takes a few seconds." (or "Add your height and weight.") · Purpose: "Answer 2 short questions. About 30 seconds." · Smoke-free: "Answer one question about tobacco. About 10 seconds." (`pillar.<area>.add`) · Health numbers: see MT-AREA-06. | |
+| 3 | Tap the Food next-step button after 12:00. Between 04:00 and 12:00, with yesterday's food answered, look at the card instead | Today's check-in opens at the food card. In the morning: no button, and "The food question comes back at 12:00." (`pillar.food.buildingLater`, RF-208). On the day setup was finished there is no morning rule | |
+| 4 | Open Purpose, Body, Smoke-free, Alcohol, Family and friends and Fitness and strength, not added. Tap "Add now" on each, then Back | "Add now" (`pillar.detail.addNow`) opens that area's question, and Back returns to the area with nothing changed. Nothing opens "This part isn't built yet" | |
 | 5 | Look at every page | No "missing", "incomplete", "low"; no red; no 0 for an area not added | |
 
 #### MT-AREA-02 · An area with data: level, points, sources, "Why this matters" · **P1**
@@ -761,6 +776,90 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 2 | Persona B: open Smoke-free | "Vapes only, no tobacco" and "A quit plan works for vaping too, when you're ready." (`vapeQuit`) | |
 | 3 | Persona C: open Smoke-free | "Never used tobacco or nicotine"; no quit-plan button | |
 | 4 | Open Health numbers, no readings yet | "Add a reading" opens the page where a reading is typed, not "This part isn't built yet" | |
+
+#### MT-AREA-07 · Add areas from the list, and where each one returns · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A3, A4, A5, A9 cases 1, 3 and 6; Dr. Fatima, step 1 rulings 3.1 | A build with Areas to add. Persona D on Home | AZ, JA, Offline, Dark | Partly: `home-areas-to-add.yaml`, `area-entry-points.yaml` |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Tap the score card | "Areas to add" (`areasToAdd.title`) opens. With nothing measured the count reads "0 of 11 areas measured." without "Add 6 more". The first area has its own card with the only filled button; the others are rows. "Filling in over time" (`areasToAdd.fillingIn`) has Food, Sleep and Mood | |
+| 2 | Tap Family and friends and choose an answer | Saves on the tap and returns to the list. Family and friends is gone, one more area measured | |
+| 3 | Tap Body. Tap Save with nothing typed. Type 40, then 215, tapping Save after each | "Enter a number first." (`profile.needValue`). 40: "This doesn't look like a height in cm. Check the number and the unit." and nothing saved. 215: "Is this right?" with "You entered 215 cm." | |
+| 4 | Tap "Change it". Save again and tap "Yes, save it" | The field still has 215. After "Yes, save it" the weight is asked | |
+| 5 | Tap Back, then Save, then type a weight of 75 and save | Back goes to the height with its number, not to the list. After the weight: the list, without Body | |
+| 6 | Your areas → Purpose → "Add now", answer both questions | Returns to the Purpose page, which shows a level at once | |
+| 7 | Home's card: "Add now", then Back without answering (Android: the phone's own Back too) | Home, nothing changed, no question asked | |
+| 8 | Close the app fully and open it | Every answer is still there: the same count on the card and the list | |
+
+#### MT-AREA-08 · Saved, but not measured yet: strength and a reading · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A1, A9 cases 4, 11, 11b, 11g and 11i; Dr. Fatima, step 1 rulings 5.7 | A build with Areas to add. Persona D. Today is **not** the review day | AZ, JA, TalkBack | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | List → Fitness and strength. Tap Save with "—" | "Choose a number of days first." (`areasToAdd.needValue`). Nothing saved, the screen stays | |
+| 2 | Choose 0 and save | 0 is an answer. The list has the area under "Filling in over time": "Your answer counts from your review day. This area is measured once you have 2 weekly answers." (`pillar.fitness.countsFromReview`). The measured count is the same, the number left on Home is 1 lower | |
+| 3 | Open its page. With TalkBack, focus its row on Home | Page: "Saved, not measured right now" (`savedNotMeasured`), no "Add now", no "Not counted yet" under Points. Row: "Fitness and strength, saved, not measured right now" | |
+| 4 | Add a blood pressure reading from the list | Health numbers moves to "Filling in over time": "Your reading is saved. It doesn't count in your score right now." (`savedNotCounted`). Neither the list, nor Home, nor the row's label gives the numbers of the reading | |
+| 5 | On the review day open the weekly review | The strength question already has 0. Change it to 2 and finish: one answer for the week, not two (check the export) | |
+
+#### MT-AREA-09 · Purpose left half-way, and tobacco without a quit offer · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A4, A9 cases 5 and 7 | A build with Areas to add. Persona D | AZ, JA | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | List → Purpose. Answer the first question | The second question shows. Nothing is saved yet | |
+| 2 | Back once, then Back again | First the first question with its answer ticked, then the list with Purpose still on it | |
+| 3 | Close the app fully during the second question and open it | Purpose is still not added | |
+| 4 | List → Smoke-free. Tap Save with no answer, then "Yes" and Save | "Choose an answer for each question first." (`profile.tobacco.needAnswer`) both times: the follow-ups are needed too | |
+| 5 | Answer everything with cigarettes and save | No quit plan offer on the way. Back on the list without Smoke-free. Its page says "Currently smoking" and offers "Start a quit plan" | |
+
+#### MT-AREA-10 · Adding a weight with weight numbers hidden · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| Dr. Fatima, step 1 rulings 1 and 3.1; home-and-pillars A1, A9 cases 6 and 12 | A build with Areas to add. Persona C, with "Hide my weight numbers" on and no height or weight given in setup | AZ, JA, TalkBack | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Tap "Not now" on Home's card until it hides | Body is never suggested, but the number left counts it. The list has it | |
+| 2 | List → Body. Type a height of 172 and save, then type a weight | The height shows. The weight shows as dots, and TalkBack says no digits | |
+| 3 | Type 210 and save | "Is this right?" with "You chose to hide weight numbers, so the number isn't shown. If you're not sure, enter it again." (`valueCheck.bodyHidden`). No number in the window | |
+| 4 | "Yes, save it" | "Saved" shows. No weight or BMI number on the list, on Home or on the Body page | |
+
+#### MT-AREA-11 · Alcohol added later, with drinks logged · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A9 case 13; Profile 7.4; Dr. Fatima (safety note) | A build with Areas to add. The alcohol question skipped in setup. Steps 2 and 3 need the in-room build ("Say it" logs the drinks) and clock moves (section 0.6) | AZ, JA, TalkBack | Partly: `home-areas-to-add.yaml` ("No or rarely", no drinks) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | No drinks logged. List → Alcohol | "Do you drink alcohol?", "Why we ask", "Yes" and "No or rarely". **No** safety note. "Yes" saves on the tap: Alcohol moves to "Filling in over time" and the check-in now asks about drinks | |
+| 2 | Fresh install, alcohol skipped. Log a drink with "Say it" on 6 of the last 7 days. List → Alcohol | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`) is under the answers from the start. TalkBack reads it with the question, before the first answer | |
+| 3 | Choose "No or rarely" | Not measured: under "Filling in over time" with "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`). Never "3 of 4 days so far", never a number of drinks | |
+
+#### MT-AREA-12 · Areas to add at 200% text and with a screen reader · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| home-and-pillars A2, A3, A9 cases 9 and 10 | A build with Areas to add. Persona D. 360 x 800 dp as in MT-HOME-07, text 200%. Android and iPhone | EN, AZ and JA are all required; TalkBack and VoiceOver; Dark | No (`home-large-text.yaml` saves one screenshot of the card, if it shows) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Look at the card, the list and each question: Smoke-free, Strength, Family and friends, Alcohol, Height, Weight, Purpose (both) | Nothing cut off or overlapping. The card's two buttons are one above the other. Save can be reached by scrolling, also with the keyboard open. At most one filled button per screen | |
+| 2 | Open "Is this right?" (height 215) | The whole text and both buttons can be reached | |
+| 3 | With the screen reader, read the card and the list | The card: the heading, then area and line together, then "Add now" and "Not now". A row is one button: "Body. Add your height and weight." The number fields say the unit in words | |
+| 4 | With the screen reader, "Change it", then "Yes, save it" | After "Change it" the focus is on Save. After "Yes, save it" it is on the next screen, never on something behind it | |
+| 5 | Look for zeros, red and points | No 0 for an area not added, no red, no points on any of these screens. The "0 of 11" count is the only zero | |
 
 #### MT-SCORE-01 · "How your score works" · **P1**
 
@@ -2185,6 +2284,9 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 2 | With unsent changes (airplane mode) | "Some changes aren't in your account yet" with the count, "Try again" (primary) and "Sign out anyway" | |
 | 3 | With the health consent off and onboarding copies held | "Some changes can't reach your account" with "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone." (`account.unsynced.heldLine`); no Try again; "Sign out anyway" is the primary | |
 | 4 | Sign out | "Signing out and removing your information from this phone…", then onboarding screen 1 with "You're signed out."; no reminders left | |
+| 5 | Before signing out: leave a weekly review half finished, confirm a sleep time, log a drink, and answer the alcohol and "What do you want to stay healthy for?" questions in setup. Then Me → "Sign out" | "Saved only on this phone" lists the five things that will be deleted, above the settings line. With none of them, no card (RF-210) | |
+| 6 | Tap "export your data" in the card | Me opens at the Export my data row. Nothing is exported and you are still signed in | |
+| 7 | Step 5 at normal and at the largest text size, light and dark, on a small phone | The buttons come after the list. The last line and "Cancel" can be reached; nothing is cut | |
 
 #### MT-BE-05 · Account mismatch · **P1**
 
@@ -2337,7 +2439,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
 | MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14; the review day can't be changed yet, MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22); the units come with the Profile. The others are open |
-| MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`); "Add your height in Me" (`pillar.body.bmi.gapHeight`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The other two lines: open, true once MF-02 lands |
+| MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. **Open:** NT6's card on Home, and the review day (RF-210 R3) |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
@@ -2359,9 +2461,9 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 |---|---|---|---|---|
 | MT-INS | 4 | 0 | 0 | 4 |
 | MT-ONB | 5 | 16 | 1 | 22 |
-| MT-HOME | 3 | 2 | 2 | 7 |
+| MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 1 | 5 | 0 | 6 |
+| MT-AREA | 1 | 11 | 0 | 12 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 9 | 1 | 11 |
 | MT-FOC | 1 | 4 | 0 | 5 |
@@ -2384,13 +2486,13 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | Story or area | Cases |
 |---|---|
 | PRD F1 Onboarding | MT-ONB-01 to 22, MT-SAFE-01 to 04 |
-| PRD F2 Home | MT-HOME-01 to 07 |
+| PRD F2 Home | MT-HOME-01 to 08 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 10, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
-| PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) |
-| PRD F8 Area detail, How your score works | MT-AREA-01 to 06, MT-SCORE-01, 02 |
+| PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) and MT-AREA-08 step 4 |
+| PRD F8 Area detail, How your score works | MT-AREA-01 to 12, MT-SCORE-01, 02 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |

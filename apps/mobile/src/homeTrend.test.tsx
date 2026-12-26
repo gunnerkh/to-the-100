@@ -44,7 +44,7 @@ const seeded: CheckInRecord[] = Array.from({ length: 40 }, (_, index) => {
   const day = addDays(today, index - 39)
   return checkInRecord(day, { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false })
 })
-const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null }
+const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, setupDay: '2026-11-20' }
 
 // Today's live score is the backfill of today (the writer's gate test), so the expected change is known up front.
 const todayScore = scoreForDay(today, sources)

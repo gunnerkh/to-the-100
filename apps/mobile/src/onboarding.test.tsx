@@ -1084,6 +1084,21 @@ describe('signed in already: "Save your score" is skipped (Dr. Fatima, RF-210 ru
     expect(saveProfile).toHaveBeenCalledTimes(1)
   })
 
+  it.each([true, false])('while the app checks the sign-in (signed in %s), Back and Skip do nothing', async (isSignedIn) => {
+    let answer: () => void = () => undefined
+    const check = jest.fn(() => new Promise<boolean>((resolve) => (answer = () => resolve(isSignedIn))))
+    const { view } = await start({ step: 'rhythm', services: { isSignedIn: check } })
+    check.mockClear()
+    await press('onboarding.rhythm.continue')
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1))
+    await press('onboarding.back')
+    await press('onboarding.rhythm.skip')
+    expect(view.getPathname()).toBe('/onboarding/rhythm')
+    await act(async () => answer())
+    await waitFor(() => expect(view.getPathname()).toBe(isSignedIn ? '/' : '/onboarding/save'))
+    expect(check.mock.calls.length).toBeLessThanOrEqual(isSignedIn ? 1 : 2)
+  })
+
   it.each([
     ['signed out', async () => false],
     ['not known', async () => Promise.reject(new Error('keychain'))],
@@ -1104,10 +1119,10 @@ describe('signed in already: "Save your score" is skipped (Dr. Fatima, RF-210 ru
     await waitFor(() => expect(view.getPathname()).toBe(path))
   })
 
-  it('signed in while the save step is open: "Sign in to…" goes', async () => {
-    await start({ step: 'save', consent: 'granted', services: signedIn })
+  it.each(['granted', 'declined'] as const)('the app notices the sign-in only on the save step, health information %s: the title and Continue, no other text', async (consent) => {
+    await start({ step: 'save', consent, services: signedIn })
     await screen.findByTestId('onboarding.save.continue')
-    expect(screen.queryByTestId('onboarding.save.body')).toBeNull()
+    expect(textsOn('onboarding.save').filter((text) => !['Back'].includes(text))).toEqual(['Your information is on this phone', 'Continue'])
   })
 })
 
@@ -1212,6 +1227,16 @@ describe('system back', () => {
 
     await screen.findByTestId('onboarding.focus')
     await waitFor(() => expect(repository.state?.currentStep).toBe('mainFocus'))
+  })
+})
+
+describe('the person\'s own reason (RF-210)', () => {
+  it('says under the text box that it is saved only on this phone, and with it for screen readers', async () => {
+    await start()
+    expect(screen.queryByTestId('onboarding.welcome.why.otherNote')).toBeNull()
+    await press('onboarding.welcome.why.other')
+    expect(await screen.findByTestId('onboarding.welcome.why.otherNote')).toHaveTextContent('Saved only on this phone.')
+    expect(screen.getByTestId('onboarding.welcome.why.otherText')).toHaveProp('accessibilityHint', 'Saved only on this phone.')
   })
 })
 

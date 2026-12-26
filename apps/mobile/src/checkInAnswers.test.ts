@@ -139,7 +139,7 @@ describe('planCheckIn', () => {
     now: new Date(2026, 10, 30, 15, 0),
     answersFor: () => null,
     asksSleep: false,
-    isDrinker: true,
+    asksDrinksOn: () => true,
     hasScoreConsent: true,
     quitDate: null,
     extrasTurnedOn: false,
@@ -152,6 +152,13 @@ describe('planCheckIn', () => {
       { card: 'drinks', day: '2026-11-30', isYesterday: false },
       { card: 'food', day: '2026-11-30', isYesterday: false },
     ])
+  })
+
+  it('asks about drinks only on the days that ask for it (a logged drink after "No or rarely")', () => {
+    const asksDrinksOn = (day: string) => day === '2026-11-29'
+    expect(cards({ asksDrinksOn }).map(({ card }) => card)).toEqual(['mood', 'food'])
+    expect(cards({ asksDrinksOn, now: new Date(2026, 10, 30, 8, 0) })).toContainEqual({ card: 'drinks', day: '2026-11-29', isYesterday: true })
+    expect(cards({ hasScoreConsent: false }).map(({ card }) => card)).not.toContain('drinks')
   })
 
   it('asks the day cards about yesterday in the morning when yesterday is unanswered', () => {
@@ -179,7 +186,7 @@ describe('planCheckIn', () => {
   })
 
   it('hides alcohol for non-drinkers', () => {
-    expect(cards({ isDrinker: false }).map((card) => card.card)).toEqual(['mood', 'food'])
+    expect(cards({ asksDrinksOn: () => false }).map((card) => card.card)).toEqual(['mood', 'food'])
   })
 
   it('shows smoke-free only from the quit date', () => {

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
+import { isBuilding, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { savedLineFor } from '../../areasToAdd'
 import { areaGroups, levelLabelKeys, lineHeights, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useAreaAnswers, useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
 import { AppText } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
@@ -28,9 +29,10 @@ export const areaIcons: Record<PillarId, IconName> = {
   healthNumbers: 'pulse-outline',
 }
 
-type AreaRowProps = { pillar: PillarResult; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
+// `isUnread`: what is saved for the area isn't known, so the row never says "not added".
+type AreaRowProps = { pillar: PillarResult; isSaved: boolean; isUnread?: boolean; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
 
-const AreaRow = ({ pillar, quitPhase = null, onOpen }: AreaRowProps) => {
+const AreaRow = ({ pillar, isSaved, isUnread = false, quitPhase = null, onOpen }: AreaRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const area = t(pillarLabelKeys[pillar.id])
@@ -41,7 +43,7 @@ const AreaRow = ({ pillar, quitPhase = null, onOpen }: AreaRowProps) => {
         ? t('home.areas.quitPlanA11yLabel', { area })
       : isShownLevel(pillar.level)
         ? t('home.areas.levelA11yLabel', { area, level: t(levelLabelKeys[pillar.level]) })
-        : t('home.areas.notAddedA11yLabel', { area })
+        : t(isSaved ? 'home.areas.savedA11yLabel' : isUnread || isBuilding(pillar) ? 'home.areas.notMeasuredA11yLabel' : 'home.areas.notAddedA11yLabel', { area })
 
   return (
     <Pressable
@@ -78,6 +80,8 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const pillarById = (id: PillarId) => result.pillars.find((pillar) => pillar.id === id)
+  const areaAnswers = useAreaAnswers()
+  const isSaved = (pillar: PillarResult) => savedLineFor(pillar, areaAnswers) !== null
   const healthNumbers = pillarById('healthNumbers')
 
   return (
@@ -90,14 +94,14 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
           </AppText>
           {group.pillars.map((id) => {
             const pillar = pillarById(id)
-            return pillar ? <AreaRow key={id} pillar={pillar} quitPhase={id === 'smokeFree' ? quitPhase : null} onOpen={onOpen} /> : null
+            return pillar ? <AreaRow key={id} pillar={pillar} isSaved={isSaved(pillar)} quitPhase={id === 'smokeFree' ? quitPhase : null} onOpen={onOpen} /> : null
           })}
         </View>
       ))}
       {/* TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. */}
       {healthNumbers ? (
         <View style={[styles.card, { backgroundColor: themeColors.card }]} testID="home.areas.healthNumbers">
-          <AreaRow pillar={healthNumbers} onOpen={onOpen} />
+          <AreaRow pillar={healthNumbers} isSaved={isSaved(healthNumbers)} isUnread={!areaAnswers.areReadingsKnown} onOpen={onOpen} />
         </View>
       ) : null}
     </View>

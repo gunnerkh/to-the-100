@@ -1,77 +1,82 @@
 # RF-210: the person's answers are really in the account
 
-Gunduz, 26 Dec 2026. **Draft for Hirao and Dr. Fatima; nothing is built.** From reading the code at `ed9f33ed` and `areas-to-add`.
+Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Only section 4 (the score) is built; migrations wait for Hirao's approval.**
 
-Setup says "So it's safe if you change or lose your phone", but some answers are only on the phone. **Part A** puts them in the account. **Part S** (sleep times) needs a privacy-policy change first. **Part B** (reasons in the person's own words) stays out until Dr. Fatima rules; A and S work without it.
+Some answers are only on the phone, so a new phone or a sign-out loses them. **Part A** puts the alcohol answer, main focus, setup weight, close people and review day in the account. **Part S** does the same for confirmed sleep times, after its text changes. The person's own words stay on the phone.
 
 ## 1. Each answer
 
-"Health delete" is "Delete my health information". Deleting the account removes every row below from the server, and the phone's database. Everything on the phone is in the export's phone part; everything in the account is in its server part too.
+Deleting the account removes everything below from the server and the phone. Everything on the phone is in the export's phone part; everything in the account is in its server part too. "Health delete" is "Delete my health information".
 
-| Answer | Today | Plan: where in the account | Health delete |
+| Answer | Today | Where it goes | Health delete |
 |---|---|---|---|
-| Alcohol answer; main focus; ticked reasons; vegetable days; "do you know your blood pressure" | Phone | **A:** new table `setup_answers`, fixed choices only | Deleted |
-| Cigarettes a day | Phone | **A:** new column `tobacco.cigarettes_per_day` | Deleted |
+| Alcohol answer, main focus | Phone | **A:** new table `setup_answers` | Deleted |
 | Setup weight | Phone | **A:** `periodic_answers`, type `weight`, dated the day setup finished | Deleted |
-| Close people from setup | Phone | **A:** `periodic_answers`, type `close_people`, same date. "Not sure" is not copied; the review asks | Deleted |
-| Strength days from setup | Already copied once to `weekly_answers`, the week before | No change. "Not sure" is not copied | Deleted |
-| Review day | Phone | **A:** new table `review_days` (from which day, which weekday) | Kept: a setting |
-| Sleep times the person confirmed | Phone | **S:** new columns `checkins.sleep_start`, `sleep_end` | Deleted |
-| Reasons in own words (`reasonOther`) | Phone | **Not sent.** B, only after a ruling | Deleted |
-| Alcohol grams and number of logs per day | Phone | Stays: worked out from logs, and "grams never leave the phone" is a ruling (RF-157). A new phone treats those days as unknown, the safe side | Deleted |
-| "Not now" in Areas to add, unfinished reviews, one-time marks | Phone (`weekly_review_state`) | Stays. "Not now" is already exported and needs no change; after signing in again a suggestion may return early | Deleted |
-| Suggested focus from setup | Phone; an accepted one is already a synced `focus` row | Stays | Deleted |
-| App lock, reminder time, Need help country, language | Phone, by decision | Stays | Kept |
-
-Height, groups, purpose, waist, tobacco status and the first check-in already sync.
+| Close people from setup | Phone | **A:** `periodic_answers`, type `close_people`, same date. "Not sure" isn't copied | Deleted |
+| Review day | Phone | **A:** new table `review_days` | Kept: a setting |
+| Confirmed sleep times | Phone | **S:** new columns `checkins.sleep_start`, `sleep_end` | Deleted |
+| Strength days from setup | Copied once to `weekly_answers`, the week before | No change | Deleted |
+| Cigarettes a day from setup, ticked reasons and own words, vegetable days, blood pressure question | Phone | Stays (ruling 1 and 3) | Deleted |
+| Alcohol grams and number of logs per day | Phone | Stays (RF-157). A new phone treats those days as unknown, the safe side | Deleted |
+| "Not now" in Areas to add, unfinished reviews, one-time marks | Phone, `weekly_review_state` | Stays. "Not now" is already in the export | Deleted |
+| App lock, reminder settings, Need help country, language | Phone | Stays | Kept |
 
 ## 2. Server
 
-- `setup_answers`: one live row per person, a health table. `review_days`: one live row per start day, a setting, so it syncs without the health agreement, like `user_settings`.
-- Both use `private.secure_user_table`: row-level security, own rows only. That also registers them for export and account deletion. `setup_answers` gets `erase_with_health = true`. New columns follow their table's existing policies. Nothing goes into the buddy view.
-- **Why a new table, not `profile`:** the health delete keeps the `profile` row, so each health column there needs its own trigger, as wheelchair does. A health table is deleted whole, and an old phone can't bring it back.
-- `setup_answers` accepts only short ids (letters and digits), so typed sentences are refused by the server as well. The phone's sync record has no field for them, and a test checks that.
-- Rollback: drop the new tables and columns; the phone keeps its copy. The server goes live before the phone part. Nothing is tied to one region.
+- **`setup_answers`:** one row per answer: `question`, `answer`, with `question` as the key. Phones send whole rows, so one row per answer lets two phones change different answers without losing one. A check accepts only these pairs:
+  - `alcohol`: `noOrRarely`, `yes`
+  - `main_focus`: `energy`, `sleep`, `stress`, `fitness`, `eating`, `quitSmoking`, `drinkLess`, `notSure`
+- **`review_days`:** one row per change: `from_day` (the key) and `day`. A new review day starts with the next review week.
+- **Access:** both use `private.secure_user_table`: row-level security, own rows only, registered for export and account deletion. Nothing goes to buddies.
+- **Agreement:** both sync only while the health agreement is valid. That is already the rule for every table that isn't listed as an exception, so neither joins that list.
+- **Health delete:** `setup_answers` gets `erase_with_health = true`; `review_days` doesn't. A phone that hasn't seen the delete can't send old answers back.
+- **Rollback:** drop the tables. Phones keep their rows. The server goes live before the phone part. Nothing is tied to one region.
 
 ## 3. Phone
 
-- **Migration 20:** the two tables and the tobacco column. Safe to take now: no worktree has a migration 20 or a newer server migration, and 1d hasn't started. `review_days` is also the history RF-201 needs, so 1d may need no migration; if it does, it takes 21.
-- **Copying existing answers** happens once, after the first complete download, with the health agreement on (review day: without it). It fills only what the account doesn't have. Weight and close people are skipped if the account has one from that day or later. A health delete cancels the copy.
-- **Setup repeated on a new phone:** the account's answers fill the screens. Only what the person changes is sent. The default Sunday is never sent over a saved review day.
+- **Migration 20:** both tables. `setup_answers` joins the health-delete list (`localTableClasses`) and, with the server, both lists of content emptied on delete. `review_days` is a setting there. 1d builds on `review_days`.
+- **One-time copy,** after the first complete download, with a valid agreement. In **one transaction** it writes the rows, clears the old setup weight and close people, and sets the mark.
+  - It writes only what the account doesn't have. Weight and close people are skipped when the account has one from that day or later; the old value is cleared all the same.
+  - **Deletions (corrected after Hirao's review):** a deleted row no longer says that it was a weight, so the copy can't tell it from another deleted answer. Two things prevent a deleted weight from coming back: the mark, so the copy runs only once, and clearing the setup value in the same transaction when the person deletes the weight. A health delete clears the setup value already.
+- **Sign-out check (Dr. Fatima, ruling 4.2).** The main focus is asked before the health agreement, so someone can choose one and then decline. `heldLine` must show when the only thing still held on the phone is a main focus, an alcohol answer, or a review day other than Sunday. Once the line about score answers is gone, a setup weight or close people too. One test for each. **No build for anyone outside the team before Part A contains the main focus and the review day.**
+- **After the copy** the screens and the score read the rows. Agreement off: the answers stay where they are and work as today.
+- **Setup repeated on a new phone:** the account's answers fill the screens, and only what the person changes is sent. The default Sunday never replaces a saved review day. No weight shows until "Hide my weight numbers" has been downloaded.
 
-**Two phones**
-
-| Data | Which wins |
+| Two phones change | Which wins |
 |---|---|
-| `setup_answers` | Only changed answers are sent, so different answers both survive. For the same answer, the last change wins |
+| The same setup answer | The last change |
 | Weight, close people | The newest date; on the same date, the last change |
-| Cigarettes a day | Goes with the tobacco answer, last change wins. Counts only for someone who smokes now |
-| Review day | Each week uses the latest start day before it |
-| Sleep times | As the rest of the check-in. An empty time from an older phone never removes a saved one before the copy is done |
+| Review day | Each week uses the latest `from_day` before it. For the same `from_day`, the last change |
+| Sleep times (S) | As the rest of the check-in. An empty time from an older phone never removes a saved one |
 
-## 4. Texts (drafts for Dr. Fatima, Halimat and Seima)
+## 4. Score: setup weight and close people get a date
 
-- Sign-out, always: add language to the settings line. Add: "Some details of your food and drink logs, such as amounts of alcohol, are also saved only on this phone."
-- Sign-out, **if the reasons stay on the phone** and the person wrote something: "What you wrote in your own words about why you want to stay healthy is saved only on this phone. If you sign out now, it's deleted. To keep a copy, export your data first."
-- Under that text box in setup: "Saved only on this phone." Without it, the "safe if you lose your phone" promise is not true for this text.
-- Until S ships, sign-out also names sleep times.
-- Agreement off: the existing "saved only on this phone" warning also covers the new answers.
+**Built, in its own pull request.** Before it, these two counted forever: the score used the setup value whenever no newer answer was valid.
 
-## 5. Questions
+- **Both become dated answers** from the day setup finished, also before the copy. Weight counts for 90 days and close people for 6 months, as for review answers. After that the area is **not measured**, never 0.
+- **Setup date not known:** the first check-in day, never today. With no check-in either, they don't count (`setupDayFor`).
+- **"Why your score moved"** gives the month of the answer as the reason. Scores saved for past days don't change.
+- **Low-weight protection, same pull request:** it uses the last known weight, however old. The three places that check it (`useFocusOffer`, `areaDetail`, `useFirstScore`) share one function (`hasLowWeight`), and the last weight is read without a time limit. This also closes the same gap for weights typed in the review. A deleted weight isn't used.
+- The scoring spec, its tests, the config's release notes and compliance 6.3 say this. No points or limits change.
+- **Areas to add** (branch `areas-to-add`) must use the same expiry for the setup weight and close people: `useAreaAnswers` counts any setup weight as "has weight", and has no expiry date for setup answers. The second of the two to merge fixes it.
 
-**For Dr. Fatima**
+## 5. Part S
 
-1. **Part A:** the agreement says "the answers you give in this app" and "Nothing leaves the phone until you sign in". Is that enough for these answers? The ticked reasons, vegetable days and the blood pressure question are not used in the score; I would store them only to give them back. Yes, or leave them on the phone?
-2. **Part S:** compliance 3.4 says confirmed sleep times are phone only, and the Health Connect policy lists them under "On your phone" (its server line does say "when you slept"). May they go to the account, also when the suggestion came from Apple Health or Health Connect? Both texts change before S ships.
-3. **Part B:** my advice is to leave the text on the phone: the app never uses it after setup. If you allow it, it gets its own table and pull request, both deletes and the export cover it, and it never goes to logs, AI or buddies.
+Not before the text changes in ruling 2, in the same pull request. Only confirmed times. It needs a phone migration too: phones downloaded their check-ins without these columns, so check-ins are downloaded again once. The phone's own times are kept until its copy has been sent. It takes the next free number.
 
-**For Hirao:** a new table rather than `profile` columns? And `review_days` here, so 1d builds on it?
+## 6. Texts
 
-## 6. Pull requests and time
+- Sign-out lines: ruling 4, word for word. The line on setup answers shows only when one of them was answered. The lines "until Part A" and "until Part S" go away with that part.
+- "Saved only on this phone." stands under the text box in setup.
+- The save screen (ruling 5) changes already in the language pull request.
+- The lawyer lists, compliance 3.4 and L13 change with each part (ruling 6). The new agreement text is needed before anyone outside the team gets a build.
+- **For Halimat (1e):** the setup weight now has a real date, so the list of weights can show it instead of "From setup".
 
-1. **Server, part A:** tables, column, rollback, database tests for access, both deletes and export.
-2. **Phone, part A:** migration 20, sync, one-time copy, sign-out texts, two-phone and upgrade tests. After `areas-to-add`, which changes the same files.
-3. **Part S:** server columns, phone sync, policy and compliance text. No phone migration.
-4. **Part B:** only if approved.
+## 7. Pull requests and time
 
-About 2 hours of my time for 1 to 3, mostly test runs, without reviews. RF-210 closes after 3, with a test on two phones' data: answer everything, sign out, sign in, same answers and same score.
+1. **Score** (section 4). No migration, so it can go first.
+2. **Server, part A:** tables, rollback, database tests for access, agreement, exact choices, both deletes and export.
+3. **Phone, part A:** migration 20, sync, copy, sign-out texts, lawyer lists; tests for upgrade, two phones and a stopped copy. After `areas-to-add`.
+4. **Part S.**
+
+About 2 to 3 hours of my time, mostly test runs, without reviews. RF-210 closes after 4, with this test: answer everything, sign out, sign in, same synced answers and same score.

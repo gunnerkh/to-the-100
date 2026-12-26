@@ -72,9 +72,12 @@ export const RhythmStep = () => {
   const leave = async () => {
     if (isLeaving.current) return
     isLeaving.current = true
+    // From here, not from the answer: Back during the check would be followed by the next step or the finish.
+    changeBusy(true)
     if (await services.isSignedIn().catch(() => false)) {
       await finishSignedIn()
     } else {
+      changeBusy(false)
       goNext()
     }
     isLeaving.current = false

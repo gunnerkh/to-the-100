@@ -114,6 +114,7 @@ const sources: DayScoringSources = {
   weekly,
   quitPlan: { status: 'active', quitDate: addDays(today, -1) },
   tobaccoRow: null,
+  setupDay: '2026-11-01',
 }
 
 // The live score exactly as useCheckInState calculates it: the 30 loaded days, the time now, and the same sources.
@@ -129,6 +130,7 @@ const liveScore = ({ now = liveNow, history = checkInHistoryFor(today) }: { now?
       weekly: weeklyScoringSources(weekly, history.at(-1)!, answers.profile.heightCm),
       quitPlan: sources.quitPlan,
       tobaccoRow: null,
+      setupDay: '2026-11-01',
     },
   )
 

@@ -4,7 +4,7 @@ import type { AlcoholAnswer } from '../../onboardingAnswers'
 import { setAlcohol } from '../../onboardingFlow'
 import { AppText, Disclosure, OnboardingScreen, PrimaryButton, SingleChoice } from '../OnboardingParts'
 
-const alcoholOptions: readonly { value: AlcoholAnswer; labelKey: 'onboarding.alcohol.noOrRarely' | 'common.yes' }[] = [
+export const alcoholOptions: readonly { value: AlcoholAnswer; labelKey: 'onboarding.alcohol.noOrRarely' | 'common.yes' }[] = [
   { value: 'noOrRarely', labelKey: 'onboarding.alcohol.noOrRarely' },
   { value: 'yes', labelKey: 'common.yes' },
 ]

@@ -20,7 +20,7 @@ import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
-import { createWeeklyReviewStore } from './weeklyReviewStore'
+import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
 export type WeeklyReviewSetup = {
   onboarding?: Partial<OnboardingAnswers>
@@ -40,6 +40,8 @@ export type WeeklyReviewSetup = {
   focusDaysOpenFails?: boolean
   // Opens the meal logs instead of the real food_days repository (a store that is slow or can't be opened).
   openMealLogs?: () => Promise<MealLogStore>
+  // Opens the weekly review's answers instead of the real store (one that is slow or can't be opened).
+  openWeeklyReview?: () => Promise<WeeklyReviewStore>
 }
 
 // Sunday 29 November 2026, 15:00 (a review day for the default review day, Sunday). Onboarding on 20 November.
@@ -58,6 +60,7 @@ export const setUpWeeklyReview = async ({
   focusDaysStore,
   focusDaysOpenFails = false,
   openMealLogs,
+  openWeeklyReview,
 }: WeeklyReviewSetup = {}) => {
   const db = await openTestDatabase()
   if (seed) await seed(db)
@@ -107,7 +110,7 @@ export const setUpWeeklyReview = async ({
   }
   const Providers = ({ children }: { children: ReactNode }) => (
     <OnboardingTestProviders repository={repository} services={services} language={language}>
-      <WeeklyReviewProvider openStore={async () => store}>
+      <WeeklyReviewProvider openStore={openWeeklyReview ?? (async () => store)}>
         <CheckInProvider openStore={async () => checkInStore}>
           <FocusDaysProvider openStore={openFocusDays}>
             <MealLogProvider openStore={openMealLogStore}>{children}</MealLogProvider>

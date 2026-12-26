@@ -176,6 +176,7 @@ const sourcesWith = (records: readonly CheckInRecord[]): DayScoringSources => ({
   weekly: null,
   quitPlan: null,
   tobaccoRow: null,
+  setupDay: '2026-11-20',
 })
 
 beforeEach(async () => {

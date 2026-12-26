@@ -100,6 +100,8 @@ export type ReviewLocalState = {
   onboardingStrengthWritten: boolean
   // RF-33: screen 8's "Make it my focus" was saved as a focus row (or is no longer due).
   onboardingFocusWritten: boolean
+  // Areas to add, "Not now": item id to the check-in day it was put off on (areasToAdd.ts).
+  areasPutOff: Readonly<Record<string, string>>
 }
 
 export const emptyLocalState: ReviewLocalState = {
@@ -114,6 +116,7 @@ export const emptyLocalState: ReviewLocalState = {
   catchUp: null,
   onboardingStrengthWritten: false,
   onboardingFocusWritten: false,
+  areasPutOff: {},
 }
 
 export const parseLocalState = (json: string | null): ReviewLocalState => {
@@ -130,6 +133,15 @@ export type ItemAnswer = { kind: 'who5' | 'purpose'; weekStart: string; index: n
 
 const itemQuestions = { who5: { draft: 'who5Draft', count: 5 }, purpose: { draft: 'purposeDraft', count: 2 } } as const
 
+const itemsAnswer = (kind: ItemAnswer['kind'], items: number[], today: string): PeriodicAnswer => {
+  const total = items.reduce((sum, item) => sum + item, 0)
+  const value = kind === 'who5' ? total : Math.round((total / items.length) * 10) / 10
+  return { answerType: kind, answeredOn: today, value, itemAnswers: items }
+}
+
+/** Both purpose statements at once, without a draft (Areas to add, A4). */
+export const purposeAnswer = (statements: readonly [number, number], today: string): PeriodicAnswer => itemsAnswer('purpose', [...statements], today)
+
 // WHO-5 and purpose (6.1, 7): a draft on the phone until every statement is answered, and then also the full answer. Both
 // come from the same `state`, so an old draft that was deleted is never completed (RF-165).
 export const withItemAnswer = (
@@ -142,9 +154,7 @@ export const withItemAnswer = (
   items[index] = value
   const next: ReviewLocalState = { ...state, [draft]: { weekStart, answers: items } }
   if (!items.every((item): item is number => item !== null)) return { state: next, completed: null }
-  const total = items.reduce((sum, item) => sum + item, 0)
-  const full = kind === 'who5' ? total : Math.round((total / count) * 10) / 10
-  return { state: next, completed: { answerType: kind, answeredOn: today, value: full, itemAnswers: items } }
+  return { state: next, completed: itemsAnswer(kind, items, today) }
 }
 
 // ---- Screens and the plan ---------------------------------------------------------------------------------

@@ -1,0 +1,471 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import {
+  createCheckInRepository as createCheckIns,
+  createHealthNumberSettingsRepository as createSettings,
+  createHealthNumbersRepository as createReadings,
+  createPeriodicAnswersRepository as createPeriodic,
+  createWeeklyAnswersRepository,
+  eraseHealthData,
+  type HealthNumberInput,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
+import { StyleSheet } from 'react-native'
+import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
+import { addDays } from './checkInAnswers'
+import { AddEntryScreen, AreaDetailScreen, AreasToAddScreen, HomeScreen } from './components'
+import { colors } from './consts'
+import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { openTestDatabase } from './sync/testDatabase'
+
+// The Home card, the list and the area pages of Areas to add (home-and-pillars A2, A3, A9; pillar-detail 5) on the app's
+// own stores and database. Wednesday 2 December 2026, 15:00.
+const today = '2026-12-02'
+
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 360, height: 800, scale: 3, fontScale: mockFontScale }),
+}))
+let mockScheme: 'light' | 'dark' = 'light'
+jest.mock('./hooks/useAppColorScheme', () => ({ useAppColorScheme: () => mockScheme }))
+
+// RF-120: sql.js compiles its WebAssembly on the first open.
+beforeAll(async () => {
+  await (await openTestDatabase()).close()
+})
+beforeEach(() => {
+  mockFontScale = 1
+  mockScheme = 'light'
+})
+
+const profile = (change: Partial<OnboardingAnswers['profile']>): OnboardingAnswers['profile'] => ({ ...emptyAnswers.profile, ...change })
+// Smoke-free, Family and friends, Body: 3 areas.
+const threeAreas: Partial<OnboardingAnswers> = {
+  tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+  profile: profile({ heightCm: 170, weightKg: 72 }),
+}
+const reading = (measuredOn: string, change: Partial<HealthNumberInput> = {}): HealthNumberInput => ({
+  numberType: 'blood_pressure',
+  value: 131,
+  valueSecondary: 83,
+  unit: 'mmHg',
+  measuredOn,
+  inTargetRange: 'yes',
+  source: 'manual',
+  ...change,
+})
+const writeOptions = { updatedAt: areasNow.toISOString(), newId: newTestId }
+
+const strengthAnswered = async (db: SqlDatabase) => void (await createWeeklyAnswersRepository(db).saveAnswers('2026-11-30', { strengthDays: 2 }, writeOptions))
+// 3 answered days, one of them with drinks.
+const drinksRecently = async (db: SqlDatabase) => {
+  for (const [back, drinks] of [[1, 0], [2, 3], [3, 0]] as const) await createCheckIns(db).saveAnswers(addDays(today, -back), { drinks }, writeOptions)
+}
+
+type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
+const saveReading = (app: App, input: HealthNumberInput) =>
+  act(async () => {
+    await app.readings.insertReading(input, writeOptions)
+    app.readingChanges.notify()
+  })
+
+const renderList = async (setup: AreasToAddSetup = {}) => {
+  const app = await setUpAreasToAdd(setup)
+  const onOpen = jest.fn()
+  const onHome = jest.fn()
+  await render(
+    <app.Providers>
+      <AreasToAddScreen onOpen={onOpen} onBack={jest.fn()} onHome={onHome} />
+    </app.Providers>,
+  )
+  if (setup.consent !== false) await screen.findByTestId('area.add.measured')
+  return { ...app, onOpen, onHome }
+}
+const renderHome = async (setup: AreasToAddSetup = {}) => {
+  const app = await setUpAreasToAdd(setup)
+  const onOpen = jest.fn()
+  await render(
+    <app.Providers>
+      <HomeScreen onOpen={onOpen} />
+    </app.Providers>,
+  )
+  await screen.findByTestId(/^home\.score\.state\.(building|number|off)$/)
+  return { ...app, onOpen }
+}
+const renderArea = async (pillar: Parameters<typeof AreaDetailScreen>[0]['pillar'], setup: AreasToAddSetup = {}) => {
+  const app = await setUpAreasToAdd(setup)
+  const onOpen = jest.fn()
+  await render(
+    <app.Providers>
+      <AreaDetailScreen pillar={pillar} onOpen={onOpen} onBack={jest.fn()} />
+    </app.Providers>,
+  )
+  await screen.findByTestId(/^area\.detail\.state\.(notAdded|building|partial|full)$/)
+  return { ...app, onOpen }
+}
+
+const press = (testID: string) => fireEvent.press(screen.getByTestId(testID))
+// "area.add.row.purpose" in the order of the page.
+const rows = () => screen.getAllByTestId(/^area\.add\.row\.[A-Za-z]+$/).map((row) => (row.props.testID as string).replace('area.add.row.', ''))
+const fillingIn = () => screen.queryAllByTestId(/^area\.add\.fillingIn\./).map((row) => (row.props.testID as string).replace('area.add.fillingIn.', ''))
+
+describe('the list (A3)', () => {
+  it('one row with a primary button, the others as whole rows, and what fills in; together with measured 11', async () => {
+    const { onOpen } = await renderList({ onboarding: threeAreas })
+    expect(screen.getByTestId('area.add.measured')).toHaveTextContent('3 of 11 areas measured.')
+    expect(rows()).toEqual(['purpose', 'activity', 'strength', 'healthNumbers', 'alcohol'])
+    expect(fillingIn()).toEqual(['food', 'sleep', 'mood'])
+    expect(3 + rows().length + fillingIn().length).toBe(11)
+    expect(screen.getByTestId('area.add.row.purpose.button')).toHaveTextContent('Add now')
+    await press('area.add.row.purpose.button')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'purpose' })
+    expect(screen.getByTestId('area.add.row.strength.button').props.accessibilityRole).toBe('button')
+    expect(screen.getByLabelText('Purpose. Answer 2 short questions. About 30 seconds.')).toBeOnTheScreen()
+    await press('area.add.row.healthNumbers.button')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: null })
+    // Drawn with "check-in" in one piece; a screen reader gets the plain line (Halimat, 26 Dec).
+    const food = screen.getByTestId('area.add.fillingIn.food')
+    expect(food).toHaveTextContent(/today's c\u2060h\u2060e\u2060c\u2060k\u2060-\u2060i\u2060n\./)
+    expect(food.props.accessibilityLabel).toMatch(/today's check-in\.$/)
+    await press('area.add.fillingIn.food')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'area', pillar: 'food' })
+  })
+
+  it('11h: "Add 2 more" only while 2 areas that count at once are left', async () => {
+    const { baseline: _closePeople, ...withoutFamily } = threeAreas
+    await renderList({ onboarding: { ...withoutFamily, alcohol: 'noOrRarely', profile: profile({ heightCm: 170, weightKg: 72 }) } })
+    expect(screen.getByTestId('area.add.measured')).toHaveTextContent('3 of 11 areas measured.')
+  })
+
+  it('a reading, whatever the answer about the target, moves Health numbers to filling in with its line, at once', async () => {
+    const app = await renderList({ onboarding: threeAreas })
+    await saveReading(app, reading('2026-12-01', { inTargetRange: 'no' }))
+    await waitFor(() => expect(rows()).not.toContain('healthNumbers'))
+    expect(fillingIn()).toContain('healthNumbers')
+    expect(screen.getByTestId('area.add.fillingIn.healthNumbers')).toHaveTextContent(/Your reading is saved\. It doesn't count in your score right now\./)
+    expect(screen.getByTestId('area.add.measured')).toHaveTextContent('3 of 11 areas measured.')
+    expect(screen.queryByText(/131|83/)).toBeNull()
+  })
+
+  it('the other answers count the same, and "Delete my health information" makes it an item again', async () => {
+    const app = await renderList({ onboarding: threeAreas, seed: async (db) => void (await createReadings(db).insertReading(reading('2026-12-01', { inTargetRange: 'not_sure' }), writeOptions)) })
+    expect(fillingIn()).toContain('healthNumbers')
+    await act(async () => {
+      await eraseHealthData(app.db, { at: 't2', serverErasePending: false })
+      app.readingChanges.notify()
+    })
+    await waitFor(() => expect(rows()).toContain('healthNumbers'))
+  })
+
+  it.each([
+    ['366 days old', reading(addDays(today, -366)), false],
+    ['blood sugar, left out of the score', reading('2026-12-01', { numberType: 'hba1c', value: 5.6, valueSecondary: null, unit: 'percent' }), true],
+  ] as const)('a reading %s: still an item', async (_name, input, leavesOutSugar) => {
+    await renderList({
+      onboarding: threeAreas,
+      seed: async (db) => {
+        await createReadings(db).insertReading(input, writeOptions)
+        if (leavesOutSugar) await createSettings(db).saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: today }, writeOptions)
+      },
+    })
+    expect(rows()).toContain('healthNumbers')
+    expect(fillingIn()).not.toContain('healthNumbers')
+    if (leavesOutSugar) expect(screen.getByText('Blood pressure or cholesterol, if you have a recent reading.')).toBeOnTheScreen()
+  })
+
+  it('score off: Home at once, with nothing shown', async () => {
+    const { onHome } = await renderList({ consent: false })
+    await waitFor(() => expect(onHome).toHaveBeenCalledTimes(1))
+    expect(screen.queryByTestId('area.add')).toBeNull()
+  })
+
+  it.each((['en', 'az', 'ja'] as const).flatMap((language) => (['light', 'dark'] as const).map((scheme) => [language, scheme] as const)))(
+    'at 195%% text in %s, %s: nothing has a line limit, one primary button, no "0"',
+    async (language, scheme) => {
+      mockFontScale = 1.95
+      mockScheme = scheme
+      await renderList({ onboarding: threeAreas, language })
+      const texts = within(screen.getByTestId('area.add')).getAllByText(/./)
+      for (const text of texts) expect(text.props.numberOfLines).toBeUndefined()
+      const primary = screen.getAllByRole('button').filter((button) => StyleSheet.flatten(button.props.style)?.backgroundColor === colors[scheme].accent)
+      expect(primary).toHaveLength(1)
+      expect(screen.queryByText(/(^|\s)0(\s|$)/)).toBeNull()
+    },
+  )
+})
+
+describe('the Home card (A2)', () => {
+  it('names one area, with a secondary button; "Not now" shows the next one and keeps the count', async () => {
+    const { onOpen } = await renderHome({ onboarding: threeAreas })
+    expect(screen.getByText('Areas to add · 5 left')).toBeOnTheScreen()
+    expect(screen.getByTestId('home.areasToAdd.item.purpose', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByLabelText('Purpose. Answer 2 short questions. About 30 seconds.')).toBeOnTheScreen()
+    await press('home.areasToAdd.add')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'purpose' })
+    await press('home.areasToAdd.notNow')
+    expect(screen.queryByTestId('home.areasToAdd.item.purpose', { includeHiddenElements: true })).toBeNull()
+    expect(screen.getByText('Areas to add · 5 left')).toBeOnTheScreen()
+  })
+
+  it('A9 case 12: with weight numbers hidden Body is counted but never suggested', async () => {
+    await renderHome({ onboarding: { ...threeAreas, profile: profile({ hideWeight: true }), baseline: emptyBaseline } })
+    const shown: string[] = []
+    while (screen.queryByTestId('home.areasToAdd')) {
+      shown.push((screen.getByTestId(/^home\.areasToAdd\.item\./, { includeHiddenElements: true }).props.testID as string).replace('home.areasToAdd.item.', ''))
+      await press('home.areasToAdd.notNow')
+    }
+    expect(shown).not.toContain('body')
+    // Readings don't count yet, so they are never suggested either.
+    expect(shown).not.toContain('healthNumbers')
+    expect(shown).toEqual(expect.arrayContaining(['purpose', 'closePeople', 'strength', 'alcohol']))
+  })
+
+  it('score off: no card', async () => {
+    await renderHome({ consent: false })
+    expect(screen.queryByTestId('home.areasToAdd')).toBeNull()
+  })
+
+  it('A9 case 11g: Your areas tell saved, building and not added apart for a screen reader', async () => {
+    const app = await renderHome({ onboarding: threeAreas })
+    expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, not added yet')
+    await saveReading(app, reading('2026-12-01'))
+    await waitFor(() => expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, saved, not measured right now'))
+  })
+})
+
+describe('the weight from setup stops counting after 90 days (RF-210)', () => {
+  // Setup finished on 20 November 2026: the last day that counts is 18 February 2027.
+  const lastDay = new Date(2027, 1, 18, 15, 0)
+  const dayAfter = new Date(2027, 1, 19, 15, 0)
+  const lastAdded = 'Last added November 2026. You can add a new one.'
+  // Everything the Home card can offer, in order.
+  const suggestions = async () => {
+    const shown: Record<string, string> = {}
+    while (screen.queryByTestId('home.areasToAdd')) {
+      const id = (screen.getByTestId(/^home\.areasToAdd\.item\./, { includeHiddenElements: true }).props.testID as string).replace('home.areasToAdd.item.', '')
+      shown[id] = within(screen.getByTestId('home.areasToAdd')).queryByText(lastAdded) ? 'expired' : 'other'
+      await press('home.areasToAdd.notNow')
+    }
+    return shown
+  }
+  const typedWeight = (answeredOn: string) => async (db: SqlDatabase) =>
+    void (await createPeriodic(db).saveAnswer({ answerType: 'weight', answeredOn, value: 71, itemAnswers: null }, writeOptions))
+
+  it("Home's card offers it from day 91, not on day 90", async () => {
+    await renderHome({ onboarding: threeAreas, now: lastDay })
+    expect(await suggestions()).not.toHaveProperty('body')
+    await screen.unmount()
+    await renderHome({ onboarding: threeAreas, now: dayAfter })
+    expect(await suggestions()).toHaveProperty('body', 'expired')
+  })
+
+  it('the list says when it was added', async () => {
+    await renderList({ onboarding: threeAreas, now: dayAfter })
+    expect(within(screen.getByTestId('area.add.row.body')).getByText(lastAdded)).toBeOnTheScreen()
+  })
+
+  it('the list asks for the weight again with the height, when that is missing too', async () => {
+    await renderList({ onboarding: { ...threeAreas, profile: profile({ weightKg: 72 }) }, now: dayAfter })
+    expect(within(screen.getByTestId('area.add.row.body')).getByText('Add your height and weight.')).toBeOnTheScreen()
+  })
+
+  it("Body's page says when it was added, with the question", async () => {
+    const { onOpen } = await renderArea('body', { onboarding: threeAreas, now: dayAfter })
+    expect(screen.getAllByText(lastAdded).length).toBeGreaterThan(0)
+    await press('area.detail.nextStep.addNow')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'weight' })
+  })
+
+  it('a newer weight typed since then counts instead', async () => {
+    await renderList({ onboarding: threeAreas, now: dayAfter, seed: typedWeight('2027-01-10') })
+    expect(rows()).not.toContain('body')
+  })
+
+  it('weekly answers that could not be read: no month, as a newer weight may be among them', async () => {
+    const app = await setUpAreasToAdd({ onboarding: threeAreas, now: dayAfter, seed: typedWeight('2027-01-10') })
+    jest.spyOn(app.weekly, 'load').mockRejectedValue(new Error('disk'))
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await render(<app.Providers><AreaDetailScreen pillar="body" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+    await screen.findByTestId(/^area\.detail\.state\.(notAdded|building|partial|full)$/)
+    expect(screen.queryByText(/Last added/)).toBeNull()
+    warn.mockRestore()
+  })
+})
+
+describe('the area pages ask only for what can be answered there (RF-198)', () => {
+  it.each([
+    ['smokeFree', 'tobacco'],
+    ['fitness', 'strength'],
+    ['familyFriends', 'closePeople'],
+    ['purpose', 'purpose'],
+    ['body', 'weight'],
+    ['alcohol', 'alcohol'],
+  ] as const)('%s with setup skipped: "Add now" opens %s', async (pillar, question) => {
+    const { onOpen } = await renderArea(pillar)
+    await press('area.detail.nextStep.addNow')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question })
+  })
+
+  it.each([
+    ['fitness', { seed: strengthAnswered }, 'Your answer counts from your review day. This area is measured once you have 2 weekly answers.'],
+    ['alcohol', { onboarding: { alcohol: 'noOrRarely' as const }, seed: drinksRecently }, 'This area updates by itself 7 days after your last check-in with drinks.'],
+  ] as const)('%s, answered but not measured: only that line, no button and no "so far"', async (pillar, setup, line) => {
+    await renderArea(pillar, setup)
+    expect(screen.getByTestId('area.detail.nextStep.saved')).toHaveTextContent(line)
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Saved, not measured right now')
+    expect(screen.queryByText(/(days|weeks) so far|of 4 days|of 2 weeks/)).toBeNull()
+    expect(screen.queryByTestId('area.detail.nextStep.addNow')).toBeNull()
+    expect(screen.queryByTestId('area.detail.nextStep.startCheckIn')).toBeNull()
+    expect(screen.queryByText(/Not counted yet/)).toBeNull()
+    // The other part of Fitness can still be added; Alcohol has no other.
+    expect(screen.queryAllByTestId('area.detail.gapHelper')).toHaveLength(pillar === 'fitness' ? 1 : 0)
+  })
+
+  it('nothing saved: "Not counted yet" and the line about parts stay', async () => {
+    await renderArea('alcohol')
+    expect(screen.getByText(/Not counted yet/)).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.gapHelper')).toBeOnTheScreen()
+  })
+
+  it('Health numbers with a reading: its date, never its value or the target answer', async () => {
+    await renderArea('healthNumbers', { seed: async (db) => void (await createReadings(db).insertReading(reading('2026-12-01', { inTargetRange: 'no' }), writeOptions)) })
+    expect(screen.getByTestId('area.detail.reading.bloodPressure')).toHaveTextContent(/Measured .*1 .*Dec/)
+    expect(screen.getByTestId('area.detail.reading.cholesterol')).toHaveTextContent(/Not added yet/)
+    expect(screen.queryByText(/131|target/)).toBeNull()
+    expect(screen.getByTestId('area.detail.nextStep.saved')).toHaveTextContent("Your reading is saved. It doesn't count in your score right now.")
+    expect(screen.queryByText(/Not counted yet/)).toBeNull()
+  })
+
+  it('an answer that no longer counts says when it was added, with "Add now"', async () => {
+    const { onOpen } = await renderArea('purpose', {
+      seed: async (db) =>
+        void (await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-04-10', value: 4, itemAnswers: [4, 4] }, writeOptions)),
+    })
+    expect(screen.getByText('Last added April 2026. You can add a new one.')).toBeOnTheScreen()
+    await press('area.detail.addPart.purpose')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'addQuestion', question: 'purpose' })
+  })
+})
+
+describe('"Start check-in" only while its question is there (RF-208)', () => {
+  // Yesterday's food and drinks are answered; the areas are still building.
+  const building = (hours: number): AreasToAddSetup => ({
+    now: new Date(2026, 11, 2, hours, 0),
+    onboarding: { alcohol: 'yes' },
+    seed: async (db) => void (await createCheckIns(db).saveAnswers('2026-12-01', { drinks: 1, goodGroups: ['fruit'], limitAnswer: false }, writeOptions)),
+  })
+
+  it.each([
+    ['food', 'The food question comes back at 12:00.'],
+    ['alcohol', /comes? back at 12:00\./],
+  ] as const)('%s at 08:00: no button, and when the question comes back', async (pillar, line) => {
+    await renderArea(pillar, building(8))
+    expect(screen.queryByTestId('area.detail.nextStep.startCheckIn')).toBeNull()
+    expect(screen.getByText(line)).toBeOnTheScreen()
+  })
+
+  it.each(['food', 'alcohol'] as const)('%s at 12:00: "Start check-in"', async (pillar) => {
+    const { onOpen } = await renderArea(pillar, building(12))
+    await press('area.detail.nextStep.startCheckIn')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'checkIn' })
+    expect(screen.queryByText(/12:00/)).toBeNull()
+  })
+
+  describe('left open past 12:00', () => {
+    // The app's own timer, a second after 12:00, with nothing else changing.
+    const openBeforeNoon = () => {
+      const clock = { now: new Date(2026, 11, 2, 11, 59, 59, 900) }
+      const setup: AreasToAddSetup = { ...building(8), now: clock.now, services: { now: () => clock.now } }
+      const passNoon = () => {
+        clock.now = new Date(2026, 11, 2, 12, 0, 1)
+      }
+      return { setup, passNoon }
+    }
+    const wait = { timeout: 4000 }
+
+    it.each(['food', 'alcohol'] as const)('%s: "Start check-in" comes by itself', async (pillar) => {
+      const { setup, passNoon } = openBeforeNoon()
+      await renderArea(pillar, setup)
+      expect(screen.queryByTestId('area.detail.nextStep.startCheckIn')).toBeNull()
+      passNoon()
+      expect(await screen.findByTestId('area.detail.nextStep.startCheckIn', {}, wait)).toBeOnTheScreen()
+      expect(screen.queryByText(/12:00/)).toBeNull()
+    })
+
+    it("Home's Today card counts the food and drinks questions again", async () => {
+      const { setup, passNoon } = openBeforeNoon()
+      await renderHome(setup)
+      expect(await screen.findByText('2 questions')).toBeOnTheScreen()
+      passNoon()
+      expect(await screen.findByText('4 questions', {}, wait)).toBeOnTheScreen()
+    })
+  })
+})
+
+describe('from the page to the answer and back (A9 case 3)', () => {
+  it('Purpose: both answers, then the page shows the level', async () => {
+    const app = await renderArea('purpose')
+    const onClose = jest.fn()
+    await screen.rerender(
+      <app.Providers>
+        <AddEntryScreen question="purpose" onClose={onClose} onHome={jest.fn()} />
+      </app.Providers>,
+    )
+    await fireEvent.press(await screen.findByTestId('area.add.answer.4'))
+    await press('area.add.answer.4')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    await screen.rerender(
+      <app.Providers>
+        <AreaDetailScreen pillar="purpose" onOpen={jest.fn()} onBack={jest.fn()} />
+      </app.Providers>,
+    )
+    expect(await screen.findByTestId('area.detail.state.full')).toBeOnTheScreen()
+  })
+})
+
+describe('saved readings that could not be read', () => {
+  const setUpFailing = async () => {
+    const app = await setUpAreasToAdd({ onboarding: threeAreas, seed: async (db) => void (await createReadings(db).insertReading(reading('2026-12-01'), writeOptions)) })
+    jest.spyOn(app.readings, 'listReadings').mockRejectedValueOnce(new Error('disk'))
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    return app
+  }
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('the list says so, and "Try again" reads them again', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><AreasToAddScreen onOpen={jest.fn()} onBack={jest.fn()} onHome={jest.fn()} /></app.Providers>)
+    await fireEvent.press(await screen.findByTestId('area.add.tryAgain'))
+    await screen.findByTestId('area.add.measured')
+    expect(fillingIn()).toContain('healthNumbers')
+    expect(screen.queryByTestId('area.add.error')).toBeNull()
+  })
+
+  it('Home gives no count and never calls Health numbers not added', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><HomeScreen onOpen={jest.fn()} /></app.Providers>)
+    await waitFor(() => expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, not measured yet'))
+    await waitFor(() => expect(console.warn).toHaveBeenCalled())
+    await act(async () => undefined)
+    expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, not measured yet')
+    expect(screen.queryByTestId('home.areasToAdd')).toBeNull()
+  })
+
+  it('an area that needs no readings still opens', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><AreaDetailScreen pillar="purpose" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+    expect(await screen.findByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
+  })
+
+  it('Health numbers never says "Not added yet" for them; "Try again" shows the reading', async () => {
+    const app = await setUpFailing()
+    await render(<app.Providers><AreaDetailScreen pillar="healthNumbers" onOpen={jest.fn()} onBack={jest.fn()} /></app.Providers>)
+    await screen.findByTestId('area.detail.state.error')
+    expect(screen.queryByText(/Not added yet/)).toBeNull()
+    await press('area.detail.tryAgain')
+    await waitFor(() => expect(screen.getByTestId('area.detail.reading.bloodPressure')).toHaveTextContent(/Measured .*1 .*Dec/))
+  })
+})
