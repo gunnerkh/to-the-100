@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 172 cases: 70 P0, 95 P1, 7 P2. 150 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 173 cases: 70 P0, 96 P1, 7 P2. 151 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1474,7 +1474,7 @@ Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), and the language (MT-ME-22). "Notifications" is in MT-NOT-11 to 15. Me has **no** Profile, hide-weight or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), the language (MT-ME-22), and Help and contact (MT-ME-25). "Notifications" is in MT-NOT-11 to 15. Me has **no** Profile, hide-weight or Connected data rows yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1484,7 +1484,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Notifications" (from the build with the reminder settings) and "Language", each with the saved choice under it; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last. No offer to turn on AI reading in a build without AI (MT-ME-04) | |
+| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Notifications" (from the build with the reminder settings) and "Language", each with the saved choice under it; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last; then a card with "Help and contact" (from the build with 1f). No offer to turn on AI reading in a build without AI (MT-ME-04) | |
 | 2 | Look for account rows | No "Sign in" and no "Sign out" row (no backend). No developer links (no "health data check") | |
 
 #### MT-ME-02 · Turn off health information · **P0**
@@ -1860,6 +1860,28 @@ Not possible by hand: a choice that can't be saved (unit tests: `languageScreens
 | 12 | "Delete my account", then close the app fully and open it | The units follow the phone's region again | |
 
 Every number that can be typed comes back exactly: unit tests in `measureUnits.test.ts` (kg, lb, cm, in, ft and in). A choice that can't be saved: unit tests in `unitChoice.test.ts`.
+
+#### MT-ME-25 · Me → Help and contact · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [other-screens, Help and contact](../design/other-screens.md#help-and-contact-1f-26-dec-2026-halimat), test cases 1 to 7; rulings 5.12 | From the build with 1f. Steps 1 and 2: a team build without addresses. Steps 3 to 11: an in-room build with test addresses ([e2e.md, "Help and contact in full"](e2e.md#help-and-contact-in-full)), once more before the first build for people outside the team with the real ones. A phone with a mail account, and one with no mail app | AZ, JA, 200% on 360 x 800 with a long address, TalkBack, VoiceOver, Dark, Offline | Partly: `help-and-contact.yaml` (the screen, Need help and back, "Copy address", the version) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Signed out, open Me and scroll to the last card | "Help and contact" (`settings.help.title`), above "Sign in" when that row is there. It is also there signed in and with health information off | |
+| 2 | Tap it, in a build without addresses | "Need help?" and "App version: …", nothing about email, no policy or terms row | |
+| 3 | In-room build: tap it | The text about email (`settings.help.beforeEmail`), "Need help?", "Email us" with the address under it, "Copy address", "Privacy policy", "Terms of use", the version | |
+| 4 | Tap "Email us", then come back | A new message with only the address: no subject, no text | |
+| 5 | On a phone with no mail app, tap "Email us" | "No email app opened. You can copy the address." under the address (`settings.help.noEmailApp`), read aloud. It is gone after Back and opening the screen again. On an iPhone without Mail, write down what iOS itself shows | |
+| 6 | "Copy address", then paste it in another app | "Address copied" (`settings.help.addressCopied`), read aloud. The pasted text is the whole address | |
+| 7 | "Privacy policy" and "Terms of use" | Each opens in the phone's browser in the app's language. The address has nothing about you | |
+| 8 | Airplane mode: tap both again, then "Email us" and "Need help?" | "Needs internet" under both, and nothing opens. The other two work. The line goes when the internet is back | |
+| 9 | "Need help?", then Back, then Back | Back on Help and contact, then on Me | |
+| 10 | With a screen reader, go through the screen, and do steps 4, 7 and 9 | Starts on the title. "Email us, [address], button", "Privacy policy, link"; the version is plain text. After each return the focus is on the row that was used, in Me too | |
+| 11 | At 200% with a long address, in all three languages | Nothing cut, no "…", no added hyphen, everything reachable. Japanese breaks after プライバシー, メールで, アプリの, and ヘルプと in Me's row. Azerbaijani keeps "e-poçtla" together | |
+
+A copy that fails, and a browser that doesn't open: unit tests in `helpContact.test.tsx`.
 
 ---
 
@@ -2607,13 +2629,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 11 | 1 | 24 |
+| MT-ME | 12 | 12 | 1 | 25 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 11 | 7 | 0 | 18 |
-| **All** | **70** | **95** | **7** | **172** |
+| **All** | **70** | **96** | **7** | **173** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2642,6 +2664,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, MT-WR-12 |
+| Help and contact in Me (feature plan 1f) | MT-ME-25 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
 | PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |

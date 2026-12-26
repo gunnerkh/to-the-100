@@ -137,7 +137,19 @@ export { evidenceByPillar, evidenceMeaningKeys, evidenceWordKeys, isPillarId, pi
 export type { EvidenceLevel } from './scoreInfo'
 export { appLockClockToleranceMs, appLockGraceSeconds, appLockOnValue } from './appLock'
 export { appStoreUrls, checkingLineDelayMs, closeScreensMs, deleteHealthDeletedItems,deleteHealthKeptItems, deletingLineDelayMs, pastWeeksWaitMs, startOverTapDelayMs, storeNameKeys, storeSubscriptionUrls } from './privacy'
-export { deletionPageUrl, supportEmail, supportEmailFrom, supportEmailPlaceholder } from './support'
+export {
+  contactEmail,
+  deletionPageUrl,
+  looksLikeAnAddress,
+  privacyPolicyUrl,
+  reachableEmailFrom,
+  supportEmail,
+  supportEmailFrom,
+  supportEmailPlaceholder,
+  termsUrl,
+  webPageFrom,
+  webPageIn,
+} from './support'
 export { quitPlanHeroMaxFontScales, quitPlanMaxDaysAhead } from './quitPlan'
 export { languageNames, languageOptions } from './language'
 export { checkInTimeRange, reviewTimeRange } from './reminderSettings'

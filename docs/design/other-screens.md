@@ -127,9 +127,9 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 
 | | |
 |---|---|
-| Status | **Draft for the founder.** Picture: [screens-3.html](step1-2026-12-26/screens-3.html) 11 to 14. Not built until the founder has seen it |
+| Status | **Built** (Gunduz, 26 Dec 2026). The founder approved the drawing on 26 Dec: [screens-3.html](step1-2026-12-26/screens-3.html) 11 to 14 |
 | Rules | [Dr. Fatima's ruling 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec) |
-| Waits for | **Founder and counsel:** the support address, the policy and the terms |
+| Waits for | **Founder and counsel:** the support address, the policy and the terms. The app reads the three addresses from the build's settings (`apps/mobile/.env.example`); `{language}` in a web address becomes en, az or ja |
 
 **One row in Me, "Help and contact", that opens its own screen.** A card in Me was the first idea. With the signed text and the way to Need help?, it would put a paragraph and five lines in the middle of Me, and everyone would scroll past them each time. On its own screen the text is read at the right moment: just before someone writes.
 

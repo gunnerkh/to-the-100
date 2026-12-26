@@ -8,8 +8,15 @@ import { CardRowLine } from './CardRowLine'
 
 export type MenuRowProps = {
   label: string
+  // The label with its line breaks (japaneseBreaks.ts), for drawing only.
+  drawnLabel?: string
   // The saved choice, under the label.
   helper?: string
+  // Read instead of the label and the line under it.
+  accessibilityLabel?: string
+  accessibilityHint?: string
+  // A link opens a web page.
+  role?: 'button' | 'link'
   icon?: SmallIconProps['name']
   onPress: NonNullable<ComponentProps<typeof CardRowButton>['onPress']>
   testID: string
@@ -17,13 +24,20 @@ export type MenuRowProps = {
   ref?: Ref<ViewInstance>
 }
 
-// A row in Me that opens a screen.
-export const MenuRow = ({ label, helper, icon, onPress, testID, ref }: MenuRowProps) => {
+// A row that opens a screen, the mail app or a web page.
+export const MenuRow = ({ label, drawnLabel, helper, accessibilityLabel, accessibilityHint, role = 'button', icon, onPress, testID, ref }: MenuRowProps) => {
   const themeColors = useThemeColors()
   return (
-    <CardRowButton ref={ref} accessibilityRole="button" onPress={onPress} testID={testID}>
+    <CardRowButton
+      ref={ref}
+      accessibilityRole={role}
+      accessibilityLabel={accessibilityLabel ?? (drawnLabel ? label : undefined)}
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      testID={testID}
+    >
       <CardRowLine
-        label={label}
+        label={drawnLabel ?? label}
         icon={icon ? <SmallIcon name={icon} size={24} color={themeColors.accent} /> : null}
         end={<SmallIcon name="chevron-forward" size={24} color={themeColors.accent} />}
       />

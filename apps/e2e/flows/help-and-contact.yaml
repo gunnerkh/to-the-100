@@ -1,0 +1,106 @@
+# Me → Help and contact (docs/design/other-screens.md, "Help and contact"; its test cases 2, 4, 5 and 7, the parts a screen
+# can show).
+# Setup: a fresh install, onboarding finished, not signed in.
+# Expected:
+#   - The row in Me's last card opens the screen. "Need help?" opens Need help, and its Back returns here. The version shows.
+#   - Back goes to Me.
+#   - Only when the build has a support address: "Copy address" says "Address copied". Only when it has the two pages: their
+#     rows show.
+# A team build has no real addresses, so parts 3 and 4 are left out there and the flow still passes. To see the whole screen,
+# start Metro for the development build with test addresses, which no preview or production build accepts:
+#   EXPO_PUBLIC_SUPPORT_EMAIL=help@example.com \
+#   EXPO_PUBLIC_PRIVACY_POLICY_URL='https://example.com/{language}/privacy' \
+#   EXPO_PUBLIC_TERMS_URL='https://example.com/{language}/terms' pnpm start --clear
+# "Email us" and the two pages are not tapped: they leave the app, and a simulator has no mail account.
+# Not here, by hand (MT-ME-25): the mail app and the pages, no mail app, no internet, large text, AZ, JA, screen readers.
+# English text is checked against core-i18n in helpContactFlows.test.ts.
+appId: com.tothe100.app
+name: Help and contact - open it from Me, Need help and back
+tags:
+  - help-contact
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# 1. The screen.
+- runFlow: subflows/open-help-contact.yaml
+- assertVisible:
+    id: me.helpContact.title
+    text: 'Help and contact'
+- takeScreenshot: help-contact-01-top-${LANGUAGE}
+
+# 2. Need help? and back.
+- scrollUntilVisible:
+    element:
+      id: me.helpContact.needHelp
+- tapOn:
+    id: me.helpContact.needHelp
+- extendedWaitUntil:
+    visible:
+      id: needHelp.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: needHelp.back
+- extendedWaitUntil:
+    visible:
+      id: me.helpContact.needHelp
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.screen
+- waitForAnimationToEnd
+
+# 3. With a support address in the build.
+- runFlow:
+    when:
+      visible:
+        id: me.helpContact.emailUs
+    commands:
+      - assertVisible:
+          id: me.helpContact.beforeEmail
+      - scrollUntilVisible:
+          element:
+            id: me.helpContact.copyAddress
+      - tapOn:
+          id: me.helpContact.copyAddress
+      - extendedWaitUntil:
+          visible:
+            id: me.helpContact.addressCopied
+            text: 'Address copied'
+          timeout: 5000
+
+# 4. The last line, and with the two pages in the build their rows above it.
+- scrollUntilVisible:
+    element:
+      id: me.helpContact.appVersion
+- assertVisible:
+    id: me.helpContact.appVersion
+    text: 'App version: \d+\.\d+\.\d+'
+- runFlow:
+    when:
+      visible:
+        id: me.helpContact.privacyPolicy
+    commands:
+      - assertVisible:
+          id: me.helpContact.terms
+- takeScreenshot: help-contact-02-end-${LANGUAGE}
+
+# 5. Back to Me.
+- scrollUntilVisible:
+    element:
+      id: me.helpContact.back
+    direction: UP
+- tapOn:
+    id: me.helpContact.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me.helpAndContact
+    timeout: 5000

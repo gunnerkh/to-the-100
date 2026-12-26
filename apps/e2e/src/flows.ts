@@ -52,6 +52,7 @@ export const knownTags = [
   'focus',
   'reminders',
   'profile',
+  'help-contact',
   'largeText',
   'seed',
   'offline',

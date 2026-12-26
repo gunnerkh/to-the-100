@@ -2454,6 +2454,17 @@ export const ja: TranslationResource = {
         timeHelper: '{from}から{to}までのお好きな時間',
       },
     },
+    // Help and contact (step 1, 1f). Seima, 26 Dec 2026, step1-strings.md 11. NEEDS NATIVE REVIEW (batch 28).
+    help: {
+      title: 'ヘルプとお問い合わせ',
+      beforeEmail: 'メールでご連絡いただく場合は、健康に関する詳しい内容は、できるだけ書かないようお願いします。医療に関するアドバイスはできません。また、その日のうちにメールを読めないことがあります。今すぐ助けが必要な場合は、「困ったときは」を開いてください。',
+      copyAddress: 'アドレスをコピー',
+      addressCopied: 'アドレスをコピーしました',
+      noEmailApp: 'メールアプリを開けませんでした。アドレスはコピーできます。',
+      privacyPolicy: 'プライバシーポリシー',
+      terms: '利用規約',
+      appVersion: 'アプリのバージョン：{version}',
+    },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
   // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.

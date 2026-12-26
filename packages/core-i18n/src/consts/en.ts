@@ -2379,6 +2379,18 @@ export const en = {
         timeHelper: 'Any time between {from} and {to}',
       },
     },
+    // Help and contact (step 1, 1f). English signed by Dr. Fatima, 26 Dec 2026 (step1-rulings-2026-12-26.md 5.12). `beforeEmail` names
+    // the Need help screen: the words are those of `help.link`.
+    help: {
+      title: 'Help and contact',
+      beforeEmail: "If you email us, please leave out health details if you can. We can't give medical advice, and we may not read your email the same day. If you need help now, open Need help?",
+      copyAddress: 'Copy address',
+      addressCopied: 'Address copied',
+      noEmailApp: 'No email app opened. You can copy the address.',
+      privacyPolicy: 'Privacy policy',
+      terms: 'Terms of use',
+      appVersion: 'App version: {version}',
+    },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
   // Signed by Dr. Fatima, 23 Dec 2026.

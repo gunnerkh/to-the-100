@@ -6,7 +6,7 @@
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 26 December 2026 |
 | Strings | **11 rows**: row 11 is one word from Profile (1e-1); the others are one screen, "Help and contact" (step 1, 1f): 8 new keys and 2 texts used again from other screens |
-| Status | Drafts. The 8 new keys aren't in `az.ts` / `ja.ts` yet. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | Drafts. The 8 new keys are in `az.ts` / `ja.ts` with 1f (26 Dec). **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Read with | [step1-strings.md, section 11](step1-strings.md#11-help-and-contact-1f-batch-28): the same row numbers, with the reason for each choice |
 
 ## 1. Before this batch is sent
