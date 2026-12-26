@@ -3,7 +3,7 @@ import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { pillarLabelKeys } from './consts'
 import { safeLocale } from './locale'
-import type { ReviewDay } from './onboardingAnswers'
+import type { ReviewDayHistory } from './reviewDays'
 import { lastReviewDayBefore } from './scoreTrend'
 import { currentFocusFor, firstReviewDayFor } from './weeklyReview'
 
@@ -20,13 +20,14 @@ export type PastWeek = {
   pillar: PillarId | null
 }
 
-// The weekly review reads the focus rows of the last 182 days (weeklyReviewStore). Today can be 7 days after the newest
-// week's last day, so the 26th week can start before that, and would lose its focus.
+// The weekly review reads the focus rows of the last 189 days (weeklyReviewStore). Today can be 7 days after the newest
+// week's last day, so the 25th week starts up to 181 days back, or 183 after a change from Saturday to Monday. A 26th
+// could start 190 days back, and would lose its focus.
 export const pastWeeksMax = 25
 
 export type PastWeeksInput = {
   today: string
-  reviewDay: ReviewDay
+  history: ReviewDayHistory
   // The first day anything counts from: onboarding, the first stored score, or the day after a health erase.
   startDay: string | null
   scores: ReadonlyMap<string, number>
@@ -35,12 +36,18 @@ export type PastWeeksInput = {
 
 const isPillar = (pillar: string): pillar is PillarId => pillar in pillarLabelKeys
 
+/** The last finished review days, newest first, each found from the one after it: the review day may have changed. */
+export const pastReviewDaysFor = (today: string, history: ReviewDayHistory): string[] => {
+  const days: string[] = []
+  while (days.length < pastWeeksMax) days.push(lastReviewDayBefore(days.at(-1) ?? today, history))
+  return days
+}
+
 // Newest first: every finished week, with or without a review. This week is not over, so it is never in the list.
-export const pastWeeksFor = ({ today, reviewDay, startDay, scores, focus }: PastWeeksInput): PastWeek[] => {
+export const pastWeeksFor = ({ today, history, startDay, scores, focus }: PastWeeksInput): PastWeek[] => {
   if (startDay === null) return []
-  const firstReviewDay = firstReviewDayFor(startDay, reviewDay)
-  const latest = lastReviewDayBefore(today, reviewDay)
-  return Array.from({ length: pastWeeksMax }, (_, index) => addDays(latest, -7 * index))
+  const firstReviewDay = firstReviewDayFor(startDay, history)
+  return pastReviewDaysFor(today, history)
     .filter((day) => day >= firstReviewDay)
     .map((lastDay) => {
       const pillar = currentFocusFor(focus, lastDay)?.pillar

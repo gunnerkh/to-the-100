@@ -1,8 +1,12 @@
-import type { OnboardingRepository, ProfileFields, WriteOptions } from '@tothe100/platform-storage'
+import { checkInDayFor } from '@tothe100/core-scoring'
+import type { OnboardingRepository, ProfileFields, SetupChoices, WriteOptions } from '@tothe100/platform-storage'
+import { setupAnswerChoices } from '@tothe100/platform-sync'
 import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
-import { parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
+import { defaultRhythm, parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
 import { isOnboardingStep, type OnboardingStep } from './onboardingFlow'
+import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
+import { accountReviewDays } from './reviewDaysStore'
 
 export type OnboardingSnapshot = {
   answers: OnboardingAnswers
@@ -28,6 +32,9 @@ export type HealthDecision = {
   language: string
 }
 
+// What the person answered or changed now, of the answers that have rows in the account (RF-210).
+export type GivenChoices = SetupChoices & { reviewDay?: ReviewDay }
+
 // Everything onboarding writes. Local only: nothing here talks to a server.
 export type OnboardingStore = {
   load: () => Promise<LoadedOnboarding>
@@ -35,11 +42,16 @@ export type OnboardingStore = {
   loadHealthAgreement: () => Promise<HealthAgreement>
   // The synced profile row (RF-89), or null when there is none. Absent without one (tests).
   loadProfile?: () => Promise<SyncedProfile | null>
-  // The health-data decision or the synced profile changed outside onboarding (Me, Snap or say, a pull from another
-  // phone, a health erase). Returns an unsubscribe function. Absent when nothing outside onboarding can change them.
+  // The synced alcohol answer and main focus (RF-210). Absent without them (tests).
+  loadSetupChoices?: () => Promise<SetupChoices>
+  // The health-data decision, the synced profile or the synced setup answers changed outside onboarding (Me, Snap or say, a
+  // pull from another phone, a health erase). Returns an unsubscribe function. Absent when nothing outside onboarding can
+  // change them.
   onExternalChange?: (listener: () => void) => () => void
   // `guard`: after a health erase since that count nothing is stored, and it rejects with `healthErased` (RF-134, RF-160).
-  save: (snapshot: OnboardingSnapshot, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
+  // `setupChoices`: what the person answered or changed now of the alcohol answer and the main focus (RF-210). Only that
+  // goes to the account's rows, never an answer that is merely in memory. The review day too, when the account has one.
+  save: (snapshot: OnboardingSnapshot, options?: { unlessHealthErasedSince?: number; setupChoices?: GivenChoices }) => Promise<void>
   // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
   // longer counts. A "yes" to a text the server no longer accepts, or over a "yes" to a newer text, is not stored
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored.
@@ -70,6 +82,16 @@ export type OnboardingStoreDependencies = {
   onProfileSaved?: () => void
   // A pull of the profile, a merge after the first pull, or a health erase. Returns an unsubscribe function.
   onProfileChanged?: OnboardingStore['onExternalChange']
+  // The synced setup answers (RF-210, platform-storage `SetupAnswersRepository`). Left out: the answers alone.
+  setupAnswers?: { load: () => Promise<SetupChoices> }
+  // A pull of the setup answers, or their one-time copy. Returns an unsubscribe function.
+  onSetupAnswersChanged?: OnboardingStore['onExternalChange']
+  // The account's review days (RF-210): setup repeated on a new phone shows and changes them. Left out: the answers alone.
+  // `hasUnknownReviewDay`: the account has one only a newer app knows.
+  reviewDays?: ReviewDaysStore
+  hasUnknownReviewDay?: () => Promise<boolean>
+  // Setup was finished now: the app asks for a pass, which copies the setup answers to the account.
+  onSetupFinished?: () => void
   // platform-storage `readHealthEraseCount` on the onboarding database. `load` reads it before the answers, so a write
   // made from those answers can be skipped when a health erase committed after they were read (RF-101). Left out: tests.
   readHealthEraseCount?: () => Promise<number>
@@ -78,8 +100,8 @@ export type OnboardingStoreDependencies = {
 }
 
 // The profile fields the screens read through `answers.profile` (birth year, sex, height, wheelchair, hide weight).
-// Weight stays in the answers only. The typical day is read by the weekly review store, region and language are not
-// shown from the profile.
+// Weight is in the answers until its one-time copy to the periodic answers (RF-210). The typical day is read by the weekly
+// review store, region and language are not shown from the profile.
 export type SyncedProfile = Pick<ProfileFields, 'birthYear' | 'sex' | 'heightCm' | 'wheelchair' | 'hideWeight'>
 
 // The synced profile row is the source of truth once onboarding is done: it may hold another phone's answers, or the
@@ -104,6 +126,39 @@ export const withSyncedProfile = (answers: OnboardingAnswers, synced: SyncedProf
   return unchanged ? answers : { ...answers, profile }
 }
 
+const knownChoice = <Choice extends string>(choices: readonly Choice[], value: string | undefined): Choice | null =>
+  choices.find((choice) => choice === value) ?? null
+
+// The synced setup answers over the stored ones, by the same rule as the profile: the row wins once setup is done, and
+// before that it only fills what is unanswered. Before the one-time copy there is often no row, and the stored answer
+// counts. Unchanged answers come back as the same object.
+export const withSetupChoices = (answers: OnboardingAnswers, choices: SetupChoices | null | undefined, completed: boolean): OnboardingAnswers => {
+  if (!choices) return answers
+  const synced = {
+    alcohol: knownChoice(setupAnswerChoices.alcohol, choices.alcohol),
+    mainFocus: knownChoice(setupAnswerChoices.main_focus, choices.main_focus),
+  }
+  const alcohol = completed ? (synced.alcohol ?? answers.alcohol) : (answers.alcohol ?? synced.alcohol)
+  const mainFocus = completed ? (synced.mainFocus ?? answers.mainFocus) : (answers.mainFocus ?? synced.mainFocus)
+  return alcohol === answers.alcohol && mainFocus === answers.mainFocus ? answers : { ...answers, alcohol, mainFocus }
+}
+
+// What the person changed between two states of the answers. An answer that went empty (Skip, or health information
+// declined) isn't one: it never deletes the account's.
+export const changedSetupChoices = (before: OnboardingAnswers, after: OnboardingAnswers): GivenChoices => ({
+  ...(after.alcohol !== null && after.alcohol !== before.alcohol ? { alcohol: after.alcohol } : {}),
+  ...(after.mainFocus !== null && after.mainFocus !== before.mainFocus ? { main_focus: after.mainFocus } : {}),
+  // Skip puts `defaultRhythm` itself back: the default Sunday isn't a choice, and never replaces a saved review day.
+  ...(after.rhythm !== defaultRhythm && after.rhythm.reviewDay !== before.rhythm.reviewDay ? { reviewDay: after.rhythm.reviewDay } : {}),
+})
+
+// During setup the account's review day is the one shown. Afterwards the screens read the days themselves (reviewDays.ts).
+const withAccountReviewDay = (answers: OnboardingAnswers, account: ReviewDayHistory, completed: boolean): OnboardingAnswers => {
+  if (completed || account.length === 0) return answers
+  const reviewDay = chosenReviewDay(account)
+  return reviewDay === answers.rhythm.reviewDay ? answers : { ...answers, rhythm: { ...answers.rhythm, reviewDay } }
+}
+
 const combineSubscriptions =
   (sources: readonly (OnboardingStore['onExternalChange'] | undefined)[]): OnboardingStore['onExternalChange'] => {
     const present = sources.filter((source): source is NonNullable<typeof source> => source !== undefined)
@@ -122,7 +177,7 @@ export const firstStep: OnboardingStep = 'welcome'
 
 export const createOnboardingStore = (
   repository: OnboardingRepository,
-  { now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, deviceId, onProfileSaved, readHealthEraseCount, healthConsentText: text }: OnboardingStoreDependencies,
+  { now, newId, region, language, onHealthConsentChanged, onConsentDeclined, profile: syncedProfile, onProfileChanged, deviceId, onProfileSaved, setupAnswers, onSetupAnswersChanged, reviewDays, hasUnknownReviewDay, onSetupFinished, readHealthEraseCount, healthConsentText: text }: OnboardingStoreDependencies,
 ): OnboardingStore => {
   // The first completion time is kept; later saves never move it.
   let completedAt: string | null = null
@@ -139,17 +194,27 @@ export const createOnboardingStore = (
   }
 
   const loadProfile = syncedProfile ? () => syncedProfile.load() : undefined
+  const loadSetupChoices = setupAnswers ? () => setupAnswers.load() : undefined
+  const loadReviewDays = async (): Promise<ReviewDayHistory> => (reviewDays ? accountReviewDays(await reviewDays.load(), checkInDayFor(now())) : [])
+
+  // A day picked in setup when the account already has one. Without one it waits in the answers for its one-time copy.
+  const changeAccountReviewDay = async (day: ReviewDay): Promise<void> => {
+    const account = await loadReviewDays()
+    const isChanged = account.length > 0 ? chosenReviewDay(account) !== day : ((await hasUnknownReviewDay?.()) ?? false)
+    if (isChanged) await reviewDays?.change(reviewDayEntryFor(account.length > 0 ? account : historyFromSetup(day), checkInDayFor(now()), day))
+  }
 
   return {
     load: async () => {
       // Before the answers: an erase that commits after this read is then always seen as one since the answers (RF-101).
       const healthEraseCount = await readHealthEraseCount?.()
-      const [state, agreement, synced] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.()])
+      const [state, agreement, synced, choices, account] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.(), loadSetupChoices?.(), loadReviewDays()])
       completedAt = state?.completedAt ?? null
+      const isDone = completedAt !== null
       return {
-        answers: withSyncedProfile(parseAnswers(state?.answers), synced, completedAt !== null),
+        answers: withAccountReviewDay(withSetupChoices(withSyncedProfile(parseAnswers(state?.answers), synced, isDone), choices, isDone), account, isDone),
         currentStep: state && isOnboardingStep(state.currentStep) ? state.currentStep : firstStep,
-        completed: completedAt !== null,
+        completed: isDone,
         ...agreement,
         completedAt,
         healthEraseCount,
@@ -160,9 +225,11 @@ export const createOnboardingStore = (
 
     loadProfile,
 
-    onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged]),
+    loadSetupChoices,
 
-    save: async ({ answers, currentStep, completed }, guard) => {
+    onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged, onSetupAnswersChanged, reviewDays?.onExternalChange]),
+
+    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
       await repository.saveState(
@@ -172,9 +239,12 @@ export const createOnboardingStore = (
           completedAt: nextCompletedAt,
           updatedAt: timestamp,
         },
-        guard,
+        { unlessHealthErasedSince, ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}) },
       )
+      if (reviewDay !== undefined) await changeAccountReviewDay(reviewDay)
+      const isFinishedNow = completedAt === null && nextCompletedAt !== null
       completedAt = nextCompletedAt
+      if (isFinishedNow) onSetupFinished?.()
     },
 
     recordHealthDecision: async ({ granted, market, language: shownIn }) => {

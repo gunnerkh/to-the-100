@@ -1,7 +1,7 @@
 import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
-import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
+import { addDays, isLimitAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
   areaPickerOrder,
@@ -10,14 +10,13 @@ import {
   focusIdeaById,
   focusLibrary,
   oneOffFocusIdeaIds,
-  reviewDayOptions,
   weeklyReviewConfig,
   who5Enabled,
   type FocusIdea,
   type TypicalDay,
 } from './consts'
 import { daysBetween, dayNumber } from './homeState'
-import type { ReviewDay } from './onboardingAnswers'
+import { lastReviewDay, nextReviewDay, type ReviewDayHistory } from './reviewDays'
 
 // The weekly review's display and due rules (docs/design/weekly-review.md 1.0). Pure functions over stored records;
 // nothing here scores anything (core-scoring does). Days are local "YYYY-MM-DD" keys; the review window is the
@@ -35,11 +34,6 @@ export type ReviewWeek = {
   days: string[]
 }
 
-/** 0 is Sunday, as `Date.getDay()`. */
-export const reviewWeekdayNumber = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
-
-export const isReviewDayKey = (day: string, reviewDay: ReviewDay): boolean => dateOf(day).getDay() === reviewWeekdayNumber(reviewDay)
-
 export const reviewWeekFor = (reviewDayKey: string): ReviewWeek => ({
   reviewDay: reviewDayKey,
   weekStart: addDays(reviewDayKey, -6),
@@ -47,31 +41,22 @@ export const reviewWeekFor = (reviewDayKey: string): ReviewWeek => ({
   days: Array.from({ length: 7 }, (_, index) => addDays(reviewDayKey, index - 6)),
 })
 
-// The review week `day` is in, up to its coming review day.
-export const currentReviewWeekFor = (day: string, reviewDay: ReviewDay): ReviewWeek => reviewWeekFor(latestReviewDayOnOrBefore(addDays(day, 6), reviewDay))
-
-// The latest review day on or before `day`.
-export const latestReviewDayOnOrBefore = (day: string, reviewDay: ReviewDay): string => {
-  const back = (dateOf(day).getDay() - reviewWeekdayNumber(reviewDay) + 7) % 7
-  return addDays(day, -back)
-}
+// The review week of the coming review: the one that ends on the first review day on or after `day`.
+export const currentReviewWeekFor = (day: string, history: ReviewDayHistory): ReviewWeek => reviewWeekFor(nextReviewDay(history, day))
 
 // Section "First review": from onboarding day 3. A review day on day 1 or 2 has no review.
 export const isReviewEligible = (reviewDayKey: string, onboardingDay: string): boolean =>
   dayNumber(onboardingDay, reviewDayKey) >= firstReviewOnboardingDay
 
-export const firstReviewDayFor = (onboardingDay: string, reviewDay: ReviewDay): string => {
-  const candidate = latestReviewDayOnOrBefore(addDays(onboardingDay, firstReviewOnboardingDay - 1 + 6), reviewDay)
-  return isReviewEligible(candidate, onboardingDay) ? candidate : addDays(candidate, 7)
-}
+export const firstReviewDayFor = (onboardingDay: string, history: ReviewDayHistory): string =>
+  nextReviewDay(history, addDays(onboardingDay, firstReviewOnboardingDay - 1))
 
-export const isFirstReview = (reviewDayKey: string, onboardingDay: string, reviewDay: ReviewDay): boolean =>
-  reviewDayKey === firstReviewDayFor(onboardingDay, reviewDay)
+export const isFirstReview = (reviewDayKey: string, onboardingDay: string, history: ReviewDayHistory): boolean =>
+  reviewDayKey === firstReviewDayFor(onboardingDay, history)
 
-// H2: the onboarding strength answer is stored for the week before the review week that contains the onboarding day.
-export const onboardingStrengthWeekStart = (onboardingDay: string, reviewDay: ReviewDay): string => {
-  return addDays(currentReviewWeekFor(onboardingDay, reviewDay).weekStart, -7)
-}
+// H2: the onboarding strength answer is stored for the week of the last review day before the onboarding day.
+export const onboardingStrengthWeekStart = (onboardingDay: string, history: ReviewDayHistory): string =>
+  reviewWeekFor(lastReviewDay(history, addDays(onboardingDay, -1))).weekStart
 
 export const monthOf = (day: string): string => day.slice(0, 7)
 
@@ -411,9 +396,14 @@ export const weekChangeFor = (weeks: readonly WeeklyAnswersRecord[], weekStart: 
   return Object.keys(rest).length > 0 ? rest : null
 }
 
-// "Same as last week · 6 hours": the previous review week's value for this question.
-export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, key: keyof WeeklyAnswers): number | null =>
-  weeks.find((record) => record.weekStart === addDays(weekStart, -7))?.[key] ?? null
+// "Same as last week · 6 hours": this question's value in the week of the review before this one (RF-201). Only the row that
+// ends on that review day: after a changed day, one from Areas to add can lie between the two reviews. Null when that
+// review was skipped or has no answer.
+export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], history: ReviewDayHistory, weekStart: string, key: keyof WeeklyAnswers): number | null => {
+  const dayBeforeReview = addDays(weekStart, 5)
+  const previous = reviewWeekFor(lastReviewDay(history, dayBeforeReview))
+  return weeks.find((record) => record.weekStart === previous.weekStart)?.[key] ?? null
+}
 
 export type QuitOfferInput = {
   answer: number | null
@@ -650,16 +640,17 @@ export type CatchUpQuestion = 'social' | 'strength' | 'sitting' | 'cigarettes'
 
 export type SkippedWeekInput = {
   today: string
-  reviewDay: ReviewDay
+  history: ReviewDayHistory
   onboardingDay: string
   weeks: readonly WeeklyAnswersRecord[]
 }
 
-// The latest review week whose review wasn't saved, for the 6 days after its review day. Older skipped weeks are dropped.
-export const skippedWeekFor = ({ today, reviewDay, onboardingDay, weeks }: SkippedWeekInput): ReviewWeek | null => {
-  const lastReviewDay = latestReviewDayOnOrBefore(addDays(today, -1), reviewDay)
-  if (!isReviewEligible(lastReviewDay, onboardingDay)) return null
-  const week = reviewWeekFor(lastReviewDay)
+// The latest review week whose review wasn't saved, for the 6 days after its review day, also when a changed review day makes
+// the next review later. Older skipped weeks are dropped.
+export const skippedWeekFor = ({ today, history, onboardingDay, weeks }: SkippedWeekInput): ReviewWeek | null => {
+  const skippedDay = lastReviewDay(history, addDays(today, -1))
+  if (daysBetween(skippedDay, today) > 6 || !isReviewEligible(skippedDay, onboardingDay)) return null
+  const week = reviewWeekFor(skippedDay)
   const record = weeks.find((entry) => entry.weekStart === week.weekStart)
   return record?.completedAt ? null : week
 }

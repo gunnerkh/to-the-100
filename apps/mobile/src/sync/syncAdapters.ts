@@ -11,7 +11,9 @@ import {
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
   type ProfileRepository,
+  type ReviewDaysRepository,
   type ScoreSnapshotRepository,
+  type SetupAnswersRepository,
   type SyncOutboxEntry,
   type SyncOutboxRepository,
   type SyncStateRepository,
@@ -20,15 +22,19 @@ import {
   type UserSettingsSyncRecord,
 } from '@tothe100/platform-storage'
 import {
+  setupAnswerChoices,
   syncTables,
   toFocusDaySyncRecord,
   toHealthNumberSettingsSyncRecord,
   toHealthNumberSyncRecord,
   toProfileSyncRecord,
+  toReviewDaySyncRecord,
   toScoreSnapshotSyncRecord,
+  toSetupAnswerSyncRecord,
   toTobaccoSyncRecord,
   type Outbox,
   type OutboxEntry,
+  type SetupQuestion,
   type SyncRecord,
   type SyncStore,
   type SyncTable,
@@ -188,9 +194,42 @@ export const localSyncTable = <TRecord extends SyncRecord>(
   listIds: () => repository.listIds(),
 })
 
+const setupQuestionIds = Object.keys(setupAnswerChoices) as SetupQuestion[]
+
+/**
+ * The setup answers (RF-210). A live answer this app doesn't know (a newer app's) isn't stored, but it is remembered, so
+ * the one-time copy never sends this phone's older answer over it.
+ */
+const setupAnswersLocalTable = (repository: SetupAnswersRepository): LocalSyncTable => {
+  const table = localSyncTable(repository, toSetupAnswerSyncRecord)
+  return {
+    ...table,
+    putWireRecords: async (records) => {
+      for (const question of setupQuestionIds) {
+        const live = records.filter((record) => !record.deleted && (record as Record<string, unknown>).question === question)
+        if (live.length > 0) await repository.setUnknownAnswer(question, live.some((record) => toSetupAnswerSyncRecord(record) === null))
+      }
+      await table.putWireRecords(records)
+    },
+  }
+}
+
+/** The review days (RF-210). A live day this app doesn't know isn't stored, but remembered, as for the setup answers. */
+const reviewDaysLocalTable = (repository: ReviewDaysRepository): LocalSyncTable => {
+  const table = localSyncTable(repository, toReviewDaySyncRecord)
+  return {
+    ...table,
+    putWireRecords: async (records) => {
+      if (records.some((record) => !record.deleted && toReviewDaySyncRecord(record) === null)) await repository.markUnknownDay()
+      await table.putWireRecords(records)
+    },
+  }
+}
+
 /**
  * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
- * (not its local state), the tobacco row (the quit plan), the profile, the health numbers and the daily score.
+ * (not its local state), the tobacco row (the quit plan), the profile, the health numbers, the daily
+ * score, the setup answers and the review days.
  */
 export const localSyncTables = ({
   userSettings,
@@ -204,6 +243,8 @@ export const localSyncTables = ({
   healthNumbers,
   healthNumberSettings,
   scoreSnapshots,
+  setupAnswers,
+  reviewDays,
 }: {
   /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
   userSettings?: UserSettingsRepository
@@ -234,6 +275,10 @@ export const localSyncTables = ({
    * drops a row this app cannot hold (an unknown pillar, a value out of range).
    */
   scoreSnapshots?: ScoreSnapshotRepository
+  /** The alcohol answer and the main focus (RF-210): a health table, natural key `{question}`. */
+  setupAnswers?: SetupAnswersRepository
+  /** The weekly review day (RF-210): a setting, natural key `{fromDay}`. */
+  reviewDays?: ReviewDaysRepository
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
@@ -248,6 +293,8 @@ export const localSyncTables = ({
   ...(healthNumbers ? { health_numbers: localSyncTable(healthNumbers, toHealthNumberSyncRecord) } : {}),
   ...(healthNumberSettings ? { health_number_settings: localSyncTable(healthNumberSettings, toHealthNumberSettingsSyncRecord) } : {}),
   ...(scoreSnapshots ? { score_snapshots: localSyncTable(scoreSnapshots, toScoreSnapshotSyncRecord) } : {}),
+  ...(setupAnswers ? { setup_answers: setupAnswersLocalTable(setupAnswers) } : {}),
+  ...(reviewDays ? { review_days: reviewDaysLocalTable(reviewDays) } : {}),
 })
 
 // The consent market, then consent decisions, before every other table: platform-sync's `firstTables` (architecture
@@ -265,7 +312,7 @@ export type SyncStoreAdapterOptions = {
   onWritten?: (table: SyncTable) => void
 }
 
-const cursorKey = (table: SyncTable) => `cursor.${table}`
+export const cursorKey = (table: SyncTable) => `cursor.${table}`
 const fullPullKey = (table: SyncTable) => `fullPull.${table}`
 
 /**

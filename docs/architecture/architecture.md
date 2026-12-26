@@ -215,10 +215,10 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
 | `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the phone after each recalculation since RF-23 PR C (#420), see section 6 |
-| `setup_answers` | **Server only until phone migration 20 (RF-210).** One row per setup question (alcohol, main focus) with the chosen answer. Health data ([design](rf210-answers-sync.md)) |
-| `review_days` | **Server only until phone migration 20 (RF-210).** One row per change of the weekly review day: from day, day. A setting: kept by the health delete |
+| `setup_answers` | One row per setup question (alcohol, main focus) with the chosen answer. Phone migration 20 (RF-210); filled once from `onboarding_state`. Health data ([design](rf210-answers-sync.md)) |
+| `review_days` | Phone migration 20 (RF-210). One row per change of the weekly review day: from day, day. A setting: kept by the health delete |
 | `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
-| `onboarding_state` | One row: current step, answers so far, completed at. Local only |
+| `onboarding_state` | One row: current step, answers so far, completed at. Local only. The alcohol answer, main focus, weight and close people leave it with their one-time copy (RF-210) |
 | `weekly_review_state` | Key and value for the weekly review screens (5.3.4). Local only |
 | `sync_outbox` | Changes waiting to push: table, record, sequence, rejections, parked (5.3.2) |
 | `sync_state` | Key and value: pull cursors, full-pull marks, the bound account (5.3.3) |
@@ -229,7 +229,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 
 | Synced | Not synced |
 |---|---|
-| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, focus days, score snapshots, buddy relationships and sharing settings (planned to leave sync with F10, 5.3.11), subscription status. Activities, extras and Health day totals (`health_daily`) have server tables but no phone table yet (5.1), so nothing syncs them today. The same goes for `setup_answers` and `review_days` until phone migration 20 (RF-210) | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
+| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, focus days, score snapshots, setup answers, review days, buddy relationships and sharing settings (planned to leave sync with F10, 5.3.11), subscription status. Activities, extras and Health day totals (`health_daily`) have server tables but no phone table yet (5.1), so nothing syncs them today. | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
 
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
@@ -661,7 +661,7 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - Trade-off: a user who only calls is scored slightly high until they answer the follow-up once.
 - Changes (Sulaman, about 0.5 day): `core-scoring` gets `familyFriendsFromWeeks(weeks, config)` that turns the last 4 `{ socialDays, callShare }` weeks into `familyFriends.weeksAnswered` and `socialDaysAvg` (effective days = `socialDays × (1 − callWeight × (callShare ?? callShareWhenUnanswered))`); spec tests for null, 0, 0.5 and 1; the scoring spec 6.7 and the config table in scoring spec section 11 get the two values. No migration (`numeric(3,2)` 0-1 already fits).
 
-**2 (H2). Yes: the onboarding strength answer counts as one answered week.** It is stored as a `weekly_answers` row with only `strength_days` set (0, 1 or 2 for "2+"; nothing for "Not sure"), for the week **before** the review week that contains the onboarding day (`week_start` = that week's start − 7).
+**2 (H2). Yes: the onboarding strength answer counts as one answered week.** It is stored as a `weekly_answers` row with only `strength_days` set (0, 1 or 2 for "2+"; nothing for "Not sure"), for the week of the last review day **before** the onboarding day.
 - Reason: the question is the same question about a normal week, and `firstScore.ts` already passes it as `weeksAnswered: 1`. Counting it means the first review (day 3 to 9) measures strength days, instead of the user waiting two more weeks for an area they already answered. Storing it as a real weekly row means it syncs, survives sign-out, and ages out of the 4-week window by itself: no special case in the input builder.
 - Why the week before: the first review writes the review week's row. If the onboarding answer sat in that row, the review answer would replace it and the user would still have one week.
 - Trade-off: a habit answer ("a normal week") counts like a "this week" answer for at most 4 weeks.

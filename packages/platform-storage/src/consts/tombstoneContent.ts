@@ -146,6 +146,17 @@ const foodDayMarkContent: ContentColumns = {
   },
 }
 
+// Migration 20, frozen: the local copies of the server's setup_answers and review_days (20270106100000), with the same
+// content lists. The question and `from_day` are natural keys and stay.
+const setupAnswersContent: ContentColumns = {
+  setup_answers: {
+    answer: 'NULL',
+  },
+  review_days: {
+    day: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -156,6 +167,7 @@ export const tombstoneContent: ContentColumns = {
   ...healthNumbersContent,
   ...scoreSnapshotsContent,
   ...foodDayMarkContent,
+  ...setupAnswersContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -453,4 +465,36 @@ export const foodDayMarkStatements = (): string[] => [
   'DROP TRIGGER food_days_tombstone_clear_insert',
   ...tombstoneContentStatements(foodDayMarkContent),
   'UPDATE food_days SET logged_on_other_phone = 1 WHERE deleted = 0',
+]
+
+// Migration 20 (RF-210): the local copies of the server's setup_answers and review_days, with the same checks. One live
+// row per question and per `from_day`. No upper limit on `from_day` here: the server has it, and the phone ignores a row
+// too far ahead when it reads them. Nothing is queued: the tables are new, and the one-time copy of the setup answers
+// waits for the first complete pull (setupAnswersRepository.ts).
+export const setupAnswersStatements = (): string[] => [
+  `CREATE TABLE setup_answers (
+     id TEXT PRIMARY KEY NOT NULL,
+     question TEXT NOT NULL CHECK (question IN ('alcohol', 'main_focus')),
+     answer TEXT,
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR answer IS NOT NULL),
+     CHECK (CASE question
+       WHEN 'alcohol' THEN answer IN ('noOrRarely', 'yes')
+       WHEN 'main_focus' THEN answer IN ('energy', 'sleep', 'stress', 'fitness', 'eating', 'quitSmoking', 'drinkLess', 'notSure')
+     END)
+   ) STRICT`,
+  'CREATE UNIQUE INDEX setup_answers_question_live ON setup_answers (question) WHERE deleted = 0',
+  `CREATE TABLE review_days (
+     id TEXT PRIMARY KEY NOT NULL,
+     from_day TEXT NOT NULL ${dayCheck('from_day')},
+     day TEXT CHECK (day IN ('sat', 'sun', 'mon')),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR day IS NOT NULL)
+   ) STRICT`,
+  'CREATE UNIQUE INDEX review_days_from_day_live ON review_days (from_day) WHERE deleted = 0',
+  ...tombstoneContentStatements(setupAnswersContent),
 ]

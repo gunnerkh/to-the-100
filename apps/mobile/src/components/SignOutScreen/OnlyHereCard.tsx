@@ -14,7 +14,6 @@ export type OnlyHereCardProps = {
 // Literal, so the e2e ID check sees each one.
 const lineTestIDs: Record<OnlyHereLine, string> = {
   unfinishedReview: 'me.signOut.phoneOnly.review',
-  scoreAnswers: 'me.signOut.phoneOnly.score',
   sleepTimes: 'me.signOut.phoneOnly.sleep',
   logDetails: 'me.signOut.phoneOnly.logs',
   setupAnswers: 'me.signOut.phoneOnly.setup',

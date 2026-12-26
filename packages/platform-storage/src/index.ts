@@ -127,6 +127,12 @@ export type {
   ScoreSnapshotRepository,
   ScoreSnapshotRowSyncRecord,
 } from './scoreSnapshotRepository'
+export { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions } from './setupAnswersKeys'
+export type { SetupQuestionId } from './setupAnswersKeys'
+export { countHeldSetupAnswers, createSetupAnswersRepository, setupAnswersSyncTable, toSetupAnswerRowSyncRecord } from './setupAnswersRepository'
+export type { SettleSetupAnswersOutcome, SetupAnswerRowSyncRecord, SetupAnswersRepository, SetupChoices } from './setupAnswersRepository'
+export { countHeldReviewDay, countWaitingReviewDays, createReviewDaysRepository, reviewDaysSyncTable, toReviewDayRowSyncRecord } from './reviewDaysRepository'
+export type { ReviewDayRowSyncRecord, ReviewDaysRepository, StoredReviewDay } from './reviewDaysRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { SyncedTable } from './syncedTable'

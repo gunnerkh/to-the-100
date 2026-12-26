@@ -19,6 +19,8 @@ const keptWhenDeleted: Readonly<Record<string, readonly string[]>> = {
   score_snapshots: ['day'],
   tobacco: [],
   health_number_settings: [],
+  setup_answers: ['question'],
+  review_days: ['from_day'],
 }
 const syncColumns = ['id', 'updated_at', 'deleted', 'device_id']
 const emptyValues: readonly unknown[] = [null, 0, '[]', '{}']

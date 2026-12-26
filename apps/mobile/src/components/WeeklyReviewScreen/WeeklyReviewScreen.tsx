@@ -9,6 +9,8 @@ import { focusNow, type FocusTarget } from '../../accessibilityFocus'
 import { numberText } from '../../healthNumberEntry'
 import type { LastWeeklyScore } from '../../homeState'
 import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureCheck'
+import { addDays } from '../../checkInAnswers'
+import { nextReviewWeekday } from '../../reviewDays'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
@@ -24,6 +26,7 @@ import {
   useOptionalFocusDays,
   useOptionalQuitPlan,
   useReducedMotion,
+  useReviewDays,
   useReviewToday,
   useScreenReaderEnabled,
   useSecondQuestion,
@@ -160,6 +163,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
   const { answers, completedAt, services } = useOnboarding()
+  const { history: reviewDays } = useReviewDays()
   const isOffline = useIsOffline()
   const isScreenReaderOn = useScreenReaderEnabled()
   const isReducedMotion = useReducedMotion()
@@ -181,6 +185,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       today,
       onboardingDay,
       answers,
+      reviewDays,
       data: weekly.data,
       answersFor: checkIn.answersFor,
       mealLogFor: (day) => mealLogs?.forDay(day) ?? null,
@@ -610,7 +615,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         pageKey={screen}
         listKey={screen === 'focus' ? focusMode : undefined}
         secondQuestionPage={secondQuestion.page}
-        hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
+        hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${nextReviewWeekday(reviewDays, addDays(week.reviewDay, 1))}`) : null}
         isLarge={isLarge}
         onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}
         onClose={close}

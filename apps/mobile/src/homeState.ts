@@ -1,9 +1,10 @@
 import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
 import { addDays, dateOf } from './checkInAnswers'
-import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, reviewDayOptions, welcomeBackAfterDays } from './consts'
+import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, welcomeBackAfterDays } from './consts'
 import { promisedAreasFor } from './firstScore'
 import type { CheckInScoreState, StoredScore } from './hooks'
 import type { ReviewDay } from './onboardingAnswers'
+import { isReviewDay, nextReviewWeekday, type ReviewDayHistory } from './reviewDays'
 
 // Which state each Home slot shows (docs/design/score-display-rules.md, decision table and H1-H17).
 // Display rules only: the score itself, the areas measured and the levels all come from core-scoring.
@@ -118,7 +119,8 @@ export type HomeInput = {
   lastWeeklyScore: LastWeeklyScoreState
   // Row 6: the scoring config changed this user's score by 1 or more in the last 7 days.
   scoringUpdated: boolean
-  reviewDay: ReviewDay
+  // Null: not known (loading, or it can't be read), so there is no review card and no line that names a day.
+  reviewDays: ReviewDayHistory | null
   reviewSavedToday: boolean
   // The last check-in day (04:00 boundary) the user was active before this one (opened the app or checked in).
   lastActiveDay: string | null
@@ -168,7 +170,10 @@ const statusFor = (score: number, input: HomeInput): ScoreStatus => {
   const baselineDay = baselineStart.day === null ? 1 : dayNumber(baselineStart.day, checkInDayFor(input.now))
   if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
   if (lastWeeklyScore.status === 'pending') return { kind: 'pending', afterBaseline: true, scoringUpdated: input.scoringUpdated }
-  if (lastWeeklyScore.weekly === null) return { kind: 'waiting', reviewDay: input.reviewDay }
+  if (lastWeeklyScore.weekly === null) {
+    if (input.reviewDays === null) return { kind: 'pending', afterBaseline: true, scoringUpdated: input.scoringUpdated }
+    return { kind: 'waiting', reviewDay: nextReviewWeekday(input.reviewDays, checkInDayFor(input.now)) }
+  }
   if (input.scoringUpdated) return { kind: 'updated' }
   return trendStatusFor(score, lastWeeklyScore.weekly)
 }
@@ -194,16 +199,14 @@ const loadingCardFor = (input: HomeInput): ScoreCardView => {
   return { kind: 'number', score: stored.score, measured: stored.measured, total: stored.total, status: statusFor(stored.score, input) }
 }
 
-const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
-
 // H8, open point 1 and K1 (30 Nov): from onboarding day 3, until the review is saved ("Save my week"). The review
 // day is a check-in day (RF-53 follow-up), the same day the weekly review screen saves under: 02:00 on Monday is
 // still Sunday.
-export const isReviewDayFor = (now: Date, input: Pick<HomeInput, 'onboardingDay' | 'reviewDay' | 'reviewSavedToday'>): boolean => {
-  if (input.onboardingDay === null || input.reviewSavedToday) return false
+export const isReviewDayFor = (now: Date, input: Pick<HomeInput, 'onboardingDay' | 'reviewDays' | 'reviewSavedToday'>): boolean => {
+  if (input.onboardingDay === null || input.reviewSavedToday || input.reviewDays === null) return false
   const today = checkInDayFor(now)
   if (dayNumber(input.onboardingDay, today) < firstReviewOnboardingDay) return false
-  return dateOf(today).getDay() === weekdayOf(input.reviewDay)
+  return isReviewDay(input.reviewDays, today)
 }
 
 export const homeViewFor = (input: HomeInput): HomeView => {

@@ -8,6 +8,7 @@ import {
   migration13Statements,
   migration9Statements,
   scoreSnapshotsStatements,
+  setupAnswersStatements,
 } from './tombstoneContent'
 import { randomUuidSql, uuidGlob } from './uuid'
 
@@ -500,5 +501,16 @@ export const migrations: readonly Migration[] = [
     // Nothing is queued. Rollback: none on the phone (migrations only move forward); an older build refuses to open the
     // newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: foodDayMarkStatements(),
+  },
+  {
+    version: 20,
+    name: 'create_setup_answers_and_review_days',
+    // RF-210 part A (docs/architecture/rf210-answers-sync.md section 3): the local copies of the server's setup_answers
+    // (the alcohol answer and the main focus) and review_days (20270106100000). setup_answers is health data: the health
+    // erase deletes it. review_days is a setting: the erase keeps it. The export has both, every wipe deletes both with
+    // the database. Nothing is queued or moved here: the answers stay in onboarding_state until the first complete pull
+    // with a valid health agreement (setupAnswersRepository.ts). Rollback: none on the phone (migrations only move
+    // forward); an older build refuses to open the newer database and keeps it (`databaseNewerThanApp`).
+    statements: setupAnswersStatements(),
   },
 ]

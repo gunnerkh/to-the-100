@@ -265,6 +265,15 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       deleted: index % 11 === 10 ? 1 : 0,
       device_id: deviceId,
     })),
+    setup_answers: [
+      deletedRow({ id: idFor(117, 0), question: 'alcohol', answer: 'yes' }),
+      { id: idFor(17, 0), question: 'alcohol', answer: 'noOrRarely', updated_at: now, deleted: 0, device_id: deviceId },
+      { id: idFor(17, 1), question: 'main_focus', answer: 'sleep', updated_at: now, deleted: 0, device_id: deviceId },
+    ],
+    review_days: [
+      deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),
+      { id: idFor(18, 0), from_day: dayAt(2), day: 'mon', updated_at: now, deleted: 0, device_id: deviceId },
+    ],
   }
 }
 

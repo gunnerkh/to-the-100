@@ -42,6 +42,7 @@ import {
   MealLogProvider,
   OnboardingProvider,
   QuitPlanProvider,
+  ReviewDaysProvider,
   WeeklyReviewProvider,
 } from './components'
 import { openOnboardingRepository } from './healthConsent'
@@ -53,13 +54,16 @@ import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createAppDeleteHealthData, createAppHasHealthServerCopy } from './privacyDeletionServices'
 import { createQuitPlanStore } from './quitPlanStore'
+import { createReviewDaysStore } from './reviewDaysStore'
 import { createScoreSnapshotStore } from './scoreSnapshots'
 import {
   createAppSync,
   mealLogSyncTables,
   onAnyTableChanged,
   profileSyncTables,
+  setupAnswersSyncTables,
   quitPlanSyncTables,
+  reviewDaysSyncTables,
   weeklyReviewSyncTables,
   type AppSync,
   type AppSyncDependencies,
@@ -174,6 +178,17 @@ const asOpened = <Store,>(store: Store) => store
 const servicesFor = ({ sync, healthAdapter }: Phone) =>
   createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(healthAdapter, () => sync.healthImportFloor()) })
 
+const reviewDaysStoreOf = (sync: AppSync) =>
+  createReviewDaysStore(sync.reviewDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, reviewDaysSyncTables) })
+
+// One function per phone: the provider opens its store again when it changes.
+const reviewDaysOpeners = new WeakMap<AppSync, () => Promise<ReturnType<typeof reviewDaysStoreOf>>>()
+const reviewDaysOpenerOf = (sync: AppSync) => {
+  const opener = reviewDaysOpeners.get(sync) ?? (async () => reviewDaysStoreOf(sync))
+  reviewDaysOpeners.set(sync, opener)
+  return opener
+}
+
 type AppProvidersProps = { phone: Phone; options: AppOptions; children: ReactNode }
 
 const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened, wrapCheckInStore = asOpened, wrapOnboardingStore = asOpened, checkInSettings }, children }: AppProvidersProps) => (
@@ -192,11 +207,16 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
             },
             profile: sync.profile,
             onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+            setupAnswers: sync.setupAnswers,
+            onSetupAnswersChanged: onAnyTableChanged(sync, setupAnswersSyncTables),
+            reviewDays: reviewDaysStoreOf(sync),
+            hasUnknownReviewDay: () => sync.reviewDays.hasUnknownDay(),
             readHealthEraseCount: () => readHealthEraseCount(db),
           }))
         }
         services={servicesFor(phone)}
       >
+        <ReviewDaysProvider openStore={reviewDaysOpenerOf(sync)}>
         <WeeklyReviewProvider
           openStore={async () => {
             const healthEraseCount = await readHealthEraseCount(db)
@@ -263,6 +283,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
             </CheckInProvider>
           </QuitPlanProvider>
         </WeeklyReviewProvider>
+        </ReviewDaysProvider>
       </OnboardingProvider>
     </I18nextProvider>
   </SafeAreaProvider>

@@ -1,5 +1,6 @@
 import { en } from '@tothe100/core-i18n'
 import type { FocusRecord } from '@tothe100/platform-storage'
+import { historyFromSetup, nextReviewDay } from './reviewDays'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, focusLibrary, focusStepsAtLeast, oneOffFocusIdeaIds } from './consts'
 import {
@@ -12,7 +13,6 @@ import {
   focusWeekFor,
   hasRecentStepsFor,
   needsAlcoholCautionFor,
-  nextReviewDayOnOrAfter,
   stepMeasuresFor,
 } from './focusDays'
 import { createFocusDaysStore, createMemoryFocusDaysStore } from './focusDaysStore'
@@ -207,12 +207,12 @@ describe('focus week and clock', () => {
   it('runs to the next review day, or the day before the next row, at most 10 days', () => {
     const idea = focusIdeaById('activity.walkAfterLunch')
     if (!idea) throw new Error('missing idea')
-    expect(nextReviewDayOnOrAfter('2026-11-30', 'sun')).toBe('2026-12-06')
+    expect(nextReviewDay(historyFromSetup('sun'), '2026-11-30')).toBe('2026-12-06')
     const current = row('2026-11-30', idea.id, { countsFrom: '2026-12-02' })
-    expect(focusWeekFor(current, [current], 'sun', idea)).toEqual({ weekStart: '2026-11-30', lastDay: '2026-12-06', action: idea.id, countsFrom: '2026-12-02', targetDays: 5 })
-    expect(focusWeekFor(current, [current, row('2026-12-04', idea.id)], 'sun', idea).lastDay).toBe('2026-12-03')
+    expect(focusWeekFor(current, [current], historyFromSetup('sun'), idea)).toEqual({ weekStart: '2026-11-30', lastDay: '2026-12-06', action: idea.id, countsFrom: '2026-12-02', targetDays: 5 })
+    expect(focusWeekFor(current, [current, row('2026-12-04', idea.id)], historyFromSetup('sun'), idea).lastDay).toBe('2026-12-03')
     const early = row('2026-11-24', idea.id)
-    expect(focusWeekFor(early, [early], 'sun', idea).lastDay).toBe('2026-11-29')
+    expect(focusWeekFor(early, [early], historyFromSetup('sun'), idea).lastDay).toBe('2026-11-29')
   })
 
   it('this week, starts tomorrow (S7), none (S8); an idea no longer in the library reads as none (10.4 item 3)', () => {

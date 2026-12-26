@@ -25,8 +25,9 @@ describe('what a sign-out deletes for good', () => {
     ['alcohol', { alcohol: 'noOrRarely' }],
     ['weight', { profile: { ...emptyProfile, weightKg: 70 } }],
     ['close people', { baseline: { ...emptyBaseline, closePeople: '3-5' } }],
-  ])('the score line for %s', async (_name, answers) => {
-    expect(await withAnswers(answers)).toEqual(['scoreAnswers'])
+    ['main focus', { mainFocus: 'sleep' }],
+  ])('no line for %s: it is in the account, or the held line names it (RF-210 part A)', async (_name, answers) => {
+    expect(await withAnswers(answers)).toEqual([])
   })
 
   it.each<[string, Partial<OnboardingAnswers>]>([
@@ -69,6 +70,6 @@ describe('what a sign-out deletes for good', () => {
     expect(await linesFor({ readReviewState: failing })).toEqual(['unfinishedReview'])
     expect(await linesFor({ hasSleepTimes: failing })).toEqual(['sleepTimes'])
     expect(await linesFor({ hasLogDetails: failing })).toEqual(['logDetails'])
-    expect(await linesFor({ answers: null })).toEqual(['scoreAnswers', 'setupAnswers'])
+    expect(await linesFor({ answers: null })).toEqual(['setupAnswers'])
   })
 })

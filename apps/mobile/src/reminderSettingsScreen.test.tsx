@@ -13,7 +13,7 @@ import { ReminderSync } from './components'
 import { AppLockContext, ReviewDaysContext, type AppLockContextValue } from './hooks'
 import { joinCharacters } from './japaneseBreaks'
 import type { ReminderPermission } from './notificationServices'
-import { parseAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { parseAnswers, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 import { historyFromSetup, withReviewDay, type ReviewDayEntry, type ReviewDays } from './reviewDays'
 
 // Me → Notifications (notifications.md, NT7; its test cases in section 9). The real routes, store and reminder planner
@@ -331,10 +331,12 @@ it('the score is paused: its own line, no weekly review reminder, and the check-
   expect(waiting('checkIn').length).toBeGreaterThan(0)
 })
 
-// RF-210 R3 will give the history and the change; here a fake one.
+// A stand-in: the stored history and its change are tested in reviewDayChange.test.tsx.
 const createReviewDays = (isSaved = true) => {
   const entries: ReviewDayEntry[] = []
   const reviewDays: ReviewDays = {
+    status: 'ready',
+    retry: jest.fn(),
     history: historyFromSetup('sun'),
     change: async (entry) => {
       if (!isSaved) return false
@@ -343,6 +345,13 @@ const createReviewDays = (isSaved = true) => {
     },
   }
   return { reviewDays, entries }
+}
+
+// The texts a screen reader reads in one stop, in order.
+const readAsOne = (view: ReturnType<typeof screen.getByTestId>) => {
+  expect(view.props.accessible).toBe(true)
+  expect(view.props.accessibilityLabel).toBeUndefined()
+  return within(view).getAllByText(/./).map((text) => text.props.children)
 }
 
 describe('the review day', () => {
@@ -376,6 +385,38 @@ describe('the review day', () => {
     await openApp({ reviewDays: createReviewDays(false).reviewDays })
     await press(id('review.day.monday'))
     expect(isShown(id('review.day.saveError'))).toBe(true)
+  })
+
+  it('while the days are read: nothing to tap, no day named, and no reminder planned for a guessed day', async () => {
+    const { waiting } = await openApp({ reviewDays: { ...createReviewDays().reviewDays, status: 'loading' } })
+    expect(readAsOne(screen.getByTestId(id('review.day.loading')))).toEqual(['Review day', 'Loading…'])
+    expect(screen.queryByText(/Sunday/)).toBeNull()
+    expect(isShown(id('review.day.monday'))).toBe(false)
+    expect([waiting('weeklyReview'), waiting('checkIn')]).toEqual([[], []])
+  })
+
+  it('days that could not be read: it says so, and "Try again" reads them again', async () => {
+    const { reviewDays } = createReviewDays()
+    const { waiting } = await openApp({ reviewDays: { ...reviewDays, status: 'error' } })
+    // The setting and what is wrong in one stop; "Try again" is a stop of its own.
+    expect(within(screen.getByTestId(id('review.day.error'))).getByText('Review day')).toBeOnTheScreen()
+    expect(readAsOne(screen.getByTestId(id('review.day.errorText')))).toEqual(['Review day', "This setting couldn't be loaded."])
+    expect(screen.queryByText(/Sunday/)).toBeNull()
+    await press(id('review.day.tryAgain'))
+    expect(reviewDays.retry).toHaveBeenCalledTimes(1)
+    expect(waiting('weeklyReview')).toEqual([])
+  })
+
+  it.each(['loading', 'error'] as const)('the row in Me says nothing while the day is not known (%s)', async (status) => {
+    await openApp({ at: '/me', reviewDays: { ...createReviewDays().reviewDays, status } })
+    expect(screen.getByTestId('tabs.me.notifications')).not.toHaveTextContent(/Sunday|Off|20:00/)
+  })
+
+  it('a day more than 14 days ahead is not the chosen one', async () => {
+    const { reviewDays } = createReviewDays()
+    await openApp({ reviewDays: { ...reviewDays, history: withReviewDay(reviewDays.history, { fromDay: '2036-12-03', day: 'mon' }) } })
+    expect(screen.getByTestId(id('review.day.sunday')).props.accessibilityState).toEqual({ selected: true })
+    expect(isShown(id('review.nextOn'))).toBe(false)
   })
 
   const layOut = async (room: number, needed: number) => {
@@ -428,6 +469,24 @@ describe('the row in Me', () => {
     mockPhone.permission = 'unknown'
     await openApp({ at: '/me' })
     expect(within(row()).getByText('Check-in at 20:00 · Review on Sunday')).toBeOnTheScreen()
+  })
+
+  // The weekday of the next review, not the day that counts today (notifications.md, NT7 1).
+  const toMonday: ReviewDayEntry = { fromDay: '2026-12-03', day: 'mon' }
+  const toSaturday: ReviewDayEntry = { fromDay: '2027-01-01', day: 'sat' }
+  it.each<[string, ReviewDay, ReviewDayEntry | null, string, string]>([
+    ['last review Sunday 29 November, changed on Monday 30: next is Monday 7 December', 'sun', toMonday, '2026-11-30', 'Monday'],
+    ['changed on Sunday 27 December (weekly review 2): the review of Monday 28 stays', 'mon', toSaturday, '2026-12-27', 'Monday'],
+    ['the same change, on Monday 28', 'mon', toSaturday, '2026-12-28', 'Monday'],
+    ['the same change, on 29 December: next is Saturday 2 January', 'mon', toSaturday, '2026-12-29', 'Saturday'],
+    ['the same change, on 30 December', 'mon', toSaturday, '2026-12-30', 'Saturday'],
+    ['the same change, on 31 December', 'mon', toSaturday, '2026-12-31', 'Saturday'],
+    ['no change', 'mon', null, '2026-12-29', 'Monday'],
+  ])('the review day: %s', async (_name, setupDay, entry, today, weekday) => {
+    const before = historyFromSetup(setupDay)
+    const history = entry ? withReviewDay(before, entry) : before
+    await openApp({ at: '/me', now: new Date(`${today}T15:00:00`), reviewDays: { ...createReviewDays().reviewDays, history } })
+    expect(within(row()).getByText(`Check-in at 20:00 · Review on ${weekday}`)).toBeOnTheScreen()
   })
 
   it('opens the screen; after Back it has the focus and says what changed', async () => {

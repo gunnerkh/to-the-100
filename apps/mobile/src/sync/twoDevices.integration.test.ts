@@ -17,15 +17,20 @@ import {
   type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
-import { createOnboardingRepository, type HealthNumberInput, type SqlDatabase } from '@tothe100/platform-storage'
-import { SyncTransportError } from '@tothe100/platform-sync'
+import { checkInDayFor } from '@tothe100/core-scoring'
+import { createOnboardingRepository, type HealthNumberInput, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
+import { maxRejections, SyncTransportError } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
 import { fetch as nodeFetch } from 'undici'
+import { addDays } from '../checkInAnswers'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
 import { aiLoggingConsentPurpose, healthConsentPurpose, healthConsentVersionFor } from '../consts'
 import { openOnboardingRepository } from '../healthConsent'
+import { defaultRhythm, emptyAnswers, emptyBaseline, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
+import { reviewDayOn } from '../reviewDays'
+import { createReviewDaysStore } from '../reviewDaysStore'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -124,7 +129,7 @@ const openPhone = async (
     newInstallRegion,
     beforeFirstSync,
     throughNetwork = (rpc) => rpc,
-  }: { consent?: boolean; newInstallRegion?: string; beforeFirstSync?: (sync: AppSync) => Promise<unknown>; throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller } = {},
+  }: { consent?: boolean; newInstallRegion?: string; beforeFirstSync?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller } = {},
 ): Promise<Phone> => {
   const sessionStorage = createChunkedSessionStorage(memoryKeyStore())
   const client = createBackendClient({
@@ -169,7 +174,7 @@ const openPhone = async (
   const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
   const phone = { name, client, db, sync, checkIns, auth }
   openedPhones.push(phone)
-  if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync))
+  if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync, db))
   // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
   if (consent || newInstallRegion) await syncOk(phone)
   return phone
@@ -250,6 +255,76 @@ const localCount = async (phone: Phone, table: string): Promise<number> =>
 // profile) until a pull that held nothing back. The "first pass inside the window" case checks exactly that, without
 // this wait; the other cases wait so that their checks are about rows every pull returns.
 const waitForSettleWindow = () => new Promise((resolve) => setTimeout(resolve, settleWindowMs + 1000))
+
+// An account of its own, for a case whose checks need to know every row the account has.
+const withAccount = async (label: string, run: (email: string, userId: string) => Promise<void>) => {
+  const email = `two-phones-${label}-${randomUUID()}@example.test`
+  const userId = await createTestUser(email)
+  try {
+    await run(email, userId)
+  } finally {
+    await step('delete the test user', admin().auth.admin.deleteUser(userId))
+  }
+}
+
+// RF-210: the answers from setup, as they are on a phone that finished it on 1 December, before their one-time copy.
+type SetupGiven = Partial<Pick<OnboardingAnswers, 'alcohol' | 'mainFocus'>> & {
+  weightKg?: number
+  closePeople?: OnboardingAnswers['baseline']['closePeople']
+  reviewDay?: ReviewDay
+}
+const setupDay = '2026-12-01'
+const finishSetup = (db: SqlDatabase, { alcohol = null, mainFocus = null, weightKg, closePeople, reviewDay = 'sun' }: SetupGiven) => {
+  const answers: OnboardingAnswers = {
+    ...emptyAnswers,
+    alcohol,
+    mainFocus,
+    profile: { ...emptyProfile, weightKg: weightKg ?? null },
+    baseline: { ...emptyBaseline, closePeople: closePeople ?? null },
+    rhythm: { ...defaultRhythm, reviewDay },
+  }
+  const completedAt = `${setupDay}T12:00:00.000Z`
+  return createOnboardingRepository(db).saveState({ currentStep: 'done', answers: JSON.stringify(answers), completedAt, updatedAt: completedAt })
+}
+
+// The setup answers and the review day through the stores the screens use.
+const setupStoreOn = ({ db, sync }: Phone) =>
+  createOnboardingStore(openOnboardingRepository(db), { now: () => new Date(), newId: randomUUID, region: 'GB', language: () => 'en', deviceId: sync.deviceId, setupAnswers: sync.setupAnswers })
+const reviewDaysOn = ({ sync }: Phone) => createReviewDaysStore(sync.reviewDays, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
+
+// The person picks another answer on this phone.
+const chooseAnswer = async (phone: Phone, setupChoices: SetupChoices, change: Partial<OnboardingAnswers>) => {
+  const store = setupStoreOn(phone)
+  const { answers } = await store.load()
+  await store.save({ answers: { ...answers, ...change }, currentStep: 'save', completed: true }, { setupChoices })
+}
+
+const serverSetupAnswers = async (userId: string) => {
+  const { data, error } = await step('read the server setup answers', admin().from('setup_answers').select('id, question, answer, deleted').eq('user_id', userId).order('question'))
+  if (error) throw new Error('Could not read the server setup answers')
+  return data
+}
+
+const serverPeriodicAnswers = async (userId: string) => {
+  const { data, error } = await step('read the server periodic answers', admin().from('periodic_answers').select('answer_type, answered_on, value').eq('user_id', userId).eq('deleted', false).order('answer_type'))
+  if (error) throw new Error('Could not read the server periodic answers')
+  return data
+}
+
+const serverReviewDays = async (userId: string) => {
+  const { data, error } = await step('read the server review days', admin().from('review_days').select('from_day, day, deleted').eq('user_id', userId).order('from_day'))
+  if (error) throw new Error('Could not read the server review days')
+  return {
+    live: data.filter((row) => !row.deleted).map((row) => ({ fromDay: row.from_day, day: row.day })),
+    tombstones: data.filter((row) => row.deleted).map((row) => ({ fromDay: row.from_day, day: row.day })),
+  }
+}
+
+// Until this phone has exactly the review days the account has now.
+const syncReviewDays = async (phone: Phone, userId: string) => {
+  const { live } = await serverReviewDays(userId)
+  await syncUntil(phone, async () => JSON.stringify(await reviewDaysOn(phone).load()) === JSON.stringify(live))
+}
 
 describeIfStack('sync between two phones on one account (local Supabase)', () => {
   const email = `two-phones-${randomUUID()}@example.test`
@@ -862,6 +937,229 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await step('delete the erase test user', admin().auth.admin.deleteUser(eraseUserId))
     }
   })
+
+  // RF-210 part A (docs/architecture/rf210-answers-sync.md section 3): the setup answers and the weekly review day.
+  it('RF-210: setup answers from phone A reach phone B; each phone then changes another question, and both changes stay', () =>
+    withAccount('setup', async (address, accountId) => {
+      const phoneA = await openPhone('A', address, {
+        beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'yes', mainFocus: 'sleep', weightKg: 70, closePeople: '3-5' }),
+      })
+      // Two setup answers, the weight, close people and the review day, copied after A's first complete pull.
+      expect(await syncOk(phoneA)).toMatchObject({ pushed: 5, parked: [] })
+      const [alcohol, mainFocus] = await serverSetupAnswers(accountId)
+      expect([alcohol, mainFocus]).toMatchObject([
+        { question: 'alcohol', answer: 'yes', deleted: false },
+        { question: 'main_focus', answer: 'sleep', deleted: false },
+      ])
+
+      const phoneB = await openPhone('B', address)
+      await syncUntil(phoneB, async () => Object.keys(await phoneB.sync.setupAnswers.load()).length === 2)
+      expect(await phoneB.sync.setupAnswers.load()).toEqual({ alcohol: 'yes', main_focus: 'sleep' })
+      expect((await setupStoreOn(phoneB).load()).answers).toMatchObject({ alcohol: 'yes', mainFocus: 'sleep' })
+      const periodic = await phoneB.sync.periodicAnswers.listAnswers('2026-11-01')
+      expect(periodic).toHaveLength(2)
+      expect(periodic).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ answerType: 'weight', answeredOn: setupDay, value: 70 }),
+          expect.objectContaining({ answerType: 'close_people', answeredOn: setupDay, value: 3 }),
+        ]),
+      )
+
+      // Neither phone knows of the other's change when it saves its own.
+      await chooseAnswer(phoneA, { main_focus: 'stress' }, { mainFocus: 'stress' })
+      await chooseAnswer(phoneB, { alcohol: 'noOrRarely' }, { alcohol: 'noOrRarely' })
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      expect((await syncOk(phoneB)).pushed).toBe(1)
+      const changed = { alcohol: 'noOrRarely', main_focus: 'stress' }
+      for (const phone of [phoneA, phoneB]) {
+        await syncUntil(phone, async () => {
+          const choices = await phone.sync.setupAnswers.load()
+          return choices.alcohol === changed.alcohol && choices.main_focus === changed.main_focus
+        })
+      }
+      expect(await serverSetupAnswers(accountId)).toEqual([
+        { ...alcohol, answer: 'noOrRarely' },
+        { ...mainFocus, answer: 'stress' },
+      ])
+    }))
+
+  it('RF-210: a changed review day reaches phone B with the same history; the same day changed on both phones stays one row', () =>
+    withAccount('review-day', async (address, accountId) => {
+      const today = checkInDayFor(new Date())
+      const phoneA = await openPhone('A', address, { beforeFirstSync: (_, db) => finishSetup(db, { reviewDay: 'sat' }) })
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      const phoneB = await openPhone('B', address)
+      await syncReviewDays(phoneB, accountId)
+      expect(await reviewDaysOn(phoneB).load()).toEqual([{ fromDay: setupDay, day: 'sat' }])
+
+      await reviewDaysOn(phoneA).change({ fromDay: today, day: 'mon' })
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      await syncReviewDays(phoneB, accountId)
+      const history = await reviewDaysOn(phoneB).load()
+      expect(history).toEqual([
+        { fromDay: setupDay, day: 'sat' },
+        { fromDay: today, day: 'mon' },
+      ])
+      expect(history).toEqual(await reviewDaysOn(phoneA).load())
+      // The weeks before the change keep their day on B too.
+      expect(reviewDayOn(history, addDays(today, -1))).toBe('sat')
+
+      // Both phones, offline, from the same day on: the later one to sync wins.
+      const nextStart = addDays(today, 5)
+      await reviewDaysOn(phoneA).change({ fromDay: nextStart, day: 'sun' })
+      await reviewDaysOn(phoneB).change({ fromDay: nextStart, day: 'sat' })
+      await syncOk(phoneA)
+      expect((await syncOk(phoneB)).rekeyed).toHaveLength(1)
+      const both = [...history, { fromDay: nextStart, day: 'sat' }]
+      expect((await serverReviewDays(accountId)).live).toEqual(both)
+      for (const phone of [phoneA, phoneB]) {
+        await syncReviewDays(phone, accountId)
+        expect(await reviewDaysOn(phone).load()).toEqual(both)
+      }
+    }))
+
+  // Only the review day has deleted rows on the server (a change deletes the ones that start later). A setup answer is
+  // only deleted by "Delete my health information": the case after this one answers again after that.
+  it('RF-210: a review day set again after it was deleted is live on both phones, next to its deleted row', () =>
+    withAccount('review-day-again', async (address, accountId) => {
+      const today = checkInDayFor(new Date())
+      const later = addDays(today, 5)
+      const phoneA = await openPhone('A', address, { beforeFirstSync: (_, db) => finishSetup(db, { reviewDay: 'sun' }) })
+      await reviewDaysOn(phoneA).change({ fromDay: later, day: 'mon' })
+      await syncOk(phoneA)
+      const phoneB = await openPhone('B', address)
+      await syncReviewDays(phoneB, accountId)
+      expect(await reviewDaysOn(phoneB).load()).toHaveLength(2)
+
+      // An earlier start deletes the later one, on B too.
+      await reviewDaysOn(phoneA).change({ fromDay: today, day: 'sat' })
+      expect((await syncOk(phoneA)).pushed).toBe(2)
+      expect((await serverReviewDays(accountId)).tombstones).toEqual([{ fromDay: later, day: null }])
+      await syncReviewDays(phoneB, accountId)
+      const earlier = [
+        { fromDay: setupDay, day: 'sun' },
+        { fromDay: today, day: 'sat' },
+      ]
+      expect(await reviewDaysOn(phoneB).load()).toEqual(earlier)
+
+      // The same start again, on the phone that only heard of the delete.
+      await reviewDaysOn(phoneB).change({ fromDay: later, day: 'mon' })
+      expect(await syncOk(phoneB)).toMatchObject({ pushed: 1, parked: [] })
+      const again = [...earlier, { fromDay: later, day: 'mon' }]
+      expect(await serverReviewDays(accountId)).toEqual({ live: again, tombstones: [{ fromDay: later, day: null }] })
+      for (const phone of [phoneA, phoneB]) {
+        await syncReviewDays(phone, accountId)
+        expect(await reviewDaysOn(phone).load()).toEqual(again)
+      }
+    }))
+
+  it('RF-210: "Delete my health information" on phone A removes the setup answers from B, B\'s queued ones never arrive, and the review day stays', () =>
+    withAccount('setup-erase', async (address, accountId) => {
+      const today = checkInDayFor(new Date())
+      const phoneA = await openPhone('A', address, {
+        beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'yes', weightKg: 70, reviewDay: 'sat' }),
+      })
+      expect((await syncOk(phoneA)).pushed).toBe(3)
+      const phoneB = await openPhone('B', address, { beforeFirstSync: (_, db) => finishSetup(db, {}) })
+      await syncUntil(phoneB, async () => (await phoneB.sync.setupAnswers.load()).alcohol === 'yes')
+      await syncReviewDays(phoneB, accountId)
+
+      // B, before it hears of the delete: a changed answer, a new one (both health information) and another review day (a
+      // setting). The new answer is the hard case: it is sent as an insert, which the server takes once B has the new epoch.
+      await chooseAnswer(phoneB, { alcohol: 'noOrRarely' }, { alcohol: 'noOrRarely' })
+      await chooseAnswer(phoneB, { main_focus: 'stress' }, { mainFocus: 'stress' })
+      await reviewDaysOn(phoneB).change({ fromDay: today, day: 'mon' })
+      expect(await phoneB.sync.outbox.pendingIds('setup_answers')).toHaveProperty('size', 2)
+      expect(await phoneB.sync.outbox.pendingIds('setup_answers', 'insert')).toHaveProperty('size', 1)
+      expect(await phoneB.sync.outbox.size()).toBe(3)
+
+      expect(await step('A: delete my health information', phoneA.sync.deleteHealthData())).toMatchObject({ status: 'erased', server: 'erased' })
+      expect(await serverCount('setup_answers', accountId)).toBe(0)
+      expect(await serverCount('periodic_answers', accountId)).toBe(0)
+      expect((await serverReviewDays(accountId)).live).toEqual([{ fromDay: setupDay, day: 'sat' }])
+
+      await syncOk(phoneB)
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      // Past the settle window: nothing of it comes back, on the server or to either phone.
+      await waitForSettleWindow()
+      const reviewDays = [
+        { fromDay: setupDay, day: 'sat' },
+        { fromDay: today, day: 'mon' },
+      ]
+      for (const phone of [phoneB, phoneA]) {
+        await syncOk(phone)
+        expect({ phone: phone.name, setup: await localCount(phone, 'setup_answers'), periodic: await localCount(phone, 'periodic_answers') }).toEqual({ phone: phone.name, setup: 0, periodic: 0 })
+        const { answers } = await setupStoreOn(phone).load()
+        expect({ alcohol: answers.alcohol, mainFocus: answers.mainFocus, weightKg: answers.profile.weightKg }).toEqual({ alcohol: null, mainFocus: null, weightKg: null })
+        // The setting stays, and B's change of it arrives.
+        expect(await reviewDaysOn(phone).load()).toEqual(reviewDays)
+      }
+      expect(await serverCount('setup_answers', accountId)).toBe(0)
+      expect((await serverReviewDays(accountId)).live).toEqual(reviewDays)
+
+      // A new answer after the delete goes to the account and to B.
+      await chooseAnswer(phoneA, { main_focus: 'eating' }, { mainFocus: 'eating' })
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      await syncUntil(phoneB, async () => (await phoneB.sync.setupAnswers.load()).main_focus === 'eating')
+      expect(await phoneB.sync.setupAnswers.load()).toEqual({ main_focus: 'eating' })
+    }))
+
+  it('RF-210: setup repeated on phone B, first pass inside the settle window: A\'s answers and review day win, B adds only what was missing', () =>
+    withAccount('setup-copy', async (address, accountId) => {
+      const phoneA = await openPhone('A', address, { beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'noOrRarely', weightKg: 70, reviewDay: 'sat' }) })
+      const beforePush = Date.now()
+      expect((await syncOk(phoneA)).pushed).toBe(3)
+      const [alcohol] = await serverSetupAnswers(accountId)
+      const reviewDays = [{ fromDay: setupDay, day: 'sat' }]
+
+      const phoneB = await openPhone('B', address, {
+        beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'yes', mainFocus: 'stress', weightKg: 81, closePeople: '1-2', reviewDay: 'mon' }),
+      })
+      await syncOk(phoneB)
+      const secondPassEndedAfterMs = Date.now() - beforePush
+      // Without this the case proves nothing: A's rows would already be past the window on B's first pull.
+      if (secondPassEndedAfterMs >= settleWindowMs) {
+        throw new Error(`B's second pass ended ${secondPassEndedAfterMs} ms after A's push; it must end inside the ${settleWindowMs} ms window`)
+      }
+      // The server held A's rows back, so B sent nothing and still has its own answers.
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      expect(await serverSetupAnswers(accountId)).toEqual([alcohol])
+      expect((await setupStoreOn(phoneB).load()).answers).toMatchObject({ alcohol: 'yes', mainFocus: 'stress' })
+
+      await syncUntil(phoneB, async () => (await phoneB.sync.setupAnswers.load()).main_focus === 'stress')
+      await syncOk(phoneB)
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      expect(await phoneB.sync.setupAnswers.load()).toEqual({ alcohol: 'noOrRarely', main_focus: 'stress' })
+      expect(await reviewDaysOn(phoneB).load()).toEqual(reviewDays)
+      expect(await serverSetupAnswers(accountId)).toMatchObject([alcohol, { question: 'main_focus', answer: 'stress', deleted: false }])
+      expect(await serverPeriodicAnswers(accountId)).toEqual([
+        { answer_type: 'close_people', answered_on: setupDay, value: 1 },
+        { answer_type: 'weight', answered_on: setupDay, value: 70 },
+      ])
+      expect(await serverReviewDays(accountId)).toEqual({ live: reviewDays, tombstones: [] })
+
+      await syncUntil(phoneA, async () => (await phoneA.sync.setupAnswers.load()).main_focus === 'stress')
+      expect(await phoneA.sync.setupAnswers.load()).toEqual({ alcohol: 'noOrRarely', main_focus: 'stress' })
+    }))
+
+  it('RF-210: a review day the server refuses (a wrong clock) leaves phone A again and never reaches B', () =>
+    withAccount('review-day-refused', async (address, accountId) => {
+      const today = checkInDayFor(new Date())
+      const phoneA = await openPhone('A', address, { beforeFirstSync: (_, db) => finishSetup(db, { reviewDay: 'sat' }) })
+      await syncOk(phoneA)
+      const reviewDays = [{ fromDay: setupDay, day: 'sat' }]
+
+      await reviewDaysOn(phoneA).change({ fromDay: addDays(today, 30), day: 'mon' })
+      expect(await reviewDaysOn(phoneA).load()).toHaveLength(2)
+      for (let pass = 0; pass < maxRejections; pass += 1) await syncOk(phoneA)
+      expect(await serverReviewDays(accountId)).toEqual({ live: reviewDays, tombstones: [] })
+      expect(await reviewDaysOn(phoneA).load()).toEqual(reviewDays)
+      expect(await phoneA.sync.outbox.size()).toBe(0)
+
+      const phoneB = await openPhone('B', address)
+      await syncReviewDays(phoneB, accountId)
+      expect(await reviewDaysOn(phoneB).load()).toEqual(reviewDays)
+    }))
 
   // RF-134, on the real `health_erase_status`: the entries from before the sign-in stay, and only a later erase removes them.
   it('a new phone after an earlier erase keeps and sends its entries, and follows the next erase', async () => {

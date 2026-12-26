@@ -2124,7 +2124,6 @@ export const en = {
         heading: 'Saved only on this phone',
         intro: "If you sign out now, these are deleted and won't come back:",
         unfinishedReview: 'The answers in your unfinished weekly review',
-        scoreAnswers: 'Some answers that your score uses, such as whether you drink alcohol and your weight from setup',
         sleepTimes: 'The sleep times you confirmed',
         logDetails: 'Some details of your food and drink logs, such as amounts of alcohol',
         setupAnswers: 'Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke',

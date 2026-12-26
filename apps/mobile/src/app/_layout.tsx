@@ -16,6 +16,7 @@ import {
   QuitPlanToastHost,
   ReminderSync,
   ReminderTapRouter,
+  ReviewDaysProvider,
   SavedReadingsProvider,
   SyncProvider,
   WeeklyReviewProvider,
@@ -43,6 +44,7 @@ import {
   openAppMealLogStore,
   openAppOnboardingStore,
   openAppQuitPlanStore,
+  openAppReviewDaysStore,
   openAppSavedReadingsStore,
   openAppSync,
   openAppWeeklyReviewStore,
@@ -161,6 +163,8 @@ const RootLayout = () => {
                   onOpen={openDeleteReminder}
                 />
                 <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
+                  {/* Outside the weekly review: its weeks end on these days (RF-201). */}
+                  <ReviewDaysProvider openStore={openAppReviewDaysStore}>
                   <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
                     {/* Outside the check-in: the score reads the quit plan, ended on its anniversary first (6.3). */}
                     <QuitPlanProvider openStore={openAppQuitPlanStore}>
@@ -190,6 +194,7 @@ const RootLayout = () => {
                       </CheckInProvider>
                     </QuitPlanProvider>
                   </WeeklyReviewProvider>
+                  </ReviewDaysProvider>
                 </OnboardingProvider>
               </SyncProvider>
             )}

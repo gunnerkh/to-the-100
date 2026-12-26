@@ -7,8 +7,7 @@ import { weekdayName } from '../../clockTimes'
 import { useCheckIn, useOnboarding, useReminderPermission, useReminderTime, useReviewDays } from '../../hooks'
 import type { ReminderPermissionAccess } from '../../notificationServices'
 import { canCalculateScore } from '../../onboardingFlow'
-import { reviewDayOn } from '../../reviewDays'
-import { reviewWeekdayNumber } from '../../weeklyReview'
+import { nextReviewWeekday, reviewWeekdayNumber } from '../../reviewDays'
 import { MenuRow } from '../CardRow'
 
 export type NotificationsRowProps = {
@@ -21,7 +20,7 @@ export const NotificationsRow = ({ access, onOpen }: NotificationsRowProps) => {
   const { t, i18n } = useTranslation()
   const { answers, healthConsent } = useOnboarding()
   const { checkInDay } = useCheckIn()
-  const { history } = useReviewDays()
+  const { status: reviewDaysStatus, history } = useReviewDays()
   const formatTime = useReminderTime()
   const [focusCount, setFocusCount] = useState(0)
   const { permission } = useReminderPermission(access, focusCount)
@@ -39,12 +38,15 @@ export const NotificationsRow = ({ access, onOpen }: NotificationsRowProps) => {
   )
 
   const { checkInReminderOn, weeklyReviewReminderOn } = answers.reminders
-  const reviewDay = weekdayName(i18n.language, reviewWeekdayNumber(reviewDayOn(history, checkInDay)), 'long')
+  // The day of the next review: after a change that isn't always the day that counts today.
+  const reviewDay = weekdayName(i18n.language, reviewWeekdayNumber(nextReviewWeekday(history, checkInDay)), 'long')
   // While the score is off or paused no review runs, so its day is left out (Dr. Fatima, 26 Dec 2026).
   const parts = [
     checkInReminderOn ? t('settings.notifications.summaryCheckIn', { time: formatTime(answers.rhythm.checkInTime) }) : null,
     weeklyReviewReminderOn && canCalculateScore(healthConsent) ? t('settings.notifications.summaryReview', { day: reviewDay }) : null,
   ].filter((part) => part !== null)
+  // Until the review day is known the row says nothing: neither a wrong day nor that there is no review.
+  const isDayUnknown = weeklyReviewReminderOn && canCalculateScore(healthConsent) && reviewDaysStatus !== 'ready'
   // A reminder that can't come is never named as if it could. Permission not read: nothing is known, so the settings show.
   const isOff = permission === 'blocked' || permission === 'canAsk' || parts.length === 0
 
@@ -53,7 +55,7 @@ export const NotificationsRow = ({ access, onOpen }: NotificationsRowProps) => {
       ref={rowRef}
       icon="notifications-outline"
       label={t('settings.notifications.title')}
-      helper={isOff ? t('settings.notifications.summaryOff') : parts.join(t('settings.notifications.summarySeparator'))}
+      helper={isOff ? t('settings.notifications.summaryOff') : isDayUnknown ? undefined : parts.join(t('settings.notifications.summarySeparator'))}
       onPress={() => {
         isOpen.current = true
         onOpen()

@@ -21,7 +21,8 @@ const phoneTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
  * nothing. Syncs on start, when the app comes to the foreground, and whenever what decides the reminders changes: a
  * check-in done, a weekly review saved, the reminder settings or review day, the score consent, the app language or the
  * time zone. Before onboarding is done (and right after a wipe) it plans nothing, so nothing waits. Waits for the
- * stores to load, so a half-loaded state never cancels a reminder by mistake. Failures are quiet: reminders are a help,
+ * stores to load, so a half-loaded state never cancels a reminder by mistake; while
+ * the review days can't be read, the waiting reminders stay as they are. Failures are quiet: reminders are a help,
  * not a requirement, and the next sync tries again.
  */
 export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = () => false }: ReminderSyncProps) => {
@@ -29,7 +30,7 @@ export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = (
   const { status, completed, completedAt, answers, healthConsent, services } = useOnboarding()
   const checkIn = useCheckIn()
   const weekly = useOptionalWeeklyReview()
-  const { history: reviewDayHistory } = useReviewDays()
+  const { status: reviewDaysStatus, history: reviewDayHistory } = useReviewDays()
   const [foregroundCount, setForegroundCount] = useState(0)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const lastAsked = useRef(0)
@@ -41,7 +42,7 @@ export const ReminderSync = ({ notifier, timeZone = phoneTimeZone, isStopped = (
     return () => subscription.remove()
   }, [])
 
-  const isLoading = status !== 'ready' || (completed && (checkIn.status === 'loading' || weekly?.status === 'loading'))
+  const isLoading = status !== 'ready' || (completed && (checkIn.status === 'loading' || weekly?.status === 'loading' || reviewDaysStatus !== 'ready'))
   const inputs: ReminderInputs = {
     now: services.now(),
     onboardingCompletedAt: completed ? completedAt : null,

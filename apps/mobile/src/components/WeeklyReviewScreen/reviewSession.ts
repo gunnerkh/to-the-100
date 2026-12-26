@@ -8,6 +8,7 @@ import { focusWeekFor } from '../../focusDays'
 import { focusPillarFor, promisedAreasFor } from '../../firstScore'
 import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
+import type { ReviewDayHistory } from '../../reviewDays'
 import {
   currentFocusFor,
   editScreensFor,
@@ -34,6 +35,7 @@ export type ReviewSessionInput = {
   today: string
   onboardingDay: string
   answers: OnboardingAnswers
+  reviewDays: ReviewDayHistory
   data: WeeklyReviewSnapshot
   answersFor: (day: string) => CheckInAnswers | null
   mealLogFor: (day: string) => FoodDayRecord | null
@@ -101,7 +103,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   })
   const quarterly = quarterlyDueFor({
     reviewDay: week.reviewDay,
-    firstReviewDay: firstReviewDayFor(onboardingDay, answers.rhythm.reviewDay),
+    firstReviewDay: firstReviewDayFor(onboardingDay, input.reviewDays),
     periodic: data.periodic,
     state: data.state,
     onboardingClosePeopleDay: answers.baseline.closePeople && answers.baseline.closePeople !== 'notSure' ? onboardingDay : null,
@@ -144,7 +146,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =
     currentFocus && focusIdea
-      ? focusProgress(focusWeekFor(currentFocus, data.focus, answers.rhythm.reviewDay, focusIdea), input.focusDays).done
+      ? focusProgress(focusWeekFor(currentFocus, data.focus, input.reviewDays, focusIdea), input.focusDays).done
       : 0
 
   const openedState: Partial<ReviewLocalState> = {

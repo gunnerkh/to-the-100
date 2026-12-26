@@ -3,6 +3,7 @@ import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type ScoreSnapshotRepository, type TobaccoInput } from '@tothe100/platform-storage'
 import type * as MockReact from 'react'
 import { useState } from 'react'
+import { historyFromSetup } from './reviewDays'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { checkInHistoryFor } from './checkInScore'
 import HomeRoute from './app/(tabs)/index'
@@ -223,7 +224,7 @@ describe('Home trend seed scenarios', () => {
     ['2026-12-05', 'mon', 5],
   ] as const)('on %s the review day is %s, %i days back: never today or yesterday', (day, expected, back) => {
     expect(trendReviewDayFor(day)).toBe(expected)
-    expect(lastReviewDayBefore(day, expected)).toBe(addDays(day, -back))
+    expect(lastReviewDayBefore(day, historyFromSetup(expected))).toBe(addDays(day, -back))
   })
 
   describe.each(week)('on a $label', (entry) => {
@@ -233,7 +234,7 @@ describe('Home trend seed scenarios', () => {
       expect(seedClockOffsetMs(name, realNow)).toBe(0)
       expect(seedOnboardingFinishFor(name, today)).toBe(new Date(2026, 10, clockDay.onboardingDay, 12, 0).toISOString())
       expect(seedReviewDayFor(name, today)).toBe(clockDay.review)
-      expect(lastReviewDayBefore(today, clockDay.review)).toBe(reviewDay)
+      expect(lastReviewDayBefore(today, historyFromSetup(clockDay.review))).toBe(reviewDay)
     })
 
     it('trendUp: "3 higher than last week", no "See why", against the review day\'s row', async () => {
@@ -482,7 +483,7 @@ describe('Weekly review trend seed scenarios', () => {
       expect(seedClockOffsetMs(name, realNow)).toBe(offsetMs)
       expect(seedReviewDayFor(name, reviewToday)).toBe('sun')
       expect(seedOnboardingFinishFor(name, reviewToday)).toBe(onboardingFinish)
-      expect(lastReviewDayBefore(reviewToday, 'sun')).toBe(weekBack)
+      expect(lastReviewDayBefore(reviewToday, historyFromSetup('sun'))).toBe(weekBack)
     })
 
     // Seeds on the weekly review harness (real weekly review stores over SQLite), then opens the review as the app does

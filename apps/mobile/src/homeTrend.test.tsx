@@ -14,7 +14,7 @@ import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen } from './components'
 import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom } from './components/HomeScreen/scoreText'
 import { checkInHistoryFor } from './checkInScore'
-import { emptySnapshot, useCheckIn, useHomeView, useOnboarding, WeeklyReviewContext, type CheckInContextValue } from './hooks'
+import { emptySnapshot, useCheckIn, useHomeView, useOnboarding, ReviewDaysContext, WeeklyReviewContext, type CheckInContextValue } from './hooks'
 import type { ScoreCardView } from './homeState'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
 import { createI18n } from '@tothe100/core-i18n'
@@ -22,6 +22,7 @@ import { I18nextProvider } from 'react-i18next'
 import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import type { ReviewDays } from './reviewDays'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import type { WeeklyScoringData } from './weeklyReviewScore'
@@ -156,7 +157,7 @@ let firstPullDone = true
 // appSync's `onFirstPullFinished` listeners: a test ends the first pull by calling them.
 let firstPullListeners = new Set<() => void>()
 
-const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyReviewContextValue | null; completedAt?: string } = {}) => {
+const renderHome = async ({ weekly = null, completedAt, reviewDays = null }: { weekly?: WeeklyReviewContextValue | null; completedAt?: string; reviewDays?: ReviewDays | null } = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt })
   const loadDays = store.loadDays
   loads = []
@@ -188,13 +189,15 @@ const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyRevie
   }
   const onOpen = jest.fn()
   await render(
-    <WeeklyHost initial={weekly}>
-      <Providers>
-        <HomeScreen onOpen={onOpen} />
-        <StatusRecorder />
-        <CheckInProbe />
-      </Providers>
-    </WeeklyHost>,
+    <ReviewDaysContext.Provider value={reviewDays}>
+      <WeeklyHost initial={weekly}>
+        <Providers>
+          <HomeScreen onOpen={onOpen} />
+          <StatusRecorder />
+          <CheckInProbe />
+        </Providers>
+      </WeeklyHost>
+    </ReviewDaysContext.Provider>,
   )
   await screen.findByTestId('home.score.state.number')
   return { onOpen, store }
@@ -570,5 +573,24 @@ describe('Home baseline from the daily score rows', () => {
     expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('checkIn could not load'))
     warn.mockRestore()
+  })
+})
+
+describe('a changed review day (RF-201)', () => {
+  // Reviews on Sunday 22 November and, after the change, Monday 30.
+  const days = (status: ReviewDays['status']): ReviewDays => ({ status, change: null, retry: jest.fn(), history: [{ fromDay: '2026-11-20', day: 'sun' }, { fromDay: '2026-11-26', day: 'mon' }] })
+
+  it("compares with the last real review day's score, not with the old day's", async () => {
+    await seedReviewDay(3)
+    await renderHome({ reviewDays: days('ready') })
+    expect(await statusLine()).toHaveTextContent(trendText(todayScore.score! - scoreForDay('2026-11-30', sources).score!))
+  })
+
+  it.each(['loading', 'error'] as const)('%s: the line waits, and never compares with the day from setup', async (status) => {
+    await seedReviewDay(3)
+    await renderHome({ reviewDays: days(status) })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 300)))
+    expect(seen.at(-1)).toBe('pending')
+    expect(screen.queryByText(/than last week/)).toBeNull()
   })
 })

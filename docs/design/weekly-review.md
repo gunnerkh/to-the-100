@@ -35,7 +35,9 @@
 
 **If that first new review day has already passed (26 Dec 2026, Hirao and Halimat):** the coming review stays on the old day, and the new day applies from the first one at least 4 days after it. A change never makes a review disappear. "Passed" means before today's check-in day; if it is today, the review is today. Example: the last review day was Monday 21 December, and on Sunday 27 the person changes Monday to Saturday. Saturday 26 has passed, so the next review is Monday 28 December, and the one after it is Saturday 2 January.
 
-**What the person sees:** the new day is ticked at once. "Your next review is on {date}." (`settings.notifications.review.nextOn`) shows under the day buttons, until that date, when the change makes the next review later than 7 days after the last one, or when the coming review stays on the old day. In the example: "Your next review is on Monday 28 December." Home's review card, the reminder and the Me row follow the same date. Choosing the old day again before then removes the change and the line.
+**What the person sees:** the new day is ticked at once. "Your next review is on {date}." (`settings.notifications.review.nextOn`) shows under the day buttons, until that date, when the change makes the next review later than 7 days after the last one, or when the coming review stays on the old day. In the example: "Your next review is on Monday 28 December." Home's review card, the reminder and the Me row follow the same date. Choosing the old day again before then removes the change and the line. The line doesn't show when its date is onboarding day 1 or 2, because no review runs then ([first review](#first-review-and-baseline-days)).
+
+**When the next review is 8 to 10 days after the last one (26 Dec 2026):** the first 1 to 3 days belong to no review week, because a review week is always 7 days. On those days the finished check-in leaves out "Check-ins on {count} days" ([daily check-in](daily-check-in.md)). The answers still count in the score.
 
 **Travel:** days are local dates in the phone's current time zone, as everywhere else (scoring spec 8). A review opened in the window stays the review for that week even if the window ends while it is open.
 
@@ -291,7 +293,7 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 - Starts at **"—"**; screen reader "Not set" (`common.stepper.notSet`). Either button's first tap sets `start`; after that, plus and minus move by one step.
 - **Tapping the value** opens the number pad to type the value (needed for hours and cigarettes, so 6.5 hours isn't 6 taps). Outside the range: the field shows the nearest allowed value; no error message.
 - **Leaving while typing (RF-168, also weight and waist):** Continue, Done, Close, Back and Android Back save the typed number first. If it is outside the range, it isn't saved, and an earlier answer stays: the person wouldn't see the changed value. Skip, "Clear" and "Same as last week" drop the typed number.
-- **"Same as last week · {value}"** is a secondary text button (48 pt) under the stepper when the previous week's row has a value for this question. One tap sets that value; it is an answer, not a pre-fill.
+- **"Same as last week · {value}"** is a secondary text button (48 pt) under the stepper when the previous week's row has a value for this question. The previous week is the one that ends on the review day before this one; if that review was skipped, there is no button. One tap sets that value; it is an answer, not a pre-fill.
 - **"Clear"** (`common.clear`; already `checkIn.clear` in `en.ts`) appears at the end of the question line once it has a value and sets it back to "—" (stores `null`).
 - Never a slider (design foundations 3).
 
@@ -539,7 +541,7 @@ A review counts as **skipped** when the review window ends without "Save my week
 | Reminder | One on review day only ([notifications](notifications.md)). No follow-up reminder, never "You missed…" |
 | Home the next day | No review card, nothing about the review. The focus card carries on (below) |
 | Answers given before closing | Kept for that week |
-| Unanswered weekly questions (social, strength, sitting and TV, cigarettes) | Move into the next daily check-ins, **one a day**, as an extra card (12.1), for the 6 days until the next review day |
+| Unanswered weekly questions (social, strength, sitting and TV, cigarettes) | Move into the next daily check-ins, **one a day**, as an extra card (12.1), for the 6 days after the review day. They stop earlier if the next review day comes sooner, and are not extended if it comes later (up to 10 days, after a change): the questions say "last week", and that must stay true |
 | Monthly and quarterly blocks | Stay due; they come in the next review (sections 6, 7) |
 | "Your typical day" | Asked in the next review |
 | Focus | This week's focus is carried into next week as a copy (same area and action, progress 0), as if "Keep" was chosen. No focus: Home keeps "Choose a focus" |
@@ -760,7 +762,7 @@ Other tables:
 
 ### Config (`weeklyReview` block)
 
-`firstReviewOnboardingDay` 3 (exists) · `autoAdvanceMs` 300 · `catchUpBelowCheckInDays` 4 · `catchUpMaxDays` 6 · `strengthAutoWindowDays` 28 · `smartScaleWindowDays` 35 · `weightDueAfterDays` 28 · `quarterlyEveryWeeks` 13 · `purposeDueAfterWeeks` 10 · `closePeopleDueAfterWeeks` 22 · `groupsDueAfterWeeks` 22 · `waistDueAfterWeeks` 22 · `quitOfferHideWeeks` 4 · `insightMinDays` 14 · `teaserPerMonth` 1 · `reviewDayChangeMinDays` 4 · stepper ranges and `start` values (5.7) · `who5Enabled` `{ en, az, ja }`.
+`firstReviewOnboardingDay` 3 (exists) · `autoAdvanceMs` 300 · `catchUpBelowCheckInDays` 4 · `catchUpMaxDays` 6 · `strengthAutoWindowDays` 28 · `smartScaleWindowDays` 35 · `weightDueAfterDays` 28 · `quarterlyEveryWeeks` 13 · `purposeDueAfterWeeks` 10 · `closePeopleDueAfterWeeks` 22 · `groupsDueAfterWeeks` 22 · `waistDueAfterWeeks` 22 · `quitOfferHideWeeks` 4 · `insightMinDays` 14 · `teaserPerMonth` 1 · stepper ranges and `start` values (5.7) · `who5Enabled` `{ en, az, ja }`.
 
 ### Test IDs
 

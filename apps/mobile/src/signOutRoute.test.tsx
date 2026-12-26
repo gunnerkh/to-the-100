@@ -45,7 +45,7 @@ const openSignOut = async (answers: Partial<OnboardingAnswers>, database: SqlDat
   await screen.findByTestId('me.signOut.confirm')
 }
 
-const lines = ['review', 'score', 'sleep', 'logs', 'setup']
+const lines = ['review', 'sleep', 'logs', 'setup']
 const shown = () => lines.filter((line) => screen.queryByTestId(`me.signOut.phoneOnly.${line}`) !== null)
 
 const withHalfReview = async (isCompleted: boolean) => {
@@ -73,9 +73,9 @@ describe('Me → Sign out', () => {
   })
 
   it('a finished review is not an unfinished one', async () => {
-    await openSignOut({ alcohol: 'yes' }, await withHalfReview(true))
+    await openSignOut({ reasons: ['travel'] }, await withHalfReview(true))
     await screen.findByTestId('me.signOut.phoneOnly')
-    expect(shown()).toEqual(['score'])
+    expect(shown()).toEqual(['setup'])
   })
 
   it('a database that cannot be opened: the lines it cannot check show', async () => {
@@ -122,7 +122,7 @@ describe('Me → Sign out', () => {
   })
 
   it('the export link goes back to Me, onto the Export my data row', async () => {
-    await openSignOut({ alcohol: 'yes' }, await openTestDatabase())
+    await openSignOut({ reasons: ['travel'] }, await openTestDatabase())
     await fireEvent.press(await screen.findByTestId('me.signOut.phoneOnly.exportLine'))
     expect(await screen.findByTestId('me')).toBeOnTheScreen()
     expect(screen).toHavePathname('/')

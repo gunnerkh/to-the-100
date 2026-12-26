@@ -1,7 +1,7 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TypedNumbersContext, useAreasToAdd, useEntrySave, useOnboarding, useTypedNumbers, useWeeklyReview } from '../../hooks'
+import { TypedNumbersContext, useAreasToAdd, useEntrySave, useOnboarding, useReviewDays, useTypedNumbers, useWeeklyReview } from '../../hooks'
 import { currentReviewWeekFor } from '../../weeklyReview'
 import { StrengthQuestion } from '../WeeklyReviewScreen'
 import { EntryFooter } from './EntryFooter'
@@ -14,12 +14,13 @@ type Answer = { days: number | null; givenAtEraseCount?: number }
 export const StrengthEntry = ({ onSaved, onBack }: EntryProps) => {
   const { t } = useTranslation()
   const { save } = useAreasToAdd()
-  const { answers, services } = useOnboarding()
+  const { services } = useOnboarding()
+  const { history } = useReviewDays()
   const { data, eraseCountNow } = useWeeklyReview()
   const { weeks } = data
   const { run, message, show, clear } = useEntrySave()
   const typedNumbers = useTypedNumbers()
-  const [week] = useState(() => currentReviewWeekFor(checkInDayFor(services.now()), answers.rhythm.reviewDay))
+  const [week] = useState(() => currentReviewWeekFor(checkInDayFor(services.now()), history))
   const [answer, setAnswer] = useState<Answer>(() => ({
     days: weeks.find((entry) => entry.weekStart === week.weekStart)?.strengthDays ?? null,
     givenAtEraseCount: eraseCountNow(),
