@@ -1,6 +1,6 @@
 # Step 1: new English texts
 
-26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 3. **Section 4 is not signed.**
+26 Dec 2026, Halimat. **Signed by Dr. Fatima on 26 Dec 2026** ([rulings, section 5](../../compliance/step1-rulings-2026-12-26.md#5-second-round-halimats-questions-and-texts)). Seima can translate everything in sections 1 to 4.
 
 The texts in sections 1 to 3 of the rulings ("Is this right?", deleting a weight, the paused review and so on) are signed too. They are listed there and need translating as well.
 
@@ -91,9 +91,9 @@ Seima's names ([step1-strings.md](../../localisation/step1-strings.md), marked \
 
 **Split:** `settings.notifications.summary` becomes `settings.notifications.summaryCheckIn` ("Check-in at {time}") and `settings.notifications.summaryReview` ("Review on {day}"). The signed words don't change ([notifications 6](../notifications.md#6-strings)).
 
-## 4. Not signed
+## 4. Signed last, the sign-out line (rulings, section 5.5)
 
-| Key | English (draft) | Now in the app | Where it shows |
+| Key | English (signed) | Now in the app | Where it shows |
 |---|---|---|---|
 | `account.signOut.settingsLine` | App lock, your language choice, your Need help country and your reminder settings are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | "Sign out on this phone?", from 1c |
 
@@ -103,8 +103,8 @@ Seima's names ([step1-strings.md](../../localisation/step1-strings.md), marked \
 
 ## 5. Still open
 
-- **Dr. Fatima:** the text in section 4.
-- **Hirao:** are the units stored only on the phone, as the language is? And the alcohol answer, the number of cigarettes a day and the setup weight don't sync: does signing out remove them for good? If so, the sign-out question must say so.
+- **Hirao:** are the units stored only on the phone, as the language is? Hirao says yes: like the language.
+- **RF-210:** the alcohol answer, the number of cigarettes a day, the setup weight and some other setup answers don't sync, so signing out removes them. Gunduz is designing the fix, so that they are in the account.
 
 - **Founder:** leave out "Show details in notifications" until it does something? It would change decision 65 ([notifications](../notifications.md#answered-pr-245-review-6-dec-2026)).
 - **Hirao:** the Alcohol points rule in ruling 5.3, before the Alcohol row is merged; architecture 6.3 for a running plan.
