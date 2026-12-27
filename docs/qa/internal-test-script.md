@@ -121,13 +121,15 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 
 ### Step 5. Areas to add
 
-**On 14 Dec the "Areas to add" screen itself is not built yet** (it comes after the health numbers screens, in January). Its links open a placeholder. This step checks the way in, and that missing areas are shown kindly.
+In builds from 26 December 2026 you can add an area you skipped, with one short answer. This step checks the way in, one answer, and that missing areas are shown kindly. In an older build the list doesn't open; write the build in your note and do only points 1 and 6.
 
 **Do and look for:**
-1. Home → "Your areas" (if shown): areas you haven't added show **"—"**, never 0. With a screen reader on, each says "{area}, not added yet".
-2. Tap the score card while it is in the building state. Expect nothing to happen: the card is not a button. "How it works" under it opens "How your score works".
-3. Tap one "—" area (Food is a good one if you skipped "4 quick questions" and the first check-in). Area detail shows "Not added yet" and "Areas you haven't added don't lower your score." Its next step says how to add it: for Food, "Answer the food question in today's check-in." with a button that opens the check-in. For areas such as Fitness and strength or Purpose, there is a line but no button yet. Write a note if you looked for a way to answer.
-4. Nothing on these screens says "missing", "incomplete" or "low", and nothing is red.
+1. Home → "Your areas": areas you haven't added show **"—"**, never 0. With a screen reader on, each says "{area}, not added yet".
+2. Tap the score card while it is in the building state. "Areas to add" opens, with "X of 11 areas measured." The first area has the only filled button; the others are rows. Under "Filling in over time" are the areas that come from your check-ins. "How it works" under the score card opens "How your score works".
+3. Tap **Family and friends** and choose an answer. It saves on the tap and you are back on the list, without that area.
+4. Go back to Home and scroll to the end. If the "Areas to add" card is there, it shows one area with a button and "Not now". Tap **Not now**: the next area shows, or the card goes away. The number left stays the same.
+5. Open an area that still has "—" from "Your areas". It says "Not added yet" and "Areas you haven't added don't lower your score.", with one line on how to add it. Purpose, Body, Smoke-free, Alcohol and Fitness and strength have **Add now**: tap it on one of them, then Back. You are on the area again, and nothing changed. Food has "Answer the food question in today's check-in." and a button that opens the check-in. On other days before 12:00 the button can be missing, with a line that says when the question comes back; that is right.
+6. Nothing on these screens says "missing", "incomplete" or "low", and nothing is red. Nothing opens "This part isn't built yet".
 
 ### Step 6. Need help
 
