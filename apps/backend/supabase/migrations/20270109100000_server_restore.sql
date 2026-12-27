@@ -863,6 +863,7 @@ declare
   v_table record;
   v_user uuid;
   v_restore uuid;
+  v_taken text;
 begin
   if p_restored_to is null or p_restored_to > now() then
     raise exception 'restored_to must be a time in the past' using errcode = '22023';
@@ -930,6 +931,24 @@ begin
   delete from auth.users u
   using restore_old.account_deletions o
   where u.id = o.user_id and o.auth_deleted_at is not null;
+
+  -- An account that is only missing from the old database stays. If someone there has its email address or its sign-in method
+  -- now, a person decides. Checked here, because the unique index would fail with the address in its message.
+  select string_agg(distinct format('%s and %s (%s)', t.missing, t.now_with, t.what), '; ') into v_taken
+  from (
+    select u.id as missing, o.id as now_with, 'email address' as what
+    from auth.users u join restore_old.users o on o.email = u.email and o.id <> u.id
+    where not exists (select 1 from restore_old.users k where k.id = u.id)
+    union all
+    select i.user_id, o.user_id, 'sign-in method'
+    from auth.identities i
+    join restore_old.identities o on o.provider = i.provider and o.provider_id = i.provider_id and o.id <> i.id
+    where not exists (select 1 from restore_old.identities k where k.id = i.id)
+  ) as t;
+  if v_taken is not null then
+    raise exception 'an account of the backup and one of the old database have the same email address or sign-in method: %', v_taken
+      using errcode = '55000', hint = 'A person decides (README, "When two accounts have the same address"). Delete no account by default.';
+  end if;
 
   -- Rows that a migration or the erase above changed look new now. Their own time is the saved one; if none was saved
   -- they were older than `since`, and `since` is low enough: phones send nothing older again.

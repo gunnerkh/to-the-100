@@ -5,7 +5,7 @@
 -- scripts/rehearse-restore.sh does that with real dumps.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(149);
+select plan(151);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -386,6 +386,29 @@ select ok((select bool_and(c.problems > 0) from private.check_restored_server() 
    'sign-ins from before the restore', 'differs from the old database: public.checkins', 'differs from the old database: private.restored_row_stamps',
    'differs from the old database: public.consents', 'differs from the old database: private.health_epochs')),
   'and names what is wrong');
+
+-- E is missing from the old database. Someone there now has E's email address, or E's Apple sign-in. The database's own
+-- error would show the address, so the preparation looks first and names the two accounts only.
+create function pg_temp.names_both_and_no_address(p_refusal jsonb) returns text language sql as $$
+  select concat_ws(', ', p_refusal ->> 'code',
+    case when p_refusal::text like '%43000000-0000-4000-8000-00000000000e%43000000-0000-4000-8000-00000000000d%' then 'both ids' end,
+    case when p_refusal::text ~ 'rf231|example.test' then 'an address' else 'no address' end);
+$$;
+update restore_old.users set email = 'rf231-e@example.test' where id = '43000000-0000-4000-8000-00000000000d';
+select is(pg_temp.names_both_and_no_address(pg_temp.refusal(
+  $$ select private.prepare_restored_server(now() - interval '24 hours') $$)), '55000, both ids, no address',
+  'an email address that another account has now is refused, by the two ids and without the address');
+update restore_old.users set email = 'rf231-d@example.test' where id = '43000000-0000-4000-8000-00000000000d';
+insert into auth.identities (id, user_id, provider, provider_id, identity_data) values
+  ('43400000-0000-4000-8000-00000000000e', '43000000-0000-4000-8000-00000000000e', 'apple', 'rf231-apple', '{}');
+insert into restore_old.identities select * from auth.identities where id = '43400000-0000-4000-8000-00000000000e';
+update restore_old.identities set id = '43400000-0000-4000-8000-00000000000d', user_id = '43000000-0000-4000-8000-00000000000d'
+where id = '43400000-0000-4000-8000-00000000000e';
+select is(pg_temp.names_both_and_no_address(pg_temp.refusal(
+  $$ select private.prepare_restored_server(now() - interval '24 hours') $$)), '55000, both ids, no address',
+  'and so is a sign-in method');
+delete from auth.identities where id = '43400000-0000-4000-8000-00000000000e';
+delete from restore_old.identities where id = '43400000-0000-4000-8000-00000000000d';
 
 select isnt(private.prepare_restored_server(now() - interval '24 hours'), null, 'then it is prepared');
 

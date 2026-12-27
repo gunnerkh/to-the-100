@@ -613,22 +613,23 @@ export PGOPTIONS='-c statement_timeout=0'
    **Name one operator.** Only this person gets access to the old database, its copy and `restore_old`. Start a record in the
    operations log: who, the restore's date, and from here on every time someone opens the copy (when, why). No user ids.
 2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it.
+   Then the cron jobs. Note in the operations log which ones are on:
+   `select array_agg(jobname order by jobname) from cron.job where active;`
+   Stop them all: `select cron.alter_job(jobid, active := false) from cron.job;`
    **Turn sign-ins off too,** because Auth doesn't use the Data API: Authentication, "Sign In / Providers", every provider
    that is on (note which), and "Allow new users to sign up". Accounts come from the old database as it is in step 3, not
    from the backup, so an address, a password or an account that changes later is lost.
-   **What this doesn't stop:** a phone that is still signed in can go on changing its own account until step 8, and a code or
-   link that was already sent works until it runs out. A password reset doesn't look at these settings either (our app has no
-   passwords). So wait one "Email OTP expiration" before step 3. Who changes something after that has to do it again after
-   opening.
-   **Then the cron jobs.** Note in the operations log which ones are on:
-   `select array_agg(jobname order by jobname) from cron.job where active;`
-   Stop them all: `select cron.alter_job(jobid, active := false) from cron.job;`
+   **What this doesn't stop:** a phone that is still signed in, and a code or link that was already sent. So, in this order:
+   wait one "Email OTP expiration"; end every sign-in: `delete from auth.refresh_tokens; delete from auth.sessions;` Then wait
+   one access-token lifetime ("JWT expiry"). Phones keep their answers, also the ones not sent yet.
+   Right before step 3 this must be 0: `select count(*) from auth.sessions;` If it isn't, end them and wait once more.
 3. **Save the old database** in a new project in the same region: a restore overwrites it. It holds health answers, so: disks
    encrypted by the host, Data API off, no members except the operator, and used for these steps only. Record when it was
    made. **If it can't be read or trusted, stop here.** The server is not opened (architecture 5.3.12, section 12). If only
    some tables with answers can't be read, see "When a table can't be read" below.
 4. **Restore.** Check that the Data API and the sign-ins are still off. If one isn't, turn it off and treat every request
-   since then as an incident. Stop the cron jobs again: the restore brings back the backup's list, with the jobs that were on then.
+   since then as an incident. Stop the cron jobs again: the restore brings back the backup's list, with the jobs that were
+   on then. It brings back the sign-ins of that time too, so end them again, as in step 2.
 5. **Save the row times, before any migration:**
 
    ```sh
@@ -701,6 +702,15 @@ export PGOPTIONS='-c statement_timeout=0'
 12. **Delete the copy of the old database** (the project of step 3) as soon as everything is checked, 30 days after it was
     made at most. Record the date and who did it. It is never used for anything else after opening.
 
+**When two accounts have the same address.** Step 8 stops with "an account of the backup and one of the old database have the
+same email address or sign-in method", and two user ids. The first account is in the backup, but neither in the old database
+nor in its log of deletions; the second has the address or the sign-in method now. For a sign-in method, both ids can be the
+same person. Nothing was changed. A person finds out why the first one is missing and decides. **Never delete that account by
+default:** all its data would go. To keep it and its data, take only the address or the method from the first account in the
+restored database: `update auth.users set email = null where id = '<first id>';` or
+`delete from auth.identities where user_id = '<first id>' and provider = '<provider>';` Record the decision, and how the person can
+get in again. Then run step 8 again.
+
 **When a table can't be read.** Only tables with answers can be left out (`checkins`, `weekly_answers` and so on;
 `select table_name from private.restored_tables() where is_synced;`). If accounts, erases, deleted accounts or decisions can't
 be read, the server stays closed; the preparation refuses too.
@@ -734,11 +744,13 @@ Support does this with the person:
 3. The phone syncs. The other phones clear their health data and download it again.
 4. Rows from before the lost erase may be visible again. The person can delete them.
 
-**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address or password
-was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may write to
-`auth.users` and `auth.identities`, and delete from `auth.sessions` and `auth.refresh_tokens` (if not, step 8 fails and the
-server stays closed); that a phone whose sign-in was ended keeps its answers and goes on after signing in again; and that
-the host encrypts the disks of the project of step 3.
+**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address or
+password was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may delete
+from `auth.sessions` and `auth.refresh_tokens` on the old server too (step 2); whether Auth refuses a token whose session
+is gone (then the last wait of step 2 can go); whether `postgres` may write to `auth.users` and `auth.identities`, and
+delete from `auth.sessions` and `auth.refresh_tokens` (if not, step 8 fails and the server stays closed); that a phone
+whose sign-in was ended keeps its answers and goes on after signing in again; and that the host encrypts the disks of the
+project of step 3.
 
 **Deletion receipts (Dr. Fatima C5):** the deletions run again before the server opens, so a restored
 `private.account_deletion_requests` row never links a hash to a deleted user. The old receipts are copied, so a waiting

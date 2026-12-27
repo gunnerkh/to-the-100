@@ -268,6 +268,11 @@ sql old -c "insert into public.consents (user_id, purpose, consent_version, lang
   values ('$(person fay)', 'buddy_sharing', 'score', '231d0000-0000-4000-8000-0000000000f1', '99.0-en', 'en', false, now());"
 
 sql old -c "delete from auth.sessions where user_id = '$(person ana)'"
+# gus is signed in when the server closes.
+sql old -c "insert into auth.sessions (id, user_id, created_at, updated_at)
+    values ('231f0000-0000-4000-8000-000000000011', '$(person gus)', now(), now());
+  insert into auth.refresh_tokens (token, user_id, session_id, revoked, created_at, updated_at)
+    values ('rehearse-gus', '$(person gus)', '231f0000-0000-4000-8000-000000000011', false, now(), now());"
 
 # 3. The runbook ---------------------------------------------------------------------------------------------------------------
 
@@ -297,10 +302,20 @@ select count(*) from cron.job where active;
 ${start_jobs/<the list of step 2>/$job_names}
 select string_agg(jobname, ',') from cron.job where not active;" | grep .)" $'0\n0\npurge-account-deletions'
 
+say "runbook 2: every sign-in on the old server ends"
+end_sessions="$(statement 'delete from auth.refresh_tokens; delete from auth.sessions;')"
+count_sessions="$(statement 'select count(*) from auth.sessions;')"
+is "gus is signed in" "$(sql old -c "$count_sessions")" 1
+sql old -c "$end_sessions"
+is "nobody is any more" "$(sql old -c "$count_sessions")" 0
+is "and no token is left" "$(sql old -c 'select count(*) from auth.refresh_tokens')" 0
+
 say "runbook 4: restore (pg_restore)"
 new_database rehearse_restored
 docker exec "$container" pg_restore -U supabase_admin -d rehearse_restored --exit-on-error "$work/backup.dump"
 is "the backup has ana's sign-in again" "$(sql restored -c 'select count(*) from auth.sessions')" 1
+sql restored -c "$end_sessions"
+is "it ends again" "$(sql restored -c "$count_sessions")" 0
 is "the backup has cem again" "$(sql restored -c "select count(*) from auth.users where id = '$(person cem)'")" 1
 
 say "runbook 5: save the row times"
@@ -492,6 +507,10 @@ old_rows="$(rows_of old)"
 restored_rows="$(rows_of restored)"
 left="$(LC_ALL=C comm -3 <(echo "$old_rows") <(echo "$restored_rows"))"
 is "both databases still have the same rows" "$left" ""
+# The end of a sign-in deletes nothing on a phone (serverRestore.test.ts). Here: the server still takes what waited there.
+is "an answer of gus that was never sent is taken after signing in again" "$(as_person restored gus \
+  "select jsonb_array_length(public.sync_push('checkins', '[{\"op\": \"insert\", \"record\": {\"id\": \"$(day_id 11 1107)\",
+    \"day\": \"2026-11-07\", \"mood\": 4}}]', 0, '$restore_id') -> 'accepted');")" 1
 
 echo "rehearse-restore: $passed passed, $failed failed (${SECONDS}s)"
 [ "$failed" = 0 ]
