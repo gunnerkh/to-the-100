@@ -9,11 +9,23 @@ const healthKit = vi.hoisted(() => ({
   queryStatisticsCollectionForQuantity: vi.fn(),
   queryCategorySamples: vi.fn(),
   querySources: vi.fn(),
+  // As TypeScript compiles the library's numeric enum: also value to name.
+  WorkoutActivityType: {
+    50: 'traditionalStrengthTraining', 52: 'walking', 53: 'waterFitness', 57: 'yoga', 66: 'pilates', 82: 'swimBikeRun', 83: 'transition', 3000: 'other',
+  } as Record<number, string>,
+  BiologicalSex: { notSet: 0, female: 1, male: 2, other: 3 },
+  WorkoutEventType: { pause: 1, resume: 2, lap: 3, motionPaused: 5, motionResumed: 6 },
+  WheelchairUse: { notSet: 0, notUsingWheelchair: 1, usingWheelchair: 2 },
+  queryWorkoutSamples: vi.fn(),
+  queryQuantitySamples: vi.fn(),
+  getDateOfBirthAsync: vi.fn(),
+  getBiologicalSexAsync: vi.fn(),
+  getWheelchairUseAsync: vi.fn(),
 }))
 
 vi.mock('@kingstinct/react-native-healthkit', () => healthKit)
 
-const { createHealthKitAdapter, toSleepSegmentKind } = await import('./healthKitAdapter')
+const { createHealthKitAdapter, toHealthKitWorkoutKind, toSleepSegmentKind } = await import('./healthKitAdapter')
 const { createLocalDayRange } = await import('./localDays')
 
 const range = createLocalDayRange(3, new Date(2026, 10, 3, 18))
@@ -129,5 +141,146 @@ describe('createHealthKitAdapter reads', () => {
       steps: [{ id: 'com.apple.health.phone', name: 'iPhone', isBuiltInDevice: true }],
       sleep: [{ id: 'com.ouraring.oura', name: 'Oura', isBuiltInDevice: false }],
     })
+  })
+})
+
+describe('createHealthKitAdapter workouts and weight', () => {
+  const from = (bundleIdentifier: string) => ({ source: { name: 'Sam', bundleIdentifier } })
+
+  it('counts a workout from the watch and the phone once, with the minutes without pauses', async () => {
+    healthKit.queryWorkoutSamples.mockResolvedValue([
+      { startDate: new Date(2026, 10, 2, 8), endDate: new Date(2026, 10, 2, 9), duration: { unit: 's', quantity: 3000 }, workoutActivityType: 52, sourceRevision: from('com.apple.health.watch') },
+      { startDate: new Date(2026, 10, 2, 8, 5), endDate: new Date(2026, 10, 2, 8, 55), duration: { unit: 's', quantity: 3000 }, workoutActivityType: 3000, sourceRevision: from('com.example.run') },
+    ])
+
+    const workouts = await createHealthKitAdapter(openAppSettings).readWorkouts(range)
+
+    expect(healthKit.queryWorkoutSamples).toHaveBeenCalledWith({ limit: 0, ascending: true, filter: { date: { startDate: range.start, endDate: range.end } } })
+    expect(workouts).toEqual([
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, kind: 'walking', strengthMinutes: 0, sourceIds: ['com.apple.health.watch', 'com.example.run'] },
+    ])
+  })
+
+  it.each([
+    [50, 'strength'],
+    [52, 'walking'],
+    [53, 'swimming'],
+    [57, 'gentle'],
+    [66, 'gentle'],
+    [82, 'sport'],
+    [83, 'other'],
+    [3000, 'other'],
+    [9999, 'other'],
+  ] as const)('activity type %i is %s', (value, kind) => {
+    expect(toHealthKitWorkoutKind(value)).toBe(kind)
+  })
+
+  it('a triathlon with its parts recorded by another app counts once', async () => {
+    const from = (bundleIdentifier: string) => ({ source: { bundleIdentifier, name: bundleIdentifier } })
+    const part = (activityType: number, startMinute: number, endMinute: number, bundleIdentifier: string) => ({
+      startDate: new Date(2026, 10, 2, 8, startMinute),
+      endDate: new Date(2026, 10, 2, 8, endMinute),
+      duration: { unit: 's', quantity: (endMinute - startMinute) * 60 },
+      workoutActivityType: activityType,
+      sourceRevision: from(bundleIdentifier),
+    })
+    healthKit.queryWorkoutSamples.mockResolvedValue([part(82, 0, 90, 'watch'), part(53, 0, 20, 'app'), part(83, 20, 25, 'app'), part(52, 60, 90, 'app')])
+
+    expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range)).toMatchObject([{ minutes: 90, kind: 'sport' }])
+  })
+
+  describe('recordings on 2 November, in minutes after 08:00', () => {
+    const at = (minute: number) => new Date(2026, 10, 2, 8, minute)
+    const sample = (activityType: number, start: number, end: number, app: string, minutes = end - start, events?: { type: number; startDate: Date; endDate: Date }[]) => ({
+      startDate: at(start),
+      endDate: at(end),
+      duration: { unit: 's', quantity: minutes * 60 },
+      workoutActivityType: activityType,
+      sourceRevision: from(app),
+      ...(events ? { events } : {}),
+    })
+    const event = (type: number, minute: number) => ({ type, startDate: at(minute), endDate: at(minute) })
+    const read = async (samples: ReturnType<typeof sample>[], since?: Date) => {
+      healthKit.queryWorkoutSamples.mockResolvedValue(samples)
+      return createHealthKitAdapter(openAppSettings).readWorkouts(range, since)
+    }
+
+    it('from the floor on: a deleted recording leaves nothing in the workout that started after it', async () => {
+      expect(await read([sample(50, -5, 45, 'gym'), sample(52, 5, 65, 'watch')], at(0))).toEqual([
+        { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, kind: 'walking', strengthMinutes: 0, sourceIds: ['watch'] },
+      ])
+    })
+
+    it('from the floor on: a longer deleted recording does not take a later workout with it', async () => {
+      expect(await read([sample(3000, -30, 65, 'gym'), sample(52, 0, 60, 'watch')], at(0))).toMatchObject([
+        { start: at(0), minutes: 60, kind: 'walking', sourceIds: ['watch'] },
+      ])
+    })
+
+    it.each([
+      ['paused by hand', [event(1, 30), event(3, 33), event(2, 36)]],
+      ['paused by the watch', [event(5, 30), event(6, 36)]],
+      ['paused until the end', [event(1, 34)]],
+      ['the app gives no pauses, only fewer minutes', undefined],
+    ])('two apps recorded the same weights with the same pause: it stays out (%s)', async (_name, events) => {
+      const workouts = await read([sample(3000, 0, 60, 'watch'), sample(50, 20, 40, 'gym', 14, events), sample(50, 20, 40, 'copy', 14, events)])
+      expect(workouts).toMatchObject([{ minutes: 60, strengthMinutes: 14 }])
+    })
+
+    it('two apps recorded different parts of the same weights: together, without the pause', async () => {
+      const pause = [event(1, 30), event(2, 36)]
+      const workouts = await read([sample(3000, 0, 60, 'watch'), sample(50, 20, 40, 'gym', 14, pause), sample(50, 25, 45, 'copy', 14, pause)])
+      expect(workouts).toMatchObject([{ strengthMinutes: 19 }])
+    })
+  })
+
+  it('asks Apple Health for kilograms and keeps the last weight of a day', async () => {
+    healthKit.queryQuantitySamples.mockResolvedValue([
+      { startDate: new Date(2026, 10, 2, 7), quantity: 70.5, sourceRevision: from('scale') },
+      { startDate: new Date(2026, 10, 2, 20), quantity: 71, sourceRevision: from('scale') },
+    ])
+
+    expect(await createHealthKitAdapter(openAppSettings).readWeights(range)).toEqual([
+      { date: '2026-11-02', measuredAt: new Date(2026, 10, 2, 20), kilograms: 71, sourceId: 'scale' },
+    ])
+    expect(healthKit.queryQuantitySamples).toHaveBeenCalledWith('HKQuantityTypeIdentifierBodyMass', expect.objectContaining({ unit: 'kg', limit: 0 }))
+  })
+})
+
+describe('createHealthKitAdapter profile details', () => {
+  beforeEach(() => {
+    healthKit.getDateOfBirthAsync.mockResolvedValue(new Date(1968, 0, 1))
+    healthKit.getBiologicalSexAsync.mockResolvedValue(1)
+    healthKit.getWheelchairUseAsync.mockResolvedValue(1)
+    healthKit.queryQuantitySamples.mockResolvedValue([{ quantity: 164.96 }])
+  })
+
+  it('gives the birth year only, the sex, the latest height and wheelchair use', async () => {
+    expect(await createHealthKitAdapter(openAppSettings).readProfileDetails()).toEqual({ birthYear: 1968, sex: 'female', heightCm: 165, wheelchair: false })
+    expect(healthKit.queryQuantitySamples).toHaveBeenCalledWith('HKQuantityTypeIdentifierHeight', { limit: 1, ascending: false, unit: 'cm' })
+  })
+
+  it('what is not set, or not allowed, is null: never a guess', async () => {
+    healthKit.getDateOfBirthAsync.mockResolvedValue(undefined)
+    healthKit.getBiologicalSexAsync.mockResolvedValue(0)
+    healthKit.getWheelchairUseAsync.mockResolvedValue(0)
+    healthKit.queryQuantitySamples.mockResolvedValue([])
+
+    expect(await createHealthKitAdapter(openAppSettings).readProfileDetails()).toEqual({ birthYear: null, sex: null, heightCm: null, wheelchair: null })
+  })
+
+  it.each([
+    [2, 'male'],
+    [3, null],
+  ] as const)('sex %i is %s', async (value, sex) => {
+    healthKit.getBiologicalSexAsync.mockResolvedValue(value)
+    expect((await createHealthKitAdapter(openAppSettings).readProfileDetails(['sex'])).sex).toBe(sex)
+  })
+
+  it('reads only the details asked for', async () => {
+    healthKit.getWheelchairUseAsync.mockResolvedValue(2)
+
+    expect(await createHealthKitAdapter(openAppSettings).readProfileDetails(['wheelchair'])).toEqual({ birthYear: null, sex: null, heightCm: null, wheelchair: true })
+    for (const read of [healthKit.getDateOfBirthAsync, healthKit.getBiologicalSexAsync, healthKit.queryQuantitySamples]) expect(read).not.toHaveBeenCalled()
   })
 })
