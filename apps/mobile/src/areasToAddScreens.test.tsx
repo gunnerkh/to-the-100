@@ -140,7 +140,15 @@ describe('the list (A3)', () => {
     expect(screen.getByTestId('area.add.measured')).toHaveTextContent('3 of 11 areas measured.')
   })
 
-  it('a reading, whatever the answer about the target, moves Health numbers to filling in with its line, at once', async () => {
+  it('a reading in the target range measures Health numbers at once', async () => {
+    const app = await renderList({ onboarding: threeAreas })
+    await saveReading(app, reading('2026-12-01'))
+    await waitFor(() => expect(screen.getByTestId('area.add.measured')).toHaveTextContent('4 of 11 areas measured.'))
+    expect(rows()).not.toContain('healthNumbers')
+    expect(fillingIn()).not.toContain('healthNumbers')
+  })
+
+  it('a reading with "No" moves Health numbers to filling in with its line, at once', async () => {
     const app = await renderList({ onboarding: threeAreas })
     await saveReading(app, reading('2026-12-01', { inTargetRange: 'no' }))
     await waitFor(() => expect(rows()).not.toContain('healthNumbers'))
@@ -150,7 +158,7 @@ describe('the list (A3)', () => {
     expect(screen.queryByText(/131|83/)).toBeNull()
   })
 
-  it('the other answers count the same, and "Delete my health information" makes it an item again', async () => {
+  it('the same with "Not sure", and "Delete my health information" makes it an item again', async () => {
     const app = await renderList({ onboarding: threeAreas, seed: async (db) => void (await createReadings(db).insertReading(reading('2026-12-01', { inTargetRange: 'not_sure' }), writeOptions)) })
     expect(fillingIn()).toContain('healthNumbers')
     await act(async () => {
@@ -218,9 +226,25 @@ describe('the Home card (A2)', () => {
       await press('home.areasToAdd.notNow')
     }
     expect(shown).not.toContain('body')
-    // Readings don't count yet, so they are never suggested either.
+    // Before there is a score a reading is never suggested: it may not count.
     expect(shown).not.toContain('healthNumbers')
     expect(shown).toEqual(expect.arrayContaining(['purpose', 'closePeople', 'strength', 'alcohol']))
+  })
+
+  it('a newer "No" takes the sixth area away: the number goes, and a newer "Yes" brings it back', async () => {
+    const app = await renderHome({
+      onboarding: { ...threeAreas, alcohol: 'noOrRarely' },
+      seed: async (db) => {
+        await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, writeOptions)
+        await createReadings(db).insertReading(reading('2026-11-30'), writeOptions)
+      },
+    })
+    expect(await screen.findByTestId('home.score.state.number')).toBeOnTheScreen()
+    await saveReading(app, reading('2026-12-01', { inTargetRange: 'no' }))
+    expect(await screen.findByTestId('home.score.state.building')).toBeOnTheScreen()
+    expect(screen.queryByTestId('home.score.state.number')).toBeNull()
+    await saveReading(app, reading('2026-12-02'))
+    expect(await screen.findByTestId('home.score.state.number')).toBeOnTheScreen()
   })
 
   it('score off: no card', async () => {
@@ -231,8 +255,10 @@ describe('the Home card (A2)', () => {
   it('A9 case 11g: Your areas tell saved, building and not added apart for a screen reader', async () => {
     const app = await renderHome({ onboarding: threeAreas })
     expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, not added yet')
-    await saveReading(app, reading('2026-12-01'))
+    await saveReading(app, reading('2026-12-01', { inTargetRange: 'no' }))
     await waitFor(() => expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).toBe('Health numbers, saved, not measured right now'))
+    await saveReading(app, reading('2026-12-02'))
+    await waitFor(() => expect(screen.getByTestId('home.area.healthNumbers').props.accessibilityLabel).not.toMatch(/not measured/))
   })
 })
 
@@ -384,13 +410,29 @@ describe('the area pages ask only for what can be answered there (RF-198)', () =
     expect(screen.getByTestId('area.detail.gapHelper')).toBeOnTheScreen()
   })
 
-  it('Health numbers with a reading: its date, never its value or the target answer', async () => {
+  it('Health numbers with a reading that does not count: its date and answer, never its value; the line once, on the card', async () => {
     await renderArea('healthNumbers', { seed: async (db) => void (await createReadings(db).insertReading(reading('2026-12-01', { inTargetRange: 'no' }), writeOptions)) })
-    expect(screen.getByTestId('area.detail.reading.bloodPressure')).toHaveTextContent(/Measured .*1 .*Dec/)
+    expect(screen.getByTestId('area.detail.reading.bloodPressure')).toHaveTextContent(/Measured .*1 .*Dec.*In the target range your doctor gave you: No$/)
     expect(screen.getByTestId('area.detail.reading.cholesterol')).toHaveTextContent(/Not added yet/)
-    expect(screen.queryByText(/131|target/)).toBeNull()
+    expect(screen.queryByText(/131/)).toBeNull()
+    expect(screen.getAllByText("Your reading is saved. It doesn't count in your score right now.")).toHaveLength(1)
     expect(screen.getByTestId('area.detail.nextStep.saved')).toHaveTextContent("Your reading is saved. It doesn't count in your score right now.")
     expect(screen.queryByText(/Not counted yet/)).toBeNull()
+  })
+
+  it('Health numbers with one that counts and one that does not: the line is on the second, and the next step asks for the third', async () => {
+    const { onOpen } = await renderArea('healthNumbers', {
+      seed: async (db) => {
+        await createReadings(db).insertReading(reading('2026-12-01', { inTargetRange: 'not_sure' }), writeOptions)
+        await createReadings(db).insertReading(reading('2026-11-20', { numberType: 'ldl_cholesterol', value: 2.6, valueSecondary: null, unit: 'mmol/L' }), writeOptions)
+      },
+    })
+    const pressure = screen.getByTestId('area.detail.reading.bloodPressure')
+    expect(pressure).toHaveTextContent(/Ask your doctor what your target is\..*It doesn't count in your score right now\./)
+    expect(screen.getByTestId('area.detail.reading.cholesterol')).toHaveTextContent(/In the target range your doctor gave you: Yes$/)
+    expect(screen.queryByTestId('area.detail.nextStep.saved')).toBeNull()
+    await press('area.detail.nextStep.addReading')
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'bloodSugar' })
   })
 
   it('an answer that no longer counts says when it was added, with "Add now"', async () => {
@@ -495,8 +537,8 @@ describe('saved readings that could not be read', () => {
     const app = await setUpFailing()
     await render(<app.Providers><AreasToAddScreen onOpen={jest.fn()} onBack={jest.fn()} onHome={jest.fn()} /></app.Providers>)
     await fireEvent.press(await screen.findByTestId('area.add.tryAgain'))
-    await screen.findByTestId('area.add.measured')
-    expect(fillingIn()).toContain('healthNumbers')
+    expect(await screen.findByTestId('area.add.measured')).toHaveTextContent('4 of 11 areas measured.')
+    expect(rows()).not.toContain('healthNumbers')
     expect(screen.queryByTestId('area.add.error')).toBeNull()
   })
 

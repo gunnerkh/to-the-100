@@ -43,6 +43,7 @@ const sources: DayScoringSources = {
   weekly: null,
   quitPlan: null,
   tobaccoRow: null,
+  readings: null,
   setupDay: '2026-11-20',
 }
 // The review day's areas, so a row with them has no area added or paused (row 7).

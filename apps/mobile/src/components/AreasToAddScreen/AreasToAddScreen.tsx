@@ -73,7 +73,7 @@ export const AreasToAddScreen = ({ onOpen, onBack, onHome, connectStepReturn = n
 
   if (isScoreOff) return <View style={[styles.screen, { backgroundColor: themeColors.background }]} />
 
-  const hasFailed = checkIn.status === 'error' || weekly.status === 'error' || savedReadings?.status === 'error'
+  const hasFailed = checkIn.status === 'error' || weekly.status === 'error' || (savedReadings?.status === 'error' && !savedReadings.isRead)
   const tryAgain = () => {
     if (checkIn.status === 'error') checkIn.retry()
     if (weekly.status === 'error') weekly.retry()

@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import {
+  currentReadingFor,
   partGapFor,
   partHelpKey,
   partNameKey,
@@ -101,7 +102,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
     if (pillar === 'healthNumbers') {
       const savedOn = savedReadings.latestOn[part.id as HealthNumberId]
       const savedLine = savedOn === undefined ? null : isReadingCurrent(savedOn, today) ? t('pillar.healthNumbers.measured', { date: readingDate(savedOn) }) : expiredLine(savedOn)
-      return <ReadingRow key={part.id} part={part} input={input} showStatus={showStatus} savedLine={savedLine} measuredDate={measuredDate} onOpen={onOpen} />
+      return <ReadingRow key={part.id} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
@@ -151,8 +152,10 @@ type ReadingRowProps = {
   part: ComponentResult
   input: ScoringInput | null
   showStatus: boolean
-  // A saved reading that isn't part of the score; null without one.
+  // A saved reading the score doesn't read: too old, or left out. Null without one.
   savedLine: string | null
+  // False: the card above already says that the saved readings don't count.
+  isAreaMeasured: boolean
   measuredDate: (daysAgo: number) => string
   onOpen: OpenAreaLink
 }
@@ -161,28 +164,28 @@ const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.
 
 // Health numbers (section 10): blood pressure, blood sugar, cholesterol. Never high, low, normal, a range or a colour.
 // TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3).
-const ReadingRow = ({ part, input, showStatus, savedLine, measuredDate, onOpen }: ReadingRowProps) => {
+const ReadingRow = ({ part, input, showStatus, savedLine, isAreaMeasured, measuredDate, onOpen }: ReadingRowProps) => {
   const { t } = useTranslation()
   const id = part.id as HealthNumberId
   const name = t(`pillar.healthNumbers.${id}.name`)
-  const reading = input?.healthNumbers?.[id] ?? null
-  const counted = showStatus && part.earned !== null && reading !== null
-  const lines = counted
+  const reading = showStatus ? currentReadingFor(id, input) : null
+  const lines = reading
     ? [
         t('pillar.healthNumbers.measured', { date: measuredDate(reading.measuredDaysAgo) }),
         t('pillar.healthNumbers.targetLine', { answer: t(targetAnswerKeys[reading.inTargetRange]) }),
         reading.inTargetRange === 'notSure' ? t('pillar.healthNumbers.askDoctor') : null,
+        part.earned === null && isAreaMeasured ? t('pillar.healthNumbers.savedNotCounted') : null,
       ]
     : [showStatus ? (savedLine ?? t('pillar.detail.notAddedYet')) : null]
 
   return (
-    <View style={counted ? null : styles.notAdded}>
-      <View accessible accessibilityLabel={[name, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={[styles.row, !counted && styles.besideLink]}>
+    <View style={reading ? null : styles.notAdded}>
+      <View accessible accessibilityLabel={[name, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={[styles.row, !reading && styles.besideLink]}>
         <AppText variant="strong">{name}</AppText>
         {lines.map((line) => (line ? <AppText key={line} variant="quiet">{line}</AppText> : null))}
       </View>
       {showStatus ? (
-        <View style={[styles.addLink, !counted && styles.linkBeside]}>
+        <View style={[styles.addLink, !reading && styles.linkBeside]}>
           <TextLink
             isFlush
             isEndAligned

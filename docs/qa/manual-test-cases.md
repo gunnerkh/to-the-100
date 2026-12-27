@@ -822,7 +822,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 1 | List → Fitness and strength. Tap Save with "—" | "Choose a number of days first." (`areasToAdd.needValue`). Nothing saved, the screen stays | |
 | 2 | Choose 0 and save | 0 is an answer. The list has the area under "Filling in over time": "Your answer counts from your review day. This area is measured once you have 2 weekly answers." (`pillar.fitness.countsFromReview`). The measured count is the same, the number left on Home is 1 lower | |
 | 3 | Open its page. With TalkBack, focus its row on Home | Page: "Saved, not measured right now" (`savedNotMeasured`), no "Add now", no "Not counted yet" under Points. Row: "Fitness and strength, saved, not measured right now" | |
-| 4 | Add a blood pressure reading from the list | Health numbers moves to "Filling in over time": "Your reading is saved. It doesn't count in your score right now." (`savedNotCounted`). Neither the list, nor Home, nor the row's label gives the numbers of the reading | |
+| 4 | Add a blood pressure reading from the list, with "No" to the target question. (With "Yes" the area is measured at once: the measured count goes up by 1) | Health numbers moves to "Filling in over time": "Your reading is saved. It doesn't count in your score right now." (`savedNotCounted`). Neither the list, nor Home, nor the row's label gives the numbers of the reading | |
 | 5 | On the review day open the weekly review | The strength question already has 0. Change it to 2 and finish: one answer for the week, not two (check the export) | |
 
 #### MT-AREA-09 · Purpose left half-way, and tobacco without a quit offer · **P1**

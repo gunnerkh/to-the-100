@@ -19,7 +19,7 @@ The other new lines in A6 are signed too: `home.areasToAdd.title`, `areasToAdd.t
 
 **Rules for the build**
 - **With "Hide my weight numbers" on, Body never shows on the Home card.** It stays in the list and on the Body page. The count still includes it.
-- Until the new rule (2g, RF-193) is built, a saved reading doesn't count in the score at all. The app must say so ([5.7](#57-hiraos-check-four-answers-26-dec)). This replaces my earlier line that a reading could lower the score.
+- **Since 2h (27 Dec 2026, team builds only),** the latest reading of each number counts with "Yes". With "No" or "Not sure" it doesn't count, and the app must say so ([5.7](#57-hiraos-check-four-answers-26-dec)). Before 2h, no saved reading counted.
 - The words for RF-198 and RF-208 are in [5.5](#55-the-texts).
 
 ## 2. Reminder settings: signed, with one added line
@@ -267,12 +267,22 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 
 | Where | English, signed | Why |
 |---|---|---|
-| A saved reading, until readings count | "Your reading is saved. It doesn't count in your score right now." (Draft: "…yet.") | "Yet" promises that it will count. Under the new rule, a reading with "No" or "Not sure" will not |
+| A saved reading that doesn't count (since 2h: only "No" or "Not sure") | "Your reading is saved. It doesn't count in your score right now." (Draft: "…yet.") | "Yet" promises that it will count. Under the new rule, a reading with "No" or "Not sure" will not |
 | Strength, after an answer | "Your answer counts from your review day. This area is measured once you have 2 weekly answers." | Full sentences, the same facts |
 
-- The reading line is the same for blood pressure, blood sugar and cholesterol, and whatever the person answered about their doctor's target. Otherwise it could look like a comment on the reading.
-- **Until readings count,** Health numbers is never on the Home card and never first in the list. Otherwise someone told "Add 1 more to see your score" could add a reading and still see no score.
-- When the new rule (2g) is in, the reading line comes back to me.
+- The reading line is the same for blood pressure, blood sugar and cholesterol, and the same for "No" and "Not sure". Otherwise it could look like a comment on the reading.
+- **Before there is a score,** Health numbers is never on the Home card and never first in the list, and a reading is never counted in "Add 1 more". Otherwise someone could add a reading with "No" and still see no score. Once there is a score, it can come first like any other area (confirmed 27 Dec 2026, with 2h).
+- **Readings saved between midnight and 04:00** (Sulaman, accepted 27 Dec 2026): for the score only, a reading with the new calendar date belongs to the check-in day in which it was saved. The date the person sees doesn't change. If two readings then fall on the same day, the one saved later counts, whatever its answer. This replaces "they count from their own day" in [RF-27, item 5](review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) for these readings only.
+- **The reading line after 2h: signed again, unchanged** (27 Dec 2026). It now shows only after "No" or "Not sure". It says what happens in the score and nothing about the reading.
+- **Two more texts, signed 27 Dec 2026 with 2h:**
+
+| Key | English |
+|---|---|
+| `scoreInfo.change.pausedHealthNumbers` (new key), for Health numbers only, instead of `scoreInfo.change.paused` | Not counted in your score right now: {area}. |
+| `healthNumbers.list.helper` (2c) | The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here. |
+
+  - The first is short because it must be true in both cases: a newer "No" or "Not sure", and a reading that is too old. AZ and JA use the first sentence of the checked texts, so their meaning is approved: "{area} sahəsi hazırda balınıza hesablanmır." and 「{area}は、今はスコアに入っていません。」
+  - The second says "you answered", because the app knows only the person's answer. It stays in the list of readings and never stands beside the question about the target range, where it could push people towards "Yes".
 - AZ and JA of both lines come to me for a meaning check.
 
 ### 5.8 Saved but not measured: what the screen reader says (26 Dec)
