@@ -91,10 +91,7 @@ describe('a decision after one made while the clock was ahead', () => {
 
 describe('an AI "yes" still waiting to be sent when AI reading goes off', () => {
   const waiting = async () =>
-    (await createSyncOutboxRepository(db).peek(20)).filter(({ table }) => table === 'consents').map(({ record }) => {
-      const { purpose, granted } = record as unknown as ConsentSyncRecord
-      return `${purpose} ${granted}`
-    })
+    (await createSyncOutboxRepository(db).peek(20)).filter(({ table }) => table === 'consents').map(({ record }) => `${String(record.purpose)} ${String(record.granted)}`)
 
   beforeEach(async () => {
     await consents.recordHealthDecision(healthAnswer(true, now))
@@ -108,7 +105,7 @@ describe('an AI "yes" still waiting to be sent when AI reading goes off', () => 
 
   it('is not sent any more when health is withdrawn, also when it was parked', async () => {
     const outbox = createSyncOutboxRepository(db)
-    const grant = (await outbox.peek(20)).find(({ record }) => (record as unknown as ConsentSyncRecord).purpose === 'ai_logging')
+    const grant = (await outbox.peek(20)).find(({ record }) => record.purpose === 'ai_logging')
     await outbox.park(grant ? [grant] : [])
     await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: now, newId })
     await outbox.unparkAll()
@@ -180,7 +177,11 @@ describe('AI reading turned on and off before the phone synced, with the clock a
   // What the server stores and gives back: everything still queued, at the moment it arrives. In the sync client's order.
   const syncQueued = async () => {
     const queued = await createSyncOutboxRepository(db).peek(10)
-    const records = queued.map(({ record }, index) => ({ ...(record as ConsentSyncRecord), decidedAt: seconds(index), updatedAt: seconds(index) }))
+    const stored = await sync.getSyncRecords(queued.map(({ id }) => id))
+    const records = [...stored.values()].map((record) => {
+      const place = queued.findIndex(({ id }) => id === record.id)
+      return { ...record, decidedAt: seconds(place), updatedAt: seconds(place) }
+    })
     await createSyncOutboxRepository(db).acknowledge(queued)
     await sync.putSyncRecords(records)
   }

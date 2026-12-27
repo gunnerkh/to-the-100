@@ -2,7 +2,7 @@
 -- A = 1111... (one phone, clock 3 days ahead at the "yes"), B = 2222... (a "no" from a second phone with the right clock).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -37,7 +37,17 @@ select ok(not public.health_consent_ok(), 'a "no" after it counts, dated ahead a
 select is((select array_agg(c.id::text order by c.decided_at) from public.consents c),
   array['a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003'],
   'corrected times keep the order in which the decisions were sent');
-select is((select count(distinct c.decided_at)::int from public.consents c), 3, 'no two of them get the same time');
+-- Phones keep whole milliseconds. Two corrected times in one millisecond would tie there, and an old "yes" could win.
+insert into pushes values ('a_many', public.sync_push('consents', (select jsonb_agg(
+  pg_temp.decision('a0000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'), 'product_improvement', n % 2 = 1, now() + interval '4 days'))
+  from generate_series(1, 20) as n)));
+select is((select count(distinct date_trunc('milliseconds', c.decided_at))::int from public.consents c), 23,
+  'no two of them get the same millisecond');
+select is((select count(*)::int from public.consents c where c.decided_at <> date_trunc('milliseconds', c.decided_at)), 0,
+  'a phone can store a corrected time exactly');
+select is((select array_agg(c.id::text order by c.decided_at) from public.consents c where c.purpose = 'product_improvement'),
+  (select array_agg(c.id::text order by c.id) from public.consents c where c.purpose = 'product_improvement'),
+  'and many sent together keep their order');
 
 -- The same decision sent again: the stored one comes back unchanged.
 insert into pushes values ('a_again', public.sync_push('consents', jsonb_build_array(
@@ -71,7 +81,7 @@ reset role;
 -- Every way in, not only sync_push.
 insert into public.consents (user_id, purpose, consent_version, granted, decided_at)
 values ('22222222-2222-2222-2222-222222222222', 'marketing', '1.0-en', true, 'infinity');
-select ok((select c.decided_at <= clock_timestamp() from public.consents c where c.purpose = 'marketing'), 'a direct insert is corrected too');
+select ok((select c.decided_at < clock_timestamp() + interval '1 second' from public.consents c where c.purpose = 'marketing'), 'a direct insert is corrected too');
 
 select * from finish();
 rollback;

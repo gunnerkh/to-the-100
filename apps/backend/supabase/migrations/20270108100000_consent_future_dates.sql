@@ -3,9 +3,10 @@
 -- The latest decision for a purpose counts, by decided_at, which comes from the phone's clock. One "yes" from a phone whose
 -- clock was ahead stayed the latest, so every later "no" was ignored. Now a time after the server's own becomes the
 -- moment the decision is stored. The row is still stored: refusing it would lose the decision.
--- clock_timestamp(), not now(): now() is the same for a whole push, and a "yes" and a "no" sent together would tie. Rows
--- are inserted in the order the phone recorded them, so the order stays. sync_push returns the stored row, and the phone
--- takes its time over (platform-storage consents.ts).
+-- A corrected time is a whole millisecond, at least one after every decision of this person that is stored: phones keep
+-- milliseconds, and two decisions with the same one would tie there. Rows are inserted in the order the phone recorded
+-- them, so the order stays. sync_push returns the stored row, and the phone takes its time over (platform-storage
+-- consents.ts).
 -- A trigger, so every way in is covered. No stored rows are changed: no server is live.
 -- pgTAP: 42_consent_future_dates. Rollback: supabase/rollbacks/20270108100000_consent_future_dates.down.sql
 
@@ -14,10 +15,14 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+  v_latest timestamptz;
 begin
   -- An if, not least(): least() would turn a missing time into now instead of leaving it to be refused.
   if new.decided_at > clock_timestamp() then
-    new.decided_at := clock_timestamp();
+    select max(c.decided_at) into v_latest from public.consents c where c.user_id = new.user_id;
+    -- clock_timestamp(), not now(), which is the start of the push. greatest() skips a null.
+    new.decided_at := date_trunc('milliseconds', greatest(clock_timestamp(), v_latest + interval '1 millisecond'));
   end if;
   return new;
 end;
