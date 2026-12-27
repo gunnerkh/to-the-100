@@ -118,7 +118,7 @@ begin
   return v_epoch;
 end;
 $$;
-drop function private.erase_health_rows(uuid);
+drop function private.erase_health_rows(uuid, boolean);
 
 -- postgres may set sync_writer but does not inherit it, so it can only drop the function while it does.
 grant sync_writer to postgres with inherit true;

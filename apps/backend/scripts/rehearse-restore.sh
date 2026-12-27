@@ -1,0 +1,402 @@
+#!/usr/bin/env bash
+# RF-231: rehearses the runbook "Restoring a backup" (README) for real, on a LOCAL stack only. Server side, no phones.
+#
+#   bash scripts/rehearse-restore.sh        under a minute; the local stack must be running, with every migration applied
+#   REHEARSE_PEOPLE=5000 bash ...           more made-up people (365 check-ins each), to see how long the steps take
+#
+# 1. A "live" database with made-up people, one migration behind. A real backup of it (pg_dump).
+# 2. Changes after the backup: the migration, edits, a new day, a deleted day, a health erase, an account deletion, a
+#    withdrawn consent, a sign-up, a changed email, sharing switched off.
+# 3. The backup is restored (pg_restore) in a second database, and the runbook is followed. The commands are read from the
+#    README itself, so a step that is wrong there fails here. "Live" plays the old database.
+# 4. Then: nothing deleted, erased or withdrawn is back; every row the server lost is younger than the restore's `since`;
+#    and when those rows are sent again through sync_push, the server has everything it had.
+#
+# It works in two databases of its own (rehearse_live, rehearse_restored) in the stack's container, and drops them at the
+# end. The database `postgres` is only read; the cron commands run there in a transaction that is rolled back, because
+# pg_cron exists only there. The container comes from project_id in supabase/config.toml, on this machine only.
+# Not covered, only a hosted staging project can show it: README, "Check on staging first".
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+# shellcheck source=lib/docker-timeout.sh
+source scripts/lib/docker-timeout.sh
+
+stop() {
+  echo "rehearse-restore: $1" >&2
+  exit 1
+}
+
+# This machine only -----------------------------------------------------------------------------------------------------------
+
+docker_host="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
+case "$docker_host" in
+  unix://*) ;;
+  *) stop "refused: Docker is not on this machine ($docker_host)" ;;
+esac
+project_id="$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml)"
+[ -n "$project_id" ] || stop "no project_id in supabase/config.toml"
+container="supabase_db_${project_id}"
+[ "$(run_with_timeout "$docker_timeout_seconds" docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null || true)" = "true" ] \
+  || stop "the local stack '${project_id}' is not running"
+
+work="/tmp/rehearse-restore"
+in_container() { docker exec -i -w "$work" -e PGSERVICEFILE="$work/services" "$container" "$@"; }
+# Setting up and cleaning up only: the runbook's own steps run as postgres, as an operator would.
+admin() { docker exec -i "$container" psql -U supabase_admin -v ON_ERROR_STOP=1 -X -q -At "$@"; }
+sql() { in_container psql "service=$1" -v ON_ERROR_STOP=1 -X -q -At "${@:2}"; }
+
+cleanup() {
+  admin -d postgres -c 'drop database if exists rehearse_live with (force)' \
+    -c 'drop database if exists rehearse_restored with (force)' >/dev/null 2>&1 || true
+  docker exec "$container" rm -rf "$work" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+cleanup
+
+passed=0
+failed=0
+is() { # what, got, expected
+  if [ "$2" = "$3" ]; then
+    passed=$((passed + 1))
+    echo "ok   $1"
+  else
+    failed=$((failed + 1))
+    echo "FAIL $1: got '$2', expected '$3'"
+  fi
+}
+say() { echo "--   $1"; }
+
+# The runbook's commands ---------------------------------------------------------------------------------------------------
+
+runbook="$(sed -n '/^### Restoring a backup/,/^## /p' README.md)"
+# The Nth ```sh block, without its indent.
+block() {
+  printf '%s\n' "$runbook" | awk -v n="$1" '
+    /^ *```sh$/ { i++; inside = 1; match($0, /^ */); indent = RLENGTH; next }
+    /^ *```$/ { inside = 0 }
+    inside && i == n { print substr($0, indent + 1) }' | sed "s|<restored_to>|${restored_to}|g"
+}
+# A statement in the text: fails if the README no longer has it.
+statement() {
+  case "$runbook" in
+    *"\`$1\`"*) printf '%s' "$1" | sed "s|<restored_to>|${restored_to:-}|g" ;;
+    *) stop "the runbook no longer has: $1" ;;
+  esac
+}
+# The first block sets up the shell for the others.
+run_block() { { block 1; block "$1"; } | in_container bash -euo pipefail -s; }
+
+# 1. The live server -----------------------------------------------------------------------------------------------------------
+
+say "making the live server"
+docker exec "$container" mkdir -p "$work/scripts"
+for file in scripts/save-restored-stamps.sql scripts/check-restore.sql; do
+  docker exec -i "$container" sh -c "cat > '$work/$file'" < "$file"
+done
+docker exec -i "$container" sh -c "cat > '$work/services'" <<'SERVICES'
+[old]
+host=127.0.0.1
+user=postgres
+dbname=rehearse_live
+[restored]
+host=127.0.0.1
+user=postgres
+dbname=rehearse_restored
+SERVICES
+
+new_database() {
+  admin -d postgres -c "create database $1 owner postgres template template0"
+  admin -d "$1" -c 'create schema extensions authorization postgres' -c 'create extension "uuid-ossp" schema extensions' \
+    -c 'create extension pgcrypto schema extensions' -c 'drop schema public'
+}
+schemas=(-n auth -n public -n private -n supabase_migrations)
+
+new_database rehearse_live
+# The stack's tables and functions, and only the rows that migrations write: no person's rows.
+docker exec "$container" bash -euo pipefail -c "
+  pg_dump -U supabase_admin -d postgres -Fc --schema-only ${schemas[*]} |
+    pg_restore -U supabase_admin -d rehearse_live --exit-on-error
+  pg_dump -U supabase_admin -d postgres -Fc --data-only --disable-triggers -t private.event_names \
+    -t private.user_data_tables -t private.consent_floors -t private.consent_floor_changes \
+    -t supabase_migrations.schema_migrations -t auth.schema_migrations |
+    pg_restore -U supabase_admin -d rehearse_live --exit-on-error --disable-triggers"
+
+apply_migration() { # service, version
+  local file
+  file="$(ls "supabase/migrations/$2"_*.sql)"
+  sql "$1" -1 -o /dev/null < "$file"
+  sql "$1" -c "insert into supabase_migrations.schema_migrations (version, name)
+    values ('$2', '$(basename "$file" .sql | cut -d_ -f2-)')"
+}
+latest="$(ls supabase/migrations | sed -n 's/^\([0-9]\{14\}\)_.*/\1/p' | sort | tail -1)"
+is "the stack has every migration" "$(sql old -c 'select max(version) from supabase_migrations.schema_migrations')" "$latest"
+# One migration behind at the time of the backup.
+sql old -1 -o /dev/null < "$(ls "supabase/rollbacks/${latest}"_*.down.sql)"
+
+# Made-up people. ana edits, ben erases, cem deletes the account, dia withdraws, eli signs up later with cem's address,
+# fay changes the email and stops sharing with gus. gus does nothing.
+person() {
+  case "$1" in
+    ana) n=a ;; ben) n=b ;; cem) n=c ;; dia) n=d ;; eli) n=e ;; fay) n=f ;; gus) n=1 ;;
+  esac
+  echo "23100000-0000-4000-8000-00000000000${n}"
+}
+as_person() { # service, person, sql
+  sql "$1" <<SQL
+begin;
+select set_config('request.jwt.claims', '{"sub":"$(person "$2")","role":"authenticated"}', true) \\g /dev/null
+set local role authenticated;
+$3
+commit;
+SQL
+}
+day_id() { echo "2310$2-0000-4000-8000-0000000000$1"; } # person's two digits, four-digit day
+push_day() { # service, person, digits, month-day, answers, epoch
+  as_person "$1" "$2" "select jsonb_array_length(public.sync_push('checkins', '[{\"op\": \"insert\", \"record\": {
+    \"id\": \"$(day_id "$3" "$4")\", \"day\": \"2026-${4:0:2}-${4:2:2}\", $5}}]', $6) -> 'accepted');"
+}
+
+join_up() { # person, email
+  local id
+  id="$(person "$1")"
+  sql old -c "insert into auth.users (id, email, aud, role) values ('$id', '$2', 'authenticated', 'authenticated');
+    insert into auth.identities (user_id, provider, provider_id, identity_data)
+      values ('$id', 'email', '$id', '{\"sub\": \"$id\"}');
+    insert into public.user_settings (user_id, consent_market) values ('$id', 'eu');
+    insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at) values
+      ('$id', 'health_processing', '99.0-eu', 'en', true, now()), ('$id', 'product_improvement', '99.0-en', 'en', true, now());"
+}
+for name in ana ben cem dia fay gus; do
+  join_up "$name" "$name@example.test"
+  sql old -c "insert into public.profile (user_id, birth_year, height_cm, wheelchair) values ('$(person "$name")', 1960, 165, true);
+    insert into public.tobacco (user_id, status) values ('$(person "$name")', 'former');
+    insert into public.events (user_id, name, occurred_at) values ('$(person "$name")', 'checkin_completed', now()),
+      ('$(person "$name")', 'sync_change_parked', now());"
+done
+for entry in "ana aa" "ben bb" "cem cc" "dia dd" "fay ff" "gus 11"; do
+  for day in 1101 1102 1103; do push_day old ${entry% *} ${entry#* } "$day" '"mood": 3' 0 >/dev/null; done
+done
+sql old -c "insert into public.buddies (id, user_id, buddy_user_id, share_score) values
+    ('231d0000-0000-4000-8000-0000000000f1', '$(person fay)', '$(person gus)', true),
+    ('231d0000-0000-4000-8000-00000000001f', '$(person gus)', '$(person fay)', true);
+  insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, language, granted, decided_at)
+    values ('$(person fay)', 'buddy_sharing', 'score', '231d0000-0000-4000-8000-0000000000f1', '99.0-en', 'en', true, now());"
+# Days of use: the first day is 9 days old, the second 5, the third 3 hours.
+sql old <<'SQL'
+do $$
+declare v_table text;
+begin
+  foreach v_table in array array['checkins', 'profile', 'tobacco', 'user_settings', 'events', 'consents', 'buddies'] loop
+    execute format('alter table public.%I disable trigger user', v_table);
+    execute format('update public.%I set updated_at = now() - interval ''9 days''', v_table);
+    execute format('alter table public.%I enable trigger user', v_table);
+  end loop;
+  alter table public.checkins disable trigger user;
+  update public.checkins set updated_at = now() - interval '5 days' where day = '2026-11-02';
+  update public.checkins set updated_at = now() - interval '3 hours' where day = '2026-11-03';
+  alter table public.checkins enable trigger user;
+end;
+$$;
+SQL
+
+# A crowd, so the times below mean something: a year of check-ins each, 9 days old.
+sql old -c "
+  insert into auth.users (id, email) select gen_random_uuid(), 'crowd-' || n || '@example.test'
+    from generate_series(1, ${REHEARSE_PEOPLE:-200}) as n;
+  alter table public.checkins disable trigger user;
+  insert into public.checkins (user_id, day, mood, updated_at)
+    select u.id, d::date, 3, now() - interval '9 days'
+    from auth.users u, generate_series('2025-10-01'::date, '2026-09-30'::date, interval '1 day') as d where u.email like 'crowd-%';
+  alter table public.checkins enable trigger user;"
+
+restored_to="$(sql old -c "select to_char(now() at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00'")"
+say "backup (pg_dump) at $restored_to"
+docker exec "$container" pg_dump -U supabase_admin -d rehearse_live -Fc "${schemas[@]}" -f "$work/backup.dump"
+
+# 2. After the backup ----------------------------------------------------------------------------------------------------------
+
+say "life goes on after the backup"
+apply_migration old "$latest"
+is "ana edits a day" "$(push_day old ana aa 1101 '"mood": 5' 0)" 1
+is "ana adds a day" "$(push_day old ana aa 1104 '"mood": 4' 0)" 1
+is "ana deletes a day" "$(push_day old ana aa 1102 '"deleted": true' 0)" 1
+is "ben erases the health information" \
+  "$(as_person old ben "select public.erase_my_health_data('231e0000-0000-4000-8000-0000000000bb', 0, 0);")" 1
+is "ben adds a day after the erase" "$(push_day old ben bb 1105 '"mood": 2' 1)" 1
+sql old -o /dev/null <<SQL
+set role service_role;
+select public.account_deletion_start('$(person cem)', false, decode(repeat('23', 32), 'hex'));
+select public.account_deletion_step('$(person cem)', 'revenuecat');
+reset role;
+delete from auth.users where id = '$(person cem)';
+select public.account_deletion_step('$(person cem)', 'auth');
+SQL
+is "dia withdraws the health consent" "$(as_person old dia "select jsonb_array_length(public.sync_push('consents',
+  '[{\"op\": \"insert\", \"record\": {\"id\": \"231c0000-0000-4000-8000-0000000000dd\", \"purpose\": \"health_processing\",
+  \"consent_version\": \"99.0-eu\", \"language\": \"en\", \"granted\": false, \"decided_at\": \"$(sql old -c 'select now()')\"}}]') -> 'accepted');")" 1
+join_up eli cem@example.test
+push_day old eli ee 1106 '"mood": 1' 0 >/dev/null
+sql old -c "update auth.users set email = 'fay-new@example.test' where id = '$(person fay)';
+  update public.buddies set share_score = false where id = '231d0000-0000-4000-8000-0000000000f1';"
+sql old -c "insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at)
+  values ('$(person fay)', 'product_improvement', '99.0-en', 'en', false, now());
+  insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, language, granted, decided_at)
+  values ('$(person fay)', 'buddy_sharing', 'score', '231d0000-0000-4000-8000-0000000000f1', '99.0-en', 'en', false, now());"
+
+# 3. The runbook ---------------------------------------------------------------------------------------------------------------
+
+say "runbook 2 and 10: the cron commands (in 'postgres', rolled back)"
+stop_jobs="$(statement 'select cron.alter_job(jobid, active := false) from cron.job;')"
+start_jobs="$(statement 'select cron.alter_job(jobid, active := true) from cron.job;')"
+is "the jobs stop and start again" "$(docker exec -i "$container" psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -X -q -At <<SQL
+begin;
+${stop_jobs%;} \\g /dev/null
+select 'stopped ' || count(*) filter (where active) from cron.job;
+${start_jobs%;} \\g /dev/null
+select 'started ' || count(*) filter (where not active) from cron.job;
+rollback;
+SQL
+)" $'stopped 0\nstarted 0'
+
+say "runbook 4: restore (pg_restore)"
+new_database rehearse_restored
+docker exec "$container" pg_restore -U supabase_admin -d rehearse_restored --exit-on-error "$work/backup.dump"
+is "the backup has cem again" "$(sql restored -c "select count(*) from auth.users where id = '$(person cem)'")" 1
+
+say "runbook 5: save the row times"
+run_block 2 >/dev/null
+is "times saved" "$(sql restored -c "select count(*) from restore_old.saved_row_stamps where table_name = 'checkins'")" 6
+
+say "runbook 6: the migrations the old database had"
+missing="$(comm -23 <(sql old -c 'select version from supabase_migrations.schema_migrations order by 1') \
+  <(sql restored -c 'select version from supabase_migrations.schema_migrations order by 1'))"
+is "one is missing" "$missing" "$latest"
+for version in $missing; do apply_migration restored "$version"; done
+# That migration changes no rows, so pretend one did: it gives every check-in a new time.
+sql restored -c "update public.checkins set device_id = 'migration'"
+
+say "runbook 7: load the old database"
+run_block 3 >/dev/null
+is "it is marked as loaded" "$(sql restored -c 'select loaded_at is not null from restore_old.restore_times')" t
+
+say "runbook 9 before 8: the check must fail on a server that is not prepared"
+status=0
+run_block 5 >/dev/null 2>&1 || status=$?
+is "check-restore.sql fails" "$status" 3
+
+say "runbook 8: prepare"
+is "the runbook's commands have no time limit" "$({ block 1; echo 'psql "service=restored" -X -At -c "show statement_timeout"'; } |
+  in_container bash -s)" 0
+started="$(date +%s)"
+run_block 4 >/dev/null
+is "it is prepared" "$(sql restored -c 'select count(*) from private.server_restores')" 1
+rows="$(sql restored -c 'select count(*) from public.checkins')"
+say "preparing took about $(($(date +%s) - started)) s, with $rows check-ins, all changed by the pretend migration"
+restore_id="$(sql restored -c 'select id from private.server_restores')"
+
+say "runbook 9: check"
+status=0
+check="$(run_block 5 2>&1)" || status=$?
+printf '%s\n' "$check" | sed 's/^/       /'
+is "check-restore.sql passes" "$status" 0
+command="$(statement 'drop schema restore_old cascade;')"
+sql restored -c "$command" 2>/dev/null
+
+say "runbook 10: deletions that are due"
+command="$(statement 'select count(*) from public.account_deletions_due(500);')"
+is "cem's deletion is due again" "$(sql restored -c "$command")" 1
+# Its answer here is only a warning: Vault has no secrets in this database.
+command="$(statement 'select private.call_account_deletion_retry();')"
+status=0
+sql restored -c "$command" >/dev/null 2>&1 || status=$?
+is "the retry can be called" "$status" 0
+
+# 4. What must be true ---------------------------------------------------------------------------------------------------------
+
+say "nothing deleted, erased or withdrawn is back"
+is "cem has no row in any table" "$(sql restored <<SQL
+create temporary table left_over (n bigint);
+do \$\$
+declare v record;
+begin
+  for v in select * from private.user_data_tables loop
+    execute format('insert into left_over select count(*) from %I.%I where %I = %L', v.table_schema, v.table_name, v.user_column,
+      '$(person cem)');
+  end loop;
+end;
+\$\$;
+select sum(n) + (select count(*) from auth.users where id = '$(person cem)') from left_over;
+SQL
+)" 0
+is "cem's receipt is known" "$(sql restored -c "select public.account_deletion_receipt_found(decode(repeat('23', 32), 'hex'))")" t
+is "eli has cem's old address" "$(sql restored -c "select email from auth.users where id = '$(person eli)'")" cem@example.test
+is "ben has no health row, no wheelchair answer and one neutral event" "$(sql restored -c "select
+  (select count(*) from public.checkins where user_id = '$(person ben)'),
+  (select count(*) from public.tobacco where user_id = '$(person ben)'),
+  (select count(*) from public.profile where user_id = '$(person ben)' and wheelchair is not null),
+  (select string_agg(name, ',') from public.events where user_id = '$(person ben)')")" '0|0|0|sync_change_parked'
+is "ben's epoch is 1" "$(sql restored -c "select epoch from private.health_epochs where user_id = '$(person ben)'")" 1
+is "ben's erase sent again deletes nothing" "$(as_person restored ben \
+  "select public.erase_my_health_data('231e0000-0000-4000-8000-0000000000bb', 0, 0);")" 1
+refused() { # person, table, restore id or null, epoch
+  as_person restored "$1" "\\set VERBOSITY verbose
+select public.sync_pull('$2', null, 500, ${4:-0}, $3);" 2>&1 | sed -n 's/^.*ERROR:  \([A-Z0-9]*\): \(.*\)$/\1 \2/p'
+}
+is "dia's health data is shut" "$(refused dia checkins "'$restore_id'")" 'PT403 consent_required'
+is "fay keeps the new email" "$(sql restored -c "select email from auth.users where id = '$(person fay)'")" fay-new@example.test
+is "fay shares nothing" "$(sql restored -c "select share_score, private.buddy_item_consented(user_id, id, 'score')
+  from public.buddies where id = '231d0000-0000-4000-8000-0000000000f1'")" 'f|f'
+is "fay has no product events" "$(sql restored -c "select count(*) from public.events where user_id = '$(person fay)'")" 0
+is "gus still has everything" "$(sql restored -c "select
+  (select count(*) from public.checkins where user_id = '$(person gus)'),
+  (select count(*) from public.events where user_id = '$(person gus)')")" '3|2'
+is "consents are the same as before" \
+  "$(sql restored -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")" \
+  "$(sql old -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")"
+
+say "what the server lost is known by the restore id"
+is "a phone without the id is refused" "$(refused ana checkins null)" 'PT410 server_restored'
+is "an unknown id is refused" "$(refused ana checkins "'23100000-0000-4000-8000-00000000ffff'")" 'PT410 server_restored'
+is "the id passes" "$(as_person restored ana "select public.sync_pull('checkins', null, 500, 0, '$restore_id') ? 'records';")" t
+
+tables="$(sql old -c "select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+  and public.sync_table_mode(relname) = 'edit' order by 1")"
+# Every synced row that can be edited, without its server time and the phone that wrote it (the pretend migration sets that).
+rows_of() {
+  local table query=""
+  for table in $tables; do
+    query="${query:+$query union all }select '$table ' || id || ' ' || md5((to_jsonb(t) - 'updated_at' - 'device_id')::text) from public.$table t"
+  done
+  sql "$1" -c "select * from ($query) as r (line) order by line collate \"C\""
+}
+lost="$(LC_ALL=C comm -23 <(rows_of old) <(rows_of restored))"
+is "ana's edit, new day and delete, ben's and eli's new days are lost" "$(printf '%s\n' "$lost" | wc -l | tr -d ' ')" 5
+too_old=0
+while read -r table id _; do
+  [ "$(sql old -c "select updated_at > '$restored_to'::timestamptz - interval '24 hours' from public.$table where id = '$id'")" = t ] \
+    || too_old=$((too_old + 1))
+done < <(printf '%s\n' "$lost")
+is "all of them are younger than \`since\`, so phones send them again" "$too_old" 0
+
+say "the lost rows are sent again, as the phones will"
+for name in ana ben eli fay gus; do
+  epoch=0
+  [ "$name" != ben ] || epoch=1
+  for table in $tables; do
+    changes="$(sql old -c "select coalesce(jsonb_agg(jsonb_build_object('op', 'insert', 'record', to_jsonb(t) - 'user_id' - 'updated_at',
+      'original_stamp', updated_at) order by deleted desc), '[]')
+      from public.$table t where user_id = '$(person "$name")' and updated_at > '$restored_to'::timestamptz - interval '24 hours'")"
+    rejected="$(as_person restored "$name" \
+      "select jsonb_array_length(public.sync_push('$table', \$rows\$${changes}\$rows\$, $epoch, '$restore_id') -> 'rejected');")"
+    [ "$rejected" = 0 ] || is "$name sends $table again" "$rejected rejected" "0 rejected"
+  done
+done
+is "ana's three days: edited, deleted, untouched; and the new one" "$(sql restored -c "select string_agg(
+  to_char(day, 'DD') || ':' || coalesce(mood::text, '-') || ':' || deleted, ' ' order by day)
+  from public.checkins where user_id = '$(person ana)'")" '01:5:false 02:-:true 03:3:false 04:4:false'
+left="$(LC_ALL=C comm -3 <(rows_of old) <(rows_of restored))"
+is "both databases have the same rows again" "$left" ""
+
+echo "rehearse-restore: $passed passed, $failed failed (${SECONDS}s)"
+[ "$failed" = 0 ]

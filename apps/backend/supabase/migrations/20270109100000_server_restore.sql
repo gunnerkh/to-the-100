@@ -16,7 +16,7 @@
 --
 -- A server that was never restored behaves as before; an app that sends no p_restore_id works until the first restore.
 -- Export: restored_row_stamps is registered, not exported (ids and times only), and deleted with the account and by "Delete
--- my health information". server_restores holds nothing about a person.
+-- my health information", except the one of the profile (that row stays too). server_restores holds nothing about a person.
 -- pgTAP: 43_server_restore. Rollback: rollbacks/20270109100000_server_restore.down.sql, only for a server that was never restored.
 
 -- 1. Restores ----------------------------------------------------------------------------------------------------------------
@@ -81,8 +81,8 @@ comment on table private.restored_row_stamps is
 alter table private.restored_row_stamps enable row level security;
 revoke all on private.restored_row_stamps from public, anon, authenticated, service_role;
 grant select, delete on private.restored_row_stamps to service_role;
-insert into private.user_data_tables (table_schema, table_name, user_column, include_in_export, erase_with_health) values
-  ('private', 'restored_row_stamps', 'user_id', false, true);
+insert into private.user_data_tables (table_schema, table_name, user_column, include_in_export) values
+  ('private', 'restored_row_stamps', 'user_id', false);
 
 -- sync_push runs as sync_writer: only the caller's own stamps.
 grant usage on schema private to sync_writer;
@@ -530,8 +530,10 @@ grant execute on function public.sync_pull(text, text, integer, integer, uuid) t
 -- 5. The erase, shared -------------------------------------------------------------------------------------------------------
 
 -- Everything "Delete my health information" deletes for one person. Used by erase_my_health_data and by the preparation of
--- a restored server.
-create function private.erase_health_rows(p_user_id uuid)
+-- a restored server. The profile row stays, so its restore stamp stays too; every other stamp of the person goes.
+-- p_restored: this server was restored, or is being prepared. Then the profile is written even without a wheelchair answer,
+-- so the times next to it do not show who had one (Dr. Fatima, 27 Dec 2026).
+create function private.erase_health_rows(p_user_id uuid, p_restored boolean)
 returns void
 language plpgsql
 volatile
@@ -541,14 +543,15 @@ declare
   v_entry record;
 begin
   for v_entry in
-    select r.table_schema, r.table_name, r.user_column
+    select r.table_name, r.user_column
     from private.user_data_tables r
-    where r.erase_with_health
-    order by r.table_schema, r.table_name
+    where r.table_schema = 'public' and r.erase_with_health
+    order by r.table_name
   loop
-    execute format('delete from %I.%I where %I = $1', v_entry.table_schema, v_entry.table_name, v_entry.user_column)
+    execute format('delete from public.%I where %I = $1', v_entry.table_name, v_entry.user_column)
     using p_user_id;
   end loop;
+  delete from private.restored_row_stamps s where s.user_id = p_user_id and s.table_name <> 'profile';
 
   -- RF-18 (Dr. Fatima 2026-12-06, 4.2 condition 2): events that show the person stored health data go too. The
   -- other events stay (they are not health data); account deletion removes all of them.
@@ -558,12 +561,14 @@ begin
 
   -- Wheelchair use goes back to unanswered (null), never "No", so Activity asks again before it scores steps.
   update public.profile set wheelchair = null
-  where user_id = p_user_id and wheelchair is not null and not deleted;
+  where user_id = p_user_id and (wheelchair is not null or p_restored) and not deleted;
 end;
 $$;
-revoke all on function private.erase_health_rows(uuid) from public, anon, authenticated;
+revoke all on function private.erase_health_rows(uuid, boolean) from public, anon, authenticated;
 
 -- As in 20270105100000_health_erase_request_ids; the deletes moved to private.erase_health_rows.
+-- After a restore the profile keeps its version: the erase writes the row, and without this a newer height on a phone that
+-- comes back later would lose against the older one.
 create or replace function public.erase_my_health_data(p_request_id uuid, p_known_epoch integer default null, p_age_ms bigint default null)
 returns integer
 language plpgsql
@@ -576,6 +581,8 @@ declare
   v_answer integer;
   v_epoch integer;
   v_erased_at timestamptz;
+  v_restored boolean;
+  v_profile_version timestamptz;
 begin
   if v_user is null then
     raise exception 'erase_my_health_data needs a signed-in user' using errcode = '42501';
@@ -611,7 +618,17 @@ begin
   insert into private.health_erase_requests (user_id, request_id, epoch, erased_at)
   values (v_user, p_request_id, v_epoch, now());
 
-  perform private.erase_health_rows(v_user);
+  v_restored := exists (select 1 from private.server_restores);
+  if v_restored then
+    select private.restored_row_version('profile', v_user, to_jsonb(p)) into v_profile_version
+    from public.profile p where p.user_id = v_user and not p.deleted
+    for update;
+  end if;
+  perform private.erase_health_rows(v_user, v_restored);
+  if v_profile_version is not null then
+    perform private.save_restored_stamp('profile', v_user, to_jsonb(p), v_profile_version)
+    from public.profile p where p.user_id = v_user and not p.deleted;
+  end if;
 
   return v_epoch;
 end;
@@ -760,7 +777,7 @@ begin
     left join private.health_epochs e on e.user_id = o.user_id
     where o.epoch > coalesce(e.epoch, 0)
   loop
-    perform private.erase_health_rows(v_user);
+    perform private.erase_health_rows(v_user, true);
   end loop;
 
   -- Deleted accounts: only the ones in the log of deletions, never someone who is just missing from the old database. If
@@ -859,7 +876,7 @@ begin
     union all select 'profile', 'user_id', 't.wheelchair is not null'
   loop
     execute format(
-      'select count(*) from public.%1$I as t join restore_old.health_epochs as e on e.user_id = t.%2$I
+      'select count(*) from public.%1$I as t join restore_old.health_epochs as e on e.user_id = t.%2$I and e.erased_at is not null
        where %3$s and private.restored_row_version(%1$L, t.%2$I, to_jsonb(t)) < e.erased_at',
       v_table.name, v_table.user_column, v_table.condition)
     into v_count;
@@ -896,6 +913,21 @@ begin
     into problems;
     return next;
   end loop;
+
+  -- And the other way round: the backup may hold a decision or a buddy link that was gone from the old database. Nothing
+  -- deletes it, so a person must. People who are missing themselves are in the list of check-restore.sql.
+  check_name := 'not in the old database: public.consents';
+  select count(*) into problems
+  from public.consents c join restore_old.users u on u.id = c.user_id
+  where not exists (select 1 from restore_old.consents o where o.id = c.id);
+  return next;
+  check_name := 'not in the old database: public.buddies';
+  select count(*) into problems
+  from public.buddies b
+  join restore_old.users u on u.id = b.user_id
+  join restore_old.users bu on bu.id = b.buddy_user_id
+  where not exists (select 1 from restore_old.buddies o where o.id = b.id);
+  return next;
 
   check_name := 'product events after a no';
   select count(*) into problems

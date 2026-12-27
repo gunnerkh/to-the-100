@@ -5,7 +5,7 @@
 -- rehearsal with real dumps is a later PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(89);
+select plan(93);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -77,7 +77,7 @@ end;
 $$;
 
 -- The people:
---   A erased the health information after the backup.   B erased long before it, and changed much after it.
+--   A and D erased the health information after the backup (D never answered the wheelchair question).   B erased long before it, and changed much after it.
 --   C deleted the account after the backup.             F signed up later with C's old email address.
 --   E is missing from the old database without a reason. G changed the market after the backup.
 --   S has two phones and is used in part 2.
@@ -85,6 +85,7 @@ insert into auth.users (id, email) values
   ('43000000-0000-4000-8000-00000000000a', 'rf231-a@example.test'),
   ('43000000-0000-4000-8000-00000000000b', 'rf231-b@example.test'),
   ('43000000-0000-4000-8000-00000000000c', 'rf231-c@example.test'),
+  ('43000000-0000-4000-8000-00000000000d', 'rf231-d@example.test'),
   ('43000000-0000-4000-8000-00000000000e', 'rf231-e@example.test'),
   ('43000000-0000-4000-8000-000000000001', 'rf231-g@example.test'),
   ('43000000-0000-4000-8000-000000000002', 'rf231-s@example.test');
@@ -115,7 +116,7 @@ select ok(not has_function_privilege('authenticated', 'private.prepare_restored_
 select results_eq(
   $$ select table_schema::text, include_in_export, erase_with_health from private.user_data_tables
      where table_name = 'restored_row_stamps' $$,
-  $$ values ('private'::text, false, true) $$, 'the stamps are registered: not exported, deleted with the health information');
+  $$ values ('private'::text, false, false) $$, 'the stamps are registered: not exported; the erase handles them itself');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname in ('sync_push', 'sync_pull')), 2, 'one sync_push and one sync_pull');
 
@@ -137,7 +138,8 @@ select set_config('tothe100.push_health_epoch', '', true);
 -- The backup is from 25 hours ago. The operator enters 24 hours ago, an hour too late. So `since` is 48 hours ago.
 
 insert into public.profile (id, user_id, birth_year, height_cm, wheelchair) values
-  ('43100000-0000-4000-8000-00000000000a', '43000000-0000-4000-8000-00000000000a', 1960, 165, true);
+  ('43100000-0000-4000-8000-00000000000a', '43000000-0000-4000-8000-00000000000a', 1960, 165, true),
+  ('43100000-0000-4000-8000-00000000000d', '43000000-0000-4000-8000-00000000000d', 1961, 166, null);
 insert into public.checkins (id, user_id, day, mood) values
   ('43200000-0000-4000-8000-00000000000a', '43000000-0000-4000-8000-00000000000a', '2026-11-01', 4),
   ('43200000-0000-4000-8000-0000000000b1', '43000000-0000-4000-8000-00000000000b', '2026-11-01', 4),
@@ -157,8 +159,9 @@ insert into private.health_epochs (user_id, epoch, erased_at) values
 
 -- Everything is older than `since`, except two of B's check-ins.
 select pg_temp.stamp('profile', '43100000-0000-4000-8000-00000000000a', now() - interval '5 days');
+select pg_temp.stamp('profile', '43100000-0000-4000-8000-00000000000d', now() - interval '5 days');
 select pg_temp.stamp('user_settings', ('43500000-0000-4000-8000-00000000000' || n)::uuid, now() - interval '5 days')
-from unnest(array['a', 'b', 'c', 'e', '1', '2']) as n;
+from unnest(array['a', 'b', 'c', 'd', 'e', '1', '2']) as n;
 select pg_temp.stamp('checkins', '43c00000-0000-4000-8000-000000000001', now() - interval '5 days');
 select pg_temp.stamp('checkins', '43200000-0000-4000-8000-00000000000a', now() - interval '5 days');
 select pg_temp.stamp('checkins', '43200000-0000-4000-8000-0000000000b1', now() - interval '5 days');
@@ -195,7 +198,8 @@ create table restore_old.account_deletion_receipts as select * from private.acco
 create table restore_old.consent_floors as select * from private.consent_floors;
 create table restore_old.consent_floor_changes as select * from private.consent_floor_changes;
 
-insert into restore_old.health_epochs values ('43000000-0000-4000-8000-00000000000a', 1, now() - interval '10 hours');
+insert into restore_old.health_epochs values ('43000000-0000-4000-8000-00000000000a', 1, now() - interval '10 hours'),
+  ('43000000-0000-4000-8000-00000000000d', 1, now() - interval '10 hours');
 insert into restore_old.health_erase_requests (user_id, request_id, epoch, erased_at) values
   ('43000000-0000-4000-8000-00000000000a', '43e00000-0000-4000-8000-00000000000a', 1, now() - interval '10 hours');
 insert into restore_old.account_deletions
@@ -259,6 +263,15 @@ select isnt(private.prepare_restored_server(now() - interval '24 hours'), null, 
 
 select is_empty($$ select check_name, problems from private.check_restored_server() where problems > 0 $$,
   'the check finds nothing left to do');
+insert into public.consents (id, user_id, purpose, consent_version, language, granted, decided_at) values
+  ('43a00000-0000-4000-8000-0000000000ff', '43000000-0000-4000-8000-00000000000b', 'marketing', '1.0-en', 'en', true, now());
+insert into public.buddies (id, user_id, buddy_user_id) values
+  ('43d00000-0000-4000-8000-0000000000ff', '43000000-0000-4000-8000-00000000000a', '43000000-0000-4000-8000-000000000001');
+select results_eq($$ select check_name, problems from private.check_restored_server() where problems > 0 order by check_name $$,
+  $$ values ('not in the old database: public.buddies'::text, 1::bigint), ('not in the old database: public.consents', 1) $$,
+  'a decision or a buddy link that only the backup has is reported');
+delete from public.consents where id = '43a00000-0000-4000-8000-0000000000ff';
+delete from public.buddies where id = '43d00000-0000-4000-8000-0000000000ff';
 select throws_ok($$ select private.prepare_restored_server(now() - interval '24 hours') $$, '55000', null,
   'it is not prepared twice');
 select results_eq(
@@ -329,9 +342,10 @@ select results_eq(
   $$ select record_id, original_stamp from private.restored_row_stamps
      where user_id::text like '43000000-%' order by record_id $$,
   $$ values ('43100000-0000-4000-8000-00000000000a'::uuid, now() - interval '48 hours'),
+            ('43100000-0000-4000-8000-00000000000d', now() - interval '48 hours'),
             ('43200000-0000-4000-8000-0000000000b1', now() - interval '48 hours'),
             ('43200000-0000-4000-8000-0000000000b2', now() - interval '30 hours') $$,
-  'a changed row keeps the time it had, or `since` if it was older; an unchanged row needs none');
+  'a changed row keeps the time it had, or `since` if it was older; an unchanged row needs none. D has the same stamp as A, so it does not show who had a wheelchair answer');
 
 -- Part 2: what a phone meets -----------------------------------------------------------------------------------------------
 
@@ -512,12 +526,51 @@ select ok(not (public.export_user_data('43000000-0000-4000-8000-000000000002') -
   'the export has no stamps and no delete markers');
 select ok((select count(*) > 0 from private.restored_row_stamps where user_id = '43000000-0000-4000-8000-000000000002'),
   'S has stamps');
+
+-- S: the first phone sends its older profile, deletes the health information, and only then the second phone comes back. It
+-- has a newer height, still has the old wheelchair answer, and has not heard of the delete (epoch 0). G does the same
+-- without a wheelchair answer.
+insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at) values
+  ('43000000-0000-4000-8000-000000000001', 'health_processing', '1.0-jp', 'ja', true, now());
+insert into answers values
+  ('s_profile', pg_temp.push('43000000-0000-4000-8000-000000000002', 'profile', pg_temp.again(
+    '{"id": "43100000-0000-4000-8000-000000000002", "birth_year": 1962, "height_cm": 160, "wheelchair": true}',
+    now() - interval '40 hours'))),
+  ('g_profile', pg_temp.push('43000000-0000-4000-8000-000000000001', 'profile', pg_temp.again(
+    '{"id": "43100000-0000-4000-8000-000000000001", "birth_year": 1963, "height_cm": 161}', now() - interval '40 hours')));
+select pg_temp.stamp('profile', '43100000-0000-4000-8000-000000000002', now() - interval '1 minute');
+select pg_temp.stamp('profile', '43100000-0000-4000-8000-000000000001', now() - interval '1 minute');
+update private.restored_row_stamps set stored_at = now() - interval '1 minute' where table_name = 'profile'
+  and record_id in ('43100000-0000-4000-8000-000000000002', '43100000-0000-4000-8000-000000000001');
 select pg_temp.act_as('43000000-0000-4000-8000-000000000002');
 select public.erase_my_health_data('43e00000-0000-4000-8000-000000000002');
 reset role;
-select is((select count(*)::int from private.restored_row_stamps where user_id = '43000000-0000-4000-8000-000000000002')
+select pg_temp.act_as('43000000-0000-4000-8000-000000000001');
+select public.erase_my_health_data('43e00000-0000-4000-8000-000000000001');
+reset role;
+select results_eq(
+  $$ select table_name, record_id, original_stamp, stored_at from private.restored_row_stamps
+     where user_id in ('43000000-0000-4000-8000-000000000001', '43000000-0000-4000-8000-000000000002') order by record_id $$,
+  $$ values ('profile'::text, '43100000-0000-4000-8000-000000000001'::uuid, now() - interval '40 hours', now()),
+            ('profile', '43100000-0000-4000-8000-000000000002', now() - interval '40 hours', now()) $$,
+  'after the erase only the profile''s stamp stays, the same with and without a wheelchair answer');
+insert into answers values
+  ('s_second', pg_temp.push('43000000-0000-4000-8000-000000000002', 'profile', pg_temp.again(
+    '{"id": "43100000-0000-4000-8000-000000000002", "birth_year": 1962, "height_cm": 172, "wheelchair": true}',
+    now() - interval '30 hours'), 0));
+select results_eq(
+  $$ select height_cm::int, wheelchair from public.profile where user_id = '43000000-0000-4000-8000-000000000002' $$,
+  $$ values (172, null::boolean) $$, 'the second phone''s newer height wins, its wheelchair answer does not come back');
+select pg_temp.push('43000000-0000-4000-8000-000000000002', 'profile', pg_temp.again(
+  '{"id": "43100000-0000-4000-8000-0000000000ff", "birth_year": 1962, "height_cm": 173, "wheelchair": true}',
+  now() - interval '29 hours'), 0);
+select results_eq(
+  $$ select height_cm::int, wheelchair from public.profile where user_id = '43000000-0000-4000-8000-000000000002' $$,
+  $$ values (173, null::boolean) $$, 'nor when that phone has the profile under another id');
+select is((select count(*)::int from private.restored_row_stamps where user_id = '43000000-0000-4000-8000-000000000002'
+    and table_name <> 'profile')
   + (select count(*)::int from public.checkins where user_id = '43000000-0000-4000-8000-000000000002'), 0,
-  '"Delete my health information" removes the stamps, the health rows and their markers');
+  '"Delete my health information" removes the health rows, their markers and their stamps');
 set local role service_role;
 select lives_ok($$ select public.delete_user_data('43000000-0000-4000-8000-00000000000b') $$, 'the service role deletes B''s data');
 reset role;

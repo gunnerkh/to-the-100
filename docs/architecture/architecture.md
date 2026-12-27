@@ -987,7 +987,8 @@ So with phone A on version 2 and phone B on version 3, version 3 wins in either 
 **Tombstones ("markers") must live longer.** A phone may return months later with a live copy of a row that another phone sent again and that was then deleted and purged. It would bring the row back. So the purge of markers pauses while a row in `server_restores` exists. Dr. Fatima's conditions (27 Dec 2026):
 
 - **Only for tables whose markers are emptied** (5.3.5). `extras` is left out: its markers keep `extra_type`, which is content, and no phone holds that table yet. `profile`, `user_settings`, ended buddy links, events and AI counts keep their normal purge.
-- "Delete my health information" still removes the health markers and all of the person's `restored_row_stamps`. Account deletion removes everything.
+- "Delete my health information" still removes the health markers and the person's `restored_row_stamps`, **except the one of the profile**. Account deletion removes everything.
+- **Why the profile's stamp stays:** the erase clears the wheelchair answer and so gives the profile a new time. Without the stamp, a newer height on a phone that comes back later would lose. It holds the row id, the owner and two times. After a restore the erase writes the profile even when there was no wheelchair answer, so the stamp doesn't show who had one. A phone that hasn't heard of the erase can't bring the answer back (`keep_erased_wheelchair`). The stamp ends with the marker pause.
 - Markers stay out of exports, buddy views and statistics.
 - **Every restore records an end date** (`markers_end_at`), at most 12 months later. Nothing happens by itself on that date. **Before it passes, stopping later phones from reviving rows must be built.**
 
@@ -1030,14 +1031,15 @@ The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In
 5. Deletes the product events of everyone whose latest product decision is "no".
 6. Adds the restore row.
 
-**An account that is only missing from the old `auth.users` is never deleted.** Deleting a row there deletes everything of that person. `scripts/check-restore.sql` lists such accounts, and a person decides. The script fails unless every line of `private.check_restored_server()` is 0: rows from before an erase, rows of deleted accounts, deletions not in the log, anything that differs from the old database, product events after a "no", a missing restore row. It compares with `restore_old` itself, so that schema is dropped after the check, not by the preparation.
+**An account that is only missing from the old `auth.users` is never deleted.** Deleting a row there deletes everything of that person. `scripts/check-restore.sql` lists such accounts, and a person decides. The script fails unless every line of `private.check_restored_server()` is 0: rows from before an erase, rows of deleted accounts, deletions not in the log, anything that differs from the old database, a consent or buddy link that only the backup has, product events after a "no", a missing restore row. It compares with `restore_old` itself, so that schema is dropped after the check, not by the preparation.
 
 **Copied rows keep their old stamps**, because the triggers of these tables are off for the copy. The old `updated_at` is then the version, so the copied market needs no row in `restored_row_stamps`. Phones still download the copies, because their cursors go back to `since`. The triggers would also do harm here: an old health "no" would write a new sharing "no" with today's time, and switch off sharing that the person had turned on again later.
 
 **To check on staging** (the local rehearsal can't show it):
 - whether the Data API stays off through a restore;
 - whether the operator's role may write to `auth.users` and `auth.identities`;
-- whether phones whose sign-in was renewed after the backup are signed out. If so, nothing is lost: the phone keeps its data, and signing in as the same account goes on where it stopped (5.3.3). Support should know before opening.
+- whether phones whose sign-in was renewed after the backup are signed out. If so, nothing is lost: the phone keeps its data, and signing in as the same account goes on where it stopped (5.3.3). Support should know before opening;
+- whether sessions that were ended after the backup work again: old `auth.sessions` and `auth.refresh_tokens` come back with it. The likely fix is to delete the sessions the old database no longer has.
 
 #### 8. When things go wrong halfway
 
@@ -1061,7 +1063,7 @@ Per phone: only the rows changed since the backup, about 10 a day, so about 10 r
 |---|---|---|
 | Export | Left out | Registered, left out: no content |
 | Delete my account | Gone with the database | Deleted through the registry |
-| Delete my health information | The ids stay; they aren't about the person. Queued health rows go, as today | The user's stamps are deleted by the erase |
+| Delete my health information | The ids stay; they aren't about the person. Queued health rows go, as today | The user's stamps are deleted by the erase, except the profile's (section 4) |
 | Sign-out | Gone with the database. The next sign-in learns the id with one refused request and has nothing to send | Unchanged |
 
 The sign-out warning counts the queue, so rows still to be sent again are in it.
@@ -1104,9 +1106,20 @@ It needs a **deletions log outside the database**: account deletions, health era
 - `packages/platform-sync/src`: `supabaseTransport.ts` (argument, two new error kinds), `types.ts`, `syncClient.ts`, `memoryOutbox.ts`, `index.ts`.
 - `apps/mobile/src/sync`: `syncAdapters.ts`, `appSync.ts` (follow a restore and run again, in all three kinds of pass: full, consents only, send only).
 
-**PR 3, rehearsal:** `apps/backend/scripts/test-server-restore.sh`, `apps/mobile/src/sync/serverRestore.integration.test.ts` and the CI job. **MOB-001 closes only when it passes.**
+**Rehearsal, server side:** `apps/backend/scripts/rehearse-restore.sh` runs the runbook's own commands with a real `pg_dump` on a local stack, without phones. By hand, not in CI yet.
+
+**PR 3, rehearsal with phones:** `apps/backend/scripts/test-server-restore.sh`, `apps/mobile/src/sync/serverRestore.integration.test.ts` and the CI job. **MOB-001 closes only when it passes.**
 
 MOB-003 is a separate fix and must be merged before any restore: its race can also hit the clean-up. MOB-002 is separate too.
+
+**Choices made while building PR 1** (accepted in Hirao's code review)
+
+1. The row stamps are saved by a script of plain SQL before the migrations (section 4).
+2. `restore_old` is dropped after the check, not by the preparation: the check compares with it (section 7).
+3. If the old log says a deleted account's sign-in record was already gone, the preparation deletes it too. Otherwise a new account with the same email blocks the copy (section 7).
+4. Only the migrations the old database had are applied before opening (section 7).
+5. An unknown restore id is refused even if the server has no restore; `current` is then null (section 2). PR 2 must handle that.
+6. An original stamp on an `update` is refused as `invalid` (section 4).
 
 **Decisions**
 1. **Markers kept longer than 30 days after a restore: decided by Dr. Fatima, 27 Dec 2026, yes,** with the conditions in section 4. They are in the retention table (compliance 3.4). Counsel and the founder confirm before accounts outside the team.

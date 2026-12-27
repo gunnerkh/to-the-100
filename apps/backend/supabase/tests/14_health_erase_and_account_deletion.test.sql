@@ -65,7 +65,7 @@ select set_eq(
        ('private', 'entitlements', 'user_id', false),
        ('private', 'health_epochs', 'user_id', false),
        ('private', 'health_erase_requests', 'user_id', false),
-       ('private', 'restored_row_stamps', 'user_id', true),
+       ('private', 'restored_row_stamps', 'user_id', false),
        ('public', 'activities', 'user_id', true),
        ('public', 'buddies', 'buddy_user_id', false),
        ('public', 'buddies', 'user_id', false),
