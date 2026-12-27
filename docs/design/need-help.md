@@ -152,7 +152,7 @@ Onboarding screen 1 "Something else" is the person's answer to "What do you want
 
 This is the draft content for the advisor to verify. It lives in one versioned config file (`crisisLines.v1`) with, for each entry: country, name, number, text or chat option, hours, languages, source URL, verified by, date checked. The app reads only verified entries in production builds.
 
-Desk research by Dr. Fatima on **29 Nov 2026** from the services' own pages or government pages (sources and notes in the [review, section 2](../compliance/crisis-and-paywall-review.md#2-crisis-lines-desk-check-29-nov-2026)). Everything stays **(verify)** until the mental-health advisor or a named person has called or messaged each line, confirmed the hours and cost, and filled in "verified by" in `crisisLines.v1`.
+Desk research by Dr. Fatima on **29 Nov 2026** from the services' own pages or government pages (sources and notes in the [review, section 2](../compliance/crisis-and-paywall-review.md#2-crisis-lines-desk-check-29-nov-2026)). Everything stays **(verify)** until the mental-health advisor or a named person has called or messaged each line, confirmed the hours and cost, and filled in "verified by" (the role, never the name) in `crisisLines.v1`.
 
 | Country | Emergency button | Talk to someone (draft, max 3 cards, in this order) | Notes |
 |---|---|---|---|
@@ -215,7 +215,7 @@ Test T9 checks this layout.
 | D | Ask about listing | May a wellness app show the service's name and number? How do they want it described (one line)? A contact (email or phone) for our 3-monthly re-check, and whether they can confirm in writing |
 | E | 112 and 103: don't test-call emergency numbers | Check against official sources only (Ministry of Emergency Situations, Ministry of Health, the mobile operators' pages): does 112 connect callers to the ambulance service as well, and is 112 free from every mobile network and from a phone without a SIM? Ask the line in C how they direct callers in danger. **Never place a test call to 112 or 103** |
 | F | Call 2, on another day, outside office hours (after 21:00 or at the weekend), only if the service says it is 24 hours or has evening hours | Answered by a person from the same service? Record the time |
-| G | Write the record in `crisisLines.v1` | country `AZ`, name as the service writes it, number exactly as dialled, channels, hours, languages, age limit, cost, source URL, `verifiedBy` (name and role), `dateChecked`, `method` ("2 calls + written confirmation" or similar), notes |
+| G | Write the record in `crisisLines.v1` | country `AZ`, name as the service writes it, number exactly as dialled, channels, hours, languages, age limit, cost, source URL, `verifiedBy` (the role only, for example "mental-health advisor"; the name and the call notes stay in the founder's private records, because this repository is public), `dateChecked`, `method` ("2 calls + written confirmation" or similar), notes |
 
 **What makes a line "verified" (all of these):**
 1. A person from the named service answered on **two separate days**, and at least once outside office hours if the service claims 24-hour or evening hours. Hours we show = hours confirmed, never the hours from the 2017 article.

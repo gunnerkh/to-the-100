@@ -77,7 +77,7 @@ Unused hours do not roll over. Extra hours need written approval from the founde
 | D7 | Short sign-off letter for launch: "reviewed the items listed; no open safety objections" (wording checked by counsel) | Both | Before launch |
 | D8 | Change reviews after launch (written, within 5 working days) | Both | Ongoing |
 
-Every sign-off is recorded in the [decisions log](../product/decisions-log.md) with the date, the config version and the advisor's name.
+Every sign-off is recorded in the [decisions log](../product/decisions-log.md) with the date, the config version and the advisor's role. The name stays in the signed document, which the founder keeps privately: this repository is public.
 
 ## 6. Timeline, confidentiality and budget
 

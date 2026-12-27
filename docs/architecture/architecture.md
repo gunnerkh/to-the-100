@@ -1542,7 +1542,7 @@ One small unit test with a 20-word fixture runs in CI so the tool doesn't silent
 
 #### 7. Release status per language
 
-- `selfHarmListStatuses` holds one status per language: `{ en: 'draft', az: 'draft', ja: 'draft', ru: 'draft' }` today. Only the advisor's written sign-off for that language (name and date in the compliance file) changes one to `approved`, in its own PR.
+- `selfHarmListStatuses` holds one status per language: `{ en: 'draft', az: 'draft', ja: 'draft', ru: 'draft' }` today. Only the advisor's written sign-off for that language (role and date in the compliance file, never the name) changes one to `approved`, in its own PR.
 - **Native review.** `selfHarmListsNeedingNativeReview` marks the lists written without a native speaker: `{ en: false, az: true, ja: true, ru: true }` today (Seima's AZ and JA drafts, Dr. Fatima's RU draft). A language leaves it only when its native reviewer has checked the list, in its own PR; a list still marked can't be `approved` (unit test).
 - **Every list ships.** Every list runs on every input, so all four are in every build, whatever the app language. The app's languages (`supportedLanguages` from `core-i18n`) must each have a list (`selfHarmListLanguages`; release test), because a user whose language has no list would get no check at all.
 - **The gate has two halves.**
