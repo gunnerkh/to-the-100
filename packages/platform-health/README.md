@@ -66,7 +66,7 @@ iOS hides read denials on purpose, so `getPermissionStatus` never returns `grant
 - `createLocalDayRange(30)`: the last 30 **local** calendar days including today, built from calendar fields, so daylight-saving days are still one day.
 - `toDailySteps`: one entry per day. `null` means no data, `0` is a recorded zero. Two buckets on the same local day (time zone change) are added, never shown twice.
 - `toSleepSessions` / `toSleepNights`: sleep from every source is merged into sessions (gaps under 60 minutes do not split a night; overlapping phone and watch data counts once). Each session belongs to the local date it **ended** on; naps add to that day. Asleep and in-bed minutes are kept apart because phone-only sleep schedules record only "in bed".
-- `toWorkouts`: each workout once, on the local day it **started**. Recordings that share at least half of the shorter one are the same workout, whatever app they came from. Times and minutes are those of the longest recording. The kind is strength if a recording that covers at least half of it says so, otherwise the first known kind. Titles, notes, routes, distance and energy are never used.
+- `toWorkouts`: each workout once, on the local day it **started**. Recordings that share at least half of the shorter one are the same workout, whatever app they came from. Times and minutes are those of the longest recording. The kind is strength if a recording that covers at least half of it says so, otherwise the first known kind. `strengthMinutes` is the time in its strength recordings, whatever the kind is: overlaps once, pauses left out, at most the workout's minutes. Titles, notes, routes, distance and energy are never used.
 - `toDailyWeights`: the last weight of each day that has one, in kilograms. Weights the app doesn't accept (under 20 or over 400) are left out.
 - `computeStepsCoverage`: days with any steps and days with at least 500 steps (device test sheet, T6). `computeSleepCoverage`: nights with at least one session (T7).
 - `uniqueSources`, `healthConnectSource`: Health Connect only gives package names; known apps get their brand name, others keep the package name. Apple's own sources are flagged `isBuiltInDevice`, because their names are device names ("Sam's iPhone") and must not go into exports.
@@ -109,6 +109,7 @@ None of this can be checked in CI. Use a development build (Expo Go has neither 
 
 - [ ] Workouts: one recorded by a watch and a phone, and one shared by two apps, count once. Minutes match the health app, with a pause in between. Android: does the watch's app write pauses as segments?
 - [ ] iOS: with a detail not set or not allowed, `readProfileDetails` answers null and doesn't reject.
+- [ ] iOS: with a birthday on 1 January and the phone in a US time zone, `readProfileDetails` gives the right birth year. It could come out one year early.
 - [ ] Weight and height in pounds and feet in the health app come back in kg and cm.
 
 **Performance**
@@ -118,5 +119,6 @@ None of this can be checked in CI. Use a development build (Expo Go has neither 
 
 - Writing data (alcohol, State of Mind) and any other data types (blood pressure, Apple's exercise minutes, VO2 max).
 - Asking for workouts, weight and the profile details, and using them.
+- A limit for a watch workout left running for hours. Needed before workouts are used in the score.
 - Storing daily totals in `health_daily` (platform-storage) and the user-facing permission and "No step data" screens.
 - A rationale screen for the Health Connect privacy-policy intent.

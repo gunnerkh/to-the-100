@@ -254,7 +254,7 @@ describe('createHealthConnectAdapter workouts and weight', () => {
       { timeRangeFilter: { operator: 'between', startTime: range.start.toISOString(), endTime: range.end.toISOString() }, ascendingOrder: true, pageSize: 1000 },
     ])
     expect(workouts).toEqual([
-      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 60, kind: 'walking', sourceIds: ['com.garmin', 'com.google.android.apps.fitness'] },
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 60, kind: 'walking', strengthMinutes: 0, sourceIds: ['com.garmin', 'com.google.android.apps.fitness'] },
     ])
   })
 

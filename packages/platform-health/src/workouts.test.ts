@@ -15,13 +15,16 @@ const recording = (from: number, to: number, overrides: Partial<RecordedWorkout>
   ...overrides,
 })
 
+const strength = (from: number, to: number, overrides: Partial<RecordedWorkout> = {}) =>
+  recording(from, to, { kind: 'strength', sourceId: 'gym', ...overrides })
+
 describe('toWorkouts', () => {
   it('a watch and a phone recorded the same walk: once, with the longest recording\'s minutes, whatever the order', () => {
     const watch = recording(0, 40)
     const phone = recording(3, 38, { sourceId: 'phone' })
 
     for (const recordings of [[watch, phone], [phone, watch]]) {
-      expect(toWorkouts(recordings, range)).toEqual([{ date: '2026-11-02', start: watch.start, end: watch.end, minutes: 40, kind: 'walking', sourceIds: ['phone', 'watch'] }])
+      expect(toWorkouts(recordings, range)).toEqual([{ date: '2026-11-02', start: watch.start, end: watch.end, minutes: 40, kind: 'walking', strengthMinutes: 0, sourceIds: ['phone', 'watch'] }])
     }
   })
 
@@ -46,6 +49,22 @@ describe('toWorkouts', () => {
     const watch = recording(0, 60, { kind: 'interval' })
     expect(toWorkouts([watch, recording(10, 45, { kind: 'strength', sourceId: 'gym' })], range)).toMatchObject([{ kind: 'strength', minutes: 60 }])
     expect(toWorkouts([watch, recording(10, 20, { kind: 'strength', sourceId: 'gym' })], range)).toMatchObject([{ kind: 'interval' }])
+  })
+
+  it.each<[string, RecordedWorkout[], number]>([
+    ['20 minutes of weights inside a 60-minute "other" workout', [strength(20, 40)], 20],
+    ['two apps that recorded the same weights: once', [strength(20, 40), strength(25, 45)], 25],
+    ['weights at the start and at the end: added', [strength(0, 15), strength(45, 60)], 30],
+    ['weights with a pause: without the pause', [strength(20, 40, { minutes: 14 })], 14],
+    ['weights that ran on after the workout: at most the workout', [strength(5, 63), strength(-4, 50)], 50],
+    ['no weights', [recording(20, 40, { sourceId: 'phone' })], 0],
+  ])('strength minutes: %s', (_name, others, strengthMinutes) => {
+    const watch = recording(0, 60, { kind: 'other', minutes: 50 })
+    expect(toWorkouts([watch, ...others], range)).toMatchObject([{ minutes: 50, strengthMinutes }])
+  })
+
+  it('a strength workout is strength for all its minutes', () => {
+    expect(toWorkouts([recording(0, 40, { kind: 'strength', minutes: 33 })], range)).toMatchObject([{ minutes: 33, strengthMinutes: 33 }])
   })
 
   it('a known kind replaces "other"', () => {

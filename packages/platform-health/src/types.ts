@@ -98,6 +98,8 @@ export type Workout = {
   end: Date
   minutes: number
   kind: WorkoutKind
+  // Time in its strength recordings, whatever `kind` is: weights inside a longer "other" workout. At most `minutes`.
+  strengthMinutes: number
   sourceIds: readonly string[]
 }
 

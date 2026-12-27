@@ -10,7 +10,9 @@ const healthKit = vi.hoisted(() => ({
   queryCategorySamples: vi.fn(),
   querySources: vi.fn(),
   // As TypeScript compiles the library's numeric enum: also value to name.
-  WorkoutActivityType: { 50: 'traditionalStrengthTraining', 52: 'walking', 3000: 'other' } as Record<number, string>,
+  WorkoutActivityType: {
+    50: 'traditionalStrengthTraining', 52: 'walking', 53: 'waterFitness', 57: 'yoga', 66: 'pilates', 82: 'swimBikeRun', 83: 'transition', 3000: 'other',
+  } as Record<number, string>,
   BiologicalSex: { notSet: 0, female: 1, male: 2, other: 3 },
   WheelchairUse: { notSet: 0, notUsingWheelchair: 1, usingWheelchair: 2 },
   queryWorkoutSamples: vi.fn(),
@@ -154,17 +156,36 @@ describe('createHealthKitAdapter workouts and weight', () => {
 
     expect(healthKit.queryWorkoutSamples).toHaveBeenCalledWith({ limit: 0, ascending: true, filter: { date: { startDate: range.start, endDate: range.end } } })
     expect(workouts).toEqual([
-      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, kind: 'walking', sourceIds: ['com.apple.health.watch', 'com.example.run'] },
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, kind: 'walking', strengthMinutes: 0, sourceIds: ['com.apple.health.watch', 'com.example.run'] },
     ])
   })
 
   it.each([
     [50, 'strength'],
     [52, 'walking'],
+    [53, 'swimming'],
+    [57, 'gentle'],
+    [66, 'gentle'],
+    [82, 'sport'],
+    [83, 'other'],
     [3000, 'other'],
     [9999, 'other'],
   ] as const)('activity type %i is %s', (value, kind) => {
     expect(toHealthKitWorkoutKind(value)).toBe(kind)
+  })
+
+  it('a triathlon with its parts recorded by another app counts once', async () => {
+    const from = (bundleIdentifier: string) => ({ source: { bundleIdentifier, name: bundleIdentifier } })
+    const part = (activityType: number, startMinute: number, endMinute: number, bundleIdentifier: string) => ({
+      startDate: new Date(2026, 10, 2, 8, startMinute),
+      endDate: new Date(2026, 10, 2, 8, endMinute),
+      duration: { unit: 's', quantity: (endMinute - startMinute) * 60 },
+      workoutActivityType: activityType,
+      sourceRevision: from(bundleIdentifier),
+    })
+    healthKit.queryWorkoutSamples.mockResolvedValue([part(82, 0, 90, 'watch'), part(53, 0, 20, 'app'), part(83, 20, 25, 'app'), part(52, 60, 90, 'app')])
+
+    expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range)).toMatchObject([{ minutes: 90, kind: 'sport' }])
   })
 
   it('asks Apple Health for kilograms and keeps the last weight of a day', async () => {

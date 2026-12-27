@@ -1,4 +1,5 @@
 import { toLocalDateKey } from './localDays'
+import { unionMinutes } from './sleepNights'
 import type { LocalDayRange, RecordedWorkout, Workout } from './types'
 
 const lengthOf = ({ start, end }: RecordedWorkout) => end.getTime() - start.getTime()
@@ -18,17 +19,26 @@ const kindOf = (recordings: readonly RecordedWorkout[], longest: RecordedWorkout
   return candidates.find(({ kind }) => kind !== 'other')?.kind ?? longest.kind
 }
 
+// Overlapping strength recordings count once. Their own minutes are a limit too, because only those leave pauses out.
+const strengthMinutesOf = (recordings: readonly RecordedWorkout[], longest: RecordedWorkout) => {
+  const strength = recordings.filter(({ kind }) => kind === 'strength')
+  const covered = unionMinutes(strength.map(({ start, end }) => ({ start: start.getTime(), end: end.getTime() })))
+  const recorded = strength.reduce((total, { minutes }) => total + minutes, 0)
+  return Math.min(covered, recorded, longest.minutes)
+}
+
 const toWorkout = (recordings: readonly RecordedWorkout[], longest: RecordedWorkout): Workout => ({
   date: toLocalDateKey(longest.start),
   start: longest.start,
   end: longest.end,
   minutes: longest.minutes,
   kind: kindOf(recordings, longest),
+  strengthMinutes: strengthMinutesOf(recordings, longest),
   sourceIds: [...new Set(recordings.map(({ sourceId }) => sourceId))].sort(),
 })
 
 // Each workout once, oldest first, on the local day it started. Times and minutes come from its longest recording; minutes
-// of several recordings are never added together.
+// of several recordings are never added together, except separate strength parts inside one workout (`strengthMinutes`).
 export const toWorkouts = (recordings: readonly RecordedWorkout[], range: LocalDayRange): Workout[] => {
   // Longest first, so every group is compared with its longest recording and can't grow from one workout into the next.
   const byLength = recordings
