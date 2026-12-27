@@ -1220,12 +1220,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       if (result.status === 'complete' && (await hasHealthConsent())) scheduler.request('recordSaved')
       return result
     }
-    // One pass with its settling, so an erase during either runs both again (RF-131).
+    // One pass with its settling, so an erase or a followed restore during either runs both again (RF-131). What a run
+    // parked before its settling was stopped is saved, so it stays in the result.
+    let parked: SyncRunResult['parked'] = []
     return eraseAware({
       sync: async () => {
         const result = await client.sync()
+        parked = [...parked, ...result.parked]
         if (result.status === 'complete' && (await hasHealthConsent())) await finishFullPass(result.heldBack)
-        return result
+        return { ...result, parked }
       },
     })
   }

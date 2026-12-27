@@ -572,6 +572,41 @@ describe('an answer from before the restore that comes after another pass follow
     expect(server.rows('consents')).toHaveLength(2)
     expect(await phone.db.getAll('SELECT granted FROM consents ORDER BY granted')).toEqual([{ granted: 0 }, { granted: 1 }])
   })
+
+  // The app acts on what is parked (a refused review day goes), and it is told only once.
+  it('a pass stopped while it settles, after its run: what the run parked is still in the result', async () => {
+    const server = createServer()
+    let isHealthOn = true
+    let onAsked: (() => Promise<void>) | null = null
+    const phone = await openPhone(server, async () => {
+      await onAsked?.()
+      return isHealthOn
+    })
+    await phone.decide(true)
+    await phone.save(day1, 1)
+    await phone.sync.syncNow()
+    const backup = server.backUp()
+    const id = server.rows('checkins')[0]?.id ?? null
+    await phone.sync.checkIns.deleteDay(day1, saved())
+    server.refusesDeleteOf = id
+    // Refused twice before, and the first pull isn't finished, so the settling has something to write.
+    await phone.db.run('UPDATE sync_outbox SET rejections = 2')
+    await phone.db.run('DELETE FROM sync_state WHERE key = ?', ['firstFullPullFor'])
+    server.calls.length = 0
+    let stops = 0
+    onAsked = async () => {
+      // The run has pulled everything; the settling comes next.
+      if (!appPullTables.every((pulled) => server.calls.some(({ fn, table }) => fn === 'sync_pull' && table === pulled))) return
+      onAsked = null
+      stops += 1
+      server.restore('r1', backup)
+      isHealthOn = false
+      expect(await phone.sync.syncNow()).toMatchObject({ status: 'complete' })
+      isHealthOn = true
+    }
+    expect(await phone.sync.syncNow()).toMatchObject({ status: 'complete', parked: [{ table: 'checkins', id, reason: 'invalid' }] })
+    expect(stops).toBe(1)
+  })
 })
 
 describe('every kind of pass follows a restore', () => {
