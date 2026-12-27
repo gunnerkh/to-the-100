@@ -4,6 +4,7 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import { createOnboardingRepository, followServerRestore, resentTables } from '@tothe100/platform-storage'
 import { SyncTransportError, type RpcCaller, type RpcFunction } from '@tothe100/platform-sync'
+import { createReviewDaysStore } from '../reviewDaysStore'
 import { appPullTables, createAppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -89,6 +90,8 @@ const createServer = () => {
     const isSameKey = (row: Row) => key === 'singleRow' || (key !== undefined && row[key] === record[key])
     const before = sameId ?? (record.deleted ? undefined : rows.find((row) => !row.deleted && isSameKey(row)))
     if (op === 'update' && original !== undefined) return 'invalid'
+    // At most 14 days after today.
+    if (table === 'review_days' && !record.deleted && String(record.from_day) > '2027-01-09') return 'invalid'
     if (!sameId && op === 'update') return 'dropped'
     const keeps = before?.deleted || (before && original !== undefined && !record.deleted && !isNewer(original, versionOf(before)))
     if (before && keeps) {
@@ -481,6 +484,30 @@ describe('when things go wrong halfway', () => {
     expect(await phone.sync.syncNow()).toMatchObject({ status: 'complete' })
     expect(server.calls.filter(({ code }) => code === 'PT410')).toHaveLength(2)
     expect([server.days(), await phone.days()]).toEqual([all, all])
+  })
+
+  it('a review day the server refused for good just before a restore still goes from the phone', async () => {
+    const server = createServer()
+    const phone = await openPhone(server)
+    const reviewDays = createReviewDaysStore(phone.sync.reviewDays, { now, newId, deviceId: phone.sync.deviceId })
+    await reviewDays.change({ fromDay: '2026-12-01', day: 'sat' })
+    await phone.sync.syncNow()
+    const before = await reviewDays.load()
+    const backup = server.backUp()
+    // A phone whose clock is a month ahead. Refused twice before.
+    await reviewDays.change({ fromDay: '2027-01-28', day: 'mon' })
+    expect(await reviewDays.load()).not.toEqual(before)
+    await phone.db.run('UPDATE sync_outbox SET rejections = 2')
+    server.calls.length = 0
+    let isRestored = false
+    server.afterCall = async (fn, table) => {
+      if (isRestored || fn !== 'sync_push' || table !== 'review_days') return
+      isRestored = true
+      server.restore('r1', backup)
+    }
+    expect(await phone.sync.syncNow()).toMatchObject({ status: 'complete', parked: [{ table: 'review_days', reason: 'invalid' }] })
+    expect(server.calls.filter(({ code }) => code === 'PT410')).toHaveLength(1)
+    expect(await reviewDays.load()).toEqual(before)
   })
 
   it('a server opened without the preparation: nothing changes here, and the next pass tries again', async () => {
