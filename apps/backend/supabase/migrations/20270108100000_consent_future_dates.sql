@@ -18,10 +18,11 @@ as $$
 declare
   v_latest timestamptz;
 begin
+  -- Two phones at once: the second waits here, and then sees the first one's row. For every decision, not only a corrected
+  -- one: a health "no" takes the buddy lock next (stop_sharing_on_health_no), and the order must always be the same.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent_time:' || new.user_id::text, 0));
   -- An if, not least(): least() would turn a missing time into now instead of leaving it to be refused.
   if new.decided_at > clock_timestamp() then
-    -- Two phones at once: the second waits here, and then sees the first one's row.
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent_time:' || new.user_id::text, 0));
     select max(c.decided_at) into v_latest from public.consents c where c.user_id = new.user_id;
     -- clock_timestamp(), not now(), which is the start of the push. greatest() skips a null.
     new.decided_at := date_trunc('milliseconds', greatest(clock_timestamp(), v_latest + interval '1 millisecond'));
