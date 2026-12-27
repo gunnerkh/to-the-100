@@ -26,6 +26,7 @@ import MeRoute from './app/(tabs)/me'
 import ProgressRoute from './app/(tabs)/progress'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import ConnectedDataRoute from './app/connected-data/index'
 import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
 import { closeScreensMs } from './consts'
@@ -199,6 +200,33 @@ jest.mock('expo-notifications', () => ({
   },
 }))
 
+// The phone's Health, as on this computer (none), except in the tests of Connected data.
+const mockHealth = { isOn: false, reads: 0, waits: false, waiting: [] as (() => void)[] }
+jest.mock('@tothe100/platform-health', () => {
+  const actual = jest.requireActual('@tothe100/platform-health')
+  return {
+    ...actual,
+    createHealthAdapter: () => {
+      const real = actual.createHealthAdapter()
+      return {
+        ...real,
+        getPermissionStatus: async () => (mockHealth.isOn ? { state: 'deniedOrUnknown', canRequest: false, grantedDataTypes: [] } : real.getPermissionStatus()),
+        readDailySteps: async (range: { dateKeys: string[] }) => {
+          if (!mockHealth.isOn) return real.readDailySteps(range)
+          mockHealth.reads += 1
+          if (mockHealth.waits) await new Promise<void>((resolve) => mockHealth.waiting.push(resolve))
+          return range.dateKeys.map((date) => ({ date, steps: 9000 }))
+        },
+        readSleepSegments: async (range: unknown) => {
+          if (!mockHealth.isOn) return real.readSleepSegments(range)
+          mockHealth.reads += 1
+          return []
+        },
+      }
+    },
+  }
+})
+
 // The server's part of "Delete my account"; the wipe of the phone is the real one.
 jest.mock('./privacyDeletionServices', () => ({
   ...jest.requireActual('./privacyDeletionServices'),
@@ -289,6 +317,7 @@ const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
 const realWipeScreens = { isOn: false }
 const SignOutOrStandIn = () => (realWipeScreens.isOn ? <SignOutRoute /> : <PersonalScreen />)
 const DeleteAccountOrStandIn = () => (realWipeScreens.isOn ? <DeleteAccountRoute /> : <PersonalScreen />)
+const ConnectedDataOrStandIn = () => (mockHealth.isOn ? <ConnectedDataRoute /> : <PersonalScreen />)
 const standInRoutes = personalRoutes.map(({ name }) => name).filter((name) => !builtHere.includes(name))
 
 const routes = {
@@ -302,6 +331,7 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  'connected-data/index': ConnectedDataOrStandIn,
   country: CountryRoute,
   snap: SnapOrStandIn,
   'sign-out': SignOutOrStandIn,
@@ -434,6 +464,7 @@ beforeEach(async () => {
   seededAnswers.value = '{}'
   realSnap.isOn = false
   realProgress.isOn = false
+  Object.assign(mockHealth, { isOn: false, reads: 0, waits: false, waiting: [] })
   realWipeScreens.isOn = false
   mockFileDelete.mode = 'works'
   mockFileDelete.waiting = []
@@ -745,6 +776,54 @@ describe("another account's tap in the check-in (RF-126)", () => {
       .map(({ pillar_fractions: fractions }) => (fractions as { mood: number }).mood)
     expect(sentMoods.length).toBeGreaterThan(0)
     expect(new Set(sentMoods)).toEqual(new Set([moodBefore]))
+  }, 30_000)
+})
+
+// Connected data says on which days the owner has steps and sleep.
+describe('Connected data when another account signs in', () => {
+  const seedConnectedPhone = async () => {
+    mockHealth.isOn = true
+    seededAnswers.value = serializeAnswers({ ...emptyAnswers, healthConnection: 'requested' })
+    await seedPhoneOfUserA()
+  }
+  const shown = () => screen.queryAllByTestId(/^connectedData/, { includeHiddenElements: true })
+  const settleTimes = async (times: number) => {
+    for (let turn = 0; turn < times; turn += 1) await settle()
+  }
+
+  it('a cold start on it with the other account: nothing of it shows, and Health is not read', async () => {
+    await seedConnectedPhone()
+    mockStoreSession(session('user-b'))
+    await startApp('/connected-data')
+    await settleTimes(4)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+    expect(mockHealth.reads).toBe(0)
+  })
+
+  it.each([false, true])('open, a reading under way: %s: it goes, nothing of the owner stays, and Health is not read again', async (isReading) => {
+    await seedConnectedPhone()
+    mockStoreSession(session('user-a'))
+    await startApp('/connected-data')
+    await settleTimes(4)
+    expect(screen.getByTestId('connectedData.item.steps')).toHaveTextContent('StepsLatest data: today')
+    if (isReading) {
+      mockHealth.waits = true
+      await act(async () => appStateListeners.forEach((listener) => listener('active')))
+      await settle()
+      expect(mockHealth.waiting.length).toBeGreaterThan(0)
+    }
+
+    await reportUser('user-b')
+    const reads = mockHealth.reads
+    await act(async () => mockHealth.waiting.splice(0).forEach((letGo) => letGo()))
+    await settleTimes(4)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+    expect(screen.queryByText(/Latest data/, { includeHiddenElements: true })).toBeNull()
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await settleTimes(2)
+    expect(mockHealth.reads).toBe(reads)
   }, 30_000)
 })
 

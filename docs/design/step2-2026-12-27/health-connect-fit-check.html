@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Health Connect page (2j): do Azerbaijani and Japanese fit at 360 wide? (for the team, not for the founder)</title>
+<!-- LENGTH TEST ONLY. Seima's texts of 27 Dec 2026 (../../localisation/step2-health-connect-page-strings.md, section 6), approved for
+     meaning by Dr. Fatima; a native speaker hasn't checked them yet. Today's build with accounts: steps and sleep only.
+     Open with #titles, #az or #ja for one view; without a hash, all three. The page sets its own width.
+     #titles: the title at 200% and 150%, and a list that measures how far the longest piece of each short text can grow.
+     #az, #ja: the page at 100%, then at 200%. The title there stops at 150% (permissions.md 3.3).
+     Phone: 360 x 800. A text that is too wide for its place gets "DOES NOT FIT" in the label above.
+     Japanese: "|" marks where a title, a heading or the way back may break. Between two marks the words stay together. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:max-content;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
+.set{--k:1;--t:1;display:flex;align-items:flex-start;gap:24px}
+.set.big{--k:2;--t:1.5}
+.set + .set{margin-top:48px}
+.col{width:360px;flex:none}
+.label{font-size:20px;line-height:26px;min-height:52px;font-weight:600;margin-bottom:12px;display:flex;align-items:flex-end}
+.phone,.part{position:relative;width:360px;background:#FFF8EC;font-size:calc(17px*var(--k));line-height:calc(23px*var(--k));overflow:hidden}
+.phone{height:800px;border-radius:44px}
+.part{border-radius:20px;padding:8px 0 24px}
+.top{position:absolute;z-index:1;left:0;right:0;top:0;background:#FFF8EC;padding-top:44px}
+.top.scrolled{border-bottom:1px solid #F0E4CF}
+.back{min-height:48px;padding:4px 16px;display:flex;align-items:center;gap:4px;color:#A84E0C;font-weight:600}
+.back svg{width:24px;height:24px;flex:none}
+.back div{flex:1;min-width:0}
+.page{padding:0 16px}
+h1{font-size:calc(29px*var(--t));line-height:calc(36px*var(--t));font-weight:600;letter-spacing:-.2px;margin-top:8px}
+h2{font-size:calc(21px*var(--k));line-height:calc(27px*var(--k));font-weight:600;padding:28px 0 8px}
+b{font-weight:600}
+.keep{white-space:nowrap}
+.version{font-size:calc(15px*var(--k));line-height:calc(20px*var(--k));color:#6B5744;margin:4px 0 12px}
+.card{background:#fff;border-radius:28px;padding:4px 16px}
+.block + .block > .card:first-child{margin-top:12px}
+.row{padding:12px 0}
+.row + .row{border-top:1px solid #F0E4CF}
+.row p + p{margin-top:8px}
+table{border-collapse:collapse;background:#fff;font-size:17px;line-height:23px}
+th,td{text-align:left;padding:8px 12px;border:1px solid #8C7355}
+</style>
+</head>
+<body>
+<script>
+var T = {
+  az: {
+    1: 'Health Connect tətbiqinə qayıdın',
+    2: 'Sağlamlıq məlumatlarınız Hale tətbiqində necə istifadə olunur', // shorter words, Seima, 27 Dec; Dr. Fatima is confirming the meaning
+    3: 'Versiya 0.6, 27 dekabr 2026', // example
+    4: 'Sağlamlıq məlumatları üzrə razılıq mətnini qəbul etsəniz və Health Connect tətbiqində icazə versəniz, Hale tətbiqi aşağıdakı məlumatları oxuyur. Hər məlumat növünü özünüz seçirsiniz.',
+    5: 'Nəyi və nə üçün oxuyuruq',
+    6: '<b>Addımlar:</b> hər gün neçə addım atdığınız. “Hərəkət” sahəniz üçün.',
+    7: '<b>Yuxu:</b> nə vaxt yatdığınız və qeyd olunubsa, yuxu mərhələləri. Nə qədər yatdığınızı bunlara əsasən hesablayırıq. “Yuxu” sahəniz üçün.',
+    12: 'Health Connect tətbiqindəki digər məlumatların heç birini oxumuruq.',
+    13: 'Ən çoxu son 31 günün məlumatlarını və yalnız siz Hale tətbiqindən istifadə etdiyiniz zaman oxuyuruq. Biz yalnız oxuyuruq. Health Connect tətbiqində heç vaxt heç nə əlavə etmirik və dəyişdirmirik.',
+    14: 'Bu məlumatlardan yalnız onları Hale tətbiqində sizə göstərmək, vərdişlər balınızı hesablamaq, həftənin hədəfi və təkliflər üçün istifadə edirik.',
+    '14b': 'Bal vərdişlər haqqındadır. Bu, tibbi müayinə deyil. Heç bir diaqnoz qoymur və sağlamlığınızı proqnozlaşdırmır. Sağlamlığınızla bağlı sualınız olsa, həkiminizlə danışın.',
+    15: 'Harada və nə qədər saxlanılır',
+    16: 'Health Connect tətbiqindəki addım və yuxu məlumatlarınızı yadda saxlamırıq. Onlar Health Connect tətbiqində qalır və Hale tətbiqi onları siz tətbiqdən istifadə etdiyiniz zaman oradan oxuyur.',
+    18: '<b>Bu telefonda:</b> hesabladıqlarımızı yadda saxlayırıq: günlük balınızı, hər sahənin nəticəsini və həftənin hədəfi üçün sayılan günləri. Health Connect tətbiqində hansısa gecənin yuxu məlumatı yoxdursa, Hale tətbiqi vaxtları sizdən soruşa bilər. Təsdiqlədiyiniz vaxtları yadda saxlayırıq.',
+    19: '<b>Hesabınızda:</b> hesabınıza daxil olsanız və sağlamlıq məlumatları üzrə razılıq mətnini qəbul etmisinizsə, eyni məlumatları serverlərimizdə, hesabınızda da saxlayırıq. Bunun sayəsində Hale tətbiqindən başqa telefonda da istifadə edə bilərsiniz.',
+    27: 'Yadda saxladıqlarımız siz onları silənə qədər qalır. Bunu necə edəcəyinizi aşağıda oxuya bilərsiniz.',
+    28: 'Kim görə bilər',
+    29: 'Hale tətbiqində balınızı və ya sağlamlıq məlumatlarınızı başqaları ilə paylaşmaq mümkün deyil. Məlumatlarınızı ixrac etsəniz, faylı kimə verəcəyinizə özünüz qərar verirsiniz.',
+    31: 'Serverlərimizə yalnız onları idarə edən şəxslər daxil ola bilər.',
+    32: 'Health Connect məlumatlarınızı süni intellekt xidmətlərinə, reklam verənlərə, şəxsi məlumatları alıb-satan şirkətlərə və ya analitika şirkətlərinə göndərmirik. Bu məlumatlar nasazlıq hesabatlarında heç vaxt olmur.',
+    33: 'Heç vaxt etmədiklərimiz',
+    34: 'Sağlamlıq məlumatlarınızı heç vaxt satmırıq.',
+    35: 'Sağlamlıq məlumatlarınızdan reklam və ya marketinq üçün heç vaxt istifadə etmirik.',
+    36: 'Sağlamlıq məlumatlarınızdan kredit, sığorta və ya iş barədə qərarlar üçün heç vaxt istifadə etmirik və onları bu məqsədlə heç vaxt heç kimə vermirik.',
+    37: 'Qanun tələb etmədikcə, sağlamlıq məlumatlarınızı aydın razılığınız olmadan heç vaxt başqasına vermirik.',
+    38: 'Necə dayandırmaq və silmək olar',
+    39: 'İstənilən məlumat növünü istədiyiniz vaxt Health Connect tətbiqində söndürə bilərsiniz.',
+    40: 'Onda Hale tətbiqi həmin məlumatları daha oxumur. Yadda saxlamadığımız məlumatlar, məsələn, addımlarınız artıq göstərilmir. Artıq yadda saxlanılanlar qalır, amma son günlərdəki ballarınız dəyişə bilər.',
+    41: '<b>Hər şeyi dayandırmaq:</b> Hale tətbiqində Profil → Məxfilik və məlumatlar bölməsini açın və “Balınız üçün sağlamlıq məlumatları” ayarını söndürün. Onda Hale tətbiqi Health Connect tətbiqindən oxumağı və sağlamlıq məlumatlarınızdan istifadəni dayandırır. Artıq yadda saxlanılanlar qalır, amma istifadə olunmur. Onu yenidən açmaq istəsəniz, əvvəlcə razılıq mətnini sizə göstəririk.',
+    42: 'Artıq hesabınızda olanlar siz onları silənə qədər orada qalır.',
+    56: '<b>Əvvəlcə nüsxəsini saxlayın:</b> Hale tətbiqində məlumatlarınızı silməzdən əvvəl onların nüsxəsini saxlaya bilərsiniz. Bunun üçün Profil → Məxfilik və məlumatlar → Məlumatlarınızı ixrac edin bölməsini açın.',
+    45: '<b>Sağlamlıq məlumatlarınızı silmək:</b> Hale tətbiqində Profil → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsini açın. Tətbiq əvvəlcə nələrin silinəcəyini və nələrin qalacağını sizə göstərir.',
+    47: 'Sağlamlıq məlumatlarınız bu telefondan və serverlərimizdən dərhal, ehtiyat nüsxələrdən isə 30 gün ərzində silinir.',
+    '47b': 'Bu telefon internetə qoşulu deyilsə, sağlamlıq məlumatlarınız serverlərimizdən Hale tətbiqini bu telefonda növbəti dəfə açanda silinir. Bunun üçün hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır.',
+    '47c': 'Digər telefonlarınızdan sağlamlıq məlumatlarınız Hale tətbiqini həmin telefonda növbəti dəfə açanda silinir. Bunun üçün həmin telefonda hesabınıza daxil olmuş olmalısınız və telefon internetə qoşulu olmalıdır.',
+    48: 'Nəyə razılıq verdiyinizin və nəyi söndürdüyünüzün qeydini saxlayırıq ki, seçimlərinizə əməl etdiyimizi göstərə bilək. Bu qeyddə sağlamlıq məlumatlarınız yoxdur.',
+    49: 'Sağlamlıq məlumatlarınızı siləndən sonra Hale tətbiqi sildiyiniz günləri geri qaytarmır. Sağlamlıq məlumatlarından istifadə hələ də açıqdırsa, tətbiq yalnız yeni məlumatları oxuyur. Addım məlumatları gecə yarısından başlayan növbəti tam gündən etibarən yenidən oxunur. Bunu istəmirsinizsə, əvvəlcə sağlamlıq məlumatlarından istifadəni söndürün.',
+    52: '<b>Hesabınızı silmək:</b> Hale tətbiqində Profil → Məxfilik və məlumatlar → Hesabınızı silin bölməsini açın. Hər şey bu telefondan və serverlərimizdən dərhal, ehtiyat nüsxələrdən isə 30 gün ərzində silinir.',
+    '52b': 'Hesabın silinməsini başa çatdırmaq və sualları cavablandırmaq üçün silinmə barədə qeydi 30 gün saxlayırıq. Bu qeyddə hesabınızın identifikatoru (ID) və tarixlər, xəta kodları kimi texniki məlumatlar var. Sağlamlıq məlumatlarınız orada yoxdur.',
+    53: 'Tətbiqi telefonunuzdan silsəniz, onun telefonda saxladığı hər şey də silinir.',
+    54: 'Hesabınız isə qalır. Onu da silmək istəyirsinizsə, əvvəlcə bunu Hale tətbiqində edin.',
+    55: 'Bunların heç biri Health Connect tətbiqindəki məlumatları silmir. Həmin məlumatları Health Connect tətbiqinin özündə silə bilərsiniz.',
+    57: 'Məlumatlarınızı necə qoruyuruq',
+    58: 'Telefonunuzda saxladıqlarımız şifrələnir.',
+    59: 'Hesabınızda saxladıqlarımız həm serverlərimizə göndərilərkən, həm də serverlərimizdə şifrələnir.'
+  },
+  ja: {
+    1: 'ヘルスコネクトに|戻る',
+    2: 'ハレによる|健康データの|使い方',
+    3: 'バージョン0.6、2026年12月27日', // example
+    4: '健康情報の同意文に同意し、ヘルスコネクトで許可した場合に、ハレは下のデータを読み込みます。どのデータを許可するかは、種類ごとにご自身で選べます。',
+    5: '読み込む|データと|その理由',
+    6: '<b>歩数</b>：1日ごとの歩数。「活動量」の項目に使います。',
+    7: '<b>睡眠</b>：眠っていた時間帯と、記録がある場合は睡眠ステージ。これをもとに睡眠時間を計算します。「睡眠」の項目に使います。',
+    12: 'ヘルスコネクトから、これ以外のデータを読み込むことはありません。',
+    13: '読み込むのは最大で過去31日分で、ハレをお使いの間だけです。行うのは読み込みだけです。ヘルスコネクトにデータを追加したり、データを変更したりすることは、決してありません。',
+    14: 'このデータを使うのは、ハレでの表示、生活習慣のスコア、今週の目標、提案のためだけです。',
+    '14b': 'スコアは習慣についてのものです。医療検査ではありません。何かを診断するものではなく、健康状態を予測するものでもありません。健康について気になることがあれば、医師に相談してみてください。',
+    15: '保存場所と|保存期間',
+    16: 'ヘルスコネクトの歩数と睡眠のデータは保存しません。データはヘルスコネクトに残り、ハレをお使いのときに、そこから読み込みます。',
+    18: '<b>このスマートフォン</b>：計算した結果を保存します。毎日のスコア、項目ごとの結果、今週の目標に数えられる日です。ヘルスコネクトに睡眠のデータがない夜は、ハレが時刻をおたずねすることがあります。ご自身で確認した時刻を保存します。',
+    19: '<b>アカウント</b>：ログインしていて、健康情報の同意文に同意している場合は、同じ内容を、当社のサーバーにあるアカウントにも保存します。これにより、別のスマートフォンでもハレを使えます。',
+    27: '保存した内容は、ご自身で削除するまで残ります。削除の方法は、下でご確認いただけます。',
+    28: '見ることが|できる人',
+    29: 'ハレの中で、スコアや健康データをほかの人と共有することはできません。データを書き出した場合、ファイルを誰に渡すかは、ご自身で決められます。',
+    31: '当社のサーバーにアクセスできるのは、サーバーを運用する担当者だけです。',
+    32: 'ヘルスコネクトのデータを、AIサービス、広告主、個人データを売買する業者、分析会社に送ることはありません。不具合レポートにこのデータが含まれることは、決してありません。',
+    33: '決して|行わないこと',
+    34: '健康データを販売することは、決してありません。',
+    35: '健康データを広告やマーケティングに使うことは、決してありません。',
+    36: '健康データを、ローン、保険、仕事に関する判断に使うことは、決してありません。そのために誰かに渡すことも、決してありません。',
+    37: '法律で求められる場合を除き、はっきりとした許可をいただかずに、健康データをほかの誰かに渡すことは、決してありません。',
+    38: '停止と|削除の方法',
+    39: 'どのデータも、ヘルスコネクトでいつでもオフにできます。',
+    40: 'オフにすると、ハレはそのデータを読み込まなくなります。歩数など、保存しないデータは表示されなくなります。すでに保存されているものは残りますが、最近のスコアは変わることがあります。',
+    41: '<b>すべて停止する</b>：ハレで、マイページ →「プライバシーとデータ」を開き、「スコアに使う健康情報」をオフにしてください。ハレは、ヘルスコネクトからの読み込みと、健康情報の利用を停止します。すでに保存されているものは残りますが、使われることはありません。もう一度オンにする場合は、先に同意文を表示します。',
+    42: 'すでにアカウントにあるものは、ご自身で削除するまで、アカウントに残ります。',
+    56: '<b>先に控えを残す</b>：ハレでデータを削除する前に、控えを保存できます。マイページ →「プライバシーとデータ」→「データを書き出す」を開いてください。',
+    45: '<b>健康情報を削除する</b>：ハレで、マイページ →「プライバシーとデータ」→「健康情報を削除する」を開いてください。何が削除され、何が残るかが、先に表示されます。',
+    47: '健康情報は、このスマートフォンと当社のサーバーからすぐに削除され、バックアップからも30日以内に削除されます。',
+    '47b': 'このスマートフォンがインターネットにつながっていない場合は、次に、ログインした状態で、インターネットにつながっているときに、ここでハレを開くと、健康情報が当社のサーバーから削除されます。',
+    '47c': 'お使いのほかのスマートフォンでは、次に、ログインした状態で、インターネットにつながっているときに、そのスマートフォンでハレを開くと、健康情報が削除されます。',
+    48: '同意したことと、オフにしたことの記録は、ご希望どおりに対応したことを示すために保管します。この記録に健康データは含まれません。',
+    49: '健康情報を削除したあと、ハレが、削除した日のデータを元に戻すことはありません。健康情報の利用がオンのままの場合は、新しいデータだけを読み込みます。歩数は、次の午前0時からの分を、再び読み込みます。これを止めたい場合は、先に健康情報の利用をオフにしてください。',
+    52: '<b>アカウントを削除する</b>：ハレで、マイページ →「プライバシーとデータ」→「アカウントを削除する」を開いてください。すべてのデータが、このスマートフォンと当社のサーバーからすぐに削除され、バックアップからも30日以内に削除されます。',
+    '52b': 'アカウントの削除を完了し、お問い合わせにお答えするため、削除についての記録を30日間保管します。この記録に含まれるのは、アカウントのIDと、日付やエラーコードなどの技術的な情報です。健康データは含まれません。',
+    53: 'スマートフォンからアプリを削除すると、アプリがスマートフォンに保存したデータも、すべて削除されます。',
+    54: 'アカウントは残ります。アカウントも削除する場合は、先にハレの中で削除してください。',
+    55: 'これらの操作で、ヘルスコネクトのデータが削除されることはありません。ヘルスコネクトのデータは、ヘルスコネクトで削除できます。',
+    57: 'データを|守る方法',
+    58: 'スマートフォンに保存する内容は、暗号化されます。',
+    59: 'アカウントに保存する内容は、当社のサーバーに送る途中でも、サーバーの中でも、暗号化されます。'
+  }
+}
+// As SECTIONS in health-connect-page.html, only the rows of today's build with accounts.
+var SECTIONS = [
+  [5, [[6], [7]], [[12], [13], [14], ['14b']]],
+  [15, [[16], [18], [19], [27]]],
+  [28, [[29], [31], [32]]],
+  [33, [[34], [35], [36], [37]]],
+  [38, [[39, 40], [41, 42]], [[56]], [[45, 47, '47b', '47c', 48], [49]], [[52, '52b'], [53, 54]], [[55]]],
+  [57, [[58, 59]]]
+]
+function short(text) {
+  return text.indexOf('|') < 0 ? text : text.split('|').map(function (p) { return '<span class="keep">' + p + '</span>' }).join('<wbr>')
+}
+function long(text) { return text.replace(/ください。?/g, '<span class="keep">$&</span>') }
+function blocks(t) {
+  var out = ['<div class="block"><h1>' + short(t[2]) + '</h1><div class="version">' + t[3] + '</div><p>' + long(t[4]) + '</p></div>']
+  SECTIONS.forEach(function (section) {
+    section.slice(1).forEach(function (card, i) {
+      out.push('<div class="block">' + (i ? '' : '<h2 class="h' + section[0] + '">' + short(t[section[0]]) + '</h2>') + '<div class="card">' + card.map(function (row) { return '<div class="row">' + row.map(function (n) { return '<p>' + long(t[n]) + '</p>' }).join('') + '</div>' }).join('') + '</div></div>')
+    })
+  })
+  return out
+}
+function newSet(lang, big) {
+  var set = document.createElement('div')
+  set.className = 'set' + (big ? ' big' : '')
+  if (lang) set.lang = lang
+  document.body.appendChild(set)
+  return set
+}
+function column(set, label, cls, html) {
+  var col = document.createElement('div')
+  col.className = 'col'
+  col.innerHTML = '<div class="label">' + label + '</div><div class="' + cls + '">' + html + '</div>'
+  set.appendChild(col)
+  return col.lastChild
+}
+function phone(set, label, t, html, heading) {
+  var el = column(set, label, 'phone', '<div class="top' + (heading ? ' scrolled' : '') + '"><div class="back"><svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div>' + short(t[1]) + '</div></div></div><div class="page">' + html + '</div>')
+  var page = el.querySelector('.page')
+  var bar = el.querySelector('.top').offsetHeight
+  page.style.marginTop = bar + 'px'
+  if (heading) page.style.marginTop = bar - (el.querySelector(heading).getBoundingClientRect().top - page.getBoundingClientRect().top) + 'px'
+  return el
+}
+function parts(set, name, all, limit) {
+  var made = [], page = null
+  all.forEach(function (html) {
+    var holder = document.createElement('div')
+    holder.innerHTML = html
+    var block = holder.firstChild
+    if (page) page.appendChild(block)
+    if (!page || page.offsetHeight > limit) {
+      page = column(set, '', 'part', '<div class="page"></div>').firstChild
+      page.appendChild(block)
+      made.push(page)
+    }
+  })
+  made.forEach(function (p, i) { p.parentNode.previousSibling.textContent = name + ', part ' + (i + 1) + ' of ' + made.length })
+}
+function whole(lang) {
+  var name = lang.toUpperCase(), all = blocks(T[lang])
+  ;[[false, '100%', 1500], [true, '200%', 2600]].forEach(function (v) {
+    var set = newSet(lang, v[0])
+    phone(set, name + ', ' + v[1] + ', as it opens', T[lang], all.join(''))
+    phone(set, name + ', ' + v[1] + ', further down', T[lang], all.join(''), '.h38')
+    parts(set, name + ', ' + v[1], all, v[2])
+  })
+}
+// Width of the widest piece that must stay on one line: a word, or in Japanese the text between two marks.
+function widest(pieces, size, weight, spacing) {
+  var probe = document.createElement('span')
+  probe.style.cssText = 'position:absolute;white-space:nowrap;font-size:' + size * 10 + 'px;font-weight:' + weight + ';letter-spacing:' + spacing + 'px'
+  document.body.appendChild(probe)
+  var best = { width: 0, piece: '' }
+  pieces.forEach(function (piece) {
+    probe.textContent = piece
+    var width = probe.getBoundingClientRect().width / 10
+    if (width > best.width) best = { width: width, piece: piece }
+  })
+  probe.remove()
+  return best
+}
+function titles() {
+  ;['az', 'ja'].forEach(function (lang) {
+    var t = T[lang], set = newSet(lang, true)
+    ;[2, 1.5].forEach(function (scale) {
+      var el = phone(set, lang.toUpperCase() + ', text 200%, title ' + Math.round(scale * 100) + '%', t, blocks(t).join(''))
+      el.style.setProperty('--t', scale)
+    })
+    var rows = [[1, 'Way back', 17, 300], [2, 'Title', 29, 328]].concat(SECTIONS.map(function (s) { return [s[0], 'Heading', 21, 328] })).map(function (r) {
+      var w = widest(t[r[0]].split(lang === 'ja' ? '|' : ' '), r[2], 600, r[0] === 2 ? -0.2 : 0)
+      return [r[0], r[1], w, r[3]]
+    })
+    if (lang === 'az') {
+      var words = Object.keys(t).filter(function (n) { return !rows.some(function (r) { return String(r[0]) === n }) && n !== '3' && n !== '4' }).map(function (n) { return t[n].replace(/<[^>]+>/g, '') }).join(' ').split(' ')
+      rows.push(['', 'Text in the cards', widest(words, 17, 600, 0), 296])
+    }
+    var box = document.createElement('div')
+    box.innerHTML = '<div class="label">' + lang.toUpperCase() + ', measured on this computer: the title needs 150%, the rest 200%</div><table><tr><th>Row</th><th>Text</th><th>Widest piece</th><th>Fits up to</th><th></th></tr>' + rows.map(function (r) {
+      var max = Math.floor(r[3] / r[2].width * 100), need = r[0] === 2 ? 150 : 200
+      return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2].piece + '</td><td>' + max + '%</td><td>' + (max < need ? 'DOES NOT FIT at ' + need + '%' : 'fits') + '</td></tr>'
+    }).join('') + '</table>'
+    set.appendChild(box)
+  })
+}
+var VIEWS = { titles: titles, az: function () { whole('az') }, ja: function () { whole('ja') } }
+var only = location.hash.slice(1)
+;(VIEWS[only] ? [only] : ['titles', 'az', 'ja']).forEach(function (name) { VIEWS[name]() })
+document.querySelectorAll('.phone,.part').forEach(function (el) {
+  var tooWide = Array.from(el.querySelectorAll('.back div,.page,.page *')).some(function (x) { return x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 1 })
+  if (tooWide) el.previousElementSibling.textContent += ': DOES NOT FIT'
+})
+</script>
+</body>
+</html>

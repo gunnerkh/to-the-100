@@ -29,3 +29,7 @@ export const keepAreasToAddWhole = (text: string): string => keepCheckInWhole(te
 // The switches in Me → Notifications: the line breaks before お知らせ, not inside it (founder, 26 Dec). Only there, for the
 // same reason.
 export const keepReminderWordWhole = (text: string): string => text.replace(/お知らせ/g, joinCharacters)
+
+// The help row of Connected data and the title of its page: the line breaks before データを選ぶ, not inside it, and ぶ never
+// stands alone (Halimat, 27 Dec). Only there, for the same reason.
+export const keepChooseDataWhole = (text: string): string => text.replace(/データを選ぶ/g, joinCharacters)

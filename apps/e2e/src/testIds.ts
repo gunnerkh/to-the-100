@@ -19,6 +19,8 @@ export const testIdFeatures = [
   'healthNumbers',
   'family',
   'me',
+  // Me → Connected data and its help page (docs/design/connected-data.md)
+  'connectedData',
   // The language answers and their window, the same on onboarding screen 1 and in Me (docs/design/language-and-units.md 9)
   'language',
   // "Is this right?", the same window wherever a height, weight or waist is typed (docs/design/profile.md)

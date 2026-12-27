@@ -193,5 +193,5 @@ export const useHealthAccess = ({ adapter, isOn, saved, storeRef, localWrites, e
     [adapter, isOn, saved, status],
   )
 
-  return { healthLink, healthAccessVersion: accessVersion, healthCheckCount: checkCount, connectHealth, checkHealthLink, dropPendingAnswers }
+  return { healthLink, healthStatus: status, healthAccessVersion: accessVersion, healthCheckCount: checkCount, checkHealthStatus: checkStatus, connectHealth, checkHealthLink, dropPendingAnswers }
 }
