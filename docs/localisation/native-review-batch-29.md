@@ -17,7 +17,7 @@
 | 2 | 2c is merged, so each row here is the text in the app | Kataoka | Sending |
 | 3 | Founder sends it, with batches 27 and 28 or after them | Founder | Answers |
 
-**Row 3 will change again** when blood pressure comes from the health app (2b). The new text comes in a later batch. This row is still worth checking: it is what people see until then.
+**Row 3 will change again** when blood pressure comes from the health app (2b). The new text is row 13 of [batch 30](native-review-batch-30.md). This row is still worth checking: it is what people see until then.
 
 ## 2. Brief for the reviewers
 
