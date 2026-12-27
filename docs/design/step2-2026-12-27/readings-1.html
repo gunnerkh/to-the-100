@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2, health readings 1 to 8: all readings, change, delete</title>
+<!-- Eight screens in two rows of four, light, then the same eight in dark. Open with #light or #dark for one set only.
+     2150 px wide. Spec: ../health-numbers.md sections 6 and 7. Every value is invented. "Today" is 27 December 2026. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--sel:#FFF1D9;--card:#FFFFFF;--div:#F0E4CF;--circle:#DCEBF7;--great:#DDE9CC}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--sel:#573F26;--card:#3B2D21;--div:#59442F;--circle:#2E3A5A;--great:#35472B}
+.set{width:1800px;margin:0 auto;display:grid;grid-template-columns:repeat(4,390px);justify-content:space-between;row-gap:36px}
+.set + .set{margin-top:52px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.view{height:797px;overflow:hidden}
+.page{padding:0 16px 48px}
+.top{height:48px;display:flex;align-items:center;justify-content:space-between}
+.back{display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+b{font-weight:600}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.quiet{color:var(--sec)}
+.card{background:var(--card);border-radius:28px;padding:0 16px}
+.link{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.link.end{justify-content:flex-end}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px;background:var(--accent);color:var(--on)}
+.btn.out{min-height:48px;border:2px solid var(--accent);color:var(--accent);background:var(--card)}
+.section{margin-top:24px}
+.section h2{margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row + .row,.part + .part,.part + .all{border-top:1px solid var(--div)}
+.row > div{flex:1;min-width:0}
+.row svg{width:24px;height:24px;color:var(--accent);flex:none}
+.none{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.part{padding:10px 0 0}
+.head{display:flex;align-items:center;gap:12px;margin:8px 0 24px}
+.head .pic{width:56px;height:56px;border-radius:28px;background:var(--circle);display:flex;align-items:center;justify-content:center;flex:none}
+.head .pic svg{width:30px;height:30px}
+.pill{margin-left:auto;background:var(--great);border-radius:16px;padding:4px 14px;font-weight:600}
+.boxes{display:flex;align-items:flex-end;gap:8px;margin-top:24px}
+.field{flex:1;min-width:0}
+.box{margin-top:8px;height:64px;border:1px solid var(--border);border-radius:26px;background:var(--card);display:flex;align-items:center;gap:8px;padding:0 16px}
+.box b{flex:1;font-size:28px;font-weight:400;font-variant-numeric:tabular-nums}
+.slash{font-size:28px;line-height:64px;color:var(--sec)}
+.opt{min-height:48px;border-radius:26px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:8px 16px;margin-top:8px}
+.opt.on{background:var(--sel);border:3px solid var(--accent);padding:6px 14px}
+.opt svg{width:24px;height:24px;flex:none}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.shade.low{align-items:flex-end;padding:0}
+.dialog{width:100%;background:var(--bg);border:1px solid var(--div);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.low .dialog{border-radius:28px 28px 0 0;padding-bottom:50px;gap:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="chev"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="pulse"><path d="M2 13 H6 L9 5 L13 20 L16 11 L17.5 13 H22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="off"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--accent)" stroke-width="2"/></g>
+    <g id="on"><circle cx="12" cy="12" r="11.5" fill="var(--accent)"/><path d="M7 12.5 L10.7 16.2 L17.2 8.8" fill="none" stroke="var(--on)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
+<div class="set light" id="light"></div>
+<script>
+var icon = function (id) { return '<svg viewBox="0 0 24 24"><use href="#' + id + '"/></svg>' }
+var TARGET = 'In the target range your doctor gave you: '
+var HELPER = "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here."
+var top_ = function (step) { return '<div class="top"><div class="back">' + icon('left') + 'Back</div>' + (step ? '<div class="small">' + step + '</div>' : '') + '</div>' }
+
+// 1. Area page. The value line is in the spec (pillar-detail.md 10).
+var part = function (name, lines) {
+  return '<div class="part"><b>' + name + '</b>' + lines.map(function (x) { return '<div class="quiet">' + x + '</div>' }).join('') + '<div class="link end">Add a reading</div></div>'
+}
+var area = top_() + '<div class="head"><div class="pic">' + icon('pulse') + '</div><h1>Health numbers</h1><div class="pill">Great</div></div>' +
+  '<div class="card" style="padding:16px">Add your cholesterol from a recent test. A photo of the lab report works.<div class="btn" style="margin-top:12px">Add a reading</div></div>' +
+  '<div class="section"><h2>What counts</h2><div class="card">' +
+  part('Blood pressure', ['128/82 mmHg', 'Measured 3 December 2026', TARGET + 'Yes']) +
+  part('Blood sugar', ['HbA1c · 5.4 %', 'Measured 20 November 2026', TARGET + 'Not sure', 'Ask your doctor what your target is.', "Your reading is saved. It doesn't count in your score right now."]) +
+  part('Cholesterol', ['Not added yet']) +
+  '<div class="link all">See all readings</div></div></div>'
+
+// 2 to 4. The list. No colour, mark or badge on any row: the three answers look the same.
+var reading = function (r) { return '<div class="row"><div><b>' + r[0] + '</b><div class="small">' + r[1] + '</div><div class="small">' + TARGET + r[2] + '</div></div>' + icon('chev') + '</div>' }
+var section = function (name, rows) {
+  return '<div class="section"><h2>' + name + '</h2><div class="card">' + (rows.length ? rows.map(reading).join('') : '<div class="none"><div class="quiet">Not added yet</div><div class="link">Add</div></div>') + '</div></div>'
+}
+var list = function (bp, sugar, chol) {
+  return top_() + '<h1 style="margin:8px 0 24px">Health numbers</h1><div class="btn">Add a reading</div>' + section('Blood pressure', bp) + section('Blood sugar', sugar) + section('Cholesterol', chol) + '<div class="small" style="margin-top:24px">' + HELPER + '</div>'
+}
+var full = list([['128/82 mmHg', '3 December 2026', 'Yes'], ['134/86 mmHg', '10 November 2026', 'No'], ['126/80 mmHg', '14 September 2025', 'Yes']], [['HbA1c · 5.4 %', '20 November 2026', 'Not sure']], [])
+
+// 5 to 8. Change.
+var field = function (label, value) { return '<div class="field"><b>' + label + '</b><div class="box"><b>' + value + '</b><span class="small">mmHg</span></div></div>' }
+var change = top_('1 of 2') + '<h1 style="margin-top:8px">Change reading</h1><div class="small">Blood pressure</div>' +
+  '<div class="boxes">' + field('Top number (systolic)', '128') + '<div class="slash">/</div>' + field('Bottom number (diastolic)', '82') + '</div>' +
+  '<div class="section"><h2 style="margin:0">Date measured</h2><div class="link">3 December 2026 · Change</div></div>' +
+  '<div class="btn" style="margin-top:24px">Next</div><div class="btn out" style="margin-top:24px">Delete this reading</div>'
+var choices = function (names, on) { return names.map(function (n, i) { return '<div class="opt' + (i === on ? ' on' : '') + '">' + icon(i === on ? 'on' : 'off') + n + '</div>' }).join('') }
+var dateWindow = '<div class="shade low"><div class="dialog"><h2>Date measured</h2><div style="margin:8px 0 16px">' + choices(['Today', 'Yesterday', '3 December 2026'], 2) + '</div><div class="btn">Done</div></div></div>'
+var target = top_('2 of 2') + '<h2 style="margin-top:8px">Is it in the target range your doctor gave you?</h2>' + choices(['Yes', 'No', 'Not sure'], 0) +
+  '<div class="small" style="margin:8px 0">128/82 mmHg · 3 December 2026</div><div class="btn">Save reading</div>'
+var deleteWindow = '<div class="shade"><div class="dialog"><h2>Delete this reading?</h2><div style="margin-bottom:8px">It will be deleted from all your phones. Your score may change.</div><div class="btn">Keep it</div><div class="btn out">Delete</div></div></div>'
+
+// [caption, page, window on top, scrolled to the end]
+var screens = [
+  ['1. Area page, scrolled down: "See all readings" is new', area, '', true],
+  ['2. All readings, as it opens. Tap one to change it', full, ''],
+  ['3. The same page, scrolled to the end', full, '', true],
+  ['4. No readings yet', list([], [], []), ''],
+  ['5. Change a reading: everything is filled in', change, ''],
+  ['6. Changing the date: the saved date stays as a choice', change, dateWindow],
+  ['7. Second step: your own answer is already chosen', target, ''],
+  ['8. Delete asks once. "Keep it" is the main button', change, deleteWindow]
+]
+var light = document.getElementById('light')
+light.innerHTML = screens.map(function (s) {
+  return '<div><div class="label">' + s[0] + '</div><div class="phone"><div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div><div class="view"' + (s[3] ? ' data-end' : '') + '><div class="page">' + s[1] + '</div></div>' + s[2] + '</div></div>'
+}).join('')
+// The dark set is a copy of the light one: only the colours change.
+var dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+if (location.hash === '#light') dark.remove()
+if (location.hash === '#dark') light.remove()
+document.querySelectorAll('[data-end]').forEach(function (el) { el.scrollTop = el.scrollHeight })
+</script>
+</body>
+</html>

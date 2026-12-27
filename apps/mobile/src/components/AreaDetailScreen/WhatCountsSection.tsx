@@ -1,4 +1,5 @@
-import type { ComponentResult, PillarId, ScoringInput } from '@tothe100/core-scoring'
+import { latestReadingFor, type ComponentResult, type PillarId, type ScoringInput } from '@tothe100/core-scoring'
+import type { HealthNumberRecord } from '@tothe100/platform-storage'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
@@ -20,7 +21,8 @@ import { spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
 import { useOnboarding } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
-import { isReadingCurrent, type SavedReadings } from '../../savedReadings'
+import { hasSavedReadings, isReadingCurrent, type SavedReadings } from '../../savedReadings'
+import { useReadingText } from '../HealthNumbers/hooks'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { linkForAction } from './NextStepCard'
 import type { OpenAreaLink, OpenHealthScreen } from './types'
@@ -43,6 +45,9 @@ export type WhatCountsSectionProps = {
   expiredLine: (day: string) => string
   readingDate: (day: string) => string
   onOpen: OpenAreaLink
+  onOpenReadings: OpenAreaLink
+  // The readings with their values, for the Health numbers rows. Read by ReadingsWhatCounts.
+  records?: readonly HealthNumberRecord[]
   onOpenHealth: OpenHealthScreen
 }
 
@@ -93,7 +98,7 @@ const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLi
 }
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenHealth }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onOpenHealth }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -106,7 +111,11 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
     if (pillar === 'healthNumbers') {
       const savedOn = savedReadings.latestOn[part.id as HealthNumberId]
       const savedLine = savedOn === undefined ? null : isReadingCurrent(savedOn, today) ? t('pillar.healthNumbers.measured', { date: readingDate(savedOn) }) : expiredLine(savedOn)
-      return <ReadingRow key={part.id} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
+      // The one the score reads, in the same version, so the value belongs to the date and the answer under it: the values
+      // are read separately, and one of the two reads can fail.
+      const latest = latestReadingFor(part.id as HealthNumberId, savedReadings.readings, today)
+      const record = latest && isReadingCurrent(latest.measuredOn, today) ? (records.find(({ id, updatedAt }) => id === latest.id && updatedAt === latest.changedAt) ?? null) : null
+      return <ReadingRow key={part.id} record={record} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
@@ -142,6 +151,9 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       <DividedCard testID="area.detail.whatCounts.card">
         {rows}
         {homeLine}
+        {pillar === 'healthNumbers' && showStatus && hasSavedReadings(savedReadings) ? (
+          <TextLink isFlush label={t('pillar.healthNumbers.seeAll')} onPress={() => onOpenReadings({ to: 'pastReadings' })} testID="area.detail.readings.seeAll" />
+        ) : null}
       </DividedCard>
       {hasGap ? (
         <View testID="area.detail.gapHelper" style={styles.besideCard}>
@@ -153,6 +165,8 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
 }
 
 type ReadingRowProps = {
+  // The saved reading of the row, for its value. Null without one, and until it is read.
+  record: HealthNumberRecord | null
   part: ComponentResult
   input: ScoringInput | null
   showStatus: boolean
@@ -167,9 +181,10 @@ type ReadingRowProps = {
 const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.notSure' } as const
 
 // Health numbers (section 10): blood pressure, blood sugar, cholesterol. Never high, low, normal, a range or a colour.
-// TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3).
-const ReadingRow = ({ part, input, showStatus, savedLine, isAreaMeasured, measuredDate, onOpen }: ReadingRowProps) => {
+// TODO(Sulaman): the target answer sheet (F7 part 2, Q-H3).
+const ReadingRow = ({ record, part, input, showStatus, savedLine, isAreaMeasured, measuredDate, onOpen }: ReadingRowProps) => {
   const { t } = useTranslation()
+  const readingText = useReadingText()
   const id = part.id as HealthNumberId
   const name = t(`pillar.healthNumbers.${id}.name`)
   const reading = showStatus ? currentReadingFor(id, input) : null
@@ -181,11 +196,14 @@ const ReadingRow = ({ part, input, showStatus, savedLine, isAreaMeasured, measur
         part.earned === null && isAreaMeasured ? t('pillar.healthNumbers.savedNotCounted') : null,
       ]
     : [showStatus ? (savedLine ?? t('pillar.detail.notAddedYet')) : null]
+  const value = record && showStatus ? readingText(record) : null
+  const spokenValue = value && id !== 'bloodPressure' ? `${value.type}, ${value.spoken}` : value?.spoken
 
   return (
     <View style={reading ? null : styles.notAdded}>
-      <View accessible accessibilityLabel={[name, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={[styles.row, !reading && styles.besideLink]}>
+      <View accessible accessibilityLabel={[name, spokenValue, ...lines].filter(Boolean).join('. ')} testID={`area.detail.reading.${id}`} style={[styles.row, !reading && styles.besideLink]}>
         <AppText variant="strong">{name}</AppText>
+        {value ? <AppText variant="quiet">{value.shown}</AppText> : null}
         {lines.map((line) => (line ? <AppText key={line} variant="quiet">{line}</AppText> : null))}
       </View>
       {showStatus ? (

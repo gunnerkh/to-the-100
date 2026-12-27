@@ -63,8 +63,11 @@ export const personalRoutes: readonly GatedRoute[] = [
   // The quit plan: pushed with Back and the edge swipe, no tab bar (quit-plan 2.3).
   { name: 'quit-plan/index' },
   { name: 'quit-plan/date' },
-  // Health numbers entry (health-numbers 3, 5.1 E8): Back asks before discarding typed values.
+  // Past readings (health-numbers 6): pushed, Back and the edge swipe pop.
+  { name: 'health-numbers/index' },
+  // Adding and changing a reading (health-numbers 3, 5.1 E8, 7): Back asks before discarding typed values.
   { name: 'health-numbers/add', options: noSwipe },
+  { name: 'health-numbers/[id]', options: noSwipe },
   // Areas to add: the list (home-and-pillars, A3).
   { name: 'add/index' },
   // One missing answer (home-and-pillars, A4): pushed, Back and the edge swipe save nothing.

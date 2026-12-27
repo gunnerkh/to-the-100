@@ -1,0 +1,217 @@
+# Health numbers: a blood pressure reading added, seen on its page and in All readings, changed and deleted
+# (docs/design/health-numbers.md 6, 7 and 13).
+# Setup: a fresh install with the health agreement given. No seed.
+# Expected:
+#   - The page shows the value and "See all readings" once a reading is saved.
+#   - In All readings the row opens the change page, filled in. Back with nothing changed asks nothing; after a change it asks.
+#   - A saved change shows in the list. "Keep it" keeps the reading. "Delete" takes it away, with the message.
+# Not here, by hand (MT-AREA-13): older dates, two phones, "Show older", the score, large text, AZ, JA, screen readers.
+# English text is checked against core-i18n in healthNumbersFlows.test.ts.
+appId: com.tothe100.app
+name: Area - all readings, change and delete
+tags:
+  - area
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: skip
+      SMOKER: "false"
+
+# 1. A reading, from the Health numbers page.
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home.area.healthNumbers
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: home.area.healthNumbers
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.healthNumbers
+    timeout: 5000
+- assertNotVisible:
+    id: area.detail.readings.seeAll
+- scrollUntilVisible:
+    element:
+      id: area.detail.readingAdd.bloodPressure
+- waitForAnimationToEnd
+- tapOn:
+    id: area.detail.readingAdd.bloodPressure
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.add.top
+    timeout: 5000
+- tapOn:
+    id: healthNumbers.add.top
+- inputText: '128'
+- tapOn:
+    id: healthNumbers.add.bottom
+- inputText: '82'
+- scrollUntilVisible:
+    element:
+      id: healthNumbers.add.next
+- tapOn:
+    id: healthNumbers.add.next
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.add.target.yes
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.add.target.yes
+- tapOn:
+    id: healthNumbers.add.save
+
+# 2. The page, then the list. The dot stands for the space that keeps a number and its unit on one line.
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.healthNumbers
+    timeout: 5000
+# "Reading saved." stays for 4 seconds over the bottom of the page and takes the taps there.
+- extendedWaitUntil:
+    notVisible:
+      id: home.toast.healthNumbers
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: area.detail.readings.seeAll
+- extendedWaitUntil:
+    visible:
+      id: area.detail.reading.bloodPressure
+      text: 'Blood pressure\. 128 over 82 millimetres of mercury\. .+'
+    timeout: 5000
+- takeScreenshot: area-readings-01-page-${LANGUAGE}
+- waitForAnimationToEnd
+- tapOn:
+    id: area.detail.readings.seeAll
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.list.reading.bloodPressure.1
+      text: 'Blood pressure, 128 over 82 millimetres of mercury\. .+'
+    timeout: 5000
+- takeScreenshot: area-readings-02-list-${LANGUAGE}
+
+# 3. Change it.
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.list.reading.bloodPressure.1
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.edit.title
+      text: 'Change reading'
+    timeout: 5000
+- takeScreenshot: area-readings-03-change-${LANGUAGE}
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.add.back
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.list.title
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.list.reading.bloodPressure.1
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.add.top
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.add.top
+- eraseText: 6
+- inputText: '124'
+- tapOn:
+    id: healthNumbers.add.back
+- extendedWaitUntil:
+    visible:
+      text: 'Discard your changes\?'
+    timeout: 5000
+- tapOn:
+    id: healthNumbers.discard.button.keep
+- extendedWaitUntil:
+    notVisible:
+      id: healthNumbers.discard.button.keep
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: healthNumbers.add.next
+- tapOn:
+    id: healthNumbers.add.next
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.add.target.yes
+      selected: true
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.add.save
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.list.reading.bloodPressure.1
+      text: 'Blood pressure, 124 over 82 millimetres of mercury\. .+'
+    timeout: 5000
+
+# 4. Delete it.
+- extendedWaitUntil:
+    notVisible:
+      id: home.toast.healthNumbers
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.list.reading.bloodPressure.1
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.edit.title
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: healthNumbers.edit.button.delete
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.edit.button.delete
+- extendedWaitUntil:
+    visible:
+      text: 'Delete this reading\?'
+    timeout: 5000
+- takeScreenshot: area-readings-04-window-${LANGUAGE}
+- tapOn:
+    id: healthNumbers.delete.button.keep
+- extendedWaitUntil:
+    notVisible:
+      id: healthNumbers.delete.button.keep
+    timeout: 5000
+- tapOn:
+    id: healthNumbers.edit.button.delete
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.delete.button.confirm
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: healthNumbers.delete.button.confirm
+# The message is there for 4 seconds. Its ID and its text are two elements on iPhone, so two steps.
+- extendedWaitUntil:
+    visible:
+      id: home.toast.healthNumbers
+    timeout: 5000
+- assertVisible:
+    text: 'Reading deleted\.'
+- takeScreenshot: area-readings-05-deleted-${LANGUAGE}
+- extendedWaitUntil:
+    visible:
+      id: healthNumbers.list.section.bloodPressure.add
+    timeout: 5000
+- assertNotVisible:
+    id: healthNumbers.list.reading.bloodPressure.1
