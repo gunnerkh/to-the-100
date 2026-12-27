@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../consts'
 import { AnswerButton } from './AnswerButton'
-import { AppText } from './AppText'
+import { AppText, type AppTextProps } from './AppText'
 
 export type ChoiceItem<Value> = {
   value: Value
@@ -19,6 +19,8 @@ type BaseProps<Value> = {
 export type SingleChoiceProps<Value> = BaseProps<Value> & {
   selected: Value | null
   onSelect: (value: Value) => void
+  // For a screen that moves the screen reader's focus to the question.
+  questionRef?: AppTextProps['ref']
 }
 
 const groupStyle = (layout: 'fill' | 'chip') => (layout === 'chip' ? styles.chips : styles.stack)
@@ -29,10 +31,15 @@ export const SingleChoice = <Value extends string | number>({
   options,
   selected,
   onSelect,
+  questionRef,
   layout = 'fill',
 }: SingleChoiceProps<Value>) => (
   <View style={styles.group}>
-    {question ? <AppText variant="question">{question}</AppText> : null}
+    {question ? (
+      <AppText variant="question" ref={questionRef}>
+        {question}
+      </AppText>
+    ) : null}
     <View accessibilityRole="radiogroup" accessibilityLabel={question} style={groupStyle(layout)}>
       {options.map((option) => (
         <AnswerButton

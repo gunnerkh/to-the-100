@@ -355,11 +355,11 @@ it('back from the entry screen with nothing left to add: the card is gone and sc
     },
   })
   let isFocused = true
-  let onFocus = () => undefined as void
+  const focusListeners: (() => void)[] = []
   const navigation = {
     isFocused: () => isFocused,
     addListener: (_type: string, listener: () => void) => {
-      onFocus = listener
+      focusListeners.push(listener)
       return () => undefined
     },
   }
@@ -380,7 +380,7 @@ it('back from the entry screen with nothing left to add: the card is gone and sc
   // Not while the entry screen is still on top.
   expect(focus).not.toHaveBeenCalled()
   isFocused = true
-  await act(async () => onFocus())
+  await act(async () => focusListeners.forEach((listener) => listener()))
   await settle()
   expect(focus.mock.calls).toEqual([['area.detail.header']])
 })

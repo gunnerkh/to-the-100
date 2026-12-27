@@ -13,6 +13,10 @@ export type HealthNumberEntryServices = {
   loadPreferences: () => Promise<HealthNumberEntryPreferences>
   /** Stores the reading on the phone (queued for sync in the same transaction) and records `reading_saved`. Rejects on a failed write. */
   saveReading: (reading: HealthNumberInput) => Promise<void>
+  /** Changes a saved reading; its first save time stays. False when it was deleted meanwhile. Rejects on a failed write. */
+  changeReading: (id: string, reading: HealthNumberInput) => Promise<boolean>
+  /** Deletes a reading here and, with sync, on every phone. Rejects on a failed write. */
+  deleteReading: (id: string) => Promise<void>
   /** Remembers the unit chosen for a number (design 4.5). */
   rememberUnit: (change: HealthNumberSettingsChange) => Promise<void>
   /** Opens the dialler with the number filled in; never dials by itself (ruling 4, 11.6). */

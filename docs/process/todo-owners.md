@@ -21,14 +21,14 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
 | `apps/mobile/src/areaRoutes.ts:6` | Sulaman | TODO(Sulaman): these are hidden until their screens exist (RF-192). Bring each one back with its screen: |
 | `apps/mobile/src/components/AreaDetailScreen/PointsSection.tsx:102` | Sulaman | TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. |
-| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:167` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
+| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:184` | Sulaman | TODO(Sulaman): the target answer sheet (F7 part 2, Q-H3). |
 | `apps/mobile/src/components/AreaDetailScreen/areaFormat.ts:105` | Sulaman | TODO(Sulaman): the 4-week lists for Fitness, Family and friends and Mood (weekly_answers, practice days). |
 | `apps/mobile/src/components/CheckInCards/DrinksCard.tsx:26` | Halimat | TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link. |
 | `apps/mobile/src/components/CheckInCards/FoodCard.tsx:26` | Halimat | TODO(Halimat): chip icons and "What counts?" examples. |
 | `apps/mobile/src/components/CheckInCards/SleepCard.tsx:25` | Sulaman | TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider). |
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:300` | Sulaman | TODO(Sulaman): Apple and Google here too, once those sign-ins exist (platform-auth README). |
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:505` | Sulaman | TODO(Sulaman): `familyPayerLine` (`me.deleteAccount.familyLine`) once Family exists (A8). |
-| `apps/mobile/src/components/HealthNumbers/WhenSheet.tsx:22` | Sulaman | native dependency (TODO(Sulaman), F7 part 2 with Hirao); the time is not stored (no column, Q-H1), so the sheet has |
+| `apps/mobile/src/components/HealthNumbers/WhenSheet.tsx:23` | Sulaman | native dependency (TODO(Sulaman), 2d); the time is not stored (no column, Q-H1), so the sheet has no time row. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:17` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:101` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
 | `apps/mobile/src/components/HomeScreen/TodayCard.tsx:200` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
@@ -39,17 +39,17 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:185` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:101` | Sulaman | TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked. |
 | `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:115` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
-| `apps/mobile/src/connectedData.ts:83` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
+| `apps/mobile/src/connectedData.ts:85` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/privacy.ts:34` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
-| `apps/mobile/src/consts/weeklyReview.ts:152` | Sulaman | TODO(Sulaman): our own three drinking questions join both once they are built. |
+| `apps/mobile/src/consts/weeklyReview.ts:150` | Sulaman | TODO(Sulaman): our own three drinking questions join both once they are built. |
 | `apps/mobile/src/exportServices.ts:18` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
-| `apps/mobile/src/hooks/useCheckIn.ts:88` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
+| `apps/mobile/src/hooks/useCheckIn.ts:91` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/hooks/useMealLogs.ts:129` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:28` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:35` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:145` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:148` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:56` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:171` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |

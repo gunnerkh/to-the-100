@@ -15,6 +15,8 @@ export type StoredHealthReading = {
   measuredOn: string
   /** ISO 8601 time of the save, with its zone ("Z" or "+04:00"). */
   savedAt: string
+  /** ISO 8601 time of the last write, for a reading given a new date. Only `readingDayFor` uses it. */
+  changedAt?: string
   /** The answer saved with this reading. */
   inTargetRange: TargetRangeAnswer
   /** Tombstoned rows never count. */
@@ -31,7 +33,7 @@ export type LatestHealthNumbersOptions = {
   savedBy?: Date
 }
 
-type HealthNumberComponent = 'bloodPressure' | 'bloodSugar' | 'cholesterol'
+export type HealthNumberComponent = 'bloodPressure' | 'bloodSugar' | 'cholesterol'
 
 // HbA1c and fasting glucose share one component, and so do LDL and non-HDL; neither marker outranks the other.
 const componentByMarker: Readonly<Record<HealthNumberMarker, HealthNumberComponent>> = {
@@ -69,13 +71,16 @@ const savedAtTime = (savedAt: string): number => {
 
 /**
  * The day a reading belongs to for the score: `measuredOn`, except for one saved between midnight and 04:00 with the new
- * calendar date. That one belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, step 1 rulings 5.7).
+ * calendar date. That one belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, step 1 rulings 5.7). So
+ * does an older one given that date then. The save time goes first: an upload can move `changedAt`.
  */
-export const readingDayFor = ({ measuredOn, savedAt }: Pick<StoredHealthReading, 'measuredOn' | 'savedAt'>): string => {
-  const time = savedAtTime(savedAt)
-  if (!Number.isFinite(time)) return measuredOn
-  const saved = new Date(time)
-  return measuredOn === localDateKey(saved) ? checkInDayFor(saved) : measuredOn
+export const readingDayFor = ({ measuredOn, savedAt, changedAt }: Pick<StoredHealthReading, 'measuredOn' | 'savedAt' | 'changedAt'>): string => {
+  const datedAt = [savedAt, changedAt ?? '']
+    .map(savedAtTime)
+    .filter(Number.isFinite)
+    .map((time) => new Date(time))
+    .find((time) => localDateKey(time) === measuredOn)
+  return datedAt ? checkInDayFor(datedAt) : measuredOn
 }
 
 // `day` decides which reading counts; `measuredDay` is the date the person entered.
@@ -135,4 +140,10 @@ export const latestHealthNumbers = (
     cholesterol: toInput(latestFor('cholesterol', counted), todayNumber),
     bloodSugarLeftOut: options.bloodSugarLeftOut ?? false,
   }
+}
+
+/** The reading `latestHealthNumbers` takes for a component, so a screen can show that one, or null. */
+export const latestReadingFor = (component: HealthNumberComponent, readings: readonly StoredHealthReading[], today: string): StoredHealthReading | null => {
+  const todayNumber = dayNumberOf(today)
+  return todayNumber === null ? null : (latestFor(component, countedReadings(readings, todayNumber, undefined))?.reading ?? null)
 }
