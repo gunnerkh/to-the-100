@@ -1699,4 +1699,34 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await step('delete the user', admin().auth.admin.deleteUser(accountId))
     }
   })
+
+  it('RF-225: a "no" on phone B counts everywhere, though phone A\'s clock was three days ahead at the "yes"', () =>
+    withAccount('clock-ahead', async (address, accountId) => {
+      const phoneA = await openPhone('A', address, { consent: false })
+      const phoneB = await openPhone('B', address, { consent: false })
+      const [healthA, healthB] = [openOnboardingRepository(phoneA.db), openOnboardingRepository(phoneB.db)]
+      const answer = (granted: boolean, recordedAt: Date) => ({
+        id: randomUUID(),
+        purpose: healthConsentPurpose,
+        version: healthVersion,
+        granted,
+        recordedAt: recordedAt.toISOString(),
+      })
+      const isOnFor = async (health: typeof healthA) => (await health.latestConsent(healthConsentPurpose))?.granted
+
+      await healthA.recordConsent(answer(true, new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)))
+      await syncOk(phoneA)
+      expect(await isOnFor(healthA)).toBe(true)
+
+      // B has not seen the "yes" and its clock is right.
+      await healthB.recordConsent(answer(false, new Date()))
+      await syncNow(phoneB)
+
+      await phoneA.checkIns.saveAnswers('2026-12-05', { mood: 3 })
+      expect(isConsentRequired(await syncNow(phoneA))).toBe(true)
+      expect(await serverRows(accountId)).toEqual([])
+      await syncUntil(phoneA, async () => (await isOnFor(healthA)) === false, { consentRequiredIsOk: true })
+      await syncUntil(phoneB, async () => (await localCount(phoneB, 'consents')) === 2, { consentRequiredIsOk: true })
+      expect(await isOnFor(healthB)).toBe(false)
+    }))
 })

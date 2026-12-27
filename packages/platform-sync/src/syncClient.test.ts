@@ -863,6 +863,18 @@ describe('createSyncClient: pull', () => {
     expect(server.calls.pull.map(({ table }) => table)).toEqual(['consents', 'checkins', 'food_days'])
   })
 
+  it('stores the pulled copy of a consent decision even when the phone dated its own later (RF-225)', async () => {
+    const { client, server, local } = setup({ pullTables: ['consents', 'checkins'] })
+    // The app stopped after the push, before it stored the server's copy. The phone's clock was ahead.
+    for (const table of ['consents', 'checkins'] as const) {
+      server.rows(table).set('k1', record('k1', { updatedAt: '2026-11-28T10:00:00Z', drinks: 2 }))
+      local.rows(table).set('k1', record('k1', { updatedAt: '2099-01-01T00:00:00Z' }))
+    }
+    await client.sync()
+    expect(local.rows('consents').get('k1')).toMatchObject({ drinks: 2 })
+    expect(local.rows('checkins').get('k1')).toMatchObject({ drinks: 1 })
+  })
+
   it('starts the next run from the saved cursor', async () => {
     const { server, client } = setup({ pullPageSize: 2 })
     for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))

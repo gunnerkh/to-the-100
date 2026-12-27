@@ -3,7 +3,7 @@
 #   0. scripts/check-naming.sh (RF-69): unique pgTAP prefixes, migration names and versions, a rollback per
 #      migration, and new migrations sorting after the latest on main. Runs even when the database tests skip
 #   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards),
-#      plus two-session checks of the AI log quota, the buddy locks and the health erase
+#      plus two-session checks of the AI log quota, the buddy locks, the health erase and corrected consent times
 #   2. rollback check: every down script, in reverse order, removes everything its migration
 #      created, and the migrations apply cleanly again afterwards (inside one rolled-back
 #      transaction, so the local database is left as it was)
@@ -93,6 +93,7 @@ done
 bash scripts/test-ai-quota-concurrency.sh "$db_container"
 bash scripts/test-buddy-locks.sh "$db_container"
 bash scripts/test-health-erase-locks.sh "$db_container"
+bash scripts/test-consent-time-locks.sh "$db_container"
 # The purge procedure commits per batch, so it is called outside pgTAP too.
 bash scripts/test-purge-job.sh "$db_container"
 # The pre-launch check is a plain SQL file run by psql, not a migration, so it is tested here.

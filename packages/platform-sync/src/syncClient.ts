@@ -285,7 +285,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {
-    const local = await store.getRecords(table, records.map((record) => record.id))
+    // A consent decision never changes on the server, so its copy always goes to the store, which takes over a corrected
+    // time. By `updatedAt` alone, a decision this phone dated in the future would never be corrected (RF-225).
+    const local = table === 'consents' ? new Map() : await store.getRecords(table, records.map((record) => record.id))
     const { writes, discardPendingIds } = mergePulledRecords(local, records, await outbox.pendingIds(table))
     if (writes.length > 0) await store.putRecords(table, writes)
     const discarded = discardPendingIds.map((id) => ({ table, id }))
