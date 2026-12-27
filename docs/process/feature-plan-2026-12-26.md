@@ -4,14 +4,14 @@
 |---|---|
 | Author | Kataoka, 26 December 2026 |
 | For | The founder and the team |
-| Status | **Step 1 is finished (27 December) and step 2 has started.** Questions 2 and 3 in section 5 are answered (decisions 97 and 96); 4 and 5 are still open. Dates for steps 2 to 4 corrected on 27 December (section 3); Hirao hasn't checked these new dates yet. Earlier: step 1 started on 26 December (decision 92), with the screens approved the same day (decision 93). Hirao approved the plan and its first update on 26 December |
+| Status | **Step 1 is finished (27 December) and step 2 has started.** Questions 2 and 3 in section 5 are answered (decisions 97 and 96); 4 and 5 are still open. Dates for steps 2 to 4 corrected on 27 December (section 3), and once more after a new piece in step 2, the saved weight (2i). Hirao hasn't checked these dates yet. Earlier: step 1 started on 26 December (decision 92), with the screens approved the same day (decision 93). Hirao approved the plan and its first update on 26 December |
 | Based on | The code and specs on `main` at ed9f33ed (#562), and founder decision 88: "No, finish first" |
 | Replaces | The order and dates in the [25 Dec minutes](../meetings/2026-12-25-team-review.md), the February plan, and the 1 February plan on the [status page](status.md) |
 
 ## The short answer
 
 - **Step 1 is finished,** on Sun 27 December instead of Sat 2 January. It took about a day and a half, with the lost setup answers (RF-210) fixed too.
-- **Steps 2 to 4 are likely done by Thu 7 January,** and by Wed 13 January if things go slowly. That is 5 and 10 days earlier than before.
+- **Steps 2 to 4 are likely done by Thu 7 January,** and by Thu 14 January if things go slowly. That is 5 and 9 days earlier than the plan of 26 December. Step 2 has no spare time left.
 - **Family and lab photos come after that.** Until step 2 is done I keep the old dates: likely by Tue 26 January, late by Wed 17 February.
 - **Ready for real phones:** also unchanged for now, likely Thu 28 January, late Tue 23 February.
 - **"Done" means** merged, tested on the simulator, and the English signed by Dr. Fatima. It doesn't mean ready for outsiders. That still needs both advisors, lawyers, native reviewers, accounts and real phones.
@@ -47,7 +47,7 @@ From the code and specs, not run by me. Updated on 27 December for step 1. "Outs
 - Dr. Fatima signs the English first, then Seima translates. Specs and texts are prepared one step ahead.
 - **Pictures:** Halimat shows you the new screens before we build them, one set per step. Small changes to existing screens don't need this. You also see the real app before each merge (decision 90).
 - Text files are shared: each PR adds its own block, and the second to merge fixes the overlap. `me.tsx` has one owner at a time: 1c, 1d, 1f, 1e.
-- **Only one open PR at a time may change the phone's database** (20 and 21 are merged). **22 belongs to the server restore fix, which is built in a separate session. The next one for this plan is 23.** Order: 2b if it needs one, 2f, 3c, 5e if it needs one, RF-200. Each takes the next free number. If one has to wait, the next goes first.
+- **Only one open PR at a time may change the phone's database** (20 and 21 are merged). **22 belongs to the server restore fix, which is built in a separate session. The next one for this plan is 23.** Order: 2i if it needs one, 2b if it needs one, 2f, 3c, 5e if it needs one, RF-200. Each takes the next free number. If one has to wait, the next goes first.
 - **New saved data also goes into the export and the deletions,** in the same PR.
 
 ### Step 1: Areas to add, language, reminders, profile (finished)
@@ -91,12 +91,13 @@ In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: 
 | 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96). Seima: "Scoring updated" text |
 | 2h, new | Saved readings count in the score | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again |
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
-| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text |
+| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. **Active minutes and strength wait for the score history work** (below) |
+| 2i, new | Save the latest weight from the health app, on the phone and in the account; in the export and both deletions | Gunduz: storage, sync (0.75). Sulaman: phone, screens (0.75) | The weight reader from 2a. **The score history work** (below) |
 | 2b | Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. Hirao writes the storage rule (RF-39), Dr. Fatima approves it |
 | 2c | All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c |
 | 2e | Connected data; "Check settings" comes back | Sulaman | Halimat: spec, about a day. 2a |
-| 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information" | Gunduz: storage. Sulaman: screens and the build block | Your yes: **given on 27 Dec** (decision 97). Halimat: screens. Dr. Fatima: words |
+| 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information" | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Halimat: screens. Dr. Fatima: words |
 
 **Pictures:** all readings, Connected data, alcohol questions. **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
@@ -105,10 +106,19 @@ In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: 
 - The reading stays saved. "Ask your doctor what your target is" and all safety lines stay. The app says the reading isn't counted, never that it is fine.
 - Preview and production builds refuse until the physician signs. RF-193 stays open until then.
 
+**2a, two rules for workouts (Kataoka: yes to both, with conditions, 27 Dec)**
+- **Active minutes come from recorded workouts on both phones,** not from Apple's exercise minutes. They are measured only if there was a workout in the last 28 days, so people who never record workouts lose nothing. This changes scoring spec 6.1.
+  - **Condition:** the Activity page says that these minutes come from recorded workouts.
+  - **Trade-offs:** a brisk walk that nobody recorded gives no active minutes on iPhone, but still counts as steps. Someone who records one workout and then stops can get 0 of 5 points until day 28; then the part is not measured again.
+- **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
+- **Condition for both:** the physician confirms the 28 days and the 10 minutes.
+
+**Waiting for the score history work.** A separate session is changing `core-scoring` for the score history. Active minutes, strength and the saved weight (2i) start when that is merged, so two people don't change the same code at once. The readers, the permissions and the other screens go on meanwhile.
+
 **2b, the storage rule (RF-39, HC4), waiting for Dr. Fatima's approval.** Blood pressure values from the health app are read live and never stored or synced. We store only the date, the person's answer about the doctor's target, and the source. Without an answer, the reading doesn't count. The server needs a change because its table requires a value and accepts only typed or lab-photo readings.
 
 **2f, Dr. Fatima's ruling (26 Dec, updated 27 Dec): team builds only.** The words and all rules are in [her page](../compliance/alcohol-questions-2026-12-27.md).
-- Preview and production builds refuse until three people have signed: the physician (limits and note), the mental-health advisor (tone) and counsel (licence). The same PR adds and tests this block, because today's wording check covers only Azerbaijani and Japanese.
+- Preview and production builds refuse until three people have signed: the physician (limits and note), the mental-health advisor (tone) and counsel (licence). 2g builds the block for unsigned health rules; 2f adds the alcohol questions to it, with a test.
 - Answers never change the score.
 - Drinking on 6 or 7 days, a heavy day, "Not sure" or no answer: each blocks "An alcohol-free day" and shows the note on its focus page. The first two also show it on the Alcohol page. A usual amount that reaches the limit now counts as a heavy day.
 - No answer removes a safeguard we already have. Team members may invent answers.
@@ -164,9 +174,9 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 | Step | Size: Sulaman / Gunduz | Plan of 26 Dec: likely / late | **Now, likely** | **Now, late** |
 |---|---|---|---|---|
 | 1. Areas to add, language, reminders, profile, RF-210 | 15 / 2.75, plus RF-210 | Sat 2 Jan / Wed 6 Jan | **Done Sun 27 Dec** | |
-| 2. Health data and health numbers | 17.25 / 7.75 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Wed 6 Jan |
-| 3. Progress and Extras | 9.25 / 2.5 | Sat 9 Jan / Tue 19 Jan | **Mon 4 Jan** | Sat 9 Jan |
-| 4. Subscriptions, stand-in store | 9.5 / 3 | Tue 12 Jan / Sat 23 Jan | **Thu 7 Jan** | Wed 13 Jan |
+| 2. Health data and health numbers | 17.5 / 8.5 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Wed 6 Jan |
+| 3. Progress and Extras | 9.25 / 2.5 | Sat 9 Jan / Tue 19 Jan | **Tue 5 Jan** | Sun 10 Jan |
+| 4. Subscriptions, stand-in store | 9.5 / 3 | Tue 12 Jan / Sat 23 Jan | **Thu 7 Jan** | Thu 14 Jan |
 | 5. Family | 23.25 / 13 | Mon 25 Jan / Tue 16 Feb | **Mon 25 Jan**, not recalculated | Tue 16 Feb |
 | 6. Lab photos | 3 during step 5 / 1 | Tue 26 Jan / Wed 17 Feb | **Tue 26 Jan**, not recalculated | Wed 17 Feb |
 | Full check, ready for real phones: 3 days, or a week, from the day after Family | | Thu 28 Jan / Tue 23 Feb | **Thu 28 Jan**, not recalculated | Tue 23 Feb |
@@ -175,6 +185,8 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 - **What really happened:** step 1 was merged about 29 hours after it started, from 26 December, 11:46 to 27 December, 17:12. In that time Sulaman finished 15 of Hirao's estimated days and Gunduz 2.75 plus RF-210, which I count as 2.5. That is about 12 and 4 a day.
 - **Likely** uses half of that pace, **late** a quarter, for each person. I add one day per step for your answer on the pictures and for reviews. 1 January is off. These shares are my judgement.
 - **Why not the full pace:** it is one step only. Step 2 also needs readers for two phone systems, two scoring changes that can't run at the same time, and specs that aren't written yet. The server restore fix shares the reviews and the phone's database with us.
+- **The saved weight (2i) is new in step 2:** 0.75 day each for Gunduz and Sulaman. The build block now comes with 2g, which saves Sulaman 0.5. Step 2 grows from 17.25 to 17.5 days for Sulaman and from 7.75 to 8.5 for Gunduz. The step 2 dates still hold, but without spare time, because Gunduz's part sets the date. Step 3 moves by a day, and step 4 only in the slow case.
+- **The biggest risk in step 2 is waiting for the score history work.** These dates assume it is merged before Gunduz and Sulaman need it. I have no date for it yet. After that, each day of waiting can move step 2 by a day.
 - **Family and later:** I correct those dates after step 2. Family is the largest and least certain step.
 
 **Why the 26 December update was one day later (late: two), history**
@@ -183,7 +195,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 - **RF-210 is new and sits in the middle.** The reminders and the profile wait for it. Gunduz expects 2 to 3 hours without reviews; with four parts, reviews and tests I count one day, or two if it goes slowly. That is my judgement.
 - **It could go faster.** If 1c and Areas to add are merged by Mon 28 December, step 1 can still be done by 31 December. I check the dates then.
 
-Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan and Hirao's rough numbers of 26 December: review-day history (Sulaman 0.75), profile from the health app (Sulaman 0.75, Gunduz 0.75), the texts for 2g (Sulaman 0.5) and the build block for 2f and 2g (Sulaman 0.5). Hirao's own 2 days for 2g and Malik's testing come on top. Step 2 counts 2f (3 days); if it waits, those days come later.
+Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan and Hirao's rough numbers of 26 December: review-day history (Sulaman 0.75), profile from the health app (Sulaman 0.75, Gunduz 0.75), the texts for 2g (Sulaman 0.5) and the build block for 2f and 2g (Sulaman 0.5; no longer needed, 2g has it). Hirao's own 2 days for 2g and Malik's testing come on top. Step 2 counts 2f (3 days); if it waits, those days come later.
 
 **How I got the first dates**
 - **What was merged:** between the status updates of 23 and 25 December, in about 2 real days, Sulaman merged 10.25 of Hirao's estimated days and Gunduz 3.25. That is about 5.1 and 1.6 a day.

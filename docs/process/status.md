@@ -10,9 +10,13 @@ Last updated: 27 December 2026: step 1 of the feature plan is finished (#587) an
 
 **Step 1 is finished (27 December):** Areas to add, language choice, reminder settings, help and contact, profile, and setup answers and sleep times that are kept in the account (RF-210). The last piece was #587.
 
-**Now: step 2,** workouts, weight, blood pressure, health numbers and our own alcohol questions. The founder has started it and answered its two questions (decisions 96 and 97). **Next:** Halimat's pictures of the new screens go to the founder before we build them, and Hirao starts with the rule for readings (2g), which has no new screens. Likely done Sat 2 January, late Wed 6 January. Steps 2 to 4 are likely done by Thu 7 January, late Wed 13 January. The dates for Family and real phones are not recalculated yet: likely Thu 28 January for real phones, late Tue 23 February.
+**Now: step 2,** workouts, weight, blood pressure, health numbers and our own alcohol questions. The founder has started it and answered its two questions (decisions 96 and 97). **Next:** Halimat's pictures of the new screens go to the founder before we build them, and Hirao starts with the rule for readings (2g), which has no new screens. Likely done Sat 2 January, late Wed 6 January, with no spare time: saving the latest weight from the health app (2i) is new in this step. Steps 2 to 4 are likely done by Thu 7 January, late Thu 14 January. The dates for Family and real phones are not recalculated yet: likely Thu 28 January for real phones, late Tue 23 February.
 
-**In a separate session:** the fix for a server restore. It has phone migration 22, so the next one for the feature plan is 23.
+**In a separate session:**
+- The fix for a server restore. It has phone migration 22, so the next one for the feature plan is 23.
+- The score history work in `core-scoring`. **Active minutes, strength and the saved weight in step 2 wait until it is merged.** We have no date for it yet, and waiting can move step 2.
+
+**Workouts in the score (Kataoka: yes, 27 Dec):** active minutes come from recorded workouts, and a strength day needs 10 minutes. Conditions: the Activity page says where the minutes come from, and the physician confirms the 28 days and the 10 minutes ([plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 
@@ -335,8 +339,8 @@ These don't hold up the beta (Kataoka, 23 Dec). Dr. Fatima agrees for RF-151, if
 |---|---|---|
 | ~~1. Areas to add, language choice, RF-210, reminder settings, profile~~ | Done 27 Dec | |
 | 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Sat 2 Jan | Wed 6 Jan |
-| 3. Progress and Extras | Mon 4 Jan | Sat 9 Jan |
-| 4. Subscriptions with a stand-in store | Thu 7 Jan | Wed 13 Jan |
+| 3. Progress and Extras | Tue 5 Jan | Sun 10 Jan |
+| 4. Subscriptions with a stand-in store | Thu 7 Jan | Thu 14 Jan |
 | 5. Family (from here not recalculated yet) | Mon 25 Jan | Tue 16 Feb |
 | 6. Lab photos | Tue 26 Jan | Wed 17 Feb |
 | Full check, then real phones | Thu 28 Jan | Tue 23 Feb |
