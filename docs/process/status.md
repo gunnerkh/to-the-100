@@ -461,7 +461,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 |---|---|---|---|---|
 | 3 | **Apple developer account**; tell Kataoka when active | No iPhone build on a real phone, no VoiceOver on a device, no TestFlight | Thu 10 Dec, **overdue** | |
 | 1 | **Company bundle ID and EAS organisation** (decision 43); add Hirao and Sulaman | No EAS build on any phone; `eas init` waits | Fri 11 Dec, **overdue** | |
-| 5 | **Send the WHO-5 and AUDIT-C licence emails** ([licence requests](../compliance/licence-requests.md)) | Both questionnaires need a licence before launch (compliance 11, item 13) | Fri 11 Dec, **overdue** | |
+| 5 | **Later: send the WHO-5 licence email** ([licence requests](../compliance/licence-requests.md)) | The monthly wellbeing questions stay off in every build until we have the written permission. The AUDIT-C email is no longer needed (decision 97, Dr. Fatima, 27 Dec) | At least 3 months before we want the wellbeing questions on | |
 | 6 | **Send the Russian reviewer message** (#205, decision 66) | The Russian self-harm list can't be checked without a reviewer | Fri 11 Dec, **overdue** | |
 | 4 | **Hire the Azerbaijani lawyer** (decisions 30, 49). Hire now and send the lawyer pack; **it is ready (26 Dec)** | Hosting, the real backend, the 1.0 texts and the beta wait on the lawyer's advice | Sat 12 Dec, **overdue**. For a 1 February beta: Mon 4 Jan | |
 | 8 | **Sign the mental-health and physician advisors** (decisions 38, 70, 86) | No advisors means no outside tester and no 18 Jan beta | Fri 18 Dec, **overdue** | |
@@ -499,7 +499,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 7 | Seima's re-check (batches 1-4) and Dr. Fatima's check (batch 8) | Send those batches | All AZ/JA text needs a native check before release |
 | 8 | Advisor candidates' replies and Dr. Fatima's calls (decision 86) | Sign one advisor per role | Feeds item 8 above |
 | 4 | The lawyer's advice, after hiring | Decide hosting (decision 30) | Production backend and launch date |
-| 5 | Licence holders' replies, after the emails | Forward the replies to Dr. Fatima | AUDIT-C and WHO-5 stay unlicensed until then |
+| 5 | WHO's reply, after the WHO-5 email | Forward the reply to Dr. Fatima | WHO-5 stays unlicensed and off until then |
 | — | Seima's native legal readers (RF-05) and counsel on the dictation line | Send the text to the readers | Consent text in AZ/JA is not final until read |
 
 ### Still live? (we can't tell; please say which)
