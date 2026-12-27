@@ -1,4 +1,4 @@
-import { toLocalDateKey, type HealthAdapter, type HealthDataSources, type HealthProfileDetails, type LocalDayRange, type SleepSegment } from '@tothe100/platform-health'
+import { toLocalDateKey, type HealthAdapter, type HealthDataSources, type HealthProfileDetails, type SleepSegment } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 
 const noSources: HealthDataSources = { steps: [], sleep: [] }
@@ -15,6 +15,7 @@ const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, hei
  *   here is a second guard); weights measured before it are left out too. Of the profile details only wheelchair
  *   use is: the delete removes it and keeps birth year, sex and height (compliance 3, profile on the delete), and the
  *   health app gives it no date. The person answers it again.
+ *   An app that only has data from before it is not named as a data source (RF-235).
  * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
  *   nothing is read, so Home shows "no data yet" and nothing deleted can come back. It fails closed.
  *
@@ -60,10 +61,8 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       const current = await floor()
       if (!current.canReadHealth) return noSources
       const since = sinceOf(current)
-      if (!since || since.getTime() <= range.start.getTime()) return adapter.readDataSources(range, dataTypes)
-      if (since.getTime() >= range.end.getTime()) return noSources
-      const fromFloor: LocalDayRange = { ...range, start: since }
-      return adapter.readDataSources(fromFloor, dataTypes)
+      if (since && since.getTime() >= range.end.getTime()) return noSources
+      return adapter.readDataSources(range, dataTypes, since)
     },
     readWorkouts: async (range) => {
       const current = await floor()

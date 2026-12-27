@@ -398,6 +398,29 @@ describe('Health import floor (decision 53)', () => {
     expect(health.readWorkouts).toHaveBeenCalledWith(range, deletedAt)
   })
 
+  // The adapter starts sleep a day before the range, so a later start of the range alone would not keep deleted nights out.
+  it.each([
+    ['in the range', rangeOf(30, readAt)],
+    ['on the day before the range', rangeOf(5, readAt)],
+  ])('after a delete %s, the adapter is told from when data sources may be named (RF-235)', async (_name, range) => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+
+    await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(range, ['sleep'])
+
+    expect(health.readDataSources).toHaveBeenCalledWith(range, ['sleep'], deletedAt)
+  })
+
+  it('a delete after the range: no data source is even looked for', async () => {
+    const sync = await open({ now: () => readAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+
+    expect(await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(rangeOf(3, deletedAt))).toEqual({ steps: [], sleep: [] })
+    expect(health.readDataSources).not.toHaveBeenCalled()
+  })
+
   it('without a delete, workouts, weights and all profile details are read', async () => {
     const sync = await open()
     const health = thirtyDaysOfHealth()
