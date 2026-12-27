@@ -1,6 +1,6 @@
 # To-the-100 docs
 
-To-the-100 is a mobile app that turns the habits most strongly linked to a longer, healthier life into one score out of 100, with one small action a week to improve it.
+To-the-100 is a mobile app for adults who want a longer, healthier and happier life. It turns the habits most strongly linked to a longer, healthier life into one score out of 100, with one small action a week to improve it.
 
 These docs are the single source of truth for the product. Start with the PRD.
 
