@@ -14,7 +14,8 @@
 --      deleted. Before, such a push was accepted.
 --   4. The purge keeps the delete markers of emptied tables while a restore is recorded.
 --   5. private.prepare_restored_server(restored_to): run by the operator before the server opens. It repeats erases and
---      account deletions and copies consents, sharing and sign-in from the old database (schema restore_old).
+--      account deletions, copies accounts, consents, sharing and every synced row stamped after `since` from the old
+--      database (schema restore_old), and ends every sign-in.
 --      private.check_restored_server() counts what is still wrong. Runbook: README, "Restoring a backup".
 --
 -- A server that was never restored behaves as before; an app that sends no p_restore_id works until the first restore.
@@ -35,6 +36,8 @@ create table private.server_restores (
   -- Until when delete markers may be kept because of this restore. Nothing happens by itself on this date: before it
   -- passes, phones that come back later must be stopped from bringing deleted rows back (architecture 5.3.12).
   markers_end_at timestamptz not null,
+  -- Synced tables of the old database that could not be read, so their newer rows were not copied.
+  left_out text[] not null default '{}',
   check (markers_end_at > restored_at and markers_end_at <= restored_at + interval '12 months')
 );
 comment on table private.server_restores is
@@ -751,22 +754,32 @@ $$;
 -- 7. Preparing a restored server -------------------------------------------------------------------------------------------
 
 -- The tables that come from the old database, in the order they are copied. In restore_old they have the same table name.
+-- is_synced: the answers phones can edit. Of these only the rows stamped after `since` are loaded: the others are in the
+-- backup. A new synced table is in the list by itself. user_settings is loaded whole, because it holds the market that
+-- decides which health agreement counts.
 create function private.restored_tables()
-returns table (step integer, table_schema text, table_name text)
+returns table (step integer, table_schema text, table_name text, is_synced boolean)
 language sql
-immutable
+stable
 set search_path = ''
 as $$
-  values (1, 'auth', 'users'), (2, 'auth', 'identities'),
-         (3, 'private', 'account_deletions'), (4, 'private', 'account_deletion_receipts'),
-         (5, 'private', 'health_epochs'), (6, 'private', 'health_erase_requests'),
-         (7, 'private', 'consent_floors'), (8, 'private', 'consent_floor_changes'),
-         (9, 'public', 'user_settings'), (10, 'public', 'consents'), (11, 'public', 'buddies');
+  values (1, 'auth', 'users', false), (2, 'auth', 'identities', false),
+         (3, 'private', 'account_deletions', false), (4, 'private', 'account_deletion_receipts', false),
+         (5, 'private', 'health_epochs', false), (6, 'private', 'health_erase_requests', false),
+         (7, 'private', 'consent_floors', false), (8, 'private', 'consent_floor_changes', false),
+         (9, 'public', 'user_settings', false), (10, 'public', 'consents', false), (11, 'public', 'buddies', false),
+         (12, 'private', 'restored_row_stamps', false)
+  union all
+  select 12 + row_number() over (order by c.relname)::integer, 'public', c.relname::text, true
+  from pg_catalog.pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'user_settings'
+    and public.sync_table_mode(c.relname::text) = 'edit';
 $$;
 
 -- Makes every row of restore_old.<table> the same in the restored table: updates the ones that differ, then adds the
--- missing ones. It deletes nothing. Updates first, so an email address or a day that moved is free again.
-create function private.copy_from_old_database(p_schema text, p_table text)
+-- missing ones. It deletes nothing. Updates first, and deleted rows before live ones, so an email address or a day that
+-- moved to another row is free again. p_where: a condition on `o`, the old row.
+create function private.copy_from_old_database(p_schema text, p_table text, p_where text default 'true')
 returns void
 language plpgsql
 volatile
@@ -779,6 +792,7 @@ declare
   v_columns text;
   v_values text;
   v_changes text;
+  v_part text;
 begin
   select array_agg(a.attname::text) into v_key
   from pg_catalog.pg_index i
@@ -792,18 +806,27 @@ begin
   from pg_catalog.pg_attribute a
   where a.attrelid = v_target and a.attnum > 0 and not a.attisdropped and a.attgenerated = '';
 
-  execute format('update %1$I.%2$I as t set %3$s from restore_old.%2$I as o
-                    where %4$s and to_jsonb(t) is distinct from to_jsonb(o)',
-    p_schema, p_table, v_changes, v_match);
+  foreach v_part in array
+    case when exists (select 1 from pg_catalog.pg_attribute a
+                      where a.attrelid = v_target and a.attname = 'deleted' and not a.attisdropped)
+      then array['o.deleted', 'not o.deleted'] else array['true'] end
+  loop
+    execute format('update %1$I.%2$I as t set %3$s from restore_old.%2$I as o
+                      where %4$s and %5$s and (%6$s) and to_jsonb(t) is distinct from to_jsonb(o)',
+      p_schema, p_table, v_changes, v_match, v_part, p_where);
+  end loop;
   execute format('insert into %1$I.%2$I (%3$s) overriding system value select %4$s from restore_old.%2$I as o
-                    where not exists (select 1 from %1$I.%2$I as t where %5$s)',
-    p_schema, p_table, v_columns, v_values, v_match);
+                    where (%6$s) and not exists (select 1 from %1$I.%2$I as t where %5$s)',
+    p_schema, p_table, v_columns, v_values, v_match, p_where);
 end;
 $$;
 
 -- Run once by the operator (postgres), with the server closed and the old database loaded in restore_old. All or nothing.
 -- Returns the id of the restore.
-create function private.prepare_restored_server(p_restored_to timestamptz)
+-- p_left_out: synced tables of the old database that can't be read. Their newer rows are then lost unless a phone still has
+-- them (private.left_out_tables counts what is known). Erases, deleted accounts, decisions and accounts can't be left out:
+-- without them the server stays closed (Dr. Fatima, 27 Dec 2026).
+create function private.prepare_restored_server(p_restored_to timestamptz, p_left_out text[] default '{}')
 returns uuid
 language plpgsql
 volatile
@@ -820,6 +843,14 @@ begin
   if p_restored_to is null or p_restored_to > now() then
     raise exception 'restored_to must be a time in the past' using errcode = '22023';
   end if;
+  if p_left_out is null or exists (
+    select 1 from unnest(p_left_out) as l (name)
+    where not exists (select 1 from private.restored_tables() c where c.is_synced and c.table_name = l.name)
+  ) then
+    raise exception 'only synced tables can be left out: %',
+      (select string_agg(c.table_name, ', ' order by c.table_name) from private.restored_tables() c where c.is_synced)
+      using errcode = '22023';
+  end if;
 
   -- The old database must be complete.
   if to_regclass('restore_old.restore_times') is null or to_regclass('restore_old.saved_row_stamps') is null then
@@ -830,7 +861,7 @@ begin
   from private.restored_tables() c
   join pg_catalog.pg_attribute a on a.attrelid = format('%I.%I', c.table_schema, c.table_name)::regclass
     and a.attnum > 0 and not a.attisdropped
-  where not exists (
+  where c.table_name <> all (p_left_out) and not exists (
     select 1 from pg_catalog.pg_attribute o
     where o.attrelid = to_regclass(format('restore_old.%I', c.table_name)) and o.attname = a.attname and not o.attisdropped);
   if v_missing is not null then
@@ -846,6 +877,17 @@ begin
   if exists (select 1 from auth.users) and not exists (select 1 from restore_old.users) then
     raise exception 'restore_old.users is empty' using errcode = '55000';
   end if;
+
+  -- A deletion that was still running left rows in the old database. They must not come back.
+  for v_table in
+    select r.table_name as name, r.user_column
+    from private.user_data_tables r
+    join private.restored_tables() c on c.table_schema = r.table_schema and c.table_name = r.table_name
+    where r.table_name <> 'account_deletions' and r.table_name <> all (p_left_out)
+  loop
+    execute format('delete from restore_old.%I as t using restore_old.account_deletions as o where t.%I = o.user_id',
+      v_table.name, v_table.user_column);
+  end loop;
 
   -- Erases the backup does not know. By epoch, not by time: a wrong restored_to cannot miss one.
   for v_user in
@@ -889,13 +931,23 @@ begin
     using v_table.name, v_since;
   end loop;
 
+  -- The server is closed, so an old row stamped after `since` is never older than the one in the backup: it is copied as it
+  -- was, with its time, and needs no stamp. A phone that has the same version changes nothing with it.
   -- The copies keep their old times, and an old "no" must not write new decisions dated today: triggers off. The tables of
   -- the auth schema belong to Supabase and have no trigger of ours.
-  for v_table in select c.table_schema, c.table_name from private.restored_tables() c order by c.step loop
+  for v_table in
+    select c.table_schema, c.table_name from private.restored_tables() c where c.table_name <> all (p_left_out) order by c.step
+  loop
     if v_table.table_schema <> 'auth' then
       execute format('alter table %I.%I disable trigger user', v_table.table_schema, v_table.table_name);
     end if;
-    perform private.copy_from_old_database(v_table.table_schema, v_table.table_name);
+    if v_table.table_name = 'restored_row_stamps' then
+      -- Not for a left-out table: its rows are the ones of the backup, and have their stamps from above.
+      perform private.copy_from_old_database(v_table.table_schema, v_table.table_name,
+        format('o.table_name <> all (%L::text[])', p_left_out));
+    else
+      perform private.copy_from_old_database(v_table.table_schema, v_table.table_name);
+    end if;
     if v_table.table_name = 'account_deletions' then
       -- The hourly retry runs every step again.
       update private.account_deletions d
@@ -920,8 +972,13 @@ begin
   ) as latest
   where ev.user_id = latest.user_id and not latest.granted;
 
-  insert into private.server_restores (restored_to, since, restored_at, markers_end_at)
-  values (p_restored_to, v_since, v_now, v_now + interval '12 months')
+  -- Every sign-in from the backup ends: one that was ended after it (sign-out, a lost phone) would work again. People sign
+  -- in once more; phones keep their data. An access token already given out works until it runs out (README, step 11).
+  delete from auth.refresh_tokens;
+  delete from auth.sessions;
+
+  insert into private.server_restores (restored_to, since, restored_at, markers_end_at, left_out)
+  values (p_restored_to, v_since, v_now, v_now + interval '12 months', p_left_out)
   returning id into v_restore;
   update restore_old.restore_times set prepared_at = v_now;
   return v_restore;
@@ -939,6 +996,10 @@ as $$
 declare
   v_table record;
   v_count bigint;
+  v_prepared_at timestamptz := (select t.prepared_at from restore_old.restore_times t);
+  -- Reported by private.left_out_tables, not here: someone decides about them.
+  v_left_out text[] := coalesce((
+    select r.left_out from private.server_restores r join restore_old.restore_times t on r.restored_at = t.prepared_at), '{}');
 begin
   check_name := 'health rows from before an erase';
   select count(*) into problems
@@ -980,12 +1041,13 @@ begin
   -- Rows of the old database that are missing here or differ. The steps in account_deletions differ on purpose.
   for v_table in
     select c.table_schema, c.table_name as name from private.restored_tables() c
-    where c.table_name <> 'account_deletions' order by c.step
+    where c.table_name <> 'account_deletions' and c.table_name <> all (v_left_out) order by c.step
   loop
     check_name := format('differs from the old database: %s.%s', v_table.table_schema, v_table.name);
     execute format(
-      'select count(*) from (select to_jsonb(o) from restore_old.%2$I as o except select to_jsonb(t) from %1$I.%2$I as t) as d',
-      v_table.table_schema, v_table.name)
+      'select count(*) from (select to_jsonb(o) from restore_old.%2$I as o where %3$s except select to_jsonb(t) from %1$I.%2$I as t) as d',
+      v_table.table_schema, v_table.name,
+      case when v_table.name = 'restored_row_stamps' then format('o.table_name <> all (%L::text[])', v_left_out) else 'true' end)
     into problems;
     return next;
   end loop;
@@ -1017,6 +1079,11 @@ begin
   where not latest.granted;
   return next;
 
+  check_name := 'sign-ins from before the restore';
+  problems := (select count(*) from auth.sessions s where s.created_at < coalesce(v_prepared_at, 'infinity'))
+    + (select count(*) from auth.refresh_tokens r where r.created_at < coalesce(v_prepared_at, 'infinity'));
+  return next;
+
   check_name := 'no restore recorded';
   problems := case when exists (
     select 1 from restore_old.restore_times t join private.server_restores r on r.restored_to = t.restored_to
@@ -1025,7 +1092,37 @@ begin
 end;
 $$;
 
+-- What is known about the tables that were left out, for the decision whether to open and for telling people. known_*: of
+-- the part that could be loaded, what is missing or different here; null if nothing was loaded. people_at_most: everyone
+-- in the old database, because what can't be read can't be narrowed down. Run by scripts/check-restore.sql.
+create function private.left_out_tables()
+returns table (table_name text, known_rows bigint, known_people bigint, people_at_most bigint)
+language plpgsql
+stable
+set search_path = ''
+as $$
+begin
+  people_at_most := (select count(*) from restore_old.users);
+  for table_name in
+    select unnest(r.left_out) from private.server_restores r
+    join restore_old.restore_times t on r.restored_at = t.prepared_at order by 1
+  loop
+    known_rows := null;
+    known_people := null;
+    if to_regclass(format('restore_old.%I', table_name)) is not null then
+      execute format(
+        'select count(*), count(distinct o.user_id) from restore_old.%1$I as o
+         where not exists (select 1 from public.%1$I as t where t.id = o.id and to_jsonb(t) = to_jsonb(o))
+           and not exists (select 1 from restore_old.account_deletions as d where d.user_id = o.user_id)', table_name)
+      into known_rows, known_people;
+    end if;
+    return next;
+  end loop;
+end;
+$$;
+
 revoke all on function private.restored_tables() from public, anon, authenticated;
-revoke all on function private.copy_from_old_database(text, text) from public, anon, authenticated;
-revoke all on function private.prepare_restored_server(timestamptz) from public, anon, authenticated;
+revoke all on function private.copy_from_old_database(text, text, text) from public, anon, authenticated;
+revoke all on function private.left_out_tables() from public, anon, authenticated;
+revoke all on function private.prepare_restored_server(timestamptz, text[]) from public, anon, authenticated;
 revoke all on function private.check_restored_server() from public, anon, authenticated;

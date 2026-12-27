@@ -14,6 +14,9 @@ revoke all on schema restore_old from public;
 create table restore_old.restore_times as
   select :'restored_to'::timestamptz as restored_to, null::timestamptz as loaded_at, null::timestamptz as prepared_at;
 create table restore_old.saved_row_stamps (table_name text not null, record_id uuid not null, updated_at timestamptz not null);
+-- Nobody but the operator reads this schema. Row-level security too, like every table; the owner still can.
+alter table restore_old.restore_times enable row level security;
+alter table restore_old.saved_row_stamps enable row level security;
 
 do $$
 declare

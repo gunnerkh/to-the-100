@@ -594,6 +594,8 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 
 Migration `20270109100000_server_restore.sql`, pgTAP 44. After a restore the server lost rows that phones still have, and
 has rows again that were deleted. These steps make sure no newer row is lost and nothing deleted or withdrawn comes back.
+**That holds only if the whole old database can be read.** If a table is left out (below), rows can be lost and deleted ones can
+be back.
 **Rehearsed on a local stack, server side only** (`scripts/rehearse-restore.sh` reads the commands below and runs them); the
 points under "Check on staging first" are open. Changing a command here? Run the rehearsal.
 
@@ -607,10 +609,14 @@ export PGOPTIONS='-c statement_timeout=0'
 ```
 
 1. **Start the breach plan** (compliance 3.7): lost health data can be a breach. Note the time.
+   **Name one operator.** Only this person gets access to the old database, its copy and `restore_old`. Start a record in the
+   operations log: who, the restore's date, and from here on every time someone opens the copy (when, why). No user ids.
 2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it. Stop the cron jobs:
    `select cron.alter_job(jobid, active := false) from cron.job;`
-3. **Save the old database** in a new project in the same region: a restore overwrites it. **If it can't be read or
-   trusted, stop here.** The server is not opened (architecture 5.3.12, section 12).
+3. **Save the old database** in a new project in the same region: a restore overwrites it. It holds health answers, so: disks
+   encrypted by the host, Data API off, no members except the operator, and used for these steps only. Record when it was
+   made. **If it can't be read or trusted, stop here.** The server is not opened (architecture 5.3.12, section 12). If only
+   some tables with answers can't be read, see "When a table can't be read" below.
 4. **Restore.** Check that the Data API is still off. If it isn't, turn it off and treat every request since then as an
    incident. Stop the cron jobs again.
 5. **Save the row times, before any migration:**
@@ -621,19 +627,25 @@ export PGOPTIONS='-c statement_timeout=0'
 
 6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
    This lists them, on each side: `select version from supabase_migrations.schema_migrations order by 1;`
-7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. If it stops halfway, run
-   `drop table` on the tables it made (not `restore_times` or `saved_row_stamps`) and start this step again.
+7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. Accounts, decisions and the
+   like are loaded whole; of the tables with answers only the rows changed since 24 hours before the backup. **So this schema
+   holds health answers** until step 9 drops it. If it stops halfway, run `drop table` on the tables it made (not
+   `restore_times` or `saved_row_stamps`) and start this step again. `left_out` stays empty unless a table can't be read.
 
    ```sh
    bash -euo pipefail <<'LOAD'
-   for t in auth.users auth.identities public.consents public.user_settings public.buddies private.health_epochs \
-     private.health_erase_requests private.account_deletions private.account_deletion_receipts private.consent_floors \
-     private.consent_floor_changes; do
+   left_out=''
+   since="'<restored_to>'::timestamptz - interval '24 hours'"
+   tables="$(psql "service=restored" -v ON_ERROR_STOP=1 -X -At -c "select table_schema || '.' || table_name || ' where ' ||
+     case when is_synced then 'updated_at > ' else 'true' end from private.restored_tables() order by step")"
+   while read -r t condition; do
+     case " $left_out " in *" ${t#*.} "*) continue ;; esac
+     case "$condition" in *'>') condition="$condition $since" ;; esac
      n="restore_old.${t#*.}"
-     psql "service=old" -v ON_ERROR_STOP=1 -X -q -c "copy (select * from $t) to stdout with (format csv, header)" |
+     psql "service=old" -v ON_ERROR_STOP=1 -X -q -c "copy (select * from $t $condition) to stdout with (format csv, header)" |
        psql "service=restored" -v ON_ERROR_STOP=1 -X -c "create table $n (like $t)" \
-         -c "copy $n from stdin with (format csv, header match)"
-   done
+         -c "alter table $n enable row level security" -c "copy $n from stdin with (format csv, header match)"
+   done <<< "$tables"
    psql "service=restored" -v ON_ERROR_STOP=1 -X -c "update restore_old.restore_times set loaded_at = now()"
    LOAD
    ```
@@ -645,8 +657,11 @@ export PGOPTIONS='-c statement_timeout=0'
    psql "service=restored" -v ON_ERROR_STOP=1 -X -c "select private.prepare_restored_server('<restored_to>')"
    ```
 
-   It erases again, deletes the data of accounts in the old log of deletions, copies consents, sharing and sign-in, and
-   records the restore. It never deletes an account only because it is missing from the old database.
+   It erases again, deletes the data of accounts in the old log of deletions, copies accounts, consents, sharing and the
+   answers changed after the backup, ends every sign-in, and records the restore. It never deletes an account only because it
+   is missing from the old database. Answers of someone who withdrew the health agreement are copied too: the old server
+   still had them. The withdrawal is copied with them, so they stay unused, and the person can still delete them.
+   **Note the time: step 11 waits for it.**
 9. **Check:**
 
    ```sh
@@ -657,14 +672,34 @@ export PGOPTIONS='-c statement_timeout=0'
    person decides about each one before the server opens. **Deleting a row in `auth.users` deletes all data of that person.**
    A line "not in the old database" above 0 is a consent or a buddy link that was gone from the old database: find out why,
    and delete the row if it must not count.
-   Then remove the copy: `drop schema restore_old cascade;`
+   Then remove the copy: `drop schema restore_old cascade;` and record it. If a table was left out, wait with this and with
+   opening until the founder has decided.
 10. **Start the cron jobs:** `select cron.alter_job(jobid, active := true) from cron.job;` Then run
     `select private.call_account_deletion_retry();` until `select count(*) from public.account_deletions_due(500);` is 0.
     An edge function that needs the Data API can only do this after step 11; then do it right after opening.
-11. **Open:** turn the Data API on and watch the errors. **Set a log alert on `health_epoch_ahead` and keep it for as long
-    as `private.server_restores` has a row.** The log line has the user id and both epochs (below). Keep the project's log volume
-    on "All": "Errors Only" may drop that line.
-12. **Delete the copy of the old database after 30 days at most,** and record it.
+11. **Open,** but no sooner than one access-token lifetime after step 8 (Auth settings, "JWT expiry", 1 hour by default): a
+    token given out before is not ended by step 8, only by its own end. Turn the Data API on and watch the errors. Everyone
+    has to sign in again; phones keep their answers, also the ones not sent yet. **Set a log alert on `health_epoch_ahead`
+    and keep it for as long as `private.server_restores` has a row.** The log line has the user id and both epochs (below).
+    Keep the project's log volume on "All": "Errors Only" may drop that line.
+12. **Delete the copy of the old database** (the project of step 3) as soon as everything is checked, 30 days after it was
+    made at most. Record the date and who did it. It is never used for anything else after opening.
+
+**When a table can't be read.** Only tables with answers can be left out (`checkins`, `weekly_answers` and so on;
+`select table_name from private.restored_tables() where is_synced;`). If accounts, erases, deleted accounts or decisions can't
+be read, the server stays closed; the preparation refuses too.
+
+1. In step 7, name them: `left_out='checkins extras'`. In step 8:
+   `select private.prepare_restored_server('<restored_to>', array['checkins', 'extras']);`
+2. If a part can be read, load that part by hand into `restore_old` in a table with the same name before step 8. It is only
+   counted, not copied. The check of step 9 then shows, for each table, the rows and people that are known, and everyone it
+   may concern. Empty means that nothing could be read: then it may concern everyone.
+3. **Contact counsel at once, in every such case.** Loss of data can be a breach. Under the GDPR the authority must be told
+   within 72 hours after we know of it (Art. 33), and Art. 34 says when people must be told; other markets have their own
+   rules (compliance 3.7).
+4. **The founder decides whether to open,** before step 11. Keep the old copy until then, within the 30 days.
+5. **Tell the people it may concern before or at opening:** which period, what may be missing, that answers they deleted may be
+   back, and how to check and delete them again. **No health details in an email or a notification.**
 
 **Delete markers stay longer.** While `private.server_restores` has a row, the daily purge keeps the markers of deleted rows,
 so a phone that comes back late can't revive them. They hold no content. `extras`, `profile`, `user_settings`, ended buddy
@@ -682,10 +717,9 @@ Support does this with the person:
 4. Rows from before the lost erase may be visible again. The person can delete them.
 
 **Check on staging first:** whether the Data API stays off through a restore; whether `postgres` may write to
-`auth.users` and `auth.identities`; whether people who signed in after the backup are signed out (nothing is lost: they
-sign in again and sync goes on); and the reverse: old `auth.sessions` and `auth.refresh_tokens` come back with the backup, so
-a session that was ended after it (sign-out, a lost phone) may work again. The likely fix is to delete the sessions the old
-database no longer has, before step 11.
+`auth.users` and `auth.identities`, and delete from `auth.sessions` and `auth.refresh_tokens` (if not, step 8 fails and the
+server stays closed); that a phone whose sign-in was ended keeps its answers and goes on after signing in again; and that
+the host encrypts the disks of the project of step 3.
 
 **Deletion receipts (Dr. Fatima C5):** the deletions run again before the server opens, so a restored
 `private.account_deletion_requests` row never links a hash to a deleted user. The old receipts are copied, so a waiting

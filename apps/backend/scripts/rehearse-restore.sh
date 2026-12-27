@@ -9,8 +9,8 @@
 #    withdrawn consent, a sign-up, a changed email, sharing switched off.
 # 3. The backup is restored (pg_restore) in a second database, and the runbook is followed. The commands are read from the
 #    README itself, so a step that is wrong there fails here. "Live" plays the old database.
-# 4. Then: nothing deleted, erased or withdrawn is back; every row the server lost is younger than the restore's `since`;
-#    and when those rows are sent again through sync_push, the server has everything it had.
+# 4. Then: nothing deleted, erased or withdrawn is back, and before any phone returns the server has every row it had. Phones
+#    that send those rows again change nothing.
 #
 # It works in two databases of its own (rehearse_live, rehearse_restored) in the stack's container, and drops them at the
 # end. The database `postgres` is only read; the cron commands run there in a transaction that is rolled back, because
@@ -216,6 +216,10 @@ sql old -c "
     from auth.users u, generate_series('2025-10-01'::date, '2026-09-30'::date, interval '1 day') as d where u.email like 'crowd-%';
   alter table public.checkins enable trigger user;"
 
+# ana is signed in when the backup is made, and signs out after it.
+sql old -c "insert into auth.sessions (id, user_id, created_at, updated_at)
+  values ('231f0000-0000-4000-8000-0000000000aa', '$(person ana)', now(), now());"
+
 restored_to="$(sql old -c "select to_char(now() at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00'")"
 say "backup (pg_dump) at $restored_to"
 docker exec "$container" pg_dump -U supabase_admin -d rehearse_live -Fc "${schemas[@]}" -f "$work/backup.dump"
@@ -250,6 +254,8 @@ sql old -c "insert into public.consents (user_id, purpose, consent_version, lang
   insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, language, granted, decided_at)
   values ('$(person fay)', 'buddy_sharing', 'score', '231d0000-0000-4000-8000-0000000000f1', '99.0-en', 'en', false, now());"
 
+sql old -c "delete from auth.sessions where user_id = '$(person ana)'"
+
 # 3. The runbook ---------------------------------------------------------------------------------------------------------------
 
 say "runbook 2 and 10: the cron commands (in 'postgres', rolled back)"
@@ -268,6 +274,7 @@ SQL
 say "runbook 4: restore (pg_restore)"
 new_database rehearse_restored
 docker exec "$container" pg_restore -U supabase_admin -d rehearse_restored --exit-on-error "$work/backup.dump"
+is "the backup has ana's sign-in again" "$(sql restored -c 'select count(*) from auth.sessions')" 1
 is "the backup has cem again" "$(sql restored -c "select count(*) from auth.users where id = '$(person cem)'")" 1
 
 say "runbook 5: save the row times"
@@ -284,7 +291,27 @@ for version in $missing; do apply_migration restored "$version"; done
 sql restored -c "update public.checkins set device_id = 'migration'"
 
 say "runbook 7: load the old database"
+# First with a table that can't be read, then from the start, as the README says for a step that stopped halfway.
+{ block 1; block 3 | sed "s/^left_out=''$/left_out='food_days extras'/"; } | in_container bash -euo pipefail -s >/dev/null
+is "a table that can't be read is left out" "$(sql restored -c "select to_regclass('restore_old.food_days') is null
+  and to_regclass('restore_old.extras') is null and to_regclass('restore_old.checkins') is not null")" t
+sql restored <<'SQL'
+do $$
+declare v_table text;
+begin
+  for v_table in select tablename from pg_tables where schemaname = 'restore_old'
+    and tablename not in ('restore_times', 'saved_row_stamps')
+  loop
+    execute format('drop table restore_old.%I', v_table);
+  end loop;
+end;
+$$;
+SQL
 run_block 3 >/dev/null
+is "every table there has row-level security" "$(sql restored -c "select count(*) from pg_tables
+  where schemaname = 'restore_old' and not rowsecurity")" 0
+is "only answers from after \`since\` are loaded" "$(sql restored -c "select count(*) > 0
+  and bool_and(updated_at > '$restored_to'::timestamptz - interval '24 hours') from restore_old.checkins")" t
 is "it is marked as loaded" "$(sql restored -c 'select loaded_at is not null from restore_old.restore_times')" t
 
 say "runbook 9 before 8: the check must fail on a server that is not prepared"
@@ -338,11 +365,11 @@ SQL
 )" 0
 is "cem's receipt is known" "$(sql restored -c "select public.account_deletion_receipt_found(decode(repeat('23', 32), 'hex'))")" t
 is "eli has cem's old address" "$(sql restored -c "select email from auth.users where id = '$(person eli)'")" cem@example.test
-is "ben has no health row, no wheelchair answer and one neutral event" "$(sql restored -c "select
-  (select count(*) from public.checkins where user_id = '$(person ben)'),
+is "ben has only the day from after the erase, no wheelchair answer and one neutral event" "$(sql restored -c "select
+  (select string_agg(day::text, ',') from public.checkins where user_id = '$(person ben)'),
   (select count(*) from public.tobacco where user_id = '$(person ben)'),
   (select count(*) from public.profile where user_id = '$(person ben)' and wheelchair is not null),
-  (select string_agg(name, ',') from public.events where user_id = '$(person ben)')")" '0|0|0|sync_change_parked'
+  (select string_agg(name, ',') from public.events where user_id = '$(person ben)')")" '2026-11-05|0|0|sync_change_parked'
 is "ben's epoch is 1" "$(sql restored -c "select epoch from private.health_epochs where user_id = '$(person ben)'")" 1
 is "ben's erase sent again deletes nothing" "$(as_person restored ben \
   "select public.erase_my_health_data('231e0000-0000-4000-8000-0000000000bb', 0, 0);")" 1
@@ -351,6 +378,7 @@ refused() { # person, table, restore id or null, epoch
 select public.sync_pull('$2', null, 500, ${4:-0}, $3);" 2>&1 | sed -n 's/^.*ERROR:  \([A-Z0-9]*\): \(.*\)$/\1 \2/p'
 }
 is "dia's health data is shut" "$(refused dia checkins "'$restore_id'")" 'PT403 consent_required'
+is "every sign-in is ended" "$(sql restored -c 'select count(*) from auth.sessions')" 0
 is "fay keeps the new email" "$(sql restored -c "select email from auth.users where id = '$(person fay)'")" fay-new@example.test
 is "fay shares nothing" "$(sql restored -c "select share_score, private.buddy_item_consented(user_id, id, 'score')
   from public.buddies where id = '231d0000-0000-4000-8000-0000000000f1'")" 'f|f'
@@ -396,16 +424,14 @@ rows_of() {
 }
 old_rows="$(rows_of old)"
 restored_rows="$(rows_of restored)"
-lost="$(LC_ALL=C comm -23 <(echo "$old_rows") <(echo "$restored_rows"))"
-is "ana's edit, new day and delete, ben's and eli's new days are lost" "$(printf '%s\n' "$lost" | wc -l | tr -d ' ')" 5
-too_old=0
-while read -r table id _; do
-  [ "$(sql old -c "select updated_at > '$restored_to'::timestamptz - interval '24 hours' from public.$table where id = '$id'")" = t ] \
-    || too_old=$((too_old + 1))
-done < <(printf '%s\n' "$lost")
-is "all of them are younger than \`since\`, so phones send them again" "$too_old" 0
+left="$(LC_ALL=C comm -3 <(echo "$old_rows") <(echo "$restored_rows"))"
+is "both databases have the same rows, before any phone is back" "$left" ""
+is "ana's three days: edited, deleted, untouched; and the new one" "$(sql restored -c "select string_agg(
+  to_char(day, 'DD') || ':' || coalesce(mood::text, '-') || ':' || deleted, ' ' order by day)
+  from public.checkins where user_id = '$(person ana)'")" '01:5:false 02:-:true 03:3:false 04:4:false'
 
-say "the lost rows are sent again, as the phones will"
+say "the phones send the same rows again"
+stamps_before="$(sql restored -c "select md5(string_agg(id || ' ' || updated_at, ',' order by id)) from public.checkins")"
 for name in ana ben eli fay gus; do
   epoch=0
   [ "$name" != ben ] || epoch=1
@@ -418,13 +444,12 @@ for name in ana ben eli fay gus; do
     [ "$rejected" = 0 ] || is "$name sends $table again" "$rejected rejected" "0 rejected"
   done
 done
-is "ana's three days: edited, deleted, untouched; and the new one" "$(sql restored -c "select string_agg(
-  to_char(day, 'DD') || ':' || coalesce(mood::text, '-') || ':' || deleted, ' ' order by day)
-  from public.checkins where user_id = '$(person ana)'")" '01:5:false 02:-:true 03:3:false 04:4:false'
+stamps_after="$(sql restored -c "select md5(string_agg(id || ' ' || updated_at, ',' order by id)) from public.checkins")"
+is "which writes nothing" "$stamps_after" "$stamps_before"
 old_rows="$(rows_of old)"
 restored_rows="$(rows_of restored)"
 left="$(LC_ALL=C comm -3 <(echo "$old_rows") <(echo "$restored_rows"))"
-is "both databases have the same rows again" "$left" ""
+is "both databases still have the same rows" "$left" ""
 
 echo "rehearse-restore: $passed passed, $failed failed (${SECONDS}s)"
 [ "$failed" = 0 ]

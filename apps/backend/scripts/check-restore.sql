@@ -8,6 +8,9 @@
 \echo What is still wrong (every line must be 0):
 select check_name, problems from private.check_restored_server();
 
+\echo Tables that were left out. known_*: of the part that could be read; empty: none of it. A person decides whether to open:
+select table_name, known_rows, known_people, people_at_most from private.left_out_tables();
+
 \echo Accounts in the backup that are in neither the old database nor its log of deletions. Nothing was deleted: decide for
 \echo each one why it is missing. Only ids are shown.
 select u.id, u.created_at

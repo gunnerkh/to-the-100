@@ -1,11 +1,11 @@
 -- RF-231 (architecture 5.3.12): after a restore from a backup no newer row is lost and nothing deleted or withdrawn comes
 -- back. Part 1 prepares a restored server (private.prepare_restored_server) from a small "old database"; part 2 is what
 -- phones then meet in sync_push and sync_pull. One transaction, so now() stands still: rows get their times by hand.
--- Not covered here: loading the old database and scripts/save-restored-stamps.sql (its statement is repeated below); the
--- rehearsal with real dumps is a later PR.
+-- Not covered here: loading the old database and scripts/save-restored-stamps.sql (its statement is repeated below):
+-- scripts/rehearse-restore.sh does that with real dumps.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(113);
+select plan(142);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -81,6 +81,8 @@ $$;
 --   C deleted the account after the backup.             F signed up later with C's old email address.
 --   E is missing from the old database without a reason. G changed the market after the backup.
 --   S has two phones and is used in part 2.
+--   N signed out or lost the phone after the backup, so no phone sends anything again. The old database has it all.
+--   W withdrew the health agreement after the backup and deleted nothing.
 insert into auth.users (id, email) values
   ('43000000-0000-4000-8000-00000000000a', 'rf231-a@example.test'),
   ('43000000-0000-4000-8000-00000000000b', 'rf231-b@example.test'),
@@ -88,7 +90,9 @@ insert into auth.users (id, email) values
   ('43000000-0000-4000-8000-00000000000d', 'rf231-d@example.test'),
   ('43000000-0000-4000-8000-00000000000e', 'rf231-e@example.test'),
   ('43000000-0000-4000-8000-000000000001', 'rf231-g@example.test'),
-  ('43000000-0000-4000-8000-000000000002', 'rf231-s@example.test');
+  ('43000000-0000-4000-8000-000000000002', 'rf231-s@example.test'),
+  ('43000000-0000-4000-8000-000000000003', 'rf231-n@example.test'),
+  ('43000000-0000-4000-8000-000000000004', 'rf231-w@example.test');
 select private.set_consent_floor('health_processing', m, 1, '1.0-' || m, 'pgTAP 44: start every market at 1',
   'test 44', 'test 44')
 from unnest(public.consent_markets()) as m
@@ -110,8 +114,8 @@ select ok(not has_table_privilege('authenticated', 'private.server_restores', 's
   and not has_table_privilege('anon', 'private.server_restores', 'select, insert, update, delete')
   and not has_table_privilege('anon', 'private.restored_row_stamps', 'select, insert, update, delete'),
   'app roles cannot read or write them');
-select ok(not has_function_privilege('authenticated', 'private.prepare_restored_server(timestamptz)', 'execute')
-  and not has_function_privilege('service_role', 'private.prepare_restored_server(timestamptz)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'private.prepare_restored_server(timestamptz, text[])', 'execute')
+  and not has_function_privilege('service_role', 'private.prepare_restored_server(timestamptz, text[])', 'execute'),
   'only the database owner can prepare a restored server');
 select results_eq(
   $$ select table_schema::text, include_in_export, erase_with_health from private.user_data_tables
@@ -157,11 +161,40 @@ insert into public.buddies (id, user_id, buddy_user_id, share_score) values
 insert into private.health_epochs (user_id, epoch, erased_at) values
   ('43000000-0000-4000-8000-00000000000b', 1, now() - interval '10 days');
 
+-- N and W before the backup. n4 already lived through an earlier restore: it has an original stamp.
+insert into public.checkins (id, user_id, day, mood, sleep_start, sleep_end) values
+  ('43200000-0000-4000-8000-000000000031', '43000000-0000-4000-8000-000000000003', '2026-11-01', 3, null, null),
+  ('43200000-0000-4000-8000-000000000032', '43000000-0000-4000-8000-000000000003', '2026-11-02', 3, null, null),
+  ('43200000-0000-4000-8000-000000000033', '43000000-0000-4000-8000-000000000003', '2026-11-03', 3, null, null),
+  ('43200000-0000-4000-8000-000000000034', '43000000-0000-4000-8000-000000000003', '2026-11-04', 3, null, null),
+  ('43200000-0000-4000-8000-000000000035', '43000000-0000-4000-8000-000000000003', '2026-11-05', 3,
+   '2026-11-04T22:00:00Z', '2026-11-05T06:00:00Z'),
+  ('43200000-0000-4000-8000-000000000038', '43000000-0000-4000-8000-000000000003', '2026-11-08', 3, null, null),
+  ('43200000-0000-4000-8000-000000000039', '43000000-0000-4000-8000-000000000003', '2026-11-09', 3, null, null),
+  ('43200000-0000-4000-8000-000000000041', '43000000-0000-4000-8000-000000000004', '2026-11-01', 3, null, null);
+do $$
+declare v_ids uuid[] := array(select c.id from public.checkins c
+  where c.user_id in ('43000000-0000-4000-8000-000000000003', '43000000-0000-4000-8000-000000000004'));
+begin
+  -- The ids first: stamp() can't change a table that is still being read.
+  for i in 1 .. cardinality(v_ids) loop
+    perform pg_temp.stamp('checkins', v_ids[i], now() - interval '5 days');
+  end loop;
+end;
+$$;
+-- Two people were signed in at the time of the backup.
+insert into auth.sessions (id, user_id, created_at, updated_at) values
+  ('43900000-0000-4000-8000-000000000003', '43000000-0000-4000-8000-000000000003', now() - interval '6 days', now() - interval '6 days'),
+  ('43900000-0000-4000-8000-000000000002', '43000000-0000-4000-8000-000000000002', now() - interval '6 days', now() - interval '6 days');
+insert into auth.refresh_tokens (token, user_id, session_id, revoked, created_at, updated_at) values
+  ('pgtap-44-n', '43000000-0000-4000-8000-000000000003', '43900000-0000-4000-8000-000000000003', false, now() - interval '6 days', now() - interval '6 days'),
+  ('pgtap-44-no-session', '43000000-0000-4000-8000-000000000002', null, false, now() - interval '6 days', now() - interval '6 days');
+
 -- Everything is older than `since`, except two of B's check-ins.
 select pg_temp.stamp('profile', '43100000-0000-4000-8000-00000000000a', now() - interval '5 days');
 select pg_temp.stamp('profile', '43100000-0000-4000-8000-00000000000d', now() - interval '5 days');
 select pg_temp.stamp('user_settings', ('43500000-0000-4000-8000-00000000000' || n)::uuid, now() - interval '5 days')
-from unnest(array['a', 'b', 'c', 'd', 'e', '1', '2']) as n;
+from unnest(array['a', 'b', 'c', 'd', 'e', '1', '2', '3', '4']) as n;
 select pg_temp.stamp('checkins', '43c00000-0000-4000-8000-000000000001', now() - interval '5 days');
 select pg_temp.stamp('checkins', '43200000-0000-4000-8000-00000000000a', now() - interval '5 days');
 select pg_temp.stamp('checkins', '43200000-0000-4000-8000-0000000000b1', now() - interval '5 days');
@@ -197,6 +230,49 @@ create table restore_old.account_deletions as select * from private.account_dele
 create table restore_old.account_deletion_receipts as select * from private.account_deletion_receipts;
 create table restore_old.consent_floors as select * from private.consent_floors;
 create table restore_old.consent_floor_changes as select * from private.consent_floor_changes;
+
+-- The synced tables and the stamps. Of the synced tables only what was stamped after `since`.
+do $$
+declare v_table text;
+begin
+  for v_table in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+    and public.sync_table_mode(c.relname::text) = 'edit' and c.relname <> 'user_settings'
+  loop
+    execute format('create table restore_old.%1$I as select * from public.%1$I where updated_at > now() - interval ''48 hours''
+      and device_id is distinct from ''migration''', v_table);
+  end loop;
+end;
+$$;
+create table restore_old.restored_row_stamps as select * from private.restored_row_stamps;
+-- B's b2 as the old server had it: the migration above ran only here.
+insert into restore_old.checkins select * from public.checkins where id = '43200000-0000-4000-8000-0000000000b2';
+update restore_old.checkins set device_id = null, updated_at = now() - interval '30 hours'
+where id = '43200000-0000-4000-8000-0000000000b2';
+
+-- N after the backup: a new day (n6), an edit (n1), a delete (n2), day 3 deleted and filled in again under another id (n7),
+-- a night that was cleared (n5), day 9 deleted and taken by the row of day 8 (n9, n8), and a day with a stamp from an earlier restore (n4). W: an edit, then the "no" further on.
+insert into restore_old.checkins (id, user_id, day, mood, sleep_start, sleep_end, sleep_cleared, updated_at, deleted) values
+  ('43200000-0000-4000-8000-000000000036', '43000000-0000-4000-8000-000000000003', '2026-11-06', 5, null, null, null, now() - interval '12 hours', false),
+  ('43200000-0000-4000-8000-000000000031', '43000000-0000-4000-8000-000000000003', '2026-11-01', 5, null, null, null, now() - interval '12 hours', false),
+  ('43200000-0000-4000-8000-000000000032', '43000000-0000-4000-8000-000000000003', '2026-11-02', null, null, null, null, now() - interval '12 hours', true),
+  ('43200000-0000-4000-8000-000000000037', '43000000-0000-4000-8000-000000000003', '2026-11-03', 5, null, null, null, now() - interval '11 hours', false),
+  ('43200000-0000-4000-8000-000000000033', '43000000-0000-4000-8000-000000000003', '2026-11-03', null, null, null, null, now() - interval '12 hours', true),
+  ('43200000-0000-4000-8000-000000000035', '43000000-0000-4000-8000-000000000003', '2026-11-05', 3, null, null, true, now() - interval '12 hours', false),
+  ('43200000-0000-4000-8000-000000000038', '43000000-0000-4000-8000-000000000003', '2026-11-09', 5, null, null, null, now() - interval '11 hours', false),
+  ('43200000-0000-4000-8000-000000000039', '43000000-0000-4000-8000-000000000003', '2026-11-09', null, null, null, null, now() - interval '12 hours', true),
+  ('43200000-0000-4000-8000-000000000034', '43000000-0000-4000-8000-000000000003', '2026-11-04', 5, null, null, null, now() - interval '12 hours', false),
+  ('43200000-0000-4000-8000-000000000041', '43000000-0000-4000-8000-000000000004', '2026-11-01', 5, null, null, null, now() - interval '12 hours', false);
+insert into restore_old.restored_row_stamps values ('43000000-0000-4000-8000-000000000003', 'checkins',
+  '43200000-0000-4000-8000-000000000034', now() - interval '20 days', now() - interval '12 hours');
+insert into restore_old.consents
+  (id, user_id, purpose, consent_version, language, granted, decided_at, updated_at, deleted) values
+  ('43a00000-0000-4000-8000-000000000041', '43000000-0000-4000-8000-000000000004', 'health_processing', '1.0-eu', 'en', false,
+   now() - interval '11 hours', now() - interval '11 hours', false);
+-- C's deletion was still running when the old database was saved: a row was left. It must not come back.
+insert into restore_old.checkins (id, user_id, day, mood, updated_at, deleted) values
+  ('43200000-0000-4000-8000-0000000000c2', '43000000-0000-4000-8000-00000000000c', '2026-11-08', 5, now() - interval '12 hours', false);
+insert into restore_old.restored_row_stamps values ('43000000-0000-4000-8000-00000000000c', 'checkins',
+  '43200000-0000-4000-8000-0000000000c2', now() - interval '20 days', now() - interval '12 hours');
 
 insert into restore_old.health_epochs values ('43000000-0000-4000-8000-00000000000a', 1, now() - interval '10 hours'),
   ('43000000-0000-4000-8000-00000000000d', 1, now() - interval '10 hours');
@@ -252,10 +328,59 @@ alter table restore_old.buddies rename column share_focus to share_other;
 select throws_ok($$ select private.prepare_restored_server(now() - interval '24 hours') $$, '55000', null,
   'nor with a column missing');
 alter table restore_old.buddies rename column share_other to share_focus;
+alter table restore_old.consents rename column decided_at to decided_other;
+select throws_like($$ select private.prepare_restored_server(now() - interval '24 hours') $$, '%consents.decided_at%',
+  'nor when the decisions miss a column');
+alter table restore_old.consents rename column decided_other to decided_at;
+alter table restore_old.weekly_answers rename to weekly_answers_not_loaded;
+select throws_like($$ select private.prepare_restored_server(now() - interval '24 hours') $$, '%weekly_answers%',
+  'nor with a synced table missing, and it says which');
+
+-- A table that can't be read may be left out, but never what holds an erase, a deleted account, a decision or an account.
+select is((select string_agg(t || ' ' || (pg_temp.refusal(format(
+    'select private.prepare_restored_server(now() - interval ''24 hours'', array[%L, %L])', 'weekly_answers', t)) ->> 'code'), ', ' order by t)
+  from unnest(array['users', 'identities', 'account_deletions', 'account_deletion_receipts', 'health_epochs',
+    'health_erase_requests', 'consent_floors', 'consent_floor_changes', 'user_settings', 'consents', 'buddies',
+    'restored_row_stamps', 'no_such_table']) as t),
+  'account_deletion_receipts 22023, account_deletions 22023, buddies 22023, consent_floor_changes 22023, consent_floors 22023, '
+  'consents 22023, health_epochs 22023, health_erase_requests 22023, identities 22023, no_such_table 22023, '
+  'restored_row_stamps 22023, user_settings 22023, users 22023', 'only the synced answers can be left out');
+select is(pg_temp.refusal($$ select private.prepare_restored_server(now() - interval '24 hours', array[null]) $$) ->> 'code',
+  '22023', 'an empty name is refused');
+create temporary table left_out_try (rows_left bigint, people_left bigint, people_at_most bigint, checkins_copied bigint,
+  stamps_copied bigint, left_out text[], problems text) on commit drop;
+do $$
+declare v_try left_out_try;
+begin
+  -- weekly_answers can't be read at all; of checkins a part was read, for the count.
+  perform private.prepare_restored_server(now() - interval '24 hours', array['checkins', 'weekly_answers']);
+  select l.known_rows, l.known_people, l.people_at_most into v_try.rows_left, v_try.people_left, v_try.people_at_most
+  from private.left_out_tables() l where l.table_name = 'checkins';
+  v_try.checkins_copied := (select count(*) from public.checkins where id = '43200000-0000-4000-8000-000000000036');
+  v_try.stamps_copied := (select count(*) from private.restored_row_stamps where record_id = '43200000-0000-4000-8000-000000000034');
+  v_try.left_out := (select r.left_out from private.server_restores r);
+  v_try.problems := (select string_agg(c.check_name, ',') from private.check_restored_server() c where c.problems > 0);
+  if (select l.known_rows from private.left_out_tables() l where l.table_name = 'weekly_answers') is not null then
+    v_try.problems := 'a table that was not read must not say how many rows';
+  end if;
+  raise exception using errcode = 'P4444', message = to_jsonb(v_try)::text;
+exception when sqlstate 'P4444' then
+  -- Undone, so the real preparation below starts from the same place.
+  insert into left_out_try select * from jsonb_populate_record(null::left_out_try, sqlerrm::jsonb);
+end;
+$$;
+select results_eq($$ select checkins_copied, stamps_copied, left_out, problems from left_out_try $$,
+  $$ values (0::bigint, 0::bigint, array['checkins', 'weekly_answers'], null::text) $$,
+  'a left-out table and its stamps are not copied, the restore remembers it, and the check can still pass');
+select results_eq($$ select rows_left, people_left, people_at_most from left_out_try $$,
+  $$ select 11::bigint, 3::bigint, (select count(*) from restore_old.users) $$,
+  'the report counts the rows and people it can see, and everyone it may concern (N 9 rows, W 1, B 1)');
+alter table restore_old.weekly_answers_not_loaded rename to weekly_answers;
 select is((select count(*)::int from private.server_restores), 0, 'a refused try leaves no restore');
 select ok((select sum(problems) > 0 from private.check_restored_server()), 'the check finds the restored server not prepared');
 select ok((select bool_and(c.problems > 0) from private.check_restored_server() c where c.check_name in
   ('health rows from before an erase', 'rows of deleted accounts', 'product events after a no', 'no restore recorded',
+   'sign-ins from before the restore', 'differs from the old database: public.checkins', 'differs from the old database: private.restored_row_stamps',
    'differs from the old database: public.consents', 'differs from the old database: private.health_epochs')),
   'and names what is wrong');
 
@@ -270,10 +395,49 @@ insert into public.buddies (id, user_id, buddy_user_id) values
 select results_eq($$ select check_name, problems from private.check_restored_server() where problems > 0 order by check_name $$,
   $$ values ('not in the old database: public.buddies'::text, 1::bigint), ('not in the old database: public.consents', 1) $$,
   'a decision or a buddy link that only the backup has is reported');
+create temporary table n6 on commit drop as select * from public.checkins where id = '43200000-0000-4000-8000-000000000036';
 delete from public.consents where id = '43a00000-0000-4000-8000-0000000000ff';
 delete from public.buddies where id = '43d00000-0000-4000-8000-0000000000ff';
+alter table public.checkins disable trigger user;
+update public.checkins set mood = 1 where id = '43200000-0000-4000-8000-000000000036';
+select results_eq($$ select check_name, problems from private.check_restored_server() where problems > 0 $$,
+  $$ values ('differs from the old database: public.checkins'::text, 1::bigint) $$, 'one changed answer fails the check');
+update public.checkins c set mood = n6.mood from n6 where c.id = n6.id;
+alter table public.checkins enable trigger user;
+select is((select count(*)::int from auth.sessions) + (select count(*)::int from auth.refresh_tokens), 0,
+  'every sign-in from the backup is ended');
+insert into auth.sessions (id, user_id, created_at, updated_at) values
+  ('43900000-0000-4000-8000-00000000000f', '43000000-0000-4000-8000-000000000003', now() - interval '1 day', now()),
+  ('43900000-0000-4000-8000-00000000000e', '43000000-0000-4000-8000-000000000003', clock_timestamp(), clock_timestamp());
+select results_eq($$ select check_name, problems from private.check_restored_server() where problems > 0 $$,
+  $$ values ('sign-ins from before the restore'::text, 1::bigint) $$, 'an old one fails the check, a new one does not');
+delete from auth.sessions;
 select throws_ok($$ select private.prepare_restored_server(now() - interval '24 hours') $$, '55000', null,
   'it is not prepared twice');
+
+-- What only the old database still knew. No phone has come back.
+select results_eq(
+  $$ select right(id::text, 1), extract(day from day)::int, mood::int, sleep_end, sleep_cleared, deleted, updated_at
+     from public.checkins where user_id = '43000000-0000-4000-8000-000000000003' order by 1 $$,
+  $$ values ('1'::text, 1, 5, null::timestamptz, null::boolean, false, now() - interval '12 hours'),
+            ('2', 2, null, null, null, true, now() - interval '12 hours'),
+            ('3', 3, null, null, null, true, now() - interval '12 hours'),
+            ('4', 4, 5, null, null, false, now() - interval '12 hours'),
+            ('5', 5, 3, null, true, false, now() - interval '12 hours'),
+            ('6', 6, 5, null, null, false, now() - interval '12 hours'),
+            ('7', 3, 5, null, null, false, now() - interval '11 hours'),
+            ('8', 9, 5, null, null, false, now() - interval '11 hours'),
+            ('9', 9, null, null, null, true, now() - interval '12 hours') $$,
+  'N''s new day, edit, deletes, moved days and cleared night are back, each with the time it had');
+select is((select private.restored_row_version('checkins', c.user_id, to_jsonb(c)) from public.checkins c
+  where c.id = '43200000-0000-4000-8000-000000000034'), now() - interval '20 days', 'a stamp from an earlier restore still counts');
+select is((select private.restored_row_version('checkins', c.user_id, to_jsonb(c)) from public.checkins c
+  where c.id = '43200000-0000-4000-8000-000000000036'), now() - interval '12 hours', 'the other copies need none');
+
+-- W: the answers are back, unused, and W can still delete them.
+select results_eq(
+  $$ select mood::int, private.health_consent_ok_for(user_id) from public.checkins where user_id = '43000000-0000-4000-8000-000000000004' $$,
+  $$ values (5, false) $$, 'W''s row is copied, and the withdrawal is in force');
 select results_eq(
   $$ select restored_to, since, markers_end_at = restored_at + interval '12 months' from private.server_restores $$,
   $$ values (now() - interval '24 hours', now() - interval '48 hours', true) $$,
@@ -324,6 +488,10 @@ select results_eq(
 select is((select count(*)::int from public.consents where user_id = '43000000-0000-4000-8000-00000000000b'),
   (select count(*)::int from restore_old.consents where user_id = '43000000-0000-4000-8000-00000000000b'),
   'and the copied health "no" wrote no new decision');
+select ok((select bool_and(to_jsonb(c) = to_jsonb(o)) and count(*) = (select count(*) from restore_old.consents)
+    from restore_old.consents o join public.consents c on c.id = o.id)
+  and not exists (select 1 from private.restored_row_stamps s where s.table_name = 'consents'),
+  'every decision is as it was, with its decided_at and updated_at, and no step gave one a stamp');
 select is((select share_score from public.buddies where id = '43d00000-0000-4000-8000-0000000000ba'), true,
   'the sharing B turned on again after a health "no" is on');
 select is((select count(*)::int from public.events where user_id = '43000000-0000-4000-8000-00000000000b'), 0,
@@ -343,9 +511,10 @@ select results_eq(
      where user_id::text like '43000000-%' order by record_id $$,
   $$ values ('43100000-0000-4000-8000-00000000000a'::uuid, now() - interval '48 hours'),
             ('43100000-0000-4000-8000-00000000000d', now() - interval '48 hours'),
+            ('43200000-0000-4000-8000-000000000034', now() - interval '20 days'),
             ('43200000-0000-4000-8000-0000000000b1', now() - interval '48 hours'),
             ('43200000-0000-4000-8000-0000000000b2', now() - interval '30 hours') $$,
-  'a changed row keeps the time it had, or `since` if it was older; an unchanged row needs none. D has the same stamp as A, so it does not show who had a wheelchair answer');
+  'a changed row keeps the time it had, or `since` if it was older; an unchanged or copied row needs none, unless it had one (n4). D has the same stamp as A, so it does not show who had a wheelchair answer');
 
 -- Part 2: what a phone meets -----------------------------------------------------------------------------------------------
 
@@ -366,6 +535,34 @@ select is(pg_temp.refusal($$ select pg_temp.push('43000000-0000-4000-8000-000000
 select is(pg_temp.refusal($$ select pg_temp.push('43000000-0000-4000-8000-00000000000a', 'checkins', '[]', 0, null) $$)
   ->> 'code', 'PT410', 'the restore comes before the health epoch');
 select ok(pg_temp.pull('43000000-0000-4000-8000-000000000002', 'checkins') ? 'records', 'the current id passes');
+
+-- W's phone is refused, and "Delete my health information" works without an agreement.
+select is(array[pg_temp.refusal($$ select pg_temp.pull('43000000-0000-4000-8000-000000000004', 'checkins') $$) ->> 'code',
+  pg_temp.refusal($$ select pg_temp.push('43000000-0000-4000-8000-000000000004', 'checkins', '[]') $$) ->> 'code'],
+  array['PT403', 'PT403'], 'W''s answers are neither sent nor taken');
+select pg_temp.act_as('43000000-0000-4000-8000-000000000004');
+select public.erase_my_health_data('43e00000-0000-4000-8000-000000000004');
+reset role;
+select is((select count(*)::int from public.checkins where user_id = '43000000-0000-4000-8000-000000000004')
+  + (select count(*)::int from private.restored_row_stamps where user_id = '43000000-0000-4000-8000-000000000004'
+     and table_name <> 'profile'), 0, 'and W can delete them');
+
+-- N signs in on a phone after all. The same version changes nothing; an edit that was never sent wins.
+insert into answers values
+  ('n_same', pg_temp.push('43000000-0000-4000-8000-000000000003', 'checkins', pg_temp.again(
+    '{"id": "43200000-0000-4000-8000-000000000036", "day": "2026-11-06", "mood": 1}', now() - interval '12 hours')));
+select results_eq($$ select mood::int, updated_at from public.checkins where id = '43200000-0000-4000-8000-000000000036' $$,
+  $$ values (5, now() - interval '12 hours') $$, 'a phone that sends the version that was copied changes nothing');
+insert into answers values
+  ('n_older', pg_temp.push('43000000-0000-4000-8000-000000000003', 'checkins', pg_temp.again(
+    '{"id": "43200000-0000-4000-8000-000000000032", "day": "2026-11-02", "mood": 1}', now() - interval '20 hours')));
+select is((select deleted from public.checkins where id = '43200000-0000-4000-8000-000000000032'), true,
+  'an older copy on it does not bring back the day N deleted');
+insert into answers values
+  ('n_edit', pg_temp.push('43000000-0000-4000-8000-000000000003', 'checkins', pg_temp.fresh(
+    '{"id": "43200000-0000-4000-8000-000000000036", "day": "2026-11-06", "mood": 2}')));
+select is((select mood::int from public.checkins where id = '43200000-0000-4000-8000-000000000036'), 2,
+  'an edit that was never sent wins');
 
 -- Two versions of one row, in both orders. Day 10: the older one first. Day 11: the newer one first.
 insert into answers values

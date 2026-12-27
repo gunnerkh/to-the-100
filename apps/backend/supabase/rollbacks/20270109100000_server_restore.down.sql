@@ -13,8 +13,9 @@ end;
 $$;
 
 drop function private.check_restored_server();
-drop function private.prepare_restored_server(timestamptz);
-drop function private.copy_from_old_database(text, text);
+drop function private.left_out_tables();
+drop function private.prepare_restored_server(timestamptz, text[]);
+drop function private.copy_from_old_database(text, text, text);
 drop function private.restored_tables();
 
 -- As in 20261203100000_purge_job.
