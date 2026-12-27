@@ -1,3 +1,5 @@
+import type { Interval } from './intervals'
+
 export type HealthPlatform = 'ios' | 'android'
 
 // The data types this package reads. Read-only: nothing is ever written back.
@@ -62,6 +64,68 @@ export type SleepNight = {
   sourceIds: readonly string[]
 }
 
+export type WorkoutKind =
+  | 'strength'
+  | 'walking'
+  | 'running'
+  | 'hiking'
+  | 'cycling'
+  | 'swimming'
+  | 'rowing'
+  | 'elliptical'
+  | 'stairs'
+  | 'interval'
+  | 'dance'
+  | 'sport'
+  | 'wheelchair'
+  // Yoga, Pilates, stretching, tai chi, breathing, warming up and cooling down.
+  | 'gentle'
+  | 'other'
+
+// One workout as one app or device recorded it. The same workout can have several of these.
+export type RecordedWorkout = {
+  start: Date
+  end: Date
+  // Pauses left out, where the platform knows them.
+  minutes: number
+  // When it was going on, without the pauses. null: the app gave fewer minutes, but not when the pauses were.
+  active: readonly Interval[] | null
+  kind: WorkoutKind
+  sourceId: string
+}
+
+// One workout, counted once.
+export type Workout = {
+  // The local date on which it started.
+  date: LocalDateKey
+  start: Date
+  end: Date
+  minutes: number
+  kind: WorkoutKind
+  // Time in its strength recordings, whatever `kind` is: weights inside a longer "other" workout. At most `minutes`.
+  strengthMinutes: number
+  sourceIds: readonly string[]
+}
+
+export type RecordedWeight = {
+  measuredAt: Date
+  kilograms: number
+  sourceId: string
+}
+
+export type DailyWeight = RecordedWeight & { date: LocalDateKey }
+
+export type HealthProfileDetail = 'birthYear' | 'sex' | 'heightCm' | 'wheelchair'
+
+// null: the health app doesn't have it, or the person didn't allow it (iOS doesn't say which). Never a guess, never "no".
+export type HealthProfileDetails = {
+  birthYear: number | null
+  // Apple Health's "Other" is null: our answers don't have it, so the person chooses.
+  sex: 'female' | 'male' | null
+  heightCm: number | null
+  wheelchair: boolean | null
+}
+
 export type HealthDataSource = {
   // iOS bundle identifier or Android package name.
   id: string
@@ -99,6 +163,16 @@ export type HealthAdapter = {
   readSleepSegments: (range: LocalDayRange) => Promise<SleepSegment[]>
   /** `dataTypes`: only these are read (Android refuses the whole read for one that isn't allowed). Left out: all. */
   readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[]) => Promise<HealthDataSources>
+  /**
+   * The three below need permissions that `requestPermissions` doesn't ask for yet. Without the permission they reject.
+   * Workouts that started in the range, each once also when several devices recorded it. `since`: recordings that started
+   * earlier are left out before recordings are put together (the Health import floor, after a deletion).
+   */
+  readWorkouts: (range: LocalDayRange, since?: Date | null) => Promise<Workout[]>
+  /** The last weight of each day that has one, oldest first. */
+  readWeights: (range: LocalDayRange) => Promise<DailyWeight[]>
+  /** `details`: only these are read, the others are null. Left out: all. Android has only the height. */
+  readProfileDetails: (details?: readonly HealthProfileDetail[]) => Promise<HealthProfileDetails>
   // Where the user changes access: the app's page in iOS Settings, or the Health Connect settings on Android.
   openSettings: () => Promise<void>
 }
