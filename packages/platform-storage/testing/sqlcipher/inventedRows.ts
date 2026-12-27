@@ -28,6 +28,7 @@ const checkIns = (days: number): Row[] =>
   Array.from({ length: days }, (_, index): Row[] => {
     const day = dayAt(index)
     const isAnswered = index % 5 !== 4
+    const isNightCleared = index % 12 === 9
     const row: Row = {
       id: idFor(3, index),
       day,
@@ -40,9 +41,10 @@ const checkIns = (days: number): Row[] =>
       limit_answer: index % 2,
       limit_groups: index % 2 === 1 ? '["sweetsPastries"]' : null,
       extras: index % 6 === 0 ? '["sauna","hobby"]' : null,
-      sleep_start: `${day}T23:10:00.000Z`,
-      sleep_end: `${day}T06:45:00.000Z`,
+      sleep_start: isNightCleared ? null : `${day}T23:10:00.000Z`,
+      sleep_end: isNightCleared ? null : `${day}T06:45:00.000Z`,
       sleep_sync: index % 3,
+      sleep_cleared: isNightCleared ? 1 : null,
       done_at: isAnswered ? onThisPhone(day) : null,
       updated_at: index % 2 === 0 ? onThisPhone(day) : fromServer(day),
       deleted: 0,
@@ -150,7 +152,10 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
   const now = onThisPhone(dayAt(days))
   const outbox = [
     waiting(3, 'checkins', idFor(3, 0), 'update', { updatedAt: onThisPhone(dayAt(0)), deleted: 0, day: dayAt(0), mood: 1 }),
-    waiting(4, 'checkins', idFor(3, 1), 'insert', { updatedAt: onThisPhone(dayAt(1)), deleted: 0, day: dayAt(1), mood: 2 }, 1),
+    {
+      ...waiting(4, 'checkins', idFor(3, 1), 'insert', { updatedAt: onThisPhone(dayAt(1)), deleted: 0, day: dayAt(1), mood: 2 }, 1),
+      original_stamp: fromServer(dayAt(1)),
+    },
     waiting(5, 'consents', aiConsentWithoutHealth, 'insert', { purpose: 'ai_logging', granted: 1 }),
     ...(version >= 6 ? [waiting(7, 'weekly_answers', idFor(6, 0), 'update', { weekStart: dayAt(0), socialDays: 0 })] : []),
   ]

@@ -8,6 +8,7 @@ type OutboxRow = {
   sequence: number
   rejections: number
   parked: 0 | 1
+  original_stamp: string | null
 }
 
 export type SyncOutboxRepository = {
@@ -43,6 +44,7 @@ const toEntry = (row: OutboxRow): SyncOutboxEntry => ({
   sequence: row.sequence,
   rejections: row.rejections,
   parked: row.parked === 1,
+  originalStamp: row.original_stamp,
 })
 
 const nextSequence = async (db: SqlDatabase): Promise<number> => {
@@ -58,7 +60,8 @@ const nextSequence = async (db: SqlDatabase): Promise<number> => {
 /**
  * Queues the latest state of a record inside the caller's transaction, so a check-in write and its
  * outbox entry commit together. A waiting `insert` stays an `insert`; a new edit starts its
- * rejection count again and unparks the entry.
+ * rejection count again and unparks the entry. `originalStamp` is only for a row sent again after a restore of the server
+ * (serverRestore.ts) and for the one-time setup copies (`setupCopyStamp`); without it an edit empties the stored one, so the edit counts as new.
  */
 export const enqueueSyncChange = async (
   db: SqlDatabase,
@@ -66,17 +69,23 @@ export const enqueueSyncChange = async (
   // The whole record, or for a table that allows it (check-in sleep times, RF-227) only the fields to change.
   record: { id: string } & Partial<SyncPayload>,
   operation: SyncOperation,
+  originalStamp: string | null = null,
 ): Promise<void> => {
   const sequence = await nextSequence(db)
   await db.run(
-    `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked)
-     VALUES (?, ?, ?, ?, ?, 0, 0)
+    `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked, original_stamp)
+     VALUES (?, ?, ?, ?, ?, 0, 0, ?)
      ON CONFLICT (table_name, record_id) DO UPDATE SET
        operation = CASE WHEN sync_outbox.operation = 'insert' THEN 'insert' ELSE excluded.operation END,
-       record = excluded.record, sequence = excluded.sequence, rejections = 0, parked = 0`,
-    [table, record.id, operation, JSON.stringify(record), sequence],
+       record = excluded.record, sequence = excluded.sequence, rejections = 0, parked = 0,
+       original_stamp = excluded.original_stamp`,
+    [table, record.id, operation, JSON.stringify(record), sequence, originalStamp],
   )
 }
+
+/** Puts a waiting change behind all others, in the caller's transaction, and changes nothing else of it. */
+export const moveToEndOfQueue = async (db: SqlDatabase, { table, id }: SyncOutboxKey): Promise<void> =>
+  db.run('UPDATE sync_outbox SET sequence = ? WHERE table_name = ? AND record_id = ?', [await nextSequence(db), table, id])
 
 const getEntry = (db: SqlDatabase, { table, id }: SyncOutboxKey) =>
   db.getFirst<OutboxRow>('SELECT * FROM sync_outbox WHERE table_name = ? AND record_id = ?', [table, id])
@@ -102,12 +111,13 @@ export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepositor
           pushed.id,
           pushed.sequence,
         ])
-        // Edited while its insert was in flight: the server has the record now.
+        // Edited while its insert was in flight: the server has the record now. A row sent again after a restore stays an
+        // insert: the server refuses an original stamp on an update (architecture 5.3.12).
         if (pushed.operation === 'insert') {
-          await transaction.run("UPDATE sync_outbox SET operation = 'update' WHERE table_name = ? AND record_id = ?", [
-            pushed.table,
-            pushed.id,
-          ])
+          await transaction.run(
+            "UPDATE sync_outbox SET operation = 'update' WHERE table_name = ? AND record_id = ? AND original_stamp IS NULL",
+            [pushed.table, pushed.id],
+          )
         }
       }
     }),

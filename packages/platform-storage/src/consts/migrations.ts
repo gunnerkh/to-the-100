@@ -9,6 +9,7 @@ import {
   migration9Statements,
   scoreSnapshotsStatements,
   setupAnswersStatements,
+  sleepClearedStatements,
   sleepTimesStatements,
 } from './tombstoneContent'
 import { randomUuidSql, uuidGlob } from './uuid'
@@ -523,5 +524,16 @@ export const migrations: readonly Migration[] = [
     // erase deletes it. Nothing is queued here. Rollback: none on the phone (migrations only move forward); an older build
     // refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: sleepTimesStatements(),
+  },
+  {
+    version: 22,
+    name: 'outbox_original_stamp',
+    // Architecture 5.3.12: a row sent again after the server was restored from a backup carries the `updated_at` the server
+    // gave it before (serverRestore.ts). Null for every other entry, so for all that wait now. Never synced as a field of
+    // the record, never exported. `checkins.sleep_cleared`: the person removed the times this night had, so the server doesn't
+    // fill it from an older row. Null for all nights stored now: nobody knows which were cleared. Health data like the rest
+    // of the row: the health erase deletes it. Never exported. Rollback: none on the phone (migrations only move forward); an
+    // older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: ['ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT', ...sleepClearedStatements()],
   },
 ]
