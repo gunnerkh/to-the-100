@@ -62,6 +62,28 @@
 1. Running and interval training double, all others once, for every age.
 2. Every recorded walk counts, without knowing the speed.
 3. Wheelchair activity counts once, or some of it double.
-4. The 28 days, also that someone who stops can have 0 of 5 points until they end.
+4. The 28 days, also that someone who stops can have 0 of 5 points until they end, and that one short recorded workout can lower the score from the next day (section 6.2, finding 2).
 5. The 8 hours.
 6. The 10 minutes for a strength day (already open).
+
+## 6. Check of Hirao's scoring part, 27 Dec 2026
+
+Read: scoring spec 5, 6.1, 6.4, 11 to 13, `workoutInputs.ts` with its tests, the config and `signOffGate.ts`. No test was run. **It follows this ruling.** No score uses it yet.
+
+### 6.1 Hirao's choices: all accepted
+
+1. **Today's workout counts from tomorrow: yes,** for active minutes, as for steps. The Activity page must say so, or people think that their workout was lost. English signed: "Today's workouts count from tomorrow."
+2. **A strength week that couldn't be read completely is "not answered", never 0: yes,** also when some strength days were seen in it. We don't know the rest, and a number that is too low would be unfair. The person's own answer still counts.
+3. **Strength under 10 minutes doesn't hide the weekly question: yes.** See finding 1: the question shouldn't be hidden at all.
+4. **Two workouts that overlap by less than half stay two, and shared minutes count once, for strength first, then for the kind that counts more: yes.** Nothing counts twice, and the person gets the better of the two kinds.
+
+### 6.2 Findings
+
+| # | How serious | Where | What |
+|---|---|---|---|
+| 1 | **High: before recorded strength reaches the score** | [Weekly review](../design/weekly-review.md), "Shown only to users without automatic strength workouts"; architecture 5.3.4, H3; `strength_days` is `null` "when not asked" | The person's own answer always wins, but someone with one recorded strength day in 28 days is never asked. They can't add their Pilates or home exercise, or correct a wrong or left-out recording, and a week can become 0. **Ask everyone.** The recorded days may be shown as information, never filled in. Skipped: the recorded days count, as now. Kataoka and Halimat decide how it looks |
+| 2 | **Medium: Kataoka decides, the physician sees it** | Spec 6.1, "So a first workout never lowers the score on the day it is recorded" | True for that day, but it can happen the next day. Example: all other Activity parts full, then one recorded walk of 20 minutes. Activity goes from 15 of 15 to 10.7 of 15. It follows from the 28-day rule, so it isn't a mistake in the code. The spec should say it openly. A milder rule would be to measure only from the second workout in 28 days |
+| 3 | **Must be done before 2a is used** | `workoutKinds.ts` line 159 and `workouts.ts` in `platform-health` | In this branch, paragliding is still "sport", and the reader doesn't leave out recordings over 8 hours yet. Test 39 in the spec describes it, but the filter isn't there |
+| 4 | Low | `workouts.ts`, `toWorkout` | The day of a workout starts at midnight, while spec 5 says that days start at 04:00. For a workout at 01:00 this moves it by one day. Fine if steps do the same; then the spec should say so |
+
+`signOffGate.ts` and spec 13, item 14, name everything in section 5. The new half of item 4 there comes in if Kataoka keeps the rule.
