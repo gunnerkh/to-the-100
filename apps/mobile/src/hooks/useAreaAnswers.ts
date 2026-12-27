@@ -41,7 +41,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const areReadingsKnown = saved === null || saved.isRead
   const areWeeklyAnswersRead = weekly?.status === 'ready'
   const areWeeklyAnswersKnown = weekly === null || areWeeklyAnswersRead
-  const isReady = weekly?.status !== 'loading' && saved?.status !== 'loading'
+  const isReady = weekly?.status !== 'loading' && (areReadingsKnown || saved?.status !== 'loading')
 
   return useMemo(() => {
     const week = currentReviewWeekFor(today, history)

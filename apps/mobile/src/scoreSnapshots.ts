@@ -427,13 +427,15 @@ export const createScoreSnapshotStore = (
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
   days: readonly string[],
-  { loadRecords, sources, answerChanges, guard, configVersion = currentScoringConfig.version }: {
+  { loadRecords, sources, answerChanges, guard, isStillCurrent = () => true, configVersion = currentScoringConfig.version }: {
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
     sources: Omit<DayScoringSources, 'records'>
     /** From `noteAnswers`, with the same sources. */
     answerChanges: ScoringAnswerChanges
     /** The erase count read before `sources`: after an erase no day is written from them (RF-131). */
     guard?: HealthEraseGuard
+    /** Asked before each day: false once `sources` are out of date, and no more days are written. */
+    isStillCurrent?: () => boolean
     configVersion?: string
   },
 ): Promise<string[]> => {
@@ -446,6 +448,7 @@ export const writePastScoreSnapshots = async (
   const written: string[] = []
   for (const day of days) {
     const existing = await store.rowFor(day)
+    if (!isStillCurrent()) break
     if (existing && existing.configVersion !== configVersion) continue
     const daySources = { ...sources, records }
     await store.save(day, existing ? scoreAgainForDay(day, daySources, existing, answerChanges) : scoreForDay(day, daySources), guard)

@@ -4,8 +4,8 @@ import { noSavedReadings, type SavedReadings, type SavedReadingsStore } from '..
 import { logStorageFailure } from '../storageFailureLog'
 
 type SavedReadingsState = {
-  // `error` after a failed read. A failed read again keeps the last good readings on screen, so `isRead` stays true, but no
-  // score is stored from them: they may have changed since.
+  // `loading` while they are read again too, `error` after a failed read. Both keep the last good readings on screen, so
+  // `isRead` stays true, but no score is stored from them: they may have changed since.
   status: 'loading' | 'error' | 'ready'
   // False before the first good read, and when the last good one is from before a health erase.
   isRead: boolean
@@ -22,12 +22,14 @@ export const useSavedReadings = (): SavedReadingsContextValue | null => useConte
 
 const unread = (status: 'loading' | 'error'): SavedReadingsState => ({ status, isRead: false, readings: noSavedReadings })
 
-// Whether the health information was deleted after `readings` were read. False when that can't be read either.
+// Whether the health information was deleted after `readings` were read, or may have been: true when that can't be read.
 const isErasedSince = async ({ healthEraseCount }: SavedReadings, store: SavedReadingsStore | null): Promise<boolean> => {
-  if (healthEraseCount === undefined || !store?.readHealthEraseCount) return false
+  if (healthEraseCount === undefined) return false
+  if (!store) return true
+  if (!store.readHealthEraseCount) return false
   return store.readHealthEraseCount().then(
     (count) => count !== healthEraseCount,
-    () => false,
+    () => true,
   )
 }
 
@@ -35,7 +37,11 @@ export const useSavedReadingsState = (openStore: () => Promise<SavedReadingsStor
   const [value, setValue] = useState<SavedReadingsState>(() => unread('loading'))
   const [attempt, setAttempt] = useState(0)
   const lastRead = useRef<SavedReadings | null>(null)
-  const readAgain = useCallback(() => setAttempt((count) => count + 1), [])
+  const readAgain = useCallback(() => {
+    // After a failed first read the error stays until this read ends; "Try again" shows loading (`retry`).
+    setValue((current) => (current.isRead ? { ...current, status: 'loading' } : current))
+    setAttempt((count) => count + 1)
+  }, [])
 
   useEffect(() => {
     let isActive = true

@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { historyFromSetup } from './reviewDays'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { checkInHistoryFor } from './checkInScore'
+import type { CheckInStore } from './checkInStore'
 import HomeRoute from './app/(tabs)/index'
 import { DebugSeedScreen, HomeScreen, WeeklyReviewScreen, WhyScoreMovedScreen } from './components'
 import {
@@ -137,12 +138,13 @@ type SeedOptions = {
   // An earlier scenario seeded first on the same install (as by hand, one link after another); `scenario` starts only
   // when the test calls `seedNext` (once Home has settled on the earlier one).
   before?: SeedScenarioName
+  prepare?: (store: CheckInStore) => void
 }
 
 // A fresh install, as in the Maestro flows: no clock offset (`offset`: one left by an earlier review scenario).
 const seed = async (
   scenario: SeedScenarioName,
-  { withSnapshots = true, offset = null, onboarding, tobacco, withTobaccoStore = true, syncedProfile, withRoute = false, before }: SeedOptions = {},
+  { withSnapshots = true, offset = null, onboarding, tobacco, withTobaccoStore = true, syncedProfile, withRoute = false, before, prepare }: SeedOptions = {},
 ) => {
   const storage = memoryStorage(offset)
   const clock = createDevClock({ storage, realNow: () => realNow })
@@ -154,6 +156,7 @@ const seed = async (
   const quitPlanStore = harness.quitPlanStore
   const openQuitPlanStore = quitPlanStore && withTobaccoStore ? async () => quitPlanStore : undefined
   if (withSnapshots) harness.store.scoreSnapshots = createScoreSnapshotStore(repository, { now: clock.now, newId: () => `s-${(ids += 1)}` })
+  prepare?.(harness.store)
   const moveOnboardingFinish = jest.fn(async (completedAt: string) => {
     const state = harness.repository.state
     if (!state) throw new Error('no onboarding state')
@@ -438,6 +441,18 @@ describe('Home trend seed scenarios', () => {
     const harness = await seed('trendUp', { offset: String(3 * 24 * 60 * 60 * 1000) })
     await waitFor(() => expect(harness.onFinished).toHaveBeenCalledTimes(1))
     expect(harness.storage.value).toBeNull()
+  })
+
+  it('the row is stored with the erase count read before it, so an erase in between stores nothing (RF-131)', async () => {
+    let save: jest.SpyInstance | undefined
+    await seed('trendOldConfig', {
+      prepare: (store) => {
+        store.readHealthEraseCount = async () => 3
+        if (store.scoreSnapshots) save = jest.spyOn(store.scoreSnapshots, 'save')
+      },
+    })
+    await statusLine()
+    expect(save).toHaveBeenCalledWith(reviewDay, expect.objectContaining({ configVersion: seedOldConfigVersion }), { unlessHealthErasedSince: 3 })
   })
 
   it('without the snapshot store a trend scenario says so and never finishes', async () => {
