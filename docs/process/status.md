@@ -16,7 +16,7 @@ Last updated: 27 December 2026: step 1 of the feature plan is finished (#587) an
 - The fix for a server restore, likely merged on Mon 28 December. It has phone migration 22, so the next one for the feature plan is 23, for the saved weight (2i). If the restore fix is late, 2i takes the next free number and goes first.
 - After that: sign-up, RF-226 and the score history fix (RF-223), without a date yet. **Step 2 doesn't wait for them**, also not Connected data (2e), whose text about past scores changed on 27 December. The score history fix changes no code in `core-scoring`, so active minutes and strength start after 2h, which follows 2g. We tell that session when the saved weight (2i) is merged, and both sides ask first before changing a shared file ([list](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
-**Workouts in the score (Kataoka: yes, 27 Dec):** active minutes come from recorded workouts, and a strength day needs 10 minutes. Conditions: the Activity page says where the minutes come from, and the physician confirms the 28 days and the 10 minutes ([plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
+**Workouts in the score (Kataoka and Dr. Fatima, 27 Dec; team builds only):** recorded workouts from the last 7 days can add to the Activity score, and having few or none doesn't count against anyone. This replaces the 28-day rule. A strength day needs 10 minutes, and everyone gets the weekly strength question. The scoring part is built in the branch `active-minutes` and is being changed to this. Halimat designs the strength line and the Activity page; the founder sees the pictures before we build them. The physician confirms the rules before anyone outside the team gets them ([plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 
@@ -24,7 +24,7 @@ Last updated: 27 December 2026: step 1 of the feature plan is finished (#587) an
 - By **Mon 28 Dec:** send the native-review batches and the message to the Russian reviewer (items 7 and 6).
 - By **Tue 29 Dec:** are the pictures of the page that Health Connect opens right, and may we use an Android emulator or phone for a half-day trial of it ([plan, 2j](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december))?
 - By **Wed 30 Dec:** may we remove three setup questions that nothing uses?
-- **As soon as they are ready:** look at the real step 2 screens, before we merge them.
+- **As soon as they are ready:** look at the pictures of the strength line and the Activity page, before we build them; and at the real step 2 screens, before we merge them.
 - By **Mon 4 Jan:** do we drop the old beta and launch dates ([plan, question 4](feature-plan-2026-12-26.md#5-what-only-you-can-decide))? Sign both advisors (item 8); hire the lawyers and send them the files (items 4 and g). **The lawyer files are ready.**
 
 **Background for the plan:** [launch date proposal](launch-date-proposal-2026-12-23.md) (its dates are out of date), [what the launch needs](launch-scope-2026-12-23.md), [estimates](launch-estimates-2026-12-23.md).

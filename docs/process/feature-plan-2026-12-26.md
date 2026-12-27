@@ -97,7 +97,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | 2g | **Merged.** The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96) |
 | 2h, new | **Built, approved by Sulaman (27 Dec).** Saved readings count in the score. A past day counts a reading only if it was measured and saved by that day | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again. It changes `scoreSnapshots.ts`, so the separate session is told first |
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
-| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h |
+| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h. Halimat's pictures of the strength line and the Activity page, then your yes: **still open** |
 | 2i, new | **Storage built, in review (27 Dec); waits for the restore fix. Server part written, its tests wait for Docker.** Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
 | 2j, new | **Android: the page "How Hale uses your health data",** which Health Connect opens from its own screens ([spec](../design/permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). First version: only the "Health Connect data" section of the privacy policy | Hirao (2.5 days, with a 0.5-day trial first); Sulaman reviews; Malik tests (0.5) | Your yes to an Android emulator or phone for the trial, and your yes to the pictures: **both still open.** Details below |
 | 2b | **Reader approved. Server part written, its tests wait for Docker (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
@@ -113,12 +113,13 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - The reading stays saved. "Ask your doctor what your target is" and all safety lines stay. The app says the reading isn't counted, never that it is fine.
 - Preview and production builds refuse until the physician signs. RF-193 stays open until then.
 
-**2a, two rules for workouts (Kataoka: yes to both, with conditions, 27 Dec)**
-- **Active minutes come from recorded workouts on both phones,** not from Apple's exercise minutes. They are measured only if there was a workout in the last 28 days, so people who never record workouts lose nothing. This changes scoring spec 6.1.
-  - **Condition:** the Activity page says that these minutes come from recorded workouts.
-  - **Trade-offs:** a brisk walk that nobody recorded gives no active minutes on iPhone, but still counts as steps. Someone who records one workout and then stops can get 0 of 5 points until day 28; then the part is not measured again.
-- **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
-- **Condition for both:** the physician confirms the 28 days and the 10 minutes.
+**2a, the rules for workouts (Kataoka and Dr. Fatima, 27 Dec): team builds only**
+- **Active minutes come from recorded workouts on both phones,** not from Apple's exercise minutes. They count only if they make the Activity result higher than it is without them. This replaces the earlier 28-day rule and changes scoring spec 6.1.
+  - **Text for the Activity page, English signed:** "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few or none doesn't count against you."
+  - **Trade-offs:** the score is more generous, and a few minutes may change nothing at first. A brisk walk that nobody recorded gives no active minutes, but still counts as steps.
+- **A strength day needs at least 10 minutes of recorded strength that day,** added together. **Everyone gets the weekly strength question.** Recorded days show as information, and the person's own answer always wins, also when it is 0. A week without an answer and without a recorded strength day is "not answered", never 0.
+- **State:** the scoring part is built in the branch `active-minutes` and is being changed to these rules. Halimat designs the strength line and the Activity page. **You see the pictures of both before we build them.**
+- **Before anyone outside the team gets it:** the physician confirms that recorded workouts may only add points, and the 10 minutes.
 
 **2j, the page that Health Connect opens (found by Halimat, 27 December).** Google requires it. Today Health Connect can open our app, but the page and its text don't exist. The specs call it the "rationale screen"; no plan or list had it.
 - **How (Hirao):** a small Android page of its own, drawn natively, because Back must return to Health Connect and not to Hale. **A half-day trial comes first,** on Android 13 and 14.
@@ -247,11 +248,11 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 
 ## 4. Open findings
 
-Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. Hirao checked the places for RF-212 to RF-232 on 27 December. RF-215 was already set for step 3. RF-234 is taken (Gunduz); the next free number is RF-235.
+Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. Hirao checked the places for RF-212 to RF-232 on 27 December. RF-215 was already set for step 3. RF-234 and RF-235 are taken (Gunduz); the next free number is RF-236.
 
 | When | Findings |
 |---|---|
-| **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one |
+| **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one. RF-235 (Gunduz), a small fix after #592: the list of data sources still names apps after "Delete my health information". Only on the debug screen. Its register row comes with the fix |
 | **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222 |
 | **In the separate session, no date yet** | RF-226 (P1, before accounts), then RF-223 (score history) |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e) |
