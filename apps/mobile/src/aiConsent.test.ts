@@ -167,12 +167,13 @@ describe('createAiConsentGate', () => {
     expect((await sync.outbox.pendingIds('consents')).size).toBe(1)
   })
 
-  it('withdrawing is a new "no" row; the status goes back to "needed" and the "no" is pushed too', async () => {
+  it('withdrawing is a new "no" row; the status goes back to "needed" and only the "no" is pushed', async () => {
     await gate.decide(true, 'en')
     await gate.decide(false, 'en')
     expect(await gate.status()).toBe('needed')
     await gate.beforeRead()
-    expect(server.pushes[0]?.p_records.map(({ record }) => record.granted)).toEqual([true, false])
+    // The "yes" was still waiting to be sent: after a "no" it never goes to the server (RF-225). The phone keeps both.
+    expect(server.pushes[0]?.p_records.map(({ record }) => record.granted)).toEqual([false])
     expect(await db.getFirst("SELECT count(*) AS rows FROM consents WHERE purpose = 'aiLogging'")).toEqual({ rows: 2 })
   })
 
@@ -212,10 +213,9 @@ describe('createAiConsentGate', () => {
     expect(await gate.hasHealthConsent()).toBe(true)
     expect(await gate.status()).toBe('needed')
 
-    // Both rows of the cascade reach the server, health first.
+    // Both rows of the cascade reach the server, health first. The AI "yes" that was still waiting doesn't (RF-225).
     await sync.syncNow()
     expect(server.pushes.flatMap(({ p_records }) => p_records.map(({ record }) => `${String(record.purpose)}:${String(record.granted)}`))).toEqual([
-      'ai_logging:true',
       'health_processing:false',
       'ai_logging:false',
       'health_processing:true',
