@@ -111,7 +111,7 @@ So a new mood on a phone that hasn't heard of a new time doesn't put the old tim
 - **Carried times** (`carry.checkins.<day>`, RF-114): when they land on the account's check-in and it has none, they are sent from there. The carry entry itself is never sent.
 - **Time zones:** both are moments in time, so the hours slept stay right after travel or a clock change. The clock times shown follow the phone's time zone, as before.
 - **Saved scores:** a downloaded time doesn't change the saved score of a past day (RF-219). Yesterday still takes late sleep and check-ins, as before.
-- **Known limit, only while a second phone still has the old app:** its times for a night were never sent. If both phones have a time, the account's wins, even when the one on the old app was confirmed later. A night the first phone cleared stays empty, but only if its times had reached the account: when they were saved and cleared before a sync, the account never had any and the second phone's time goes up.
+- **Known limit, only while a second phone still has the old app:** its times for a night were never sent. If both phones have a time, the account's wins, even when the one on the old app was confirmed later. A night the first phone cleared stays empty, even when the second phone's time was confirmed later, but only if the first phone's times had reached the account: when they were saved and cleared before a sync, the account never had any and the second phone's time goes up.
 
 ## 6. Texts
 
