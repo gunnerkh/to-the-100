@@ -987,6 +987,289 @@ Full design, gaps and build plan: [F10 Family plan](f10-family-plan.md).
 - **Export:** a function of its own names every Family field, so a token, a decline, an ended link or another person's account id never gets in.
 - **No push in the first F10 release.** Cheers show in the app and through the tab dot (RF-110).
 
+### 5.3.12 After the server is restored from a backup (RF-231; design, 27 Dec 2026, Gunduz; reviewed by Hirao and Dr. Fatima; server part in PR 1, phone part not built)
+
+**The problem.** A phone reads "the server doesn't have this row" as "it was deleted". After a restore it means "the server lost it". The phone then deletes its good copy, and never sends what the server lost. An old "yes" can also come back, because the runbook replays deletions but not withdrawn consents.
+
+**The idea.** Every restore gets a random id. A phone sends the id it knows with every request. If it is not the current one, the server refuses before it looks at any row. The phone then queues, in one transaction, everything the server stamped after the backup, moves its download positions back, and saves the new id. After that it is a normal sync pass. The server compares the original stamps, so the newest version wins, whichever phone comes first.
+
+**Scope: the old database can still be read.** With it, the server has every answer again before any phone returns, also for someone who signed out or lost the phone; only events are not copied (section 4) (Hirao, 27 Dec 2026, after the review of PR 594). **"No newer row is lost" holds only if all of it can be read.** With a table left out (section 7) it holds only for rows that a phone still has. The old database is also the only source for erases, deleted accounts and withdrawn consents that no phone can tell us about. **Without the old database, or a deletions log kept outside it, the restored server is not opened.** Phones go on working on their own until then. That case is a later item (section 12).
+
+Assumes RF-225 (5.3.1) is merged. **PR 1 and PR 2 must both be merged before the first build that leaves the team** (section 2). This is a written gate.
+
+#### 1. Words
+
+- `restored_to`: the backup's moment, entered by the operator.
+- `since`: `restored_to` minus 24 hours. The margin covers long transactions and a mistake with a time zone. It cannot revive a purged row: a tombstone is purged only after 30 days, so a row stamped less than 24 hours before the backup was still in it, live or deleted.
+- **Original stamp:** the `updated_at` the server gave a row before the restore. It is the server's clock, so two phones' stamps can be compared.
+
+#### 2. How a phone finds out
+
+- New table `private.server_restores (id uuid, restored_to, since, restored_at, markers_end_at, left_out)`. No user data. A random id, not a counter: a counter could repeat after a second restore from an older backup.
+- `sync_push` and `sync_pull` get `p_restore_id uuid default null`. Null means "I know of none".
+- If a restore exists and the id is not the latest one, the request is refused with `PT410`, `server_restored`. This is the first check after sign-in, before the health epoch, the consent and the rows. The detail gives the current id, and the id and `since` of **every** restore. The list never expires.
+- An id the server doesn't know is refused too when it has no restore at all (`current` is null). Then it was restored and opened without the preparation, and refusing is what protects the phone's rows. The phone changes nothing and tries again at the next pass.
+- The phone keeps the ids it knows as a list in `sync_state` (`server.restores`, the current one last). It takes the restores it doesn't know and uses the earliest `since`. A list is needed because a restore from an older backup can also lose earlier rows of `server_restores`.
+- **The id is read once per run**, in `beforeRun`, in the transaction that reads the health epoch (`createHealthEraseGuard.begin`), and stays the same for the whole run.
+- **An app that doesn't send the argument** gets the same refusal once a restore exists. It loses and deletes nothing, but it doesn't sync, so a withdrawn consent on it doesn't reach the server until the app is updated. That is acceptable only because no such build has left the team.
+
+#### 3. What the phone does, in one transaction
+
+1. **Waiting changes stay.** Every waiting `update` becomes an `insert`, parked ones included (they stay parked). The server already treats an `insert` of an id it has as an update, so the change is stored whether the server lost the row or not. Without this it would be answered with `dropped`.
+2. **Rows to send again.** Every row with no waiting change and a stamp after `since` is queued as an `insert` with its original stamp. Tombstones too, and before live rows: another phone may still have the row live. The phone does not work out what the server has; the server decides (section 4).
+   - A stamp ending in `Z` is the phone's own: the app stopped between "the server has it" and "store the server's copy". Such a row gets `since` plus 1 ms as its original stamp. It fills a gap and beats a row from the backup, but never a version a phone knows the stamp of. A test must check the two stamp formats.
+   - The held onboarding copies (`tobacco.copyPending`, `profile.copyPending`) are left out. They settle after the pull, as today.
+3. **Consents** have their own rule (section 5).
+4. **Download positions.** Every table's cursor becomes the earlier of itself and `since`. The phone already has everything older, so no full download is needed.
+5. **The restore ids are saved.**
+
+Then the pass starts again. The order stays: market, consents, then the rest; push, then pull. Nothing in the recovery deletes a row.
+
+**Where the original stamp lives.** A new nullable column `sync_outbox.original_stamp`. `enqueueSyncChange` sets it to null when it replaces an entry, so a new edit counts as new. In the request it sits beside the record, never inside it.
+
+**What is really deleted.** A row stamped before `since` and missing on the server follows today's rules (`dropped`, or the clean-up after a full pull). If the phone comes back more than 29 days after the backup, its cursor has expired and a full pull runs. The clean-up is then safe: everything after `since` was pushed first, and waiting inserts are left alone.
+
+#### 4. Which version wins
+
+Every accepted write gets a new `updated_at`, or other phones would not download it. So the original stamp must be kept apart, or the first phone back would win with an older version.
+
+- New table `private.restored_row_stamps (user_id, table_name, record_id, original_stamp, stored_at)`, written when a re-sent row is stored.
+- A stamp is never taken as later than now. A stamp on an `update` is refused as `invalid`: it would win without a comparison.
+- **The version of a stored row** is its `original_stamp` if `stored_at` still equals the row's `updated_at`. Otherwise it is `updated_at`.
+
+| A re-sent row meets | Result |
+|---|---|
+| no row with this id | stored, tombstones too |
+| a tombstone | the tombstone stays |
+| a live row, and the re-sent one is a tombstone | deleted (delete wins) |
+| an older version | the re-sent one is stored |
+| the same or a newer version | nothing is written, except a night (below); the phone gets the stored row |
+| another live row for the same day (natural key) | the same comparison; the answer is `rekeyed`, with the row that won |
+
+So with phone A on version 2 and phone B on version 3, version 3 wins in either order. A new edit made after the restore beats both. A waiting offline edit carries no original stamp and wins as the last write, as always.
+
+**A check-in that loses still gives its night** (Hirao, 27 Dec 2026, after the first rehearsal with phones). A check-in is one row, but another phone may have answered only the mood, later, without ever having seen the night. The whole older row then loses, and the night with it. So for `checkins` the server fills the stored row with the loser's sleep times, or with its "cleared" mark, and nothing else:
+
+- **Only if the stored row has neither** times nor the mark, is live, and is for the same day. A tombstone is never filled, and an older night never replaces a stored one.
+- **The row keeps its version** (in `restored_row_stamps`), or the fill would make it look newer and a later correction would lose. It gets a new `updated_at`, so other phones download it.
+- **A phone says that a night was cleared:** `sleep_cleared: true` with empty times. The server used to mark only a night it had itself, but after a restore it may have lost that night. A phone can't take the mark away; only new times do. "No times" without the mark counts as nothing, because it may mean that there never were any.
+- **The same for a row that wins** (review of PR 594): a row sent again without times and without the mark leaves a stored night alone. Its other empty answers do count. So the order in which the phones come back doesn't matter. An ordinary edit without an original stamp still clears the night.
+
+**Rows of the old database** (Hirao, 27 Dec 2026). The server is closed, so an old row stamped after `since` is never older than the one in the backup. The preparation copies it exactly as it was, with its old `updated_at`, tombstones and `sleep_cleared` included, and gives it no new stamp. Original stamps from an earlier restore are copied too. For the phones that means:
+
+- A phone that sends the same version changes nothing: the stamps are equal.
+- An edit that was never sent has no original stamp and wins, as always.
+- A `Z` stamp (section 3) loses to the copy.
+- Two rows may have exchanged a day, or passed one on. A unique index is checked row by row, so the copy works in two steps, in one transaction: first every row whose unique values change lets go of them, then every row gets its final values (section 7, item 4).
+
+The comparison above is still needed: for left-out tables, and for a phone that is on an older version.
+
+**Rows the preparation or a migration changes.** Both set `updated_at`, so an old row from the backup would look newer than a phone's later edit. So right after the restore, **before the migrations**, the operator saves the id and `updated_at` of every row stamped after `since` (`scripts/save-restored-stamps.sql`, plain SQL: the restored database may be older than the functions). The preparation then looks for every synced row stamped after `since` whose stamp isn't the saved one, before it copies anything in. Its original stamp is the saved one, or `since` if none was saved.
+
+- **`since`** is right for a row without a saved stamp: it was older than that, and phones send nothing older again. It is also safe when the operator enters a time that is an hour late. With `restored_to` instead, the backup's old row would beat an edit from that hour.
+- An edit from before the erase can't bring the wheelchair answer back: `keep_erased_wheelchair` already refuses it from a phone with an older health epoch.
+
+**By kind of table:**
+
+| Kind | Rule |
+|---|---|
+| Edit tables, natural-key tables, `score_snapshots`, `user_settings` | The table above |
+| Rekeyed ids | The phone already uses the server's id. A new `rekeyed` answer is handled as today |
+| `consents` | Section 5 |
+| `events` | Waiting ones are sent. Events already sent are not kept on the phone, so the ones after the backup are lost. Accepted: they are statistics |
+| `buddies`, sharing consents | Phones don't own them. The runbook copies them |
+| `consents` in the copy | Triggers off, so `decided_at` and `updated_at` stay as they were. No step gives a decision a stamp |
+| Subscriptions | Come from the store provider again |
+
+**Tombstones ("markers") must live longer.** A phone may return months later with a live copy of a row that another phone sent again and that was then deleted and purged. It would bring the row back. So the purge of markers pauses while a row in `server_restores` exists. Dr. Fatima's conditions (27 Dec 2026):
+
+- **Only for tables whose markers are emptied** (5.3.5). `extras` is left out: its markers keep `extra_type`, which is content, and no phone holds that table yet. `profile`, `user_settings`, ended buddy links, events and AI counts keep their normal purge.
+- "Delete my health information" still removes the health markers and the `restored_row_stamps` of the rows it deletes. **Rows that it keeps keep theirs** (the profile, settings, review days), or a newer version on a phone that comes back later would lose. Account deletion removes everything.
+- **Why the profile's stamp matters most:** the erase clears the wheelchair answer and so gives the profile a new time. Without the stamp, a newer height on a phone that comes back later would lose. It holds the row id, the owner and two times. After a restore the erase writes the profile even when there was no wheelchair answer, so the stamp doesn't show who had one. A phone that hasn't heard of the erase can't bring the answer back (`keep_erased_wheelchair`). The stamp ends with the marker pause.
+- Markers stay out of exports, buddy views and statistics.
+- **Every restore records an end date** (`markers_end_at`), at most 12 months later. Nothing happens by itself on that date. **Before it passes, stopping later phones from reviving rows must be built.**
+
+#### 5. Consents
+
+The runbook copies every decision from the old database. The phones send theirs too, so a decision that was missed there still arrives.
+
+A consent row on the phone keeps the phone's decision time, not the server's stamp, so `since` can't be used. It isn't needed: decisions are never changed or deleted, and sending one twice stores it once.
+
+- **Every "no" on the phone is queued**, whatever its date.
+- **A "yes" is queued only if it is in force on the phone**, and no "no" that ends it was written later (by time and by order of writing; for AI reading, a health "no" counts too). A late "yes" that was ended could count again.
+- All of them, waiting ones included, are queued again in the order they were recorded, so RF-225's correction of future times keeps the order.
+- They go before every health table: `firstTables` already does this.
+
+#### 6. A phone with a higher health epoch than the server
+
+The runbook copies the epochs, so this should never happen. If it does, an erase was lost, and the server can't repair it by itself. Erasing would be wrong: someone may have used another phone for months since. Two different erases can also have the same number.
+
+- **The rule: refuse, delete nothing.** A push or pull of a table that goes with the health information is refused with `PT412`, `health_epoch_ahead`. It is not tried again by itself and nothing is parked. The app then runs its consents-only pass, as after `consent_required`, so consents and the market still go both ways.
+- **What the person sees:** this phone keeps all its data and works, but its new health answers don't reach the other phone. There is no message today. Sign-out counts them as not sent. No new screen is built for a case the runbook rules out; the refusals are watched after opening.
+- **Every refusal writes a log line** with the user id and both epochs (`health_epoch_ahead user=... phone=... server=...`). It is a log line because the refusal undoes any write to a table. An alert on it stays on for as long as a restore row exists.
+- **How the phone gets going again:** support, with the person.
+  1. The person opens every other phone and lets it sync, so nothing there is waiting.
+  2. The operator sets the server's epoch for that person to this phone's number (it is in the log line) and fills `erased_at` if it is empty. The command can only raise the epoch: a lower one would shut out the phones that already have the higher one. No health row is deleted on the server.
+  3. This phone syncs. The other phones get `health_erased`, clear their copy, and download everything again from the server. Values that never sync (such as alcohol grams; sleep times too until PR 587 is merged) are lost on those phones.
+  4. Rows from before the lost erase may be visible again. The person can delete them, or use "Delete my health information".
+
+  This is why step 1 comes first: what waits on the other phones would be lost in step 3.
+
+#### 7. Runbook
+
+The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In short: breach plan; close the server (Data API off, cron jobs noted and stopped, sign-ins off and all of them ended); save the old database in the same region, and **if it can't be read, stop** (section 12); restore; save the row stamps; apply **the migrations the old database had, and no newer ones**; stop the cron jobs again, because the restore and a migration can turn some on; load the old database into the closed schema `restore_old`: accounts, decisions, floors, erases, deletions, market, sharing and the original stamps whole, and of the synced tables the rows stamped after `since`, read back from what step 5 saved and never typed again (`private.restored_tables()` is the list; a new synced table is in it by itself); prepare; check; remove `restore_old`; start the cron jobs that were on before, and no others; wait one access-token lifetime; open.
+
+**Sign-ins are off from before the copy until opening.** Auth works without the Data API, and `auth.users` comes from the copy, not from the backup: a change after the copy is lost. Turning a provider off stops new sign-ins, new sign-in codes and new accounts (Supabase's documentation and the source of Auth, read 28 Dec 2026; to check on staging). It doesn't end the sign-ins there are, and a code that was already sent still opens one. So the order is: sign-ins off; wait until the last code has run out; delete all `auth.refresh_tokens` and `auth.sessions` on the old server; wait one access-token lifetime; then the copy, if there is still no session (Hirao, 28 Dec 2026). By its source, Auth refuses a token whose session is gone; if staging shows it, the last wait can go. The restore brings back the sessions of the backup, so they are ended again right after it, and once more by the preparation.
+
+`private.prepare_restored_server(<restored_to>, <left out>)` does this in one transaction. It refuses if `restore_old` is missing, incomplete, not marked as loaded or already used, or if the stamps were saved for another `restored_to`.
+
+0. Removes from `restore_old` the rows of every account in the old `account_deletions`: a deletion that was still running may have left some.
+1. **Erases again** for everyone whose old epoch is higher than the one in the backup. It compares epochs, not times, so a wrong `restored_to` can't miss an erase or delete rows added after an earlier one. The same rows as `erase_my_health_data` (one shared function).
+2. **Deletes the data again** of every account in the old `account_deletions`, and of no one else. Their steps are emptied, so the hourly retry runs each one again. If the old log says the sign-in record was already deleted, it is deleted here too: a new account may have the same email address, and the copy would fail.
+3. Records the original stamps of the changed rows (section 4).
+4. **Copies** the rest with the old stamps: accounts and sign-in methods, epochs, erase requests, receipts, floors, market, consents, sharing, original stamps, and the synced rows stamped after `since`. It updates and adds; a row that is not in the old database stays. So a changed email stays changed.
+   **Unique values first become free.** Otherwise one pair of accounts that exchanged an email address would stop the whole restore. In every table, a row whose unique values change is first marked as deleted (the live keys count live rows only), or, without that column, its unique values are emptied (`auth.users`), or, if they can't be empty, it is taken out and added again (`auth.identities`; no other table points to it). A new unique index that fits none of the three fails pgTAP 44.
+5. Deletes the product events of everyone whose latest product decision is "no".
+6. **Ends every sign-in:** deletes all `auth.refresh_tokens` and `auth.sessions` (Hirao, 27 Dec 2026). The backup brings back sessions that were ended after it (a sign-out, a lost phone), and which ones the host brings back isn't known. An access token that was already given out can't be ended, so the server opens no sooner than one access-token lifetime later. People sign in again; phones keep their data (5.3.3).
+7. Adds the restore row, with the left-out tables.
+
+**A withdrawn health agreement** (Dr. Fatima, 27 Dec 2026, for team builds): the answers the old server still had are copied, and the withdrawal with them, in the same transaction. So it is in force before the server opens: nothing is sent or taken, and "Delete my health information" works.
+
+**A table that can't be read** may be left out, if it is a synced one. Erases, deleted accounts, decisions, accounts, market, sharing and stamps can't: then the server stays closed. The rows of a left-out table are those of the backup, and its old stamps aren't copied. `private.left_out_tables()` counts, for each, the rows and people known from the part that could be loaded, and everyone in the old database, because what can't be read can't be narrowed down. `check-restore.sql` prints it; it is no failure, because the founder decides. What to tell people, and counsel, is in the README.
+
+**An account that is only missing from the old `auth.users` is never deleted.** Deleting a row there deletes everything of that person. `scripts/check-restore.sql` lists such accounts, and a person decides. If someone in the old database has its email address or sign-in method now, the preparation stops before it copies accounts and names the two user ids, never the address (Hirao, 28 Dec 2026). A person decides then too; the README says how to keep the account. The script fails unless every line of `private.check_restored_server()` is 0: rows from before an erase (not answers from setup, whose stamp of 1970 says nothing; the preparation erases by epoch), rows of deleted accounts, deletions not in the log, anything that differs from the old database (one changed answer is enough) or was not loaded from it, a sign-in from before the preparation, a consent or buddy link that only the backup has, product events after a "no", a missing restore row. It compares with `restore_old` itself, so that schema is dropped after the check, not by the preparation.
+
+**Copied rows keep their old stamps**, because the triggers of these tables are off for the copy. The old `updated_at` is then the version, so the copied market needs no row in `restored_row_stamps`. Phones still download the copies, because their cursors go back to `since`. The triggers would also do harm here: an old health "no" would write a new sharing "no" with today's time, and switch off sharing that the person had turned on again later.
+
+**To check on staging** (the local rehearsal can't show it):
+- whether the Data API and the sign-ins stay off through a restore;
+- whether the operator's role may end the sign-ins on the old server too, and whether Auth refuses a token whose session is gone;
+- that only the newest sign-in detail works when one was changed between the backup and the copy of the old database;
+- whether the operator's role may write to `auth.users` and `auth.identities`, and delete from `auth.sessions` and `auth.refresh_tokens`. If not, the preparation fails and the server stays closed;
+- that a phone whose sign-in was ended keeps its data and goes on where it stopped after signing in as the same account (5.3.3). Everyone meets this, so support should know before opening;
+- that the host encrypts the disks of the project that holds the old copy.
+
+#### 8. When things go wrong halfway
+
+| Case | Rule |
+|---|---|
+| The app stops before the phone's transaction ends | Nothing changed. The next pass is refused again and starts over |
+| It stops after it | The queue is in the database. The next pass is a normal one |
+| It stops after a push was stored but before the answer | The row is sent again with the same stamp: "same version", nothing is written |
+| A second restore during the recovery | A new refusal. Entries still waiting keep their original stamp; rows already accepted have new stamps after the second `since`, so they are queued again |
+| Several restores missed | Once, with the earliest unknown `since` |
+| A re-sent row is refused | Counted and parked, as today. The phone keeps it |
+| The preparation fails | Its transaction is undone. The server stays closed |
+
+#### 9. Load
+
+Per phone: only the rows changed since the backup, about 10 a day, so about 10 rows for a daily backup and 300 for a 30-day-old one. One refused request, one push per table with rows, and one small pull for each of about 17 tables. That is about 35 requests, close to an ordinary pass. A phone that returns after 29 days does a full pull: about 25 pages for a year of data. Phones come back when people open the app, so the load is spread.
+
+#### 10. Export, deletes and sign-out
+
+| Action | On the phone (`server.restores`, `original_stamp`) | On the server (`restored_row_stamps`) |
+|---|---|---|
+| Export | Left out | Registered, left out: no content |
+| Delete my account | Gone with the database | Deleted through the registry |
+| Delete my health information | The ids stay; they aren't about the person. Queued health rows go, as today | The erase deletes the stamps of the rows it deletes (section 4) |
+| Sign-out | Gone with the database. The next sign-in learns the id with one refused request and has nothing to send | Unchanged |
+
+The sign-out warning counts the queue, so rows still to be sent again are in it.
+
+#### 11. Accepted limits
+
+- **A table of the old database that can't be read.** Rows changed after the backup are lost unless a phone still has them, and deleted ones may be back. The founder decides before opening, and people are told (section 7).
+- **A night cleared by an app from before the mark** can come back after a restore: that app sends empty times without `sleep_cleared: true`, and they count as nothing (Hirao, 27 Dec 2026).
+- **A row purged long before the backup, edited offline on a phone that never heard of the delete.** The edit is stored, so the row comes back. Dropping it would lose real edits of rows the server lost.
+- **A row whose own stamp was never stored** (section 3, a `Z` stamp) gets `since` plus 1 ms. It doesn't beat a row in the backup that was edited within the 24-hour margin, even if the phone's was newer.
+- **Two restores, and a phone that missed the first.** A row accepted after the first restore has a later stamp than that phone's version, even if the phone's was newer.
+- **A deleted day filled in again, when a phone sends only the new row and a second one brings the delete later.** The new row may have landed on the old id, and then the delete wins. It needs an app that stopped between two downloads.
+
+#### 12. Later item: the old database is gone
+
+Until this is built and decided, a server restored without its old database stays closed. Phones can't replace it: deleting an account wipes the phone, so nobody would tell the server.
+
+It needs a **deletions log outside the database**: account deletions, health erases (with epoch and request id), withdrawn consents, **sharing turned off or ended, and changes of the consent floors**. User id where there is one, what, and when; same region; kept 35 days. With it come the open questions: what the server may do for a person whose phone hasn't sent its decisions yet, accounts created after the backup, and erases that get a random id instead of a number. Point-in-time recovery (a paid add-on; its documentation gives a loss of at most about 2 minutes) keeps the loss small, but doesn't replace the log.
+
+#### 13. Rejected
+
+- A counter instead of an id: it can repeat.
+- The restore id in the answer only: a pass pushes first, so rows would be judged before the phone knows.
+- A full pull on every phone, then comparing: many pages, a new clean-up step, and the same result.
+- Sending again without the original stamp: the first phone back wins, even with an older version.
+- Keeping the original stamp as `updated_at` for re-sent rows: phones that have already recovered are past it and would never download the row.
+- The original stamp inside the outbox record: `applyRekey` compares records and would read a re-send as a new edit.
+- A stamp column on every synced server table: 17 tables and the export change, for a rare case.
+- Erasing automatically when a phone's epoch is higher: it can delete months of data (section 6).
+- Limited sync for older apps: no such build exists outside the team.
+- Detecting a restore from Postgres itself: a failover looks the same, and a loaded dump doesn't show.
+
+#### 14. Order of work, files and decisions
+
+**PR 1, server**
+- `apps/backend/supabase/migrations/20270109100000_server_restore.sql` and its rollback: the two tables (row-level security on, no grants to app roles; `restored_row_stamps` in the registry); the refusal and the comparison in `sync_push` (written as `sync_writer`, 5.3.9) and `sync_pull`; `health_erase_conflict` (higher epoch); one erase helper, shared with `erase_my_health_data`; the pause in `purge_tombstones_batch`; `private.prepare_restored_server` and `private.check_restored_server`. The rollback is only for a server that was never restored.
+- `apps/backend/supabase/tests/44_server_restore.test.sql`, and the function and table lists in `01`, `04` and `14`.
+- `apps/backend/scripts/save-restored-stamps.sql`, `apps/backend/scripts/check-restore.sql` and the runbook in `apps/backend/README.md`.
+
+**PR 2, phone** (after PR 587 is merged, which adds phone migration 21, and after PR 1 is live: a new app against an old server would not find the function)
+- `packages/platform-storage/src`: phone migration **22** (`sync_outbox.original_stamp`; `main` ends at 20, and PR 587 adds 21), new `serverRestore.ts` (the transaction of section 3), `syncOutboxRepository.ts`, `consents.ts`, `healthEraseGuard.ts`, `types.ts`, `index.ts`.
+- `packages/platform-sync/src`: `supabaseTransport.ts` (argument, two new error kinds), `types.ts`, `syncClient.ts`, `memoryOutbox.ts`, `index.ts`.
+- `apps/mobile/src/sync`: `syncAdapters.ts`, `appSync.ts` (follow a restore and run again, in all three kinds of pass: full, consents only, send only).
+
+**Rehearsal, server side:** `apps/backend/scripts/rehearse-restore.sh` runs the runbook's own commands with a real `pg_dump` on a local stack, without phones. By hand, not in CI yet.
+
+**PR 3, rehearsal with phones:** `apps/backend/scripts/test-server-restore.sh`, `apps/mobile/src/sync/serverRestore.integration.test.ts` and the CI job. **MOB-001 closes only when it passes.**
+
+MOB-003 is a separate fix and must be merged before any restore: its race can also hit the clean-up. MOB-002 is separate too.
+
+**Choices made while building PR 1** (accepted in Hirao's code review)
+
+1. The row stamps are saved by a script of plain SQL before the migrations (section 4).
+2. `restore_old` is dropped after the check, not by the preparation: the check compares with it (section 7).
+3. If the old log says a deleted account's sign-in record was already gone, the preparation deletes it too. Otherwise a new account with the same email blocks the copy (section 7).
+4. Only the migrations the old database had are applied before opening (section 7).
+5. An unknown restore id is refused even if the server has no restore; `current` is then null (section 2). PR 2 must handle that.
+6. An original stamp on an `update` is refused as `invalid` (section 4).
+
+**Decisions**
+1. **Markers kept longer than 30 days after a restore: decided by Dr. Fatima, 27 Dec 2026, yes,** with the conditions in section 4. They are in the retention table (compliance 3.4). Counsel and the founder confirm before accounts outside the team.
+2. **The founder and Dr. Fatima, before the first account outside the team, not before building:** the rule that a server without its old database stays closed, and whether to build the deletions log and buy point-in-time recovery. Recommendation: yes to all three.
+
+#### 15. Tests (each must fail without the fix)
+
+**pgTAP 44**
+1. After a restore, an unknown id and a missing id are refused before any row is judged, for push and pull. The current id passes. Without a restore, a missing id passes. The list has every restore and the right `since`.
+2. Every line of the table in section 4, in both orders; a new edit beats a re-send; the same stamp writes nothing.
+3. A re-sent tombstone is stored without content and blocks a later live re-send.
+4. A natural-key row: the newer version wins, as `rekeyed`.
+5. **Preparation stamps:** a profile whose wheelchair answer was erased again, and a row a migration changed, both lose to a phone's later edit, also when `restored_to` is an hour late. A changed row with a saved stamp keeps that one; an unchanged row gets none. The wheelchair answer stays empty. A copied market beats a phone's older one and loses to a newer one.
+6. `prepare_restored_server`: erases by epoch, rows added after an earlier erase stay, deleted accounts (also when a new account has the same email), an account that is only missing stays, events after a product "no", a changed email, floors, sharing that was turned on again after a health "no". Days, email addresses and sign-in methods that two rows exchanged, or passed on in a row of three, are copied exactly, also when a new row takes the one that was left. An address or a sign-in method that another account has now is refused by user ids, without the address. It refuses without `restore_old`.
+   **No phone returns:** a new day, an edit, a delete, a day that moved to another row and a cleared night are back with their old times; an original stamp from an earlier restore still counts. A phone with the same version changes nothing; an unsent edit wins. An erase and a deleted account stay gone, also when a row was left in the old database. A missing table or column is refused, by name; one changed row fails the check. A left-out table is reported and not copied; only synced tables can be left out.
+   **Sign-ins:** none from the backup is left, and an old one fails the check. **Withdrawn agreement:** the rows are copied, refused to the phone, and can be deleted. **Decisions** are the same in every column.
+   **Nights:** a row sent again that wins without a word about the night leaves it, in both orders and under either id; with the mark, and by an ordinary edit, it is cleared.
+7. A higher epoch is refused for push and pull and deletes nothing; consents and the market pass. After section 6, step 2, both phones sync and no server row is lost.
+8. The purge deletes no emptied marker while a restore row exists, but does in `extras`, and works as before without one. The end date can't be later than 12 months.
+9. Registry, row-level security, export and both deletes for the new tables.
+
+**Unit tests (phone)**
+
+10. Audit probe B: after a restore, all three days are on both sides, on a quiet pass and after an edit.
+11. Waiting updates, parked entries, tombstones, `Z` stamps, held copies, and a row stamped exactly at `since`.
+12. Phone migration 22 keeps a full outbox. A new edit empties `original_stamp`; `applyRekey` doesn't read a re-send as an edit.
+13. Consents: a "no" of any age; no ended "yes", also with a clock that was ahead.
+14. The app stops at each step of section 8; a second restore; two missed restores. The id stays the same during a run.
+15. All three kinds of pass follow a restore. `health_epoch_ahead` parks nothing and still syncs consents.
+16. Every synced table with a local copy is covered (a test that fails when one is added and forgotten).
+17. Health erase, export and sign-out with a full re-send queue.
+
+**Rehearsal** (its own temporary local stack with its own ports, so nobody's data is touched)
+
+Phones A and B are the simulated phones of `twoDevices.integration.test.ts`: real sign-in, real sync functions, real phone database. The script takes a `pg_dump` of `public`, `private` and `auth`, lets both phones go on, and takes a second dump as the old database. It empties the tables, loads the first dump with triggers off, so the old stamps stay, and follows the runbook from the saving of the stamps.
+
+18. Between the dumps, A adds, edits and deletes rows, B withdraws the health consent, and a second user deletes the account. After it: no lost row, no deleted row back, health shut, the account gone. In one story no phone returns, and the server still has every answer.
+19. **Two versions:** both phones had version 2; then B saved version 3 and A didn't sync. A comes back first, B second. Version 3 wins on the server and on both phones. The same with B first.
+20. **The check works:** the same as 18, but without `prepare_restored_server`. `check-restore.sql` must report it.
+
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
 - Account deletion: the `delete-account` edge function deletes all rows, the RevenueCat subscriber and the auth user (and revokes the Sign in with Apple token); then the app wipes the local database and key (the same wipe as sign-out, 5.3.3); backups expire within 30 days.
