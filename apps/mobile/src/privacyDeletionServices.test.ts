@@ -324,7 +324,8 @@ describe('Delete my health information', () => {
 })
 
 const at = (date: string, hour: number) => {
-  const [year, month, dayOfMonth] = date.split('-').map(Number) as [number, number, number]
+  const [year, month, dayOfMonth] = date.split('-').map(Number)
+  if (!year || !month || !dayOfMonth) throw new Error(`Not a YYYY-MM-DD date: ${date}`)
   return new Date(year, month - 1, dayOfMonth, hour)
 }
 
@@ -335,10 +336,7 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
   requestPermissions: jest.fn(async () => ({ state: 'granted' as const, canRequest: false, grantedDataTypes: ['steps' as const, 'sleep' as const] })),
   readDailySteps: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, steps: 8000 }))),
   readSleepSegments: jest.fn(async (range: LocalDayRange) =>
-    range.dateKeys.map((date) => {
-      const [year, month, dayOfMonth] = date.split('-').map(Number) as [number, number, number]
-      return { start: new Date(year, month - 1, dayOfMonth - 1, 23), end: new Date(year, month - 1, dayOfMonth, 7), kind: 'asleep' as const, sourceId: 'watch' }
-    }),
+    range.dateKeys.map((date) => ({ start: at(date, -1), end: at(date, 7), kind: 'asleep' as const, sourceId: 'watch' })),
   ),
   readDataSources: jest.fn(async () => ({ steps: [{ id: 'phone', name: 'iPhone', isBuiltInDevice: true }], sleep: [] })),
   // Every morning at 08:00: a walk and a weight.
@@ -386,6 +384,18 @@ describe('Health import floor (decision 53)', () => {
     expect((await adapter.readWorkouts(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
     expect((await adapter.readWeights(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
     expect(await adapter.readProfileDetails()).toEqual({ birthYear: 1968, sex: 'female', heightCm: 165, wheelchair: null })
+  })
+
+  // The adapter drops them before it puts recordings together; afterwards their kind and source would already be in the workout.
+  it('after a delete, the adapter is told from when workouts may be read', async () => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+    const range = rangeOf(30, readAt)
+
+    await createFlooredHealthAdapter(health, sync.healthImportFloor).readWorkouts(range)
+
+    expect(health.readWorkouts).toHaveBeenCalledWith(range, deletedAt)
   })
 
   it('without a delete, workouts, weights and all profile details are read', async () => {

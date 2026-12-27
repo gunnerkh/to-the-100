@@ -11,7 +11,8 @@ const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, hei
  * - No floor: every read as before.
  * - A floor: steps only for days after the floor's day. Steps come as one total per day, so the day of the deletion
  *   is skipped whole (it would bring back the steps taken before the deletion). Sleep is cut at the floor itself.
- *   Workouts that started before it and weights measured before it are left out. Of the profile details only wheelchair
+ *   Workout recordings that started before it are left out by the adapter, before it puts recordings together (the check
+ *   here is a second guard); weights measured before it are left out too. Of the profile details only wheelchair
  *   use is: the delete removes it and keeps birth year, sex and height (compliance 3, profile on the delete), and the
  *   health app gives it no date. The person answers it again.
  * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
@@ -69,7 +70,7 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       if (!current.canReadHealth) return []
       const since = sinceOf(current)
       if (since && since.getTime() >= range.end.getTime()) return []
-      const workouts = await adapter.readWorkouts(range)
+      const workouts = await adapter.readWorkouts(range, since)
       return since ? workouts.filter(({ start }) => start.getTime() >= since.getTime()) : workouts
     },
     readWeights: async (range) => {

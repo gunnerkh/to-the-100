@@ -17,6 +17,7 @@ import { toDailyWeights, toHeightCm } from './bodyMeasurements'
 import { coverageDayCount, healthConnectRecordTypes, healthConnectWorkoutKinds, profileDetails, requiredDataTypes } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthConnectSource, uniqueSources } from './dataSources'
+import { coveredMs, minuteMs, withoutPauses } from './intervals'
 import { bucketStartToLocalDateKey, createLocalDayRange, sleepQueryStart } from './localDays'
 import { mapHealthConnectPermission } from './permissionState'
 import type { HealthConnectSdkStatus } from './permissionState'
@@ -32,8 +33,7 @@ import type {
   SleepSegmentKind,
   WorkoutKind,
 } from './types'
-import { unionMinutes } from './sleepNights'
-import { toWorkouts } from './workouts'
+import { startedFrom, toWorkouts } from './workouts'
 
 // Read-only, and no BackgroundAccessPermission or ReadHealthDataHistory: reads happen only in the foreground.
 // Workouts, weight and height have readers but are not asked for yet: the privacy text and the screens come first
@@ -81,24 +81,26 @@ export const sleepRecordToSegments = (record: RecordResult<'SleepSession'>): Sle
   }))
 }
 
+const isKnownExercise = (name: string): name is keyof typeof healthConnectWorkoutKinds => Object.hasOwn(healthConnectWorkoutKinds, name)
+
+// A type newer than our list is 'other'.
 const workoutKindByType = (exerciseType: number): WorkoutKind => {
-  const names = Object.keys(ExerciseType) as (keyof typeof ExerciseType)[]
-  const name = names.find((candidate) => ExerciseType[candidate] === exerciseType)
-  return name === undefined ? 'other' : healthConnectWorkoutKinds[name]
+  const name = Object.entries(ExerciseType).find(([, value]) => value === exerciseType)?.[0]
+  return name !== undefined && isKnownExercise(name) ? healthConnectWorkoutKinds[name] : 'other'
 }
 
-// Only the times, the kind and the source are used: never the title, notes, laps or route.
+const toInterval = ({ startTime, endTime }: { startTime: string; endTime: string }) => ({ start: Date.parse(startTime), end: Date.parse(endTime) })
+
+// Only the times, the kind and the source are used: never the title, notes, laps or route. Health Connect has pauses only
+// as segments. Whether an app that writes none had a pause can't be seen, so its whole length counts.
 export const toRecordedWorkout = (record: RecordResult<'ExerciseSession'>): RecordedWorkout => {
-  const start = new Date(record.startTime)
-  const end = new Date(record.endTime)
   const pauses = (record.segments ?? []).filter(({ segmentType }) => segmentType === ExerciseSegmentType.PAUSE)
-  const pausedMinutes = unionMinutes(
-    pauses.map((pause) => ({ start: new Date(pause.startTime).getTime(), end: new Date(pause.endTime).getTime() })),
-  )
+  const active = withoutPauses(toInterval(record), pauses.map(toInterval))
   return {
-    start,
-    end,
-    minutes: Math.max(0, unionMinutes([{ start: start.getTime(), end: end.getTime() }]) - pausedMinutes),
+    start: new Date(record.startTime),
+    end: new Date(record.endTime),
+    minutes: Math.round(coveredMs(active) / minuteMs),
+    active,
     kind: workoutKindByType(record.exerciseType),
     sourceId: record.metadata?.dataOrigin ?? 'unknown',
   }
@@ -201,8 +203,10 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     }
   }
 
-  const readWorkouts = async (range: LocalDayRange) =>
-    toWorkouts((await readAllRecords(healthConnectRecordTypes.workouts, range.start, range.end)).map(toRecordedWorkout), range)
+  const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
+    const records = await readAllRecords(healthConnectRecordTypes.workouts, range.start, range.end)
+    return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range)
+  }
 
   const readWeights = async (range: LocalDayRange) => {
     const records = await readAllRecords(healthConnectRecordTypes.weight, range.start, range.end)
