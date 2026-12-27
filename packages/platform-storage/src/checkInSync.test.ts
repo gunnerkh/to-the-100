@@ -604,6 +604,16 @@ describe('a cleared night says so', () => {
     expect(await queued()).not.toHaveProperty('sleepCleared')
   })
 
+  it('a night cleared on the account\'s row stays cleared when older times come with the row that goes', async () => {
+    await repository.putSyncRecords([remote({ ...cleared, updatedAt: later(1) })])
+    await db.run("INSERT INTO checkins (id, day, updated_at, deleted) VALUES ('id-1', '2026-11-28', ?, 1)", [later(0)])
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.checkins.2026-11-28', ?)", [JSON.stringify({ sleep_start: night.sleepStart, sleep_end: night.sleepEnd })])
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+    expect(await repository.loadDay(day)).toMatchObject(none)
+    expect(await marks()).toEqual([1])
+    expect(await repository.listIds()).toEqual(['server-1'])
+  })
+
   it.each([
     ['a check-in that isn\'t here yet', false],
     ['one that is here', true],

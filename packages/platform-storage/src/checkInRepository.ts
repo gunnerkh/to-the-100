@@ -490,7 +490,7 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
             const older = await takeCarried(transaction, row.day)
             // Times cleared on the removed row stay cleared, and so do times cleared on the target.
             const own = hasTimes(removed) || removed.sleep_sync === sleepSync.changed || removed.sleep_cleared === 1 ? removed : older
-            if (own && (hasTimes(own) || own.sleep_cleared === 1) && !hasTimes(target) && target.sleep_sync !== sleepSync.changed) {
+            if (own && (hasTimes(own) || own.sleep_cleared === 1) && !hasTimes(target) && target.sleep_cleared !== 1 && target.sleep_sync !== sleepSync.changed) {
               await transaction.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = ?, sleep_cleared = ? WHERE id = ?', [
                 own.sleep_start,
                 own.sleep_end,
