@@ -1,5 +1,5 @@
 import type { AccountGate } from './accountGate'
-import type { ExportPhase } from './exportFlow'
+import { exportFileName, type ExportPhase } from './exportFlow'
 import { createAppExportMyData } from './exportServices'
 import { shareExportFile } from './exportShareSheet'
 import { cacheUri, phoneFiles } from './fileSystemTestHarness'
@@ -36,6 +36,7 @@ let sharedContents: string | undefined
 beforeEach(() => {
   phoneFiles.contents.clear()
   phoneFiles.writeError = null
+  phoneFiles.failingDeletes.clear()
   sharedContents = undefined
   share.mockReset().mockImplementation(async (uri) => {
     sharedContents = phoneFiles.contents.get(uri)
@@ -50,7 +51,8 @@ it('shares the whole file, and keeps none afterwards', async () => {
   expect(exportedFiles()).toEqual([])
 })
 
-it('says that it failed when the file can’t be written, shares nothing and leaves no part of it', async () => {
+it.each([0, 1])('says that it failed when the file can’t be written, shares nothing and leaves no part of it (failed deletes: %i)', async (failedDeletes) => {
+  phoneFiles.failingDeletes.set(`${cacheUri}export/${exportFileName(new Date())}`, failedDeletes)
   phoneFiles.writeError = new Error('No space left on the phone')
   const { outcome, phases } = startExport()
   expect(await outcome).toBe('failed')

@@ -68,8 +68,8 @@ const writeExportFile = async (name: string, contents: string): Promise<string> 
     // Not `write`: it answers before the file is whole. This also leaves no moment for a wipe or a sign-in halfway.
     file.writeSync(contents)
   } catch (error) {
-    // A full phone can leave a part of it.
-    file.delete()
+    // A full phone can leave a part of it. Tries twice, as in `clearExportFolder`.
+    void (emptyExportFolder() || emptyExportFolder())
     throw error
   }
   return file.uri
