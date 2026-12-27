@@ -3,7 +3,7 @@
  */
 import type { AuthService } from '@tothe100/platform-auth'
 import { calculateScore } from '@tothe100/core-scoring'
-import { createOnboardingRepository, hasUnsentSleepTimes, type CheckInAnswers } from '@tothe100/platform-storage'
+import { createOnboardingRepository, hasUnsentSleepTimes, type CheckInAnswers, type SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { emptyAnswers, emptyBaseline, emptyProfile } from '../onboardingAnswers'
@@ -48,8 +48,13 @@ const createAccount = () => {
   const pushed: Row[] = []
   let clock = 0
   let epoch = 0
+  const stamp = () => `2026-12-26T10:00:${String((clock += 1)).padStart(2, '0')}.000000+00:00`
   const account = {
     agreed: true,
+    /** Runs once the server has the change, before the phone hears of it. */
+    duringPush: null as (() => Promise<void>) | null,
+    beforePull: null as (() => Promise<void>) | null,
+    hasSleepColumns: true,
     tables,
     pushed,
     erase: () => {
@@ -60,8 +65,8 @@ const createAccount = () => {
       const rows = tables[table] ?? []
       const sameDay = table === 'checkins' ? rows.find((row) => row.day === record.day) : undefined
       const before = rows.find(({ id }) => id === record.id) ?? sameDay
-      const columns = table === 'checkins' ? { sleep_start: null, sleep_end: null } : {}
-      const stored: Row = { ...columns, ...before, ...record, id: before?.id ?? record.id, updated_at: `2026-12-26T10:00:${String((clock += 1)).padStart(2, '0')}.000000+00:00` }
+      const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null } : {}
+      const stored: Row = { ...columns, ...before, ...record, id: before?.id ?? record.id, updated_at: stamp() }
       tables[table] = [...rows.filter(({ id }) => id !== stored.id), stored]
       return stored
     },
@@ -83,14 +88,35 @@ const createAccount = () => {
         if (stored.id === record.id) accepted.push(stored)
         else rekeyed.push({ from_id: record.id, record: stored })
       }
+      const during = account.duringPush
+      account.duringPush = null
+      if (table === 'checkins') await during?.()
+      else account.duringPush = during
       return { data: { accepted, rekeyed }, error: null }
     }
+    if (table === 'checkins') await account.beforePull?.()
     const cursor = String(args.p_cursor ?? '')
     const records = (tables[table] ?? []).filter((row) => String(row.updated_at) > cursor)
     const next = records.map((row) => String(row.updated_at)).sort().at(-1) ?? (cursor || null)
     return { data: { records, next_cursor: next, has_more: false }, error: null }
   }
-  return { ...account, rpc, onServer: () => tables.checkins?.[0], setAgreed: (agreed: boolean) => (account.agreed = agreed) }
+  return {
+    ...account,
+    rpc,
+    onServer: () => tables.checkins?.[0],
+    setAgreed: (agreed: boolean) => (account.agreed = agreed),
+    setDuringPush: (run: () => Promise<void>) => (account.duringPush = run),
+    setBeforePull: (run: () => Promise<void>) => (account.beforePull = run),
+    /** What the rollback file does: a new time on each check-in that has sleep times, then the columns go. */
+    rollBack: () => {
+      account.hasSleepColumns = false
+      for (const row of tables.checkins ?? []) {
+        if (row.sleep_end !== null) row.updated_at = stamp()
+        delete row.sleep_start
+        delete row.sleep_end
+      }
+    },
+  }
 }
 
 type Account = ReturnType<typeof createAccount>
@@ -207,6 +233,112 @@ describe('two phones', () => {
     await phoneA.sync.syncNow()
     expect(account.onServer()).toMatchObject({ mood: 2, ...inAccount(otherNight) })
     expect(await phoneA.times()).toEqual(otherNight)
+  })
+})
+
+// A mood tapped while the push of the times is on its way: the times are in the account, so they don't go again.
+describe('an answer saved during the push of sleep times', () => {
+  it.each([
+    ['of a check-in the account has', async (account: Account, phone: Phone) => {
+      await phone.save({ mood: 3 })
+      await phone.sync.syncNow()
+      expect(account.onServer()).toBeDefined()
+    }],
+    ['of the day\'s first check-in', async () => undefined],
+    ['of a check-in another phone made too (a rekey)', async (account: Account) => void account.save('checkins', { id: newId(), day, mood: 3, deleted: false })],
+  ])('%s: a newer time from another phone stays', async (_name, prepare) => {
+    const account = createAccount()
+    const phone = await openPhone(account)
+    await prepare(account, phone)
+    await phone.save(night)
+    account.setDuringPush(() => phone.save({ mood: 5 }))
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject(inAccount(night))
+    expect(await phone.times()).toEqual(night)
+
+    account.save('checkins', { id: account.onServer()!.id, ...inAccount(otherNight) })
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 5, ...inAccount(otherNight) })
+    expect(await phone.times()).toEqual(otherNight)
+  })
+
+  it('a time changed during the push still goes', async () => {
+    const account = createAccount()
+    const phone = await openPhone(account)
+    await phone.save(night)
+    account.setDuringPush(() => phone.save(otherNight))
+    await phone.sync.syncNow()
+    expect(await phone.hasLine()).toBe(true)
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject(inAccount(otherNight))
+    expect(await phone.hasLine()).toBe(false)
+  })
+})
+
+describe('signing out', () => {
+  it('both passes share one limit, and the second never starts after it', async () => {
+    const account = createAccount()
+    const limitMs = 54_321
+    const phone = await openPhone(account, { signOutSyncLimitMs: limitMs })
+    await confirmBeforeUpdate(phone)
+    const timers = jest.spyOn(global, 'setTimeout')
+    await phone.sync.signOut()
+    expect(timers.mock.calls.filter(([, ms]) => ms === limitMs)).toHaveLength(1)
+    timers.mockRestore()
+
+    // The limit passes during the first pass; when that pass ends, no second one starts.
+    const slowAccount = createAccount()
+    const slow = await openPhone(slowAccount, { signOutSyncLimitMs: 20 })
+    await confirmBeforeUpdate(slow)
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    slowAccount.setBeforePull(() => held)
+    await slow.sync.signOut()
+    const pushes = slowAccount.pushed.length
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    // The pass did find the night; only the push of a second one would send it.
+    expect(await slow.sync.checkIns.hasSleepTimesToSend()).toBe(true)
+    expect(slowAccount.pushed).toHaveLength(pushes)
+  })
+
+  it('a pass that is still running moves a night into the outbox between the counts: it is counted all the same', async () => {
+    const account = createAccount()
+    const phone = await openPhone(account, { signOutSyncLimitMs: 50 })
+    await phone.save({ mood: 4 })
+    await phone.sync.syncNow()
+    const row = account.onServer()!
+    await confirmBeforeUpdate(phone, night, {})
+    await phone.db.run('DELETE FROM sync_outbox')
+    // The pull never answers in time.
+    account.setBeforePull(() => new Promise(() => undefined))
+    const record = { id: row.id, updatedAt: String(row.updated_at), deleted: false, deviceId: null, day, mood: 4, moodTags: null, rested: null, drinks: null, smokeFree: null, goodGroups: null, limitAnswer: null, limitGroups: null, extras: null, doneAt: null, ...none }
+    const getFirst = phone.db.getFirst
+    let move: Promise<void> | undefined
+    phone.db.getFirst = async <Result,>(sql: string, params?: SqlParams) => {
+      const result = await getFirst<Result>(sql, params)
+      if (sql.includes('AS waiting') && sql.includes('AS parked') && !move) {
+        move = phone.sync.checkIns.putSyncRecords([record])
+        await Promise.race([move, new Promise((resolve) => setTimeout(resolve, 30))])
+      }
+      return result
+    }
+    expect(await phone.sync.signOut()).toMatchObject({ pending: 1 })
+    expect(move).toBeDefined()
+    await move
+  })
+
+  it('after a server rollback the phone has the only copy: the sign-out says so', async () => {
+    const account = createAccount()
+    const phone = await openPhone(account)
+    await phone.save({ mood: 4, ...night })
+    await phone.sync.syncNow()
+    expect(await phone.hasLine()).toBe(false)
+
+    account.rollBack()
+    expect(await phone.sync.signOut()).toMatchObject({ pending: 1 })
+    expect(await phone.hasLine()).toBe(true)
+    expect(await phone.times()).toEqual(night)
   })
 })
 

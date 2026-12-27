@@ -3,6 +3,9 @@
 -- DESTROYS every confirmed sleep time on the server. Phones keep the times they have: a check-in from a server without the
 -- columns names no times, and the phone then leaves its own as they are. Phones don't have to be undone first: sync_push
 -- ignores columns the table doesn't have.
+-- Check-ins with times get a new updated_at first, so every phone downloads them once more, without the times. That is how
+-- a phone learns that its copy is the only one: it then warns before a sign-out deletes it.
+-- Tested by scripts/test-sleep-rollback.sh.
 -- To bring the columns back, first ship a phone migration that sets sleep_sync = 2 on every live check-in with times and
 -- clears the download position of the check-ins. Only then add the columns, and refuse older app versions: a phone still
 -- at sleep_sync = 0 would take the empty times as cleared. The position must be cleared again once the columns are back.
@@ -48,4 +51,6 @@ as $$
 $$;
 revoke all on function private.tombstone_content_columns(text) from public;
 
+-- The trigger sets updated_at.
+update public.checkins set day = day where sleep_end is not null and not deleted;
 alter table public.checkins drop column sleep_end, drop column sleep_start;

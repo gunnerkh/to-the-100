@@ -182,6 +182,8 @@ export type LocalSyncTable = {
   markDeleted: (ids: readonly string[]) => Promise<void>
   removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   listIds: () => Promise<readonly string[]>
+  /** SyncStore `markSent`. */
+  markSent?: (entries: readonly OutboxEntry[]) => Promise<void>
 }
 
 export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
@@ -286,7 +288,16 @@ export const localSyncTables = ({
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
-  checkins: localSyncTable(checkIns, toCheckInSyncRecord),
+  checkins: {
+    ...localSyncTable(checkIns, toCheckInSyncRecord),
+    markSent: (entries) =>
+      checkIns.markSent(
+        entries.flatMap(({ record: pushed, sequence }) => {
+          const record = toCheckInSyncRecord(pushed)
+          return record ? [{ record, sequence }] : []
+        }),
+      ),
+  },
   food_days: localSyncTable(foodDays, toFoodDaySyncRecord),
   weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord),
   periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord),
@@ -339,6 +350,9 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
   },
   removeRecords: async (table, ids, options) => {
     await tables[table]?.removeRecords(ids, options)
+  },
+  markSent: async (table, entries) => {
+    await tables[table]?.markSent?.(entries)
   },
   getCursor: (table) => state.get(cursorKey(table)),
   setCursor: (table, cursor) => state.set(cursorKey(table), cursor),

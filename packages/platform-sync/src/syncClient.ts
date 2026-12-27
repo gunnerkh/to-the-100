@@ -169,7 +169,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // acknowledging first, because acknowledging would turn it into an update of an id the server does not have
     // before its move onto the server's id is safe in the outbox (RF-116).
     const newerEdit = fromCopy !== undefined && pending.has(fromId) && !sameContent(fromCopy, entry.record) ? fromCopy : undefined
-    const moving = newerEdit ?? (targetDeletePending ? (fromCopy ?? record) : undefined)
+    if (newerEdit || targetDeletePending) await store.markSent?.(table, [entry])
+    // Read again: without what the server has just stored.
+    const movingCopy = async () => (await store.getRecords(table, [fromId])).get(fromId)
+    const moving = newerEdit ? ((await movingCopy()) ?? newerEdit) : targetDeletePending ? ((await movingCopy()) ?? record) : undefined
     const moved = moving === undefined ? undefined : { ...moving, id: record.id }
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
@@ -212,7 +215,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     const answered = new Set<string>()
 
     const accepted = result.accepted.filter((record) => byId.has(record.id))
-    await outbox.acknowledge(accepted.flatMap((record) => byId.get(record.id) ?? []))
+    const acknowledged = accepted.flatMap((record) => byId.get(record.id) ?? [])
+    if (acknowledged.length > 0) await store.markSent?.(table, acknowledged)
+    await outbox.acknowledge(acknowledged)
     for (const record of accepted) answered.add(record.id)
     totals.pushed += accepted.length
 

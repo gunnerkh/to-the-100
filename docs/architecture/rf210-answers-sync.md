@@ -96,14 +96,16 @@ So a new mood on a phone that hasn't heard of a new time doesn't put the old tim
 | 1 | Changed here and not sent yet |
 | 2 | Confirmed before the update, or the server lost the columns (a rollback). Compared when the account's copy arrives: the account's times win, and if it has none, these are sent |
 
-- The migration marks times from before with 2 and clears the download position of the check-ins, so they are downloaded again once. When that shows times the account doesn't have, the app asks for one more pass. Signing out runs it too.
-- **Server rollback:** the first live check-in that arrives without the two fields marks every night on the phone with 2, not only its own. A phone that hears nothing while the columns are gone isn't marked, so bringing them back needs the steps in the rollback file.
+- The migration marks times from before with 2 and clears the download position of the check-ins, so they are downloaded again once. When that shows times the account doesn't have, the app asks for one more pass. Signing out runs it too, within the same time limit as the first pass.
+- **An answer saved while the times are being sent** leaves them out of its own record once the server has them (`markSent`), so the same times never go twice and can't replace a newer change from another phone.
+- **Server rollback:** the first live check-in that arrives without the two fields marks every night on the phone with 2, not only its own. The rollback gives check-ins with times a new `updated_at`, so every phone that syncs gets them again and is marked, and a sign-out then warns. A phone with health information off, or one that doesn't sync while the columns are gone, isn't marked. Bringing the columns back needs the steps in the rollback file.
 - **Sign-out line:** "The sleep times you confirmed" shows only while a time on this phone isn't in the account yet (1 or 2). With health information off that is every time not sent before, so this line names them and `heldLine` doesn't.
 - **Times the server would refuse** (a clock change can give an end before the start) are sent as empty, or the whole check-in would be refused. They stay on the phone until the account's copy arrives. The score doesn't count them.
 - **Health delete on another phone:** waiting times are refused, then erased with the rest.
 - **Carried times** (`carry.checkins.<day>`, RF-114): when they land on the account's check-in and it has none, they are sent from there. The carry entry itself is never sent.
 - **Time zones:** both are moments in time, so the hours slept stay right after travel or a clock change. The clock times shown follow the phone's time zone, as before.
 - **Saved scores:** a downloaded time doesn't change the saved score of a past day (RF-219). Yesterday still takes late sleep and check-ins, as before.
+- **Open, for Hirao (CodeRabbit on #587):** times from before the update are queued when a download shows the account has none. If another phone saves times for that night before they are sent, the older ones replace them, and the other answers in that check-in too. Closing it needs a write that the server makes only while the account is still empty.
 - **Known limit, only while a second phone still has the old app:** its times for a night were never sent. If the first phone has cleared that night, the second phone's time goes up when it updates. If both have a time, the account's wins, even when the one on the old app was confirmed later.
 
 ## 6. Texts

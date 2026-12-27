@@ -78,6 +78,9 @@ export type CheckInRepository = {
   removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   // Whether sleep times from before they synced were just queued, so the app asks for one more pass (RF-210 part S).
   hasSleepTimesToSend: () => Promise<boolean>
+  // The server stored these pushed records: sleep times that are still the same count as sent, and an edit queued during
+  // the push leaves them out. Sent again, they could replace a newer change from another phone.
+  markSent: (pushed: readonly { record: CheckInSyncRecord; sequence: number }[]) => Promise<void>
   listIds: () => Promise<string[]>
 }
 
@@ -442,6 +445,24 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
          WHERE c.sleep_sync = ${sleepSync.changed} AND o.rejections = 0 AND o.parked = 0 LIMIT 1`,
         [checkInSyncTable],
       )) !== null,
+
+    markSent: (pushed) =>
+      db.transaction(async (transaction) => {
+        for (const { record, sequence } of pushed) {
+          if (record.sleepStart === undefined || record.sleepEnd === undefined) continue
+          const row = await rowById(transaction, record.id)
+          if (row?.sleep_sync !== sleepSync.changed) continue
+          const { sleepStart, sleepEnd } = sleepWireFields(row)
+          if (sleepStart !== record.sleepStart || sleepEnd !== record.sleepEnd) continue
+          await transaction.run(`UPDATE checkins SET sleep_sync = ${sleepSync.same} WHERE id = ?`, [record.id])
+          // The entry that was pushed stays whole: after a stop here it is pushed again as it was.
+          await transaction.run(
+            `UPDATE sync_outbox SET record = json_remove(record, '$.sleepStart', '$.sleepEnd')
+             WHERE table_name = ? AND record_id = ? AND sequence <> ?`,
+            [checkInSyncTable, record.id, sequence],
+          )
+        }
+      }),
 
     listIds: async () => (await db.getAll<{ id: string }>('SELECT id FROM checkins')).map((row) => row.id),
   }

@@ -722,7 +722,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 4. Runs every rollback script in reverse order, checks that nothing is left in `public` or
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
-   `20270104100100` with real buddy rows and checks that nobody is shared with afterwards.
+   `20270104100100` with real buddy rows and checks that nobody is shared with afterwards, and
+   `scripts/test-sleep-rollback.sh` checks that phones download check-ins with sleep times again.
 
 ## Adding a migration or a test
 

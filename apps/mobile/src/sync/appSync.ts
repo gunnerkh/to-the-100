@@ -1384,21 +1384,32 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     resume: scheduler.resume,
     signOut: async () => {
       // Offline, refused or slow: the count below says what did not make it.
-      const lastPass = () =>
-        withinLimit(
-          trackedSyncNow().catch(() => undefined),
-          signOutSyncLimitMs,
-        )
-      const passed = await lastPass()
-      // A complete pass may only just have found sleep times the account doesn't have (RF-210 part S). This one sends them.
-      const isComplete = typeof passed === 'object' && passed.status === 'complete'
-      if (isComplete && (await own.checkIns.hasSleepTimesToSend())) await lastPass()
-      const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
-      const held = await countHeldOnboardingCopies(db)
-      // A change of the review day can be made with health information off; it then waits here for good, so it is held too.
-      const waitingReviewDays = await countWaitingReviewDays(db)
-      // With health information off they are named by the screen's line about sleep times, not by the held line.
-      const sleepTimes = await countSleepTimesToCompare(db)
+      let isOver = false
+      const lastPasses = async () => {
+        const passed = await trackedSyncNow()
+        // A complete pass may only just have found sleep times the account doesn't have (RF-210 part S). One more sends them,
+        // within the same limit, and never after it: the phone may be wiped by then.
+        if (typeof passed !== 'object' || passed.status !== 'complete') return
+        if ((await own.checkIns.hasSleepTimesToSend()) && !isOver) await trackedSyncNow()
+      }
+      await withinLimit(
+        lastPasses().catch(() => undefined),
+        signOutSyncLimitMs,
+      )
+      isOver = true
+      let changes = { pending: 0, stuck: 0 }
+      let held = 0
+      let waitingReviewDays = 0
+      let sleepTimes = 0
+      // One transaction: a pass that is still running can move a night into the outbox between two counts, and both miss it.
+      await db.transaction(async (transaction) => {
+        changes = await countUnsyncedChanges(createSyncOutboxRepository(transaction), { db: transaction, tables: localOnlyRecordTables })
+        held = await countHeldOnboardingCopies(transaction)
+        // A change of the review day can be made with health information off; it then waits here for good, so it is held too.
+        waitingReviewDays = await countWaitingReviewDays(transaction)
+        // With health information off they are named by the screen's line about sleep times, not by the held line.
+        sleepTimes = await countSleepTimesToCompare(transaction)
+      })
       const consentOn = held + waitingReviewDays + sleepTimes > 0 && (await hasHealthConsent())
       return {
         pending: changes.pending + (consentOn ? held + sleepTimes : -waitingReviewDays),
