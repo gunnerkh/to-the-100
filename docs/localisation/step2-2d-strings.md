@@ -37,13 +37,13 @@ The widths are read from the fit check's page code. "200%" is the largest text s
 | 3 | Heading over the months | 328 pt | 5 / 2 / 1 |
 | 4, 5 | Read aloud only: left and right arrow | No limit | — |
 | 6 | Read aloud only: the month name | No limit | — |
-| 7 | Own page of every imported reading whose numbers are on this phone, always, between `healthNumbers.safety.urgent` and `healthNumbers.safety.doctor` | 328 pt. **Not in the fit check yet** | 59 / 64 / 41 |
+| 7 | Own page of every imported reading whose numbers are on this phone, always, between `healthNumbers.safety.urgent` and `healthNumbers.safety.doctor` | 328 pt. **Not in the fit check yet** | 59 / 69 / 41 |
 | 8 | Text link on the area page; label of the switch on the blood sugar entry screen | Link 296 pt, switch label 261 pt | 33 / 35 / 12 |
 | 9 | Under row 8, both places | 296 pt and 328 pt (small text) | 41 / 43 / 19 |
-| 10 | Area page, blood sugar row, also announced; All readings, under the blood sugar heading | 296 pt, and 328 pt (small text) | 22 / 24 / 12 |
+| 10 | Area page, blood sugar row, also announced; All readings, under the blood sugar heading | 296 pt, and 328 pt (small text) | 22 / 40 / 12 |
 | 11 | Text link on the area page, in the place of row 8 | 296 pt | 14 / 22 / 8 |
 
-- In Azerbaijani, rows 1, 2, 3, 8, 9 and 10 are word for word the same as the stand-ins in the fit check, and row 11 is three letters longer. In Japanese, no row is more than one character longer than its stand-in.
+- In Azerbaijani, rows 1, 2, 3, 8 and 9 are word for word the same as the stand-ins in the fit check. Row 11 is three letters longer, and row 10 is 16 characters longer, so row 10 needs a new look at 200%. In Japanese, no row is more than one character longer than its stand-in.
 - Row 7 needs a new drawing at 200% in both languages, together with the two lines around it.
 
 ## 3. Notes
@@ -53,7 +53,7 @@ The widths are read from the fit check's page code. "200%" is the largest text s
 - **Row 6:** Japanese says the year first, as in 「2025年9月」. Azerbaijani adds no ending to {month}.
 - **Row 7:** says nothing about the number itself. "High", "low" and "normal" are not used in any language.
 - **Rows 8 and 11** are used for a link, and row 8 also for a switch. Both are written as the person's own wish, so row 8 stays true when the switch reads "on".
-- **Row 10 in Azerbaijani** doesn't say "çıxarılıb" (taken out): with a score it sounds like points taken away. The price is that it doesn't show that this was the person's choice; "Yenidən nəzərə alınsın" under it on the area page does. Japanese shows the choice (設定).
+- **Row 10 in Azerbaijani** doesn't say "çıxarılıb" (taken out): with a score it sounds like points taken away. "Seçiminizə görə" shows that this was the person's choice, as 「設定」 does in Japanese.
 - **Rows 9 and 10** don't say which way the score moves.
 
 ## 4. For the native readers
@@ -74,4 +74,4 @@ Most in need of a check:
 | 10 | **Corrected:** "Seçiminizə görə" (by your choice) added. The app says "balınızda nəzərə alınmır" also about readings that don't count for other reasons, and in "All readings" no link shows that this was the person's choice | Approved: 「設定」 shows the choice |
 
 - Both corrections are my wording: the native reader checks whether they sound natural.
-- The lengths in section 2 and the note on row 10 in section 3 are from before these corrections: row 7 has about 5 characters more, row 10 about 16 more. Both can wrap. Look at them at 200%.
+- **Seima, 27 December 2026:** both read naturally to me, no change. The lengths in section 2 and the note on row 10 in section 3 now follow the corrected texts. All rows are in [native review batch 30](native-review-batch-30.md).
