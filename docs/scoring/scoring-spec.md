@@ -15,7 +15,7 @@ This spec defines exactly how the To-the-100 score is calculated, so that it can
 2. **Missing data never lowers the score.** The score is calculated over the areas that are measured, and the app always shows how many are measured.
 3. **Deterministic and explainable.** The same inputs always give the same score, and every point can be traced to an input and a rule.
 4. **Wellness, not diagnosis.** No input is compared with a clinical cut-off computed by the app; health numbers use the user's own answer about their doctor's target range.
-5. **Calculated on the phone.** The engine runs locally from on-device data; only daily totals and results sync.
+5. **Calculated on the phone.** The engine runs locally from on-device data; raw samples stay on the phone. What reaches the account is listed in the [PRD, "F6. Health data import (P0)"](../product/prd.md#f6-health-data-import-p0).
 6. **Versioned.** Every stored score records the config version it was calculated with.
 
 ## 2. Terms

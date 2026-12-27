@@ -23,6 +23,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Family tab](family.md) | Build spec 1.0 for PRD F10 Part 1 (22 Dec 2026): buddies, invites, What I share per buddy, cheers, remove and block, all states, Home's Family card, strings, test IDs, open questions |
 | [Family tab dot, quit mode and Me](other-screens.md) | Family tab dot (RF-110), quit mode, Me, app lock, privacy and delete screens, sign out |
 | [Profile](profile.md) | Birth year, sex, height, wheelchair, weight and waist, hide weight numbers, tobacco and alcohol; "Is this right?"; deleting a weight |
+| [Alcohol questions](alcohol-questions.md) | Draft (2f): our three questions in setup and Profile, the safety note, drink sizes in words |
+| [Connected data](connected-data.md) | Draft (2e): what arrives from Apple Health or Health Connect |
 | [Language and units](language-and-units.md) | Language on the first screen and in Me; kg or lb, cm or ft and in |
 | [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |
 | [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
