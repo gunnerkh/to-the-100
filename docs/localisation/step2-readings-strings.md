@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1, 27 December 2026. **Drafts, NEEDS NATIVE REVIEW.** Dr. Fatima hasn't checked the meaning yet |
+| Version | 0.1, 27 December 2026. **NEEDS NATIVE REVIEW.** Meaning approved by Dr. Fatima, 27 December 2026: both texts, AZ and JA, no changes |
 | Owner | Seima (localisation) |
 | English from | [Dr. Fatima's rulings of 27 Dec, section 7](../compliance/rulings-2026-12-27.md), signed |
 

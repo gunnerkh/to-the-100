@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1, 27 December 2026. **Drafts, NEEDS NATIVE REVIEW.** Dr. Fatima hasn't checked the meaning yet. **Team builds only,** as the English |
+| Version | 0.1, 27 December 2026. **NEEDS NATIVE REVIEW.** Meaning approved by Dr. Fatima, 27 December 2026, with her changes in row 26 and two wine lines in Japanese (section 4). **Team builds only,** as the English |
 | Owner | Seima (localisation) |
 | English from | [Dr. Fatima, 27 Dec](../compliance/alcohol-questions-2026-12-27.md), sections 1, 2 and 4. Signed for team builds |
 | Lengths | Compared by reading with [alcohol-fit-check.html](../design/step2-2026-12-27/alcohol-fit-check.html). **Nothing was rendered.** That page still has Halimat's stand-ins: put these texts in and look again |
@@ -55,6 +55,7 @@
 | 19 | Wine (12%): 100 ml | Şərab (12%) | 100\u00A0ml | 日本酒（15%） | 80ml | 9.5 / JA 9.5 |
 | 20 | Spirits (40%), such as vodka or whisky: 30 ml | Araq, konyak və ya viski (40%) | 30\u00A0ml | 焼酎（25%） | 50ml | 9.5 / JA 9.9 |
 | 21 | none | none | none | ウイスキー（40%） | 30ml（シングル） | JA 9.5 |
+| 21a | none | none | none | ワイン（12%） | 100ml | JA 9.5 |
 
 Back-translations. AZ: beer; wine; vodka, cognac or whisky. JA: beer; sake; shochu; whisky, "a single".
 
@@ -66,8 +67,9 @@ Back-translations. AZ: beer; wine; vodka, cognac or whisky. JA: beer; sake; shoc
 | 23 | Large beer (500 ml): about 2 drinks | Böyük pivə (0,5\u00A0l) | təxminən 2 içki | 缶ビール（500ml） | 約2ドリンク |
 | 24 | Glass of wine (150 ml): about 1.4 drinks | Bir qədəh şərab (150\u00A0ml) | təxminən 1,4 içki | 日本酒1合（180ml） | 約2ドリンク |
 | 25 | Bottle of wine (750 ml): about 7 drinks | Bir şüşə şərab (750\u00A0ml) | təxminən 7 içki | 缶チューハイ（5%、350ml） | 約1.4ドリンク |
-| 26 | Large shot of spirits (50 ml): about 1.6 drinks | Bir rümkə araq (50\u00A0ml) | təxminən 1,6 içki | 缶チューハイ（7%、350ml） | 約1.9ドリンク |
+| 26 | Large shot of spirits (50 ml): about 1.6 drinks | Bir rümkə araq (50\u00A0ml) | təxminən 1,6 içki | 缶チューハイ（7%、350ml） | 約2ドリンク |
 | 27 | none | none | none | 缶チューハイ（9%、350ml） | 約2.5ドリンク |
+| 27a | none | none | none | グラスワイン（150ml） | 約1.4ドリンク |
 
 Back-translations. AZ: a can of beer; large beer; a glass of wine; a bottle of wine; a shot of vodka. JA: canned beer 350 ml; canned beer 500 ml; one gō of sake; canned chuhai at 5%, 7% and 9%.
 
@@ -80,9 +82,16 @@ Back-translations. AZ: a can of beer; large beer; a glass of wine; a bottle of w
 5. **JA has no wine.** If you want it, the signed English sizes can be used: ワイン（12%） 100ml, and グラスワイン（150ml） 約1.4ドリンク.
 6. **"1 drink or less" and "No alcohol" (question 3)** overlap in the English: someone who drank nothing fits both. "No alcohol" comes first, so most people will choose it. No change needed from my side.
 
+**Dr. Fatima's answers, 27 December 2026**
+- **1 and 2:** fine.
+- **3:** yes, 「シングル」.
+- **4: "about 2" (約2ドリンク).** The app's own rule (`displayDrinkCount` in `snapDrinks.ts`) shows 2 for a logged can, and the same can must show the same amount everywhere. Row 26 is changed. The old 約1.9 also goes from `ja.ts`, [the check-in design](../design/daily-check-in.md) and G52.
+- **5:** yes, add wine. Rows 21a and 27a are new, with the signed English sizes. The helper (row 16) stays without wine.
+- **6:** agreed.
+
 ## 5. For Sulaman and Halimat
 
-**The lists have different lengths:** 3 and 5 lines in English and Azerbaijani, 4 and 6 in Japanese. The text checks refuse an empty text and need the same keys in every language, so "one key for each line" doesn't work as it stands. Leaving out lines isn't an answer: the Japanese sizes are fixed in G52. Two ways: a list for each language outside the shared keys, or one text for each list, split into lines by the app. Sulaman decides.
+**The lists have different lengths:** 3 and 5 lines in English and Azerbaijani, 5 and 7 in Japanese. The text checks refuse an empty text and need the same keys in every language, so "one key for each line" doesn't work as it stands. Leaving out lines isn't an answer: the Japanese sizes are fixed in G52. Two ways: a list for each language outside the shared keys, or one text for each list, split into lines by the app. Sulaman decides.
 
 ## 6. For the native reviewers
 

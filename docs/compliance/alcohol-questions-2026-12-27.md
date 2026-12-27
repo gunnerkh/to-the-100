@@ -78,6 +78,7 @@ The other two ideas ("Choose a smaller glass", "A glass of water between drinks"
 - Better as one size per line than with dots; Halimat decides.
 - Worked out as ml × strength × 0.789 ÷ 10, with the rounding of [snap-confirm 5.1](../design/snap-confirm.md#51-drink-count). The check-in's drinks card uses the same words.
 - Azerbaijani and Japanese keep their own local drinks and sizes (glossary G52). Seima adds the new last line, and I check the meaning.
+- **AZ and JA approved for meaning (27 Dec 2026):** questions, answers and sizes, in [Seima's file](../localisation/step2-alcohol-strings.md). Decided there: Japanese gets two wine lines, and a 350 ml can of chuhai at 7% shows "about 2", as the app's rounding does. The native review is still needed.
 
 ## 5. Saving and deleting
 
