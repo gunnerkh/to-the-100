@@ -146,7 +146,7 @@ Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm 
 | Speech-to-text | None in the app: the phone keyboard's own dictation gives text; the app never records or sends audio | A cloud speech fallback is not built and out of scope for Version 1; building it needs a new safety review (SF1) and counsel sign-off |
 | Notifications | expo-notifications, local scheduling only | Neutral text; budget enforced in `platform-notifications` |
 | Purchases | RevenueCat (`react-native-purchases`) | Individual and family entitlements |
-| Auth | Supabase Auth: Apple, Google, email magic link | Session tokens in secure storage |
+| Auth | Supabase Auth: Apple, Google, a code by email; no passwords (8.1) | Session tokens in secure storage |
 | App lock | expo-local-authentication | Blur app-switcher snapshot when lock is on |
 | i18n | i18next with ICU plurals; `Intl` for dates and numbers | Start/end layout props only |
 | Crash reporting | Sentry (EU region), JavaScript errors only, allow-listed fields (11.2; not built) | No messages, breadcrumbs or native capture |
@@ -1146,7 +1146,7 @@ The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In
 
 **An account that is only missing from the old `auth.users` is never deleted.** Deleting a row there deletes everything of that person. `scripts/check-restore.sql` lists such accounts, and a person decides. If someone in the old database has its email address or sign-in method now, the preparation stops before it copies accounts and names the two user ids, never the address (Hirao, 28 Dec 2026). A person decides then too; the README says how to keep the account. The script fails unless every line of `private.check_restored_server()` is 0: rows from before an erase (not answers from setup, whose stamp of 1970 says nothing; the preparation erases by epoch), rows of deleted accounts, deletions not in the log, anything that differs from the old database (one changed answer is enough) or was not loaded from it, a sign-in from before the preparation, a consent or buddy link that only the backup has, product events after a "no", a missing restore row. It compares with `restore_old` itself, so that schema is dropped after the check, not by the preparation.
 
-**Copied rows keep their old stamps**, because the triggers of these tables are off for the copy. The old `updated_at` is then the version, so the copied market needs no row in `restored_row_stamps`. Phones still download the copies, because their cursors go back to `since`. The triggers would also do harm here: an old health "no" would write a new sharing "no" with today's time, and switch off sharing that the person had turned on again later.
+**Copied rows keep their old stamps**, because the triggers of these tables are off for the copy. (Only `auth.users` keeps its two, 8.1: we may not switch a trigger off there, and they let an account pass as it was.) The old `updated_at` is then the version, so the copied market needs no row in `restored_row_stamps`. Phones still download the copies, because their cursors go back to `since`. The triggers would also do harm here: an old health "no" would write a new sharing "no" with today's time, and switch off sharing that the person had turned on again later.
 
 **To check on staging** (the local rehearsal can't show it):
 - whether the Data API and the sign-ins stay off through a restore;
@@ -1979,6 +1979,33 @@ One PR per row in this table. Nothing here makes a release possible: every list 
 | Consent floors | `private.consent_floors` and its append-only history, changed only through `private.set_consent_floor` (13.4) |
 
 Region: EU (Frankfurt) by default. The data layer reads the backend URL from the user's region so that a second project (for example in Azerbaijan, if the law requires local storage) can be added without app changes. Japan stays on the EU project (EU-Japan mutual adequacy), subject to the APPI review.
+
+### 8.1 Sign-in without passwords (SEC-001; 27 Dec 2026, Gunduz)
+
+The app signs in with a code sent by email. Supabase Auth also has an open password sign-up, and Auth can't switch it off alone: one setting covers codes and passwords. **What must hold:** nobody gets into an account by registering its address with a password, in whatever order the emails arrive and whichever code the owner types; or by changing their own account's address to it.
+
+| Option | Why (not) |
+|---|---|
+| Auth settings alone | Not enough. With confirmations on, registering gives no session, but the registration email carries a valid code. If the owner types that code, Auth confirms the account with the password still on it. Newer Auth versions remove the password in other orders, not in this one |
+| Hook `before_user_created` | It gets the same input for a password sign-up and for a first request for a code, so it can't refuse only one |
+| Hook `password_verification_attempt` | Would refuse every password sign-in, but needs the Team or Enterprise plan |
+| **A trigger on `auth.users`** (chosen) | `private.keep_no_password()` empties `encrypted_password` on every insert and update, so no account ever has a password, whatever the order. It is an ordinary migration: every region gets it, on every plan, and the launch check can see it |
+
+**`auth.users` belongs to Auth,** which changes it in its own upgrades. PostgreSQL refuses to change the type of a column that a trigger's definition names, so our triggers there fire on every insert and update, with the conditions inside the functions. If a column is gone, they do nothing and people can still sign in; the launch check and pgTAP 45 fail.
+
+**Both layers are needed.** Without confirmations, registering an address gives a session at once, with no password check. So `enable_confirmations = true` closes the session, and the trigger closes the password. `config.toml` has the settings with their reasons. `check-release-config.sh` checks that file; `check-launch.sh` checks the hosted project's own settings and its triggers: also that people can get in at all, that every provider except email is off, and that no link in an email can send a session to another site.
+
+**Email change (27 Dec 2026):** Auth lets any signed-in person ask to change their address, and no setting stops it. A stranger could give their own account someone's address; if that person opened the link, their next sign-in would lead into the stranger's account. The app has no email change, so a second trigger, `private.refuse_email_change()`, refuses to store one or to complete one that waits. It leaves alone a new address with no waiting change: an operator's correction, only through Auth's admin API because the address is also in `auth.identities`, and the copy after a restore, which copies both tables. What to build before an email change ships: backend README, "Sign-in settings".
+
+**After a restore** from a backup of before this migration the guard is missing. So the runbook (5.3.12, section 7) adds this one file after the check of step 9 and before sign-ins are on again, and checks the project's sign-in settings while they are still off.
+
+**Existing accounts:** Auth stores a random password that nobody knows for each new account. The migration empties all of them, ends the sessions that a password started (the app never makes one), and removes email changes that are waiting.
+
+**What a caller sees:** a password sign-up still answers 200 and sends a code to the address. Setting a password also answers 200 and stores nothing. An email change answers an error. A password sign-in always answers 400.
+
+**Open:** a refused email change doesn't count for the minute between two emails, so it can use up the project's emails (RF-194). Wrong codes are counted for each network address, not for each account; 8 digits instead of 6 would help, but changes what people type, so the founder decides before launch.
+
+**If passwords are ever wanted,** this section changes first: the trigger, both checks and the tests go together.
 
 ## 9. Subscriptions
 - RevenueCat products: individual monthly and yearly, family monthly and yearly, all in one subscription group; each carries the store's 1-month free introductory offer (founder decision 26). No app-granted free month.

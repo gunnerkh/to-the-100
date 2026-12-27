@@ -6,6 +6,7 @@
 #   3. No tracked file sets AI_ALLOW_FAKE_VENDOR=1 or AI_CONSENT_REQUIRED_MAJOR=0 outside the local test runs listed
 #      below (so no CI workflow, deploy config or committed env file does).
 #   4. RF-107: both sign-in email templates (magic_link, confirmation) exist and show {{ .Token }}.
+#   5. SEC-001: the sign-in settings in config.toml are safe (scripts/check-sign-in-config.sh).
 # The hosted project's own secrets are checked by scripts/check-launch.sh. Runs in `pnpm test`: no network, no
 # database, only files tracked by git (a git-ignored local .env may set the flag).
 set -euo pipefail
@@ -80,6 +81,9 @@ for kind in magic_link confirmation; do
     fail "the ${kind} template ${template_path} does not show {{ .Token }} (RF-107)"
   fi
 done
+
+# 5. SEC-001: sign-in settings.
+bash scripts/check-sign-in-config.sh || failed=1
 
 [ "$failed" = "0" ] || exit 1
 echo "@tothe100/backend: release config OK (no fake vendor or test consents switched on in tracked files; sign-in emails show the code)"

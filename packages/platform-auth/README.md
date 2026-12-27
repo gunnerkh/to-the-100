@@ -14,7 +14,7 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 
 ## Sign-in methods
 
-- **Email code** (works now, also for local development): `sendEmailCode(email)` asks Supabase to email a one-time code (new addresses get an account), `verifyEmailCode(email, code)` signs in. Results: `sent`, `invalidEmail`, `rateLimited`, `failed`; `signedIn`, `invalidCode`, `failed`. On the local stack the email lands in Mailpit (`http://127.0.0.1:55424`); local Auth sends at most 2 emails an hour (`[auth.rate_limit] email_sent` in `apps/backend/supabase/config.toml`).
+- **Email code** (works now, also for local development): `sendEmailCode(email)` asks Supabase to email a one-time code (new addresses get an account), `verifyEmailCode(email, code)` signs in. Results: `sent`, `invalidEmail`, `rateLimited`, `failed`; `signedIn`, `invalidCode`, `failed`. On the local stack the email lands in Mailpit (`http://127.0.0.1:55424`); each address gets at most one email a minute, and a code works for 10 minutes. No account has a password ([architecture 8.1](../../docs/architecture/architecture.md)); `src/signInTakeover.integration.test.ts` proves it against the real auth server (backend README, "Sign-in settings").
 - **Sign in with Apple and Google: not set up.** They need the Apple Developer Program and a Google Cloud OAuth client (founder's accounts). The interface is there: pass a `NativeIdTokenProvider` per provider (an ID token from `expo-apple-authentication` or Google Sign-In, with the raw nonce); without one, `signInWithProvider` answers `unavailable` and `hasProvider` is false. Enable the providers in `config.toml` / the dashboard at the same time.
 
 ## Rules

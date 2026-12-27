@@ -138,6 +138,12 @@ jobs:
         working-directory: apps/backend
         run: supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta
 
+      # SEC-001 (architecture 8.1): a stranger's registration never opens the owner's account, in any order. It also
+      # starts a second auth server with the old settings, to prove that the test still sees a takeover.
+      - name: Sign-in takeover tests
+        working-directory: apps/backend
+        run: bash scripts/test-sign-in-takeover.sh
+
       - name: Sync integration tests (two phones)
         working-directory: apps/mobile
         run: pnpm test:sync-integration --ci

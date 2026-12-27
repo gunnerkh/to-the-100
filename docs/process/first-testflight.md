@@ -99,16 +99,20 @@ The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, need
 Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (30 Nov 2026). Internal builds record the AI consent as `0.1-{lang}` (major 0, a test text). Before the first real user, and before pointing the app at any new hosted Supabase project, Hirao or Gunduz runs, from `apps/backend`:
 
 ```sh
-supabase login
+read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN   # paste a token (dashboard, Account, Access Tokens)
 DATABASE_URL='postgresql://postgres.<ref>@<pooler host>:5432/postgres' \
-  pnpm launch:check --project-ref <ref>      # psql asks for the database password
+  pnpm launch:check --project-ref <ref>      # psql asks for the database password, twice
 ```
 
 `DATABASE_URL` comes from the Supabase dashboard, Connect, Session pooler; leave the password out. The script changes nothing. It fails, and the launch waits, when:
 
 1. a tracked file switches on the fake vendor or test consents (`scripts/check-release-config.sh`, also in `pnpm test`);
 2. the project's secrets include `AI_ALLOW_FAKE_VENDOR` at all. Fix: `supabase secrets unset AI_ALLOW_FAKE_VENDOR --project-ref <ref>`;
-3. any `consents` row has major version 0 (`scripts/check-launch-consents.sql`). Fix, founder's call: launch on a clean project, or delete the rows with the service connection (`delete from public.consents where consent_version ~ '^0+\.';`) and run the check again. Users can never delete consent rows themselves; this is the only time we do.
+3. any `consents` row has major version 0 (`scripts/check-launch-consents.sql`). Fix, founder's call: launch on a clean project, or delete the rows with the service connection (`delete from public.consents where consent_version ~ '^0+\.';`) and run the check again. Users can never delete consent rows themselves; this is the only time we do;
+4. one of the project's sign-in settings is unsafe or can't be read (`scripts/check-hosted-sign-in.sh`). Fix: set it as in the backend README, "Sign-in settings";
+5. an account could have a password, or change its address (`scripts/check-launch-sign-in.sql`). Fix: apply the migrations.
+
+Delete the access token in the dashboard afterwards.
 
 `AI_CONSENT_REQUIRED_MAJOR` needs no separate step: `ai-extract` refuses to start with 0 unless the fake vendor is switched on, and step 2 proves it isn't. On the app side, the release-safety test (run by every EAS build) fails if the consent text names a real vendor while still at major 0, or if `eas.json` carries any server AI setting.
 
