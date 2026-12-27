@@ -41,6 +41,16 @@ const fromServer = (overrides: Partial<ConsentSyncRecord>): ConsentSyncRecord =>
   language: 'en',
   ...overrides,
 })
+// The server's copy of the only decision on this phone, a "no", with the time the server gave it.
+const ownDenialAt = async (decidedAt: string) => {
+  const [id, ...others] = await sync.listIds()
+  if (id === undefined || others.length > 0) throw new Error('expected one decision on this phone')
+  return fromServer({ id, granted: false, decidedAt, updatedAt: decidedAt })
+}
+const storedTimes = async () =>
+  (await db.getAll<{ granted: number; recorded_at: string }>('SELECT granted, recorded_at FROM consents ORDER BY recorded_at, granted DESC')).map(
+    ({ granted, recorded_at }) => `${granted === 1 ? 'yes' : 'no'} ${recorded_at}`,
+  )
 const isHealthOn = async () => (await readHealthConsentFacts(db)).latest?.granted
 
 beforeEach(async () => {
@@ -174,18 +184,21 @@ describe("the server's copy", () => {
 
 describe('a "yes" from another phone and this phone\'s later "no", which the server corrects to 1 ms after it', () => {
   const grant = fromServer({ id: 'other', decidedAt: '2026-12-27T09:00:00.123+00:00', updatedAt: '2026-12-27T09:00:00.1231+00:00' })
-  const denial = fromServer({ id: 'c1', granted: false, decidedAt: '2026-12-27T09:00:00.124+00:00', updatedAt: '2026-12-27T09:00:00.1239+00:00' })
+  const correctedTime = '2026-12-27T09:00:00.124+00:00'
+  const bothStored = ['yes 2026-12-27T09:00:00.123Z', 'no 2026-12-27T09:00:00.124Z']
 
   beforeEach(() => consents.recordHealthDecision(healthAnswer(false, clockAhead)))
 
   it('stays "no" when both come in one answer', async () => {
-    await sync.putSyncRecords([grant, denial])
+    await sync.putSyncRecords([grant, await ownDenialAt(correctedTime)])
+    expect(await storedTimes()).toEqual(bothStored)
     expect(await isHealthOn()).toBe(false)
   })
 
   it('stays "no" when the "yes" comes after the corrected "no"', async () => {
-    await sync.putSyncRecords([denial])
+    await sync.putSyncRecords([await ownDenialAt(correctedTime)])
     await sync.putSyncRecords([grant])
+    expect(await storedTimes()).toEqual(bothStored)
     expect(await isHealthOn()).toBe(false)
   })
 })
@@ -208,9 +221,9 @@ describe('a "yes" and a "no" in the same millisecond', () => {
   it('do not count over a "yes" one millisecond later', async () => {
     await consents.recordHealthDecision(healthAnswer(false, '2026-12-27T09:00:00.123Z'))
     // The server puts this phone's "no" a microsecond after the "yes" with the same time.
-    const own = fromServer({ id: 'c1', granted: false, decidedAt: '2026-12-27T09:00:00.123001+00:00' })
-    await sync.putSyncRecords([own])
+    await sync.putSyncRecords([await ownDenialAt('2026-12-27T09:00:00.123001+00:00')])
     await sync.putSyncRecords([grant, fromServer({ id: 'later', decidedAt: '2026-12-27T09:00:00.124+00:00' })])
+    expect(await storedTimes()).toEqual(['yes 2026-12-27T09:00:00.123Z', 'no 2026-12-27T09:00:00.123Z', 'yes 2026-12-27T09:00:00.124Z'])
     expect(await isHealthOn()).toBe(true)
   })
 })
