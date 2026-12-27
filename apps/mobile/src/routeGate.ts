@@ -48,6 +48,9 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'profile/weights' },
   { name: 'profile/waists' },
   { name: 'profile/alcohol' },
+  // What arrives from Apple Health or Health Connect (connected-data.md): pushed, Back and the edge swipe go back.
+  { name: 'connected-data/index' },
+  { name: 'connected-data/help' },
   // The app's language (language-and-units.md 5): pushed, Back and the edge swipe go to Me.
   { name: 'language' },
   // Help and contact (other-screens, 1f): pushed, Back and the edge swipe go to Me.

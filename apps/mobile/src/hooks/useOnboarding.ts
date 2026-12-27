@@ -1,7 +1,8 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
-import type { HealthAdapter } from '@tothe100/platform-health'
+import type { HealthAdapter, HealthPermissionStatus } from '@tothe100/platform-health'
 import type { ScoringConfig } from '@tothe100/core-scoring'
 import { isHealthErasedError, type SetupChoices } from '@tothe100/platform-storage'
+import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, type ConsentMarket } from '../consts'
@@ -34,6 +35,10 @@ export type EmailSignIn = {
 // Platform services the onboarding screens use, injected so tests can pass fakes.
 export type OnboardingServices = {
   healthAdapter: HealthAdapter
+  // From when Health may be read after "Delete my health information", and whether it may be read at all now (decision
+  // 53): `healthAdapter` answers "no data" for what it holds back, and Connected data must not say that. Left out: no limit
+  // (tests).
+  healthImportFloor?: () => Promise<HealthImportFloor>
   timeZone: string
   region: string | null
   now: () => Date
@@ -109,10 +114,14 @@ export type OnboardingContextValue = {
   // Whether this phone is connected to Apple Health or Health Connect (RF-155). Null while health information is off, and
   // until the phone's status was read.
   healthLink: HealthLink | null
+  // What the phone said last. Undefined: not read yet, or health information is off. Null: it couldn't be read.
+  healthStatus: HealthPermissionStatus | null | undefined
   // Goes up when what the phone allows changed: read Health again.
   healthAccessVersion: number
   // Goes up each time the phone's health permission was checked, at start and on each return to the app (RF-190).
   healthCheckCount: number
+  // Reads the phone's status again, without a prompt.
+  checkHealthStatus: () => Promise<void>
   // Asks the phone and saves its answer, also when it comes after the screen closed. Only after a stored "yes".
   connectHealth: () => Promise<HealthConnectAnswer>
   // Whether this phone is connected, asked now: straight after a "yes", when `healthLink` may not know yet.
@@ -385,7 +394,7 @@ export const useOnboardingState = (
     (connection: HealthConnection) => update((answers) => ({ ...answers, healthConnection: connection })),
     [update],
   )
-  const { healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, dropPendingAnswers } = useHealthAccess({
+  const { healthLink, healthStatus, healthAccessVersion, healthCheckCount, checkHealthStatus, connectHealth, checkHealthLink, dropPendingAnswers } = useHealthAccess({
     adapter: services.healthAdapter,
     isOn: status === 'ready' && healthConsent === 'granted',
     saved: snapshot.answers.healthConnection,
@@ -488,8 +497,10 @@ export const useOnboardingState = (
       needsAppUpdate,
       pauseReason,
       healthLink,
+      healthStatus,
       healthAccessVersion,
       healthCheckCount,
+      checkHealthStatus,
       connectHealth,
       checkHealthLink,
       currentStep: snapshot.currentStep,
@@ -508,6 +519,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthAccessVersion, healthCheckCount, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthStatus, healthAccessVersion, healthCheckCount, checkHealthStatus, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
   )
 }

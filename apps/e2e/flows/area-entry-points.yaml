@@ -54,7 +54,8 @@ env:
       id: area.detail.pillar.activity
     timeout: 5000
 # No steps on a simulator or emulator: Not added, and "Connect" while the phone isn't connected (permissions 7.1), which
-# is this fresh user's state. A connected phone shows no button: "Check settings" is hidden until its page is built (RF-192).
+# is this fresh user's state.
+# A connected phone shows "Check settings" instead, which opens Connected data.
 - assertVisible:
     id: area.detail.state.notAdded
 - assertVisible:

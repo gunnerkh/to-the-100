@@ -1,0 +1,66 @@
+# Me → Connected data (docs/design/connected-data.md).
+# Setup: a fresh install, onboarding finished with health information on, and not connected to Apple Health or Health Connect.
+# Expected:
+#   - The row in Me opens the page, which offers Connect. No list, and nothing about saved data.
+#   - Connect opens the step; "Not now" comes back to the page. Back goes to Me.
+# On Android without Health Connect the page offers the Play Store instead; it is not tapped, because it leaves the app.
+# Not here, by hand: a connected phone (the rows, "Off in Health Connect", the steps in the Health app), large text, AZ, JA and
+# screen readers.
+# English text is checked against core-i18n in connectedDataFlows.test.ts.
+appId: com.tothe100.app
+name: Connected data - open it from Me while not connected, the Connect step and back
+tags:
+  - connected-data
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# 1. The page.
+- runFlow: subflows/open-connected-data.yaml
+- assertVisible:
+    id: connectedData.title
+    text: 'Connected data'
+- assertVisible:
+    id: connectedData\.state\.(notConnected|notInstalled)
+- assertNotVisible:
+    id: connectedData.item.steps
+- assertNotVisible:
+    id: connectedData.saved
+- takeScreenshot: connected-data-01-not-connected-${LANGUAGE}
+
+# 2. The Connect step and back.
+- runFlow:
+    when:
+      visible:
+        id: connectedData.connect
+    commands:
+      - tapOn:
+          id: connectedData.connect
+      - extendedWaitUntil:
+          visible:
+            id: me.connectHealth.notNow
+          timeout: 5000
+      - waitForAnimationToEnd
+      - tapOn:
+          id: me.connectHealth.notNow
+      - extendedWaitUntil:
+          visible:
+            id: connectedData.connect
+          timeout: 5000
+      - waitForAnimationToEnd
+
+# 3. Back to Me.
+- tapOn:
+    id: connectedData.back
+- extendedWaitUntil:
+    visible:
+      id: me.connectedData
+    timeout: 5000

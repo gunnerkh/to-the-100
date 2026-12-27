@@ -100,6 +100,7 @@ export {
   backdropColor,
   colors,
   lineHeights,
+  longTitleMaxFontSizeMultiplier,
   maxFontSizeMultiplier,
   minTapTarget,
   primaryButtonHeight,

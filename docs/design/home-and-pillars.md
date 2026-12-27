@@ -332,7 +332,7 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
   | Counts later | Activity (needs 4 days with steps), Fitness and strength (2 weekly answers), Alcohol ("Yes" needs 4 days of answers, and we can't know the answer before), Health numbers until readings count | The score wouldn't come after adding it |
 
 - **Until readings count, Health numbers is never first in the list and never on the Home card** (Dr. Fatima, 5.7). Setup doesn't offer it as a main focus, so nothing else can put it first. If it would be first, the next item goes before it; the rest of the order stays. It is still an item and in "{count} left". If it is the only item left, or all the others are put off or hidden, the Home card hides. One setting (`readingsCount`, false until 2g) turns this rule and the reading line off together.
-- **Activity on a connected phone with no steps** follows the same rule until Connected data is built (RF-192; as built): never first and never on Home, because it has no button to offer. In the list it is a plain row that opens its page. On a phone that isn't connected it can be first, with the Connect button.
+- **Activity** can be first: with the Connect button on a phone that isn't connected, and with "Check settings", which opens Connected data, on a connected phone with no steps (since step 2e). On a phone that can't share health data it is never first and never on Home, because it has no button to offer: in the list it is a plain row that opens its page.
 
 ### A2. Home card (slot F, below the fold)
 

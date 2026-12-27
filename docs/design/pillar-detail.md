@@ -166,7 +166,7 @@ Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family 
 
 The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G42), one action line, and at most one button. Which variant shows:
 
-**Hidden until their screens exist (RF-192, 25 Dec 2026):** "Add now" (button and link) until Areas to add is built, and "Check settings" until Connected data is built. The action line and helper stay, with no button. The Connect button (phone not connected), "Start check-in", "Add a reading" and the quit plan buttons still show. This applies to every table in this file. **"Add now" and "Add" come back with Areas to add (step 1)**; "Check settings" still waits for Connected data.
+**Hidden until their screens exist (RF-192, 25 Dec 2026):** "Add now" (button and link) until Areas to add is built, and "Check settings" until Connected data is built. The action line and helper stay, with no button. The Connect button (phone not connected), "Start check-in", "Add a reading" and the quit plan buttons still show. This applies to every table in this file. **"Add now" and "Add" come back with Areas to add (step 1)**; "Check settings" comes back with Connected data (step 2e) and opens it, only on a connected phone.
 
 **One rule for every area (RF-198, 26 Dec 2026): a page asks only for something the person can answer from it.** The line and its button always belong together. If nothing can be answered now, there is no button and the line says when the question comes, never "Nothing more to do today." unless today's question is really answered.
 

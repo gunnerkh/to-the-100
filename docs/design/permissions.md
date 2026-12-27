@@ -26,7 +26,7 @@ Covers Apple Health, Health Connect (including the privacy-policy rationale scre
 
 ### 2.1 When it's asked
 - Onboarding screen 3, after the consent box: "Connect Apple Health" (primary) · "Not now" ([onboarding](onboarding.md)).
-- After a later "yes" to the health agreement, and from a row in Me until Connected data is built: [7.1](#71-connecting-after-setup-rf-154).
+- After a later "yes" to the health agreement, and from Me → Connected data: [7.1](#71-connecting-after-setup-rf-154).
 - Later: Me → Connected data → "Connect Apple Health", or an Areas to add item that needs Health ("Bring in your steps").
 
 ### 2.2 Primer (later entry points only; onboarding 3 already explains)
@@ -208,9 +208,9 @@ Halimat, 23 Dec 2026. **Before the beta. Built after RF-130, which changes the s
 - **After "Agree and continue"** the app waits at most 1 second for the phone's status, then uses the saved answer. The "yes" is already saved. During that second ✕ and the buttons do nothing; Android Back closes the page, and the step doesn't open.
 - **Closing while connecting, and late answers.** Closing doesn't cancel the phone's prompt. An answer that comes later is saved, and never opens, closes or changes another screen, except that the row and the links (2, 3) go away after a "yes". It is ignored if health information was turned off or the data was deleted meanwhile. If the person opens the step and taps Connect again, the first answer counts for both requests, and the open step shows it.
 
-**2. The row.** Me → Privacy and data, directly under "Health information for your score": a `LinkRow` with a chevron. Label: the same Connect text as the button. Helper: `me.privacy.connectHealthHelper` (**new**). It shows only while the health row says "On" and this phone isn't connected; not while it says "Off" or "Paused". It moves to Connected data when that screen is built.
+**2. The row.** Me → Privacy and data, directly under "Health information for your score": a `LinkRow` with a chevron. Label: the same Connect text as the button. Helper: `me.privacy.connectHealthHelper` (**new**). It shows only while the health row says "On" and this phone isn't connected; not while it says "Off" or "Paused". **Since step 2e** this row and its helper are gone: Connect is the button on [Connected data](connected-data.md).
 
-**3. Home and Activity.** While not connected, "No step data" (`home.stepsNoData`) stays: it is true. Under it, the link is the Connect text instead of "Check settings", and opens the step. The same swap on the Activity page (next step card and "What counts"). No new text. Unsupported phone: no link. Connected phone: "Check settings" follows its own decision (hidden until Connected data is built). Until the phone's status is known, neither link shows. If Activity has all its points but a part is missing, the Connect text replaces "Add now" while this phone isn't connected.
+**3. Home and Activity.** While not connected, "No step data" (`home.stepsNoData`) stays: it is true. Under it, the link is the Connect text instead of "Check settings", and opens the step. The same swap on the Activity page (next step card and "What counts"). No new text. Unsupported phone: no link. Connected phone: "Check settings" opens Connected data (since step 2e). Until the phone's status is known, neither link shows. If Activity has all its points but a part is missing, the Connect text replaces "Add now" while this phone isn't connected.
 
 **4. States of the step.** Each result replaces the text and buttons on the same page and stays until a tap.
 
@@ -276,7 +276,7 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 - Order: title, ✕, text, primary, secondary; from 150%, ✕ comes before the title. Focus goes to the title when the step opens or the title changes. A result without a new title is announced, and focus goes to its text. "Loading…" is announced once.
 - After closing: focus goes to the row or link that opened the step. If that is gone, to "Health information for your score" in Me, the Steps row on Home, or the title on an area page. On How your score works and Why your score moved, focus goes to the page title. After a country change, it goes to "Your country", where the person started.
 
-**9. Test IDs.** `me.connectHealth` with `.title`, `.body`, `.next`, `.connect`, `.notNow`, `.close` (✕), `.busy`, `.openPlayStore`, `.openHealthConnect`, `.done` (the Close button), and `.state.connected`, `.state.notInstalled`, `.state.denied`, `.state.deniedAgain`, `.state.unsupported`. Row: `me.privacy.connectHealth`. Links: `home.today.connectHealth`, `area.detail.nextStep.connectHealth`; in "What counts" the existing `area.detail.addPart.<part>` stays.
+**9. Test IDs.** `me.connectHealth` with `.title`, `.body`, `.next`, `.connect`, `.notNow`, `.close` (✕), `.busy`, `.openPlayStore`, `.openHealthConnect`, `.done` (the Close button), and `.state.connected`, `.state.notInstalled`, `.state.denied`, `.state.deniedAgain`, `.state.unsupported`. Button: `connectedData.connect` (before step 2e, the row `me.privacy.connectHealth`). Links: `home.today.connectHealth`, `area.detail.nextStep.connectHealth`; in "What counts" the existing `area.detail.addPart.<part>` stays.
 
 **10. If time is short.** The row needs the step and its states, so only the automatic opening after a "yes" can be left out. That saves about 0.25 day of 1.5 (Hirao). The three links in 3 need no new text, so build them with the row; otherwise someone on Home doesn't learn where to connect.
 

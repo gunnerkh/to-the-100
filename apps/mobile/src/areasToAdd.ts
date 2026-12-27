@@ -2,6 +2,7 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import { isBuilding, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
 import { areasToAddConfig } from './consts'
 import { countsAtOnce, focusPillarFor, minimumAreasForNumber } from './firstScore'
+import { healthScreenFor, type HealthLink } from './healthAccess'
 import { daysBetween } from './homeState'
 import type { AlcoholAnswer, MainFocus } from './onboardingAnswers'
 import type { ReviewLocalState } from './weeklyReview'
@@ -55,8 +56,9 @@ export type AreaAnswers = {
 export type AreasToAddContext = AreaAnswers & {
   result: ScoreResult
   mainFocus: MainFocus | null
-  // This phone isn't connected to Apple Health or Health Connect, so Activity has a step to offer.
-  canConnectHealth: boolean
+  // Whether this phone is connected to Apple Health or Health Connect. Activity has a button to offer either way, but not on
+  // a phone that can't share health data, or before that is known (null).
+  healthLink: HealthLink | null
 }
 
 // By area points, largest first (A1).
@@ -107,9 +109,9 @@ const canAddNow = (id: AreaItemId, pillar: PillarResult, { alcohol, isStrengthAn
   return true
 }
 
-const canLeadWith = (id: AreaItemId, { canConnectHealth }: AreasToAddContext): boolean => {
+const canLeadWith = (id: AreaItemId, { healthLink }: AreasToAddContext): boolean => {
   if (id === 'healthNumbers') return readingsCount
-  if (id === 'activity') return canConnectHealth
+  if (id === 'activity') return healthScreenFor(healthLink) !== null
   return true
 }
 
@@ -198,12 +200,15 @@ export const itemLineFor = ({ id, pillar }: AreaItem, answers: AreaAnswers, bloo
   return { key: entryFor(pillar, answers)?.lineKey ?? 'pillar.activity.add' }
 }
 
-export type ItemLink = { to: 'addQuestion'; question: EntryQuestion } | { to: 'healthNumberEntry'; number: null } | { to: 'connectHealth' }
+export type ItemLink = { to: 'addQuestion'; question: EntryQuestion } | { to: 'healthNumberEntry'; number: null } | { to: 'connectHealth' } | { to: 'connectedData' }
 
-/** Where an item's button leads. Null for Activity on a connected phone: its settings screen isn't built yet. */
-export const itemLinkFor = ({ id, pillar }: AreaItem, answers: AreaAnswers, canConnectHealth: boolean): ItemLink | null => {
+/** Where an item's button leads. Null for Activity on a phone that can't share health data, or before that is known. */
+export const itemLinkFor = ({ id, pillar }: AreaItem, answers: AreaAnswers, healthLink: HealthLink | null): ItemLink | null => {
   if (id === 'healthNumbers') return { to: 'healthNumberEntry', number: null }
-  if (id === 'activity') return canConnectHealth ? { to: 'connectHealth' } : null
+  if (id === 'activity') {
+    const to = healthScreenFor(healthLink)
+    return to && { to }
+  }
   const entry = entryFor(pillar, answers)
   return entry && { to: 'addQuestion', question: entry.question }
 }

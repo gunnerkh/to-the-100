@@ -53,6 +53,7 @@ export const knownTags = [
   'reminders',
   'profile',
   'help-contact',
+  'connected-data',
   'largeText',
   'seed',
   'offline',

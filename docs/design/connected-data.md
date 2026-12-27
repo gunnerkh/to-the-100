@@ -76,7 +76,7 @@ The status is read when the screen opens and each time the app comes back to the
 - The status always stands under the name, so nothing changes at 200%. Rows grow; "Health Connect tətbiqində bağlıdır" wraps.
 - **The title of the page that connects** (`me.connectHealth.title`, [permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) grows to 150% at most (Halimat, 27 Dec 2026). At 200% the Azerbaijani word "məlumatlarınızı" is wider than a 360 pt phone and would break inside the word. At 150% the title is still larger than the text under it at 200%.
 - One element for each row: "Steps, latest data today". Focus returns to the row or link that opened the screen.
-- Test IDs: `me.connectedData` (row), `connectedData` with `.item.<type>`, `.item.<type>.off`, `.openHealthConnect`, `.help`, `.connect`, `.state.loading`, `.state.error`.
+- Test IDs: `me.connectedData` (row), `connectedData` with `.screen`, `.back`, `.title`, `.item.<type>`, `.item.<type>.off`, `.openHealthConnect`, `.help`, `.saved`, `.connect`, `.openPlayStore`, `.tryAgain`, `.state.loading`, `.state.error`, `.state.notConnected`, `.state.notInstalled`, `.state.unsupported`. Help page: `connectedData.helpPage` with `.screen`, `.back`, `.title`, `.steps`.
 
 ## 6. English
 

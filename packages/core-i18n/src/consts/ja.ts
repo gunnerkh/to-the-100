@@ -1977,9 +1977,6 @@ export const ja: TranslationResource = {
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'スコアに使う健康情報',
       healthDataHelper: 'スコアと提案をつくるためだけに使います。',
-      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
-      // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
-      connectHealthHelper: '歩数と睡眠のデータを取り込みます。',
       healthOff: {
         title: '健康情報の利用をオフにしますか？',
         body: 'スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。',
@@ -2420,6 +2417,8 @@ export const ja: TranslationResource = {
     },
   },
   settings: {
+    // The row in Me and the page title. NEEDS NATIVE REVIEW.
+    connectedData: '連携中のデータ',
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     units: {
       weight: '体重',
@@ -2490,6 +2489,33 @@ export const ja: TranslationResource = {
       privacyPolicy: 'プライバシーポリシー',
       terms: '利用規約',
       appVersion: 'アプリのバージョン：{version}',
+    },
+  },
+  // Me → Connected data. Seima, 27 Dec 2026, step2-connected-data-strings.md 1. Meaning checked by Dr. Fatima the same day.
+  // NEEDS NATIVE REVIEW. Workouts have Apple's word on iPhone and Google's in Health Connect.
+  connectedData: {
+    latest: '最新のデータ：{date}',
+    today: '今日',
+    yesterday: '昨日',
+    latestA11y: '{item}、最新のデータ：{date}',
+    nothingRecent: '過去30日間のデータは見つかりませんでした。',
+    nothingYet: 'データはまだ届いていません。',
+    found: '{healthApp}にデータが見つかりました。',
+    offInHealthConnect: 'ヘルスコネクトでオフ',
+    savedStays: 'あるデータをオフにすると、アプリはそのデータを読み込まなくなります。歩数など、アプリが保存しないデータは表示されなくなります。すでに保存されているものは残りますが、最近のスコアは変わることがあります。',
+    savedDelete: '保存されているものを削除するには、マイページ →「プライバシーとデータ」→「健康情報を削除する」を開いてください。1種類のデータだけでなく、健康情報がすべて削除されます。ただし、生まれた年、性別、身長など、一部の情報は残ります。何が残るかは、削除する前に画面に表示されます。',
+    help: '{app}が読み込めるデータを選ぶ',
+    helpStep1: '「ヘルスケア」アプリを開きます。',
+    helpStep2: '上にある自分の写真またはイニシャルをタップします。',
+    helpStep3: '「アプリ」、「{appIcon}」の順にタップします。',
+    helpStep4: 'データの種類ごとに、オンまたはオフにします。',
+    item: {
+      steps: '歩数',
+      sleep: '睡眠',
+      workouts: 'ワークアウト',
+      workoutsHealthConnect: 'エクササイズ',
+      weight: '体重',
+      height: '身長',
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
