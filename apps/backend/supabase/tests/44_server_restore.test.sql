@@ -569,14 +569,14 @@ select results_eq($$ select * from pg_temp.on_day('2026-11-19') $$, $$ values (4
 create function pg_temp.no_times(p_id text, p_day date, p_more jsonb default '{}') returns jsonb language sql as $$
   select pg_temp.mood(p_id, p_day, '{"rested": null, "sleep_start": null, "sleep_end": null}' || p_more);
 $$;
-select pg_temp.s_push('w1_night', pg_temp.again(pg_temp.night('41', '2026-11-21', '{"rested": 2}'), now() - interval '40 hours'));
-select pg_temp.s_push('w1', pg_temp.again(pg_temp.no_times('41', '2026-11-21'), now() - interval '30 hours'));
-select pg_temp.s_push('w2', pg_temp.again(pg_temp.no_times('42', '2026-11-22'), now() - interval '30 hours'));
-select pg_temp.s_push('w2_night', pg_temp.again(pg_temp.night('42', '2026-11-22', '{"rested": 2}'), now() - interval '40 hours'));
-select pg_temp.s_push('w3_night', pg_temp.again(pg_temp.night('43', '2026-11-23', '{"rested": 2}'), now() - interval '40 hours'));
-select pg_temp.s_push('w3', pg_temp.again(pg_temp.no_times('44', '2026-11-23', '{"sleep_cleared": false}'), now() - interval '30 hours'));
-select pg_temp.s_push('w4', pg_temp.again(pg_temp.no_times('45', '2026-11-24'), now() - interval '30 hours'));
-select pg_temp.s_push('w4_night', pg_temp.again(pg_temp.night('46', '2026-11-24', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('k1_night', pg_temp.again(pg_temp.night('41', '2026-11-21', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('k1', pg_temp.again(pg_temp.no_times('41', '2026-11-21'), now() - interval '30 hours'));
+select pg_temp.s_push('k2', pg_temp.again(pg_temp.no_times('42', '2026-11-22'), now() - interval '30 hours'));
+select pg_temp.s_push('k2_night', pg_temp.again(pg_temp.night('42', '2026-11-22', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('k3_night', pg_temp.again(pg_temp.night('43', '2026-11-23', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('k3', pg_temp.again(pg_temp.no_times('44', '2026-11-23', '{"sleep_cleared": false}'), now() - interval '30 hours'));
+select pg_temp.s_push('k4', pg_temp.again(pg_temp.no_times('45', '2026-11-24'), now() - interval '30 hours'));
+select pg_temp.s_push('k4_night', pg_temp.again(pg_temp.night('46', '2026-11-24', '{"rested": 2}'), now() - interval '40 hours'));
 select results_eq(
   $$ select c.day, c.mood::int, c.rested::int, c.sleep_start, c.sleep_end, c.sleep_cleared, s.original_stamp
      from public.checkins c join private.restored_row_stamps s on s.record_id = c.id and s.stored_at = c.updated_at
@@ -585,21 +585,21 @@ select results_eq(
        now() - interval '30 hours'
      from generate_series('2026-11-21'::timestamp, '2026-11-24', '1 day') as d $$,
   'the newer row wins, also with its empty answers, but "no times" without the mark leaves the night, in either order');
-select is((select result -> 'accepted' -> 0 ->> 'sleep_end' is not null from answers where name = 'w1')
-  and (select result -> 'rekeyed' -> 0 -> 'record' ->> 'sleep_end' is not null from answers where name = 'w3'), true,
+select is((select result -> 'accepted' -> 0 ->> 'sleep_end' is not null from answers where name = 'k1')
+  and (select result -> 'rekeyed' -> 0 -> 'record' ->> 'sleep_end' is not null from answers where name = 'k3'), true,
   'and the phone gets the night back in the answer');
 
-select pg_temp.s_push('w5_night', pg_temp.again(pg_temp.night('47', '2026-11-25'), now() - interval '40 hours'));
-select pg_temp.s_push('w5', pg_temp.again(pg_temp.cleared('47', '2026-11-25'), now() - interval '30 hours'));
-select pg_temp.s_push('w6_night', pg_temp.again(pg_temp.night('48', '2026-11-26'), now() - interval '40 hours'));
-select pg_temp.s_push('w6', pg_temp.again(pg_temp.cleared('49', '2026-11-26'), now() - interval '30 hours'));
+select pg_temp.s_push('k5_night', pg_temp.again(pg_temp.night('47', '2026-11-25'), now() - interval '40 hours'));
+select pg_temp.s_push('k5', pg_temp.again(pg_temp.cleared('47', '2026-11-25'), now() - interval '30 hours'));
+select pg_temp.s_push('k6_night', pg_temp.again(pg_temp.night('48', '2026-11-26'), now() - interval '40 hours'));
+select pg_temp.s_push('k6', pg_temp.again(pg_temp.cleared('49', '2026-11-26'), now() - interval '30 hours'));
 select results_eq($$ select * from pg_temp.on_day('2026-11-25') union all select * from pg_temp.on_day('2026-11-26') $$,
   $$ values (1, null::timestamptz, true), (1, null, true) $$, 'a winning row with the mark does clear it, under either id');
-select pg_temp.s_push('w7_clear', '[{"op": "insert", "record": {"id": "43c00000-0000-4000-8000-000000000041",
+select pg_temp.s_push('k7_clear', '[{"op": "insert", "record": {"id": "43c00000-0000-4000-8000-000000000041",
   "day": "2026-11-21", "mood": 4, "sleep_start": null, "sleep_end": null}}]');
 select results_eq($$ select * from pg_temp.on_day('2026-11-21') $$, $$ values (4, null::timestamptz, true) $$,
   'an ordinary edit without an original stamp clears it, as always');
-select pg_temp.s_push('w8', pg_temp.again(pg_temp.no_times('42', '2026-11-22', '{"deleted": true}'), now() - interval '20 hours'));
+select pg_temp.s_push('k8', pg_temp.again(pg_temp.no_times('42', '2026-11-22', '{"deleted": true}'), now() - interval '20 hours'));
 select ok((select c.deleted and c.sleep_start is null and c.sleep_end is null and c.sleep_cleared is null from public.checkins c
   where c.id = '43c00000-0000-4000-8000-000000000042'), 'a delete sent again keeps no night');
 
