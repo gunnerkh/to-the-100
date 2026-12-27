@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 177 cases: 70 P0, 100 P1, 7 P2. 155 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 the one with RF-154, MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 178 cases: 70 P0, 101 P1, 7 P2. 156 run on the take-home APK (some steps or whole cases on the in-room build, as marked); 18 (MT-BE) need a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a real iPhone and a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -214,7 +214,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 |---|---|---|---|
 | 1 | Tick the box, tap "Connect to Health Connect", deny everything | Back on the consent screen with "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) and a Continue button. See finding MF-03 ("in Me") | |
 | 1a | Tap Continue | "Check your details"; the consent is still recorded as given (the score is calculated) | |
-| 2 | Finish onboarding | Home works. The steps row shows "No step data" (`home.stepsNoData`) with "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`; "Check settings" in builds before RF-154; nothing after RF-192 when the phone is connected), not 0 steps | |
+| 2 | Finish onboarding | Home works. The steps row shows "No step data" (`home.stepsNoData`) with "Connect to Health Connect" (`onboarding.consent.connectHealthConnect`; when the phone is connected, "Check settings" (`home.checkSettings`) from the build with Connected data, and nothing in builds with RF-192 before it), not 0 steps | |
 | 3 | Answer the sleep card in a check-in | Sleep is asked with "Fell asleep" and "Woke up" (`checkIn.sleep.fellAsleep`, `wokeUp`), not a confirm line | |
 
 #### MT-ONB-06 · Health Connect not installed (Android 9 to 13) · **P1**
@@ -510,7 +510,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 |---|---|---|---|
 | 1 | Look at the "Today" card (`home.todayTitle`) | "Check-in" (`home.checkInLabel`) with "N questions" (`home.questions`) and the button "Start check-in" (`home.startCheckIn`). No "Snap or say a meal" (`home.snapOrSay`): this build can't read meals (RF-192). A development build or a build with a server shows it | |
 | 2 | Look at the Sleep row (`home.sleepLabel`) | Last night's sleep as "7 h 20 min" (`home.sleepValue`) with "Confirm in check-in" (`home.sleepConfirm`), or nothing if Health Connect has no sleep | |
-| 3 | Look at the Steps row (`home.stepsLabel`) | "6,240 / 8,000" style (`home.stepsValue`), or "Not in yet" (`stepsNotInYet`) early in the day, or "No step data" (`stepsNoData`) when steps are not shared: with "Connect to Health Connect" if this phone isn't connected (from the build with RF-154), with nothing under it if it is ("Check settings" is hidden until its page is built, RF-192). Never a blank or "0" for missing data | |
+| 3 | Look at the Steps row (`home.stepsLabel`) | "6,240 / 8,000" style (`home.stepsValue`), or "Not in yet" (`stepsNotInYet`) early in the day, or "No step data" (`stepsNoData`) when steps are not shared: with "Connect to Health Connect" if this phone isn't connected (from the build with RF-154), with "Check settings" (`home.checkSettings`) if it is, from the build with Connected data (nothing in builds with RF-192 before it). Never a blank or "0" for missing data | |
 | 4 | Answer one card in a check-in, close it | The row says "N questions left" (`home.questionsLeft`) and the button "Finish check-in" (`home.finishCheckIn`) | |
 | 5 | Finish the check-in | The row says "Done" (`home.checkInDone`); TalkBack reads "Check-in, done. Change answers" (`checkInDoneA11yLabel`); "All done for today. See you tomorrow." (`home.doneMessage`) | |
 
@@ -529,11 +529,11 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| Internal test script 6 (known gaps) | Persona D on Home | AZ, JA | Partly: `area-entry-points.yaml` |
+| Internal test script 6 (known gaps); connected-data.md 8 test 4 | Persona D on Home. From the build with Connected data (2e). The phone is connected and has no step data | AZ, JA, TalkBack | Partly: `area-entry-points.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Look at the Steps row on a connected phone without step data. Open Activity from the list "Areas to add" | No "Check settings" on Home or on the Activity page: the row opens the page, which has no button. No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
+| 1 | Look at the Steps row on a connected phone without step data. Open Activity from the list "Areas to add" | "Check settings" (`home.checkSettings`) shows under the Steps row, and on the Activity page on the next step card and under Steps in "What counts". Each opens "Connected data", and Back returns to the same page, with a screen reader's focus on the link. No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
 | 2 | Look at the tab bar, then tap Progress | Three tabs: Home, Progress, Me. No Family tab. Progress opens a placeholder page; no crash; Back to Home works | |
 
 #### MT-HOME-07 · The first screen without scrolling · **P1**
@@ -1474,7 +1474,7 @@ Coverage: the take-home APK has no AI. From the build with RF-192 it hides "Snap
 
 ## 12. Me and settings (MT-ME)
 
-Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), the language (MT-ME-22), and Help and contact (MT-ME-25). "Notifications" is in MT-NOT-11 to 15. Profile is in MT-ME-23 and 26 to 29. Me has **no** Connected data row yet (finding MF-02); those cases are marked Blocked. App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
+Coverage: what Me has in this build (Need help, How your score works, Privacy and data: health data, AI reading, app lock, export, both deletes), the language the app follows, dark mode, "Your country" (MT-ME-10 to 17, RF-130), connecting Apple Health or Health Connect after setup (MT-ME-18 to 20, RF-154), Connected data (MT-ME-30, 2e), the language (MT-ME-22), and Help and contact (MT-ME-25). "Notifications" is in MT-NOT-11 to 15. Profile is in MT-ME-23 and 26 to 29. Phone permissions have no row in Me yet (finding MF-02). App lock in depth: [app lock test plan](app-lock-test-plan.md) (AL1 to AL30).
 
 #### MT-ME-01 · What Me shows in the phone-only build · **P1**
 
@@ -1484,7 +1484,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Me | First row "Need help?"; then "How your score works"; then "Notifications" (from the build with the reminder settings) and "Language", each with the saved choice under it; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last; then a card with "Help and contact" (from the build with 1f). No offer to turn on AI reading in a build without AI (MT-ME-04) | |
+| 1 | Open Me | First row "Need help?"; then "How your score works"; then a card with "Profile" (from the build with 1e-1), "Connected data" (from the build with 2e, only while health information is on), "Notifications" (from the build with the reminder settings) and "Language", the last two with the saved choice under them; then "Privacy and data" (`me.privacy.title`) with "Health information for your score" (helper "Used only to build your score and suggestions."), "Your country" with the saved choice under it (from the build with RF-130 part 2), "App lock", "Export my data", "Delete my health information" and "Delete my account", the two deletes last; then a card with "Help and contact" (from the build with 1f). No offer to turn on AI reading in a build without AI (MT-ME-04) | |
 | 2 | Look for account rows | No "Sign in" and no "Sign out" row (no backend). No developer links (no "health data check") | |
 
 #### MT-ME-02 · Turn off health information · **P0**
@@ -1720,22 +1720,22 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-154, RF-155; permissions 7.1 | From the build with RF-154. "Continue without agreeing" in setup. The phone has steps and sleep in Health Connect or Apple Health | iPhone, AZ and JA at 200% on 360 x 800 and iPhone SE, TalkBack, VoiceOver | No |
+| RF-154, RF-155; permissions 7.1; connected-data.md 4 | From the build with Connected data (2e). Before it, the Connect row was in Me under "Health information for your score". "Continue without agreeing" in setup. The phone has steps and sleep in Health Connect or Apple Health | iPhone, AZ and JA at 200% on 360 x 800 and iPhone SE, TalkBack, VoiceOver | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → "Health information for your score", tick the box, "Agree and continue" | "Bring in your steps and sleep" (`me.connectHealth.title`) opens by itself. No phone prompt yet. At 200%, ✕ has its own line above the title, and no word in the title breaks in the middle | |
-| 2 | Tap "Not now" | Back on Me, health "On". Directly under it: "Connect to Health Connect" (iPhone "Connect Apple Health") with "Brings in your steps and sleep." The step doesn't open by itself again, also after a restart | |
+| 1 | Me → "Health information for your score", tick the box, "Agree and continue" | "Bring in your steps and sleep" (`me.connectHealth.title`) opens by itself. No phone prompt yet. At 200%, ✕ has its own line above the title, and no word in the title breaks in the middle (the title grows to 150% at most) | |
+| 2 | Tap "Not now". Then Me → "Connected data" (`settings.connectedData`) | Back on Me, health "On", and no Connect row under it. The page has no list: "The app reads your steps and sleep from Health Connect for your score and suggestions. …" (`me.connectHealth.body`; "Apple Health" on iPhone), and the button "Connect to Health Connect" (iPhone "Connect Apple Health"). The step doesn't open by itself again, also after a restart | |
 | 3 | Open Home, then Activity | Home: "No step data" with the same Connect text under it, not "Check settings". Activity: the same text on the next step card and under Steps. Each opens the step; ✕ goes back, with screen-reader focus on the link | |
-| 4 | Open the step and tap Connect. Leave the phone's prompt without answering, if the phone lets you, and look at the step | The phone's prompt opens. **If the app closes by itself here: Fail.** Write down the phone, the Android version and the Health Connect version (RF-155; the cause would be in the library). Behind the prompt: "Loading…"; only Connect is dimmed; "Not now" and ✕ work | |
+| 4 | Me → "Connected data" → "Connect to Health Connect" (iPhone "Connect Apple Health"). In the step, tap Connect. Leave the phone's prompt without answering, if the phone lets you, and look at the step | The phone's prompt opens. **If the app closes by itself here: Fail.** Write down the phone, the Android version and the Health Connect version (RF-155; the cause would be in the library). Behind the prompt: "Loading…"; only Connect is dimmed; "Not now" and ✕ work | |
 | 5 | Allow everything | "Steps and sleep will show on Home once Health Connect shares them. …" (`connected`), "Close" and, on Android only, "Open Health Connect" | |
 | 6 | Android: tap "Open Health Connect" and find Hale (on Android 14 and later: "App permissions", then Hale in the list; note the real taps). Go back | Health Connect opens on its own first page. Back shows the same page of the app | |
 | 6b | iPhone: open the Health app, tap your picture or initials at the top, then Apps, then Hale (permissions.md 2.4; note the real taps) | Hale is there, with steps and sleep | |
-| 7 | Tap "Close" and open Home | Steps show without a restart. The row and the links are gone | |
-| 8 | Android: in Health Connect → App permissions → Hale, turn off steps only, and return. Then turn off sleep too, and return. If Android closed the app, open it again | First: sleep stays, steps "No step data" and never 0, no row. Then: the row and the links are back, and nothing new is read | |
+| 7 | Tap "Close", then Back, and open Home | "Close" goes to "Connected data", now with the rows Steps and Sleep and no Connect button. On Home steps show without a restart, and the Connect links are gone | |
+| 8 | Android: in Health Connect → App permissions → Hale, turn off steps only, and return. Then turn off sleep too, and return. If Android closed the app, open it again | First: sleep stays; steps "No step data" and never 0, with "Check settings", not Connect. Then: Connect is back on "Connected data" and on the links, and nothing new is read | |
 | 9 | Allow both again in Health Connect. Turn health off and on again; then change the country and agree | No step, both times straight back to Me | |
-| 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. The row is in Me | |
-| 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On" and the Connect row shows in Me. If the step was already open, Back closes the step instead, with the same result | |
+| 10 | In-room build only, on a fresh install with "Continue without agreeing": Snap or say a meal → "Take a photo", and agree to the health agreement there | The step doesn't open and the meal goes on. Me → "Connected data" has the Connect button | |
+| 11 | Android, not connected, health "Off": Me → "Health information for your score", tick the box, tap "Agree and continue" and press Android Back straight after it | The page closes. Health is "On", "Connected data" shows in Me and has the Connect button. If the step was already open, Back closes the step instead, with the same result | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part.** Step 1 not as written in JA at 200%: the title breaks inside データ (point O5, accepted for now); in AZ it passes. Step 5 ran as written, step 7 with steps only (no sleep data), steps 2 and 4 in part. Not run: 3, 6b, 9, 10, everything on Android, screen readers.
 
@@ -1743,19 +1743,19 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-154, RF-155; permissions 7.1 | Android with Health Connect, from the build with RF-154. Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step. Steps **and** sleep for today are in Health Connect. Run once on Android 14 or later and once on Android 13 or older with the Health Connect app | AZ, JA, 200% | No |
+| RF-154, RF-155; permissions 7.1 | Android with Health Connect, from the build with Connected data (2e). Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step. Steps **and** sleep for today are in Health Connect. Run once on Android 14 or later and once on Android 13 or older with the Health Connect app | AZ, JA, 200% | No |
 
 In every step where you tap Connect: if the app closes by itself, it is a Fail (write down the same as in MT-ME-18 step 4). "In Health Connect" means Health Connect → App permissions → Hale. If Android closes the app after a change there, open it again.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → "Connect to Health Connect" → Connect, and refuse | "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) with "Close". The row stays | |
-| 2 | Open the step, tap Connect and refuse again | "Turn on access in Health Connect" (`permissions.hc.cancelledTwiceTitle`) with "Open Health Connect" and "Not now". If the phone shows no prompt this time, that is fine | |
-| 3 | **Only steps.** Tap "Open Health Connect", allow only steps, and return | The Connected page, without a new prompt. On Home steps arrive; sleep shows no data and never 0. The app doesn't ask for sleep or call it refused | |
-| 4 | **Only sleep.** In Health Connect turn steps off and sleep on, and return | Sleep arrives; steps show "No step data" and never 0. No row in Me | |
-| 5 | **Allowed after a refusal.** Uninstall and install the app again (this also removes its access in Health Connect; check that) and repeat the preconditions. Tap Connect, refuse once, "Close". In Health Connect allow both, and return | Steps and sleep are read without a tap in the app. The row is gone | |
-| 6 | **Never asked.** Uninstall and install the app again (this also removes its access in Health Connect; check that) and repeat the preconditions. In Health Connect allow only steps, and return to the app | Nothing is read and the row stays | |
-| 7 | Tap the row, then Connect | No prompt. The Connected page shows at once, and steps arrive | |
+| 1 | Me → "Connected data" → "Connect to Health Connect" → Connect, and refuse | "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) with "Close". It goes back to "Connected data", which still has the Connect button | |
+| 2 | Tap "Connect to Health Connect" again, then Connect, and refuse again | "Turn on access in Health Connect" (`permissions.hc.cancelledTwiceTitle`) with "Open Health Connect" and "Not now". If the phone shows no prompt this time, that is fine | |
+| 3 | **Only steps.** Tap "Open Health Connect", allow only steps, and return | The Connected page, without a new prompt. On Home steps arrive; sleep shows no data and never 0. The app doesn't ask for sleep. "Close" goes to "Connected data": Steps with its latest date, Sleep "Off in Health Connect" (`connectedData.offInHealthConnect`) | |
+| 4 | **Only sleep.** In Health Connect turn steps off and sleep on, and return | Sleep arrives; steps show "No step data" and never 0. "Connected data" shows Steps "Off in Health Connect" and Sleep with its latest date, and no Connect button | |
+| 5 | **Allowed after a refusal.** Uninstall and install the app again (this also removes its access in Health Connect; check that) and repeat the preconditions. Tap Connect, refuse once, "Close". In Health Connect allow both, and return | Steps and sleep are read without a tap in the app. "Connected data" shows both rows and no Connect button | |
+| 6 | **Never asked.** Uninstall and install the app again (this also removes its access in Health Connect; check that) and repeat the preconditions. In Health Connect allow only steps, and return to the app | Nothing is read. "Connected data" has no rows and still has the Connect button | |
+| 7 | On "Connected data", tap "Connect to Health Connect", then Connect | No prompt. The Connected page shows at once, and steps arrive | |
 
 Not possible by hand: health information turned off while the phone's prompt is open. The late "yes" must not be saved (unit tests: `healthAccess.test.tsx`, `connectHealth.test.tsx`).
 
@@ -1763,15 +1763,16 @@ Not possible by hand: health information turned off while the phone's prompt is 
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-154, RF-155; permissions 7.1 | From the build with RF-154. Android 13 or older **without** the Health Connect app, with the Play Store. Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step | AZ, JA, 200% | No (needs a phone without the app) |
+| RF-154, RF-155; permissions 7.1 | From the build with Connected data (2e). Android 13 or older **without** the Health Connect app, with the Play Store. Fresh install, "Continue without agreeing" in setup, then health on in Me and "Not now" on the step | AZ, JA, 200% | No (needs a phone without the app) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → "Connect to Health Connect" → Connect | "Install Health Connect to add your steps automatically" (`onboarding.consent.installHealthConnect`) with "Open Play Store" and "Not now". The app doesn't close by itself | |
-| 2 | Tap "Open Play Store", don't install, and return | The same page. "Not now" goes back to Me, and the row stays | |
-| 3 | Open the page again, install Health Connect from the Play Store, and return | The step "Bring in your steps and sleep" again. Nothing is read | |
-| 4 | Tap "Not now". In Health Connect add data (or connect an app that has it) and allow steps and sleep for Hale, and return | Still nothing is read, and the row stays | |
-| 5 | Tap the row, then Connect | The Connected page without a prompt. Steps and sleep arrive | |
+| 1 | Me → "Connected data" | The page itself says "Install Health Connect to add your steps automatically" (`onboarding.consent.installHealthConnect`) with "Open Play Store". No Connect button, no "Not now", no list | |
+| 1b | Home → "Connect to Health Connect" under Steps → Connect | The step says the same, with "Open Play Store" and "Not now". The app doesn't close by itself. "Not now" goes back to Home | |
+| 2 | Me → "Connected data" → "Open Play Store", don't install, and return | The same page. Back goes to Me | |
+| 3 | Open the page again, install Health Connect from the Play Store, and return | Without a tap in the app, the page has "Connect to Health Connect" instead of "Open Play Store". Nothing is read | |
+| 4 | In Health Connect add data (or connect an app that has it) and allow steps and sleep for Hale, and return | Still nothing is read, and the page still has the Connect button | |
+| 5 | Tap "Connect to Health Connect", then Connect | The Connected page without a prompt. Steps and sleep arrive | |
 
 #### MT-ME-21 · The AI reading agreement can be read at every text size · **P0**
 
@@ -1950,6 +1951,32 @@ After a finished plan (the exact quit date), and an answer 13 months old: unit t
 | 2 | "No or rarely" | Saves and closes; the row says "No or rarely". The points don't jump to full. No Alcohol card the next time the check-in opens | |
 | 3 | The same with drinks on 5 days | No note | |
 | 4 | Backend build: a second phone on the same account | The same answer after the sync | |
+
+#### MT-ME-30 · Me → Connected data · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [connected-data.md](../design/connected-data.md) 2 to 5 and 8; permissions 2.4 | From the build with Connected data (2e). Health information on, this phone not connected. Steps for today and sleep for last night are in Health Connect or Apple Health. Steps marked iPhone or Android run on that phone only; **step 8 needs a real iPhone** | iPhone, Android, AZ and JA at 200% on 360 x 800, Dark, TalkBack, VoiceOver | Partly: `connected-data.yaml` (not connected, the Connect step, iPhone after "Don't Allow", the help page) |
+
+This version has two rows, Steps and Sleep. No step may show a number of steps or hours of sleep on this page. If Android closes the app after a change in Health Connect, open it again.
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → "Connected data" (`settings.connectedData`, under "Profile") | No list. `me.connectHealth.body`, `me.connectHealth.next` and "Connect to Health Connect" (iPhone "Connect Apple Health"). Nothing about saved data on a phone that was never connected | |
+| 2 | Tap the button. In the step tap "Not now"; then open it again, connect, allow everything and tap "Close" | "Not now" and "Close" both come back to this page. After connecting: Steps and Sleep, each with "Latest data: today" (`connectedData.latest`), or the date of the newest data ("yesterday", "3 December") | |
+| 3 | Read the text under the list | "If you turn an item off, the app stops reading it. … What's already saved stays, but your recent scores may change." (`connectedData.savedStays`), then "To delete it, go to Me → Privacy and data → Delete my health information. …" (`connectedData.savedDelete`) | |
+| 4 | **Android, one item off.** Tap "Open Health Connect" (`permissions.hc.open`), turn off steps for Hale, and return | At once, without a tap in the app: Steps "Off in Health Connect" (`connectedData.offInHealthConnect`), Sleep with its date. Home: "No step data", never 0, with "Check settings", which opens this page | |
+| 5 | Android: turn steps on again and return. Then turn off both and return | First: Steps has its date again. Then: no list, the Connect button is back, and the text about saved data still shows | |
+| 6 | iPhone: in the Health app turn off steps for Hale and return | Steps "No data found for the last 30 days." (`connectedData.nothingRecent`). Nowhere "off", "on" or "refused": Apple doesn't tell the app | |
+| 7 | iPhone, fresh install: connect and tap "Don't Allow" | The page counts as connected: both rows "No data found for the last 30 days.", no Connect button | |
+| 8 | **Real iPhone, help steps.** Tap "Choose what Hale can read" (`connectedData.help`) and follow the four steps exactly as written, in EN, AZ and JA. Write down the iOS version and the real taps | The page has the same title and four steps: "Open the Health app.", "Tap your picture or initials at the top.", "Tap Apps, then Hale.", "Turn items on or off." Every step matches the phone, and the last one reaches the switches for steps and sleep. **A step that doesn't match: Fail** (the text must change). Back goes to "Connected data", with VoiceOver's focus on the row | |
+| 9 | **Health information off.** Me → "Health information for your score" → "Turn off". Look at the card with "Profile" | No "Connected data" row. Turn health on again: the row is back | |
+| 10 | Connected, turn on airplane mode, close the app and open the page. A build without a server; then, signed in, a backend build | Without a server: the rows as before. Signed in: "This setting couldn't be loaded." (`me.privacy.loadError`) with "Try again" and no rows, never "No data found"; once online, "Try again" brings the rows | |
+| 11 | "Delete my health information" (made-up data only), agree to health information again, connect again if the page asks, and open the page | Steps and Sleep say "Nothing has arrived yet." (`connectedData.nothingYet`) until there is newer data, not "No data found for the last 30 days." | |
+| 12 | AZ, then JA, at 200% on 360 x 800: the page not connected, connected, with an item off (Android), and the help page (iPhone) | Nothing cut off or overlapping, no break inside a word, the page scrolls to its last line. "Health Connect tətbiqində bağlıdır" wraps between words | |
+| 13 | TalkBack or VoiceOver, connected | Starts on the title. One element for each row: "Steps, latest data today" (`connectedData.latestA11y`). The arrows in the text about deleting aren't read as "arrow". After Back the focus is on the "Connected data" row in Me | |
+
+By unit test, not by hand: health information turned off while the page is open closes it, a phone that can't share health data, a reading that fails (`connectedDataScreen.test.tsx`, `connectedDataSync.test.tsx`).
 
 ---
 
@@ -2664,8 +2691,8 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
 | MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
-| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). **Tobacco, weight, waist, hide weight and alcohol built** with 1e-2, 27 Dec (MT-ME-26 to 29). Open: phone permissions, Connected data |
-| MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: open, true once MF-02 lands |
+| MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data. **Notifications built** with 1d, 26 Dec (MT-NOT-11 to 14), the review day with RF-210 R3 (MT-NOT-15). **Language built** with 1c, 26 Dec (MT-ME-22). **Profile's first card and the units built** with 1e-1, 26 Dec (MT-ME-23, 24). **Tobacco, weight, waist, hide weight and alcohol built** with 1e-2, 27 Dec (MT-ME-26 to 29). **Connected data built** with 2e, 27 Dec (MT-ME-30). Open: phone permissions |
+| MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **`kept.profile` fixed 12 Dec:** "You can change them in Me." dropped until the Profile row exists (Dr. Fatima), no full stop (Halimat), AZ/JA confirmed (Seima). The height line is gone: the Body page asks for the height itself (Areas to add, 26 Dec). The `permissionDenied` line: true since RF-154; since 2e the way is Me → Connected data (MT-ME-19 step 1) |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10 (Blocked), MT-NOT-11 to 15 | Sulaman, Halimat. In scope first under G-01. **NT7 built** with 1d, 26 Dec: "Turn on" and "Open settings" are the way back. The review day: RF-210 R3. **Open:** NT6's card on Home |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
@@ -2697,13 +2724,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 16 | 1 | 29 |
+| MT-ME | 12 | 17 | 1 | 30 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 11 | 7 | 0 | 18 |
-| **All** | **70** | **100** | **7** | **177** |
+| **All** | **70** | **101** | **7** | **178** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2716,7 +2743,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 12, MT-FOC-01 to 05, MT-AREA-04 |
-| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
+| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30 |
 | PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) and MT-AREA-08 step 4 |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 12, MT-SCORE-01, 02 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
@@ -2728,6 +2755,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 18 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
+| Connected data in Me (2e) | MT-ME-30, MT-HOME-06 step 1 |
 | AI reading agreement (RF-169) | MT-ME-21 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
@@ -2767,7 +2795,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 
 | # | Question or gap | For | Status |
 |---|---|---|---|
-| G-01 | Me's missing rows (MF-02) | Kataoka | **Ruled:** all five in scope before 18 Jan, in this order: Notifications and NT6, then Language, then Profile with hide weight, then Connected data |
+| G-01 | Me's missing rows (MF-02) | Kataoka | **Ruled:** all five in scope before 18 Jan, in this order: Notifications and NT6, then Language, then Profile with hide weight, then Connected data. All built by 27 Dec (MF-02 has what is left) |
 | G-02 | Snap and consent in a build without AI (MF-07) | Dr. Fatima, Hirao | **Ruled and fixed in #276:** Snap checks "AI available" before consent. Dr. Fatima preferred, but did not require, a fix before Monday |
 | G-03 | Save screen sign-in buttons in the phone-only build (MF-08) | Kataoka, Dr. Fatima | **Ruled:** fixed in code before the next phone-only handout; for Monday, a script line only. **Fixed by RF-192** |
 | G-04 | "Offline · will sync" without sync (MF-01) | Hirao, Halimat | **Ruled:** hide the line when there is no backend |

@@ -173,7 +173,8 @@ On each: nothing cut off, nothing overlapping, the main button visible or reacha
 
 ## 6. Known gaps: no need to report
 
-- Areas to add, Connected data, the Family tab and the paywall are not built, and nothing leads to them. If you see "This part isn't built yet" anywhere, write a note.
+- The Family tab and the paywall are not built, and nothing leads to them. If you see "This part isn't built yet" anywhere, write a note.
+- Me → "Connected data" and "Check settings" (on Home and in Activity) are only in builds with Connected data (27 December 2026 or later), and the list "Areas to add" only in builds from 26 December 2026. In an older build they are missing; that is expected.
 - The day of the weekly review can be changed in Me → Notifications only in builds with RF-210 R3. Builds from before 26 December 2026 have no reminder settings in Me at all.
 - The crisis lines are not checked yet. The home-test build hides them; the in-room build shows them under a banner.
 - "Snap or say a meal" does not show in the home-test build. It is tried in the room (section 8).
