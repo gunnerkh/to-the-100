@@ -5,7 +5,7 @@
 -- rehearsal with real dumps is a later PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(93);
+select plan(107);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -455,6 +455,114 @@ select results_eq(
   $$ select c.mood::int, s.original_stamp from public.checkins c join private.restored_row_stamps s on s.record_id = c.id
      where c.id = '43c00000-0000-4000-8000-000000000013' $$,
   $$ values (5, now() - interval '30 hours') $$, 'and its answers and its stamp win');
+
+-- Sleep times (section 4): a row sent again that loses still gives its night, or "I removed it", to a stored row that has
+-- neither. N = 22:00 to 06:00. Each night here is another day.
+create function pg_temp.night(p_id text, p_day date, p_more jsonb default '{}') returns jsonb language sql as $$
+  select jsonb_build_object('id', '43c00000-0000-4000-8000-0000000000' || p_id, 'day', p_day, 'mood', 1,
+    'sleep_start', (p_day - 1) + time '22:00', 'sleep_end', p_day + time '06:00') || p_more;
+$$;
+create function pg_temp.cleared(p_id text, p_day date) returns jsonb language sql as $$
+  select pg_temp.night(p_id, p_day, '{"sleep_start": null, "sleep_end": null, "sleep_cleared": true}');
+$$;
+create function pg_temp.mood(p_id text, p_day date, p_more jsonb default '{}') returns jsonb language sql as $$
+  select jsonb_build_object('id', '43c00000-0000-4000-8000-0000000000' || p_id, 'day', p_day, 'mood', 4) || p_more;
+$$;
+-- S pushes, then a minute passes. The answer is kept under p_name.
+create function pg_temp.s_push(p_name text, p_changes jsonb) returns void language plpgsql as $$
+begin
+  insert into answers values (p_name, pg_temp.push('43000000-0000-4000-8000-000000000002', 'checkins', p_changes));
+  perform pg_temp.minute_later('43000000-0000-4000-8000-000000000002');
+end;
+$$;
+create function pg_temp.on_day(p_day date) returns table (mood int, wakes timestamptz, cleared boolean) language sql as $$
+  select c.mood::int, c.sleep_end, c.sleep_cleared from public.checkins c
+  where c.user_id = '43000000-0000-4000-8000-000000000002' and c.day = p_day;
+$$;
+
+select pg_temp.s_push('n1_mood', pg_temp.fresh(pg_temp.mood('31', '2026-11-11')));
+select pg_temp.s_push('n1', pg_temp.again(pg_temp.night('31', '2026-11-11'), now() - interval '40 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-11') $$,
+  $$ values (4, '2026-11-11T06:00:00Z'::timestamptz, null::boolean) $$,
+  'a newer answer from another phone wins, and the older row still fills the night');
+select results_eq(
+  $$ select r ->> 'mood', (r ->> 'sleep_end')::timestamptz, (r ->> 'updated_at')::timestamptz
+     from (select result -> 'accepted' -> 0 as r from answers where name = 'n1') a $$,
+  $$ values ('4', '2026-11-11T06:00:00Z'::timestamptz, now()) $$,
+  'the phone gets the filled row, which has a new time so other phones download it');
+select is((select original_stamp from private.restored_row_stamps where record_id = '43c00000-0000-4000-8000-000000000031'),
+  now() - interval '1 minute', 'and the row keeps the version it had');
+
+select pg_temp.s_push('n2_mood', pg_temp.fresh(pg_temp.mood('32', '2026-11-12')));
+select pg_temp.s_push('n2', pg_temp.again(pg_temp.night('33', '2026-11-12'), now() - interval '40 hours'));
+select results_eq(
+  $$ select r ->> 'from_id', r -> 'record' ->> 'id', r -> 'record' ->> 'mood', (r -> 'record' ->> 'sleep_end')::timestamptz
+     from (select result -> 'rekeyed' -> 0 as r from answers where name = 'n2') a $$,
+  $$ values ('43c00000-0000-4000-8000-000000000033', '43c00000-0000-4000-8000-000000000032', '4', '2026-11-12T06:00:00Z'::timestamptz) $$,
+  'the same for the same day under another id');
+
+-- The stored row was itself sent again, without the night. Filling it doesn't make it newer than it is.
+select pg_temp.s_push('n3_mood', pg_temp.again(pg_temp.mood('34', '2026-11-13'), now() - interval '35 hours'));
+select pg_temp.s_push('n3', pg_temp.again(pg_temp.night('34', '2026-11-13'), now() - interval '40 hours'));
+select pg_temp.s_push('n3_newer', pg_temp.again(
+  pg_temp.night('34', '2026-11-13', '{"mood": 5, "sleep_end": "2026-11-13T07:00:00Z"}'), now() - interval '30 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-13') $$,
+  $$ values (5, '2026-11-13T07:00:00Z'::timestamptz, null::boolean) $$,
+  'a newer correction still wins over a row that was filled');
+select pg_temp.s_push('n3_older', pg_temp.again(pg_temp.night('34', '2026-11-13'), now() - interval '40 hours'));
+select is((select wakes from pg_temp.on_day('2026-11-13')), '2026-11-13T07:00:00Z'::timestamptz,
+  'and an older night never replaces a stored one');
+
+-- Cleared before the restore, and the server lost the day.
+select pg_temp.s_push('n4', pg_temp.again(pg_temp.cleared('35', '2026-11-14'), now() - interval '30 hours'));
+select pg_temp.s_push('n4_older', pg_temp.again(pg_temp.night('35', '2026-11-14'), now() - interval '40 hours'));
+select pg_temp.s_push('n4_other', pg_temp.again(pg_temp.night('36', '2026-11-14'), now() - interval '40 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-14') $$, $$ values (1, null::timestamptz, true) $$,
+  'a night cleared before the restore: the row sent again says so, and older nights stay out, under either id');
+select pg_temp.s_push('n4_newer', pg_temp.again(pg_temp.night('35', '2026-11-14'), now() - interval '26 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-14') $$,
+  $$ values (1, '2026-11-14T06:00:00Z'::timestamptz, null::boolean) $$, 'a night confirmed after that clear wins');
+
+-- The clear itself comes in a row that loses.
+select pg_temp.s_push('n5_mood', pg_temp.fresh(pg_temp.mood('37', '2026-11-15')));
+select pg_temp.s_push('n5', pg_temp.again(pg_temp.cleared('37', '2026-11-15'), now() - interval '30 hours'));
+select pg_temp.s_push('n5_older', pg_temp.again(pg_temp.night('38', '2026-11-15'), now() - interval '40 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-15') $$, $$ values (4, null::timestamptz, true) $$,
+  'a losing row passes on that the night was cleared, and an older night stays out');
+
+-- Cleared after the restore, by an ordinary edit.
+select pg_temp.s_push('n6', pg_temp.again(pg_temp.night('39', '2026-11-16'), now() - interval '30 hours'));
+select pg_temp.s_push('n6_clear', '[{"op": "update", "record": {"id": "43c00000-0000-4000-8000-000000000039",
+  "sleep_start": null, "sleep_end": null}}]');
+select pg_temp.s_push('n6_older', pg_temp.again(pg_temp.night('39', '2026-11-16'), now() - interval '40 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-16') $$, $$ values (1, null::timestamptz, true) $$,
+  'a night cleared after the restore stays cleared');
+
+-- A deleted check-in.
+select pg_temp.s_push('n7', pg_temp.again(pg_temp.mood('3a', '2026-11-17', '{"deleted": true}'), now() - interval '40 hours'));
+select pg_temp.s_push('n7_night', pg_temp.again(pg_temp.night('3a', '2026-11-17'), now() - interval '30 hours'));
+select pg_temp.s_push('n7_clear', pg_temp.again(pg_temp.cleared('3a', '2026-11-17'), now() - interval '30 hours'));
+select ok((select c.deleted and c.sleep_end is null and c.sleep_cleared is null from public.checkins c
+  where c.id = '43c00000-0000-4000-8000-00000000003a'), 'a deleted check-in is never filled');
+
+-- An app from before the mark.
+select pg_temp.s_push('n8_mood', pg_temp.fresh(pg_temp.mood('3b', '2026-11-18')));
+insert into answers values
+  ('n8', pg_temp.push('43000000-0000-4000-8000-000000000002', 'checkins',
+    pg_temp.again(pg_temp.mood('3b', '2026-11-18'), now() - interval '40 hours')
+    || pg_temp.again(pg_temp.night('3b', '2026-11-18', '{"sleep_start": null, "sleep_end": null}'), now() - interval '39 hours')));
+select is((select updated_at from public.checkins where id = '43c00000-0000-4000-8000-00000000003b'), now() - interval '1 minute',
+  'a losing row that says nothing about the night, or "no times" without the mark, writes nothing');
+select pg_temp.minute_later('43000000-0000-4000-8000-000000000002');
+select pg_temp.s_push('n8_night', pg_temp.again(pg_temp.night('3b', '2026-11-18'), now() - interval '41 hours'));
+select is((select wakes from pg_temp.on_day('2026-11-18')), '2026-11-18T06:00:00Z'::timestamptz,
+  'and "no times" without the mark does not count as cleared: it may only mean that there never were any');
+
+-- A row that says another day under the same id is not the same night.
+select pg_temp.s_push('n9_mood', pg_temp.fresh(pg_temp.mood('3c', '2026-11-19')));
+select pg_temp.s_push('n9', pg_temp.again(pg_temp.night('3c', '2026-11-20'), now() - interval '40 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-19') $$, $$ values (4, null::timestamptz, null::boolean) $$,
+  'a night of another day is not filled in');
 
 -- Stamps that make no sense
 select is(pg_temp.push('43000000-0000-4000-8000-000000000002', 'checkins', '[{"op": "insert", "original_stamp": "soon",

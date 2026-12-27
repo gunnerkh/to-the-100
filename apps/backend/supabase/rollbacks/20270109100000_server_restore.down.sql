@@ -1,5 +1,5 @@
 -- Rolls back 20270109100000_server_restore (RF-231): sync_push and sync_pull without a restore id, health_erase_conflict without the
--- check of a higher epoch, the erase and the purge as they were, and the two tables go.
+-- check of a higher epoch, the erase, the purge and the sleep times trigger as they were, and the two tables go.
 --
 -- Only for a server that was never restored: it refuses to run otherwise. Without the restore id a phone would read rows
 -- the server lost as deleted.
@@ -458,6 +458,30 @@ begin
 end;
 $$;
 
+drop function private.fill_night(uuid, jsonb, jsonb);
+-- As in 20270108200000_checkin_sleep_times. Nights already marked stay marked.
+create or replace function private.keep_saved_sleep_times()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.sleep_cleared := null;
+  if tg_op = 'UPDATE' then
+    if new.sleep_only_if_empty and (old.sleep_end is not null or old.sleep_cleared) then
+      new.sleep_start := old.sleep_start;
+      new.sleep_end := old.sleep_end;
+    end if;
+    if new.sleep_end is null and (old.sleep_end is not null or old.sleep_cleared) then
+      new.sleep_cleared := true;
+    end if;
+  end if;
+  new.sleep_only_if_empty := null;
+  return new;
+end;
+$$;
+comment on column public.checkins.sleep_cleared is
+  'True = the account had sleep times for this night and the person removed them; otherwise null. Set by a trigger only.';
 drop function private.save_restored_stamp(text, uuid, jsonb, timestamptz);
 drop function private.restored_row_version(text, uuid, jsonb);
 delete from private.user_data_tables where table_schema = 'private' and table_name = 'restored_row_stamps';

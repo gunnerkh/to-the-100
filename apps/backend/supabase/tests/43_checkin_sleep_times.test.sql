@@ -4,7 +4,7 @@
 -- A = 1111... (consent, two phones, erases), B = 2222... (consent), C = 3333... (no health consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -265,6 +265,24 @@ select public.delete_user_data('22222222-2222-2222-2222-222222222222');
 reset role;
 select is_empty($$ select 1 from public.checkins where user_id = '22222222-2222-2222-2222-222222222222' $$,
   'account deletion removes the times');
+
+-- A phone may also say that a night was cleared (RF-231): after a restore the server can have lost the night it knew.
+-- Last, because A has no check-ins left here (health epoch 1).
+set local role authenticated;
+insert into pushes values ('mark', public.sync_push('checkins', $$[
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000031", "day": "2026-11-21", "deleted": false, "sleep_start": null, "sleep_end": null, "sleep_cleared": true}},
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000032", "day": "2026-11-22", "deleted": false, "sleep_start": "2026-11-21T22:00:00Z", "sleep_end": "2026-11-22T06:00:00Z", "sleep_cleared": true}},
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000033", "day": "2026-11-23", "deleted": false, "sleep_start": null, "sleep_end": null}},
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000034", "day": "2026-11-24", "deleted": false, "sleep_start": null, "sleep_end": null, "sleep_cleared": false}},
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000035", "day": "2026-11-25", "deleted": true, "sleep_cleared": true}},
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000036", "day": "2026-11-26", "deleted": false}},
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-000000000036", "sleep_start": null, "sleep_end": null, "sleep_cleared": true}},
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-000000000031", "sleep_start": "2026-11-20T22:00:00Z", "sleep_end": "2026-11-21T06:00:00Z", "sleep_only_if_empty": true}}]$$, 1));
+select results_eq(
+  $$ select extract(day from day)::int, sleep_end is not null, sleep_cleared from public.checkins where day between '2026-11-21' and '2026-11-26' order by day $$,
+  $$ values (21, false, true), (22, true, null), (23, false, null), (24, false, null), (25, false, null), (26, false, true) $$,
+  'the mark is kept for a night without times, new or stored, and an import respects it; not with times, not as false, not once deleted; without it "no times" is just that');
+reset role;
 
 select * from finish();
 rollback;

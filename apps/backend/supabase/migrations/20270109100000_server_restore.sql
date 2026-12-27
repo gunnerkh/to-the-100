@@ -7,6 +7,8 @@
 --      its rows from after the backup again.
 --   2. private.restored_row_stamps: a row sent again gets a new updated_at, so other phones download it, and its original
 --      one is kept here. sync_push compares the original stamps, so the newest version wins whichever phone comes first.
+--      A check-in that loses still fills a night the stored one has nothing about (private.fill_night), and a phone can
+--      say that a night was cleared (`sleep_cleared`), because the server may have lost the night it knew.
 --   3. A phone whose health epoch is higher than the server's is refused with PT412 `health_epoch_ahead`; nothing is
 --      deleted. Before, such a push was accepted.
 --   4. The purge keeps the delete markers of emptied tables while a restore is recorded.
@@ -119,6 +121,63 @@ revoke all on function private.restored_row_version(text, uuid, jsonb) from publ
 revoke all on function private.save_restored_stamp(text, uuid, jsonb, timestamptz) from public, anon, authenticated;
 grant execute on function private.restored_row_version(text, uuid, jsonb) to sync_writer;
 grant execute on function private.save_restored_stamp(text, uuid, jsonb, timestamptz) to sync_writer;
+
+-- A check-in sent again is one row, but its night is an answer of its own: another phone may have answered the mood later
+-- without ever having seen the night, and then the whole older row loses. So the night, or that the person cleared it, goes
+-- into the stored row if that has neither. The row gets a new updated_at, so phones download it, and keeps its version, so a
+-- correction that comes later still wins. Returns the row as it is then. Hirao's rule (27 Dec 2026): a deleted check-in is
+-- never filled, and an older night never replaces a stored one. The same day too, because an id alone doesn't name a night.
+create function private.fill_night(p_user_id uuid, p_stored jsonb, p_older jsonb)
+returns jsonb
+language plpgsql
+volatile
+set search_path = ''
+as $$
+declare
+  v_version timestamptz := private.restored_row_version('checkins', p_user_id, p_stored);
+  v_row jsonb;
+begin
+  update public.checkins as t
+  set sleep_start = r.sleep_start, sleep_end = r.sleep_end, sleep_cleared = r.sleep_cleared
+  from jsonb_populate_record(null::public.checkins, p_older) as r
+  where t.id = (p_stored ->> 'id')::uuid and t.user_id = p_user_id and t.day = r.day and not t.deleted
+    and t.sleep_end is null and t.sleep_cleared is not true
+    and (r.sleep_end is not null or r.sleep_cleared)
+  returning to_jsonb(t) into v_row;
+  if v_row is null then
+    return p_stored;
+  end if;
+  perform private.save_restored_stamp('checkins', p_user_id, v_row, v_version);
+  return v_row;
+end;
+$$;
+revoke all on function private.fill_night(uuid, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function private.fill_night(uuid, jsonb, jsonb) to sync_writer;
+
+-- As in 20270108200000_checkin_sleep_times, except that a phone can also say that a night was cleared. Until now only a
+-- night the server had itself could be marked. It still can't take the mark away: only new times do.
+create or replace function private.keep_saved_sleep_times()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_is_cleared boolean := coalesce(new.sleep_cleared, false);
+begin
+  if tg_op = 'UPDATE' then
+    if new.sleep_only_if_empty and (old.sleep_end is not null or old.sleep_cleared) then
+      new.sleep_start := old.sleep_start;
+      new.sleep_end := old.sleep_end;
+    end if;
+    v_is_cleared := v_is_cleared or old.sleep_end is not null or coalesce(old.sleep_cleared, false);
+  end if;
+  new.sleep_cleared := case when new.sleep_end is null and v_is_cleared then true end;
+  new.sleep_only_if_empty := null;
+  return new;
+end;
+$$;
+comment on column public.checkins.sleep_cleared is
+  'True = there were sleep times for this night and the person removed them; otherwise null. Kept by a trigger; a phone can set it, not remove it.';
 
 -- 3. A health epoch that is too high -------------------------------------------------------------------------------------
 
@@ -318,6 +377,9 @@ begin
             if (v_stored ->> 'deleted')::boolean
                or (not coalesce((v_record ->> 'deleted')::boolean, false)
                    and v_stamp <= private.restored_row_version(p_table, v_user, v_stored)) then
+              if p_table = 'checkins' then
+                v_stored := private.fill_night(v_user, v_stored, v_record);
+              end if;
               v_op := null;
               v_stamp := null;
               v_row := v_stored - 'user_id';
@@ -360,6 +422,9 @@ begin
               into v_stored
               using v_record, v_user;
               if v_stamp <= private.restored_row_version(p_table, v_user, v_stored) then
+                if p_table = 'checkins' then
+                  v_stored := private.fill_night(v_user, v_stored, v_record);
+                end if;
                 v_rekeyed := v_rekeyed
                   || jsonb_build_array(jsonb_build_object('from_id', v_id, 'record', v_stored - 'user_id'));
                 continue;

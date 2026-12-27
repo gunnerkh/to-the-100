@@ -973,10 +973,16 @@ Every accepted write gets a new `updated_at`, or other phones would not download
 | a tombstone | the tombstone stays |
 | a live row, and the re-sent one is a tombstone | deleted (delete wins) |
 | an older version | the re-sent one is stored |
-| the same or a newer version | nothing is written; the phone gets the stored row |
+| the same or a newer version | nothing is written, except a night (below); the phone gets the stored row |
 | another live row for the same day (natural key) | the same comparison; the answer is `rekeyed`, with the row that won |
 
 So with phone A on version 2 and phone B on version 3, version 3 wins in either order. A new edit made after the restore beats both. A waiting offline edit carries no original stamp and wins as the last write, as always.
+
+**A check-in that loses still gives its night** (Hirao, 27 Dec 2026, after the first rehearsal with phones). A check-in is one row, but another phone may have answered only the mood, later, without ever having seen the night. The whole older row then loses, and the night with it. So for `checkins` the server fills the stored row with the loser's sleep times, or with its "cleared" mark, and nothing else:
+
+- **Only if the stored row has neither** times nor the mark, is live, and is for the same day. A tombstone is never filled, and an older night never replaces a stored one.
+- **The row keeps its version** (in `restored_row_stamps`), or the fill would make it look newer and a later correction would lose. It gets a new `updated_at`, so other phones download it.
+- **A phone says that a night was cleared:** `sleep_cleared: true` with empty times. The server used to mark only a night it had itself, but after a restore it may have lost that night. A phone can't take the mark away; only new times do. "No times" without the mark counts as nothing, because it may mean that there never were any.
 
 **Rows the preparation or a migration changes.** Both set `updated_at`, so an old row from the backup would look newer than a phone's later edit. So right after the restore, **before the migrations**, the operator saves the id and `updated_at` of every row stamped after `since` (`scripts/save-restored-stamps.sql`, plain SQL: the restored database may be older than the functions). The preparation then looks for every synced row stamped after `since` whose stamp isn't the saved one, before it copies anything in. Its original stamp is the saved one, or `since` if none was saved.
 
