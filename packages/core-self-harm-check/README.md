@@ -20,4 +20,4 @@ no dependencies, no I/O, nothing logged, stored or sent. `hasSelfHarmLanguage(te
 | Russian | `docs/compliance/self-harm-phrases-ru-draft-2026-12-05.md` | Draft (native reviewer, advisor) |
 
 The release check fails while any list is a draft or waits for its native reviewer. Only the advisor's written
-sign-off, with name and date in the compliance file, changes a status, in its own PR.
+sign-off, with role and date in the compliance file (never the name), changes a status, in its own PR.
