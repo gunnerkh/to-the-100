@@ -612,14 +612,15 @@ export PGOPTIONS='-c statement_timeout=0'
 1. **Start the breach plan** (compliance 3.7): lost health data can be a breach. Note the time. Contact counsel at once, even if everything is recovered.
    **Name one operator.** Only this person gets access to the old database, its copy and `restore_old`. Start a record in the
    operations log: who, the restore's date, and from here on every time someone opens the copy (when, why). No user ids.
-2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it. Stop the cron jobs:
-   `select cron.alter_job(jobid, active := false) from cron.job;`
+2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it. Then the cron jobs.
+   Note in the operations log which ones are on: `select array_agg(jobname order by jobname) from cron.job where active;`
+   Stop them all: `select cron.alter_job(jobid, active := false) from cron.job;`
 3. **Save the old database** in a new project in the same region: a restore overwrites it. It holds health answers, so: disks
    encrypted by the host, Data API off, no members except the operator, and used for these steps only. Record when it was
    made. **If it can't be read or trusted, stop here.** The server is not opened (architecture 5.3.12, section 12). If only
    some tables with answers can't be read, see "When a table can't be read" below.
 4. **Restore.** Check that the Data API is still off. If it isn't, turn it off and treat every request since then as an
-   incident. Stop the cron jobs again.
+   incident. Stop the cron jobs again: the restore brings back the backup's list, with the jobs that were on then.
 5. **Save the row times, before any migration:**
 
    ```sh
@@ -628,6 +629,7 @@ export PGOPTIONS='-c statement_timeout=0'
 
 6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
    This lists them, on each side: `select version from supabase_migrations.schema_migrations order by 1;`
+   A migration can add a cron job, and that job is on. So stop the cron jobs once more.
 7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. Accounts, decisions and the
    like are loaded whole; of the tables with answers only the rows changed since 24 hours before the backup. **So this schema
    holds health answers** until step 9 drops it. If it stops halfway, run `drop table` on the tables it made (not
@@ -677,7 +679,10 @@ export PGOPTIONS='-c statement_timeout=0'
    and delete the row if it must not count.
    Then remove the copy: `drop schema restore_old cascade;` and record it. If a table was left out, wait with this and with
    opening until the founder has decided.
-10. **Start the cron jobs:** `select cron.alter_job(jobid, active := true) from cron.job;` Then run
+10. **Start the cron jobs that were on before, and no others.** With the list from the operations log (`{...}`):
+    `select cron.alter_job(jobid, active := true) from cron.job where jobname = any ('<the list of step 2>');`
+    Then the first query of step 2 must give the same list. A job that is missing was made by hand after the backup: make it
+    again. Then run
     `select private.call_account_deletion_retry();` until `select count(*) from public.account_deletions_due(500);` is 0.
     An edge function that needs the Data API can only do this after step 11; then do it right after opening.
 11. **Open,** but no sooner than one access-token lifetime after step 8 (Auth settings, "JWT expiry", 1 hour by default): a
@@ -716,7 +721,8 @@ Support does this with the person:
 
 1. The person opens every other phone and lets it sync. What still waits there would be lost in step 3.
 2. The person may have no row there yet, so this adds one if needed:
-   `insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at);`
+   `insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at) where excluded.epoch > e.epoch;`
+   It can only raise the number. `INSERT 0 0` means that the server's is already as high and nothing changed: read the log line again.
 3. The phone syncs. The other phones clear their health data and download it again.
 4. Rows from before the lost erase may be visible again. The person can delete them.
 

@@ -1103,7 +1103,7 @@ The runbook copies the epochs, so this should never happen. If it does, an erase
 - **Every refusal writes a log line** with the user id and both epochs (`health_epoch_ahead user=... phone=... server=...`). It is a log line because the refusal undoes any write to a table. An alert on it stays on for as long as a restore row exists.
 - **How the phone gets going again:** support, with the person.
   1. The person opens every other phone and lets it sync, so nothing there is waiting.
-  2. The operator sets the server's epoch for that person to this phone's number (it is in the log line) and fills `erased_at` if it is empty. No health row is deleted on the server.
+  2. The operator sets the server's epoch for that person to this phone's number (it is in the log line) and fills `erased_at` if it is empty. The command can only raise the epoch: a lower one would shut out the phones that already have the higher one. No health row is deleted on the server.
   3. This phone syncs. The other phones get `health_erased`, clear their copy, and download everything again from the server. Values that never sync (such as alcohol grams; sleep times too until PR 587 is merged) are lost on those phones.
   4. Rows from before the lost erase may be visible again. The person can delete them, or use "Delete my health information".
 
@@ -1111,7 +1111,7 @@ The runbook copies the epochs, so this should never happen. If it does, an erase
 
 #### 7. Runbook
 
-The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In short: breach plan; close the server (Data API off, cron jobs stopped); save the old database in the same region, and **if it can't be read, stop** (section 12); restore; save the row stamps; apply **the migrations the old database had, and no newer ones**; load the old database into the closed schema `restore_old`: accounts, decisions, floors, erases, deletions, market, sharing and the original stamps whole, and of the synced tables the rows stamped after `since`, read back from what step 5 saved and never typed again (`private.restored_tables()` is the list; a new synced table is in it by itself); prepare; check; remove `restore_old`; wait one access-token lifetime; open.
+The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In short: breach plan; close the server (Data API off, cron jobs noted and stopped); save the old database in the same region, and **if it can't be read, stop** (section 12); restore; save the row stamps; apply **the migrations the old database had, and no newer ones**; stop the cron jobs again, because the restore and a migration can turn some on; load the old database into the closed schema `restore_old`: accounts, decisions, floors, erases, deletions, market, sharing and the original stamps whole, and of the synced tables the rows stamped after `since`, read back from what step 5 saved and never typed again (`private.restored_tables()` is the list; a new synced table is in it by itself); prepare; check; remove `restore_old`; start the cron jobs that were on before, and no others; wait one access-token lifetime; open.
 
 `private.prepare_restored_server(<restored_to>, <left out>)` does this in one transaction. It refuses if `restore_old` is missing, incomplete, not marked as loaded or already used, or if the stamps were saved for another `restored_to`.
 

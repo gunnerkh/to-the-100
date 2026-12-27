@@ -15,6 +15,7 @@
 # It works in two databases of its own (rehearse_live, rehearse_restored) in the stack's container, and drops them at the
 # end. The database `postgres` is only read; the cron commands run there in a transaction that is rolled back, because
 # pg_cron exists only there. The container comes from project_id in supabase/config.toml, on this machine only.
+# One run at a time on a stack.
 # Not covered, only a hosted staging project can show it: README, "Check on staging first".
 set -euo pipefail
 
@@ -54,7 +55,12 @@ cleanup() {
     -c 'drop database if exists rehearse_restored with (force)' >/dev/null 2>&1 || true
   docker exec "$container" rm -rf "$work" >/dev/null 2>&1 || true
 }
-trap cleanup EXIT
+# One run at a time on a stack: two would drop each other's databases. So nothing is dropped before the lock is held.
+lock="/tmp/rehearse-restore.lock"
+docker exec "$container" mkdir "$lock" 2>/dev/null || stop "another rehearsal is running on the stack '${project_id}'.
+If you are sure that none is (one was killed), remove its lock and start again:
+  docker exec $container rmdir $lock"
+trap 'cleanup; docker exec "$container" rmdir "$lock"' EXIT
 cleanup
 
 passed=0
@@ -249,6 +255,13 @@ join_up eli cem@example.test
 push_day old eli ee 1106 '"mood": 1' 0 >/dev/null
 sql old -c "update auth.users set email = 'fay-new@example.test' where id = '$(person fay)';
   update public.buddies set share_score = false where id = '231d0000-0000-4000-8000-0000000000f1';"
+# Two people of the crowd exchange addresses, and gus's first two days change places (over a free day, as a phone would).
+sql old -c "update auth.users set email = 'between@example.test' where email = 'crowd-1@example.test';
+  update auth.users set email = 'crowd-1@example.test' where email = 'crowd-2@example.test';
+  update auth.users set email = 'crowd-2@example.test' where email = 'between@example.test';
+  update public.checkins set day = '2026-12-01' where id = '$(day_id 11 1101)';
+  update public.checkins set day = '2026-11-01' where id = '$(day_id 11 1102)';
+  update public.checkins set day = '2026-11-02' where id = '$(day_id 11 1101)';"
 sql old -c "insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at)
   values ('$(person fay)', 'product_improvement', '99.0-en', 'en', false, now());
   insert into public.consents (user_id, purpose, item, buddy_link_id, consent_version, language, granted, decided_at)
@@ -258,18 +271,31 @@ sql old -c "delete from auth.sessions where user_id = '$(person ana)'"
 
 # 3. The runbook ---------------------------------------------------------------------------------------------------------------
 
-say "runbook 2 and 10: the cron commands (in 'postgres', rolled back)"
+say "runbook 2, 4, 6 and 10: the cron commands (in 'postgres', rolled back)"
+list_jobs="$(statement 'select array_agg(jobname order by jobname) from cron.job where active;')"
 stop_jobs="$(statement 'select cron.alter_job(jobid, active := false) from cron.job;')"
-start_jobs="$(statement 'select cron.alter_job(jobid, active := true) from cron.job;')"
-is "the jobs stop and start again" "$(docker exec -i "$container" psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -X -q -At <<SQL
+start_jobs="$(statement "select cron.alter_job(jobid, active := true) from cron.job where jobname = any ('<the list of step 2>');")"
+# One job is off before the restore, and stays off. The restore brings cron.job back as it was in the backup: here with
+# every job on.
+cron() {
+  docker exec -i "$container" psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -X -q -At <<SQL
 begin;
-${stop_jobs%;} \\g /dev/null
-select 'stopped ' || count(*) filter (where active) from cron.job;
-${start_jobs%;} \\g /dev/null
-select 'started ' || count(*) filter (where not active) from cron.job;
+select cron.alter_job(jobid, active := jobname <> 'purge-account-deletions') from cron.job \\g /dev/null
+$1
 rollback;
 SQL
-)" $'stopped 0\nstarted 0'
+}
+job_names="$(cron "$list_jobs")"
+is "the list has the jobs that are on" "$(cron "select '$job_names'::text[] = array_agg(jobname) and count(*) > 1
+  from (select jobname::text from cron.job where active order by jobname) as j;")" t
+is "the jobs stop, also after the restore, and only those of the list start again" "$(cron "
+${stop_jobs%;} \\g /dev/null
+select count(*) from cron.job where active;
+select cron.alter_job(jobid, active := true) from cron.job \\g /dev/null
+${stop_jobs%;} \\g /dev/null
+select count(*) from cron.job where active;
+${start_jobs/<the list of step 2>/$job_names}
+select string_agg(jobname, ',') from cron.job where not active;" | grep .)" $'0\n0\npurge-account-deletions'
 
 say "runbook 4: restore (pg_restore)"
 new_database rehearse_restored
@@ -384,6 +410,9 @@ select public.sync_pull('$2', null, 500, ${4:-0}, $3);" 2>&1 | sed -n 's/^.*ERRO
 is "dia's health data is shut" "$(refused dia checkins "'$restore_id'")" 'PT403 consent_required'
 is "every sign-in is ended" "$(sql restored -c 'select count(*) from auth.sessions')" 0
 is "fay keeps the new email" "$(sql restored -c "select email from auth.users where id = '$(person fay)'")" fay-new@example.test
+restored_users="$(sql restored -c "select md5(string_agg(to_jsonb(u)::text, '' order by id)) from auth.users u")"
+old_users="$(sql old -c "select md5(string_agg(to_jsonb(u)::text, '' order by id)) from auth.users u")"
+is "every account is the same as before, also the two that exchanged addresses" "$restored_users" "$old_users"
 is "fay shares nothing" "$(sql restored -c "select share_score, private.buddy_item_consented(user_id, id, 'score')
   from public.buddies where id = '231d0000-0000-4000-8000-0000000000f1'")" 'f|f'
 is "fay has no product events" "$(sql restored -c "select count(*) from public.events where user_id = '$(person fay)'")" 0
@@ -395,7 +424,7 @@ old_consents="$(sql old -c "select md5(string_agg(to_jsonb(c)::text, '' order by
 is "consents are the same as before" "$restored_consents" "$old_consents"
 
 say "health_epoch_ahead: what support runs, for a person without an epoch row and for one with"
-command="$(statement "insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at);")"
+command="$(statement "insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at) where excluded.epoch > e.epoch;")"
 phones_epoch="<the phone's>"
 repair_for() { local line="${command/"$phones_epoch"/3}"; echo "${line/<id>/$(person "$1")}"; }
 # Rolled back: the checks below need the epochs as they are.
@@ -410,6 +439,15 @@ select string_agg(epoch || ' ' || case when user_id = '$(person ben)' then erase
 rollback;
 SQL
 )" '3 true,3 true'
+is "a server that is further than the phone keeps its epoch" "$(sql restored <<SQL
+begin;
+update private.health_epochs set epoch = 4 where user_id = '$(person ben)';
+create temporary table before on commit drop as select * from private.health_epochs where user_id = '$(person ben)';
+$(repair_for ben)
+select e.epoch, e = b from private.health_epochs e join before b using (user_id);
+rollback;
+SQL
+)" '4|t'
 
 say "what the server lost is known by the restore id"
 is "a phone without the id is refused" "$(refused ana checkins null)" 'PT410 server_restored'
