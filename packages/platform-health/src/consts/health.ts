@@ -1,4 +1,4 @@
-import type { HealthDataType } from '../types'
+import type { HealthDataType, HealthProfileDetail } from '../types'
 
 export const requiredDataTypes: readonly HealthDataType[] = ['steps', 'sleep']
 
@@ -13,12 +13,27 @@ export const sleepSessionGapMinutes = 60
 export const healthKitIdentifiers = {
   steps: 'HKQuantityTypeIdentifierStepCount',
   sleep: 'HKCategoryTypeIdentifierSleepAnalysis',
+  workouts: 'HKWorkoutTypeIdentifier',
+  weight: 'HKQuantityTypeIdentifierBodyMass',
+  height: 'HKQuantityTypeIdentifierHeight',
+  dateOfBirth: 'HKCharacteristicTypeIdentifierDateOfBirth',
+  sex: 'HKCharacteristicTypeIdentifierBiologicalSex',
+  wheelchair: 'HKCharacteristicTypeIdentifierWheelchairUse',
 } as const
 
 export const healthConnectRecordTypes = {
   steps: 'Steps',
   sleep: 'SleepSession',
+  workouts: 'ExerciseSession',
+  weight: 'Weight',
+  height: 'Height',
 } as const
+
+export const profileDetails: readonly HealthProfileDetail[] = ['birthYear', 'sex', 'heightCm', 'wheelchair']
+
+// The limits of the weight and height a person can type (platform-storage's weight check, platform-sync's profile).
+export const weightKgRange = { min: 20, max: 400 } as const
+export const heightCmRange = { min: 50, max: 260 } as const
 
 // Apple's built-in sources (iPhone, Apple Watch) use bundle identifiers with this prefix.
 export const appleBuiltInSourcePrefix = 'com.apple.health'

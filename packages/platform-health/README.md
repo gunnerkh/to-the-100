@@ -1,6 +1,6 @@
 # @tothe100/platform-health
 
-One typed adapter over Apple Health (`@kingstinct/react-native-healthkit`) and Health Connect (`react-native-health-connect`). It reads steps and sleep, and nothing else. It is **read-only** (no write permissions are requested) and it **never reads in the background**: no HealthKit background delivery, no Health Connect background permission, no observers. Reads happen only while the app is open and something calls the adapter.
+One typed adapter over Apple Health (`@kingstinct/react-native-healthkit`) and Health Connect (`react-native-health-connect`). It reads steps and sleep. It also has readers for workouts, weight and the profile details of the health app, which nothing calls yet and whose permissions it **doesn't ask for yet** (feature plan, 2a; see "Permissions" below). It is **read-only** (no write permissions are requested) and it **never reads in the background**: no HealthKit background delivery, no Health Connect background permission, no observers. Reads happen only while the app is open and something calls the adapter.
 
 ## Usage
 
@@ -26,9 +26,27 @@ report.stepsCoverage // { daysWithSteps, daysAtLeastThreshold, percentWithSteps,
 | `readDailySteps(range)` | `queryStatisticsCollectionForQuantity` (cumulative sum, 1-day interval anchored at local midnight) | `aggregateGroupByPeriod` (1-day period slicer) |
 | `readSleepSegments(range)` | `queryCategorySamples(SleepAnalysis)` | `readRecords('SleepSession')`, every page |
 | `readDataSources(range)` | `querySources` for each type | Data origins from the steps aggregate and the sleep records |
+| `readWorkouts(range)` | `queryWorkoutSamples` | `readRecords('ExerciseSession')`, every page |
+| `readWeights(range)` | `queryQuantitySamples(BodyMass)` in kg | `readRecords('Weight')`, every page |
+| `readProfileDetails(details?)` | Year of birth, sex, wheelchair use, latest height | Height only, from the last 30 days |
 | `openSettings()` | The app's page in iOS Settings | `openHealthConnectSettings()` |
 
 Steps always come from the platform **aggregate** queries, never from summing raw samples. HealthKit merges phone and watch; Health Connect applies the user's app priority. This is what the scoring spec (section 6.1) requires.
+
+### Permissions
+
+Asked for today: the first two rows. The others need Dr. Fatima's privacy text first. Then they go into both adapters' permission request, `HealthDataType`, and for Android `app.config.ts`. **Until then the last three readers reject** (a day without data is an empty list or null, never an error).
+
+| Data | iOS (`toRead`) | Android |
+|---|---|---|
+| Steps | `HKQuantityTypeIdentifierStepCount` | `android.permission.health.READ_STEPS` (`Steps`) |
+| Sleep | `HKCategoryTypeIdentifierSleepAnalysis` | `android.permission.health.READ_SLEEP` (`SleepSession`) |
+| Workouts | `HKWorkoutTypeIdentifier` | `android.permission.health.READ_EXERCISE` (`ExerciseSession`) |
+| Weight | `HKQuantityTypeIdentifierBodyMass` | `android.permission.health.READ_WEIGHT` (`Weight`) |
+| Height | `HKQuantityTypeIdentifierHeight` | `android.permission.health.READ_HEIGHT` (`Height`) |
+| Birth year | `HKCharacteristicTypeIdentifierDateOfBirth` | Not in Health Connect |
+| Sex | `HKCharacteristicTypeIdentifierBiologicalSex` | Not in Health Connect |
+| Wheelchair use | `HKCharacteristicTypeIdentifierWheelchairUse` | Not in Health Connect |
 
 ### Permission states
 
@@ -48,6 +66,8 @@ iOS hides read denials on purpose, so `getPermissionStatus` never returns `grant
 - `createLocalDayRange(30)`: the last 30 **local** calendar days including today, built from calendar fields, so daylight-saving days are still one day.
 - `toDailySteps`: one entry per day. `null` means no data, `0` is a recorded zero. Two buckets on the same local day (time zone change) are added, never shown twice.
 - `toSleepSessions` / `toSleepNights`: sleep from every source is merged into sessions (gaps under 60 minutes do not split a night; overlapping phone and watch data counts once). Each session belongs to the local date it **ended** on; naps add to that day. Asleep and in-bed minutes are kept apart because phone-only sleep schedules record only "in bed".
+- `toWorkouts`: each workout once, on the local day it **started**. Recordings that share at least half of the shorter one are the same workout, whatever app they came from. Times and minutes are those of the longest recording. The kind is strength if a recording that covers at least half of it says so, otherwise the first known kind. Titles, notes, routes, distance and energy are never used.
+- `toDailyWeights`: the last weight of each day that has one, in kilograms. Weights the app doesn't accept (under 20 or over 400) are left out.
 - `computeStepsCoverage`: days with any steps and days with at least 500 steps (device test sheet, T6). `computeSleepCoverage`: nights with at least one session (T7).
 - `uniqueSources`, `healthConnectSource`: Health Connect only gives package names; known apps get their brand name, others keep the package name. Apple's own sources are flagged `isBuiltInDevice`, because their names are device names ("Sam's iPhone") and must not go into exports.
 
@@ -87,11 +107,16 @@ None of this can be checked in CI. Use a development build (Expo Go has neither 
 - [ ] Sleep: watch sleep, iPhone Sleep Schedule (in bed only) and Android OEM sleep all show as nights on the wake-up date; split nights (short wake-up) count once.
 - [ ] Sources: iPhone and Apple Watch appear as Apple built-in sources; Android shows Samsung Health, Google Fit, Mi Fitness and others by name, or by package name when unknown (send those package names to Sulaman to add).
 
+- [ ] Workouts: one recorded by a watch and a phone, and one shared by two apps, count once. Minutes match the health app, with a pause in between. Android: does the watch's app write pauses as segments?
+- [ ] iOS: with a detail not set or not allowed, `readProfileDetails` answers null and doesn't reject.
+- [ ] Weight and height in pounds and feet in the health app come back in kg and cm.
+
 **Performance**
 - [ ] A 30-day read finishes within 10 seconds on the cheapest Android phone in the mix (T1) and does not block the UI.
 
 ## Not done yet
 
-- Writing data (alcohol, State of Mind) and any other data types (active minutes, weight, VO2 max).
+- Writing data (alcohol, State of Mind) and any other data types (blood pressure, Apple's exercise minutes, VO2 max).
+- Asking for workouts, weight and the profile details, and using them.
 - Storing daily totals in `health_daily` (platform-storage) and the user-facing permission and "No step data" screens.
 - A rationale screen for the Health Connect privacy-policy intent.

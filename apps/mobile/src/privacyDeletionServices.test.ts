@@ -323,6 +323,11 @@ describe('Delete my health information', () => {
   })
 })
 
+const at = (date: string, hour: number) => {
+  const [year, month, dayOfMonth] = date.split('-').map(Number) as [number, number, number]
+  return new Date(year, month - 1, dayOfMonth, hour)
+}
+
 // 30 days of fake Health data: 8000 steps a day, and a night of sleep ending at 07:00 every morning.
 const thirtyDaysOfHealth = (): HealthAdapter => ({
   platform: 'ios',
@@ -336,6 +341,12 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
     }),
   ),
   readDataSources: jest.fn(async () => ({ steps: [{ id: 'phone', name: 'iPhone', isBuiltInDevice: true }], sleep: [] })),
+  // Every morning at 08:00: a walk and a weight.
+  readWorkouts: jest.fn(async (range: LocalDayRange) =>
+    range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, kind: 'walking' as const, sourceIds: ['watch'] })),
+  ),
+  readWeights: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), kilograms: 70, sourceId: 'scale' }))),
+  readProfileDetails: jest.fn(async () => ({ birthYear: 1968, sex: 'female' as const, heightCm: 165, wheelchair: true })),
   openSettings: jest.fn(async () => undefined),
 })
 
@@ -364,6 +375,38 @@ describe('Health import floor (decision 53)', () => {
     const sleep = await adapter.readSleepSegments(range)
     expect(sleep.every((segment) => segment.end.getTime() > deletedAt.getTime() && segment.start.getTime() >= deletedAt.getTime())).toBe(true)
     expect(sleep).toHaveLength(5)
+  })
+
+  it('after a delete, no workout or weight from before it comes back, and wheelchair use is asked again', async () => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)
+
+    const after = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']
+    expect((await adapter.readWorkouts(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
+    expect((await adapter.readWeights(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
+    expect(await adapter.readProfileDetails()).toEqual({ birthYear: 1968, sex: 'female', heightCm: 165, wheelchair: null })
+  })
+
+  it('without a delete, workouts, weights and all profile details are read', async () => {
+    const sync = await open()
+    const health = thirtyDaysOfHealth()
+    const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
+
+    expect(await adapter.readWorkouts(rangeOf(30, readAt))).toHaveLength(30)
+    expect(await adapter.readWeights(rangeOf(30, readAt))).toHaveLength(30)
+    expect(await adapter.readProfileDetails(['wheelchair'])).toMatchObject({ wheelchair: true })
+    expect(health.readProfileDetails).toHaveBeenCalledWith(['wheelchair'])
+  })
+
+  it('a floor that cannot be read: no workout, weight or profile detail is read', async () => {
+    const health = thirtyDaysOfHealth()
+    const adapter = createFlooredHealthAdapter(health, async () => Promise.reject(new Error('db')))
+
+    expect(await adapter.readWorkouts(rangeOf(30, readAt))).toEqual([])
+    expect(await adapter.readWeights(rangeOf(30, readAt))).toEqual([])
+    expect(await adapter.readProfileDetails()).toEqual({ birthYear: null, sex: null, heightCm: null, wheelchair: null })
+    for (const read of [health.readWorkouts, health.readWeights, health.readProfileDetails]) expect(read).not.toHaveBeenCalled()
   })
 
   it('without a delete, every day is read', async () => {
