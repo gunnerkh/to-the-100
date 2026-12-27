@@ -218,6 +218,22 @@ describe('from another phone', () => {
     expect(after.pillarFractions.mood).toBeGreaterThan(before.pillarFractions.mood!)
   })
 
+  it('sleep times pulled for past days (RF-210 part S): a saved score stays, except yesterday, which still takes late answers', async () => {
+    const first = await start()
+    const days = [-3, -2].map((offset) => addDays(today, offset))
+    const before = await Promise.all(days.map(rowOf))
+    const yesterdayBefore = await rowOf(yesterday)
+    await first.view.unmount()
+    const withTimes = seeded.map((record) => ({
+      ...record,
+      sleepStart: new Date(`${addDays(record.day, -1)}T23:00:00`).toISOString(),
+      sleepEnd: new Date(`${record.day}T07:00:00`).toISOString(),
+    }))
+    await start({ records: withTimes })
+    expect(await Promise.all(days.map(rowOf))).toEqual(before)
+    expect((await rowOf(yesterday)).pillarFractions.sleep).not.toBe(yesterdayBefore.pillarFractions.sleep)
+  })
+
   it('changed there yesterday and pulled today: yesterday has the new answer, the day before the old one', async () => {
     const first = await start()
     const before = await rowOf(addDays(today, -2))

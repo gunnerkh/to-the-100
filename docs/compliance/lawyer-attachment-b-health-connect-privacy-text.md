@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, 23 December 2026. Not published. For counsel in all markets |
+| Status | Draft, 27 December 2026. It replaces the draft of 23 December: the sleep times a user confirms are now saved to the account. Not published. For counsel in all markets |
 | Goes with | The question lists for Azerbaijan, Japan, and the EU, UK and US |
 | Where it will show | In our web privacy policy, in the app, and on the screen that Android's Health Connect opens. Google requires the same text there |
 
@@ -10,7 +10,7 @@
 
 **How to read it.** Text in **[square brackets]** isn't decided yet, or is a note to you. It won't be in the published text.
 
-**Today the app reads only steps and sleep. It saves the sleep times the user confirms, on the phone only, and the daily score with a result for each area, which is partly worked out from steps and sleep.** Exercise, weight and blood pressure, and saving daily totals, are planned before the launch. The text published for the February test will list only what that version does.
+**Today the app reads only steps and sleep. It saves the sleep times the user confirms in the daily check-in, and the daily score with a result for each area, which is partly worked out from steps and sleep. For signed-in users who agreed to the health agreement, these are also saved on our server.** The app asks for sleep times only when Health Connect has no sleep for that night. It always suggests the same times (23:30 to 07:00), and the user confirms or changes them, so they aren't copied from Health Connect. Exercise, weight and blood pressure, and saving daily totals, are planned before the launch. The text published for the February test will list only what that version does.
 
 ---
 
@@ -35,8 +35,8 @@ We use this data only to build your habits score and your suggestions. The score
 **Where it's kept and how long**
 
 - **On your phone:** we don't copy the individual records; they stay in Health Connect. The app keeps only one value per day (for example your steps for the day) **[planned]** and the sleep times you confirm in your check-in, in an encrypted database. It also keeps your daily score and the result for each area. They are deleted when you delete your health information, your account or the app.
-- **On our servers:** if you sign in, we save your daily score and the result for each area, which are partly worked out from your steps and sleep. **[Planned: also your steps per day, when you slept, your latest weight, and the date of your latest blood pressure reading.]** They are encrypted and stored **[storage region; planned: in the European Union]**. Our hosting provider stores them for us under a contract and may not use them for anything else.
-- We keep these results until you delete your health information or your account (see "How to stop and delete" below). Turning health information off doesn't delete them.
+- **On our servers:** if you sign in and have agreed to the health agreement, we save the sleep times you confirm in your check-in. We then also save your daily score and the result for each area, which are partly worked out from your steps and sleep. **[Planned: also your steps per day, when you slept as recorded in Health Connect, your latest weight, and the date of your latest blood pressure reading.]** They are encrypted and stored **[storage region; planned: in the European Union]**. Our hosting provider stores them for us under a contract and may not use them for anything else.
+- We keep these sleep times and results until you delete your health information or your account (see "How to stop and delete" below). Turning health information off doesn't delete them.
 
 **Who can see it**
 
@@ -55,7 +55,7 @@ We use this data only to build your habits score and your suggestions. The score
 - **Stop reading one item:** turn it off in Health Connect **[planned: or in To-the-100 under Me → Connected data]**. We stop reading it straight away. What we already saved stays until you delete it (below).
 - **Turn off health information:** in Me → Privacy and data. We stop reading from Health Connect and stop using your health information for your score straight away. What you've already saved stays on your phone but isn't used, synced or sent anywhere, so it's still there if you turn health information back on. **[One more sentence here depends on your answer about erasure after a withdrawal: question 28 (EU, UK, US), 23 (Japan) or 17 (Azerbaijan). Either: "Copies already saved to your account stay there, unused, until you delete them." Or: "Copies already saved to our servers are deleted within [number] days."]**
 - **Turn it back on:** we always show you the agreement again first. Nothing turns back on until you agree.
-- **Delete your health information and keep your account:** in Me → Privacy and data → Delete my health information. It takes two steps, and the first one lists what is deleted and what stays. Everything we copied from Health Connect, and the results worked out from it, is deleted from this phone and our servers straight away, from your other phones the next time the app is opened there, signed in and with an internet connection, and from our backup copies within 30 days. If this phone is offline, our servers delete it the next time the app is open on this phone, signed in and with an internet connection. Health Connect keeps its own data: we only delete our copy. We keep a record of what you agreed to and turned off, with no health information in it, to show we followed your choices. **[We still have to test the deletion on our real server before we publish this.]**
+- **Delete your health information and keep your account:** in Me → Privacy and data → Delete my health information. It takes two steps, and the first one lists what is deleted and what stays. Everything we copied from Health Connect, the sleep times you confirmed, and the results worked out from them, are deleted from this phone and our servers straight away, from your other phones the next time the app is opened there, signed in and with an internet connection, and from our backup copies within 30 days. If this phone is offline, our servers delete it the next time the app is open on this phone, signed in and with an internet connection. Health Connect keeps its own data: we only delete our copy. We keep a record of what you agreed to and turned off, with no health information in it, to show we followed your choices. **[There are two exceptions for entries made on another phone. Question L6 describes them and asks if this text must mention them.]** **[We still have to test the deletion on our real server before we publish this.]**
 - **After you delete:** we never copy back the days you deleted. If health information is still on, the app uses only new data: sleep from the moment you deleted, and steps from the next full day, starting at midnight. To stop that, turn off health information first.
 - **Delete your account:** in Me → Privacy and data → Delete my account. Everything, including the data from Health Connect, is deleted from your phone and from our servers straight away, and from our backup copies within 30 days. We keep a note that the account was deleted (the account's ID, the dates of each step, the number of tries, any error code, and whether an Apple sign-in had to be cancelled) for 30 days, so we can finish the deletion and answer questions about it. **[Question L8 proposes one more line here, about the deletion receipt.]**
 - **Keep a copy first:** you can download your data in Me → Privacy and data → Export my data.
@@ -72,4 +72,4 @@ Questions or requests: **[privacy email address]**. **[Company name]**, **[compa
 
 ## Not for sending (delete this part first)
 
-Source: `docs/compliance/privacy-policy-health-connect.md`, section 3, draft 0.3 of 1 December 2026. The policy text differs from the original: the placeholders are written out, the notes in square brackets are new, and on 23 December 2026 Dr. Fatima and Hirao corrected what we read, save and delete. Dr. Fatima makes the same changes in the original later. The deletion bullet has the wording for signed-in people. If the original changes, change this copy too.
+Source: `docs/compliance/privacy-policy-health-connect.md`, section 3, draft 0.4 of 27 December 2026 (the sleep times, RF-210 part S, are changed in both). The policy text differs from the original: the placeholders are written out, the notes in square brackets are new, and on 23 December 2026 Dr. Fatima and Hirao corrected what we read, save and delete. Dr. Fatima makes the same changes in the original later. The deletion bullet has the wording for signed-in people. If the original changes, change this copy too.

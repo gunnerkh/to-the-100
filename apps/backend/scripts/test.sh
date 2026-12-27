@@ -102,6 +102,7 @@ bash scripts/test-launch-consents-check.sh "$db_container"
 echo "@tothe100/backend: checking rollback scripts"
 # With real buddy links and decisions; the check below runs on whatever rows the database has.
 bash scripts/test-buddy-rollback.sh "$db_container"
+bash scripts/test-sleep-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
@@ -130,6 +131,8 @@ end
 
 {
   echo "begin;"
+  # This database may have sleep times; nothing here is kept (test-sleep-rollback.sh checks the refusal).
+  echo "set local tothe100.accept_sleep_time_loss = 'yes';"
   for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do
     echo "\\echo rollback $(basename "$down")"
     cat "$down"

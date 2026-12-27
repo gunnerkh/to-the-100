@@ -151,6 +151,8 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
   "limit_groups": ["sweetsPastries"],
   "extras": null,
   "done_at": "2026-11-30T19:04:10.000Z",
+  "sleep_start": "2026-11-29T22:10:00.000Z",
+  "sleep_end": "2026-11-30T06:30:00.000Z",
   "deleted": false,
   "device_id": "ios-3f9a",
   "updated_at": "2026-11-30T19:04:12.123456+00:00"
@@ -171,6 +173,9 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `limit_groups` | string array | `processedMeat`, `sugaryDrinks`, `friedOrFastFood`, `sweetsPastries`, `verySalty`. Only with `limit_answer: true`; `[]` = Yes, no chip yet | no chips |
 | `extras` | string array | up to 12 camelCase ids (`waterGoal`, `sunscreen`, `timeOutdoors`, `sauna`, `mindfulMinutes`, `hobby`); `[]` = row shown, nothing chosen | row not shown or not answered |
 | `done_at` | ISO 8601 | when Done was tapped, from the phone (architecture 5.3.4 decision 9; migration `20261207100000`). Not before 2026 | not done (or saved by an app without the column) |
+| `sleep_start`, `sleep_end` | ISO 8601 | when the person fell asleep and woke up, **confirmed by them**; never a suggestion or a Health record (migration `20270108200000`, pgTAP 43). Both or neither; end not before start; at most 25 hours; ends within a day of `day` in UTC | not confirmed, or cleared |
+| `sleep_only_if_empty` | boolean | only on push: `true` = save the two times only if the account has none for that night (RF-227, times from before they synced). Then send only `id`, the two times and this | always, in every answer; not in the export |
+| `sleep_cleared` | boolean | only from the server: `true` = the person removed the times this night had, so a phone doesn't send older ones (RF-227). The server sets it and ignores what a phone sends | otherwise; not in the export |
 | `deleted` | boolean | tombstone (delete wins) | (never null) |
 | `device_id` | string | up to 64 characters | written before device ids existed |
 | `updated_at` | ISO 8601 | **set by the server**; ignored on push | (never null on pull) |
@@ -178,7 +183,9 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 Rules:
 - **Unanswered is never "no".** Send `null` for a card that was blank or not shown; never `false`,
   `0` or `[]` for it. `[]`, `false` and `0` are real answers.
-- **Push whole records** (every field, `null` included), so clearing an answer reaches the server.
+- **Push whole records** (every field, `null` included), so clearing an answer reaches the server. The exception is
+  the two sleep times: send them only when this phone changed them, both `null` when cleared. Left out, the server keeps
+  what it has, so an older app or an unrelated answer never removes them (RF-210 part S).
 - **Never send `user_id`**; pulled records never contain it. `updated_at` is the server's clock.
 - Group ids are those in `tools/ai-eval/src/taxonomy.ts` (scoring spec 6.2). Arrays have no
   duplicates and no `null` elements.
@@ -717,7 +724,9 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 4. Runs every rollback script in reverse order, checks that nothing is left in `public` or
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
-   `20270104100100` with real buddy rows and checks that nobody is shared with afterwards.
+   `20270104100100` with real buddy rows and checks that nobody is shared with afterwards, and
+   `scripts/test-sleep-rollback.sh` checks that `20270108200000` refuses while there are sleep times, and
+   that phones download those check-ins again when the loss is accepted.
 
 ## Adding a migration or a test
 
@@ -786,7 +795,8 @@ Rollback scripts are run by hand, newest first, against the target database:
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name>.down.sql
 ```
 
-Each script also removes its row from `supabase_migrations.schema_migrations`. Scripts that drop
+Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
+there are confirmed sleep times (see the file). Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any
 environment with real users.

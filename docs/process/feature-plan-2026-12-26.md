@@ -47,7 +47,7 @@ From the code and specs, not run by me. "Outside" is what we can't finish alone.
 - Dr. Fatima signs the English first, then Seima translates. Specs and texts are prepared one step ahead.
 - **Pictures:** Halimat shows you the new screens before we build them, one set per step. Small changes to existing screens don't need this. You also see the real app before each merge (decision 90).
 - Text files are shared: each PR adds its own block, and the second to merge fixes the overlap. `me.tsx` has one owner at a time: 1c, 1d, 1f, 1e.
-- **Only one open PR at a time may change the phone's database** (the next migration is 20). Order: RF-210 setup answers (20), RF-210 sleep times, 1d only if it needs one, 2b if it needs one, 2f, 3c, 5e if it needs one, RF-200. Each takes the next free number. If one has to wait, the next goes first.
+- **Only one open PR at a time may change the phone's database** (the next migration is 22). Order: RF-210 setup answers (20), RF-210 sleep times, 1d only if it needs one, 2b if it needs one, 2f, 3c, 5e if it needs one, RF-200. Each takes the next free number. If one has to wait, the next goes first.
 - **New saved data also goes into the export and the deletions,** in the same PR.
 
 ### Step 1: Areas to add, language, reminders, profile

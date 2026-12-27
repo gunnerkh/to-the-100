@@ -197,6 +197,9 @@ export type SyncTransport = {
   pull: (table: SyncTable, cursor: SyncCursor | null, limit: number) => Promise<PullPage>
 }
 
+/** A pushed change with the row the server has for it now. */
+export type SentEntry = OutboxEntry & { stored: SyncRecord }
+
 /** The device's copies of synced records and the pull cursors (encrypted database in the app). */
 export type SyncStore = {
   /** Local copies of the given ids; missing ids are left out. */
@@ -217,6 +220,12 @@ export type SyncStore = {
    * it has; nothing is queued, as local-only columns never sync (RF-114).
    */
   removeRecords: (table: SyncTable, ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
+  /**
+   * The server took these pushed entries; `stored` is its row afterwards. Called before they leave the outbox, so a table
+   * that sends a field only when it changed can leave it out of an edit made during the push (check-in sleep times,
+   * RF-210 part S).
+   */
+  markSent?: (table: SyncTable, entries: readonly SentEntry[]) => Promise<void>
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
   /** `null` restarts the table from the beginning. */
   setCursor: (table: SyncTable, cursor: SyncCursor | null) => Promise<void>
@@ -239,10 +248,19 @@ export type RetryOptions = {
   random: () => number
 }
 
+/** The phone's side of a sync: what waits to be sent, and its copies of the records. */
+export type SyncLocal = { outbox: Outbox; store: SyncStore }
+
 export type SyncClientOptions = {
   transport: SyncTransport
   outbox: Outbox
   store: SyncStore
+  /**
+   * Runs `task` in one transaction of the phone's database, on an outbox and a store that belong to it. The client reads
+   * and writes around a server answer inside it, so an answer the person saves meanwhile comes before or after all of it
+   * and is never lost in between. Without it (tests with a memory store) the steps run one by one.
+   */
+  inTransaction?: (task: (local: SyncLocal) => Promise<void>) => Promise<void>
   /** Tables to pull, in order. Default `defaultPullTables`. */
   pullTables?: readonly SyncTable[]
   /** Changes per push call, 1 to 500. Default 200. */

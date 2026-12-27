@@ -44,6 +44,8 @@ const expectedRow = (table: string, before: Row, from: number, after: FileConten
   if (table === 'health_numbers' && from < 17) return { ...before, saved_at: before.saved_at ?? before.updated_at ?? null }
   // Nobody knows any more whether another phone logged on that day (RF-157).
   if (table === 'food_days' && from < 19) return { ...before, logged_on_other_phone: 1 }
+  // Confirmed before sleep times synced: the account may not have them (RF-210 part S).
+  if (table === 'checkins' && from < 21) return { ...before, sleep_sync: before.sleep_start === null && before.sleep_end === null ? 0 : 2 }
   if (table === 'sync_outbox' && from < 7) {
     const checkIn = before.table_name === 'checkins' && after.tables.checkins?.find((row) => row.id === before.record_id)
     // An update of a table that was never pulled goes up as an insert.
@@ -205,6 +207,11 @@ export const findLosses = (before: FileContent, after: FileContent): string[] =>
         continue
       }
       if (table === 'sync_state' && row.key === 'outbox.sequence') continue // checkSequence
+      // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S).
+      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 21) {
+        if (found.has(key)) losses.push('sync_state: the download position of the check-ins is still there')
+        continue
+      }
       if (table === 'profile' && row.id === profileIdBeforeSync) {
         key = String(liveRow('profile', after)?.id)
         if (!isUuid(key)) losses.push(`profile: the new id ${key} is not a uuid`)

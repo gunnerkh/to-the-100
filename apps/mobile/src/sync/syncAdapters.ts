@@ -34,6 +34,7 @@ import {
   toTobaccoSyncRecord,
   type Outbox,
   type OutboxEntry,
+  type SentEntry,
   type SetupQuestion,
   type SyncRecord,
   type SyncStore,
@@ -98,6 +99,11 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
     extras: listOrNull(fields.extras),
     // Architecture 5.3.4 decision 9. A server without the column sends nothing: not done.
     doneAt: stringOrNull(fields.doneAt),
+    // RF-210 part S. A server without the columns sends neither, which isn't the same as "no times": the phone keeps its own.
+    ...(fields.sleepStart === undefined || fields.sleepEnd === undefined
+      ? {}
+      : { sleepStart: stringOrNull(fields.sleepStart), sleepEnd: stringOrNull(fields.sleepEnd) }),
+    ...(fields.sleepCleared === true ? { sleepCleared: true } : {}),
   }
 }
 
@@ -178,6 +184,8 @@ export type LocalSyncTable = {
   markDeleted: (ids: readonly string[]) => Promise<void>
   removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   listIds: () => Promise<readonly string[]>
+  /** SyncStore `markSent`. */
+  markSent?: (entries: readonly SentEntry[]) => Promise<void>
 }
 
 export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
@@ -282,7 +290,17 @@ export const localSyncTables = ({
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
-  checkins: localSyncTable(checkIns, toCheckInSyncRecord),
+  checkins: {
+    ...localSyncTable(checkIns, toCheckInSyncRecord),
+    markSent: (entries) =>
+      checkIns.markSent(
+        entries.flatMap(({ record: pushed, sequence, stored }) => {
+          const record = toCheckInSyncRecord(pushed)
+          // A server without the sleep columns took the other answers only: these times aren't in the account.
+          return record && toCheckInSyncRecord(stored)?.sleepEnd !== undefined ? [{ record, sequence }] : []
+        }),
+      ),
+  },
   food_days: localSyncTable(foodDays, toFoodDaySyncRecord),
   weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord),
   periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord),
@@ -335,6 +353,9 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
   },
   removeRecords: async (table, ids, options) => {
     await tables[table]?.removeRecords(ids, options)
+  },
+  markSent: async (table, entries) => {
+    await tables[table]?.markSent?.(entries)
   },
   getCursor: (table) => state.get(cursorKey(table)),
   setCursor: (table, cursor) => state.set(cursorKey(table), cursor),

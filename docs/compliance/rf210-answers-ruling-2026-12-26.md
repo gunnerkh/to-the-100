@@ -6,7 +6,7 @@ Dr. Fatima, 26 Dec 2026. Ruling on Gunduz's design, [rf210-answers-sync.md](../a
 |---|---|
 | Part A: answers the app uses | **Yes**, for builds inside the team, with the conditions in 1. The agreement text must change before anyone outside the team uses it |
 | Part A: cigarettes a day from setup, ticked reasons, vegetable days, "do you know your blood pressure" | **No. They stay on the phone** |
-| Part S: confirmed sleep times | **Yes, after the text changes in 2** |
+| Part S: confirmed sleep times | **Yes.** The founder said yes on 27 Dec. The document changes in 2 (1 to 4) are made; they go in the same pull request as the code. The conditions in 2 and 2.1 still apply |
 | Part B: reasons in the person's own words | **No. They stay on the phone** |
 | "So it's safe if you change or lose your phone." | **Change it now**, in every build with a server |
 
@@ -51,6 +51,30 @@ Dr. Fatima, 26 Dec 2026. Ruling on Gunduz's design, [rf210-answers-sync.md](../a
 5. Before the first store or tester build: Google Play's Data safety form and Health apps declaration, and Apple's privacy details **(verify the current rules)**.
 
 The health agreement also needs the "Where it is kept" line from section 1 before people outside the team use it.
+
+### 2.1 Correction and store rules (Dr. Fatima, 27 Dec)
+
+**No confirmed time is suggested from Health data today.** Section 2 assumed that it could be. In the code, the sleep card shows only when Apple Health or Health Connect has no sleep for that night, and it always suggests 23:30 to 07:00 (`defaultSleepTimes`). A confirmed time is therefore the person's own answer. The code has a note to suggest "the user's usual times" later. If those are worked out from Health data, that comes to me first.
+
+**If a suggestion does come from Health data one day, treat the confirmed time as Health data.** Apple's agreement covers "any information obtained through" its health APIs, and I found no exception for a value that the person confirms. Google's Health Connect rules, as far as I could read them, don't say. This is the careful reading **(counsel)**.
+
+| Rule | What it means for sleep times |
+|---|---|
+| Apple: use only for health or fitness services, no ads, no sharing without consent, no iCloud, say clearly how the data is used (Program License Agreement 3.3.3(H) and (D); Review Guidelines 5.1.2(vi), 5.1.3) | Already our rules. Saving to our own server isn't forbidden |
+| Apple privacy details: "Health" includes "any other user provided health or medical data" | Declare Health, linked to the person, for app functionality. Typed or suggested makes no difference |
+| Google Play Data safety: "collect" means sending data off the phone | Declare it. The form's definitions don't name sleep; I advise "Health info" **(verify in Play Console)** |
+
+**More conditions for the merge**
+1. Times confirmed before this update also go to the account, with a valid agreement. The sign-out line "The sleep times you confirmed" goes only when that is true. Until then it shows for any time not yet in the account.
+2. With health information off, a time held on the phone must still be named at sign-out: `heldLine` shows, or the `sleepTimes` line stays.
+3. If the person clears a confirmed time, it is cleared in the account and on their other phones too. An empty time from an older app version must not do that.
+4. The note about `carry.checkins` in `compliance.md` 3.4 must match the finished code. **Done 27 Dec:** the entry is never sent, but its sleep times can go back onto the day's check-in and sync from there.
+
+**Known limit to condition 3, accepted for team phones (27 Dec).** If the same night was confirmed on two phones before this update and is cleared on the first phone that updates, the time comes back when the second phone updates. Clearing it again removes it for good. Accepted because only the team has builds from before part S.
+- **Release block:** nobody outside the team gets a build without part S.
+- If the server is ever rolled back to a version without the sleep columns after people outside the team have joined, phones mark their times as "not sent" again and the same thing could happen. That comes back to me first.
+
+**`sleep_sync` in the export: it stays.** The export gives each row as it is stored, and the number is about the person's record. Before anyone outside the team uses the export, its format description explains it: "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = your account may not have these times yet."
 
 ## 3. Part B: the person's own words
 
