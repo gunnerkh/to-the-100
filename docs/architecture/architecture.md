@@ -854,7 +854,7 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 
 #### Blood pressure from the health app: the storage rule (2b, RF-39; 27 Dec 2026, Hirao; not built)
 
-Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-27.md). **Decision: the same `health_numbers` table with a third source, `health`. The numbers stay on the phone that read them; the account gets only the time, the answer and the source.** The score needs no value (spec 6.5), and raw Health samples never go to the server (5.2, review HC4). Trade-off: a second phone, or a new one, shows the reading without its numbers unless its own health app has it from the last 30 days. **To be confirmed by Dr. Fatima:** her direction doesn't say where the numbers are kept.
+Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-27.md). **Decision: the same `health_numbers` table with a third source, `health`. The numbers stay on the phone that read them; the account gets only the time, the answer and the source.** The score needs no value (spec 6.5), and raw Health samples never go to the server (5.2, review HC4). Trade-off: a second phone, or a new one, shows the reading without its numbers unless its own health app has it from the last 30 days. Confirmed by Dr. Fatima, 27 Dec 2026 ([rulings 6.1](../compliance/rulings-2026-12-27.md#61-hiraos-storage-rule-accepted-27-dec-2026)).
 
 **What is saved**
 1. Every answered reading stays. The import never changes one.
@@ -876,7 +876,7 @@ Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-
 - **"Deleted in the health app"** follows the weight rule (5.3.4 H4): this phone has the numbers, the time lies in the range that was read and after the floor, and no reading is within 60 seconds. Android: the permission is granted. iPhone: the same reading has another blood pressure.
 - **The mark needs no table of its own.** The server removes tombstones after 30 days, and by then the reading is outside the 30 days the phones read. A test ties the two numbers together. After a server restore the marks stay longer (5.3.12, with the restore fix). The phone keeps its own until a health erase or a wipe.
 - **Marks are applied after every pull,** also when nothing was read: a live imported reading within 60 seconds of a mark goes, an answered one too. A delete wins (5.3).
-- **Known limits:** if one phone replaces an unanswered reading while it is answered on another phone that is offline, that answer is lost. A phone that was offline for more than 30 days can bring back a deleted reading that it had saved but not sent.
+- **Known limits:** if one phone replaces an unanswered reading while it is being answered on another phone, online or offline, that answer is lost. A phone that was offline for more than 30 days can bring back a deleted reading that it had saved but not sent.
 
 **The score** (`latestHealthNumbers`, `savedReadings.ts`)
 - A reading without an answer is skipped, so the latest answered one decides until it is 12 months old. A typed reading always has an answer. A new unanswered reading never starts a rescore of past days.
@@ -894,6 +894,8 @@ Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-
 - `health_numbers` is rebuilt, as in `health_numbers_saved_at_live`, with the same checks, `measured_at`, and two columns that never sync: `imported_value` and `imported_value_secondary`. A tombstone empties these two. A pull or a push answer must not touch them (test).
 - The migration deletes `cursor.health_numbers`, so rows an older app skipped are downloaded again.
 - `healthNumbersRepository.settleImported(reading, options)`: everything above in one transaction, with the erase guard of RF-131. `deleteReading` keeps `measured_at`. A small service in the app like `healthWeight.ts`, called in the same place.
+- **A newer import waits while the reading is open** (Q-H8, this phone only). While the page of an unanswered imported reading is open, the app passes its ID as `openReadingId`. `settleImported` then neither replaces that reading nor saves a newer one. When the page closes, for any reason, the ID is cleared and the import runs once more. Nothing is lost, because each import reads the last 30 days. A deletion in our app or in the health app, "Delete my health information" and turning the health agreement off never wait.
+- **The open reading goes because of another phone: replaced or deleted?** Replaced = it had no answer, its row is now a tombstone without `measured_at`, and a live blood pressure is saved that is newer (in the order the score uses) or was measured less than 60 seconds apart (the same reading, saved by both phones). The app compares with the time it read when the page opened, because the tombstone no longer has it. Everything else is a deletion. The check runs after the whole pull is saved, and when "Save" finds the reading gone. It needs one small read in the repository, because `listReadings` leaves out tombstones. Known limit: deleted in the health app on the other phone while a newer one is saved looks like "replaced". What the page then shows: [health numbers 7.1](../design/health-numbers.md).
 - The reader already returns what this needs (`measuredAt`, both numbers, every reading of a day). It still needs `canReadBloodPressure`, like `canReadWeights`.
 
 **Export and deletions**
@@ -910,9 +912,9 @@ Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-
 | Gunduz | Phone migration, repository, wire record, export, both deletions, service | 1.5 |
 | Sulaman | Score rule and spec 6.5 with cases (Hirao reviews), the call at load and on return | 1 |
 | Sulaman | The unanswered reading in the list and the answer screen, in 2d | 1 |
-| Malik | Two phones: same reading, delete, replace, offline; both deletions; export | 0.5 |
+| Malik | Two phones: same reading, delete, replace (also while its page is open), offline; both deletions; export | 0.5 |
 
-**Before it is switched on:** Dr. Fatima's yes on where the numbers are kept, and her words for a reading without numbers on this phone and for deleting an imported one; the policy lines that say "only the date" (HC4). Sections 5.1 and 5.2 of this page change in the same pull request.
+**Before it is switched on:** the policy lines that say "only the date" (HC4). Sections 5.1 and 5.2 of this page change in the same pull request.
 
 ### 5.3.8 Answers: rolling back phone migration 13, and reminder cancels per sync (5 Dec 2026, Hirao)
 

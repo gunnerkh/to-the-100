@@ -67,7 +67,7 @@ No primary button, except in the states "Not connected" and "Health Connect miss
 | Phone not supported | `onboarding.consent.unsupported`, no button. "Check settings" doesn't show |
 | Status not read yet | A small spinner, no rows |
 | Can't be read: the status or a reading failed, or our delete protection blocked the reading | No rows, never "No data found". "This setting couldn't be loaded." (the text Privacy and data uses today) and "Try again" |
-| Offline | Works the same |
+| Offline | Works the same without an account, or once the delete protection was checked since the app was opened. Otherwise "Can't be read": the app must first ask the server whether health information was deleted on another phone, and reads nothing until then (Hirao, 27 Dec 2026) |
 
 The status is read when the screen opens and each time the app comes back to the front, so a change made in Health Connect shows at once.
 
@@ -117,5 +117,5 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 7. "Delete my health information", then open the screen: height, birth year and sex can be found again; wheelchair says "Nothing has arrived yet.", also with an answer in Apple Health.
 8. Android, every item turned off later: "Connect to Health Connect" with the text about saved data. A phone that was never connected: without it.
 9. Health information deleted 5 days ago, and steps in the health app only from before that: "Nothing has arrived yet." Deleted more than 30 days ago and no steps since: "No data found for the last 30 days."
-10. A reading that fails, and one that our delete protection blocks: "This setting couldn't be loaded." and "Try again", no rows. When "Try again" works: the rows.
+10. A reading that fails, and one that our delete protection blocks: "This setting couldn't be loaded." and "Try again", no rows. When "Try again" works: the rows. Offline: signed in and the app just opened, the same state, and the rows once online; without an account, or offline only after the rows had shown, the rows.
 11. AZ and JA at 200% on 360 x 800.
