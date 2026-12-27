@@ -288,6 +288,18 @@ describe('score invariants (property-based)', () => {
     )
   })
 
+  it('6.5 (RF-193): readings answered "No" or "Not sure" change nothing, whatever else is measured', () => {
+    const notYes = fc.record({ measuredDaysAgo: anyNumber(0, 800), inTargetRange: fc.constantFrom('no' as const, 'notSure' as const) })
+    fc.assert(
+      fc.property(scoringInput, fc.constantFrom('bloodPressure' as const, 'bloodSugar' as const, 'cholesterol' as const), notYes, (input, number, reading) => {
+        const without = { ...input, healthNumbers: { ...input.healthNumbers, [number]: null } }
+        const added = { ...input, healthNumbers: { ...input.healthNumbers, [number]: reading } }
+        expect(calculateScore(added)).toEqual(calculateScore(without))
+      }),
+      params,
+    )
+  })
+
   it('is deterministic: the same input always gives the same result', () => {
     fc.assert(
       fc.property(scoringInput, (input) => {

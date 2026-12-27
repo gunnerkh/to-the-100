@@ -121,7 +121,7 @@ export type ScoringConfig = {
    * "automatic" (the weekly question is hidden, and a week with no workout counts as 0; architecture 5.3.4, H3).
    */
   fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange; automaticWindowDays: number }
-  healthNumbers: { measuredPoints: number; validDays: number }
+  healthNumbers: { validDays: number }
   sleep: { duration: UpperBandTable; regularity: PiecewiseTable }
   familyFriends: {
     socialDays: LowerBand[]
@@ -161,12 +161,13 @@ export const focusWeekMaxDays = 10
 /** Scoring config v1. Values marked provisional in the scoring spec need advisor sign-off. */
 export const scoringConfigV1: ScoringConfig = {
   version: 'v1',
-  releasedOn: '2026-12-26',
+  releasedOn: '2026-12-27',
   releaseNotes: [
     'Smoke-free, quit mode (decision 54): the quit date still scores as smoking (0, level quitPlan); from the next check-in day (04:00) the user counts as quit less than 1 year, with the 1, 5 and 15-year steps on the anniversaries of the quit date. Smoking on 3 or more of the last 7 days within the first year counts as current again; the quit date itself is not counted.',
     'Smoke-free, quit mode for vape-only users (decision 59, Dr. Fatima 2 Dec 2026): up to and including the quit date the vape-only points stay (level quitPlan), so starting a plan never lowers the score. From the next check-in day the same steps as for smokers apply. Slips on 3 or more of the last 7 days within the first year count as vape-only again, never as current.',
     'Alcohol after "No or rarely" (Dr. Fatima, 26 Dec 2026): while any of the last 7 days has drinks in its check-in answer, the points come from the answered days as for anyone who drinks, and with fewer than 4 answered days Alcohol is not measured. Full points come once 7 days have passed since the last check-in with drinks.',
     'Weight and close people from setup (Dr. Fatima, 26 Dec 2026): they count from the day setup finished, for as long as the same answers in the weekly review (weight 90 days, close people 6 months), instead of forever. After that they are not measured, never 0. No points or limits change.',
+    'Health numbers (RF-193, Dr. Fatima, 26 Dec 2026; provisional until a physician signs): a reading counts only when the answer about the doctor\'s target is "Yes", and then gives full points. With "No" or "Not sure" it is not measured, never 0. The latest reading still decides, so a newer "No" can take away the points of an earlier "Yes".',
   ],
   minPillarsForScore: 6,
   checkIn: { dayStartsAt: { hour: 4, minute: 0 }, morningUntil: { hour: 12, minute: 0 } },
@@ -271,7 +272,7 @@ export const scoringConfigV1: ScoringConfig = {
     strengthDays: { from: 0, to: 2 },
     automaticWindowDays: 28,
   },
-  healthNumbers: { measuredPoints: 1, validDays: 365 },
+  healthNumbers: { validDays: 365 },
   sleep: {
     duration: {
       bands: [

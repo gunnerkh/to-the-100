@@ -9,7 +9,7 @@
 
 **Why this matters.** Health numbers are 10 of the 100 points and the only area nobody can fill today: area detail and Home show the rows, but "Add a reading" opens the "not built" stub and nothing is stored on the phone (gap check F7; TODOs in `WhatCountsSection.tsx` and `AreasSection.tsx`). Every user without readings is capped at "10 of 11 areas measured". A pharmacy blood pressure reading is also one of the easiest real actions we can suggest, so it feeds weekly acted users.
 
-**The rule that shapes everything (compliance 2.2, scoring 6.5).** The app never reads a number to judge it. A reading earns 1 point for being from the last 12 months; the rest comes from the user's own answer to "Is it in the target range your doctor gave you?". No "high", "low", "normal", "abnormal", no range, colour, arrow, trend or disease name, anywhere, in any language.
+**The rule that shapes everything (compliance 2.2, scoring 6.5).** The app never reads a number to judge it. A reading from the last 12 months earns its points only when the user answers "Yes" to "Is it in the target range your doctor gave you?"; with "No" or "Not sure" it is left out of the score (RF-193, provisional). No "high", "low", "normal", "abnormal", no range, colour, arrow, trend or disease name, anywhere, in any language.
 
 **In these stories (round 27-28):** number-pad entry for blood pressure, blood sugar and cholesterol; the target question; storing, syncing, exporting and deleting readings; showing them on area detail and Home; correcting or deleting a reading; the lab report photo flow on the **fake AI vendor** (the real vendor waits for the Vertex AI signup, decision 46).
 
@@ -57,7 +57,7 @@ As a user, I want to say whether my number is in my doctor's target range, so th
 Acceptance criteria:
 - Asked with **every new reading**: Yes · No · Not sure, **nothing preselected**, never copied from an earlier reading (ruling 5). Fixed wording ("Is it in the target range your doctor gave you?", glossary G60, inventory 268).
 - **An answer is needed to save** (ruling 5; ruling 11.5 note 2). "Save reading" stays off with "Choose an answer to save." until one is chosen. There is no Skip: "Not sure" is always there.
-- Scoring (scoring 6.5, already in `core-scoring`): 1 point for a reading from the last 12 months; the rest only for "Yes". "No" and "Not sure" give the remaining points 0.
+- Scoring (scoring 6.5, already in `core-scoring`): full points for a reading from the last 12 months with "Yes". With "No" or "Not sure" it is left out: it neither adds nor costs points, but it can take away the points of an earlier "Yes" (RF-193, provisional).
 - "Not sure" shows "Ask your doctor what your target is." on area detail (signed, ruling 11.4). Nothing else is added.
 - HbA1c and fasting sugar share one target answer, and so do LDL and non-HDL: the answer on the reading that counts is the one used (ruling 5).
 - Changing the answer later: the bottom sheet on area detail (section 10), or "Change" on the reading (HN5, where its own stored answer is preselected); saves and recalculates.

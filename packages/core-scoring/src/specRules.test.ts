@@ -322,11 +322,17 @@ describe('6.5 Health numbers', () => {
 
   it.each([
     ['yes', 3],
-    ['no', 1],
-    ['notSure', 1],
-  ] as const)('cholesterol with answer %s gives %d of 3', (inTargetRange, expected) => {
+    ['no', null],
+    ['notSure', null],
+  ] as const)('cholesterol with answer %s gives %s of 3', (inTargetRange, expected) => {
     const result = score({ healthNumbers: { cholesterol: { measuredDaysAgo: 30, inTargetRange } } })
     expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBe(expected)
+  })
+
+  it('no answer is never treated as good', () => {
+    const unanswered = { measuredDaysAgo: 30 } as unknown as NonNullable<NonNullable<ScoringInput['healthNumbers']>['cholesterol']>
+    const result = score({ healthNumbers: { cholesterol: unanswered } })
+    expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBeNull()
   })
 
   it('all three numbers in range give 10 of 10', () => {
