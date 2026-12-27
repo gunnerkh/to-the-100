@@ -1276,14 +1276,15 @@ MOB-003 is a separate fix and must be merged before any restore: its race can al
 15. All three kinds of pass follow a restore. `health_epoch_ahead` parks nothing and still syncs consents.
 16. Every synced table with a local copy is covered (a test that fails when one is added and forgotten).
 17. Health erase, export and sign-out with a full re-send queue.
+18. From the review of #600: a re-sent row that lands on a row with a waiting delete, with a stop after each step of `applyRekey`; a cleared night stays cleared when two rows are merged; what was parked before a restart, or before the settling is stopped, is in one result; the late answer to a push and to a download, in the full and the consents-only pass, after the other one followed the restore.
 
 **Rehearsal** (its own temporary local stack with its own ports, so nobody's data is touched)
 
 Phones A and B are the simulated phones of `twoDevices.integration.test.ts`: real sign-in, real sync functions, real phone database. The script takes a `pg_dump` of `public`, `private` and `auth`, lets both phones go on, and takes a second dump as the old database. It empties the tables, loads the first dump with triggers off, so the old stamps stay, and follows the runbook from the saving of the stamps.
 
-18. Between the dumps, A adds, edits and deletes rows, B withdraws the health consent, and a second user deletes the account. After it: no lost row, no deleted row back, health shut, the account gone. In one story no phone returns, and the server still has every answer.
-19. **Two versions:** both phones had version 2; then B saved version 3 and A didn't sync. A comes back first, B second. Version 3 wins on the server and on both phones. The same with B first.
-20. **The check works:** the same as 18, but without `prepare_restored_server`. `check-restore.sql` must report it.
+19. Between the dumps, A adds, edits and deletes rows, B withdraws the health consent, and a second user deletes the account. After it: no lost row, no deleted row back, health shut, the account gone. In one story no phone returns, and the server still has every answer.
+20. **Two versions:** both phones had version 2; then B saved version 3 and A didn't sync. A comes back first, B second. Version 3 wins on the server and on both phones. The same with B first.
+21. **The check works:** the same as 19, but without `prepare_restored_server`. `check-restore.sql` must report it.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
