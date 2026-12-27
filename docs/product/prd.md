@@ -180,7 +180,12 @@ Read from Apple Health and Health Connect: steps, workouts, sleep, weight, blood
 Acceptance criteria:
 - 30 days of history imported at onboarding where permitted.
 - Clear handling of "permission denied", "no data", "Health Connect not installed" and "not supported on this phone" (decision 28) states.
-- Raw samples stay on the device. The account gets only what the app works out from them (the daily score, the result for each area and the days that count for the weekly focus), profile details the person accepts, the latest weight with its date, and for blood pressure the time, the person's answer and the source, never the numbers.
+- Raw samples stay on the device. From the health app, and only with a valid health agreement, the account gets only:
+  - what the app works out from them: the daily score, the result for each area and the days that count for the weekly focus;
+  - the sleep times the person confirms in the check-in, and the profile details the person accepts;
+  - the latest weight with its date (for a short time also the one before it). When a weight is replaced or deleted, its number goes and its date stays;
+  - for blood pressure the time, the person's answer and the source, never the numbers;
+  - for a weight or blood pressure reading deleted in the app, a mark with its date or time, so that it isn't copied again.
 
 ### F7. Health numbers and lab report import (P0)
 Manual or voice entry of blood pressure, blood sugar and cholesterol; photo import of lab reports. Importing a lab report as a PDF file is in Coming soon (decision 71).
