@@ -91,7 +91,7 @@ Back-translations. AZ: a can of beer; large beer; a glass of wine; a bottle of w
 
 ## 5. For Sulaman and Halimat
 
-**The lists have different lengths:** 3 and 5 lines in English and Azerbaijani, 5 and 7 in Japanese. The text checks refuse an empty text and need the same keys in every language, so "one key for each line" doesn't work as it stands. Leaving out lines isn't an answer: the Japanese sizes are fixed in G52. Two ways: a list for each language outside the shared keys, or one text for each list, split into lines by the app. Sulaman decides.
+**The lists have different lengths:** 3 and 5 lines in English and Azerbaijani, 5 and 7 in Japanese. **Decided (Halimat, 27 Dec 2026):** each list stays one text, under `oneDrinkExamples` and `containerCounts`, with one size per line and "|" between drink and amount. The app splits it. The rule and its tests: [the design, "How the lists are stored"](../design/alcohol-questions.md).
 
 ## 6. For the native reviewers
 

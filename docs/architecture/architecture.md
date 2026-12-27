@@ -869,7 +869,7 @@ Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-
 
 | What happened | The row | Can it come back? |
 |---|---|---|
-| Deleted in our app | A tombstone that keeps `measured_at` and nothing else: the "deleted here" mark | No, on no phone. Older and newer readings still arrive |
+| Deleted in our app | A tombstone that keeps `measured_at` and nothing else: the "deleted here" mark | No, on no phone, except for the known limit below (offline for more than 30 days). Older and newer readings still arrive |
 | Replaced by a newer one, or a double | A tombstone without `measured_at` | Yes, if rule 2 allows it |
 | Deleted in the health app, answered ones too | A tombstone without `measured_at` | Yes, if a health app still has it: as a new reading without an answer |
 
@@ -896,7 +896,7 @@ Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-
 - `healthNumbersRepository.settleImported(reading, options)`: everything above in one transaction, with the erase guard of RF-131. `deleteReading` keeps `measured_at`. A small service in the app like `healthWeight.ts`, called in the same place.
 - **A newer import waits while the reading is open** (Q-H8, this phone only). While the page of an unanswered imported reading is open, the app passes its ID as `openReadingId`. `settleImported` then neither replaces that reading nor saves a newer one. When the page closes, for any reason, the ID is cleared and the import runs once more. Nothing is lost, because each import reads the last 30 days. A deletion in our app or in the health app, "Delete my health information" and turning the health agreement off never wait.
 - **The open reading goes because of another phone: replaced or deleted?** Replaced = it had no answer, its row is now a tombstone without `measured_at`, and a live blood pressure is saved that is newer (in the order the score uses) or was measured less than 60 seconds apart (the same reading, saved by both phones). The app compares with the time it read when the page opened, because the tombstone no longer has it. Everything else is a deletion. The check runs after the whole pull is saved, and when "Save" finds the reading gone. It needs one small read in the repository, because `listReadings` leaves out tombstones. Known limit: deleted in the health app on the other phone while a newer one is saved looks like "replaced". What the page then shows: [health numbers 7.1](../design/health-numbers.md).
-- The reader already returns what this needs (`measuredAt`, both numbers, every reading of a day). It still needs `canReadBloodPressure`, like `canReadWeights`.
+- **The reader isn't on `main` yet.** Still to add with 2b: `readBloodPressure` in `HealthAdapter` and in both adapters, which returns every reading of a day with `measuredAt` and both numbers and takes the time of "Delete my health information" (`since`), as `readWorkouts` does; and `canReadBloodPressure`, like `canReadWeights`.
 
 **Export and deletions**
 - **Export:** live rows only, unanswered ones too. The phone's part has the numbers, time, source and answer; the server's part has no numbers. Marks are never in it.
