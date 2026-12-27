@@ -32,11 +32,12 @@ const idsUsedBy = (flow: FlowFile): string[] => withSubflows(flow.path, flow.tex
 const isProposedArea = (testId: string): boolean => /^(checkIn|home|quit)\./.test(testId)
 
 describe('Check-in flows', () => {
-  it('cover the main path, unanswered vs no, edit after Done and quit mode', () => {
+  it('cover the main path, unanswered vs no, edit after Done, quit mode and sleep times', () => {
     expect(checkInFlows.map((flow) => flow.name).sort()).toEqual([
       'checkin-edit-after-done.yaml',
       'checkin-happy-path.yaml',
       'checkin-quit-mode.yaml',
+      'checkin-sleep-confirm.yaml',
       'checkin-unanswered-vs-no.yaml',
     ])
   })
