@@ -1,4 +1,4 @@
-import type { HealthAdapter } from '@tothe100/platform-health'
+import type { DailySteps, HealthAdapter, LocalDayRange } from '@tothe100/platform-health'
 import type { SqlDatabase } from '@tothe100/platform-storage'
 import { AccountGateClosedError, createAccountGate, gateDatabase, gateHealthAdapter, type AccountGateDependencies, type SignInOutcome } from './accountGate'
 import { openTestDatabase } from './sync/testDatabase'
@@ -524,13 +524,37 @@ describe('gateDatabase', () => {
 })
 
 describe('gateHealthAdapter', () => {
-  const range = { dateKeys: ['2026-12-22'], start: new Date(0), end: new Date(1), timeZone: 'UTC' } as never
-  const adapterWith = (readDailySteps: HealthAdapter['readDailySteps']) => ({ readDailySteps, readSleepSegments: async () => [], readDataSources: async () => ({ steps: [], sleep: [] }), readWorkouts: async () => [], readWeights: async () => [], readProfileDetails: async () => ({}) }) as unknown as HealthAdapter
+  const range: LocalDayRange = { dateKeys: ['2026-12-22'], start: new Date(0), end: new Date(1) }
+  const profile = { birthYear: 1968, sex: 'female' as const, heightCm: 165, wheelchair: false }
+  const adapterWith = (overrides: Partial<HealthAdapter> = {}): HealthAdapter => ({
+    platform: 'ios',
+    getPermissionStatus: async () => ({ state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] }),
+    requestPermissions: async () => ({ state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] }),
+    readDailySteps: async () => [],
+    readSleepSegments: async () => [],
+    readDataSources: async () => ({ steps: [], sleep: [] }),
+    readWorkouts: async () => [],
+    readWeights: async () => [],
+    readProfileDetails: async () => profile,
+    openSettings: async () => undefined,
+    ...overrides,
+  })
+
+  it('the owner: the reads and what they were asked for pass through', async () => {
+    const { gate } = setUp()
+    await gate.refresh()
+    const readWorkouts = jest.fn<ReturnType<HealthAdapter['readWorkouts']>, Parameters<HealthAdapter['readWorkouts']>>(async () => [])
+    const health = gateHealthAdapter(adapterWith({ readWorkouts }), gate.run)
+    const since = new Date(0)
+    await health.readWorkouts(range, since)
+    expect(readWorkouts).toHaveBeenCalledWith(range, since)
+    expect(await health.readProfileDetails()).toEqual(profile)
+  })
 
   it('another account: every read rejects, none answers "no data"', async () => {
     const { gate } = setUp(async () => otherAccount)
     await gate.refresh()
-    const health = gateHealthAdapter(adapterWith(async () => []), gate.run)
+    const health = gateHealthAdapter(adapterWith(), gate.run)
     await expect(health.readDailySteps(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readSleepSegments(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readDataSources(range)).rejects.toBeInstanceOf(AccountGateClosedError)
@@ -546,9 +570,9 @@ describe('gateHealthAdapter', () => {
   ])('cut off, then %s', async (_name, outcome, next) => {
     const { gate, sync } = setUp()
     await gate.refresh()
-    const late = defer<never[]>()
-    const read = jest.fn<Promise<never[]>, []>().mockReturnValueOnce(late.promise).mockResolvedValue([{ date: '2026-12-22', steps: 4000 } as never])
-    const reading = gateHealthAdapter(adapterWith(read), gate.run).readDailySteps(range)
+    const late = defer<DailySteps[]>()
+    const read = jest.fn<Promise<DailySteps[]>, []>().mockReturnValueOnce(late.promise).mockResolvedValue([{ date: '2026-12-22', steps: 4000 }])
+    const reading = gateHealthAdapter(adapterWith({ readDailySteps: read }), gate.run).readDailySteps(range)
     const settledReading = reading.then((days) => days, (error: unknown) => error)
     sync.accountState.mockResolvedValue(next)
     const switching = gate.switchAccount(async () => outcome)

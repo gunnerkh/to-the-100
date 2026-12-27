@@ -14,6 +14,7 @@ const healthKit = vi.hoisted(() => ({
     50: 'traditionalStrengthTraining', 52: 'walking', 53: 'waterFitness', 57: 'yoga', 66: 'pilates', 82: 'swimBikeRun', 83: 'transition', 3000: 'other',
   } as Record<number, string>,
   BiologicalSex: { notSet: 0, female: 1, male: 2, other: 3 },
+  WorkoutEventType: { pause: 1, resume: 2, lap: 3, motionPaused: 5, motionResumed: 6 },
   WheelchairUse: { notSet: 0, notUsingWheelchair: 1, usingWheelchair: 2 },
   queryWorkoutSamples: vi.fn(),
   queryQuantitySamples: vi.fn(),
@@ -186,6 +187,51 @@ describe('createHealthKitAdapter workouts and weight', () => {
     healthKit.queryWorkoutSamples.mockResolvedValue([part(82, 0, 90, 'watch'), part(53, 0, 20, 'app'), part(83, 20, 25, 'app'), part(52, 60, 90, 'app')])
 
     expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range)).toMatchObject([{ minutes: 90, kind: 'sport' }])
+  })
+
+  describe('recordings on 2 November, in minutes after 08:00', () => {
+    const at = (minute: number) => new Date(2026, 10, 2, 8, minute)
+    const sample = (activityType: number, start: number, end: number, app: string, minutes = end - start, events?: { type: number; startDate: Date; endDate: Date }[]) => ({
+      startDate: at(start),
+      endDate: at(end),
+      duration: { unit: 's', quantity: minutes * 60 },
+      workoutActivityType: activityType,
+      sourceRevision: from(app),
+      ...(events ? { events } : {}),
+    })
+    const event = (type: number, minute: number) => ({ type, startDate: at(minute), endDate: at(minute) })
+    const read = async (samples: ReturnType<typeof sample>[], since?: Date) => {
+      healthKit.queryWorkoutSamples.mockResolvedValue(samples)
+      return createHealthKitAdapter(openAppSettings).readWorkouts(range, since)
+    }
+
+    it('from the floor on: a deleted recording leaves nothing in the workout that started after it', async () => {
+      expect(await read([sample(50, -5, 45, 'gym'), sample(52, 5, 65, 'watch')], at(0))).toEqual([
+        { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, kind: 'walking', strengthMinutes: 0, sourceIds: ['watch'] },
+      ])
+    })
+
+    it('from the floor on: a longer deleted recording does not take a later workout with it', async () => {
+      expect(await read([sample(3000, -30, 65, 'gym'), sample(52, 0, 60, 'watch')], at(0))).toMatchObject([
+        { start: at(0), minutes: 60, kind: 'walking', sourceIds: ['watch'] },
+      ])
+    })
+
+    it.each([
+      ['paused by hand', [event(1, 30), event(3, 33), event(2, 36)]],
+      ['paused by the watch', [event(5, 30), event(6, 36)]],
+      ['paused until the end', [event(1, 34)]],
+      ['the app gives no pauses, only fewer minutes', undefined],
+    ])('two apps recorded the same weights with the same pause: it stays out (%s)', async (_name, events) => {
+      const workouts = await read([sample(3000, 0, 60, 'watch'), sample(50, 20, 40, 'gym', 14, events), sample(50, 20, 40, 'copy', 14, events)])
+      expect(workouts).toMatchObject([{ minutes: 60, strengthMinutes: 14 }])
+    })
+
+    it('two apps recorded different parts of the same weights: together, without the pause', async () => {
+      const pause = [event(1, 30), event(2, 36)]
+      const workouts = await read([sample(3000, 0, 60, 'watch'), sample(50, 20, 40, 'gym', 14, pause), sample(50, 25, 45, 'copy', 14, pause)])
+      expect(workouts).toMatchObject([{ strengthMinutes: 19 }])
+    })
   })
 
   it('asks Apple Health for kilograms and keeps the last weight of a day', async () => {

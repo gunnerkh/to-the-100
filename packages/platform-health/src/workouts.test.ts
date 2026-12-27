@@ -5,11 +5,15 @@ import { toWorkouts } from './workouts'
 
 const range = createLocalDayRange(3, new Date(2026, 10, 3, 18))
 
-/** A recording on 2 November from `from` to `to` (minutes after 08:00). */
+const at = (minute: number) => new Date(2026, 10, 2, 8, minute)
+const active = (from: number, to: number) => ({ start: at(from).getTime(), end: at(to).getTime() })
+
+/** A recording on 2 November from `from` to `to` (minutes after 08:00), without a pause. */
 const recording = (from: number, to: number, overrides: Partial<RecordedWorkout> = {}): RecordedWorkout => ({
-  start: new Date(2026, 10, 2, 8, from),
-  end: new Date(2026, 10, 2, 8, to),
+  start: at(from),
+  end: at(to),
   minutes: to - from,
+  active: [active(from, to)],
   kind: 'walking',
   sourceId: 'watch',
   ...overrides,
@@ -55,7 +59,12 @@ describe('toWorkouts', () => {
     ['20 minutes of weights inside a 60-minute "other" workout', [strength(20, 40)], 20],
     ['two apps that recorded the same weights: once', [strength(20, 40), strength(25, 45)], 25],
     ['weights at the start and at the end: added', [strength(0, 15), strength(45, 60)], 30],
-    ['weights with a pause: without the pause', [strength(20, 40, { minutes: 14 })], 14],
+    ['weights with a pause: without the pause', [strength(20, 40, { minutes: 14, active: [active(20, 30), active(36, 40)] })], 14],
+    ['two apps, the same pause: without the pause', [strength(20, 40, { minutes: 14, active: [active(20, 30), active(36, 40)] }), strength(20, 40, { minutes: 14, active: [active(20, 30), active(36, 40)] })], 14],
+    ['two apps, pauses not known: the longest one', [strength(20, 40, { minutes: 14, active: null }), strength(22, 42, { minutes: 12, active: null })], 14],
+    ['two apps, one with known pauses: at most one of them', [strength(20, 40, { minutes: 14, active: null }), strength(20, 40, { minutes: 15, active: [active(20, 35)] })], 15],
+    ['pauses not known, two separate parts: added', [strength(0, 15, { minutes: 10, active: null }), strength(45, 60, { minutes: 12, active: null })], 22],
+    ['more minutes than its own length: at most its length', [strength(20, 40, { minutes: 45, active: null })], 20],
     ['weights that ran on after the workout: at most the workout', [strength(5, 63), strength(-4, 50)], 50],
     ['no weights', [recording(20, 40, { sourceId: 'phone' })], 0],
   ])('strength minutes: %s', (_name, others, strengthMinutes) => {

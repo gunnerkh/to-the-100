@@ -15,11 +15,15 @@ import {
   requestAuthorization,
   WheelchairUse,
   WorkoutActivityType,
+  WorkoutEventType,
 } from '@kingstinct/react-native-healthkit'
+import type { WorkoutSample } from '@kingstinct/react-native-healthkit'
 import { toDailyWeights, toHeightCm } from './bodyMeasurements'
 import { healthKitIdentifiers, healthKitWorkoutKinds, profileDetails } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthKitSource, uniqueSources } from './dataSources'
+import { coveredMs, minuteMs, withoutPauses } from './intervals'
+import type { Interval } from './intervals'
 import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
 import { mapHealthKitPermission } from './permissionState'
 import type { HealthKitRequestStatus } from './permissionState'
@@ -33,7 +37,7 @@ import type {
   SleepSegmentKind,
   WorkoutKind,
 } from './types'
-import { toWorkouts } from './workouts'
+import { startedFrom, toWorkouts } from './workouts'
 
 // Read-only: nothing in toShare, so iOS never asks for write access. Workouts, weight and the profile details have readers
 // but are not asked for yet: the privacy text and the screens come first (feature plan, 2a).
@@ -122,8 +126,32 @@ export const toHealthKitWorkoutKind = (activityType: number): WorkoutKind => {
   return name === undefined ? 'other' : healthKitWorkoutKinds[name]
 }
 
+const isPause = (type: WorkoutEventType) => type === WorkoutEventType.pause || type === WorkoutEventType.motionPaused
+const isResume = (type: WorkoutEventType) => type === WorkoutEventType.resume || type === WorkoutEventType.motionResumed
+
+// Each pause runs until the next resume, or to the end.
+const pausesOf = ({ events, endDate }: Pick<WorkoutSample, 'events' | 'endDate'>): Interval[] => {
+  const pauses: Interval[] = []
+  let pausedAt: number | undefined
+  for (const { type, startDate } of [...(events ?? [])].sort((a, b) => a.startDate.getTime() - b.startDate.getTime())) {
+    if (isPause(type)) pausedAt ??= startDate.getTime()
+    if (isResume(type) && pausedAt !== undefined) {
+      pauses.push({ start: pausedAt, end: startDate.getTime() })
+      pausedAt = undefined
+    }
+  }
+  return pausedAt === undefined ? pauses : [...pauses, { start: pausedAt, end: endDate.getTime() }]
+}
+
+// Apple Health always gives the minutes without pauses, but the pauses themselves only if the app wrote them. If the two
+// differ by a minute or more, the pauses aren't known.
+const activeOf = (sample: Pick<WorkoutSample, 'events' | 'startDate' | 'endDate' | 'duration'>): Interval[] | null => {
+  const active = withoutPauses({ start: sample.startDate.getTime(), end: sample.endDate.getTime() }, pausesOf(sample))
+  return Math.abs(coveredMs(active) - sample.duration.quantity * 1000) < minuteMs ? active : null
+}
+
 // Only the times, the kind and the source are used: never the route, energy, distance or metadata.
-const readWorkouts = async (range: LocalDayRange) => {
+const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
   const samples = await queryWorkoutSamples({
     limit: allSamples,
     ascending: true,
@@ -133,10 +161,11 @@ const readWorkouts = async (range: LocalDayRange) => {
     start: sample.startDate,
     end: sample.endDate,
     minutes: Math.round(sample.duration.quantity / 60),
+    active: activeOf(sample),
     kind: toHealthKitWorkoutKind(sample.workoutActivityType),
     sourceId: sample.sourceRevision.source.bundleIdentifier,
   }))
-  return toWorkouts(recordings, range)
+  return toWorkouts(startedFrom(recordings, since), range)
 }
 
 const readWeights = async (range: LocalDayRange) => {
