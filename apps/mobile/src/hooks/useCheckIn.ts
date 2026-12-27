@@ -30,7 +30,7 @@ import {
   daysToBackfill,
   isHealthMissing,
   pastDaysToRewrite,
-  scoreForDay,
+  scoreAgainForDay,
   weeklyAnswerSaves,
   writePastScoreSnapshots,
   type DayScoringSources,
@@ -551,6 +551,7 @@ export const useCheckInState = (
   // missed day has no row, so a later load still finds it. Writes run in order on their own queue; a failure is logged
   // and never shown, because the check-in answers themselves were saved.
   // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
+  // A past day that has a row keeps the areas of an answer changed after that day (RF-219, scoringAnswers.ts).
   // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
@@ -612,6 +613,8 @@ export const useCheckInState = (
     // Each answered day with the tick of its latest answer: a day answered again while it is written stays pending.
     const answered = weeklySettled ? [...pastDaysAnswered.current] : []
     const writePastDays = async (): Promise<boolean> => {
+      // First, with every score: a changed answer gets today as its day even when no past day is written (RF-219).
+      const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
       // Health data that came on a return ends the count even with no past day to write.
       const isHealthBack = healthCounted.current?.load === loadCount && healthCounted.current.isMissing && !isHealthMissingNow
       if (!shouldBackfill && answered.length === 0 && !isHealthBack) return true
@@ -645,7 +648,7 @@ export const useCheckInState = (
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await localWrites.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, guard })
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, guard })
       return true
     }
     const retryLater = () => {
@@ -661,7 +664,10 @@ export const useCheckInState = (
         next = await readWeeklyScore(snapshotStore, {
           day: reviewDayBefore,
           configVersion: result.configVersion,
-          recalculate: async (pastDay) => scoreForDay(pastDay, { ...sources, records: await store.loadDays(checkInHistoryFor(pastDay)) }),
+          recalculate: async (pastDay, row) => {
+            const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
+            return scoreAgainForDay(pastDay, { ...sources, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
+          },
           // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
           cache: { key: `${key}|${answerTick.current}`, entry: weeklyRecalculation },
         })

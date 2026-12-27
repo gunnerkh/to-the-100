@@ -3,17 +3,21 @@ import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-he
 import type {
   CheckInRecord,
   HealthEmptyLoads,
+  NoteScoringAnswersOptions,
   PillarFractions,
   SaveScoreSnapshotOutcome,
   ScoreSnapshotInput,
   ScoreSnapshotRecord,
   ScoreSnapshotRepository,
+  ScoringAnswerChanges,
+  ScoringAnswerValues,
 } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
+import { areasKeptOn, scoringAnswerValues, withStoredAreas, type ScoringAnswerSources } from './scoringAnswers'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
 import type { HealthEraseGuard } from './weeklyReviewStore'
 
@@ -25,6 +29,8 @@ import type { HealthEraseGuard } from './weeklyReviewStore'
 //   floor's day (an erased day is not rescored from what is left).
 // - An answer saved for a past day rewrites that day's row, but never a row from an older scoring config. So does a
 //   change to the weekly review answers (a review filed late for a finished week): the days that count them (RF-113 1).
+// - A changed answer without a date (birth year, sex, height, wheelchair, alcohol, tobacco, the quit plan) counts from the
+//   day it is given: a day before it keeps the areas it decides (RF-219, scoringAnswers.ts).
 // - Past days wait for this phone's first full pull when signed in (RF-113 2), and are not written while Health is
 //   connected but returned nothing (RF-113 3), until that has held for 3 loads over at least 2 days (RF-113 12).
 
@@ -87,8 +93,8 @@ const healthAtEndOf = (health: HealthCoverageReport | null, day: string): Health
  * leaves out answers with a negative age, so the latest one on or before the day counts).
  *
  * Accepted approximation (Q3): the onboarding answers, the profile (birth year, height, sex), the tobacco row and the
- * quit plan are used at their current value, not as they were on that day. A birth year or an onboarding answer changed
- * since then is not rolled back. On the last day of a year the age is counted at the day's end, which is already the
+ * quit plan are used at their current value, not as they were on that day. For a day with a row, `scoreAgainForDay` then
+ * keeps the areas of an answer changed since (RF-219); a day with no row uses today's answers. On the last day of a year the age is counted at the day's end, which is already the
  * next year, so a backfilled 31 December can be one year older than the live score was that evening.
  */
 export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResult => {
@@ -106,6 +112,18 @@ export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResul
   })
   return calculateScore(input)
 }
+
+/**
+ * A past day that has a row, scored again: the areas of an answer that changed after that day stay as the row has them
+ * (RF-219), the others are worked out again. From an older config's row (the trend, row 7) these areas keep that config's
+ * fraction: the answer behind them is not stored.
+ */
+export const scoreAgainForDay = (
+  day: string,
+  sources: DayScoringSources,
+  row: Pick<ScoreSnapshotRecord, 'pillarFractions'>,
+  answerChanges: ScoringAnswerChanges,
+): ScoreResult => withStoredAreas(scoreForDay(day, sources), row.pillarFractions, areasKeptOn(day, answerChanges))
 
 /** The lower bounds a past day must meet. */
 export type PastDayBounds = {
@@ -243,6 +261,11 @@ export type ScoreSnapshotStore = {
   noteHealthEmptyLoad: (day: string) => Promise<boolean>
   /** Health returned data: the empty-load count starts again. */
   clearHealthEmptyLoads: () => Promise<void>
+  /**
+   * Notes the answers the score is worked out from on `day`, and returns the day each last changed (RF-219). Called with
+   * every score, so a change gets the day it was made, and before any past day is written.
+   */
+  noteAnswers: (day: string, sources: ScoringAnswerSources, guard?: HealthEraseGuard) => Promise<ScoringAnswerChanges>
 }
 
 export type ScoreSnapshotStoreDependencies = {
@@ -270,6 +293,8 @@ export type ScoreSnapshotStoreDependencies = {
    * app opens a new store on each load (RF-113 12). Left out: kept in memory for this store only (tests).
    */
   healthEmptyLoads?: HealthEmptyLoadCount
+  /** platform-storage `noteScoringAnswers` on the phone's database. Left out: no change is seen (tests). */
+  noteScoringAnswers?: (answers: ScoringAnswerValues, options: NoteScoringAnswersOptions) => Promise<ScoringAnswerChanges>
 }
 
 /** The empty-Health load count as the score writer uses it (RF-113 12). */
@@ -327,6 +352,7 @@ export const createScoreSnapshotStore = (
     onFirstPullFinished,
     requestFirstPull,
     healthEmptyLoads = memoryHealthEmptyLoads(),
+    noteScoringAnswers,
   }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
   save: async (day, result, guard) => {
@@ -357,19 +383,23 @@ export const createScoreSnapshotStore = (
   },
   noteHealthEmptyLoad: async (day) => isHealthWaitOver(await healthEmptyLoads.record(day)),
   clearHealthEmptyLoads: () => healthEmptyLoads.clear(),
+  noteAnswers: async (day, sources, guard) => (noteScoringAnswers ? noteScoringAnswers(scoringAnswerValues(sources), { day, ...guard }) : {}),
 })
 
 /**
  * Writes past days: each is scored with `scoreForDay` and saved, except a day whose row is from another scoring config
  * (scoring spec 10: old snapshots keep their version; the trend recalculates them in memory and stores nothing).
+ * A day that has a row keeps the areas of an answer changed since (`scoreAgainForDay`).
  * `loadRecords` reads the check-ins for the given days. Returns the days that were scored.
  */
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
   days: readonly string[],
-  { loadRecords, sources, guard, configVersion = currentScoringConfig.version }: {
+  { loadRecords, sources, answerChanges, guard, configVersion = currentScoringConfig.version }: {
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
     sources: Omit<DayScoringSources, 'records'>
+    /** From `noteAnswers`, with the same sources. */
+    answerChanges: ScoringAnswerChanges
     /** The erase count read before `sources`: after an erase no day is written from them (RF-131). */
     guard?: HealthEraseGuard
     configVersion?: string
@@ -385,7 +415,8 @@ export const writePastScoreSnapshots = async (
   for (const day of days) {
     const existing = await store.rowFor(day)
     if (existing && existing.configVersion !== configVersion) continue
-    await store.save(day, scoreForDay(day, { ...sources, records }), guard)
+    const daySources = { ...sources, records }
+    await store.save(day, existing ? scoreAgainForDay(day, daySources, existing, answerChanges) : scoreForDay(day, daySources), guard)
     written.push(day)
   }
   return written
