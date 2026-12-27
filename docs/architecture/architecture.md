@@ -852,6 +852,68 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 - Sulaman, about 3 days: the entry screens and the lab confirm cards on `validateHealthReading`, the confirm sheet with `confirm.lines`, the leave-out switch, default units from `defaultUnitsByMarket`.
 - Malik, about 0.5 day: pgTAP `35_health_numbers_entry` in CI; the export and delete check of ruling 6 on two phones.
 
+#### Blood pressure from the health app: the storage rule (2b, RF-39; 27 Dec 2026, Hirao; not built)
+
+Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-27.md). **Decision: the same `health_numbers` table with a third source, `health`. The numbers stay on the phone that read them; the account gets only the time, the answer and the source.** The score needs no value (spec 6.5), and raw Health samples never go to the server (5.2, review HC4). Trade-off: a second phone, or a new one, shows the reading without its numbers unless its own health app has it from the last 30 days. **To be confirmed by Dr. Fatima:** her direction doesn't say where the numbers are kept.
+
+**What is saved**
+1. Every answered reading stays. The import never changes one.
+2. Of the unanswered ones, only the newest, and only if it is newer than the latest answered or typed blood pressure. When a newer one arrives (imported, typed or answered), the older unanswered one goes.
+3. Both phones read the last 30 days (`coverageDayCount`), at each load and on a return to the app. Never without a valid health agreement, or while the Health import floor blocks reading.
+4. **The same reading** means: measured less than 60 seconds apart (`copiedReadingMaxGapMs`), whatever the numbers. The import skips a reading that is already saved, from this phone or another. On a phone without its numbers it fills them in, on that phone only.
+5. If two phones saved the same reading offline, the answered row stays; with two unanswered rows, the lower `id`. Two answered rows both stay, and the usual order decides.
+
+**The time, not the health app's ID.** Both phones give an ID (`uuid`, `metadata.id`), but it belongs to one record in one health app. Another phone, or a second app that wrote the same reading, can have another ID. The time is the same on both, and it is an instant, so a flight doesn't move it. Trade-off: a second real reading within the same minute is blocked too.
+
+**Deleted**
+
+| What happened | The row | Can it come back? |
+|---|---|---|
+| Deleted in our app | A tombstone that keeps `measured_at` and nothing else: the "deleted here" mark | No, on no phone. Older and newer readings still arrive |
+| Replaced by a newer one, or a double | A tombstone without `measured_at` | Yes, if rule 2 allows it |
+| Deleted in the health app, answered ones too | A tombstone without `measured_at` | Yes, if a health app still has it: as a new reading without an answer |
+
+- **"Deleted in the health app"** follows the weight rule (5.3.4 H4): this phone has the numbers, the time lies in the range that was read and after the floor, and no reading is within 60 seconds. Android: the permission is granted. iPhone: the same reading has another blood pressure.
+- **The mark needs no table of its own.** The server removes tombstones after 30 days, and by then the reading is outside the 30 days the phones read. A test ties the two numbers together. After a server restore the marks stay longer (5.3.12, with the restore fix). The phone keeps its own until a health erase or a wipe.
+- **Marks are applied after every pull,** also when nothing was read: a live imported reading within 60 seconds of a mark goes, an answered one too. A delete wins (5.3).
+- **Known limits:** if one phone replaces an unanswered reading while it is answered on another phone that is offline, that answer is lost. A phone that was offline for more than 30 days can bring back a deleted reading that it had saved but not sent.
+
+**The score** (`latestHealthNumbers`, `savedReadings.ts`)
+- A reading without an answer is skipped, so the latest answered one decides until it is 12 months old. A typed reading always has an answer. A new unanswered reading never starts a rescore of past days.
+- `saved_at` of an imported reading is the import time, and the first answer sets it to the time of that answer. So an answer given today never counts on an earlier day (`savedBy`). Later edits don't move it.
+- Within a day the order is `measured_at`, or `saved_at` when there is none, then `id`. The check-in day of an imported reading comes from `measured_at` in the same way (`readingDayFor`).
+- An imported reading's time and numbers can't be changed, only the answer. The question is asked only where the numbers are shown.
+
+**Server** (Gunduz): migration `20270113100000_health_numbers_from_health.sql` with rollback, pgTAP `48_health_numbers_from_health`.
+- `source` also accepts `health`, for blood pressure only. New column `measured_at timestamptz`: required on a live `health` row, null on every other live row, and allowed on a tombstone.
+- On a live `health` row `value` and `value_secondary` must be null, so the server refuses the numbers, and `in_target_range` may be null. Every other live row keeps today's checks.
+- `measured_at` isn't emptied on a tombstone, so it isn't in `private.tombstone_content_columns`; test 19 lists it with this reason. `sync_push` and `sync_pull` don't change.
+- The rollback refuses while there is a `health` row or a mark. The server goes live before the phone part.
+
+**Phone** (Gunduz): **the next free phone migration: 24 only if 2b is ahead of 2f. Hirao is told before anyone uses a number.**
+- `health_numbers` is rebuilt, as in `health_numbers_saved_at_live`, with the same checks, `measured_at`, and two columns that never sync: `imported_value` and `imported_value_secondary`. A tombstone empties these two. A pull or a push answer must not touch them (test).
+- The migration deletes `cursor.health_numbers`, so rows an older app skipped are downloaded again.
+- `healthNumbersRepository.settleImported(reading, options)`: everything above in one transaction, with the erase guard of RF-131. `deleteReading` keeps `measured_at`. A small service in the app like `healthWeight.ts`, called in the same place.
+- The reader already returns what this needs (`measuredAt`, both numbers, every reading of a day). It still needs `canReadBloodPressure`, like `canReadWeights`.
+
+**Export and deletions**
+- **Export:** live rows only, unanswered ones too. The phone's part has the numbers, time, source and answer; the server's part has no numbers. Marks are never in it.
+- **"Delete my health information" and the account deletion:** remove rows, numbers and marks. The floor keeps older readings from coming back.
+- **An erase taken over from the account** (`takeOverHealthErase`): imported readings measured up to the erase go, answered ones too. Typed ones stay, as today.
+- Never shared with buddies, never sent to AI.
+
+**Tasks, about 4.5 days**
+
+| Who | What | Days |
+|---|---|---|
+| Gunduz | Server migration, rollback, pgTAP | 0.5 |
+| Gunduz | Phone migration, repository, wire record, export, both deletions, service | 1.5 |
+| Sulaman | Score rule and spec 6.5 with cases (Hirao reviews), the call at load and on return | 1 |
+| Sulaman | The unanswered reading in the list and the answer screen, in 2d | 1 |
+| Malik | Two phones: same reading, delete, replace, offline; both deletions; export | 0.5 |
+
+**Before it is switched on:** Dr. Fatima's yes on where the numbers are kept, and her words for a reading without numbers on this phone and for deleting an imported one; the policy lines that say "only the date" (HC4). Sections 5.1 and 5.2 of this page change in the same pull request.
+
 ### 5.3.8 Answers: rolling back phone migration 13, and reminder cancels per sync (5 Dec 2026, Hirao)
 
 **(1) Rollback for phone migration 13 (`create_focus_days`). Decision: forward-only** (now the general rule for every phone and server migration: 5.3.10)**. If we must undo it, we ship a new migration that removes it; we never ship an older app.** `runMigrations` refuses a database newer than the app (`databaseNewerThanApp`), and the stores don't downgrade an installed app, so a down migration on the phone could never run.
