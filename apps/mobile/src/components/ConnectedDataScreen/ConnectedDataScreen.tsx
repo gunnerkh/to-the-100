@@ -8,6 +8,7 @@ import { noteConnectStepShown } from '../../connectStepReturn'
 import { deletingLineDelayMs, spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
 import { useConnectedData, useDelayedFlag, useLeaveInFront, useOnboarding } from '../../hooks'
+import { keepChooseDataWhole } from '../../japaneseBreaks'
 import { MenuRow } from '../CardRow'
 import { AppText, DividedCard, LoadingLine, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ConnectedItemRow } from './ConnectedItemRow'
@@ -122,7 +123,13 @@ export const ConnectedDataScreen = ({ onBack, onConnect, onHelp }: ConnectedData
             </DividedCard>
             {isIos ? (
               <DividedCard>
-                <MenuRow ref={helpRef} label={t('connectedData.help')} onPress={() => openFrom(helpRef, onHelp)} testID="connectedData.help" />
+                <MenuRow
+                  ref={helpRef}
+                  label={t('connectedData.help')}
+                  drawnLabel={keepChooseDataWhole(t('connectedData.help'))}
+                  onPress={() => openFrom(helpRef, onHelp)}
+                  testID="connectedData.help"
+                />
               </DividedCard>
             ) : (
               <SecondaryButton label={t('permissions.hc.open')} onPress={() => void openSettings().catch(() => undefined)} testID="connectedData.openHealthConnect" />

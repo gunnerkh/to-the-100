@@ -14,6 +14,7 @@ import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createHealthPhone, type HealthPhone } from './healthPhoneTestHarness'
 import type { HealthConnection } from './onboardingAnswers'
+import { joinCharacters } from './japaneseBreaks'
 
 // Me → Connected data (docs/design/connected-data.md). The way in from Me, Home and Activity: connectHealth.test.tsx.
 
@@ -208,6 +209,24 @@ describe('iPhone: the steps in words', () => {
     await press('connectedData.helpPage.back')
     expect(app.pathname()).toBe('/connected-data')
     expect(lastFocus()).toBe('connectedData.help')
+  })
+
+  it('Japanese: データを選ぶ stays on one line in the row and the title; a screen reader gets the plain text', async () => {
+    await openScreen({ platform: 'ios', language: 'ja' })
+    const plain = 'ハレが読み込めるデータを選ぶ'
+    const drawn = `ハレが読み込める${joinCharacters('データを選ぶ')}`
+    expect(screen.getByText(drawn)).toBeOnTheScreen()
+    expect(screen.getByTestId('connectedData.help')).toHaveProp('accessibilityLabel', plain)
+    await press('connectedData.help')
+    expect(screen.getByTestId('connectedData.helpPage.title')).toHaveTextContent(drawn)
+    expect(screen.getByTestId('connectedData.helpPage.title')).toHaveProp('accessibilityLabel', plain)
+  })
+
+  it('both titles grow to 150% at most: the Japanese one would break inside a word at 200%', async () => {
+    await openScreen({ platform: 'ios' })
+    expect(screen.getByTestId('connectedData.title')).toHaveProp('maxFontSizeMultiplier', longTitleMaxFontSizeMultiplier)
+    await press('connectedData.help')
+    expect(screen.getByTestId('connectedData.helpPage.title')).toHaveProp('maxFontSizeMultiplier', longTitleMaxFontSizeMultiplier)
   })
 
   it('opened by a link on Android: Connected data instead', async () => {

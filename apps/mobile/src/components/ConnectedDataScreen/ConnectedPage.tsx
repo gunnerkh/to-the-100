@@ -1,8 +1,9 @@
 import type { ComponentRef, ReactNode, Ref } from 'react'
 import { ScrollView, StyleSheet, View, type Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { spacing } from '../../consts'
+import { longTitleMaxFontSizeMultiplier, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { keepChooseDataWhole } from '../../japaneseBreaks'
 import { AppText } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 
@@ -23,8 +24,8 @@ export const ConnectedPage = ({ title, titleRef, onBack, testIDs, children }: Co
       <ScrollView testID={testIDs.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         <View style={styles.heading}>
           <TopBar onBack={onBack} testID={testIDs.back}>
-            <AppText ref={titleRef} variant="title" testID={testIDs.title}>
-              {title}
+            <AppText ref={titleRef} variant="title" maxScale={longTitleMaxFontSizeMultiplier} accessibilityLabel={title} testID={testIDs.title}>
+              {keepChooseDataWhole(title)}
             </AppText>
           </TopBar>
         </View>
