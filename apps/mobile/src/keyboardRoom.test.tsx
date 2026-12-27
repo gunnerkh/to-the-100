@@ -69,6 +69,8 @@ const snapFrame = (
 const healthNumberServices = {
   loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }),
   saveReading: async () => undefined,
+  changeReading: async () => true,
+  deleteReading: async () => undefined,
   rememberUnit: async () => undefined,
   openDialler: async () => undefined,
 }

@@ -19,6 +19,9 @@ export type ReadingsForScore = Pick<SavedReadings, 'readings' | 'bloodSugarLeftO
 
 export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut: false, readings: [] }
 
+/** Any saved reading, also one that doesn't count. */
+export const hasSavedReadings = ({ readings }: SavedReadings): boolean => readings.length > 0
+
 export type SavedReadingsStore = {
   load: () => Promise<SavedReadings>
   readHealthEraseCount?: () => Promise<number>
@@ -41,6 +44,7 @@ const toStoredReading = ({ id, numberType, measuredOn, savedAt, updatedAt, inTar
   measuredOn,
   // Only a row from an older server has no save time. The last write is never earlier.
   savedAt: savedAt ?? updatedAt,
+  changedAt: updatedAt,
   inTargetRange: targetAnswers[inTargetRange],
 })
 

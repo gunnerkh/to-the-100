@@ -1,0 +1,37 @@
+// Test IDs of the health readings: the entry, all readings, change and delete (docs/design/health-numbers.md 12).
+
+// On the Health numbers page (pillar-detail 19).
+export const readingsAreaTestIds: readonly string[] = [
+  'area.detail.readings.seeAll',
+  'area.detail.reading.bloodPressure',
+  'area.detail.readingAdd.bloodPressure',
+]
+
+export const healthNumbersTestIds: readonly string[] = [
+  ...readingsAreaTestIds,
+  'healthNumbers.add.back',
+  'healthNumbers.add.title',
+  'healthNumbers.add.top',
+  'healthNumbers.add.bottom',
+  'healthNumbers.add.when',
+  'healthNumbers.add.next',
+  'healthNumbers.add.target.yes',
+  'healthNumbers.add.target.no',
+  'healthNumbers.add.save',
+  'healthNumbers.when.sheet',
+  'healthNumbers.when.option.today',
+  'healthNumbers.when.option.yesterday',
+  'healthNumbers.when.option.savedDate',
+  'healthNumbers.when.done',
+  'healthNumbers.discard.button.keep',
+  'healthNumbers.discard.button.confirm',
+  ...['', '.back', '.title', '.add', '.label.helper', '.state.loading', '.state.loadError', '.tryAgain'].map((part) => `healthNumbers.list${part}`),
+  ...['bloodPressure', 'bloodSugar', 'cholesterol'].flatMap((number) => [
+    `healthNumbers.list.section.${number}`,
+    `healthNumbers.list.section.${number}.add`,
+    `healthNumbers.list.section.${number}.showOlder`,
+    `healthNumbers.list.reading.${number}.1`,
+  ]),
+  ...['', '.back', '.title', '.state.loadError', '.tryAgain', '.button.delete'].map((part) => `healthNumbers.edit${part}`),
+  ...['', '.button.keep', '.button.confirm', '.state.error'].map((part) => `healthNumbers.delete${part}`),
+]

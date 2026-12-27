@@ -82,6 +82,25 @@ const signedEntryStrings = {
   'healthNumbers.discard.confirm': 'Discard',
 }
 
+// All readings, change and delete (2c): ruling 11.1, with three texts changed or added on 27 Dec 2026.
+const signedReadingStrings = {
+  'healthNumbers.list.fromLab': 'From a lab report',
+  'healthNumbers.list.helper':
+    "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here.",
+  'healthNumbers.list.showOlder': 'Show older',
+  'healthNumbers.list.loadError': "Couldn't load your readings. Try again.",
+  'healthNumbers.a11y.bp': '{top} over {bottom}',
+  'healthNumbers.edit.title': 'Change reading',
+  'healthNumbers.edit.delete': 'Delete this reading',
+  'healthNumbers.edit.discardTitle': 'Discard your changes?',
+  'healthNumbers.edit.gone': 'This reading was deleted.',
+  'healthNumbers.delete.title': 'Delete this reading?',
+  'healthNumbers.delete.body': 'It will be deleted from all your phones. Your score may change.',
+  'healthNumbers.delete.keep': 'Keep it',
+  'healthNumbers.delete.confirm': 'Delete',
+  'healthNumbers.deletedToast': 'Reading deleted.',
+}
+
 const signedNotificationSettings = {
   'settings.notifications.showDetails': 'Show details in notifications',
   'settings.notifications.detailsHelper':
@@ -109,6 +128,12 @@ describe('the six needField sentences (NF-01, NF-02)', () => {
 
 describe('signed English for the number pad entry (W-02, part 1 keys)', () => {
   it.each(Object.entries(signedEntryStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed English for all readings, change and delete (2c)', () => {
+  it.each(Object.entries(signedReadingStrings))('%s', (key, english) => {
     expect(messages.en.get(key)).toBe(english)
   })
 })

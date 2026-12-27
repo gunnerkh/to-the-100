@@ -20,14 +20,15 @@ import {
 import { savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
 import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
-import { noSavedReadings } from '../../savedReadings'
+import type { PastReadingsStore } from '../../pastReadings'
+import { hasSavedReadings, noSavedReadings } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
@@ -37,7 +38,8 @@ import { NextStepCard } from './NextStepCard'
 import { PointsSection } from './PointsSection'
 import { AreaPicture } from './AreaPicture'
 import type { OpenAreaLink, OpenHealthScreen } from './types'
-import { WhatCountsSection } from './WhatCountsSection'
+import { ReadingsWhatCounts } from './ReadingsWhatCounts'
+import { WhatCountsSection, type WhatCountsSectionProps } from './WhatCountsSection'
 import { YourDataSection } from './YourDataSection'
 
 export type AreaDetailScreenProps = {
@@ -46,6 +48,8 @@ export type AreaDetailScreenProps = {
   onBack: () => void
   // The page comes back into view after the Connect step or Connected data: focus goes to the link that opened it, else the title.
   connectStepReturn?: ConnectStepReturn
+  // The readings with their values, for Health numbers. Without it the rows show no value.
+  openReadingsStore?: () => Promise<PastReadingsStore>
 }
 
 const sourceKeys = {
@@ -59,7 +63,7 @@ const levelKeyFor = (pillar: PillarResult) => (pillar.level in levelLabelKeys ? 
 
 // Area detail (docs/design/pillar-detail.md): next step first, numbers last. Everything comes from the stored score
 // the Home card uses, so the two never disagree.
-export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn }: AreaDetailScreenProps) => {
+export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore }: AreaDetailScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -173,6 +177,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       : null
 
   const openFromStep = useTitleFocusWithoutStep(step !== null, titleRef, onOpen)
+  // The link goes with the last reading.
+  const openReadings = useTitleFocusWithoutStep(hasSavedReadings(savedReadings), titleRef, onOpen)
 
   const saveFocus = async (idea: FocusIdea) => {
     setPendingIdea(null)
@@ -222,6 +228,25 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       ? dataListFor(pillarId, { today, answersFor: checkIn.answersFor, health: checkIn.health, nonDrinker: input?.alcohol?.nonDrinker ?? false }, t, format)
       : null
 
+  const whatCounts: WhatCountsSectionProps = {
+    pillar: pillarId,
+    state,
+    parts: whatCountsParts,
+    input,
+    format,
+    wheelchair: answers.profile.wheelchair === true,
+    smokeAtHome: answers.tobacco.smokeAtHome,
+    measuredDate: (daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale),
+    gapContext,
+    savedReadings,
+    today,
+    expiredLine: (day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, language, locale) }),
+    readingDate: (day) => mediumDate(day, language, locale),
+    onOpen,
+    onOpenReadings: openReadings,
+    onOpenHealth: openHealth,
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="area.detail" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
@@ -231,7 +256,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
             {/* The pill is at the right edge. When it doesn't fit beside the name it goes under it, at the left. */}
             <View testID="area.detail.header.text" style={isLarge ? styles.headerTextLarge : styles.headerText}>
               <View style={styles.name}>
-                <AppText variant="title" testID="area.detail.title">
+                <AppText variant="title" maxScale={pillarId === 'healthNumbers' ? longTitleMaxFontSizeMultiplier : undefined} testID="area.detail.title">
                   {area}
                 </AppText>
               </View>
@@ -275,25 +300,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 </AppText>
               </View>
             ) : null}
-            {whatCountsParts.length > 0 ? (
-              <WhatCountsSection
-                pillar={pillarId}
-                state={state}
-                parts={whatCountsParts}
-                input={input}
-                format={format}
-                wheelchair={answers.profile.wheelchair === true}
-                smokeAtHome={answers.tobacco.smokeAtHome}
-                measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale)}
-                gapContext={gapContext}
-                savedReadings={savedReadings}
-                today={today}
-                expiredLine={(day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, language, locale) })}
-                readingDate={(day) => mediumDate(day, language, locale)}
-                onOpen={onOpen}
-                onOpenHealth={openHealth}
-              />
-            ) : null}
+            {whatCountsParts.length === 0 ? null : pillarId === 'healthNumbers' && openReadingsStore ? (
+              <ReadingsWhatCounts {...whatCounts} openReadingsStore={openReadingsStore} />
+            ) : (
+              <WhatCountsSection {...whatCounts} />
+            )}
             {dataList ? <YourDataSection list={dataList} today={today} language={language} locale={locale} /> : null}
             {pillar ? (
               <PointsSection

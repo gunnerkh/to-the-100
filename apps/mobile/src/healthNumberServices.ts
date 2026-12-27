@@ -9,7 +9,7 @@ import { appReadingChanges, openAppSync } from './onboardingServices'
 import type { ProductEventName } from './sync/appSync'
 
 export type HealthNumberEntryDependencies = {
-  readings: Pick<HealthNumbersRepository, 'insertReading' | 'listReadings'>
+  readings: Pick<HealthNumbersRepository, 'insertReading' | 'listReadings' | 'updateReading' | 'deleteReading'>
   settings: Pick<HealthNumberSettingsRepository, 'getSettings' | 'saveSettings'>
   now: () => Date
   newId: () => string
@@ -51,6 +51,17 @@ export const createHealthNumberEntryServices = ({
     // events are off or health consent is missing. The reading still has to sync then.
     onSaved?.()
   },
+  // No event: `reading_saved` counts new readings.
+  changeReading: async (id, reading) => {
+    const changed = await readings.updateReading(id, reading, { updatedAt: now().toISOString(), deviceId })
+    // Also when it was gone: whoever shows it reads again.
+    onSaved?.()
+    return changed !== null
+  },
+  deleteReading: async (id) => {
+    await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
+    onSaved?.()
+  },
   rememberUnit: async (change) => {
     await settings.saveSettings(change, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
@@ -81,6 +92,8 @@ export const createAppHealthNumberEntryServices = (): HealthNumberEntryServices 
   return {
     loadPreferences: async () => (await withSync()).loadPreferences(),
     saveReading: async (reading) => (await withSync()).saveReading(reading),
+    changeReading: async (id, reading) => (await withSync()).changeReading(id, reading),
+    deleteReading: async (id) => (await withSync()).deleteReading(id),
     rememberUnit: async (change) => (await withSync()).rememberUnit(change),
     openDialler: async (phoneNumber) => {
       await Linking.openURL(`tel:${phoneNumber}`)

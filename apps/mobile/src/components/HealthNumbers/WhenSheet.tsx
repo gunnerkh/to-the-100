@@ -5,23 +5,23 @@ import type { FocusRef } from '../../accessibilityFocus'
 import { radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { AppModal } from '../AppModal'
-import { AppText, PrimaryButton, SingleChoice } from '../OnboardingParts'
-
-export type WhenChoice = 'today' | 'yesterday'
+import { AppText, PrimaryButton, SingleChoice, type ChoiceItem } from '../OnboardingParts'
 
 export type WhenSheetProps = {
   visible: boolean
-  choice: WhenChoice
-  onChoose: (choice: WhenChoice) => void
+  // Days as "YYYY-MM-DD", in order.
+  choices: readonly ChoiceItem<string>[]
+  // None is ticked for a day that isn't one of them.
+  day: string | null
+  onChoose: (day: string) => void
   onDone: () => void
   // The date link.
   returnFocusRef: FocusRef
 }
 
-// The date sheet (design 4.6), part 1: Today and Yesterday. "Another day" needs the native calendar picker, a new
-// native dependency (TODO(Sulaman), F7 part 2 with Hirao); the time is not stored (no column, Q-H1), so the sheet has
-// no time row.
-export const WhenSheet = ({ visible, choice, onChoose, onDone, returnFocusRef }: WhenSheetProps) => {
+// The date sheet (design 4.6), part 1: Today and Yesterday, and the saved date of an older reading (7). "Another day" needs the native calendar picker, a new
+// native dependency (TODO(Sulaman), 2d); the time is not stored (no column, Q-H1), so the sheet has no time row.
+export const WhenSheet = ({ visible, choices, day, onChoose, onDone, returnFocusRef }: WhenSheetProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -32,14 +32,7 @@ export const WhenSheet = ({ visible, choice, onChoose, onDone, returnFocusRef }:
         style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider, paddingBottom: insets.bottom + spacing.card }]}
       >
         <AppText variant="question">{t('healthNumbers.entry.date')}</AppText>
-        <SingleChoice<WhenChoice>
-          options={[
-            { value: 'today', label: t('common.today'), testID: 'healthNumbers.when.option.today' },
-            { value: 'yesterday', label: t('common.yesterday'), testID: 'healthNumbers.when.option.yesterday' },
-          ]}
-          selected={choice}
-          onSelect={onChoose}
-        />
+        <SingleChoice<string> options={choices} selected={day} onSelect={onChoose} />
         <PrimaryButton label={t('common.done')} onPress={onDone} testID="healthNumbers.when.done" />
       </View>
     </AppModal>
