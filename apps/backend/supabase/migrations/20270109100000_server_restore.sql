@@ -976,8 +976,9 @@ begin
 
   -- The server is closed, so an old row stamped after `since` is never older than the one in the backup: it is copied as it
   -- was, with its time, and needs no stamp. A phone that has the same version changes nothing with it.
-  -- The copies keep their old times, and an old "no" must not write new decisions dated today: triggers off. The tables of
-  -- the auth schema belong to Supabase and have no trigger of ours.
+  -- The copies keep their old times, and an old "no" must not write new decisions dated today: triggers off. Not on the
+  -- tables of the auth schema: they belong to Supabase, so we may not switch a trigger off there. Our two on auth.users
+  -- (20270110100000: no password, no email change) stay on. They let an account pass as it was, with a changed address too.
   for v_table in
     select c.table_schema, c.table_name from private.restored_tables() c where c.table_name <> all (p_left_out) order by c.step
   loop

@@ -27,11 +27,12 @@ in_container() { docker exec -i -w "$work" -e PGSERVICEFILE="$work/services" "$c
 admin() { docker exec -i "$container" psql -U supabase_admin -v ON_ERROR_STOP=1 -X -q -At "$@"; }
 sql() { in_container psql "service=$1" -v ON_ERROR_STOP=1 -X -q -At "${@:2}"; }
 
-# The runbook's two scripts and its two connections, for these two databases.
+# The runbook's files and its two connections, for these two databases.
 prepare_work_folder() { # database of `old`, database of `restored`
   local file
-  docker exec "$container" mkdir -p "$work/scripts"
-  for file in scripts/save-restored-stamps.sql scripts/check-restore.sql; do
+  docker exec "$container" mkdir -p "$work/scripts" "$work/supabase/migrations"
+  for file in scripts/save-restored-stamps.sql scripts/check-restore.sql scripts/check-launch-sign-in.sql \
+    supabase/migrations/20270110100000_no_passwords.sql; do
     docker exec -i "$container" sh -c "cat > '$work/$file'" < "$file"
   done
   docker exec -i "$container" sh -c "cat > '$work/services'" <<SERVICES

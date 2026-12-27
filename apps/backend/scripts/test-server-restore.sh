@@ -219,6 +219,9 @@ SQL
   say "runbook 9: check"
   run_block 5 > "$run_folder/check-prepared.txt" 2>&1 || { cat "$run_folder/check-prepared.txt"; stop "the check failed"; }
   sql restored -c "$(statement 'drop schema restore_old cascade;')" 2>/dev/null
+  # It is there already here; rehearse-restore.sh also has a backup from before it.
+  say "runbook 9: the guard against passwords"
+  run_block 6 >/dev/null 2>&1 || stop "the guard against passwords is not there"
 
   say "runbook 10: start the jobs, run the deletions again"
   sql restored -o /dev/null -c "${start_jobs/<the list of step 2>/$job_names}"
@@ -287,6 +290,8 @@ mkdir -m 700 "$run_folder" 2>/dev/null || stop "refused: ${run_folder} exists. I
 started=""
 finish() {
   local status=$?
+  # A second signal during the clean-up must not leave the lock behind.
+  trap '' INT TERM
   trap - EXIT
   [ ! -f "$run_folder/operator.log" ] || cat "$run_folder/operator.log"
   if [ -n "$started" ]; then
