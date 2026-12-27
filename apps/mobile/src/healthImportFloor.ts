@@ -19,9 +19,17 @@ const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, hei
  *   nothing is read, so Home shows "no data yet" and nothing deleted can come back. It fails closed.
  *
  * Permission checks and the settings link are unchanged: only data reads go through the floor.
+ *
+ * With `isWanted` (Connected data, which must not say "no data" for what was held back) a read rejects instead of
+ * answering "no data", and it doesn't start when it isn't wanted any more once the floor is known.
  */
-export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>): HealthAdapter => {
+export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>, isWanted?: () => boolean): HealthAdapter => {
   const floor = async (): Promise<HealthImportFloor> => {
+    if (isWanted) {
+      const current = await readFloor()
+      if (!current.canReadHealth || !isWanted()) throw new Error('Health is held back')
+      return current
+    }
     try {
       return await readFloor()
     } catch {

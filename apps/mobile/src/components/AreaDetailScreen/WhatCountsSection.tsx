@@ -18,14 +18,14 @@ import {
 } from '../../areaDetail'
 import type { EntryQuestion } from '../../areasToAdd'
 import { spacing } from '../../consts'
-import { connectHealthLabelKeys } from '../../healthAccess'
+import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
 import { useOnboarding } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
 import { hasSavedReadings, isReadingCurrent, type SavedReadings } from '../../savedReadings'
 import { useReadingText } from '../HealthNumbers/hooks'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
 import { linkForAction } from './NextStepCard'
-import type { OpenAreaLink, OpenConnectStep } from './types'
+import type { OpenAreaLink, OpenHealthScreen } from './types'
 
 export type WhatCountsSectionProps = {
   pillar: PillarId
@@ -48,7 +48,7 @@ export type WhatCountsSectionProps = {
   onOpenReadings: OpenAreaLink
   // The readings with their values, for the Health numbers rows. Read by ReadingsWhatCounts.
   records?: readonly HealthNumberRecord[]
-  onConnectHealth: OpenConnectStep
+  onOpenHealth: OpenHealthScreen
 }
 
 type RowProps = { testID: string; name: string; help: string | null; line: string | null }
@@ -67,26 +67,30 @@ type GapLinkProps = {
   question?: EntryQuestion
   part: string
   onOpen: OpenAreaLink
-  onConnectHealth: OpenConnectStep
+  onOpenHealth: OpenHealthScreen
   testID: string
 }
 
-const GapLink = ({ action, question, part, onOpen, onConnectHealth, testID }: GapLinkProps) => {
+const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLinkProps) => {
   const { t } = useTranslation()
   const { healthLink, services } = useOnboarding()
   const linkRef = useRef<ViewInstance>(null)
-  const isConnect = action === 'checkSettings' && healthLink === 'notConnected'
+  const healthScreen = action === 'checkSettings' ? healthScreenFor(healthLink) : null
   const link = linkForAction(action, { question })
-  if (!isConnect && !link) return null
+  if (!healthScreen && !link) return null
+  const healthLabelKey = healthScreen === 'connectHealth' ? connectHealthLabelKeys[services.healthAdapter.platform] : 'home.checkSettings'
   return (
     <View style={styles.addLink}>
       <TextLink
         ref={linkRef}
         isFlush
         isEndAligned
-        label={t(isConnect ? connectHealthLabelKeys[services.healthAdapter.platform] : 'pillar.detail.addPart')}
-        accessibilityLabel={isConnect ? undefined : t('pillar.detail.addPartA11y', { part })}
-        onPress={() => (link ? onOpen(link) : onConnectHealth(linkRef))}
+        label={t(healthScreen ? healthLabelKey : 'pillar.detail.addPart')}
+        accessibilityLabel={healthScreen ? undefined : t('pillar.detail.addPartA11y', { part })}
+        onPress={() => {
+          if (healthScreen) onOpenHealth(healthScreen, linkRef)
+          else if (link) onOpen(link)
+        }}
         testID={testID}
       />
     </View>
@@ -94,7 +98,7 @@ const GapLink = ({ action, question, part, onOpen, onConnectHealth, testID }: Ga
 }
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onConnectHealth }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onOpenHealth }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -124,7 +128,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       <View key={part.id}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={'expiredOn' in gap.line ? expiredLine(gap.line.expiredOn) : text(gap.line)} />
         {gap.action ? (
-          <GapLink action={gap.action} question={gap.question} part={name} onOpen={onOpen} onConnectHealth={onConnectHealth} testID={`area.detail.addPart.${part.id}`} />
+          <GapLink action={gap.action} question={gap.question} part={name} onOpen={onOpen} onOpenHealth={onOpenHealth} testID={`area.detail.addPart.${part.id}`} />
         ) : null}
       </View>
     )

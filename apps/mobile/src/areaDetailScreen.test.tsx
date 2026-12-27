@@ -179,7 +179,7 @@ describe('Area detail: the Morning Garden look', () => {
     const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
     await render(
       <Providers>
-        <NextStepCard step={step} pillar="food" area="Food" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+        <NextStepCard step={step} pillar="food" area="Food" locale="en-GB" onOpen={jest.fn()} onOpenHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </Providers>,
     )
     await screen.findByTestId(`area.detail.nextStep.${link}`)

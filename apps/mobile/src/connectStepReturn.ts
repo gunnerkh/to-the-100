@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router'
 
-// After the step "Bring in your steps and sleep" closes, the screen under it moves screen-reader focus (permissions 7.1
+// After the step "Bring in your steps and sleep" or Connected data closes, the screen under it moves screen-reader focus (permissions 7.1
 // part 8). However it was closed (✕, Android Back, a swipe), only that screen knows it is back.
 
 // `link`: opened from the row in Me or a link. `agreement`: opened by itself after a "yes".

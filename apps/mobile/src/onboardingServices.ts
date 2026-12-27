@@ -38,6 +38,7 @@ import {
 import {
   createSupabaseAccountServer,
   type EdgeFunctionCaller as AccountEdgeFunctionCaller,
+  type HealthImportFloor,
   type RefreshSession,
 } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
@@ -287,6 +288,12 @@ export const createAppEmailSignIn = (): EmailSignIn | null => {
   }
 }
 
+const healthImportFloor = async (): Promise<HealthImportFloor> => {
+  // No Health read while a wipe runs or after it failed, also when the database is still open (RF-145).
+  if (appWipeState.isActive()) return { canReadHealth: false, reason: 'offline' }
+  return (await openAppSync()).healthImportFloor()
+}
+
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
@@ -296,13 +303,12 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     // information" never come back, and signed in, nothing is read until the server's erase time is known.
     // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
     healthAdapter: gateHealthAdapter(
-      createFlooredHealthAdapter(createHealthAdapter(), async () => {
-        // No Health read while a wipe runs or after it failed, also when the database is still open (RF-145).
-        if (appWipeState.isActive()) return { canReadHealth: false, reason: 'offline' }
-        return (await openAppSync()).healthImportFloor()
-      }),
+      createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor),
       (work) => appAccountGate().run(work),
     ),
+    healthReader: (isWanted) =>
+      gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, isWanted), (work) => appAccountGate().run(work)),
+    healthImportFloor: () => appAccountGate().run(healthImportFloor),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),
     now: () => new Date(),

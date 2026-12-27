@@ -21,9 +21,10 @@ export const useAreaItemTexts = (): ((item: AreaItem) => AreaItemTexts) => {
   return useCallback(
     (item) => {
       const line = itemLineFor(item, answers, isBloodSugarLeftOut)
-      const link = itemLinkFor(item, answers, healthLink === 'notConnected')
+      const link = itemLinkFor(item, answers, healthLink)
       const buttonKeys = {
         connectHealth: connectHealthLabelKeys[services.healthAdapter.platform],
+        connectedData: 'home.checkSettings',
         healthNumberEntry: 'pillar.healthNumbers.addReading',
         addQuestion: 'pillar.detail.addNow',
       } as const

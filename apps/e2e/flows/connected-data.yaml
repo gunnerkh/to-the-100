@@ -1,0 +1,161 @@
+# Me → Connected data (docs/design/connected-data.md).
+# Setup: a fresh install, health information first off, then turned on in Me with "Not now" at the Connect step, so this phone
+# isn't connected. (With "Don't Allow" in setup an iPhone counts as connected: Apple never says that it was refused.)
+# Expected:
+#   - No row in Me while health information is off.
+#   - The row in Me opens the page, which offers Connect. No list, and nothing about saved data.
+#   - Connect opens the step; "Not now" comes back to the page.
+#   - iPhone: after "Don't Allow" the rows say what was found, never "off", and the help page has the steps.
+#   - Back goes to Me.
+# On Android without Health Connect the page offers the Play Store instead; it is not tapped, because it leaves the app.
+# Not here, by hand: real data in the rows, "Off in Health Connect", the path in the Health app, large text, AZ, JA and
+# screen readers.
+# English text is checked against core-i18n in connectedDataFlows.test.ts.
+appId: com.tothe100.app
+name: Connected data - open it from Me while not connected, the Connect step and back
+tags:
+  - connected-data
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+# 1. Health information off: no row. Then on.
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me.profile
+    timeout: 5000
+- assertNotVisible:
+    id: me.connectedData
+- scrollUntilVisible:
+    element:
+      id: me.privacy.healthData
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- tapOn:
+    id: snap.healthConsent.checkbox
+- tapOn:
+    id: snap.healthConsent.agree
+- runFlow: subflows/connect-health-not-now.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.on
+    timeout: 5000
+# The row is above, in the second card.
+- scrollUntilVisible:
+    element:
+      id: me.connectedData
+    direction: UP
+    timeout: 40000
+
+# 2. The page.
+- runFlow: subflows/open-connected-data.yaml
+- assertVisible:
+    id: connectedData.title
+    text: 'Connected data'
+- extendedWaitUntil:
+    visible:
+      id: connectedData\.state\.(notConnected|notInstalled)
+    timeout: 5000
+- assertNotVisible:
+    id: connectedData.item.steps
+- assertNotVisible:
+    id: connectedData.saved
+- takeScreenshot: connected-data-01-not-connected-${LANGUAGE}
+
+# 3. The Connect step and back.
+- runFlow:
+    when:
+      visible:
+        id: connectedData.connect
+    commands:
+      - tapOn:
+          id: connectedData.connect
+      - extendedWaitUntil:
+          visible:
+            id: me.connectHealth.notNow
+          timeout: 5000
+      - waitForAnimationToEnd
+      - tapOn:
+          id: me.connectHealth.notNow
+      - extendedWaitUntil:
+          visible:
+            id: connectedData.connect
+          timeout: 5000
+      - waitForAnimationToEnd
+
+# 4. iPhone: refused in Apple's window, which the app can't know.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: connectedData.connect
+      - extendedWaitUntil:
+          visible:
+            id: me.connectHealth.connect
+          timeout: 5000
+      - waitForAnimationToEnd
+      - tapOn:
+          id: me.connectHealth.connect
+      - runFlow:
+          file: subflows/health-permission.yaml
+          env:
+            CHOICE: deny
+      - extendedWaitUntil:
+          visible:
+            id: me.connectHealth.done
+          timeout: 15000
+      - waitForAnimationToEnd
+      - tapOn:
+          id: me.connectHealth.done
+      - extendedWaitUntil:
+          visible:
+            id: connectedData.item.steps
+            text: 'Steps\. No data found for the last 30 days\.'
+          timeout: 10000
+      - assertVisible:
+          id: connectedData.item.sleep
+          text: 'Sleep\. No data found for the last 30 days\.'
+      - assertNotVisible:
+          id: connectedData.connect
+      - takeScreenshot: connected-data-02-iphone-rows-${LANGUAGE}
+      - waitForAnimationToEnd
+      - tapOn:
+          id: connectedData.help
+      - extendedWaitUntil:
+          visible:
+            id: connectedData.helpPage.title
+          timeout: 5000
+      - takeScreenshot: connected-data-03-iphone-help-${LANGUAGE}
+      - waitForAnimationToEnd
+      - tapOn:
+          id: connectedData.helpPage.back
+      - extendedWaitUntil:
+          visible:
+            id: connectedData.help
+          timeout: 5000
+      - waitForAnimationToEnd
+
+# 5. Back to Me.
+- tapOn:
+    id: connectedData.back
+- extendedWaitUntil:
+    visible:
+      id: me.connectedData
+    timeout: 5000

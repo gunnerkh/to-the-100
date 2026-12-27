@@ -14,6 +14,8 @@ export type SnapFrameProps = {
   title: string
   // The agreements, Connect and sign out: the size of a page title. Snap's own steps keep the smaller one.
   hasPageTitle?: boolean
+  // For a title whose longest word wouldn't fit at 200%.
+  titleMaxScale?: number
   // Close (✕) at the end side, or Back at the start side inside the editor (snap-confirm 3 and 4.4).
   onClose?: () => void
   onBack?: () => void
@@ -41,7 +43,7 @@ export type SnapFrameProps = {
 
 // The Snap or say sheet: full height, so 200% text never truncates (snap-confirm 8). Everything scrolls except the
 // footer. It ends above the keyboard, as `OnboardingFrame` does (RF-167).
-export const SnapFrame = ({ title, hasPageTitle = false, onClose, onBack, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null, hasFooterMessageRoom = false }: SnapFrameProps) => {
+export const SnapFrame = ({ title, hasPageTitle = false, titleMaxScale, onClose, onBack, backTestID, children, footer, testID, titleRef, largeTextStep, scrollsAtEverySize = false, keepsCloseVisible = false, footerMessage = null, hasFooterMessageRoom = false }: SnapFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -95,7 +97,7 @@ export const SnapFrame = ({ title, hasPageTitle = false, onClose, onBack, backTe
   const titleRow = (
     <View style={[styles.header, hasPageTitle && styles.pageHeader]}>
       <View ref={titleRef} accessible={titleRef ? true : undefined} accessibilityRole={titleRef ? 'header' : undefined} accessibilityLabel={titleRef ? plainTitle : undefined} style={styles.title}>
-        <AppText variant={hasPageTitle ? 'title' : 'question'} accessibilityLabel={plainTitle} testID={`${testID}.title`}>
+        <AppText variant={hasPageTitle ? 'title' : 'question'} maxScale={titleMaxScale} accessibilityLabel={plainTitle} testID={`${testID}.title`}>
           {drawnTitle}
         </AppText>
       </View>

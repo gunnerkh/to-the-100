@@ -22,17 +22,6 @@ export const useLeaveInFront = (): LeaveInFront => {
   const isOpening = useRef(false)
   const waiting = useRef<(() => void) | null>(null)
 
-  useEffect(
-    () =>
-      navigation?.addListener('focus', () => {
-        isOpening.current = false
-        const go = waiting.current
-        waiting.current = null
-        if (go) leaveOnce(go)
-      }),
-    [leaveOnce, navigation],
-  )
-
   const isInFront = useCallback(() => !navigation || (navigation.isFocused() && !isOpening.current), [navigation])
   const leave = useCallback(
     (go: () => void) => {
@@ -41,6 +30,19 @@ export const useLeaveInFront = (): LeaveInFront => {
     },
     [isInFront, leaveOnce],
   )
+  useEffect(
+    () =>
+      navigation?.addListener('focus', () => {
+        isOpening.current = false
+        const go = waiting.current
+        waiting.current = null
+        // Not inside the event: there the router still counts the screen that closes, so `canGoBack` is true with nothing
+        // under this one, and "Back" would do nothing.
+        if (go) void Promise.resolve().then(() => leave(go))
+      }),
+    [leave, navigation],
+  )
+
   const openOnTop = useCallback((open: () => void) => {
     isOpening.current = true
     open()

@@ -1976,9 +1976,6 @@ export const az: TranslationResource = {
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'Balınız üçün sağlamlıq məlumatları',
       healthDataHelper: 'Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur.',
-      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
-      // HW checked by Dr. Fatima 23 Dec 2026. NEEDS NATIVE REVIEW. Back-translations: native-review-batch-20.md.
-      connectHealthHelper: 'Addım və yuxu məlumatlarınızı tətbiqə qoşur.',
       healthOff: {
         title: 'Sağlamlıq məlumatlarınızdan istifadə söndürülsün?',
         body: 'Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz.',
@@ -2441,6 +2438,8 @@ export const az: TranslationResource = {
     deletedToast: 'Nəticə silindi.',
   },
   settings: {
+    // The row in Me and the page title. NEEDS NATIVE REVIEW.
+    connectedData: 'Qoşulmuş məlumatlar',
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     units: {
       weight: 'Çəki',
@@ -2511,6 +2510,33 @@ export const az: TranslationResource = {
       privacyPolicy: 'Məxfilik siyasəti',
       terms: 'İstifadə şərtləri',
       appVersion: 'Tətbiq versiyası: {version}',
+    },
+  },
+  // Me → Connected data. Seima, 27 Dec 2026, step2-connected-data-strings.md 1. Meaning checked by Dr. Fatima the same day.
+  // NEEDS NATIVE REVIEW.
+  connectedData: {
+    latest: 'Son məlumat: {date}',
+    today: 'bu gün',
+    yesterday: 'dünən',
+    latestA11y: '{item}, son məlumat: {date}',
+    nothingRecent: 'Son 30 gün üçün məlumat tapılmadı.',
+    nothingYet: 'Hələ məlumat gəlməyib.',
+    found: '{healthApp} tətbiqində tapılıb.',
+    offInHealthConnect: 'Health Connect tətbiqində bağlıdır',
+    savedStays: 'Hər hansı məlumat növünü söndürsəniz, tətbiq onu daha oxumur. Tətbiqin yadda saxlamadığı məlumatlar, məsələn, addımlarınız artıq göstərilmir. Artıq yadda saxlanılanlar qalır, amma son günlərdəki ballarınız dəyişə bilər.',
+    savedDelete: 'Yadda saxlanılanları silmək üçün Profil → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsini açın. Bu, yalnız bir məlumat növünü yox, bütün sağlamlıq məlumatlarınızı silir. Doğum iliniz, cinsiniz və boyunuz kimi bəzi məlumatlar isə qalır. Nələrin qalacağını tətbiq silməzdən əvvəl sizə göstərir.',
+    help: '{app} tətbiqinin nələri oxuya biləcəyini seçin',
+    helpStep1: 'Health tətbiqini açın (ağ fonda qırmızı ürək nişanı).',
+    helpStep2: 'Yuxarıdakı şəklinizə və ya adınızın baş hərflərinə toxunun.',
+    helpStep3: '“Apps” (Tətbiqlər) bölməsinə, sonra {appIcon} tətbiqinə toxunun.',
+    helpStep4: 'Məlumat növlərini açın və ya söndürün.',
+    item: {
+      steps: 'Addımlar',
+      sleep: 'Yuxu',
+      workouts: 'Məşqlər',
+      workoutsHealthConnect: 'Məşqlər',
+      weight: 'Çəki',
+      height: 'Boy',
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.

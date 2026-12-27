@@ -54,7 +54,7 @@ No primary button, except in the states "Not connected" and "Health Connect miss
 - The date is "today", "yesterday", "3 December", or "14 December 2025" when it isn't this year. In the middle of the line, so small letters: not `common.today`.
 - Height, birth year, sex and wheelchair have no date from the reader. They never show the answer, also not "No" for the wheelchair. "Found in {healthApp}." doesn't mean that it is in the profile: that needs the person's yes (2a).
 - **"No data found" only after a reading that worked.** If the reading failed, or our delete protection blocked it, the screen shows the state "Can't be read" (4).
-- **After "Delete my health information"** the rows show what is found after it. For 30 days "No data found for the last 30 days." could be untrue: older data may be in the health app, but we don't read it. So those rows say "Nothing has arrived yet." Exceptions: height, birth year and sex can still be read, so they can say "Found in {healthApp}." again at once. Wheelchair is never read again, so it stays "Nothing has arrived yet."
+- **After "Delete my health information"** the rows show what is found after it. For 30 days "No data found for the last 30 days." could be untrue: older data may be in the health app, but we don't use it. So those rows say "Nothing has arrived yet." Exceptions: height, birth year and sex can still be read, so they can say "Found in {healthApp}." again at once. Wheelchair is never read again, so it stays "Nothing has arrived yet."
 - Android, steps allowed but nothing found: also the text in [permissions 3.4](permissions.md#34-after-the-system-screen) (many phones need an app that records steps), once Sulaman has confirmed it per brand and Dr. Fatima has signed it.
 
 ## 4. States of the screen
@@ -62,7 +62,7 @@ No primary button, except in the states "Not connected" and "Health Connect miss
 | State | What shows |
 |---|---|
 | Health information off or paused | The row in Me is left out. Opened by a link: closes to Me |
-| Not connected (as [7.1](permissions.md#71-connecting-after-setup-rf-154) defines it; on Android also when every item was turned off later) | No list. `me.connectHealth.body` (the 2a text, one for each phone), `me.connectHealth.next` and the primary "Connect Apple Health" or "Connect to Health Connect", which opens the step of 7.1. Under it the text about saved data, only while this phone's saved answer is still `connected` (2). **The row "Connect…" in Privacy and data then moves here** |
+| Not connected (as [7.1](permissions.md#71-connecting-after-setup-rf-154) defines it; on Android also when every item was turned off later) | No list. `me.connectHealth.body` (the 2a text, one for each phone), `me.connectHealth.next` and the primary "Connect Apple Health" or "Connect to Health Connect", which opens the step of 7.1. Under it the text about saved data, only while this phone's saved answer is still `connected` (2). **The row "Connect…" in Privacy and data moved here (2e)** |
 | Health Connect missing or too old | The texts and the button of 7.1, part 4 |
 | Phone not supported | `onboarding.consent.unsupported`, no button. "Check settings" doesn't show |
 | Status not read yet | A small spinner, no rows |
@@ -74,9 +74,11 @@ The status is read when the screen opens and each time the app comes back to the
 ## 5. Large text and screen reader
 
 - The status always stands under the name, so nothing changes at 200%. Rows grow; "Health Connect tətbiqində bağlıdır" wraps.
-- **The title of the page that connects** (`me.connectHealth.title`, [permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) grows to 150% at most (Halimat, 27 Dec 2026). At 200% the Azerbaijani word "məlumatlarınızı" is wider than a 360 pt phone and would break inside the word. At 150% the title is still larger than the text under it at 200%.
+- **The title of the page that connects** (`me.connectHealth.title`, [permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) grows to 150% at most (Halimat, 27 Dec 2026). At 200% the Azerbaijani word "məlumatlarınızı" is wider than a 360 pt phone and would break inside the word. At 150% the title is still larger than the text under it at 200%. **The same limit applies to every title that step can show,** also "Install Health Connect…" and "Turn on access in Health Connect", so the title keeps one size when it changes.
+- **The titles of Connected data and its help page have the same limit of 150%** (Halimat, 27 Dec 2026, after the first pictures from the simulator; before, they had none). With very large text, "連携中のデータ" broke inside "データ", and the Azerbaijani help title took five lines.
+- **Japanese, `connectedData.help`:** "データを選ぶ" stays together on one line, with word joiners (U+2060) between its characters. They are added only for drawing, in `japaneseBreaks.ts`; the text in `ja.ts` stays plain. Without them, "ぶ" stands alone on line 2 at the usual text size, and the row and the title can break inside "データ" with large text. The native reviewer confirms the break ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). The screen reader label is the text without joiners.
 - One element for each row: "Steps, latest data today". Focus returns to the row or link that opened the screen.
-- Test IDs: `me.connectedData` (row), `connectedData` with `.item.<type>`, `.item.<type>.off`, `.openHealthConnect`, `.help`, `.connect`, `.state.loading`, `.state.error`.
+- Test IDs: `me.connectedData` (row), `connectedData` with `.screen`, `.back`, `.title`, `.item.<type>`, `.item.<type>.off`, `.openHealthConnect`, `.help`, `.saved`, `.connect`, `.openPlayStore`, `.tryAgain`, `.state.loading`, `.state.error`, `.state.notConnected`, `.state.notInstalled`, `.state.unsupported`. Help page: `connectedData.helpPage` with `.screen`, `.back`, `.title`, `.steps`.
 
 ## 6. English
 
@@ -89,7 +91,7 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | `connectedData.nothingYet` | Nothing has arrived yet. | iPhone: height, birth year, sex, wheelchair. Both phones: the row above, for 30 days after a delete |
 | `connectedData.found` | Found in {healthApp}. | Height; on iPhone also birth year, sex, wheelchair |
 | `connectedData.offInHealthConnect` | Off in Health Connect | |
-| `connectedData.savedStays` | If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change. | First paragraph. **Last sentence changed** and signed later on 27 Dec 2026; Azerbaijani and Japanese are in [Seima's file](../localisation/step2-connected-data-strings.md), row 10; the meaning check is open. Doesn't wait for the score history fix (top of this page) |
+| `connectedData.savedStays` | If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change. | First paragraph. **Last sentence changed** and signed later on 27 Dec 2026; Azerbaijani and Japanese are in [Seima's file](../localisation/step2-connected-data-strings.md), row 10, approved for meaning by Dr. Fatima. Doesn't wait for the score history fix (top of this page) |
 | `connectedData.savedDelete` | To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete. | Second paragraph, 8 pt under the first. The two always show together. Not "only", because the typical day stays too |
 | `me.connectHealth.bodyIphone` | The app reads your steps, sleep, workouts, weight and height from {healthApp} for your score and suggestions. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in {healthApp}. | State "Not connected" on iPhone (picture 5). Comes with 2a. Android has its own text without the second sentence (`me.connectHealth.body`) |
 | `NSHealthShareUsageDescription` | Hale reads your steps, sleep, workouts, weight and height for your habits score. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in Apple Health. | Apple's own window, not on this screen. Comes with 2a |
@@ -102,9 +104,10 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 
 | Question | For |
 |---|---|
-| No switches (section 1): the policy draft is changed, and attachment B stays as it is. Only `permissions.rationale.stopBody` is open: it changes in the pull request that builds this screen. New English, signed: "You can turn off any item here in Health Connect at any time." | Sulaman, Seima |
+| No switches (section 1): the policy draft is changed, and attachment B stays as it is. **Nothing to change in the app for this screen:** `permissions.rationale.stopBody` belongs to the page that Health Connect opens ([permissions 3.3](permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)), and that page isn't built yet (checked in the code, 27 Dec 2026). When it is built, it uses the signed English "You can turn off any item in Health Connect at any time.", with Azerbaijani and Japanese from [the page's text list](../localisation/step2-health-connect-page-strings.md), row 39 | Sulaman, with that page |
 | ~~The score history fix: merged before this screen ships~~ No longer needed, 27 Dec 2026 (top of this page) | — |
-| Before this screen ships: the meaning check of the new last sentence of `connectedData.savedStays` in Azerbaijani and Japanese, and no old version left in the app (it promised that past scores stay) | Dr. Fatima, Sulaman |
+| ~~Before this screen ships: the meaning check of the new last sentence of `connectedData.savedStays` in Azerbaijani and Japanese~~ **Closed, 27 Dec 2026:** approved by Dr. Fatima ([Seima's file](../localisation/step2-connected-data-strings.md), row 10), and the app has the new sentence in all three languages. The native review is still to come, as for all new texts | — |
+| "Check settings" and the Connect text under "What counts" are read aloud without the name of the part ("Add" has it). If two parts show the link, a screen reader says the same words twice. Needs a new text in three languages: **waits for a later text round** ([area detail 6.2](pillar-detail.md#62-gap-lines-data-gaps)) | Halimat, Dr. Fatima, Seima |
 | Is there an allowed link that opens the Health app (R3)? If not, the help page has only words | Sulaman |
 
 ## 8. Tests (Malik)
