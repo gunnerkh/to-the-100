@@ -46,7 +46,7 @@ h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px;margin:8
 var NOTHING = 'Nothing has arrived yet.'
 var NO30 = 'No data found for the last 30 days.'
 var FOUND = 'Found in Apple Health.' // height, birth year, sex and wheelchair have no date
-var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
+var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete.']
 var latest = function (date) { return 'Latest data: ' + date }
 var items = function (list) { return '<div class="card">' + list.map(function (x) { return '<div class="item">' + x[0] + '<div class="small">' + x[1] + '</div></div>' }).join('') + '</div>' }
 var go = '<div class="card"><div class="go">Choose what Hale can read<svg viewBox="0 0 24 24"><use href="#chev"/></svg></div></div>'
@@ -62,7 +62,7 @@ var screens = [
   ['2. iPhone: some items off or without data. Apple doesn\'t tell us which', list([latest('today'), latest('yesterday'), NO30, latest('3 December'), NOTHING, FOUND, FOUND, NOTHING])],
   ['3. iPhone: nothing found', list([NO30, NO30, NO30, NO30, NOTHING, NOTHING, NOTHING, NOTHING])],
   ['4. iPhone: the steps in words', '<h1>Choose what Hale can read</h1><div class="card">' + steps.map(function (x, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div>' + x + '</div></div>' }).join('') + '</div>'],
-  ['5. iPhone: not connected yet', '<h1>Connected data</h1><div>The app reads your steps, sleep, workouts, weight and height from Apple Health for your score and suggestions. It also reads your birth year, sex and wheelchair use to fill in your profile. It never changes anything there.</div><div class="gap">Next, your phone may ask what you want to share.</div><div class="btn">Connect Apple Health</div>']
+  ['5. iPhone: not connected yet', '<h1>Connected data</h1><div>The app reads your steps, sleep, workouts, weight and height from Apple Health for your score and suggestions. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in Apple Health.</div><div class="gap">Next, your phone may ask what you want to share.</div><div class="btn">Connect Apple Health</div>']
 ]
 var light = document.getElementById('light')
 light.innerHTML = screens.map(function (s) {

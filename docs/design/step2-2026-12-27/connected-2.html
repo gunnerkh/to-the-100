@@ -49,24 +49,24 @@ h2{font-size:21px;line-height:27px;font-weight:600}
 var NO30 = 'No data found for the last 30 days.'
 var FOUND = 'Found in Health Connect.' // height has no date
 var OFF = 'Off in Health Connect'
-var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
+var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete.']
 var latest = function (date) { return 'Latest data: ' + date }
 var saved = '<div class="small note">' + SAVED[0] + '</div><div class="small" style="margin-top:8px">' + SAVED[1] + '</div>'
 var list = function (s) {
   var names = ['Steps', 'Sleep', 'Workouts', 'Weight', 'Height']
   return '<h1>Connected data</h1><div class="card">' + names.map(function (n, i) { return '<div class="item">' + n + '<div class="small">' + s[i] + '</div></div>' }).join('') + '</div><div class="btn out gap">Open Health Connect</div>' + saved
 }
-// The text stands inside its own row, over the full width, so it is clear which weight it means. At most one row has it.
-var FROM_APP = '<div class="small" style="padding:4px 0">This weight comes from Health Connect. If you delete it there, it may stay here. You can delete it here too.</div>'
+// The text stands inside its own row, over the full width, so it is clear which weight it means. It never names the health app (profile.md 6).
+var FROM_APP = '<div class="small" style="padding:4px 0">This weight comes from a health app. If you delete it there, it may stay here. You can delete it here too.</div>'
 var weights = '<h1>Weight</h1><div class="card">' + [['72.4 kg', 'Thursday 3 December', FROM_APP], ['73 kg', 'Sunday 15 November', '']].map(function (w) { return '<div class="item"><div class="row" style="padding:0;min-height:48px"><div>' + w[0] + '<div class="small">' + w[1] + '</div></div><span class="link">Delete</span></div>' + w[2] + '</div>' }).join('') + '</div>'
 var add = '<div class="foot"><div class="btn pri">Add weight</div></div>'
-var dialog = '<div class="shade"><div class="dialog"><h2>Delete this weight?</h2><div>72.4 kg · Thursday 3 December</div><div style="margin-bottom:8px">This deletes the weight here, not in Health Connect. The app won\'t copy a weight from that day again, but you can type one. Your score will be worked out again without it.</div><div class="btn pri">Keep it</div><div class="btn out">Delete</div></div></div>'
+var dialog = '<div class="shade"><div class="dialog"><h2>Delete this weight?</h2><div>72.4 kg · Thursday 3 December</div><div style="margin-bottom:8px">This deletes the weight in this app, on all your phones. It isn\'t deleted from the health app it came from. The app won\'t copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight.</div><div class="btn pri">Keep it</div><div class="btn out">Delete</div></div></div>'
 var screens = [
   ['6. Android: everything on', list([latest('today'), latest('today'), latest('yesterday'), latest('3 December'), FOUND]), ''],
   ['7. Android: two items off, one without data', list([latest('today'), OFF, NO30, latest('3 December'), OFF]), ''],
   // Nothing allowed any more counts as "not connected" (permissions 7.1). The text about saved data shows because this phone's saved answer is still "connected".
   ['8. Android: everything turned off later', '<h1>Connected data</h1><div>The app reads your steps, sleep, workouts, weight and height from Health Connect for your score and suggestions. It never changes anything there.</div><div class="gap">Next, your phone may ask what you want to share.</div><div class="btn pri" style="margin-top:24px">Connect to Health Connect</div>' + saved, ''],
-  ['9. Profile, Weight: the first one is from Health Connect', weights, add],
+  ['9. Profile, Weight: the first one is from a health app', weights, add],
   ['10. Deleting that weight', weights, add + dialog]
 ]
 var light = document.getElementById('light')

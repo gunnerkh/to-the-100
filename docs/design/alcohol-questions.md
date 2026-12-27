@@ -72,10 +72,11 @@ When it shows is in [her table](../compliance/alcohol-questions-2026-12-27.md#2-
 
 ## 5. Drink sizes
 
-One size per line, in place of the two lines with dots: the drink at the start, the amount at the end. First "1 drink (about 10 g of alcohol)" with three lines, then "Common sizes" with five, then the line about stronger drinks. If both sides don't fit on one line, the end goes under the start. From 150% text always. A number and its "ml" stay together (no-break space).
+One size per line, in place of the two lines with dots: the drink at the start, the amount at the end. First "1 drink (about 10 g of alcohol)" with three lines, then "Common sizes" with five (Japanese: five and seven), then the line about stronger drinks. If both sides don't fit on one line, the end goes under the start. From 150% text always. A number and its "ml" stay together (no-break space).
 
 - The same list in the check-in, the weekly review's "Any days we missed?" and questions 2 and 3: one component.
-- For this the two texts `oneDrinkExamples` and `containerCounts` become one key per line, with drink and amount apart. Dr. Fatima's words don't change. Azerbaijani and Japanese keep their own drinks (Seima).
+- **How the lists are stored** (Halimat, 27 Dec 2026): each list stays **one text**, under the keys it has today, `oneDrinkExamples` and `containerCounts`. One size per line, with "|" between drink and amount: "Beer (5%) | 250 ml". The app splits the text and never shows the "|". So English and Azerbaijani can have 3 and 5 lines and Japanese 5 and 7, no text is empty, and the drinks stay in the text files, where the checks and reviewers see them. A test for each language: every line has exactly one "|" and words on both sides. The number of lines is free. Dr. Fatima's words don't change; Azerbaijani and Japanese keep their own drinks ([Seima](../localisation/step2-alcohol-strings.md#3-drink-sizes)).
+- The screen reader reads each size as one element, without the "|": "Beer (5%), 250 ml".
 - Pictures of the sizes come in step 3 (3e).
 
 ## 6. Large text and screen reader

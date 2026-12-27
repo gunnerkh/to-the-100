@@ -57,7 +57,7 @@
 | 21 | none | none | none | ウイスキー（40%） | 30ml（シングル） | JA 9.5 |
 | 21a | none | none | none | ワイン（12%） | 100ml | JA 9.5 |
 
-Back-translations. AZ: beer; wine; vodka, cognac or whisky. JA: beer; sake; shochu; whisky, "a single".
+Back-translations. AZ: beer; wine; vodka, cognac or whisky. JA: beer; sake; shochu; whisky, "a single"; wine.
 
 ### Common sizes
 
@@ -71,7 +71,7 @@ Back-translations. AZ: beer; wine; vodka, cognac or whisky. JA: beer; sake; shoc
 | 27 | none | none | none | 缶チューハイ（9%、350ml） | 約2.5ドリンク |
 | 27a | none | none | none | グラスワイン（150ml） | 約1.4ドリンク |
 
-Back-translations. AZ: a can of beer; large beer; a glass of wine; a bottle of wine; a shot of vodka. JA: canned beer 350 ml; canned beer 500 ml; one gō of sake; canned chuhai at 5%, 7% and 9%.
+Back-translations. AZ: a can of beer; large beer; a glass of wine; a bottle of wine; a shot of vodka. JA: canned beer 350 ml; canned beer 500 ml; one gō of sake; canned chuhai at 5%, 7% and 9%; a glass of wine. The wine lines (21a, 27a) are natural Japanese, and the sizes are right: 9.5 g and 14.2 g (Seima, 27 Dec).
 
 ## 4. For Dr. Fatima
 

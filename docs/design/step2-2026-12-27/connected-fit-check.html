@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Connected data: do long lines fit at 360 wide? (for the team, not for the founder)</title>
-<!-- LENGTH TEST ONLY. The new Azerbaijani and Japanese lines are stand-ins by Halimat to test the length.
-     They are not translations: Seima writes those. The item names (except Workouts), Back, "Open Health Connect",
-     the weight window's title, its last sentence and the buttons are the app's own words.
-     2696 px wide, three rows: AZ, JA, then the weights from the health app in both. Phone: 360 x 800, 32 pt status bar, 48 pt Android buttons at the bottom.
+<!-- LENGTH TEST ONLY. The new Azerbaijani and Japanese are Seima's drafts of 27 Dec 2026
+     (../../localisation/step2-connected-data-strings.md); a native speaker hasn't checked them yet. The rest is in the app today.
+     saved[1] (row 11), connect[1] (row 29), fromApp (row 35) and del[2] (row 36) are her second version, from the new English;
+     Dr. Fatima hasn't checked their meaning yet.
+     2696 px wide, four rows: AZ, JA, the weights from the health app in both, then the page that connects.
+     Phone: 360 x 800, 32 pt status bar, 48 pt Android buttons at the bottom.
      200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen.
      A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
 <style>
@@ -24,6 +26,7 @@ body{width:2696px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFon
 .scroll .dialog{border:2px solid #8C7355}
 .content{padding:8px 16px 64px}
 h1{font-size:calc(29px*var(--s));line-height:calc(36px*var(--s));font-weight:600;margin-bottom:16px}
+.cap h1{font-size:43.5px;line-height:54px}
 h2{font-size:calc(21px*var(--s));line-height:calc(27px*var(--s));font-weight:600}
 .weight{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
 .weight > div{flex:1;min-width:0}
@@ -52,26 +55,28 @@ var T = {
   az: {
     back: 'Geri', title: 'Qoşulmuş məlumatlar',
     names: ['Addımlar', 'Yuxu', 'Məşqlər', 'Çəki', 'Boy', 'Doğum ili', 'Cins', 'Əlil arabası'],
-    today: 'Son məlumat: bu gün', old: 'Son məlumat: 14 dekabr 2025', no30: 'Son 30 gün üçün heç bir məlumat tapılmadı.',
-    nothing: 'Hələ heç bir məlumat gəlməyib.', arrived: 'Apple Health tətbiqində tapılıb.', off: 'Health Connect tətbiqində söndürülüb',
+    today: 'Son məlumat: bu gün', old: 'Son məlumat: 14 dekabr 2025', no30: 'Son 30 gün üçün məlumat tapılmadı.',
+    nothing: 'Hələ məlumat gəlməyib.', arrived: 'Apple Health tətbiqində tapılıb.', off: 'Health Connect tətbiqində bağlıdır',
     choose: 'Hale tətbiqinin nələri oxuya biləcəyini seçin', open: 'Health Connect tətbiqini açın',
-    saved: ['Bir məlumat növünü söndürsəniz, tətbiq onu daha oxumur. Tətbiqin yadda saxlamadığı məlumatlar, məsələn, addımlarınız artıq görünmür. Yadda saxlanılanlar, məsələn, əvvəlki ballarınız qalır.', 'Onları silmək üçün Mən → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsinə keçin. Bu, yalnız bir növü yox, bütün sağlamlıq məlumatlarınızı silir. Yalnız doğum iliniz, cinsiniz və boyunuz şəxsi məlumatlarınızda qalır. Onları orada dəyişə bilərsiniz.'],
-    steps: ['Health (Sağlamlıq) tətbiqini açın.', 'Yuxarıdakı şəklinizə və ya baş hərflərinizə toxunun.', 'Apps (Tətbiqlər), sonra Hale seçin.', 'Məlumat növlərini yandırın və ya söndürün.'],
+    saved: ['Hər hansı məlumat növünü söndürsəniz, tətbiq onu daha oxumur. Tətbiqin yadda saxlamadığı məlumatlar, məsələn, addımlarınız artıq göstərilmir. Artıq yadda saxlanılanlar, məsələn, əvvəlki ballarınız qalır.', 'Yadda saxlanılanları silmək üçün Profil → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsini açın. Bu, yalnız bir məlumat növünü yox, bütün sağlamlıq məlumatlarınızı silir. Doğum iliniz, cinsiniz və boyunuz kimi bəzi məlumatlar isə qalır. Nələrin qalacağını tətbiq silməzdən əvvəl sizə göstərir.'],
+    steps: ['Health tətbiqini açın (ağ fonda qırmızı ürək nişanı).', 'Yuxarıdakı şəklinizə və ya adınızın baş hərflərinə toxunun.', '“Apps” (Tətbiqlər) bölməsinə, sonra Hale tətbiqinə toxunun.', 'Məlumat növlərini açın və ya söndürün.'],
     weight: 'Çəki', rows: [['72,4 kq', '3 dekabr, cümə axşamı'], ['73 kq', '15 noyabr, bazar']],
-    fromApp: 'Bu çəki Health Connect tətbiqindən gəlir. Onu orada silsəniz, burada qala bilər. Onu burada da silə bilərsiniz.',
-    del: ['Bu çəki silinsin?', '72,4 kq · 3 dekabr, cümə axşamı', 'Bu, çəkini yalnız burada silir, Health Connect tətbiqində yox. Tətbiq həmin günün çəkisini bir daha köçürməyəcək, amma onu özünüz yaza bilərsiniz. Balınız onsuz yenidən hesablanacaq.', 'Qalsın', 'Silin']
+    fromApp: 'Bu çəki başqa bir sağlamlıq tətbiqindən gəlib. Onu orada silsəniz, burada qala bilər. Onu burada da silə bilərsiniz.',
+    del: ['Bu çəki silinsin?', '72,4 kq · 3 dekabr, cümə axşamı', 'Bu çəki bütün telefonlarınızda bu tətbiqdən silinəcək. Gəldiyi sağlamlıq tətbiqindən isə silinmir. Bu tətbiq həmin günə aid çəkini bir daha köçürməyəcək, amma onu özünüz yaza bilərsiniz. Balınız silinən çəki olmadan yenidən hesablanacaq.', 'Qalsın', 'Silin'],
+    connect: ['Sağlamlıq məlumatlarınızı qoşun', 'Bu tətbiq balınızı hesablamaq və sizə təkliflər hazırlamaq üçün Apple Health tətbiqindən addım, yuxu, məşq, çəki və boy məlumatlarınızı oxuyur. Doğum ilinizi, cinsinizi və əlil arabasından istifadə edib-etmədiyinizi də oxuyur, amma bunları şəxsi məlumatlarınızda yadda saxlamazdan əvvəl sizdən soruşur. Apple Health tətbiqində heç vaxt heç nə dəyişdirmir.', 'Sonra telefonunuz nəyi paylaşmaq istədiyinizi soruşa bilər.', 'Apple Health ilə əlaqələndirin']
   },
   ja: {
-    back: '戻る', title: '連携しているデータ',
-    names: ['歩数', '睡眠', 'ワークアウト', '体重', '身長', '生まれた年', '性別', '車いす'],
+    back: '戻る', title: '連携中のデータ',
+    names: ['歩数', '睡眠', 'ワークアウト', '体重', '身長', '生まれた年', '性別', '車いす'], workoutsAndroid: 'エクササイズ',
     today: '最新のデータ：今日', old: '最新のデータ：2025年12月14日', no30: '過去30日間のデータは見つかりませんでした。',
-    nothing: 'データはまだ届いていません。', arrived: 'ヘルスケアで見つかりました。', off: 'ヘルスコネクトでオフになっています',
-    choose: 'ハレが読み込むデータを選ぶ', open: 'ヘルスコネクトを開く',
-    saved: ['項目をオフにすると、アプリはその項目を読み込まなくなります。歩数など、アプリに保存されないデータは表示されなくなります。これまでのスコアなど、すでに保存されたものは残ります。', '削除するには、「自分」→「プライバシーとデータ」→「健康情報を削除する」を開いてください。1つの項目だけでなく、すべての健康情報が削除されます。生まれた年、性別、身長だけはプロフィールに残ります。プロフィールで変更できます。'],
-    steps: ['「ヘルスケア」アプリを開きます。', '上にある自分の写真またはイニシャルをタップします。', '「アプリ」をタップして、「Hale」を選びます。', '項目をオンまたはオフにします。'],
+    nothing: 'データはまだ届いていません。', arrived: 'ヘルスケアにデータが見つかりました。', off: 'ヘルスコネクトでオフ',
+    choose: 'ハレが読み込めるデータを選ぶ', open: 'ヘルスコネクトを開く',
+    saved: ['あるデータをオフにすると、アプリはそのデータを読み込まなくなります。歩数など、アプリが保存しないデータは表示されなくなります。過去のスコアなど、すでに保存されているものは残ります。', '保存されているものを削除するには、マイページ →「プライバシーとデータ」→「健康情報を削除する」を開いてください。1種類のデータだけでなく、健康情報がすべて削除されます。ただし、生まれた年、性別、身長など、一部の情報は残ります。何が残るかは、削除する前に画面に表示されます。'],
+    steps: ['「ヘルスケア」アプリを開きます。', '上にある自分の写真またはイニシャルをタップします。', '「アプリ」、「Hale」の順にタップします。', 'データの種類ごとに、オンまたはオフにします。'],
     weight: '体重', rows: [['72.4kg', '12月3日（木）'], ['73kg', '11月15日（日）']],
-    fromApp: 'この体重は、ヘルスコネクトから取り込んだものです。ヘルスコネクトで削除しても、ここに残ることがあります。ここでも削除できます。',
-    del: ['この体重を削除しますか？', '72.4kg・12月3日（木）', 'ここにある体重だけを削除します。ヘルスコネクトの体重は削除されません。この日の体重は、もう取り込まれませんが、自分で入力できます。この数値を除いて、スコアを計算しなおします。', '残しておく', '削除する']
+    fromApp: 'この体重は、別の健康管理アプリから取り込んだものです。そちらで削除しても、ここには残ることがあります。ここでも削除できます。',
+    del: ['この体重を削除しますか？', '72.4kg・12月3日（木）', 'この体重1件だけが、お使いのすべてのスマートフォンで、このアプリから削除されます。取り込み元の健康管理アプリからは削除されません。この日の体重がもう一度取り込まれることはありませんが、自分で入力できます。削除した体重を除いて、スコアを計算しなおします。', '残しておく', '削除する'],
+    connect: ['健康データを取り込む', 'スコアと提案をつくるために、ヘルスケアから歩数、睡眠、ワークアウト、体重、身長のデータを読み込みます。生まれた年、性別、車いすの使用についてのデータも読み込みますが、プロフィールに保存する前に、保存してよいかをおたずねします。ヘルスケアのデータを変更することはありません。', 'このあと、共有するデータを選ぶ画面がスマートフォンに表示されることがあります。', 'ヘルスケアと連携する']
   }
 }
 var html = ''
@@ -87,7 +92,8 @@ var weightWindow = function (t) {
 ;['az', 'ja'].forEach(function (lang) {
   var t = T[lang]
   var list = function (states, end) {
-    return '<h1>' + t.title + '</h1><div class="card">' + states.map(function (s, i) { return '<div class="item"><div>' + t.names[i] + '</div><div class="small">' + s + '</div></div>' }).join('') + '</div>' + end + '<div class="small gap">' + t.saved[0] + '</div><div class="small" style="margin-top:8px">' + t.saved[1] + '</div>'
+    var names = states.length === 5 && t.workoutsAndroid ? t.names.map(function (n, i) { return i === 2 ? t.workoutsAndroid : n }) : t.names
+    return '<h1>' + t.title + '</h1><div class="card">' + states.map(function (s, i) { return '<div class="item"><div>' + names[i] + '</div><div class="small">' + s + '</div></div>' }).join('') + '</div>' + end + '<div class="small gap">' + t.saved[0] + '</div><div class="small" style="margin-top:8px">' + t.saved[1] + '</div>'
   }
   var iphone = list([t.today, t.today, t.no30, t.old, t.arrived, t.arrived, t.arrived, t.nothing], '<div class="card gap"><div class="go"><div>' + t.choose + '</div></div></div>')
   var android = list([t.today, t.off, t.no30, t.old, t.off], '<div class="btn out gap"><span>' + t.open + '</span></div>')
@@ -114,10 +120,23 @@ html += '<div class="set">'
     [weightWindow(t), ' big', 'the window at 200%, drawn whole', '']
   ].forEach(function (p) { html += phone(lang, p) })
 })
+html += '</div><div class="set">'
+// Fourth row: the page that connects. The title at 200% as the app does it today, and stopped at 150% (connected-data.md 5).
+var connectPage = function (t) {
+  return '<h1>' + t.connect[0] + '</h1><div>' + t.connect[1] + '</div><div class="gap">' + t.connect[2] + '</div><div class="btn pri" style="margin-top:24px"><span>' + t.connect[3] + '</span></div>'
+}
+;[
+  ['az', '', 'connecting, 100%'],
+  ['az', ' big', '200%, title at 200% as today'],
+  ['az', ' big cap', '200%, title stops at 150%'],
+  ['ja', '', 'connecting, 100%'],
+  ['ja', ' big', '200%, title at 200% as today'],
+  ['ja', ' big cap', '200%, title stops at 150%']
+].forEach(function (p) { html += phone(p[0], [connectPage(T[p[0]]), p[1], p[2], '']) })
 html += '</div>'
 document.body.insertAdjacentHTML('beforeend', html)
 document.querySelectorAll('.phone').forEach(function (phone) {
-  var tooWide = Array.from(phone.querySelectorAll('h1,h2,.item div,.dialog,.go div,.step div,.btn,.small,.dialog div')).some(function (el) { return el.scrollWidth > el.clientWidth })
+  var tooWide = Array.from(phone.querySelectorAll('.content,.content *,.dialog,.dialog *')).some(function (el) { return el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 })
   if (tooWide) phone.previousElementSibling.textContent += ': DOES NOT FIT'
   if (phone.classList.contains('end')) { var s = phone.querySelector('.scroll'); s.scrollTop = s.scrollHeight }
 })

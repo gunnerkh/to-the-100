@@ -74,6 +74,7 @@ The status is read when the screen opens and each time the app comes back to the
 ## 5. Large text and screen reader
 
 - The status always stands under the name, so nothing changes at 200%. Rows grow; "Health Connect tətbiqində bağlıdır" wraps.
+- **The title of the page that connects** (`me.connectHealth.title`, [permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) grows to 150% at most (Halimat, 27 Dec 2026). At 200% the Azerbaijani word "məlumatlarınızı" is wider than a 360 pt phone and would break inside the word. At 150% the title is still larger than the text under it at 200%.
 - One element for each row: "Steps, latest data today". Focus returns to the row or link that opened the screen.
 - Test IDs: `me.connectedData` (row), `connectedData` with `.item.<type>`, `.item.<type>.off`, `.openHealthConnect`, `.help`, `.connect`, `.state.loading`, `.state.error`.
 
@@ -89,7 +90,9 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | `connectedData.found` | Found in {healthApp}. | Height; on iPhone also birth year, sex, wheelchair |
 | `connectedData.offInHealthConnect` | Off in Health Connect | |
 | `connectedData.savedStays` | If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays. | First paragraph. Not before SCO-002 is merged (top of this page) |
-| `connectedData.savedDelete` | To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there. | Second paragraph, 8 pt under the first. The two always show together |
+| `connectedData.savedDelete` | To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete. | Second paragraph, 8 pt under the first. The two always show together. Not "only", because the typical day stays too |
+| `me.connectHealth.bodyIphone` | The app reads your steps, sleep, workouts, weight and height from {healthApp} for your score and suggestions. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in {healthApp}. | State "Not connected" on iPhone (picture 5). Comes with 2a. Android has its own text without the second sentence (`me.connectHealth.body`) |
+| `NSHealthShareUsageDescription` | Hale reads your steps, sleep, workouts, weight and height for your habits score. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in Apple Health. | Apple's own window, not on this screen. Comes with 2a |
 | `connectedData.help` | Choose what {app} can read | Row and page title on iPhone |
 | Help page, steps 1 to 3 | Open the Health app. / Tap your picture or initials at the top. / Tap Apps, then {appIcon}. | From permissions 2.4. {appIcon}, because it is the name in the phone's own list. The path must be checked on a real iPhone |
 | Help page, step 4 | Turn items on or off. | |
