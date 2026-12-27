@@ -98,6 +98,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
 | 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h |
 | 2i, new | **Storage built, in review (27 Dec); waits for the restore fix.** Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
+| 2j, new | **Android: the page "How Hale uses your health data",** which Health Connect opens from its own screens ([spec](../design/permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). First version: only the "Health Connect data" section of the privacy policy | Sulaman (about 1 day); Malik tests (0.5) | In the pull request of 2a that asks for the first new permission, or merged just before it. Details below |
 | 2b | **Reader in progress (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
 | 2c | **In progress (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c. Your yes to its pictures: not recorded yet |
@@ -117,6 +118,15 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
   - **Trade-offs:** a brisk walk that nobody recorded gives no active minutes on iPhone, but still counts as steps. Someone who records one workout and then stops can get 0 of 5 points until day 28; then the part is not measured again.
 - **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
 - **Condition for both:** the physician confirms the 28 days and the 10 minutes.
+
+**2j, the page that Health Connect opens (found by Halimat, 27 December).** Google requires it. Today Health Connect can open our app, but the page and its text don't exist. The specs call it the "rationale screen"; no plan or list had it.
+- **Why with 2a:** a new permission must change this page's text in the same pull request.
+- **It waits for:**
+  - Dr. Fatima: signed English of the [policy section](../compliance/privacy-policy-health-connect.md#3-the-policy-text-english-source), with only the items that this build really reads.
+  - Seima: Azerbaijani and Japanese of that text. The rows in native review batch 2 are from an older, shorter version.
+  - Halimat: one picture in the new look for you, before we build it.
+- **Done means:** it opens from Health Connect on Android 13 and 14, also when Hale is closed, locked, offline or not signed in, and Back returns to Health Connect. Malik also checks this on real phones later.
+- **Second part, before the first build for anyone outside the team:** the full privacy policy in the app, under that section, and a "Privacy policy" link above the tick box of the health agreement, on iPhone too ([spec](../design/other-screens.md#the-privacy-policy-before-the-health-agreement-separate-piece-later)). Preview and production builds must refuse while the text is missing; that check is part of this piece. **Gunduz, about 1 day, during step 5** after 5a to 5d; Malik 0.5. It waits for the final policy text from the lawyers and the company details (founder items 4, g, 10 and a), then for Seima. We can build it before that with the draft.
 
 **The score history fix in the separate session (RF-223): step 2 doesn't wait for it.** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
 - **2e doesn't wait for the score history fix (Dr. Fatima, 27 December).** The old text promised that past scores stay when an item is turned off. Today, scores from up to 7 days back can still change. The new signed text says so: "What's already saved stays, but your recent scores may change." The old sentence can't be in any build before the fix is merged ([Connected data](../design/connected-data.md), [rulings, section 1](../compliance/rulings-2026-12-27.md)).
@@ -186,7 +196,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 | Step | Size: Sulaman / Gunduz | Plan of 26 Dec: likely / late | **Now, likely** | **Now, late** |
 |---|---|---|---|---|
 | 1. Areas to add, language, reminders, profile, RF-210 | 15 / 2.75, plus RF-210 | Sat 2 Jan / Wed 6 Jan | **Done Sun 27 Dec** | |
-| 2. Health data and health numbers | 17.25 / 9.25 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Fri 8 Jan |
+| 2. Health data and health numbers | 18.25 / 9.25 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Fri 8 Jan |
 | 3. Progress and Extras | 9.25 / 2.5 | Sat 9 Jan / Tue 19 Jan | **Tue 5 Jan** | Tue 12 Jan |
 | 4. Subscriptions, stand-in store | 9.5 / 3 | Tue 12 Jan / Sat 23 Jan | **Thu 7 Jan** | Sat 16 Jan |
 | 5. Family | 23.25 / 13 | Mon 25 Jan / Tue 16 Feb | **Mon 25 Jan**, not recalculated | Tue 16 Feb |
@@ -199,6 +209,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 - **Why not the full pace:** it is one step only. Step 2 also needs readers for two phone systems, and two scoring changes that can't run at the same time. The server restore fix shares the reviews and the phone's database with us.
 - **The saved weight (2i) is new in step 2:** 1 day each for Gunduz and Sulaman. The build block now comes with 2g, which saves Sulaman 0.5. Step 2 grows from 17.25 to 17.75 days for Sulaman and from 7.75 to 8.75 for Gunduz. The likely date still holds, but only just: Gunduz's part sets it, and one slip makes it 3 January.
 - **Blood pressure (2b) has a newer estimate (27 December):** Gunduz 2 days, Sulaman 2, Malik 0.5. I count Gunduz's reader (1 day) on top, because the new task list leaves it out. Then Gunduz has 3 instead of 2.5 and Sulaman 2 instead of 2.5. Step 2 becomes 17.25 days for Sulaman and 9.25 for Gunduz; Malik's testing is never in these sizes. **The dates stay for now,** but by the same method the likely one is now right on the edge of Sunday 3 January. Hirao confirmed this (27 December).
+- **The page for Health Connect (2j) is new in step 2:** 1 day for Sulaman, so 18.25. **No date moves,** because Gunduz's part sets the date. Its second part (Gunduz, 1 day, during step 5) isn't in the sizes. Both sizes are my rough estimates; Hirao checks them.
 - **Why the late dates moved (Hirao, 27 December):**
   - Gunduz's part alone already fills the slow case.
   - Not in the sizes: 2h (Hirao, 1.5 days), the active minutes and strength rules (about 1 day), and Hirao's reviews for two sessions.
