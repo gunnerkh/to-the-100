@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { createConsentSyncRepository, type ConsentSyncRepository, type HealthDecisionInput } from './consents'
+import { migrations } from './consts/migrations'
+import { readHealthConsentFacts } from './healthConsentFacts'
+import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
+import { runMigrations } from './runMigrations'
+import { createSyncOutboxRepository } from './syncOutboxRepository'
+import type { ConsentSyncRecord, SqlDatabase } from './types'
+
+// The latest decision counts, whatever the phone's clock said at an earlier one (RF-225).
+
+const clockAhead = '2026-12-30T09:00:00.000Z'
+const now = '2026-12-27T09:00:00.000Z'
+
+let db: SqlDatabase
+let consents: OnboardingRepository
+let sync: ConsentSyncRepository
+let ids: number
+
+const newId = () => `c${(ids += 1)}`
+const healthAnswer = (granted: boolean, recordedAt: string): HealthDecisionInput => ({
+  granted,
+  version: '1.0-eu',
+  market: 'eu',
+  language: 'en',
+  recordedAt,
+  newId,
+})
+const decision = (purpose: string, granted: boolean, recordedAt: string) => ({ id: newId(), purpose, version: '1.0-en', granted, recordedAt })
+const fromServer = (overrides: Partial<ConsentSyncRecord>): ConsentSyncRecord => ({
+  id: 's1',
+  updatedAt: '2026-12-27T09:00:00.5+00:00',
+  deleted: false,
+  deviceId: 'phone-b',
+  purpose: 'health_processing',
+  item: null,
+  consentVersion: '1.0-eu',
+  granted: true,
+  decidedAt: '2026-12-27T09:00:00.5+00:00',
+  language: 'en',
+  ...overrides,
+})
+const isHealthOn = async () => (await readHealthConsentFacts(db)).latest?.granted
+
+beforeEach(async () => {
+  ids = 0
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+  consents = createOnboardingRepository(db)
+  sync = createConsentSyncRepository(db)
+})
+
+describe('a decision after one made while the clock was ahead', () => {
+  it('counts when health is withdrawn in Settings', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, clockAhead))
+    await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: now, newId })
+    expect(await isHealthOn()).toBe(false)
+  })
+
+  it('counts when the answer is given on the health text', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, clockAhead))
+    await consents.recordHealthDecision(healthAnswer(false, now))
+    expect(await isHealthOn()).toBe(false)
+    await consents.recordHealthDecision(healthAnswer(true, now))
+    expect(await isHealthOn()).toBe(true)
+  })
+
+  it('counts for product improvement', async () => {
+    await consents.recordConsent(decision('productImprovement', true, clockAhead))
+    await consents.recordConsent(decision('productImprovement', false, now))
+    expect((await consents.latestConsent('productImprovement'))?.granted).toBe(false)
+  })
+
+  it('counts for AI reading, turned on after the clock was put right', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, clockAhead))
+    await consents.recordConsent(decision('aiLogging', true, now))
+    expect((await consents.aiLoggingConsent())?.granted).toBe(true)
+  })
+
+  it('reaches the server with the later time', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, clockAhead))
+    await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: now, newId })
+    const sent = (await createSyncOutboxRepository(db).peek(20)).filter(({ table }) => table === 'consents').map(({ record }) => record)
+    expect(sent).toMatchObject([
+      { granted: true, decidedAt: clockAhead },
+      { granted: false, decidedAt: '2026-12-30T09:00:00.001Z' },
+    ])
+  })
+})
+
+it('keeps the real time of a decision when the clock was right', async () => {
+  await consents.recordHealthDecision(healthAnswer(true, now))
+  await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: '2026-12-27T10:00:00.000Z', newId })
+  expect((await consents.latestConsent('healthProcessing'))?.recordedAt).toBe('2026-12-27T10:00:00.000Z')
+})
+
+describe("the server's copy", () => {
+  it('replaces a time that was ahead, so a "no" from another phone counts here', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, clockAhead))
+    const [own] = await sync.listIds()
+    await sync.putSyncRecords([fromServer({ id: own, deviceId: null })])
+    await sync.putSyncRecords([fromServer({ id: 'other', granted: false, decidedAt: '2026-12-27T10:00:00+00:00' })])
+    expect(await isHealthOn()).toBe(false)
+  })
+
+  it('never makes a stored decision later', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, now))
+    const [own] = await sync.listIds()
+    await sync.putSyncRecords([fromServer({ id: own, decidedAt: '2026-12-29T09:00:00+00:00' })])
+    expect((await consents.latestConsent('healthProcessing'))?.recordedAt).toBe(now)
+  })
+
+  it('changes only the time of a stored decision', async () => {
+    await consents.recordHealthDecision(healthAnswer(true, clockAhead))
+    const [own] = await sync.listIds()
+    await sync.putSyncRecords([fromServer({ id: own, granted: false, consentVersion: '9.0-jp', language: 'ja' })])
+    expect(await consents.latestConsent('healthProcessing')).toMatchObject({
+      granted: true,
+      version: '1.0-eu',
+      language: 'en',
+      recordedAt: '2026-12-27T09:00:00.500Z',
+    })
+  })
+
+  it('drops queued product events when the corrected time puts another phone\'s "no" in force', async () => {
+    await consents.recordConsent(decision('productImprovement', true, clockAhead))
+    const [own] = await sync.listIds()
+    const product = { purpose: 'product_improvement', consentVersion: '1.0-en' }
+    await sync.putSyncRecords([fromServer({ ...product, id: 'other', granted: false, decidedAt: '2026-12-27T10:00:00+00:00' })])
+    const outbox = createSyncOutboxRepository(db)
+    await outbox.enqueue('events', { id: 'e1', updatedAt: now, deleted: false, deviceId: null }, 'insert')
+    await sync.putSyncRecords([fromServer({ ...product, id: own })])
+    expect((await outbox.peek(20)).filter(({ table }) => table === 'events')).toEqual([])
+  })
+
+  it('keeps the order of two decisions in the same millisecond', async () => {
+    await sync.putSyncRecords([
+      fromServer({ id: 'no', granted: false, decidedAt: '2026-12-27T09:00:00.123456+00:00' }),
+      fromServer({ id: 'yes', granted: true, decidedAt: '2026-12-27T09:00:00.1234+00:00' }),
+    ])
+    expect(await isHealthOn()).toBe(false)
+  })
+})

@@ -1,0 +1,73 @@
+-- A decision can't be dated in the future (RF-225): a phone whose clock was ahead at a "yes" must not outrank a later "no".
+-- A = 1111... (one phone, clock 3 days ahead at the "yes"), B = 2222... (a "no" from a second phone with the right clock).
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(12);
+
+insert into auth.users (id, email) values
+  ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
+  ('22222222-2222-2222-2222-222222222222', 'b@example.test');
+insert into public.user_settings (user_id, consent_market) values
+  ('11111111-1111-1111-1111-111111111111', 'eu'),
+  ('22222222-2222-2222-2222-222222222222', 'eu');
+
+create temporary table pushes (name text primary key, result jsonb) on commit drop;
+grant select, insert on pushes to authenticated;
+
+create function pg_temp.decision(p_id text, p_purpose text, p_granted boolean, p_decided_at timestamptz)
+returns jsonb language sql as $$
+  select jsonb_build_object('op', 'insert', 'record', jsonb_build_object(
+    'id', p_id, 'purpose', p_purpose, 'item', null, 'consent_version', case p_purpose when 'health_processing' then '1.0-eu' else '1.0-en' end,
+    'language', 'en', 'granted', p_granted, 'decided_at', p_decided_at, 'deleted', false, 'device_id', 'phone-a'));
+$$;
+
+-- A: yes, AI yes and no in one push, all dated ahead, in the order the phone recorded them.
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+set local role authenticated;
+insert into pushes values ('a_yes', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('a0000000-0000-0000-0000-000000000001', 'health_processing', true, now() + interval '3 days'),
+  pg_temp.decision('a0000000-0000-0000-0000-000000000002', 'ai_logging', true, now() + interval '3 days 1 millisecond'))));
+select is(jsonb_array_length((select result -> 'accepted' from pushes where name = 'a_yes')), 2, 'decisions dated ahead are stored, not refused');
+select ok((select (result #>> '{accepted,0,decided_at}')::timestamptz <= clock_timestamp() from pushes where name = 'a_yes'),
+  'the phone gets the corrected time back');
+select ok(public.health_consent_ok(), 'the "yes" counts');
+insert into pushes values ('a_no', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('a0000000-0000-0000-0000-000000000003', 'health_processing', false, now() + interval '3 days 2 milliseconds'))));
+select ok(not public.health_consent_ok(), 'a "no" after it counts, dated ahead as well');
+select is((select array_agg(c.id::text order by c.decided_at) from public.consents c),
+  array['a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003'],
+  'corrected times keep the order in which the decisions were sent');
+select is((select count(distinct c.decided_at)::int from public.consents c), 3, 'no two of them get the same time');
+
+-- The same decision sent again: the stored one comes back unchanged.
+insert into pushes values ('a_again', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('a0000000-0000-0000-0000-000000000001', 'health_processing', true, now() + interval '3 days'))));
+select is((select result #> '{accepted,0,decided_at}' from pushes where name = 'a_again'),
+  (select result #> '{accepted,0,decided_at}' from pushes where name = 'a_yes'), 'a retry gets the same corrected time');
+select ok(not public.health_consent_ok(), 'and does not bring the "yes" back');
+reset role;
+
+-- B: the "yes" came from a phone 3 days ahead; the "no" is made a moment later on a phone with the right time.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+set local role authenticated;
+insert into pushes values ('b_yes', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000001', 'health_processing', true, now() + interval '3 days'))));
+insert into pushes values ('b_no', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000002', 'health_processing', false, clock_timestamp()))));
+select ok(not public.health_consent_ok(), 'a "no" from a phone with the right time counts');
+select throws_ok($$ select public.sync_push('checkins', '[]'::jsonb) $$, 'PT403', null, 'and health data is refused from then on');
+
+-- A decision made offline keeps its real time.
+insert into pushes values ('b_offline', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000003', 'product_improvement', true, '2026-11-30T09:00:00Z'))));
+select is((select c.decided_at from public.consents c where c.id = 'b0000000-0000-0000-0000-000000000003'),
+  '2026-11-30T09:00:00Z'::timestamptz, 'a time in the past is kept as it is');
+reset role;
+
+-- Every way in, not only sync_push.
+insert into public.consents (user_id, purpose, consent_version, granted, decided_at)
+values ('22222222-2222-2222-2222-222222222222', 'marketing', '1.0-en', true, 'infinity');
+select ok((select c.decided_at <= clock_timestamp() from public.consents c where c.purpose = 'marketing'), 'a direct insert is corrected too');
+
+select * from finish();
+rollback;
