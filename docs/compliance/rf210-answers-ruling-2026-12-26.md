@@ -74,7 +74,7 @@ The health agreement also needs the "Where it is kept" line from section 1 befor
 - **Release block:** nobody outside the team gets a build without part S.
 - If the server is ever rolled back to a version without the sleep columns after people outside the team have joined, phones mark their times as "not sent" again and the same thing could happen. That comes back to me first.
 
-**`sleep_sync` in the export: it stays.** The export gives each row as it is stored, and the number is about the person's record. Before anyone outside the team uses the export, its format description explains it: "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = saved before sleep times were stored in the account, not yet compared with it."
+**`sleep_sync` in the export: it stays.** The export gives each row as it is stored, and the number is about the person's record. Before anyone outside the team uses the export, its format description explains it: "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = your account may not have these times yet."
 
 ## 3. Part B: the person's own words
 
