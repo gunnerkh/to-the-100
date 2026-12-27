@@ -85,6 +85,7 @@ The other two ideas ("Choose a smaller glass", "A glass of water between drinks"
 - With a valid health agreement only: on the phone and in the account, with the date, in the export, and removed with "Delete my health information" and with the account.
 - Save the chosen answer, never "heavy day" or any other conclusion. The app works that out when it needs it.
 - Changing "Yes" to "No or rarely" deletes the three answers in the same save, everywhere. The person has seen the note on that screen first, and logged drinks still bring it up on the Alcohol page.
+- **After a sync:** a phone that was offline can upload its three answers later. So if the alcohol answer isn't "Yes" after a complete sync, the app deletes any of the three answers that are still saved, on the phone and in the account. Only after a complete sync: on a new phone, the "Yes" may not have arrived yet.
 - In the export: the question and the chosen answer, nothing more.
 - When storage is built, [compliance 3.4](compliance.md) gets a row.
 
