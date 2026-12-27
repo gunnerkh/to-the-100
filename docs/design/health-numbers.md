@@ -29,7 +29,7 @@
 | Number | One of the three health numbers (G59): `bloodPressure`, `bloodSugar`, `cholesterol` |
 | Test type | Blood pressure: one. Blood sugar: `hba1c` or `fasting_glucose`. Cholesterol: `ldl_cholesterol` or `non_hdl_cholesterol` (storage values). Random sugar, total and HDL cholesterol, triglycerides and pulse are **not in V1** (ruling 1) |
 | Reading | One stored row: test type, value(s), unit as entered, date (and optional time, Q-H1), target answer, source (`manual` for typed or dictated, `lab_photo` for read from a lab report photo; the only two values the database and `core-scoring` allow). Readings imported from Apple Health or Health Connect (F6) come **later in Version 1**, not in this build; Hirao will define how they are stored (RF-39) |
-| Counted reading | The newest reading per number measured in the last 12 months. HbA1c and fasting sugar share one component and one target answer; so do LDL and non-HDL (ruling 5) |
+| Counted reading | The newest reading per number, when it was measured in the last 12 months and its target answer is "Yes" (RF-193). A newest reading with "No" or "Not sure" is saved but doesn't count, and an older "Yes" doesn't count in its place. HbA1c and fasting sugar share one component and one target answer; so do LDL and non-HDL (ruling 5) |
 | Target answer | "Is it in the target range your doctor gave you?" Yes / No / Not sure, asked with **every new reading**, never preselected (ruling 5) |
 | Blocked / confirm band | Ruling 2: a blocked value can't be saved; a confirm-band value opens the confirm sheet before saving |
 | Measured today | The reading's date is today's calendar date (decides the urgent line, ruling 4) |
