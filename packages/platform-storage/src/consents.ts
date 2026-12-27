@@ -322,6 +322,19 @@ const purposeOrder = (record: ConsentSyncRecord) => (fromServerPurpose(record.pu
 
 type PulledConsent = ConsentSyncRecord & { recordedAt: string }
 
+// A "yes" taken off the queue (dropQueuedAiGrants) never gets a time from the server. When a later decision's time is
+// put right, it moves along, or it would look like the newer one. Only the server's copy gives a row an `updated_at`
+// of its own, so an equal one means that the server never had it.
+const moveUnsentDecisionsBefore = (db: SqlDatabase, purpose: string, from: string, to: string) => {
+  const purposes = purposesOrderedWith(purpose)
+  return db.run(
+    `UPDATE consents SET recorded_at = ?, updated_at = ?
+     WHERE purpose IN (${placeholders(purposes.length)}) AND recorded_at > ? AND recorded_at < ? AND updated_at = recorded_at
+       AND id NOT IN (SELECT record_id FROM sync_outbox WHERE table_name = ?)`,
+    [to, to, ...purposes, to, from, consentSyncTable],
+  )
+}
+
 const compareText = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1)
 
 // Within one millisecond the server's own text decides (it has microseconds, always in UTC).
@@ -348,6 +361,7 @@ export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncReposit
         if (known) {
           if (record.recordedAt >= known.recorded_at) continue
           await transaction.run('UPDATE consents SET recorded_at = ?, updated_at = ? WHERE id = ?', [record.recordedAt, record.updatedAt, record.id])
+          await moveUnsentDecisionsBefore(transaction, purpose, known.recorded_at, record.recordedAt)
           if (purpose === productImprovementConsentPurpose) productDecisionsChanged = true
           continue
         }

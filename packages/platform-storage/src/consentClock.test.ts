@@ -174,3 +174,39 @@ describe("the server's copy", () => {
     expect(await isHealthOn()).toBe(false)
   })
 })
+
+describe('AI reading turned on and off before the phone synced, with the clock ahead', () => {
+  const seconds = (count: number) => `2026-12-27T09:00:0${count}.5+00:00`
+  // What the server stores and gives back: everything still queued, at the moment it arrives.
+  const syncQueued = async () => {
+    const queued = await createSyncOutboxRepository(db).peek(10)
+    const records = queued.map(({ record }, index) => ({ ...(record as ConsentSyncRecord), decidedAt: seconds(index), updatedAt: seconds(index) }))
+    await sync.putSyncRecords(records)
+    await createSyncOutboxRepository(db).acknowledge(queued)
+  }
+  const aiDecision = () => consents.latestConsent('aiLogging')
+
+  beforeEach(() => consents.recordConsent(decision('healthProcessing', true, '2026-12-27T08:00:00.000Z')))
+
+  it('stays off after the server corrects the time of the "no"', async () => {
+    await consents.recordConsent(decision('aiLogging', true, clockAhead))
+    await consents.recordConsent(decision('aiLogging', false, clockAhead))
+    await syncQueued()
+    expect((await aiDecision())?.granted).toBe(false)
+  })
+
+  it('stays off when health was withdrawn', async () => {
+    await consents.recordConsent(decision('aiLogging', true, clockAhead))
+    await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: clockAhead, newId })
+    await syncQueued()
+    expect((await aiDecision())?.granted).toBe(false)
+    expect(await isHealthOn()).toBe(false)
+  })
+
+  it('leaves a decision from another phone at the time the server gave it', async () => {
+    await consents.recordConsent(decision('aiLogging', false, clockAhead))
+    await sync.putSyncRecords([fromServer({ id: 'other', purpose: 'ai_logging', decidedAt: seconds(9), updatedAt: seconds(9) })])
+    await syncQueued()
+    expect((await aiDecision())?.id).toBe('other')
+  })
+})
