@@ -312,12 +312,12 @@ const sendWithoutFetching = async (sendOnly: SyncClient, error: unknown): Promis
 }
 
 export type HealthEraseAwareSyncOptions = {
-  isErasedDuringPass?: (error: unknown) => boolean
+  isOutdatedPass?: (error: unknown) => boolean
   sendOnly?: SyncClient
   hasHealthTables?: boolean
 }
 
-// A pass runs again at most this often because of an erase; the next pass goes on from there.
+// A pass runs again at most this often because of an erase or a followed restore; the next pass goes on from there.
 const maxEraseFollowUps = 2
 
 /**
@@ -325,7 +325,8 @@ const maxEraseFollowUps = 2
  * until it succeeds, and so does an erase to take over (RF-134). A blocked pass runs only `sendOnly`: the client that
  * sends the waiting consent answers and the country, has nothing to pull, and may begin while an erase waits (RF-136,
  * Dr. Fatima). The pass runs again, at most twice, after a `health_erased` answer (this phone erases first) and
- * when an erase on this phone stopped it: `isErasedDuringPass` tells that error of the client's storage (RF-131). Give
+ * when the client's storage stopped it: `isOutdatedPass` tells that error, for an erase on this phone (RF-131) or a restore
+ * of the server that another pass followed (architecture 5.3.12). Give
  * the client `beforeRun`, and the transport the health epoch saved there.
  *
  * `hasHealthTables` false, for a client that syncs only the consents and the country: every run first asks for another
@@ -334,7 +335,7 @@ const maxEraseFollowUps = 2
 export const createHealthEraseAwareSync = (
   client: SyncClient,
   deps: HealthEraseDeps,
-  { isErasedDuringPass = () => false, sendOnly, hasHealthTables = true }: HealthEraseAwareSyncOptions = {},
+  { isOutdatedPass = () => false, sendOnly, hasHealthTables = true }: HealthEraseAwareSyncOptions = {},
 ) => {
   // Whether the sending worked or not, the erase still waits.
   const blocked = async (): Promise<HealthEraseAwareSyncResult> => {
@@ -342,7 +343,7 @@ export const createHealthEraseAwareSync = (
       await sendOnly?.sync()
     } catch (error) {
       // Another tap on "Delete" during the sending: what was not confirmed is sent again by the next pass.
-      if (!isErasedDuringPass(error)) throw error
+      if (!isOutdatedPass(error)) throw error
     }
     return { status: 'blocked', reason: 'healthErasePending' }
   }
@@ -355,7 +356,7 @@ export const createHealthEraseAwareSync = (
       try {
         result = sendOnly && erase.status === 'unanswered' ? await sendWithoutFetching(sendOnly, erase.error) : await client.sync()
       } catch (error) {
-        if (followUps === maxEraseFollowUps || !isErasedDuringPass(error)) throw error
+        if (followUps === maxEraseFollowUps || !isOutdatedPass(error)) throw error
         continue
       }
       const epoch = result.status === 'failed' ? healthErasedEpoch(result.error) : null

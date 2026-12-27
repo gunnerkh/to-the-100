@@ -216,7 +216,7 @@ describe('another phone erased (E4)', () => {
     const { local, state } = fakeLocal()
     const { server, epoch } = fakeServer()
     const stop = new Error('erased')
-    const isErasedDuringPass = (error: unknown) => error === stop
+    const isOutdatedPass = (error: unknown) => error === stop
     const complete: SyncRunResult = { ...failedWith(null), status: 'complete' } as SyncRunResult
     const pendingAtStart: boolean[] = []
     const client: SyncClient = {
@@ -227,12 +227,12 @@ describe('another phone erased (E4)', () => {
         throw stop
       }),
     }
-    expect(await createHealthEraseAwareSync(client, deps(local, server), { isErasedDuringPass }).sync()).toBe(complete)
+    expect(await createHealthEraseAwareSync(client, deps(local, server), { isOutdatedPass }).sync()).toBe(complete)
     expect(pendingAtStart).toEqual([false, false])
     expect(epoch()).toBe(1)
 
     const always: SyncClient = { sync: vi.fn(async () => Promise.reject(stop)) }
-    await expect(createHealthEraseAwareSync(always, deps(local, server), { isErasedDuringPass }).sync()).rejects.toBe(stop)
+    await expect(createHealthEraseAwareSync(always, deps(local, server), { isOutdatedPass }).sync()).rejects.toBe(stop)
     expect(always.sync).toHaveBeenCalledTimes(3)
   })
 
@@ -245,7 +245,7 @@ describe('another phone erased (E4)', () => {
         throw new Error('erased')
       }),
     }
-    const blocked = createHealthEraseAwareSync(client, deps(local, server), { isErasedDuringPass: () => true })
+    const blocked = createHealthEraseAwareSync(client, deps(local, server), { isOutdatedPass: () => true })
     expect(await blocked.sync()).toEqual({ status: 'blocked', reason: 'healthErasePending' })
     expect(client.sync).toHaveBeenCalledTimes(1)
 
@@ -762,7 +762,7 @@ describe('a pass that asks for an erase on another phone first', () => {
       }),
     }
     const client = { sync: vi.fn(async () => complete) }
-    const sync = createHealthEraseAwareSync(client, deps(local, server), { sendOnly, hasHealthTables, isErasedDuringPass: (error) => error === stop })
+    const sync = createHealthEraseAwareSync(client, deps(local, server), { sendOnly, hasHealthTables, isOutdatedPass: (error) => error === stop })
     const blocked = { status: 'blocked', reason: 'healthErasePending' }
     expect(await sync.sync()).toEqual(blocked)
     expect(order).toEqual(['erase', 'send'])

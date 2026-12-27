@@ -95,10 +95,11 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   country and pulls nothing; its guard needs `runsWhileErasePending`. A
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
   `healthEpoch` so every call sends `p_health_epoch`.
-- **An erase while a pass runs (RF-131).** `beforeRun` starts each run: the app reads the erase count and the epoch there
+- **An erase, or a restore another pass followed, while a pass runs (RF-131, RF-231).** `beforeRun` starts each run: the app reads the erase count and the epoch there
   (platform-storage `createHealthEraseGuard(db).begin`), and the transport sends that saved epoch for the whole run. The
-  client's store and outbox write through `guard.db`, which writes nothing after an erase and throws; the wrapper
-  (`isErasedDuringPass: isHealthErasedError`) then runs the pass again, at most twice. Each client needs its own guard.
+  client's store and outbox write through `guard.db`, which writes nothing after an erase, or after another pass followed
+  a server restore, and throws; the wrapper (`isOutdatedPass: isOutdatedPassError`) then runs the pass again, at most
+  twice. Each client needs its own guard.
 - `hasHealthConsent` is asked before every try of every call except `user_settings` and `consents`. After a "no" the pass
   ends as `failed` with `consentRequired`; what was queued stays queued.
 - `twoPhoneHealthErase.test.ts` runs the whole two-phone script

@@ -19,6 +19,8 @@ const upToMigration7 = migrations.slice(0, 7)
 const atVersion6 = async () => {
   const db = await openMemoryDatabase()
   await runMigrations(db, migrations.slice(0, 6))
+  // Today's repositories fill the queue below and write this column of migration 22; a test that runs that migration drops it first.
+  await db.run('ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT')
   return db
 }
 
@@ -177,7 +179,8 @@ describe('migration 7 backfill', () => {
       { id: 'never', operation: 'insert' },
     ])
     expect(entries[0]?.record).toMatchObject({ mood: 3, doneAt: '2026-11-27T21:00:00.000Z' })
-    // The repository reads the newest columns.
+    // The repository reads the newest columns. Migration 22 adds this one itself.
+    await db.run('ALTER TABLE sync_outbox DROP COLUMN original_stamp')
     await runMigrations(db, migrations)
     const repository = createCheckInRepository(db)
     expect(entries[1]?.record).toEqual((await repository.getSyncRecords(['pushed'])).get('pushed'))
