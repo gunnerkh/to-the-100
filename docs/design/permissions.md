@@ -78,9 +78,13 @@ Checked with the SDK status before showing the Connect button:
 - The Health Connect screen has a **"Read privacy policy"** link (wording is Google's). It opens **our rationale screen (3.3)**. If our app doesn't provide that screen, Health Connect won't show the permission screen at all, so this is a launch blocker.
 
 ### 3.3 Health Connect rationale screen ("How Hale uses your health data")
-**Not built yet (checked in the code, 27 Dec 2026).** The `react-native-health-connect` plugin adds the two entries below to the manifest, so Health Connect can open our app, but the app has no such page and none of its texts. `packages/platform-health/README.md` lists it as open. It must be there before the store build (3.2).
+**Not built yet (checked in the code, 27 Dec 2026).** The `react-native-health-connect` plugin adds the two entries below to the manifest, so Health Connect can open our app, but the app has no such page and none of its texts. `packages/platform-health/README.md` lists it as open. It must be there before the store build (3.2). It is row 2j of the [feature plan](../process/feature-plan-2026-12-26.md).
 
-Required by Health Connect. Sulaman: one Activity, reached two ways (the same screen, same content):
+**Pictures (27 Dec 2026, for the founder; not approved yet):** [health-connect-page.html](step2-2026-12-27/health-connect-page.html): `#light`, `#dark`, `#large` (200% on 360 wide), `#later` (with workouts, weight, height and blood pressure) and `#phone` (a build without accounts). English; Azerbaijani and Japanese follow Seima's texts.
+
+**Two parts.** First (2j, now): the page below with the "Health Connect data" section only, enough for team builds outside the store. Second, before any store release: the full privacy policy under it (Layout, "Second part").
+
+Required by Health Connect. Android only. One page, reached two ways (the same screen, same content):
 - **Android 13 and lower** (Health Connect app from Play): an activity with the intent filter `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE`.
 - **Android 14 and later** (built into the system): an `activity-alias` pointing at the same activity, with `android.intent.action.VIEW_PERMISSION_USAGE`, category `android.intent.category.HEALTH_PERMISSIONS`, and `android:permission="android.permission.START_VIEW_PERMISSION_USAGE"`.
 - **(verify the manifest against the current Health Connect "Get started" guide before release.)**
@@ -91,22 +95,55 @@ Required by Health Connect. Sulaman: one Activity, reached two ways (the same sc
 - uses the app language if one has been chosen, otherwise the phone's language, falling back to English;
 - has no tab bar and no links into the app; its only way out is back to Health Connect.
 
+**The way out (27 Dec 2026)**
+- **"Back to Health Connect" stands at the top in words and stays there** while the text scrolls, with a thin line under it once the text has moved. It is the only thing on the page that can be tapped. No button at the end: the way back is always on the screen.
+- **It closes the page and shows the Health Connect page the person came from.** Android's own Back (button or swipe) does the same. Neither ever leads to Hale's Home, sign-in, onboarding or lock screen.
+- **If Hale was already open,** it stays as it was, behind. Closing the page never brings it to the front, never unlocks it and never loses an answer that was being typed. Opened later from its icon, Hale shows what it showed before, with its lock if that is on.
+- **Paths such as "Me → Privacy and data" are plain text here,** not links: the person may be signed out or locked out.
+- **To solve before building (Hirao, Sulaman):** the plugin sends both entries to Hale's own main activity (`app.plugin.js`, version 4.1.3). Opened that way, the page can end up in front of a running Hale, and Back may lead into Hale or to the phone's home screen. Malik's tests P2, P3 and P12 to P14 decide. How it is built is their choice, for example a small activity of its own.
+
 **Why the screen shows the policy itself, not a summary.** The Health Connect guide says the rationale activity "must display the same privacy policy you provide for your app in the Google Play Console" ([Get started](https://developer.android.com/health-and-fitness/guides/health-connect/develop/get-started); review HC1). A short summary with a link may not pass. So the screen shows the privacy policy's own "Health Connect data" section first, then the whole policy, both bundled in the app.
 
-**Source text:** [privacy-policy-health-connect.md, section 3](../compliance/privacy-policy-health-connect.md#3-the-policy-text-english-source). The screen copies it **word for word**; this spec doesn't restate it, so the two can't drift apart. Halimat and Seima: don't edit the wording here; change the policy file through a PR, and the screen follows.
+**Source text:** [privacy-policy-health-connect.md, section 3](../compliance/privacy-policy-health-connect.md#3-the-policy-text-english-source). The screen copies it **word for word**; this spec doesn't restate it, so the two can't drift apart. Halimat and Seima: don't edit the wording here; change the policy file through a PR, and the screen follows. **The same text line by line, with keys and the condition for each line:** [the text list](../localisation/step2-health-connect-page-strings.md). Row numbers below are from it.
 
-**Layout** (scrolling text screen, 17-18 pt, headings 20 pt):
-1. Top bar: back arrow (label "Back to Health Connect"). Title: "How Hale uses your health data".
-2. **The "Health Connect data" section of the privacy policy**, word for word, with its headings: What we read and why (one row per permission we request, named after the real Health Connect permission and matching the manifest), Where it's kept and how long, Who can see it, What we never do, How to stop and delete, How we protect it, Contact. Version and date line at the top of the section.
-3. Divider, then the heading "Full privacy policy" and the **full privacy policy text**, bundled in the app at the same version as the published web page. It's plain text with headings that screen readers can jump between (section 9). It ships in EN, AZ and JA; the language follows the rule above.
-4. Text link at the end: "Read the privacy policy on our website" (opens the web page in the browser; the only network action, and it's optional). The web page must show the same version number.
-5. Small text: "A habits score, not a medical test." (G62)
+**Layout, first part** (Morning Garden, light and dark, follows the phone):
+1. **Top bar,** always on the screen: arrow and "Back to Health Connect" (row 1), at least 48 pt, the whole line can be tapped.
+2. **Title** (row 2, 29 pt), version and date (row 3, 15 pt, secondary), then the introduction (row 4) straight on the page.
+3. **Headings** (21 pt), each with its text in white cards under it. 28 above a heading, 8 under it, 12 between cards.
+4. **One card, several rows,** 12 above and below each row, a thin line between them. Lines that belong together are one row, 8 apart. Order: the order of the list, never changed for the layout.
+
+| Heading | Cards (rows of the list; "+" = together in one row) |
+|---|---|
+| What we read and why (5) | 6 · 7 · 8 · 9 · 10 · 11 — then a second card: 12 · 13 · 14 |
+| Where it's kept and how long (15) | 16+17 · 18 · 19 · 20+21 · 22 · 23+24 · 25+26 · 27 |
+| Who can see it (28) | 29 or 30 · 31 · 32 |
+| What we never do (33) | 34 · 35 · 36 · 37 |
+| How to stop and delete (38) | Stop: 39+40 · 41+42 — one item: 43 · 44 — health information: 45+46 or 47+48 · 49+50 — everything: 51 or 52 · 53+54 — last: 55 · 56 |
+| How we protect it (57) | 58+59+60 |
+| Contact (61) | 62 · 63 · 64 · 65. When 62 and 63 are known, the address opens the mail app (a second thing that can be tapped; decide then) |
+
+- **Everything is open.** No "read more" and nothing to unfold: this is the policy, and nobody should have to look for a part of it.
+- A line that doesn't apply to the build leaves no gap; a card without rows doesn't show.
+- Words at the start of a line that are bold in the list are bold here, in the same line. No icons and no colours for good or bad.
+- **Loading:** none, the text is in the app. **Error or offline:** the same page.
+
+**Second part, before any store release.** Its place is under the last card of the first part:
+1. A line over the full width, 24 above and below it, then the heading "Full privacy policy" and the **full privacy policy text**, bundled in the app at the same version as the published web page. It's plain text with headings that screen readers can jump between (section 9). It ships in EN, AZ and JA; the language follows the rule above.
+2. Text link at the end: "Read the privacy policy on our website" (opens the web page in the browser; the only network action, and it's optional). The web page must show the same version number.
+3. Small text: "A habits score, not a medical test." (G62)
+
+The three texts here (heading, link, small text) aren't in the signed list yet: Dr. Fatima and Seima, with the second part. The page then has a second thing to tap (the link), so the sentence "the only thing that can be tapped" above changes.
+
+**Large text and screen reader**
+- Everything grows to 200%, the title and the top bar too. "Back to Health Connect" then takes two lines and stays in words, also from 150% (other pages show only the arrow there): here it says where it leads.
+- Focus starts on the title. Order: title, version, introduction, then heading by heading; "Back to Health Connect" comes before the title. The title and every heading are marked as headings. Each row is one element. "→" is read as "then" (`pathArrowA11y`).
+- Test IDs: `healthConnectPage` with `.screen`, `.back`, `.title`, `.version`, and `.line.<key>` for each line, for example `.line.keptPhone`.
 
 **Rules:**
-- **The storage region** is a placeholder (`{STORAGE_REGION}`) until the hosting decision, which the Azerbaijani lawyer's advice decides (founder decision 30, lawyer hired by 12 Dec 2026). Until then, the sentence ends after "encrypted" and no region is named.
+- **The storage region** is a placeholder (`{STORAGE_REGION}`) until the hosting decision, which the Azerbaijani lawyer's advice decides (founder decision 30, lawyer hired by 12 Dec 2026). Until then, its line (row 26) is left out and no region is named.
 - **Same version everywhere:** the bundled policy, the web page and the Play Console listing carry one version number. Release checklist item (Hirao): the bundled text equals the published text **(verify against current Play review practice)**. A policy change that isn't yet live on the web must not ship in the app, and the other way round.
 - **No personal data, no network call, no sign-in** (as above). The bundled policy is a static file, not fetched.
-- **Lines that depend on answers** (blood pressure date only, HC4; staff access, HC9; no Health Connect data in AI requests; deleting imported data): see the placeholder table in [the policy file, 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone). The screen shows whatever the published policy says.
+- **Lines that wait for an answer or a build:** see the conditions in the text list (sections 1 and 3) and the placeholder table in [the policy file, 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone). The screen shows whatever the published policy says.
 
 Counsel and Dr. Fatima check the policy text against the Play Data safety form and the Health apps declaration (compliance 4, Google Play). Seima translates the policy file, not this screen.
 
@@ -312,7 +349,7 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no mic
 | P1 | Fresh install, Android 13, Health Connect not installed | Install state; after installing and returning, the Connect flow continues |
 | P2 | Health Connect screen → "Read privacy policy" while the app is not running and not signed in | Rationale screen opens, offline, in the app or phone language, back returns to Health Connect |
 | P3 | Same on Android 14+ (system Health Connect) | Same screen via the activity alias |
-| P2b | Rationale screen content, offline, each language | Starts with the "Health Connect data" section word for word from the policy file, then the full bundled policy; version number equals the published policy |
+| P2b | Rationale screen content, offline, each language | The "Health Connect data" section word for word from the policy file, only the lines whose condition is true for this build, no brace anywhere. Before a store release also: the full bundled policy under it; version number equals the published policy |
 | P2c | Merged release manifest | Only the read permissions in 3.2; no `WRITE_*`, no calorie or nutrition permission, no background or history permission; each permission has a row in the policy section |
 | P4 | Cancel Health Connect twice | "Turn on access in Health Connect" screen; "Open Health Connect" lands on Health Connect's own first page |
 | P5 | iOS: deny all Health reads | No error; areas show "—"; after 24 hours the Activity item suggests checking access |
@@ -322,6 +359,9 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no mic
 | P9 | Primer screens | Only one button ("Continue"); no "Not now" on any primer |
 | P10 | AZ and JA, 200% text, every primer and off sheet | Nothing truncated; "Continue" visible without scrolling |
 | P11 | Change permissions in system settings, return to Me | Status words update |
+| P12 | The page (3.3) opened while Hale is open in the middle of a check-in, then "Back to Health Connect", and the same with Android's own Back | Both lead to the Health Connect page the person came from. Hale, opened from its icon, still has the check-in with its answers |
+| P13 | The same with app lock on and Hale locked; and signed out; and before onboarding | The page opens without unlocking or signing in, with nothing personal on it. Back leads to Health Connect. Hale is still locked, signed out or at the start of setup |
+| P14 | The page at 200% on 360 x 800, light and dark, scrolled to the end; with TalkBack | "Back to Health Connect" is always on the screen, in full. TalkBack jumps from heading to heading; the arrows are read as "then" |
 
 ## 11. Open questions
 
