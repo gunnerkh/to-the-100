@@ -2,8 +2,10 @@
 -- content list (20270106100000).
 -- DESTROYS every confirmed sleep time on the server. Phones keep the times they have: a check-in from a server without the
 -- columns names no times, and the phone then leaves its own as they are. Phones don't have to be undone first: sync_push
--- ignores columns the table doesn't have. To bring the columns back, ship a phone migration with it that clears the
--- download position of the check-ins (as phone migration 21 does): phones then send the times the account doesn't have.
+-- ignores columns the table doesn't have.
+-- To bring the columns back, first ship a phone migration that sets sleep_sync = 2 on every live check-in with times and
+-- clears the download position of the check-ins. Only then add the columns, and refuse older app versions: a phone still
+-- at sleep_sync = 0 would take the empty times as cleared. The position must be cleared again once the columns are back.
 
 create or replace function private.tombstone_content_columns(p_table text)
 returns jsonb

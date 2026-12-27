@@ -352,6 +352,45 @@ describe('sleep times and the account', () => {
     expect(await queued()).toMatchObject(night)
   })
 
+  describe('a server that lost its columns (a rollback), with two nights synced', () => {
+    const second = { id: 'server-2', day: '2026-11-28' }
+    const secondNight = { sleepStart: '2026-11-27T22:00:00.000Z', sleepEnd: '2026-11-28T06:00:00.000Z' }
+    const states = () => db.getAll('SELECT id, sleep_sync FROM checkins ORDER BY id')
+    beforeEach(() => repository.putSyncRecords([remote(night), remote({ ...second, ...secondNight })]))
+
+    it('one check-in without the fields marks both, so empty columns that come back erase neither', async () => {
+      await repository.putSyncRecords([remote({ mood: 1, updatedAt: later(1) })])
+      expect(await states()).toEqual([
+        { id: 'server-1', sleep_sync: 2 },
+        { id: 'server-2', sleep_sync: 2 },
+      ])
+
+      await repository.putSyncRecords([remote({ ...none, updatedAt: later(2) }), remote({ ...second, ...none, updatedAt: later(2) })])
+      expect(await repository.loadDay(day)).toMatchObject(night)
+      expect(await repository.loadDay(second.day)).toMatchObject(secondNight)
+      const waiting = await outbox.peek(10)
+      expect(waiting).toHaveLength(2)
+      expect(waiting).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'server-1', record: expect.objectContaining(night) }),
+          expect.objectContaining({ id: 'server-2', record: expect.objectContaining(secondNight) }),
+        ]),
+      )
+    })
+
+    it.each([
+      ['an edit moved onto the server\'s row (a rekey)', async () => {
+        const moved = remote({ mood: 2, updatedAt: options().updatedAt })
+        await outbox.enqueue('checkins', moved, 'update')
+        return moved
+      }],
+      ['a deleted check-in', async () => remote({ id: 'server-3', day: '2026-11-20', deleted: true, updatedAt: later(1) })],
+    ])('%s without the fields marks nothing', async (_name, arrives) => {
+      await repository.putSyncRecords([await arrives()])
+      expect((await states()).filter((row) => (row as { sleep_sync: number }).sleep_sync !== 0)).toEqual([])
+    })
+  })
+
   it('a day saved on both phones before the update: the times carried from the removed row are sent', async () => {
     await repository.saveAnswers(day, { mood: 4 }, options())
     await db.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2', [night.sleepStart, night.sleepEnd])

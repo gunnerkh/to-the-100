@@ -27,7 +27,7 @@ type CheckInRow = {
 // What the account knows of a row's sleep times (RF-210 part S).
 // - `same`: what the account has, or this phone never had any. The wire record leaves them out.
 // - `changed`: confirmed, changed or cleared here and not yet on the server. The wire record has both, null when cleared.
-// - `unsent`: confirmed before they synced (migration 21). Left out until the account's copy arrives: it wins when it has
+// - `unsent`: confirmed before they synced (migration 21), or the server lost its columns (a rollback). Left out until the account's copy arrives: it wins when it has
 //   times, otherwise these are sent. So a time from before never replaces a newer one from another phone.
 const sleepSync = { same: 0, changed: 1, unsent: 2 } as const
 
@@ -285,7 +285,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
     // A record with a waiting change is this phone's own edit, moved onto the server's row (a rekey): still to be sent.
     const isWaiting = await isPending(transaction, record.id)
     if (record.sleepStart === undefined || record.sleepEnd === undefined) {
-      // A server without the columns (a rollback): the account doesn't have these times, so they are compared again later.
+      // A server without the columns (a rollback) doesn't have these times, also when this phone just sent them. The
+      // other nights are marked in putSyncRecords.
       const isUnknown = !isWaiting && hasTimes(local)
       await upsertSyncRecord(transaction, record, isUnknown ? { ...local, sleep_sync: sleepSync.unsent } : local)
       return
@@ -383,7 +384,21 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
       db.transaction(async (transaction) => {
         // Tombstones first, so a day deleted and created again on another phone frees its slot.
         const ordered = [...records.filter((record) => record.deleted), ...records.filter((record) => !record.deleted)]
+        // A live record without the fields comes from a server without the columns (a rollback): the account no longer has
+        // any night, also those of the days not in this call. A record with a waiting change is this phone's own edit moved
+        // onto the server's row (a rekey), which leaves them out too. Read before the writes.
+        let isAccountWithoutTimes = false
+        for (const record of ordered) {
+          const leavesOut = !record.deleted && (record.sleepStart === undefined || record.sleepEnd === undefined)
+          if (leavesOut && !(await isPending(transaction, record.id))) isAccountWithoutTimes = true
+        }
         for (const record of ordered) await putOne(transaction, record)
+        if (isAccountWithoutTimes) {
+          await transaction.run(
+            `UPDATE checkins SET sleep_sync = ${sleepSync.unsent}
+             WHERE deleted = 0 AND sleep_sync = ${sleepSync.same} AND (sleep_start IS NOT NULL OR sleep_end IS NOT NULL)`,
+          )
+        }
       }),
 
     markDeleted: async (ids) => {
