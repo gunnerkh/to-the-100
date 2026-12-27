@@ -68,7 +68,7 @@ Principle: the engine never reads the value (scoring spec 6.5, F7 ruling 5). The
 5. **Excluded:** deleted or tombstoned readings, and readings dated after the check-in day (only possible at a time-zone edge, because entry blocks future dates; they count from their own day). With "Leave blood sugar out" on, the blood sugar component is unmeasured whatever readings exist (F7 ruling 9).
 6. Confirm-band readings and typed, lab or Health readings all count the same way (F7 ruling 5).
 
-Hirao writes this into `latestHealthNumbers` and scoring spec 6.5, and adds spec test cases for: HbA1c "Yes" older than fasting "No" → 1 of 3; two BP readings on the same day → the later `saved_at`; a reading 366 days old → unmeasured. **(physician)** confirms that "latest across both markers" is acceptable. I've added this as scoring spec open item 11.
+Hirao writes this into `latestHealthNumbers` and scoring spec 6.5, and adds spec test cases for: HbA1c "Yes" older than fasting "No" → 1 of 3 (since 27 Dec 2026, RF-193: not measured); two BP readings on the same day → the later `saved_at`; a reading 366 days old → unmeasured. **(physician)** confirms that "latest across both markers" is acceptable. I've added this as scoring spec open item 11.
 
 ## 4. RF-47 and RF-18
 

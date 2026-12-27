@@ -99,6 +99,8 @@ Exact English strings: section 8, keys `healthNumbers.check.*` and `healthNumber
 
 ## 5. How readings affect the score
 
+> **First point replaced 27 Dec 2026 (RF-193, scoring spec 6.5):** only a "Yes" from the last 12 months counts, with full points. "No", "Not sure" or no answer: the reading is left out, never 0. Measuring alone no longer gives a point. The rest of this section stands.
+
 **There is no change to the scoring rules.** Scoring spec 6.5 stands as written and `scoreHealthNumbers` already does this.
 - 1 point for a value measured in the last 12 months. The remaining points come from the target answer: Yes = full; No or Not sure = 0. The **value itself is never read by the engine** (spec principle 4).
 - Typed, lab-photo and Health-imported (F6) readings score the same. The latest reading per number counts. For blood sugar, HbA1c and fasting glucose share one component and one target answer, and so do LDL and non-HDL.
