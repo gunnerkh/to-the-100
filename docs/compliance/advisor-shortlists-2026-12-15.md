@@ -6,17 +6,17 @@
 | Owner | Dr. Fatima (clinical and compliance); outreach: Kataoka; approval: founder |
 | Related | [advisor brief](advisor-brief.md) (roles 2, deliverables 5, budget 6.3), [decisions log](../product/decisions-log.md) rows 38, 70 and 86, [review findings RF-04](../process/review-findings-2026-12-05.md) |
 
-**The candidates' names, our notes about them and the letters aren't in the current files of this repository.** It is public, and the candidates are real people. The founder keeps the full version privately (27 Dec 2026).
+**The names aren't published here.** The repository is public, and the candidates are real people. The founder keeps the full version privately (27 Dec 2026).
 
 | Role | Candidates | State |
 |---|---|---|
 | Mental-health advisor (D5 crisis-flow sign-off, D6 crisis-line table) | M1 and M2 approved for outreach; M3 as a backup | Not signed |
-| Physician advisor (F7 bands, scoring values, D1, D2, D4) | P1 and a project on an expert marketplace (P3) approved; P2 held, because of a tie to a wearable company | Not signed |
+| Physician advisor (F7 bands, scoring values, D1, D2, D4) | P1 and a project on an expert marketplace (P3) approved; P2 held, because of a possible conflict of interest | Not signed |
 
 Licence, ties to other companies and references are checked for everyone before a contract. No external tester without the physician's signature (decision 70), and no crisis card without D5 and D6 (decision 38).
 
 - M3 is only a backup or second reviewer, never the only signature.
-- P2 comes back only if P1 and P3 both fall through, and only if the founder accepts the tie to the wearable company in writing.
+- P2 comes back only if P1 and P3 both fall through, and only if the founder accepts a possible conflict of interest in writing.
 - **None of the mental-health candidates covers Japan or the English-speaking countries.** For D6, those helplines are checked against official sources ([need help 5](../design/need-help.md)).
 
 ## Extra resources (not advisors, but useful for D5 and D6)

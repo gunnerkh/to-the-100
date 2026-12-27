@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2, alcohol questions 1 to 5: setup and drink sizes</title>
+<!-- Light row, then the same five in dark. Open with #light or #dark to show one row only. 2150 px wide.
+     Words: ../../compliance/alcohol-questions-2026-12-27.md (Dr. Fatima, signed for team builds). Spec: ../alcohol-questions.md -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--sel:#FFF1D9;--track:#EAD9B8;--arc:#BD5D14;--card:#FFFFFF;--div:#F0E4CF}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--sel:#573F26;--track:#59442F;--arc:#F0A04B;--card:#3B2D21;--div:#59442F}
+.set{width:2078px;margin:0 auto;display:grid;grid-template-columns:repeat(5,390px);justify-content:space-between}
+.set + .set{margin-top:44px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{position:relative;z-index:1;background:var(--bg);height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px;display:flex;flex-direction:column}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+b{font-weight:600}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.gap{margin-top:12px}
+.top{height:48px;display:flex;align-items:center;justify-content:space-between}
+.back{display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+.link{min-height:48px;display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.link svg{width:20px;height:20px;flex:none}
+.bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--arc);width:66.7%}
+.opt{min-height:52px;border-radius:26px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 18px;margin-top:8px}
+.opt svg{width:24px;height:24px;flex:none}
+.opt.on{background:var(--sel);border:3px solid var(--accent);padding:0 16px;font-weight:600}
+.grid{display:grid;gap:8px;margin-top:16px}
+.grid.c2{grid-template-columns:1fr 1fr}
+.grid.days{grid-template-columns:repeat(4,1fr)}
+.grid.days .opt:first-child,.grid.days .opt:last-child{grid-column:1/-1}
+.grid .opt{margin:0;gap:8px;padding:2px 12px}
+.grid .opt.on{padding:0 10px}
+.grid .opt svg{width:20px;height:20px}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px;background:var(--accent);color:var(--on)}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 50px;background:var(--bg);border-top:1px solid var(--div)}
+.card{background:var(--card);border-radius:28px;padding:16px}
+.chips{display:flex;gap:8px;margin-top:12px;align-items:flex-start}
+.chips > div:first-child{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.chip{height:48px;border-radius:24px;border:1px solid var(--border);padding:0 18px;display:flex;align-items:center}
+.mic{width:48px;height:48px;border-radius:24px;border:2px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.mic svg{width:24px;height:24px}
+.size{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0}
+.size + .size{border-top:1px solid var(--div)}
+.size span:last-child{white-space:nowrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="down"><path d="M5 9 L12 16 L19 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="up"><path d="M5 15 L12 8 L19 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="off"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--accent)" stroke-width="2"/></g>
+    <g id="on"><circle cx="12" cy="12" r="11.5" fill="var(--accent)"/><path d="M7 12.5 L10.7 16.2 L17.2 8.8" fill="none" stroke="var(--on)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="mic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5 a6.5 6.5 0 0 0 13 0 M12 18 V21 M9 21 H15"/></g>
+  </defs>
+</svg>
+
+<div class="set light" id="light">
+
+<!-- 1. As built today. No safety note here (ruling, section 2). -->
+<div><div class="label">1. Setup, as today: "Yes" opens 3 questions</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="top"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div><div class="link">Skip</div></div>
+    <div class="bar"><i></i></div>
+    <h1>Do you drink alcohol?</h1>
+    <div class="link" style="margin:12px 0">Why we ask<svg viewBox="0 0 24 24"><use href="#down"/></svg></div>
+    <div class="opt"><svg viewBox="0 0 24 24"><use href="#off"/></svg>No or rarely</div>
+    <div class="opt on"><svg viewBox="0 0 24 24"><use href="#on"/></svg>Yes</div>
+  </div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div></div>
+
+<!-- 2. Nothing is chosen in advance: drawn as it opens. -->
+<div><div class="label">2. First question, as it opens</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="top"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div><div class="link">Skip</div></div>
+    <div class="bar"><i></i></div>
+    <h1 data-w="q1"></h1>
+    <div class="gap" data-w="intro"></div>
+    <div class="small gap" data-w="note"></div>
+    <div class="grid days" data-options="a1"></div>
+  </div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div></div>
+
+<!-- 3 -->
+<div><div class="label">3. Second question. Skip goes to the next one</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="top"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div><div class="link">Skip</div></div>
+    <div class="bar"><i></i></div>
+    <h1 data-w="q2"></h1>
+    <div class="small gap" data-w="note"></div>
+    <div class="small gap" data-w="helper"></div>
+    <div class="link">See drink sizes<svg viewBox="0 0 24 24"><use href="#down"/></svg></div>
+    <div data-w="higher"></div>
+    <div class="grid c2" data-options="a2" data-on="1"></div>
+  </div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div></div>
+
+<!-- 4. Continue opens the next setup page, whatever the answers. -->
+<div><div class="label">4. Third question. No result afterwards</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="top"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div><div class="link">Skip</div></div>
+    <div class="bar"><i></i></div>
+    <h1 data-w="q3"></h1>
+    <div class="small gap" data-w="note"></div>
+    <div class="small gap" data-w="helper"></div>
+    <div class="link">See drink sizes<svg viewBox="0 0 24 24"><use href="#down"/></svg></div>
+    <div data-w="higher"></div>
+    <div class="grid c2" data-options="a3" data-on="3"></div>
+  </div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div></div>
+
+<!-- 5. The same list opens under "See drink sizes" on screens 3 and 4. -->
+<div><div class="label">5. Check-in, scrolled: drink sizes, one per line</div>
+<div class="phone">
+  <div class="status"><span>20:05</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="card" style="margin-top:-52px">
+      <h2>Alcohol today</h2>
+      <div class="chips"><div><div class="chip">None</div><div class="chip">1</div><div class="chip">2</div><div class="chip">3 or more</div></div><div class="mic"><svg viewBox="0 0 24 24"><use href="#mic"/></svg></div></div>
+      <div class="small gap" data-w="helper"></div>
+      <div class="link">See drink sizes<svg viewBox="0 0 24 24"><use href="#up"/></svg></div>
+      <b>1 drink (about 10 g of alcohol)</b>
+      <div data-sizes="one"></div>
+      <b style="display:block;margin-top:12px">Common sizes</b>
+      <div data-sizes="common"></div>
+      <div class="small" style="margin-top:8px" data-w="stronger"></div>
+    </div>
+  </div>
+  <div class="foot"><div class="btn">Done</div></div>
+</div></div>
+
+</div>
+
+<script>
+// Dr. Fatima's words, 27 Dec 2026. Don't change them here: change her file first.
+var WORDS = {
+  intro: "These answers don't change your score. They help us leave out ideas that may not suit you. You can skip any question.",
+  note: 'If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day.',
+  q1: 'In a usual week, on how many days do you drink alcohol?',
+  a1: ['Less than 1', '1', '2', '3', '4', '5', '6', '7', 'Not sure'],
+  q2: 'On a day with alcohol, about how much do you have?',
+  a2: ['1 drink or less', '2 drinks', '3 drinks', '4 or 5 drinks', '6 or more drinks', 'Not sure'],
+  q3: 'In the last 4 weeks, what was the most you had in one day?',
+  a3: ['No alcohol', '1 drink or less', '2 drinks', '3 drinks', '4 or 5 drinks', '6 or more drinks', 'Not sure'],
+  higher: "If you're between two answers, choose the higher one.",
+  helper: '1 drink is about a small beer (250 ml), a small glass of wine (100 ml) or a small shot of spirits (30 ml).',
+  one: [['Beer (5%)', '250 ml'], ['Wine (12%)', '100 ml'], ['Spirits (40%), such as vodka or whisky', '30 ml']],
+  common: [['Can of beer (330 ml)', 'about 1.3 drinks'], ['Large beer (500 ml)', 'about 2 drinks'], ['Glass of wine (150 ml)', 'about 1.4 drinks'], ['Bottle of wine (750 ml)', 'about 7 drinks'], ['Large shot of spirits (50 ml)', 'about 1.6 drinks']],
+  stronger: 'Stronger drinks count for more. A cocktail can be more than 1 drink.'
+}
+// Same words; a number and its "ml" stay on one line.
+var keepMl = function (text) { return text.replace(/(\d) ml/g, '$1\u00a0ml') }
+document.querySelectorAll('[data-w]').forEach(function (el) { el.textContent = keepMl(WORDS[el.dataset.w]) })
+document.querySelectorAll('[data-options]').forEach(function (el) {
+  el.innerHTML = WORDS[el.dataset.options].map(function (text, i) {
+    var on = String(i) === el.dataset.on
+    return '<div class="opt' + (on ? ' on' : '') + '"><svg viewBox="0 0 24 24"><use href="#' + (on ? 'on' : 'off') + '"/></svg>' + text + '</div>'
+  }).join('')
+})
+document.querySelectorAll('[data-sizes]').forEach(function (el) {
+  el.innerHTML = WORDS[el.dataset.sizes].map(function (s) { return '<div class="size"><span>' + keepMl(s[0]) + '</span><span>' + s[1] + '</span></div>' }).join('')
+})
+// The dark row is a copy of the light one: only the colours change.
+var light = document.getElementById('light')
+var dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+if (location.hash === '#light') dark.remove()
+if (location.hash === '#dark') light.remove()
+</script>
+</body>
+</html>
