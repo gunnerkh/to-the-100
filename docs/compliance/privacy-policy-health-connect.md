@@ -68,7 +68,9 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 >
 > We read at most the last 31 days, and only while you're using Hale. We only read. We never add or change anything in Health Connect.
 >
-> We use this data only to show it to you in Hale, and for your habits score, your weekly focus and your suggestions. The score is about habits. It's not a medical test. It doesn't diagnose anything or predict your health. If you have questions about your health, talk to your doctor.
+> We use this data only to show it to you in Hale, and for your habits score, your weekly focus and your suggestions.
+>
+> The score is about habits. It's not a medical test. It doesn't diagnose anything or predict your health. If you have questions about your health, talk to your doctor.
 >
 > **Where it's kept and how long**
 >
@@ -97,18 +99,17 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 >
 > **How to stop and delete**
 >
-> - You can turn off any item here in Health Connect at any time. Hale then stops reading it. Data we don't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change.
+> - You can turn off any item in Health Connect at any time. Hale then stops reading it. Data we don't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change.
 > - **Stop everything:** in Hale, go to Me → Privacy and data and turn off "Health information for your score". Hale then stops reading from Health Connect and stops using your health information. What's already saved stays, but isn't used. If you want to turn it on again, we show you the agreement first. `[account]` What's already in your account stays there, until you delete it.
 > - `[weight]` **Delete a weight:** if you delete a weight in Health Connect, we delete our copy the next time we read your weights, if we can still read that day. You can also delete it in Hale, under Me → Profile.
 > - `[blood pressure]` **Delete a blood pressure reading:** if you delete it in Health Connect, we delete our copy and your answer the next time we read your blood pressure, if we can still read that day. You can also delete it in Hale.
+> - **Keep a copy first:** before you delete your data in Hale, you can save a copy. Go to Me → Privacy and data → Export my data.
 > - **Delete your health information:** in Hale, go to Me → Privacy and data → Delete my health information. The app first shows you what is deleted and what stays. `[phone only]` It is deleted from this phone straight away. `[account]` It is deleted from this phone and our servers straight away, and from backup copies within 30 days. If this phone is offline, our servers delete it the next time you open Hale here, signed in and with an internet connection. Your other phones delete it the next time you open Hale there, signed in and with an internet connection. `[all]` We keep a record of what you agreed to and turned off, to show that we followed your choices. Your health data isn't in it.
 > - After you delete your health information, Hale doesn't bring back the days you deleted. If health information is still on, it reads only new data. Steps start again with the next full day, at midnight. To stop that, turn off health information first. `[height]` Only your latest height can be older. We save it only if you accept it.
 > - `[phone only]` **Delete everything:** in Hale, go to Me → Privacy and data → Delete my account. Everything Hale has saved on this phone is deleted.
-> - `[account]` **Delete your account:** in Hale, go to Me → Privacy and data → Delete my account. Everything is deleted from this phone and our servers straight away, and from backup copies within 30 days. For 30 days, we keep a note about the deletion, so that we can finish it and answer questions. It has your account's ID, the dates of each step, the number of tries, any error code, and whether an Apple sign-in had to be cancelled.
+> - `[account]` **Delete your account:** in Hale, go to Me → Privacy and data → Delete my account. Everything is deleted from this phone and our servers straight away, and from backup copies within 30 days. For 30 days, we keep a note about the deletion, so that we can finish it and answer questions. It has your account's ID and technical details, such as dates and error codes. Your health data isn't in it.
 > - If you delete the app from your phone, everything it saved on the phone is deleted too. `[account]` Your account stays. To delete it, do that in Hale first.
-> - None of this deletes anything in Health Connect. You can delete that data in Health Connect itself.
-> - To keep a copy, first go to Me → Privacy and data → Export my data.
->
+> - None of this deletes anything in Health Connect. You can delete that data in Health Connect itself.>
 > **How we protect it**
 >
 > What we save on your phone is encrypted. `[account]` What we save in your account is encrypted on the way to our servers and on our servers. `[account, when switched on]` The people who run our servers sign in with an extra security step.
