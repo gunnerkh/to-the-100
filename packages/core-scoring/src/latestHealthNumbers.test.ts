@@ -211,6 +211,54 @@ describe('latestHealthNumbers', () => {
       expect(chosen([{ ...night, measuredOn: '2026-12-08' }])).toBeNull()
       expect(readingDayFor({ ...night, savedAt: 'unknown' })).toBe('2026-12-07')
     })
+
+    describe('an older reading given the new date', () => {
+      const saved = { ...night, savedAt: '2026-11-29T09:00:00Z' }
+
+      it('changed at 01:00: counts at once, as a new one would', () => {
+        expect(chosen([saved])).toBeNull()
+        expect(chosen([{ ...saved, changedAt: at(1) }])).toEqual({ measuredDaysAgo: -1, inTargetRange: 'yes' })
+      })
+
+      it('changed at 14:00: counts on its date', () => {
+        expect(readingDayFor({ ...saved, changedAt: at(14) })).toBe('2026-12-07')
+      })
+
+      it('a later write moves no reading saved that night: the save time goes first', () => {
+        expect(readingDayFor({ ...night, changedAt: at(14) })).toBe('2026-12-06')
+      })
+
+      it('the change time decides neither the order nor what a past day counts', () => {
+        const first = reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:00:00Z', changedAt: '2026-12-05T08:00:00Z', inTargetRange: 'no' })
+        const second = reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-01T09:00:00Z' })
+        expect(chosen([first, second])?.inTargetRange).toBe('yes')
+        const by = new Date('2026-12-02T00:00:00Z')
+        expect(latestHealthNumbers([first], '2026-12-01', { savedBy: by }).bloodPressure?.inTargetRange).toBe('no')
+      })
+    })
+  })
+
+  it.each<[string, StoredHealthReading[], string | null]>([
+    [
+      'saved after midnight, before the one of the day before',
+      [
+        reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-07', savedAt: new Date(2026, 11, 7, 1).toISOString(), inTargetRange: 'no' }),
+        reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-06', savedAt: new Date(2026, 11, 7, 2).toISOString() }),
+      ],
+      'b',
+    ],
+    [
+      'two save times on one day',
+      [reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-01T08:00:00Z' }), reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:10:00Z', inTargetRange: 'no' })],
+      'a',
+    ],
+    ['a date after today', [reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-08', inTargetRange: 'no' }), reading({ id: 'b', marker: 'blood_pressure' })], 'b'],
+    ['equal times: the higher ID', [reading({ id: 'b', marker: 'blood_pressure', inTargetRange: 'no' }), reading({ id: 'a', marker: 'blood_pressure' })], 'b'],
+    ['only a date after today', [reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-08' })], null],
+  ])('the screen shows the reading the score uses: %s', (_case, readings, id) => {
+    const shown = latestReadingFor('bloodPressure', readings, today)
+    expect(shown?.id ?? null).toBe(id)
+    expect(latestHealthNumbers(readings, today).bloodPressure?.inTargetRange ?? null).toBe(shown?.inTargetRange ?? null)
   })
 
   it('latestReadingFor gives the reading the score uses, also one with "No"', () => {

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import type { HealthNumberInput } from '@tothe100/platform-storage'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import AreaRoute from './app/area/[pillar]/index'
 import ReadingRoute from './app/health-numbers/[id]'
 import AddReadingRoute from './app/health-numbers/add'
@@ -31,16 +31,27 @@ jest.mock('react-native', () =>
 )
 
 type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
-type Fails = { waits?: boolean; read: boolean; change: boolean; remove: boolean }
+// `remove`: a promise is a delete that is still running.
+type Fails = { waits?: boolean; read: boolean; change: boolean; remove: boolean | Promise<never> }
 let mockApp: App
 let mockFails: Fails
 let mockRequested: string[]
+let mockReadDelay: number
 
 const mockReadings = (): App['readings'] => ({
   ...mockApp.readings,
-  listReadings: async () => (mockFails.waits ? new Promise<never>(() => undefined) : mockFails.read ? Promise.reject(new Error('disk')) : mockApp.readings.listReadings()),
+  listReadings: async () => {
+    if (mockFails.waits) return new Promise<never>(() => undefined)
+    if (mockFails.read) throw new Error('disk')
+    if (mockReadDelay > 0) await new Promise((resolve) => setTimeout(resolve, mockReadDelay))
+    return mockApp.readings.listReadings()
+  },
   updateReading: async (...values) => (mockFails.change ? Promise.reject(new Error('disk')) : mockApp.readings.updateReading(...values)),
-  deleteReading: async (...values) => (mockFails.remove ? Promise.reject(new Error('disk')) : mockApp.readings.deleteReading(...values)),
+  deleteReading: async (...values) => {
+    if (mockFails.remove === true) throw new Error('disk')
+    if (mockFails.remove) return mockFails.remove
+    return mockApp.readings.deleteReading(...values)
+  },
 })
 const mockSignal: ChangeSignal = { notify: () => mockApp.readingChanges.notify(), subscribe: (listener) => mockApp.readingChanges.subscribe(listener) }
 const mockOpenStore = async (): Promise<PastReadingsStore> => createPastReadingsStore(mockReadings(), { onExternalChange: mockSignal.subscribe })
@@ -63,6 +74,7 @@ beforeEach(() => {
   mockFontScale = 1
   mockFails = { read: false, change: false, remove: false }
   mockRequested = []
+  mockReadDelay = 0
 })
 afterEach(() => {
   healthNumbersToast.dismiss()
@@ -203,6 +215,14 @@ describe('the list', () => {
     expect(screen.queryByText('Loading…')).toBeNull()
     await act(async () => void (await jest.advanceTimersByTimeAsync(1000)))
     expect(screen.getByText('Loading…')).toBeTruthy()
+    // Under the rows, so nothing moves when it shows.
+    expect(within(screen.getByTestId('healthNumbers.list.state.loading')).getAllByText(/./).at(-1)).toHaveTextContent('Loading…')
+  })
+
+  it('while the change page loads, the circle is read as "Loading…"', async () => {
+    mockFails.waits = true
+    await start({ readings: [pressure('2026-11-30', 128)], url: '/health-numbers/$0' })
+    expect(screen.getByLabelText('Loading…')).toBeTruthy()
   })
 
   it('without the health agreement both pages go to Home', async () => {
@@ -222,6 +242,18 @@ describe('the list', () => {
     expect(app.path()).toBe('/')
     expect(screen.queryByTestId('healthNumbers.delete')).toBeNull()
     expect(screen.queryByText(/128/)).toBeNull()
+  })
+
+  it('the health agreement turned off on the change page: Back from Home shows no blank list', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await act(async () => app.seen.onboarding?.recordHealthConsent(false, 'en'))
+    await settle()
+    expect(app.path()).toBe('/')
+    if (router.canGoBack()) await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/')
+    expect(screen.getByText('Home')).toBeTruthy()
   })
 
   it('200% text: the title grows to 150%, everything else to 200%', async () => {
@@ -282,7 +314,8 @@ describe('changing a reading', () => {
     await press('healthNumbers.when.option.savedDate')
     await press('healthNumbers.when.done')
     await press('healthNumbers.add.next')
-    expect(screen.getByText('128/82 mmHg · 10 November 2026')).toBeTruthy()
+    // By its own text: `getByText` takes a no-break space for a plain one.
+    expect(screen.getByText('128/82 mmHg · 10 November 2026').props.children).toBe('128/82\u00A0mmHg · 10 November 2026')
     await press('healthNumbers.add.save')
     expect((await app.readings.listReadings())[0]?.measuredOn).toBe('2026-11-10')
   })
@@ -350,6 +383,8 @@ describe('changing a reading', () => {
     await start({ readings: [pressure('2026-11-30', 128)], language: 'az' })
     await press(row(1))
     expect(screen.queryByTestId('healthNumbers.add.slash')).toBeNull()
+    // "Nəticəni dəyişin" has a long word.
+    expect(screen.getByTestId('healthNumbers.edit.title').props.maxFontSizeMultiplier).toBe(1.5)
     const page = within(screen.getByTestId('healthNumbers.edit'))
     expect(page.getAllByText(/./).filter(({ props }) => props.numberOfLines !== undefined)).toEqual([])
     expect(page.getByTestId('healthNumbers.edit.button.delete')).toBeTruthy()
@@ -357,6 +392,89 @@ describe('changing a reading', () => {
     const window = within(screen.getByTestId('healthNumbers.delete.scroll'))
     expect(window.getByTestId('healthNumbers.delete.button.keep')).toBeTruthy()
     expect(window.getByTestId('healthNumbers.delete.button.confirm')).toBeTruthy()
+  })
+
+  it('"Next" and Back start at the top, with the focus on the question and on the title', async () => {
+    await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }
+    scrollTo.mockClear()
+    const focus = spyFocus()
+    await press('healthNumbers.add.next')
+    expect(scrollTo.mock.calls).toEqual([[{ y: 0, animated: false }]])
+    expect(focus.mock.calls).toEqual([['Is it in the target range your doctor gave you?']])
+    scrollTo.mockClear()
+    focus.mockClear()
+    await press('healthNumbers.add.back')
+    expect(scrollTo.mock.calls).toEqual([[{ y: 0, animated: false }]])
+    expect(focus.mock.calls).toEqual([['healthNumbers.edit.title']])
+  })
+
+  it('"Change it" goes to the value, not to the title', async () => {
+    await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await changeTop('190')
+    await press('healthNumbers.add.save')
+    const focus = spyFocus()
+    await press('healthNumbers.check.confirm.button.change')
+    expect(focus.mock.calls.flat()).not.toContain('healthNumbers.edit.title')
+  })
+
+  it('nothing changed: nothing is written, so a change from another phone stays; "Reading saved." still shows', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    const fromOther = { updatedAt: '2026-12-01T12:00:00.000Z' }
+    await app.readings.updateReading(app.ids[0] ?? '', pressure('2026-11-30', 135), fromOther)
+    await app.db.run('DELETE FROM sync_outbox')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.save')
+    expect(app.path()).toBe('/health-numbers')
+    expect(screen.getByText('Reading saved.')).toBeTruthy()
+    expect(await app.readings.listReadings()).toEqual([expect.objectContaining({ value: 135, ...fromOther })])
+    expect(await app.queued()).toEqual([])
+  })
+
+  describe('the focus after a new date', () => {
+    const changeDate = async () => {
+      await press(row(2))
+      await press('healthNumbers.add.when')
+      await press('healthNumbers.when.option.today')
+      await press('healthNumbers.when.done')
+      await press('healthNumbers.add.next')
+    }
+
+    it('the list is read again only after the return: the focus goes to the row again, in its new place', async () => {
+      const app = await start({ readings: [pressure('2026-11-30', 128), pressure('2026-11-20', 126)] })
+      await changeDate()
+      const focus = spyFocus()
+      mockReadDelay = 300
+      await press('healthNumbers.add.save')
+      expect(focus.mock.calls).toEqual([[row(2)]])
+      await settle()
+      expect(labelOf(row(1))).toContain('126 over 82')
+      expect(focus.mock.calls).toEqual([[row(2)], [row(1)]])
+
+      // Read again later: the focus may be anywhere by now.
+      mockReadDelay = 0
+      await app.readings.deleteReading(app.ids[1] ?? '', { updatedAt: '2026-12-02T12:00:00.000Z' })
+      await act(async () => app.readingChanges.notify())
+      await settle()
+      expect(screen.queryByTestId(row(2))).toBeNull()
+      expect(focus).toHaveBeenCalledTimes(2)
+    })
+
+    it('read again before the return: the focus goes there once', async () => {
+      const app = await start({ readings: [pressure('2026-11-30', 128), pressure('2026-11-20', 126)] })
+      await press(row(2))
+      await app.readings.updateReading(app.ids[1] ?? '', pressure('2026-12-01', 126), { updatedAt: '2026-12-02T12:00:00.000Z' })
+      await act(async () => app.readingChanges.notify())
+      await settle()
+      const focus = spyFocus()
+      await press('healthNumbers.add.back')
+      await act(async () => app.readingChanges.notify())
+      await settle()
+      expect(focus.mock.calls).toEqual([[row(1)]])
+    })
   })
 
   it('a failed save stays on the page and says so', async () => {
@@ -432,12 +550,62 @@ describe('deleting a reading', () => {
   it('deleted just before "Save reading": nothing is brought back', async () => {
     const app = await start({ readings: [pressure('2026-11-30', 128)] })
     await press(row(1))
+    await type('healthNumbers.add.top', '124')
     await press('healthNumbers.add.next')
     await app.readings.deleteReading(app.ids[0] ?? '', { updatedAt: '2026-12-02T12:00:00.000Z' })
     await press('healthNumbers.add.save')
     expect(app.path()).toBe('/health-numbers')
     expect(screen.getByText('This reading was deleted.')).toBeTruthy()
     expect(await app.readings.listReadings()).toEqual([])
+  })
+
+  it('all health information deleted just before "Save reading": nothing is written', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await type('healthNumbers.add.top', '124')
+    await press('healthNumbers.add.next')
+    await app.db.run('DELETE FROM health_numbers')
+    await press('healthNumbers.add.save')
+    expect(app.path()).toBe('/health-numbers')
+    expect(await app.readings.listReadings()).toEqual([])
+    expect(await app.queued()).toEqual([])
+  })
+
+  it('deleted on another phone during a delete here that fails: "This reading was deleted.", no blank page', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await press('healthNumbers.edit.button.delete')
+    let fail: () => void = () => undefined
+    mockFails.remove = new Promise<never>((_resolve, reject) => {
+      fail = () => reject(new Error('disk'))
+    })
+    await press('healthNumbers.delete.button.confirm')
+    await app.readings.deleteReading(app.ids[0] ?? '', { updatedAt: '2026-12-02T12:00:00.000Z' })
+    await act(async () => app.readingChanges.notify())
+    await settle()
+    await act(async () => fail())
+    await settle()
+    expect(app.path()).toBe('/health-numbers')
+    expect(screen.getByText('This reading was deleted.')).toBeTruthy()
+  })
+
+  it('two deleted within 4 seconds: "Reading deleted." is read out twice, and the second has its full time', async () => {
+    await start({ readings: [pressure('2026-11-30', 128), pressure('2026-11-20', 126)] })
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    announce.mockClear()
+    const deleteFirst = async () => {
+      await press(row(1))
+      await press('healthNumbers.edit.button.delete')
+      await press('healthNumbers.delete.button.confirm')
+    }
+    await deleteFirst()
+    await deleteFirst()
+    expect(announce.mock.calls.filter(([text]) => text === 'Reading deleted.')).toHaveLength(2)
+    // The first one's 4 seconds are over by then.
+    await act(async () => void (await jest.advanceTimersByTimeAsync(3000)))
+    expect(screen.getByText('Reading deleted.')).toBeTruthy()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(1500)))
+    expect(screen.queryByText('Reading deleted.')).toBeNull()
   })
 
   it('an unknown ID in a link goes to the list', async () => {

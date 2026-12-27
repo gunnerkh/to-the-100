@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
@@ -25,9 +26,16 @@ export const HealthNumbersGate = ({ testID, onHome, children }: HealthNumbersGat
 }
 
 export const HealthNumbersLoading = ({ testID }: { testID: string }) => {
+  const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
-    <View testID={testID} style={[styles.loading, { backgroundColor: themeColors.background }]}>
+    <View
+      accessible
+      accessibilityLabel={t('common.loading')}
+      accessibilityState={{ busy: true }}
+      testID={testID}
+      style={[styles.loading, { backgroundColor: themeColors.background }]}
+    >
       <ActivityIndicator color={themeColors.accent} />
     </View>
   )

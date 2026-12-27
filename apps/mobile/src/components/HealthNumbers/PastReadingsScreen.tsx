@@ -28,6 +28,12 @@ export type PastReadingsScreenProps = {
 
 const firstRowCount = 20
 
+// What was tapped, by its key in `targets`, and where its row was in the list.
+type Opened = { key: string; place: string | undefined }
+
+const placeOf = (key: string, sections: readonly PastReadingsSection[] | null): string | undefined =>
+  sections?.flatMap(({ number, records }) => records.map(({ id }, index) => ({ id, place: `${number}.${index}` }))).find(({ id }) => id === key)?.place
+
 // Every saved reading (docs/design/health-numbers.md 6), from "See all readings" on the Health numbers page.
 export const PastReadingsScreen = (props: PastReadingsScreenProps) => (
   <HealthNumbersGate testID="healthNumbers.list" onHome={props.onHome}>
@@ -45,18 +51,16 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
   const titleRef = useRef<FocusTarget>(null)
   // The controls that open another screen, by record ID or `add.<number>`.
   const targets = useRef(new Map<string, FocusTarget>())
-  const openedFrom = useRef<string | null>(null)
+  const openedFrom = useRef<Opened | null>(null)
   const isInFront = useRef(true)
 
   // Back from adding or changing one: the screen reader's focus goes to what was tapped, or to the title when it is gone.
-  const focusOpened = useCallback(() => {
-    const key = openedFrom.current
-    if (key !== null) focusNow({ current: targets.current.get(key) }, titleRef)
-  }, [])
+  // A frame later, when the row is in its place.
+  const focusOpened = useCallback(({ key }: Opened) => requestAnimationFrame(() => focusNow({ current: targets.current.get(key) }, titleRef)), [])
   useFocusEffect(
     useCallback(() => {
       isInFront.current = true
-      const frame = requestAnimationFrame(focusOpened)
+      const frame = openedFrom.current ? focusOpened(openedFrom.current) : 0
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         onBack()
         return true
@@ -68,22 +72,28 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
       }
     }, [focusOpened, onBack]),
   )
-  // The list can be read again a moment after the return, and the row be gone only then. Behind another screen the focus
+  // The list can be read again a moment after the return, and the row be gone or in another place only then: the focus
+  // goes there once more. After that the row is forgotten, because the focus may be anywhere. Behind another screen it
   // stays there.
   useEffect(() => {
-    const key = openedFrom.current
-    if (key === null || !isInFront.current || targets.current.get(key)) return undefined
+    const opened = openedFrom.current
+    if (!opened) return
+    const place = placeOf(opened.key, sections)
+    const isMoved = place !== opened.place || !targets.current.get(opened.key)
+    if (!isInFront.current) {
+      openedFrom.current = { ...opened, place }
+      return
+    }
     openedFrom.current = null
-    const frame = focusOn(titleRef)
-    return () => cancelAnimationFrame(frame)
-  }, [data])
+    if (isMoved) focusOpened(opened)
+  }, [focusOpened, sections])
 
   const setTarget = (key: string, target: FocusTarget) => {
     if (target) targets.current.set(key, target)
     else targets.current.delete(key)
   }
   const open = (key: string, go: () => void) => {
-    openedFrom.current = key
+    openedFrom.current = { key, place: placeOf(key, sections) }
     go()
   }
   const tryAgain = () => {

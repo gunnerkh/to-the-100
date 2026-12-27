@@ -7,7 +7,8 @@ import { healthNumbersToast } from './healthNumbersToast'
 export const HealthNumbersToastHost = () => {
   const { t } = useTranslation()
   const key = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.current)
+  const count = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.count)
   const bottom = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.bottom)
   if (!key) return null
-  return <Toast text={t(key)} onHide={healthNumbersToast.dismiss} bottom={bottom ?? undefined} testID="home.toast.healthNumbers" />
+  return <Toast key={count} text={t(key)} onHide={healthNumbersToast.dismiss} bottom={bottom ?? undefined} testID="home.toast.healthNumbers" />
 }

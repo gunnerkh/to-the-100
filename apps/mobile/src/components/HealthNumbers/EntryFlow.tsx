@@ -12,13 +12,15 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
   type TextInputInstance,
   type ViewInstance,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusOn, type FocusTarget } from '../../accessibilityFocus'
 import type { HealthNumberId } from '../../areaDetail'
 import { addDays, dateKey } from '../../checkInAnswers'
-import { largeTextFontScale, maxFontSizeMultiplier, spacing } from '../../consts'
+import { largeTextFontScale, longTitleMaxFontSizeMultiplier, maxFontSizeMultiplier, spacing } from '../../consts'
 import {
   checkStepOne,
   cleanNumberText,
@@ -150,6 +152,23 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const whenRef = useRef<ViewInstance | null>(null)
   const saveRef = useRef<ViewInstance | null>(null)
   const deleteRef = useRef<ViewInstance | null>(null)
+  const scrollRef = useRef<ScrollViewInstance | null>(null)
+  // The title of step 1, or the question of step 2.
+  const headingRef = useRef<FocusTarget>(null)
+  const setHeading = (view: FocusTarget) => void (headingRef.current = view)
+  const isStepMoved = useRef(false)
+  // "Next" and Back start at the top: at 200% the question was above the screen (Halimat, 27 Dec 2026).
+  useEffect(() => {
+    if (!isStepMoved.current) return undefined
+    isStepMoved.current = false
+    scrollRef.current?.scrollTo({ y: 0, animated: false })
+    const frame = focusOn(headingRef)
+    return () => cancelAnimationFrame(frame)
+  }, [step])
+  const goToStep = useCallback((nextStep: 1 | 2) => {
+    isStepMoved.current = true
+    setStep(nextStep)
+  }, [])
   // This screen is leaving: a window that closes with it must not pull the focus back here.
   const dropFocusTargets = () => {
     backRef.current = null
@@ -179,6 +198,8 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
     ...(savedDay ? [{ value: savedDay, label: dayText(savedDay), testID: 'healthNumbers.when.option.savedDate' }] : []),
   ]
   const whenText = t('healthNumbers.when.value', { when: form.measuredOn ? dayText(form.measuredOn) : '' })
+  // 4.3: the pad opens on the first visit to step 1. A saved reading has no empty box, and after Back neither has a new one.
+  const opensPad = !editing && checked === null
   const numberName = t(`pillar.healthNumbers.${number}.nameInSentence`)
 
   const update = (change: Partial<EntryForm>) => {
@@ -212,7 +233,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
     }
     Keyboard.dismiss()
     setChecked({ reading: result.reading, confirmLines: result.confirmLines })
-    setStep(2)
+    goToStep(2)
   }
 
   const blockedText = (message: BlockedMessage) => {
@@ -238,13 +259,13 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
       source: editing?.reading.source ?? 'manual',
     }
     try {
-      if (editing) {
-        if (!(await services.changeReading(editing.reading.id, input))) {
-          dropFocusTargets()
-          editing.onGone()
-          return
-        }
-      } else await services.saveReading(input)
+      if (!editing) await services.saveReading(input)
+      // Nothing changed: nothing is written, so what another phone changed meanwhile stays.
+      else if (hasInput && !(await services.changeReading(editing.reading.id, input))) {
+        dropFocusTargets()
+        editing.onGone()
+        return
+      }
     } catch {
       isSaving.current = false
       setSaveError(true)
@@ -294,12 +315,12 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const back = useCallback(() => {
     if (isConfirmOpen || isWhenOpen || isDiscardOpen || isDeleteOpen) return
     if (step === 2) {
-      setStep(1)
+      goToStep(1)
       return
     }
     if (hasInput) setDiscardOpen(true)
     else onClose()
-  }, [hasInput, isConfirmOpen, isDeleteOpen, isDiscardOpen, isWhenOpen, onClose, step])
+  }, [goToStep, hasInput, isConfirmOpen, isDeleteOpen, isDiscardOpen, isWhenOpen, onClose, step])
 
   // Android Back does the same as the Back button (E8); the edge swipe is off for this route.
   useEffect(() => {
@@ -326,13 +347,13 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
 
   const stepOneTitle = editing ? (
     <View>
-      <AppText variant="title" testID="healthNumbers.edit.title">
+      <AppText variant="title" maxScale={longTitleMaxFontSizeMultiplier} ref={setHeading} testID="healthNumbers.edit.title">
         {t('healthNumbers.edit.title')}
       </AppText>
       <AppText variant="secondary">{t(titleKeys[number])}</AppText>
     </View>
   ) : (
-    <AppText variant="title" testID="healthNumbers.add.title">
+    <AppText variant="title" ref={setHeading} testID="healthNumbers.add.title">
       {t(titleKeys[number])}
     </AppText>
   )
@@ -366,8 +387,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
             onSubmitEditing={() => bottomRef.current?.focus()}
             onNextField={() => bottomRef.current?.focus()}
             isInRow={!isStacked}
-            // 4.3: the pad opens on the first empty box; a saved reading has none.
-            autoFocus={!editing}
+            autoFocus={opensPad}
             testID="healthNumbers.add.top"
           />
           {isStacked ? null : (
@@ -409,7 +429,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
               onChangeText={(text) => update({ value: cleanNumberText(text, form.unit, separator) })}
               returnKeyType="done"
               // 4.3: a remembered test type opens the pad on the value at once.
-              autoFocus={!editing && preferences.lastTypes[number] != null}
+              autoFocus={opensPad && preferences.lastTypes[number] != null}
               testID="healthNumbers.add.value"
             />
           </View>
@@ -476,13 +496,14 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   )
 
   const readingLine = checked
-    ? `${formatReadingValue(checked.reading, language)} ${unitSymbols[checked.reading.unit]} · ${dayText(checked.reading.measuredOn)}`
+    ? `${formatReadingValue(checked.reading, language)}\u00A0${unitSymbols[checked.reading.unit]} · ${dayText(checked.reading.measuredOn)}`
     : ''
 
   const stepTwo = (
     <View testID="healthNumbers.add.target" style={styles.group}>
       <SingleChoice<TargetRangeRowAnswer>
         question={t('pillar.healthNumbers.targetRange')}
+        questionRef={setHeading}
         options={(['yes', 'no', 'not_sure'] as const).map((value) => ({ value, label: t(answerKeys[value]), testID: answerTestIds[value] }))}
         selected={answer}
         onSelect={(value) => {
@@ -521,6 +542,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
           style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}
         >
           <FieldScrollView
+            scrollRef={scrollRef}
             keyboardDismissMode="on-drag"
             contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
           >

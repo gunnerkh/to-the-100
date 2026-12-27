@@ -1,5 +1,5 @@
 import type { HealthNumberRecord } from '@tothe100/platform-storage'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
@@ -40,7 +40,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
   const { leave } = useLeaveInFront()
   // As it was when the page opened: a change on another phone doesn't replace what is being typed; the last save wins.
   const [reading, setReading] = useState<HealthNumberRecord | null>(null)
-  const isDeleting = useRef(false)
+  const [isDeleting, setDeleting] = useState(false)
   const found = data?.records.find((record) => record.id === id)
   if (found && !reading) setReading(found)
   // Deleted on another phone, or with all health information.
@@ -57,18 +57,19 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
   )
 
   useEffect(() => {
-    if (!isGone || !hasConsent || isDeleting.current) return undefined
+    if (!isGone || !hasConsent || isDeleting) return undefined
     // A frame later: an open window closes first (AppModal).
     const frame = requestAnimationFrame(closeAsGone)
     return () => cancelAnimationFrame(frame)
-  }, [closeAsGone, hasConsent, isGone])
+  }, [closeAsGone, hasConsent, isDeleting, isGone])
 
   const deleteReading = async () => {
-    isDeleting.current = true
+    setDeleting(true)
     try {
       await services.deleteReading(id)
     } catch (error) {
-      isDeleting.current = false
+      // Deleted on another phone meanwhile: the page closes as gone after all.
+      setDeleting(false)
       throw error
     }
   }

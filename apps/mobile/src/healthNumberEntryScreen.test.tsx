@@ -217,6 +217,16 @@ describe('saving a reading (design 4.8; cases 6, 25, 26; NF-11)', () => {
     expect(services.units).toEqual([])
   })
 
+  it('Back from step 2 does not open the number pad over the page again', async () => {
+    await renderEntry()
+    expect((await screen.findByTestId('healthNumbers.add.top')).props.autoFocus).toBe(true)
+    await fillBp('128', '82')
+    expect(screen.getByTestId('healthNumbers.add.top').props.autoFocus).toBe(true)
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.back')
+    expect(screen.getByTestId('healthNumbers.add.top').props.autoFocus).toBe(false)
+  })
+
   it('step 2: no answer preselected; Save reading disabled with "Choose an answer to save." (case 25, 26, NF-11)', async () => {
     const { services } = await renderEntry()
     await fillBp('128', '82')

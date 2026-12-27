@@ -44,6 +44,7 @@ const toStoredReading = ({ id, numberType, measuredOn, savedAt, updatedAt, inTar
   measuredOn,
   // Only a row from an older server has no save time. The last write is never earlier.
   savedAt: savedAt ?? updatedAt,
+  changedAt: updatedAt,
   inTargetRange: targetAnswers[inTargetRange],
 })
 

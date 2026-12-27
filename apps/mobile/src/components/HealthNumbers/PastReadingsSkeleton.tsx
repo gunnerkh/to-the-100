@@ -13,7 +13,6 @@ export const PastReadingsSkeleton = () => {
   const isTextShown = useDelayedFlag(true, loadingTextDelayMs)
   return (
     <View accessible accessibilityLabel={t('common.loading')} accessibilityState={{ busy: true }} testID="healthNumbers.list.state.loading" style={styles.sections}>
-      {isTextShown ? <AppText variant="secondary">{t('common.loading')}</AppText> : null}
       {healthNumberIds.map((number) => (
         <View key={number} style={styles.section}>
           <View style={styles.besideCard}>
@@ -25,6 +24,7 @@ export const PastReadingsSkeleton = () => {
           </DividedCard>
         </View>
       ))}
+      {isTextShown ? <AppText variant="secondary">{t('common.loading')}</AppText> : null}
     </View>
   )
 }
