@@ -1111,7 +1111,9 @@ The runbook copies the epochs, so this should never happen. If it does, an erase
 
 #### 7. Runbook
 
-The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In short: breach plan; close the server (Data API off, cron jobs noted and stopped); save the old database in the same region, and **if it can't be read, stop** (section 12); restore; save the row stamps; apply **the migrations the old database had, and no newer ones**; stop the cron jobs again, because the restore and a migration can turn some on; load the old database into the closed schema `restore_old`: accounts, decisions, floors, erases, deletions, market, sharing and the original stamps whole, and of the synced tables the rows stamped after `since`, read back from what step 5 saved and never typed again (`private.restored_tables()` is the list; a new synced table is in it by itself); prepare; check; remove `restore_old`; start the cron jobs that were on before, and no others; wait one access-token lifetime; open.
+The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In short: breach plan; close the server (Data API and sign-ins off, cron jobs noted and stopped); save the old database in the same region, and **if it can't be read, stop** (section 12); restore; save the row stamps; apply **the migrations the old database had, and no newer ones**; stop the cron jobs again, because the restore and a migration can turn some on; load the old database into the closed schema `restore_old`: accounts, decisions, floors, erases, deletions, market, sharing and the original stamps whole, and of the synced tables the rows stamped after `since`, read back from what step 5 saved and never typed again (`private.restored_tables()` is the list; a new synced table is in it by itself); prepare; check; remove `restore_old`; start the cron jobs that were on before, and no others; wait one access-token lifetime; open.
+
+**Sign-ins are off from before the copy until opening.** Auth works without the Data API, and `auth.users` comes from the copy, not from the backup: a change after the copy is lost. Turning a provider off stops new sign-ins, new sign-in codes and new accounts (Supabase's documentation and the source of Auth, read 28 Dec 2026; to check on staging). It doesn't end the sign-ins there are: a phone that is still signed in can change its own account until the preparation ends every sign-in, and a code that was already sent works until it runs out. The runbook says so and waits for the codes.
 
 `private.prepare_restored_server(<restored_to>, <left out>)` does this in one transaction. It refuses if `restore_old` is missing, incomplete, not marked as loaded or already used, or if the stamps were saved for another `restored_to`.
 
@@ -1134,7 +1136,8 @@ The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In
 **Copied rows keep their old stamps**, because the triggers of these tables are off for the copy. The old `updated_at` is then the version, so the copied market needs no row in `restored_row_stamps`. Phones still download the copies, because their cursors go back to `since`. The triggers would also do harm here: an old health "no" would write a new sharing "no" with today's time, and switch off sharing that the person had turned on again later.
 
 **To check on staging** (the local rehearsal can't show it):
-- whether the Data API stays off through a restore;
+- whether the Data API and the sign-ins stay off through a restore;
+- that only the newest sign-in detail works when one was changed between the backup and the copy of the old database;
 - whether the operator's role may write to `auth.users` and `auth.identities`, and delete from `auth.sessions` and `auth.refresh_tokens`. If not, the preparation fails and the server stays closed;
 - that a phone whose sign-in was ended keeps its data and goes on where it stopped after signing in as the same account (5.3.3). Everyone meets this, so support should know before opening;
 - that the host encrypts the disks of the project that holds the old copy.

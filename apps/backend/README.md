@@ -612,15 +612,23 @@ export PGOPTIONS='-c statement_timeout=0'
 1. **Start the breach plan** (compliance 3.7): lost health data can be a breach. Note the time. Contact counsel at once, even if everything is recovered.
    **Name one operator.** Only this person gets access to the old database, its copy and `restore_old`. Start a record in the
    operations log: who, the restore's date, and from here on every time someone opens the copy (when, why). No user ids.
-2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it. Then the cron jobs.
-   Note in the operations log which ones are on: `select array_agg(jobname order by jobname) from cron.job where active;`
+2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it.
+   **Turn sign-ins off too,** because Auth doesn't use the Data API: Authentication, "Sign In / Providers", every provider
+   that is on (note which), and "Allow new users to sign up". Accounts come from the old database as it is in step 3, not
+   from the backup, so an address, a password or an account that changes later is lost.
+   **What this doesn't stop:** a phone that is still signed in can go on changing its own account until step 8, and a code or
+   link that was already sent works until it runs out. A password reset doesn't look at these settings either (our app has no
+   passwords). So wait one "Email OTP expiration" before step 3. Who changes something after that has to do it again after
+   opening.
+   **Then the cron jobs.** Note in the operations log which ones are on:
+   `select array_agg(jobname order by jobname) from cron.job where active;`
    Stop them all: `select cron.alter_job(jobid, active := false) from cron.job;`
 3. **Save the old database** in a new project in the same region: a restore overwrites it. It holds health answers, so: disks
    encrypted by the host, Data API off, no members except the operator, and used for these steps only. Record when it was
    made. **If it can't be read or trusted, stop here.** The server is not opened (architecture 5.3.12, section 12). If only
    some tables with answers can't be read, see "When a table can't be read" below.
-4. **Restore.** Check that the Data API is still off. If it isn't, turn it off and treat every request since then as an
-   incident. Stop the cron jobs again: the restore brings back the backup's list, with the jobs that were on then.
+4. **Restore.** Check that the Data API and the sign-ins are still off. If one isn't, turn it off and treat every request
+   since then as an incident. Stop the cron jobs again: the restore brings back the backup's list, with the jobs that were on then.
 5. **Save the row times, before any migration:**
 
    ```sh
@@ -686,10 +694,10 @@ export PGOPTIONS='-c statement_timeout=0'
     `select private.call_account_deletion_retry();` until `select count(*) from public.account_deletions_due(500);` is 0.
     An edge function that needs the Data API can only do this after step 11; then do it right after opening.
 11. **Open,** but no sooner than one access-token lifetime after step 8 (Auth settings, "JWT expiry", 1 hour by default): a
-    token given out before is not ended by step 8, only by its own end. Turn the Data API on and watch the errors. Everyone
-    has to sign in again; phones keep their answers, also the ones not sent yet. **Set a log alert on `health_epoch_ahead`
-    and keep it for as long as `private.server_restores` has a row.** The log line has the user id and both epochs (below).
-    Keep the project's log volume on "All": "Errors Only" may drop that line.
+    token given out before is not ended by step 8, only by its own end. Turn the Data API on, then the sign-ins that were
+    on before step 2, and watch the errors. Everyone has to sign in again; phones keep their answers, also the ones not sent
+    yet. **Set a log alert on `health_epoch_ahead` and keep it for as long as `private.server_restores` has a row.** The log
+    line has the user id and both epochs (below). Keep the project's log volume on "All": "Errors Only" may drop that line.
 12. **Delete the copy of the old database** (the project of step 3) as soon as everything is checked, 30 days after it was
     made at most. Record the date and who did it. It is never used for anything else after opening.
 
@@ -726,7 +734,8 @@ Support does this with the person:
 3. The phone syncs. The other phones clear their health data and download it again.
 4. Rows from before the lost erase may be visible again. The person can delete them.
 
-**Check on staging first:** whether the Data API stays off through a restore; whether `postgres` may write to
+**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address or password
+was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may write to
 `auth.users` and `auth.identities`, and delete from `auth.sessions` and `auth.refresh_tokens` (if not, step 8 fails and the
 server stays closed); that a phone whose sign-in was ended keeps its answers and goes on after signing in again; and that
 the host encrypts the disks of the project of step 3.
