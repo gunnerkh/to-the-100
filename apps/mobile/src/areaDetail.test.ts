@@ -224,7 +224,7 @@ describe('nextStepFor (section 5)', () => {
     const withNo: ScoringInput = { ...input, healthNumbers: { bloodPressure: { measuredDaysAgo: 2, inTargetRange: 'no' }, bloodSugar: yes, cholesterol: yes } }
     expect(nextStepFor(context({ pillar: numbers(4, 10) }))).toEqual({ kind: 'allPoints', points: 10 })
     expect(nextStepFor(context({ pillar: numbers(null, 6), input: withNo }))).toBeNull()
-    const focus = { pillar: 'healthNumbers', action: 'x', actionKey: 'focusIdea.activity.walkAfterDinner', daysDone: 1, target: 5 } as unknown as NextStepContext['focus']
+    const focus: NextStepContext['focus'] = { pillar: 'healthNumbers', action: 'x', actionKey: 'focusIdea.activity.walkAfterDinner', daysDone: 1, target: 5 }
     expect(nextStepFor(context({ pillar: numbers(null, 6), input: withNo, focus }))).toMatchObject({ kind: 'focus' })
   })
 

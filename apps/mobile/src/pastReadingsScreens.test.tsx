@@ -37,6 +37,8 @@ let mockApp: App
 let mockFails: Fails
 let mockRequested: string[]
 let mockReadDelay: number
+// The health erase count of the store, or how its read fails.
+let mockEraseCount: number | 'fails'
 
 const mockReadings = (): App['readings'] => ({
   ...mockApp.readings,
@@ -54,7 +56,13 @@ const mockReadings = (): App['readings'] => ({
   },
 })
 const mockSignal: ChangeSignal = { notify: () => mockApp.readingChanges.notify(), subscribe: (listener) => mockApp.readingChanges.subscribe(listener) }
-const mockOpenStore = async (): Promise<PastReadingsStore> => createPastReadingsStore(mockReadings(), { onExternalChange: mockSignal.subscribe })
+const mockOpenStore = async (): Promise<PastReadingsStore> => createPastReadingsStore(mockReadings(), {
+  onExternalChange: mockSignal.subscribe,
+  readHealthEraseCount: async () => {
+    if (mockEraseCount === 'fails') throw new Error('disk')
+    return mockEraseCount
+  },
+})
 jest.mock('./onboardingServices', () => ({
   openAppPastReadingsStore: () => mockOpenStore(),
   appReadingChanges: { notify: () => mockSignal.notify() },
@@ -75,6 +83,7 @@ beforeEach(() => {
   mockFails = { read: false, change: false, remove: false }
   mockRequested = []
   mockReadDelay = 0
+  mockEraseCount = 0
 })
 afterEach(() => {
   healthNumbersToast.dismiss()
@@ -206,6 +215,15 @@ describe('the list', () => {
     await act(async () => app.readingChanges.notify())
     await settle()
     expect(screen.getByTestId(row(1))).toBeTruthy()
+  })
+
+  it('a later failed read that may be after a health erase shows no reading', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    mockEraseCount = 'fails'
+    await act(async () => app.readingChanges.notify())
+    await settle()
+    expect(screen.queryByTestId(row(1))).toBeNull()
+    expect(screen.getByTestId('healthNumbers.list.state.loadError')).toBeTruthy()
   })
 
   it('while it loads: still rows that say "Loading…", with the word itself after a second', async () => {
@@ -565,6 +583,23 @@ describe('deleting a reading', () => {
     expect(app.path()).toBe('/health-numbers')
     expect(screen.getByText('This reading was deleted.')).toBeTruthy()
     expect(await app.readings.listReadings()).toEqual([])
+  })
+
+  it('a failed read while open keeps the page and what was typed; a health erase closes it', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await type('healthNumbers.add.top', '124')
+    const readAgain = async () => {
+      await act(async () => app.readingChanges.notify())
+      await settle()
+    }
+    mockEraseCount = 'fails'
+    await readAgain()
+    expect(screen.getByTestId('healthNumbers.add.top').props.value).toBe('124')
+    mockEraseCount = 1
+    mockFails.read = true
+    await readAgain()
+    expect(app.path()).toBe('/health-numbers')
   })
 
   it('deleted just before "Save reading": nothing is brought back', async () => {

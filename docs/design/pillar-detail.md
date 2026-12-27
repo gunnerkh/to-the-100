@@ -447,7 +447,7 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 
 | Case | Action line | Button |
 |---|---|---|
-| **The area isn't measured, with at least one saved reading from the last 12 months** (so "No" or "Not sure"; 2h, 27 Dec 2026). Comes before all rows below | "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed 26 Dec). No "Areas you haven't added…" helper | None. The other numbers keep "Add a reading" in their own rows |
+| **The area isn't measured, with at least one saved reading from the last 12 months** (so "No" or "Not sure"; 2h, 27 Dec 2026). Blood sugar readings don't count for this row while "Leave blood sugar out of my score" is on. Comes before all rows below | "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed 26 Dec). No "Areas you haven't added…" helper | None. The other numbers keep "Add a reading" in their own rows |
 | No reading at all (S3) | "Add a blood pressure reading. A pharmacy reading takes 2 minutes." (`pillar.healthNumbers.addFirst`) | "Add a reading" (blood pressure) |
 | Measured, some missing or older than 12 months. A number whose saved reading doesn't count isn't missing, nor is blood sugar left out of the score | Blood pressure: same line. Blood sugar or cholesterol: "Add your {number} from a recent test. A photo of the lab report works." (`pillar.healthNumbers.addFromTest`, `{number}` from the name key in lower case where the language needs it; Seima) | "Add a reading" (that number) |
 | Measured, nothing missing, and all three numbers count | "You have all 10 points in this area." (`pillar.detail.allPoints`) | None |

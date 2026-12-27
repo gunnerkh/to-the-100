@@ -36,7 +36,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
   const insets = useSafeAreaInsets()
   const hasConsent = useHomeWithoutConsent(onHome)
   const preferences = useEntryPreferences(services, hasConsent)
-  const { status, data, retry } = useStoreRead(openStore, 'pastReadings')
+  const { status, data, retry } = useStoreRead(openStore, 'pastReadings', { keepsWhenUnsure: true })
   const { leave } = useLeaveInFront()
   // As it was when the page opened: a change on another phone doesn't replace what is being typed; the last save wins.
   const [reading, setReading] = useState<HealthNumberRecord | null>(null)

@@ -3,8 +3,8 @@ import { noSavedReadings, type SavedReadings, type SavedReadingsStore } from '..
 import { useStoreRead } from './useStoreRead'
 
 export type SavedReadingsContextValue = {
-  // `error` after a failed read. A failed read again keeps the last good readings on screen, so `isRead` stays true, but no
-  // score is stored from them: they may have changed since. The score writer waits for a good read, as for the quit plan.
+  // `loading` while they are read again too, `error` after a failed read. Both keep the last good readings on screen, so
+  // `isRead` stays true, but no score is stored from them: they may have changed since.
   status: 'loading' | 'error' | 'ready'
   // False before the first good read, and when the last good one is from before a health erase.
   isRead: boolean

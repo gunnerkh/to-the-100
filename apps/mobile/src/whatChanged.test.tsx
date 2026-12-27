@@ -109,7 +109,8 @@ describe('What changed this week from the daily score rows', () => {
       'What changed this week' + 'Now counted in your score: Food.' + 'Not counted in your score right now: Health numbers.',
     )
     expect(screen.getByTestId('scoreInfo.screen.change.added.food')).toHaveTextContent('Now counted in your score: Food.')
-    expect(screen.getByTestId('scoreInfo.screen.change.paused.healthNumbers')).toBeTruthy()
+    // The whole line: no "counts again once there's recent data" for Health numbers.
+    expect(screen.getByTestId('scoreInfo.screen.change.paused.healthNumbers')).toHaveTextContent(/^Not counted in your score right now: Health numbers\.$/)
     // Never a warning word.
     expect(section).not.toHaveTextContent(/dropped|lost|expired/i)
   })

@@ -358,7 +358,7 @@ F16 blocks a hosted (signed-in) build, not the phone-only beta: the state can't 
 
 | # | Check | Pass when |
 |---|---|---|
-| E.1 | `pnpm test`, `pnpm lint`, `pnpm typecheck` at the root (CI is paused: local run, output in the PR) | Green |
+| E.1 | `pnpm test`, `pnpm lint`, `pnpm typecheck` at the root (local run, output in the PR), and the four jobs on GitHub | Green |
 | E.2 | Every non-pending flow on Android, `r --dev-server` (the quiet-window plan's list) | No new failures against the last recorded run |
 | E.3 | Need help from Me and from onboarding; Azerbaijan and not-covered lists (`needhelp-*`) | PASS (the crisis flow is never skipped for a gate) |
 | E.4 | No reminder notifications yet (F12); nothing health-related on the lock screen | Confirmed by hand |

@@ -13,7 +13,8 @@ export type ReadableStore<Data extends ErasableData> = {
 }
 
 export type StoreReadState<Data> = {
-  // `error` after a failed read. A failed read again keeps the last good data, but it may have changed since.
+  // `loading` while it is read again too, `error` after a failed read. Both keep the last good data, but it may have
+  // changed since.
   status: 'loading' | 'error' | 'ready'
   // Null before the first good read, and when the last good one is from before a health erase.
   data: Data | null
@@ -22,21 +23,37 @@ export type StoreReadState<Data> = {
 // `retry` ("Try again") reads again after a failed read; otherwise it does nothing.
 export type StoreRead<Data> = StoreReadState<Data> & { retry: () => void }
 
-// Whether the health information was deleted after `data` was read. False when that can't be read either.
-const isErasedSince = async <Data extends ErasableData>({ healthEraseCount }: Data, store: ReadableStore<Data> | null): Promise<boolean> => {
-  if (healthEraseCount === undefined || !store?.readHealthEraseCount) return false
+export type StoreReadOptions = {
+  // Keeps the last good data when it can't be read whether the health information was deleted: for a page someone is
+  // typing in. Otherwise it is cleared then.
+  keepsWhenUnsure?: boolean
+}
+
+// Whether the health information was deleted after `data` was read. `whenUnsure` when that can't be read.
+const isErasedSince = async <Data extends ErasableData>({ healthEraseCount }: Data, store: ReadableStore<Data> | null, whenUnsure: boolean): Promise<boolean> => {
+  if (healthEraseCount === undefined) return false
+  if (!store) return whenUnsure
+  if (!store.readHealthEraseCount) return false
   return store.readHealthEraseCount().then(
     (count) => count !== healthEraseCount,
-    () => false,
+    () => whenUnsure,
   )
 }
 
 /** Reads a store, and again after each change it reports and, after a failed read, on every return to the app. */
-export const useStoreRead = <Data extends ErasableData>(openStore: () => Promise<ReadableStore<Data>>, context: StorageFailureContext): StoreRead<Data> => {
+export const useStoreRead = <Data extends ErasableData>(
+  openStore: () => Promise<ReadableStore<Data>>,
+  context: StorageFailureContext,
+  { keepsWhenUnsure = false }: StoreReadOptions = {},
+): StoreRead<Data> => {
   const [state, setState] = useState<StoreReadState<Data>>({ status: 'loading', data: null })
   const [attempt, setAttempt] = useState(0)
   const lastRead = useRef<Data | null>(null)
-  const readAgain = useCallback(() => setAttempt((count) => count + 1), [])
+  const readAgain = useCallback(() => {
+    // After a failed first read the error stays until this read ends; "Try again" shows loading (`retry`).
+    setState((current) => (current.data ? { ...current, status: 'loading' } : current))
+    setAttempt((count) => count + 1)
+  }, [])
 
   useEffect(() => {
     let isActive = true
@@ -55,7 +72,7 @@ export const useStoreRead = <Data extends ErasableData>(openStore: () => Promise
         setState({ status: 'ready', data })
       } catch (error) {
         logStorageFailure(context, error)
-        if (lastRead.current && (await isErasedSince(lastRead.current, store)) && isActive) lastRead.current = null
+        if (lastRead.current && (await isErasedSince(lastRead.current, store, !keepsWhenUnsure)) && isActive) lastRead.current = null
         if (!isActive) return
         setState({ status: 'error', data: lastRead.current })
       }
@@ -65,7 +82,7 @@ export const useStoreRead = <Data extends ErasableData>(openStore: () => Promise
       isActive = false
       unsubscribe?.()
     }
-  }, [attempt, context, openStore, readAgain])
+  }, [attempt, context, keepsWhenUnsure, openStore, readAgain])
 
   const hasFailed = state.status === 'error'
   useEffect(() => {
