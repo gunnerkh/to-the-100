@@ -67,7 +67,7 @@ describe('readWeeklyScore', () => {
   it('row 7: recalculates a row from another config in memory, under the current one', async () => {
     const recalculate = jest.fn(async () => result(61, [...sixPillars, 'purpose'], 'v2'))
     const weekly = await readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion: 'v2', recalculate })
-    expect(recalculate).toHaveBeenCalledWith('2026-11-29')
+    expect(recalculate).toHaveBeenCalledWith('2026-11-29', row('2026-11-29', 64, 'v1'))
     expect(weekly).toEqual({ day: '2026-11-29', score: 61, fractions: halves([...sixPillars, 'purpose']) })
   })
 
