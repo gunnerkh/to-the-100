@@ -9,7 +9,7 @@
 ## 1. Goals and constraints
 
 - iOS and Android from one codebase; English, Azerbaijani, Japanese.
-- **Privacy by design:** raw health data stays on the phone; only daily totals and user answers sync; photos and audio are never stored.
+- **Privacy by design:** raw health data stays on the phone. The person's own answers sync; what else reaches the account from health data is listed in the [PRD, "F6. Health data import (P0)"](../product/prd.md#f6-health-data-import-p0). Photos and audio are never stored.
 - **Works offline** for everything except AI logging, sign-in and purchases.
 - **Deterministic, versioned scoring** that runs on the phone and is fully unit-tested.
 - Small team: prefer managed services and few moving parts.
