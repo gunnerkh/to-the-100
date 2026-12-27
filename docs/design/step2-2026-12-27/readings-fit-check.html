@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Health readings: do long lines fit at 360 wide? (for the team, not for the founder)</title>
+<!-- LENGTH TEST ONLY. The words are the app's own (az.ts and ja.ts, 27 Dec 2026). Every value is invented.
+     3824 px wide, two rows: AZ, JA. Phone: 360 x 800, 32 pt status bar.
+     200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen. Windows at 200% are drawn whole on a
+     plain page; in the app they scroll inside themselves. Page titles stop at 150% (health-numbers.md 6).
+     A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:3824px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
+.set{display:flex;gap:16px;align-items:flex-start}
+.set + .set{margin-top:40px}
+.label{font-size:20px;line-height:26px;min-height:78px;font-weight:600;margin-bottom:12px;width:360px;display:flex;align-items:flex-end}
+.phone{--s:1;--t:1;position:relative;width:360px;height:800px;background:#FFF8EC;padding-top:32px;font-size:calc(17px*var(--s));line-height:calc(23px*var(--s));overflow:hidden}
+.phone.big{--s:2;--t:1.5;height:auto;min-height:800px}
+.phone.big::after{content:"";position:absolute;left:0;right:0;top:800px;border-top:2px dashed #8C7355}
+.view{height:768px;overflow:hidden}
+.big .view{height:auto;overflow:visible}
+.page{padding:0 16px 48px}
+.top{min-height:48px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.back{color:#A84E0C;font-weight:600}
+h1{font-size:calc(29px*var(--t));line-height:calc(36px*var(--t));font-weight:600;margin-top:8px}
+h2{font-size:calc(21px*var(--s));line-height:calc(27px*var(--s));font-weight:600}
+b{font-weight:600}
+.small{font-size:calc(15px*var(--s));line-height:calc(20px*var(--s));color:#6B5744}
+.quiet{color:#6B5744}
+.card{background:#fff;border-radius:28px;padding:0 16px}
+.link{min-height:48px;display:flex;align-items:center;color:#A84E0C;font-weight:600;text-decoration:underline}
+.link.end{justify-content:flex-end}
+.btn{min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px;background:#A84E0C;color:#fff}
+.btn.out{min-height:48px;border:2px solid #A84E0C;color:#A84E0C;background:#fff}
+.section{margin-top:24px}
+.section h2{margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row + .row,.part + .part,.part + .all{border-top:1px solid #F0E4CF}
+.row > div{flex:1;min-width:0}
+.row::after{content:"›";color:#A84E0C;font-size:28px;width:24px;text-align:center;flex:none}
+.none{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;min-height:56px;padding:4px 0}
+.none .link{margin-left:auto}
+.part{padding-top:10px}
+.boxes{display:flex;align-items:flex-end;gap:8px;margin-top:24px}
+.big .boxes{display:block}
+.big .slash{display:none}
+.big .field + .slash + .field{margin-top:16px}
+.field{flex:1;min-width:0}
+.box{margin-top:8px;min-height:64px;border:1px solid #8C7355;border-radius:26px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 16px}
+.box b{flex:1;font-size:calc(28px*var(--s));line-height:1.3;font-weight:400;font-variant-numeric:tabular-nums}
+.slash{font-size:28px;line-height:64px;color:#6B5744}
+.opt{min-height:48px;border-radius:26px;background:#fff;border:1px solid #8C7355;display:flex;align-items:center;gap:8px;padding:8px 16px;margin-top:8px}
+.opt::before{content:"";width:24px;height:24px;border-radius:12px;border:2px solid #A84E0C;flex:none}
+.opt.on{background:#FFF1D9;border:3px solid #A84E0C;padding:6px 14px}
+.opt.on::before{background:#A84E0C}
+.opt span{min-width:0}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.dialog{width:100%;background:#FFF8EC;border:1px solid #F0E4CF;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.page .dialog{border:2px solid #8C7355;margin-top:16px}
+</style>
+</head>
+<body>
+<script>
+var T = {
+  az: {
+    back: 'Geri', title: 'Sağlamlıq göstəriciləri', add: 'Nəticə əlavə edin', addShort: 'Əlavə edin', none: 'Hələ əlavə olunmayıb',
+    names: ['Qan təzyiqi', 'Qan şəkəri', 'Xolesterin'], ldl: 'LDL xolesterin · 3,1 mmol/L', hba1c: 'HbA1c · 5,4 %',
+    target: 'Həkiminizin dediyi aralıqda: ', yes: 'Bəli', no: 'Xeyr', notSure: 'Əmin deyiləm',
+    dates: ['3 dekabr 2026', '10 noyabr 2026', '14 sentyabr 2025', '20 noyabr 2026'],
+    helper: 'Hər göstərici üzrə ən yeni nəticəniz son 12 ayda ölçülübsə və onun həkiminizin dediyi aralıqda olduğunu özünüz bildirmisinizsə, balınızda nəzərə alınır. Bütün nəticələriniz burada saxlanılır.',
+    counts: 'Nələr sayılır', measured: 'Ölçülüb: 3 dekabr 2026', ask: 'Sizin üçün hansı aralığın uyğun olduğunu həkiminizdən soruşun.', notCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.', seeAll: 'Bütün nəticələrə baxın',
+    change: 'Nəticəni dəyişin', steps: ['Addım 1, cəmi 2', 'Addım 2, cəmi 2'], top: 'Üst rəqəm (sistolik)', bottom: 'Alt rəqəm (diastolik)', date: 'Ölçmə tarixi', when: '3 dekabr 2026 · Dəyişin', next: 'Növbəti', del: 'Bu nəticəni silin',
+    today: 'Bu gün', yesterday: 'Dünən', done: 'Hazırdır', question: 'Həkiminizin dediyi aralıqdadırmı?', save: 'Nəticəni yadda saxlayın',
+    window: ['Bu nəticə silinsin?', 'O, balınızdan və bütün telefonlarınızdan silinəcək.', 'Saxlayın', 'Silin'], dot: ' · '
+  },
+  ja: {
+    back: '戻る', title: '健康の数値', add: '数値を追加', addShort: '追加', none: 'まだ追加していません',
+    names: ['血圧', '血糖値', 'コレステロール'], ldl: 'LDLコレステロール・120 mg/dL', hba1c: 'HbA1c・5.4 %',
+    target: '医師から言われた範囲内：', yes: 'はい', no: 'いいえ', notSure: 'わかりません',
+    dates: ['2026年12月3日', '2026年11月10日', '2025年9月14日', '2026年11月20日'],
+    helper: 'それぞれのいちばん新しい数値は、過去12か月以内のもので、医師から言われた範囲内だとご自身で回答している場合に、スコアに使われます。保存した数値は、すべてここに残ります。',
+    counts: 'スコアに入るもの', measured: '2026年12月3日に測定', ask: 'どの範囲が目安になるか、医師に相談してみてください。', notCounted: '数値は保存されています。現在、スコアには使われていません。', seeAll: 'すべての数値を見る',
+    change: '数値を変更', steps: ['全2ステップ中1ステップ目', '全2ステップ中2ステップ目'], top: '上の血圧（収縮期）', bottom: '下の血圧（拡張期）', date: '測定日', when: '2026年12月3日・変更', next: '次へ', del: 'この数値を削除する',
+    today: '今日', yesterday: '昨日', done: '完了', question: '医師から言われた範囲内ですか？', save: '数値を保存',
+    window: ['この数値を削除しますか？', 'スコアからも、お使いのすべてのスマートフォンからも削除されます。', '残す', '削除する'], dot: '・'
+  }
+}
+var html = ''
+;['az', 'ja'].forEach(function (lang) {
+  var t = T[lang]
+  var bar = function (step) { return '<div class="top"><div class="back">‹ ' + t.back + '</div>' + (step ? '<div class="small">' + step + '</div>' : '') + '</div>' }
+  var btn = function (text, gap, out) { return '<div class="btn' + (out ? ' out' : '') + '" style="margin-top:' + gap + 'px"><span>' + text + '</span></div>' }
+  var part = function (name, lines) { return '<div class="part"><b>' + name + '</b>' + lines.map(function (x) { return '<div class="quiet">' + x + '</div>' }).join('') + '<div class="link end">' + t.add + '</div></div>' }
+  var area = bar() + '<h1>' + t.title + '</h1><div class="section"><h2>' + t.counts + '</h2><div class="card">' +
+    part(t.names[0], ['128/82 mmHg', t.measured, t.target + t.yes]) +
+    part(t.names[1], [t.hba1c, t.measured, t.target + t.notSure, t.ask, t.notCounted]) +
+    part(t.names[2], [t.none]) + '<div class="link all">' + t.seeAll + '</div></div></div>'
+  var reading = function (r) { return '<div class="row"><div><b>' + r[0] + '</b><div class="small">' + r[1] + '</div><div class="small">' + t.target + r[2] + '</div></div></div>' }
+  var section = function (name, rows) { return '<div class="section"><h2>' + name + '</h2><div class="card">' + (rows.length ? rows.map(reading).join('') : '<div class="none"><div class="quiet">' + t.none + '</div><div class="link">' + t.addShort + '</div></div>') + '</div></div>' }
+  var list = bar() + '<h1>' + t.title + '</h1>' + btn(t.add, 24) +
+    section(t.names[0], [['128/82 mmHg', t.dates[0], t.yes], ['134/86 mmHg', t.dates[1], t.no], ['126/80 mmHg', t.dates[2], t.notSure]]) +
+    section(t.names[1], []) + section(t.names[2], [[t.ldl, t.dates[3], t.notSure]]) + '<div class="small" style="margin-top:24px">' + t.helper + '</div>'
+  var field = function (label, value) { return '<div class="field"><b>' + label + '</b><div class="box"><b>' + value + '</b><span class="small">mmHg</span></div></div>' }
+  var change = bar(t.steps[0]) + '<h1>' + t.change + '</h1><div class="small">' + t.names[0] + '</div><div class="boxes">' + field(t.top, '128') + '<div class="slash">/</div>' + field(t.bottom, '82') + '</div>' +
+    '<div class="section"><h2 style="margin:0">' + t.date + '</h2><div class="link">' + t.when + '</div></div>' + btn(t.next, 24) + btn(t.del, 24, true)
+  var options = function (names, on) { return names.map(function (n, i) { return '<div class="opt' + (i === on ? ' on' : '') + '"><span>' + n + '</span></div>' }).join('') }
+  var target = bar(t.steps[1]) + '<h2 style="margin-top:8px">' + t.question + '</h2>' + options([t.yes, t.no, t.notSure], 2) + '<div class="small" style="margin:8px 0">128/82 mmHg' + t.dot + t.dates[0] + '</div>' + btn(t.save, 0)
+  var dateWindow = '<div class="dialog"><h2>' + t.date + '</h2><div>' + options([t.today, t.yesterday, t.dates[0]], 2) + '</div>' + btn(t.done, 8) + '</div>'
+  var deleteWindow = '<div class="dialog"><h2>' + t.window[0] + '</h2><div>' + t.window[1] + '</div>' + btn(t.window[2], 8) + btn(t.window[3], 0, true) + '</div>'
+  html += '<div class="set" lang="' + lang + '">'
+  ;[
+    [area, '', 'area page, 100%, scrolled to the end', '', true],
+    [list, '', 'all readings, 100%', ''],
+    [change, '', 'change, 100%', ''],
+    [change, '', 'delete window, 100%', '<div class="shade">' + deleteWindow + '</div>'],
+    [area, ' big', 'area page, 200%, whole page', ''],
+    [list, ' big', 'all readings, 200%, whole page', ''],
+    [change, ' big', 'change, 200%, whole page', ''],
+    [target, ' big', 'second step, 200%, whole page', ''],
+    [dateWindow, ' big', 'date window, 200%, drawn whole', ''],
+    [deleteWindow, ' big', 'delete window, 200%, drawn whole', '']
+  ].forEach(function (p) {
+    html += '<div><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '"><div class="view"' + (p[4] ? ' data-end' : '') + '><div class="page">' + p[0] + '</div></div>' + p[3] + '</div></div>'
+  })
+  html += '</div>'
+})
+document.body.insertAdjacentHTML('beforeend', html)
+document.querySelectorAll('[data-end]').forEach(function (el) { el.scrollTop = el.scrollHeight })
+document.querySelectorAll('.phone').forEach(function (phone) {
+  var tooWide = Array.from(phone.querySelectorAll('.page,.page *,.dialog,.dialog *')).some(function (el) { return el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 })
+  if (tooWide) phone.previousElementSibling.textContent += ': DOES NOT FIT'
+})
+</script>
+</body>
+</html>

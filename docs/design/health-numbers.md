@@ -58,7 +58,7 @@
 | Past readings (part 2) | A reading | Change a reading | Past readings |
 | Entry screen, chooser (part 3) | "Scan a lab report" | Lab report photo | Where the entry screen would have returned |
 
-- **A reading that doesn't count (RF-193; readings are in the score since 2h, 27 Dec 2026):** a "Yes" measures the area at once. After a reading with "No" or "Not sure", and no other that counts, the area leaves the items and "{count} left" and goes to "Filling in over time" with "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed, [rulings 5.7](../compliance/step1-rulings-2026-12-26.md#57-hiraos-check-four-answers-26-dec)). The same words for every number and every answer, so they can't look like a comment on the reading. The area isn't measured. Full rule: [Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item). The toast stays "Reading saved.". `healthNumbers.list.helper` (part 2) says readings from the last 12 months count: with RF-193 that isn't true for "No" and "Not sure", so it goes back to Dr. Fatima before 2c.
+- **A reading that doesn't count (RF-193; readings are in the score since 2h, 27 Dec 2026):** a "Yes" measures the area at once. After a reading with "No" or "Not sure", and no other that counts, the area leaves the items and "{count} left" and goes to "Filling in over time" with "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed, [rulings 5.7](../compliance/step1-rulings-2026-12-26.md#57-hiraos-check-four-answers-26-dec)). The same words for every number and every answer, so they can't look like a comment on the reading. The area isn't measured. Full rule: [Areas to add A1](home-and-pillars.md#a1-what-counts-as-an-item). The toast stays "Reading saved.". `healthNumbers.list.helper` (part 2) was changed for this and signed again by Dr. Fatima, 27 Dec 2026 (section 6, slot G).
 - **No Me row** (team decision T-RS6, RF-38, 6 Dec 2026): Me gets no "Health numbers" row in V1, so scope stays as the stories say. Past readings is reached from area detail "See all readings" (and the deep link), which is enough for people to see, change and delete every stored reading.
 - Pushed screens without the tab bar, with Back (area detail 2.2). Opened with nothing under them: Back goes to Home.
 - `AreaLink` today sends `{ to: 'areasToAdd', pillar: 'healthNumbers' }` with no number (`WhatCountsSection.tsx`, `NextStepCard.tsx`). Add `{ to: 'healthNumberEntry', number }`, mapped in `areaRoutes.ts` to `/health-numbers/add`. Other areas' `areasToAdd` links are unchanged.
@@ -198,17 +198,19 @@ Not in part 1 (#320): neither slot J nor the area detail row is built yet.
 
 Part 2, with the "See all readings" link on area detail (3); the link is not shown until this screen exists.
 
-Route `/health-numbers`. Title "Health numbers" (existing area name).
+Route `/health-numbers`. Title "Health numbers" (existing area name). The title grows to 150% at most: at 200% the Azerbaijani word "göstəriciləri" would be wider than a 360 pt phone and break inside the word.
+
+Pictures (27 Dec 2026): [readings-1.html](step2-2026-12-27/readings-1.html) for sections 6 and 7, and the [fit check](step2-2026-12-27/readings-fit-check.html) in Azerbaijani and Japanese.
 
 | Slot | Content | Key | Test ID |
 |---|---|---|---|
 | A. Top bar | Back | `common.back` | `healthNumbers.list.back` |
 | B. Primary (full width, top) | "Add a reading" → chooser | `pillar.healthNumbers.addReading` (exists) | `healthNumbers.list.add` |
 | C. One section per number, order BP, sugar, cholesterol | Heading (number name); rows newest first | — | `healthNumbers.list.section.<number>` |
-| D. Row (one button, at least 56 pt; test ID by position in its section, 1 = newest, section 12) | Line 1, body bold: the value as entered with its unit. BP "128/82 mmHg"; sugar and cholesterol with the test type: "HbA1c · 39 mmol/mol", "LDL cholesterol · 3.1 mmol/L". Line 2, secondary: date (and time) · "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, exists) · source when `lab_photo`: "From a lab report" (`healthNumbers.list.fromLab` **H**). ("From {healthApp}" waits for Health import, F6, later in Version 1.) Chevron (decorative) | as listed | `healthNumbers.list.reading.<number>.<position>` |
+| D. Row (one button, at least 56 pt; test ID by position in its section, 1 = newest, section 12) | Line 1, body bold: the value as entered with its unit. BP "128/82 mmHg"; sugar and cholesterol with the test type: "HbA1c · 39 mmol/mol", "LDL cholesterol · 3.1 mmol/L". Then, each on its own line, secondary (Halimat, 27 Dec 2026; one long line was hard to read): the date with its year ("3 December 2026"); "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, exists); the source when `lab_photo`: "From a lab report" (`healthNumbers.list.fromLab` **H**). ("From {healthApp}" waits for Health import, F6, later in Version 1.) Chevron (decorative) | as listed | `healthNumbers.list.reading.<number>.<position>` |
 | E. Section with no readings | "Not added yet" and a text link "Add" → entry for that number | `pillar.detail.notAddedYet`, `pillar.detail.addPart` | `healthNumbers.list.section.<number>.add` |
 | F. Blood sugar left out | Line under the heading: "Left out of your score" (`healthNumbers.sugar.leftOut`) | ruling 9 | `healthNumbers.list.sugarLeftOut` |
-| G. Footer, secondary | "Readings from the last 12 months count in your score. Older ones are kept here." | `healthNumbers.list.helper` **H** | `healthNumbers.list.label.helper` |
+| G. Footer, secondary, also on the empty list | "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here." | `healthNumbers.list.helper` (signed again by Dr. Fatima, 27 Dec 2026) | `healthNumbers.list.label.helper` |
 
 - **No colour, mark, trend, chart, "latest" badge or "counted" tick** (ruling 3: no comparison between readings; a tick would make the others look rejected). Area detail says which reading counts.
 - More than 20 rows in a section: 20 and "Show older" (`healthNumbers.list.showOlder` **H**).
@@ -225,10 +227,12 @@ Route `/health-numbers/[id]`. The entry steps prefilled, with these differences:
 | Title | "Change reading", number name under it (secondary) | `healthNumbers.edit.title` **H** |
 | Step 1 | Values, unit, date prefilled; same checks (4.7) | — |
 | Step 2 | Target question with the **stored answer preselected** (it is this reading's own answer, not a copy; ruling 5 is about new readings). Primary "Save reading" | — |
-| Delete | Text button at the end of step 1, "Delete this reading", 48 pt, outline style, not red | `healthNumbers.edit.delete` **H** |
+| Delete | Outline button at the end of step 1, under "Next", "Delete this reading", 48 pt, not red | `healthNumbers.edit.delete` **H** |
 | "Scan a lab report", HN8 switch | Not shown | — |
 
-- **Delete:** dialog "Delete this reading?" (`healthNumbers.delete.title` **H**), body "It will be removed from your score and from all your phones." (`.body` **H**), "Keep it" (primary) and "Delete" (outline). On Delete: tombstone (`deleted = true`, syncs, delete wins), close to past readings, toast "Reading deleted." (`healthNumbers.deletedToast` **H**), recalculate. No Undo toast: a toast times out before many people can reach it, and the dialog already asked.
+- **The date window until the calendar comes (2d)** (Halimat, 27 Dec 2026). When the saved date is before yesterday, the window has a third choice under Today and Yesterday: **the saved date**, written with its year ("3 December 2026"), chosen when the page opens. It stays there after another choice is tapped, for as long as the page is open, so a wrong tap can be undone. When the saved date is today or yesterday there are only the two choices. The date line reads "3 December 2026 · Change" (`healthNumbers.when.value`), and step 2's reading line "128/82 mmHg · 3 December 2026". No new words. Test ID `healthNumbers.when.option.savedDate`. When the calendar comes, "Another day" replaces this choice and opens on the saved date.
+- **Opening and leaving:** every field is filled, so the pad doesn't open by itself. Back with nothing changed closes at once; after a change to a value, the date or the answer, the E8 dialog shows with its own title, "Discard your changes?" (`healthNumbers.edit.discardTitle`), and the same buttons, "Keep editing" and "Discard". "Discard this reading?" is only for a new reading: here it could sound like deleting the saved one.
+- **Delete:** dialog "Delete this reading?" (`healthNumbers.delete.title` **H**), body "It will be deleted from all your phones. Your score may change." (`.body`, changed and signed 27 Dec 2026: true for every reading, also one that never counted), "Keep it" (primary) and "Delete" (outline). On Delete: tombstone (`deleted = true`, syncs, delete wins), close to past readings, toast "Reading deleted." (`healthNumbers.deletedToast` **H**), recalculate. No Undo toast: a toast times out before many people can reach it, and the dialog already asked.
 - **Confirm band on change:** the 4.7 sheet opens on "Save reading" as for a new reading, by the reading's date.
 - A changed `lab_photo` reading keeps its source (Q-H4).
 - Changing only the answer is also possible from area detail's target sheet; both write the same row.
@@ -379,14 +383,15 @@ Open in her ruling and not decided here: the bands and safety wording (physician
 | `healthNumbers.saveError` | Couldn't save that. Try again. | Signed 12 Dec |
 | `healthNumbers.discard.title` / `.keep` / `.confirm` | Discard this reading? / Keep editing / Discard | Signed 12 Dec |
 | `healthNumbers.list.fromLab` | From a lab report | Signed 12 Dec |
-| `healthNumbers.list.helper` | Readings from the last 12 months count in your score. Older ones are kept here. | Signed 12 Dec |
+| `healthNumbers.list.helper` | The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here. | **Changed**, signed 27 Dec |
 | `healthNumbers.list.showOlder` | Show older | Signed 12 Dec |
 | `healthNumbers.list.loadError` | Couldn't load your readings. Try again. | Signed 12 Dec |
 | `healthNumbers.a11y.bp` | {top} over {bottom} | Signed 12 Dec |
 | `healthNumbers.edit.title` | Change reading | Signed 12 Dec |
 | `healthNumbers.edit.delete` | Delete this reading | Signed 12 Dec |
 | `healthNumbers.edit.gone` | This reading was deleted. | Signed 12 Dec |
-| `healthNumbers.delete.title` / `.body` / `.keep` / `.confirm` | Delete this reading? / It will be removed from your score and from all your phones. / Keep it / Delete | Signed 12 Dec |
+| `healthNumbers.delete.title` / `.body` / `.keep` / `.confirm` | Delete this reading? / It will be deleted from all your phones. Your score may change. / Keep it / Delete | Signed 12 Dec; `.body` **changed**, signed 27 Dec |
+| `healthNumbers.edit.discardTitle` | Discard your changes? | **New**, signed 27 Dec |
 | `healthNumbers.deletedToast` | Reading deleted. | Signed 12 Dec |
 | `healthNumbers.scan.open` / `.title` | Scan a lab report | Signed 12 Dec |
 | `healthNumbers.scan.aiLabel` | AI reads the report. You check it. | **Changed** and signed 12 Dec (was "AI reads the photo. You check it."; ruling 11.5 note 4) |
@@ -497,6 +502,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 
 **Change and delete (part 2)**
 33. Change 82 → 84 → step 2 with the stored answer preselected → Save → same row id updated.
+33a. Change a reading dated 3 December on 27 December: the date window shows Today, Yesterday, 3 December 2026, the last one chosen. Tap Today, Done, open it again, tap 3 December 2026, Done, Save → the date is unchanged. A reading dated yesterday: two choices only. Back with nothing changed: no dialog. Back after a change: "Discard your changes?", never "Discard this reading?".
 34. Change into the confirm band → sheet on Save.
 35. Delete → Keep it: nothing. Delete → "Reading deleted.", tombstone; area detail falls back to the next counted reading or "Not added yet".
 36. Two phones: delete on A, change on B → deleted on both after sync. Deleted elsewhere while open → "This reading was deleted."
