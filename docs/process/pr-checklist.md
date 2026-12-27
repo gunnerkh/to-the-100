@@ -61,7 +61,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 ## D. Reviewer
 
 - **At least one other reviewer** approves (or, while working solo, a fresh-eyes review after at least a few hours away, plus an AI code review). Branch protection does not enforce approvals yet (see below), so this is on the author.
-- **CodeRabbit** comments on every PR to `main` that isn't a draft or from Dependabot (settings: `.coderabbit.yaml`). If it hasn't started, or has paused after several pushes, comment `@coderabbitai review`. It is an extra pair of eyes: it never approves, changes code or merges, and it does not count as any review required on this page, including the "AI code review" above and in T-RS11. Check each finding against the code before acting on it. Answer its threads one by one; don't use `@coderabbitai resolve` to close them all.
+- **CodeRabbit** comments on every PR to `main` that isn't a draft or from Dependabot (settings: `.coderabbit.yaml`). If it hasn't started, or has paused after several pushes, comment `@coderabbitai review`. It is an extra pair of eyes: it never approves, changes code or merges, and it does not count as any review required on this page, including the "AI code review" above and in T-RS11. Check each finding against the code before acting on it. Answer its threads one by one; don't use `@coderabbitai resolve` to close them all, and don't put `@coderabbitai summary` in a PR description, because it is replaced with CodeRabbit's text.
 - **Review comments answered:** each fixed, or replied to with a reason. No unresolved threads (branch protection blocks the merge until every conversation is resolved).
 
 ## What branch protection on `main` enforces now
