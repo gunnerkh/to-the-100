@@ -15,6 +15,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 | `supabase/rollbacks/` | One `<migration>.down.sql` per migration. Not applied by the CLI; run by hand to roll back, and checked by `pnpm test` |
 | `supabase/tests/` | pgTAP tests, run by `pnpm test` (or `supabase test db`) |
 | `supabase/functions/` | Edge functions `ai-extract` and `quota` (Deno), shared code in `_shared/`, one `deno.json` for both |
+| `scripts/save-restored-stamps.sql`, `scripts/check-restore.sql` | Used only when a backup is restored (see "Restoring a backup") |
 | `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
 | `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 
@@ -401,6 +402,8 @@ Migration `20261203100000_purge_job.sql`. `private.purge_expired_rows()` hard-de
 - `buddies` rows that ended or were deleted more than 30 days ago (`20270104100000`; the table is not synced, so it
   has a batch of its own).
 
+After a restore from a backup the tombstones stay longer (RF-231; see "Restoring a backup").
+
 Live rows are never touched. It is a procedure that commits after every batch (1000 rows by
 default), so each transaction is one delete statement (PR checklist L); a delete does not write
 `updated_at`, so pull cursors and the settle window are not affected. It runs **daily at 03:15 UTC
@@ -437,7 +440,11 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   first Apple Health or Health Connect read and imports nothing earlier.
 - **Epoch on sync.** `sync_push` and `sync_pull` take `p_health_epoch` (the old signatures are dropped). For a health
   table, a caller whose epoch is behind gets `health_erased` (SQLSTATE PT409, HTTP 409, `details` = current epoch).
-  A push share-locks the epoch row, so a push and an erase never interleave.
+  A push share-locks the epoch row, so a push and an erase never interleave. A caller whose epoch is higher than the
+  server's gets `health_epoch_ahead` (PT412, RF-231) and nothing is deleted; see "Restoring a backup".
+- **Restore id on sync (RF-231).** Both also take `p_restore_id`. It stays null until the server is restored from a backup;
+  then any other id than the latest is refused with `server_restored` (SQLSTATE PT410, HTTP 410, `details` = the current id
+  and every restore with its `since`). A row sent again carries `original_stamp` beside its record; the newer one wins.
 - **`delete-account`** (edge function): data first (`account_deletion_start`: `delete_user_data` and the log row in
   one transaction), then RevenueCat, Apple token revoke (when the phone sends a fresh authorization code), and the
   auth user. 200 `{"status":"deleted","pending":[...]}` once the data is gone; 503 if not. Each step is recorded in
@@ -575,20 +582,87 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
      counts (no ids) into the operations log each month to keep the history. A rising count, or one code taking over,
      means the Apple step is broken (key, client id, or the phone sending a stale code) and needs a look.
 
-### Restoring a backup (runbook step, Dr. Fatima's condition for hard delete)
+### Restoring a backup (RF-231, architecture 5.3.12)
 
-Backups expire within 30 days. Before restored data is used, replay every health erase made after the backup:
-restore `private.health_epochs` and `private.health_erase_requests` from the **current** database (not the backup; without
-the request ids, a phone's repeat would delete again), then, for every user whose
-`erased_at` is later than the backup time, delete their rows in every `erase_with_health` table and set
-`profile.wheelchair` to null (the same statements as `erase_my_health_data`, run as the service role with the user id).
-Do the same for `private.account_deletions`: run `delete_user_data` for every user deleted after the backup time.
-**Deletion receipts (Dr. Fatima C5):** this replay must finish before the restored database goes live. It also
-removes those users' `private.account_deletion_requests` rows (they are in the deletion registry), so a restored
-registration never comes back alive and links a hash to a deleted user. Copy `private.account_deletion_receipts`
-rows newer than the backup from the **current** database too, so a phone still waiting for its answer gets `deleted`
-rather than `not_found`. Backups may hold the hash and user id link for up to the 30-day backup window.
-Not yet rehearsed on a local restore.
+Migration `20270109100000_server_restore.sql`, pgTAP 43. After a restore the server lost rows that phones still have, and
+has rows again that were deleted. These steps make sure no newer row is lost and nothing deleted or withdrawn comes back.
+**Not yet rehearsed with a real dump** (a later PR); the points under "Check on staging first" are open.
+
+`restored_to` is the backup's moment with its time zone, for example `2027-01-31 02:00:00+00`. Use the same value every
+time. Put both connections in `~/.pg_service.conf` (`old`, `restored`) and the passwords in `~/.pgpass`, never in a
+command, a ticket or chat. Run the commands in `apps/backend`.
+
+1. **Start the breach plan** (compliance 3.7): lost health data can be a breach. Note the time.
+2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it. Stop the cron jobs:
+   `select cron.alter_job(jobid, active := false) from cron.job;`
+3. **Save the old database** in a new project in the same region: a restore overwrites it. **If it can't be read or
+   trusted, stop here.** The server is not opened (architecture 5.3.12, section 12).
+4. **Restore.** Check that the Data API is still off. If it isn't, turn it off and treat every request since then as an
+   incident. Stop the cron jobs again.
+5. **Save the row times, before any migration:**
+
+   ```sh
+   psql "service=restored" -v ON_ERROR_STOP=1 -X -v restored_to='<restored_to>' -f scripts/save-restored-stamps.sql
+   ```
+
+6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
+7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. If it stops halfway, run
+   `drop table` on the tables it made (not `restore_times` or `saved_row_stamps`) and start this step again.
+
+   ```sh
+   bash -euo pipefail <<'LOAD'
+   for t in auth.users auth.identities public.consents public.user_settings public.buddies private.health_epochs \
+     private.health_erase_requests private.account_deletions private.account_deletion_receipts private.consent_floors \
+     private.consent_floor_changes; do
+     n="restore_old.${t#*.}"
+     psql "service=old" -v ON_ERROR_STOP=1 -X -q -c "copy (select * from $t) to stdout with (format csv, header)" |
+       psql "service=restored" -v ON_ERROR_STOP=1 -X -c "create table $n (like $t)" \
+         -c "copy $n from stdin with (format csv, header match)"
+   done
+   psql "service=restored" -v ON_ERROR_STOP=1 -X -c "update restore_old.restore_times set loaded_at = now()"
+   LOAD
+   ```
+
+8. **Prepare** (one transaction; if it fails, nothing changed and the server stays closed):
+   `select private.prepare_restored_server('<restored_to>');`
+   It erases again, deletes the data of accounts in the old log of deletions, copies consents, sharing and sign-in, and
+   records the restore. It never deletes an account only because it is missing from the old database.
+9. **Check:**
+
+   ```sh
+   psql "service=restored" -v ON_ERROR_STOP=1 -X -f scripts/check-restore.sql
+   ```
+
+   It fails unless every line is 0. It also lists accounts, and sign-in methods, that the old database didn't have. A
+   person decides about each one before the server opens. **Deleting a row in `auth.users` deletes all data of that person.**
+   Then remove the copy: `drop schema restore_old cascade;`
+10. **Start the cron jobs:** `select cron.alter_job(jobid, active := true) from cron.job;` Then run
+    `select private.call_account_deletion_retry();` until `select count(*) from public.account_deletions_due(500);` is 0.
+    An edge function that needs the Data API can only do this after step 11; then do it right after opening.
+11. **Open:** turn the Data API on and watch the errors. **Set a log alert on `health_epoch_ahead` and keep it for as long
+    as `private.server_restores` has a row.** The log line has the user id and both epochs (below).
+12. **Delete the copy of the old database after 30 days at most,** and record it.
+
+**Delete markers stay longer.** While `private.server_restores` has a row, the daily purge keeps the markers of deleted rows,
+so a phone that comes back late can't revive them. They hold no content. `extras`, `profile`, `user_settings`, ended buddy
+links, events and AI counts are purged as usual. `markers_end_at` is the limit, 12 months at most. **Nothing happens by
+itself on that date:** put it in the calendar. Before it passes, stopping later phones from reviving rows must be built.
+
+**`health_epoch_ahead` (PT412):** a phone knows a health erase the server doesn't. It is refused and nothing is deleted.
+Support does this with the person:
+
+1. The person opens every other phone and lets it sync. What still waits there would be lost in step 3.
+2. `update private.health_epochs set epoch = <the phone's>, erased_at = coalesce(erased_at, now()) where user_id = '<id>';`
+3. The phone syncs. The other phones clear their health data and download it again.
+4. Rows from before the lost erase may be visible again. The person can delete them.
+
+**Check on staging first:** whether the Data API stays off through a restore; whether `postgres` may write to
+`auth.users` and `auth.identities`; whether people who signed in after the backup are signed out (nothing is lost: they
+sign in again and sync goes on).
+
+**Deletion receipts (Dr. Fatima C5):** the deletions run again before the server opens, so a restored
+`private.account_deletion_requests` row never links a hash to a deleted user. The old receipts are copied, so a waiting
+phone gets `deleted` rather than `not_found`. Backups may hold the hash and user id link for up to the 30-day backup window.
 
 ## Edge functions
 
