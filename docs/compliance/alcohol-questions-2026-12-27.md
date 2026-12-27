@@ -13,7 +13,9 @@
 
 Asked only after "Yes" to "Do you drink alcohol?", and only while health information is on.
 
-**Above the questions, always visible:** "These answers don't change your score. They help us leave out ideas that may not suit you. You can skip any question."
+**Above the questions:** "These answers don't change your score. They help us leave out ideas that may not suit you. You can skip any question."
+- **In setup:** on the first of the three pages. If setup opens again on page 2 or 3 after the app was closed, it shows on that page too.
+- **In Profile and Areas to add:** on every question page, because each one opens alone.
 
 | # | Question | Answers |
 |---|---|---|
@@ -21,7 +23,7 @@ Asked only after "Yes" to "Do you drink alcohol?", and only while health informa
 | 2 | On a day with alcohol, about how much do you have? | 1 drink or less · 2 drinks · 3 drinks · 4 or 5 drinks · 6 or more drinks · Not sure |
 | 3 | In the last 4 weeks, what was the most you had in one day? | No alcohol · 1 drink or less · 2 drinks · 3 drinks · 4 or 5 drinks · 6 or more drinks · Not sure |
 
-**Under questions 2 and 3:** the drink-size line and "See drink sizes" (section 4), then: "If you're between two answers, choose the higher one."
+**With questions 2 and 3, above the answers:** the drink-size line and "See drink sizes" (section 4), then: "If you're between two answers, choose the higher one."
 
 **Why question 3 changed.** The earlier draft asked "did you have a day with 6 (or 4) or more drinks?". That shows a limit, and the number depends on the person's sex. The new question shows no limit, and stays right if the person later corrects their sex in Profile.
 
@@ -29,7 +31,7 @@ Asked only after "Yes" to "Do you drink alcohol?", and only while health informa
 - No answer is chosen in advance. "Not sure" looks like any other answer. A skipped question is saved as not answered, never as 0.
 - After the last answer the app only goes on. No total, result, label, colour, comparison, praise or "thank you for being honest".
 - Never called AUDIT, a test, a screening or "validated".
-- The person can change the answers in Profile. The Profile row still says only "Yes" or "No or rarely", never an amount. No reminder asks for the answers.
+- The person can change or clear each answer in Profile. A cleared answer counts as not answered. The Profile row still says only "Yes" or "No or rarely", never an amount. No reminder asks for the answers.
 - They are never used for the score, "Why my score moved", sharing, notifications or AI.
 
 **Not a copy of AUDIT-C.** Different questions, periods and answers, and no points. AUDIT-C asks how often in ranges from "never" to "four or more times a week", groups amounts as 1 or 2, 3 or 4, 5 or 6, and asks how often someone has six or more. Whether ours are free of licence problems is for **(counsel)**.
