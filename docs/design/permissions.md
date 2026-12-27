@@ -111,10 +111,10 @@ Counsel and Dr. Fatima check the policy text against the Play Data safety form a
 | Result | Shown |
 |---|---|
 | All granted | Back in the flow; "Bringing in your last 30 days…" with text, then the next onboarding screen |
-| Some granted | Back in the flow, no message. Me → Connected data lists each item with "On" or "Off" (Android does tell us) |
+| Some granted | Back in the flow, no message. Me → [Connected data](connected-data.md) lists each item; one that isn't allowed says "Off in Health Connect" (Android does tell us) |
 | None granted, or Cancel (first time) | "No problem. You can add things by hand, and connect later in Me." (string 82). Continue |
 | Cancelled twice in a row | Health Connect won't show its screen again; the user must turn access on in Health Connect settings (Google's permissions UI guidance). Our screen: title "Turn on access in Health Connect", body "To bring in your steps and sleep, open Health Connect and allow Hale." Primary "Open Health Connect" (opens Health Connect's own first page, not our app's page there), secondary "Add things by hand". After setup, the second button is "Not now" on purpose: it only closes the page, and nothing is waiting to be filled in ([7.1](#71-connecting-after-setup-rf-154), part 4) |
-| Permission removed later (found on app open) | No pop-up. Me → Connected data shows "Steps · Off in Health Connect" with "Turn on". The area keeps its existing data until it ages out of the scoring window, then shows "—" |
+| Permission removed later (found on app open) | No pop-up. Me → Connected data shows Steps with "Off in Health Connect", and one "Open Health Connect" for all items (no switch for each item in Version 1). The area keeps its existing data until it ages out of the scoring window, then shows "—" |
 | Connected but no data arrives (no app writes steps to Health Connect) | Areas to add item: "No steps in Health Connect yet. Many phones need an app such as Samsung Health or Google Fit to record steps." → help screen with those steps **(Sulaman to confirm the advice per phone brand)** |
 
 ## 4. Camera

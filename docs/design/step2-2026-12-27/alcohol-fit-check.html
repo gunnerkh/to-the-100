@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alcohol questions: do long lines fit at 360 wide? (for the team, not for the founder)</title>
+<!-- LENGTH TEST ONLY. The new Azerbaijani and Japanese lines are stand-ins by Halimat to test the length.
+     They are not translations: Seima writes those. The note, Back, Skip, Continue and "Not sure" are the app's own words.
+     1944 px wide, two rows: AZ, then JA. Built like OnboardingScreen.tsx: Back, Skip and the progress bar stay at the top;
+     below 150% text the bar with Continue stays at the bottom, from 150% it scrolls with the page.
+     Phone: 360 x 800, 32 pt status bar, 48 pt Android buttons at the bottom (the tightest case).
+     An answer that is too wide for its button gets "DOES NOT FIT" in the label above the phone. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1944px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
+.set{display:flex;gap:16px;align-items:flex-start}
+.set + .set{margin-top:40px}
+.label{font-size:20px;line-height:26px;min-height:52px;font-weight:600;margin-bottom:12px;width:360px;display:flex;align-items:flex-end}
+.phone{--s:1;position:relative;width:360px;height:800px;background:#FFF8EC;padding-top:32px;font-size:calc(17px*var(--s));line-height:calc(23px*var(--s));display:flex;flex-direction:column;overflow:hidden}
+.phone.mid{--s:1.45}
+.phone.big{--s:2;height:auto;min-height:800px}
+.phone.big::after{content:"";position:absolute;left:0;right:0;top:800px;border-top:2px dashed #8C7355}
+.top{min-height:48px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;color:#A84E0C;font-weight:600;flex:none}
+.top u{text-underline-offset:3px}
+.bar{height:8px;border-radius:4px;background:#EAD9B8;margin:0 16px;flex:none}
+.bar i{display:block;height:8px;border-radius:4px;background:#BD5D14;width:66.7%}
+.scroll{flex:1;min-height:0;overflow:hidden}
+.content{padding:16px}
+.big .scroll{overflow:visible}
+h1{font-size:calc(29px*var(--s));line-height:calc(36px*var(--s));font-weight:600}
+.small{font-size:calc(15px*var(--s));line-height:calc(20px*var(--s));color:#6B5744}
+.gap{margin-top:12px}
+.link{min-height:48px;display:flex;align-items:center;color:#A84E0C;font-weight:600;text-decoration:underline}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.grid.days{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid.days .opt:first-child,.grid.days .opt:last-child{grid-column:1/-1}
+.big .grid,.big .grid.days{grid-template-columns:minmax(0,1fr)}
+.opt{min-height:52px;border-radius:26px;background:#fff;border:1px solid #8C7355;display:flex;align-items:center;gap:8px;padding:2px 12px;min-width:0}
+.opt::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid #A84E0C;flex:none}
+.opt.on{background:#FFF1D9;border:3px solid #A84E0C;padding:0 10px;font-weight:600}
+.opt.on::before{background:#A84E0C}
+.opt span{flex:1;min-width:0}
+[lang=ja] .opt span{word-break:keep-all}
+.foot{flex:none;padding:16px 16px 64px;border-top:1px solid #F0E4CF;background:#FFF8EC}
+.btn{min-height:56px;border-radius:28px;background:#A84E0C;color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<script>
+var T = {
+  az: {
+    back: 'Geri', skip: 'Keçin', go: 'Davam edin',
+    note: 'Hər gün spirtli içki içirsinizsə, içməyi birdən-birə, hətta bir günlüyə də olsa, dayandırmazdan və ya azaltmazdan əvvəl həkimlə danışın.',
+    intro: 'Bu cavablar balınızı dəyişmir. Onlar sizə uyğun olmaya biləcək təklifləri göstərməməyimizə kömək edir. İstənilən sualı keçə bilərsiniz.',
+    q1: 'Adi bir həftədə neçə gün spirtli içki içirsiniz?',
+    a1: ['1 gündən az', '1', '2', '3', '4', '5', '6', '7', 'Əmin deyiləm'],
+    q3: 'Son 4 həftədə bir gündə ən çox nə qədər içmisiniz?',
+    a3: ['Spirtli içki yox', '1 içki və ya daha az', '2 içki', '3 içki', '4 və ya 5 içki', '6 içki və ya daha çox', 'Əmin deyiləm'],
+    helper: '1 içki təxminən kiçik pivə (250&nbsp;ml), kiçik qədəh şərab (100&nbsp;ml) və ya kiçik rümkə araqdır (30&nbsp;ml).',
+    sizes: 'İçki ölçülərinə baxın', higher: 'İki cavab arasında qalırsınızsa, daha böyüyünü seçin.'
+  },
+  ja: {
+    back: '戻る', skip: 'スキップ', go: '次へ',
+    note: '毎日お酒を飲んでいる場合は、1日だけでも急にやめたり減らしたりする前に、医師に相談してください。',
+    intro: 'この回答でスコアは変わりません。合わないかもしれない提案を出さないために使います。どの質問もスキップできます。',
+    q1: 'ふだんの1週間で、お酒を飲む日は何日ありますか？',
+    a1: ['1日未満', '1', '2', '3', '4', '5', '6', '7', 'わかりません'],
+    q3: 'この4週間で、1日に一番多く飲んだ量はどのくらいですか？',
+    a3: ['飲んでいない', '1ドリンク<wbr>以下', '2ドリンク', '3ドリンク', '4〜5<wbr>ドリンク', '6ドリンク<wbr>以上', 'わかりません'],
+    helper: '1ドリンクの目安：ビール250ml、日本酒80ml、焼酎（25%）50ml',
+    sizes: 'お酒の量の目安を見る', higher: '迷ったときは、多いほうを選んでください。'
+  }
+}
+var options = function (list, on, isDays) {
+  return '<div class="grid' + (isDays ? ' days' : '') + '">' + list.map(function (x, i) { return '<div class="opt' + (i === on ? ' on' : '') + '"><span>' + x + '</span></div>' }).join('') + '</div>'
+}
+var html = ''
+;['az', 'ja'].forEach(function (lang) {
+  var t = T[lang]
+  var first = '<h1>' + t.q1 + '</h1><div class="gap">' + t.intro + '</div><div class="small gap">' + t.note + '</div>' + options(t.a1, 8, true)
+  var third = '<h1>' + t.q3 + '</h1><div class="small gap">' + t.note + '</div><div class="small gap">' + t.helper + '</div><div class="link">' + t.sizes + '</div><div>' + t.higher + '</div>' + options(t.a3, 5, false)
+  html += '<div class="set" lang="' + lang + '">'
+  ;[
+    [first, '', 'question 1, 100%'],
+    [third, '', 'question 3, 100%, as it opens'],
+    [third, ' end', 'question 3, 100%, scrolled to the end'],
+    [first, ' mid end', 'question 1, 145%, scrolled to the end'],
+    [first, ' big', 'question 1, 200%, whole page']
+  ].forEach(function (p) {
+    html += '<div><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '">' +
+      '<div class="top"><span>‹ ' + t.back + '</span><u>' + t.skip + '</u></div><div class="bar"><i></i></div>' +
+      '<div class="scroll"><div class="content">' + p[0] + '</div></div>' +
+      '<div class="foot"><div class="btn">' + t.go + '</div></div></div></div>'
+  })
+  html += '</div>'
+})
+document.body.insertAdjacentHTML('beforeend', html)
+document.querySelectorAll('.phone').forEach(function (phone) {
+  var tooWide = Array.from(phone.querySelectorAll('.opt span')).some(function (el) { return el.scrollWidth > el.clientWidth })
+  if (tooWide) phone.previousElementSibling.textContent += ': DOES NOT FIT'
+  if (phone.classList.contains('end')) { var s = phone.querySelector('.scroll'); s.scrollTop = s.scrollHeight }
+})
+</script>
+</body>
+</html>

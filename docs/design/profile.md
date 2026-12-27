@@ -184,6 +184,8 @@ This week's focus stays until the week ends, with no message, as for alcohol (ru
 
 ### 7.4 Alcohol
 
+**Changes with step 2 (2f, draft):** three rows under "Yes" with [our three alcohol questions](alcohol-questions.md#3-changing-and-removing). Until then this section describes the app.
+
 - "Do you drink alcohol?" with "Why we ask". Yes · No or rarely, the saved one ticked. A tap saves and closes. No follow-up, never why.
 - **To Yes:** the Alcohol card is in the check-in from the next time it opens. The area fills in from the answers; until then it is "—", in "Filling in over time".
 - **To No or rarely:** no Alcohol card from the next time the check-in opens. Drinks already answered stay saved. The alcohol ideas stop at once.
