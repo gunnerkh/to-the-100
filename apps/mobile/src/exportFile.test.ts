@@ -1,3 +1,4 @@
+import type { SqlDatabase } from '@tothe100/platform-storage'
 import type { AccountGate } from './accountGate'
 import { exportFileName, type ExportPhase } from './exportFlow'
 import { createAppExportMyData } from './exportServices'
@@ -22,7 +23,12 @@ const openGate: Pick<AccountGate, 'run' | 'state' | 'onChange'> = {
   state: () => 'open',
   onChange: () => () => undefined,
 }
-const openSources = async () => ({ db: {}, invoke: null, sendWaitingErase: async () => undefined }) as unknown as ExportSources
+// The readers above answer without it: a statement that still reaches the database fails the test.
+const notUsed = async (): Promise<never> => {
+  throw new Error('This test has no database')
+}
+const noDatabase: SqlDatabase = { execute: notUsed, run: notUsed, getAll: notUsed, getFirst: notUsed, transaction: notUsed, close: notUsed }
+const openSources = async (): Promise<ExportSources> => ({ db: noDatabase, invoke: null, sendWaitingErase: async () => undefined })
 const exportedFiles = () => [...phoneFiles.contents.keys()].filter((uri) => uri.startsWith(`${cacheUri}export/`))
 
 const startExport = () => {
