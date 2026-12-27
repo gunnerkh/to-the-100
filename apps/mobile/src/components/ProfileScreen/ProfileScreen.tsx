@@ -5,24 +5,24 @@ import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
-import { useLeaveOnce, useOnboarding, useThemeColors, useUnits } from '../../hooks'
+import { useLeaveOnce, useOnboarding, useQuitPlan, useThemeColors, useUnits } from '../../hooks'
 import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
 import { canCalculateScore } from '../../onboardingFlow'
-import type { ProfileField } from '../../profileFields'
+import type { ProfilePage } from '../../profileFields'
 import { AppText, DividedCard } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
-import { sexLabelKeys } from './consts'
+import { sexLabelKeys, tobaccoLabelKeys } from './consts'
 import { ProfileGate } from './ProfileGate'
 import { ProfileRow } from './ProfileRow'
 
 export type ProfileScreenProps = {
   onBack: () => void
-  onOpen: (field: ProfileField) => void
+  onOpen: (field: ProfilePage) => void
 }
 
-// Me → Profile (docs/design/profile.md 1): the first card. The other two come with 1e-2.
+// Me → Profile (docs/design/profile.md 1): the first card and tobacco. The rest comes with 1e-2.
 export const ProfileScreen = (props: ProfileScreenProps) => (
-  <ProfileGate>
+  <ProfileGate hasTobacco>
     <ProfileCard {...props} />
   </ProfileGate>
 )
@@ -35,8 +35,9 @@ const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
   const { answers, healthConsent } = useOnboarding()
   const lengthUnit = measureUnitFor('height', useUnits())
   const { birthYear, sex, heightCm, wheelchair } = answers.profile
-  const rowRefs = useRef<Partial<Record<ProfileField, ViewInstance | null>>>({})
-  const opened = useRef<ProfileField | null>(null)
+  const { row: tobacco } = useQuitPlan()
+  const rowRefs = useRef<Partial<Record<ProfilePage, ViewInstance | null>>>({})
+  const opened = useRef<ProfilePage | null>(null)
 
   // Back from an entry screen: its row gets the screen reader's focus.
   useFocusEffect(
@@ -49,7 +50,7 @@ const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
     }, []),
   )
 
-  const row = (field: ProfileField, label: string, value: string | null) => (
+  const row = (field: ProfilePage, label: string, value: string | null) => (
     <ProfileRow
       key={field}
       ref={(view) => {
@@ -81,6 +82,9 @@ const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
             ? row('wheelchair', t('profile.wheelchair.row'), wheelchair === null ? null : t(wheelchair ? 'common.yes' : 'common.no'))
             : null}
         </DividedCard>
+        {canCalculateScore(healthConsent) ? (
+          <DividedCard>{row('tobacco', t('profile.tobacco.row'), tobacco === null ? null : t(tobaccoLabelKeys[tobacco.status]))}</DividedCard>
+        ) : null}
       </ScrollView>
     </View>
   )

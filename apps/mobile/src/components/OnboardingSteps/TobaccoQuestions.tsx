@@ -12,19 +12,75 @@ const statusOptions: readonly { value: TobaccoStatus; labelKey: 'onboarding.toba
 
 const yesNo = (value: boolean | null) => (value === null ? null : value ? 'yes' : 'no')
 
-export type TobaccoQuestionsProps = {
+export type TobaccoQuestionProps = {
   tobacco: TobaccoAnswers
   onChange: (change: (current: TobaccoAnswers) => TobaccoAnswers) => void
+  testIDPrefix: string
+}
+
+export const TobaccoProductsQuestion = ({ question, tobacco, onChange, testIDPrefix }: TobaccoQuestionProps & { question: string }) => {
+  const { t } = useTranslation()
+  return (
+    <MultiChoice
+      question={question}
+      options={tobaccoProductOptions.map((option) => ({
+        value: option.value,
+        label: t(option.labelKey),
+        testID: `${testIDPrefix}.type.${option.id}`,
+      }))}
+      selected={tobacco.products}
+      onToggle={(product) => {
+        const toggle = toggleChange(product)
+        onChange((current) => ({ ...current, products: toggle(current.products) }))
+      }}
+    />
+  )
+}
+
+export const TobaccoPerDayQuestion = ({ tobacco, onChange, testIDPrefix }: TobaccoQuestionProps) => {
+  const { t, i18n } = useTranslation()
+  const numberFormat = new Intl.NumberFormat(i18n.language)
+  return (
+    <Stepper
+      label={t('onboarding.tobacco.howMany')}
+      testID={`${testIDPrefix}.perDay`}
+      value={tobacco.perDay}
+      onChange={(perDay) => onChange((current) => ({ ...current, perDay }))}
+      min={tobaccoPerDayStepper.min}
+      max={tobaccoPerDayStepper.max}
+      step={tobaccoPerDayStepper.step}
+      start={tobaccoPerDayStepper.start}
+      format={(value) => numberFormat.format(value)}
+    />
+  )
+}
+
+export const SmokeAtHomeQuestion = ({ tobacco, onChange, testIDPrefix }: TobaccoQuestionProps) => {
+  const { t } = useTranslation()
+  return (
+    <SingleChoice
+      question={t('onboarding.tobacco.smokeAtHome')}
+      options={[
+        { value: 'yes', label: t('common.yes'), testID: `${testIDPrefix}.smokeAtHome.yes` },
+        { value: 'no', label: t('common.no'), testID: `${testIDPrefix}.smokeAtHome.no` },
+      ]}
+      selected={yesNo(tobacco.smokeAtHome)}
+      onSelect={(choice) => onChange((current) => ({ ...current, smokeAtHome: choice === 'yes' }))}
+      layout="chip"
+    />
+  )
+}
+
+export type TobaccoQuestionsProps = TobaccoQuestionProps & {
   // Setup only: later on, the Smoke-free page has "Start a quit plan".
   hasQuitOffer: boolean
-  testIDPrefix: string
 }
 
 // "Why we ask", the question's answers and the follow-ups to the answer given. The page's title is the question.
 export const TobaccoQuestions = ({ tobacco, onChange, hasQuitOffer, testIDPrefix }: TobaccoQuestionsProps) => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const followUps = tobaccoFollowUps(tobacco)
-  const numberFormat = new Intl.NumberFormat(i18n.language)
+  const questionProps = { tobacco, onChange, testIDPrefix }
 
   return (
     <>
@@ -52,34 +108,8 @@ export const TobaccoQuestions = ({ tobacco, onChange, hasQuitOffer, testIDPrefix
           onSelect={(stoppedAgo) => onChange((current) => ({ ...current, stoppedAgo }))}
         />
       ) : null}
-      {followUps.products ? (
-        <MultiChoice
-          question={t('onboarding.tobacco.whichOnes')}
-          options={tobaccoProductOptions.map((option) => ({
-            value: option.value,
-            label: t(option.labelKey),
-            testID: `${testIDPrefix}.type.${option.id}`,
-          }))}
-          selected={tobacco.products}
-          onToggle={(product) => {
-            const toggle = toggleChange(product)
-            onChange((current) => ({ ...current, products: toggle(current.products) }))
-          }}
-        />
-      ) : null}
-      {followUps.perDay ? (
-        <Stepper
-          label={t('onboarding.tobacco.howMany')}
-          testID={`${testIDPrefix}.perDay`}
-          value={tobacco.perDay}
-          onChange={(perDay) => onChange((current) => ({ ...current, perDay }))}
-          min={tobaccoPerDayStepper.min}
-          max={tobaccoPerDayStepper.max}
-          step={tobaccoPerDayStepper.step}
-          start={tobaccoPerDayStepper.start}
-          format={(value) => numberFormat.format(value)}
-        />
-      ) : null}
+      {followUps.products ? <TobaccoProductsQuestion question={t('onboarding.tobacco.whichOnes')} {...questionProps} /> : null}
+      {followUps.perDay ? <TobaccoPerDayQuestion {...questionProps} /> : null}
       {hasQuitOffer && followUps.quitOffer ? (
         <SingleChoice
           question={t('onboarding.tobacco.quitOffer')}
@@ -92,16 +122,7 @@ export const TobaccoQuestions = ({ tobacco, onChange, hasQuitOffer, testIDPrefix
           layout="chip"
         />
       ) : null}
-      <SingleChoice
-        question={t('onboarding.tobacco.smokeAtHome')}
-        options={[
-          { value: 'yes', label: t('common.yes'), testID: `${testIDPrefix}.smokeAtHome.yes` },
-          { value: 'no', label: t('common.no'), testID: `${testIDPrefix}.smokeAtHome.no` },
-        ]}
-        selected={yesNo(tobacco.smokeAtHome)}
-        onSelect={(choice) => onChange((current) => ({ ...current, smokeAtHome: choice === 'yes' }))}
-        layout="chip"
-      />
+      <SmokeAtHomeQuestion {...questionProps} />
     </>
   )
 }

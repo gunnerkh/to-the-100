@@ -163,6 +163,12 @@ export const tobaccoFollowUps = (tobacco: TobaccoAnswers): TobaccoFollowUps => (
   quitOffer: tobacco.status === 'yes',
 })
 
+// Without a product the app would guess between smoking and vaping (Dr. Fatima's step 1 rulings, 5).
+export const isTobaccoAnswered = (tobacco: TobaccoAnswers): boolean => {
+  const { whenStopped, products } = tobaccoFollowUps(tobacco)
+  return tobacco.status !== null && !(whenStopped && tobacco.stoppedAgo === null) && !(products && tobacco.products.length === 0)
+}
+
 // Changing the main answer drops follow-ups that no longer apply, so they are never stored by mistake.
 export const setTobaccoStatus = (tobacco: TobaccoAnswers, status: TobaccoStatus): TobaccoAnswers => {
   const followUps = tobaccoFollowUps({ ...tobacco, status })

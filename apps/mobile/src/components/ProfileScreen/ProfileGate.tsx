@@ -1,14 +1,24 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useOnboarding, useThemeColors } from '../../hooks'
+import { useOnboarding, useQuitPlan, useThemeColors } from '../../hooks'
+import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 
+export type ProfileGateProps = {
+  // The tobacco answer has its own read; without the health agreement it isn't shown.
+  hasTobacco?: boolean
+  children: ReactNode
+}
+
 // Profile's screens show the stored answers: nothing of them before those are read.
-export const ProfileGate = ({ children }: { children: ReactNode }) => {
-  const { status } = useOnboarding()
+export const ProfileGate = ({ hasTobacco = false, children }: ProfileGateProps) => {
+  const { status, healthConsent } = useOnboarding()
+  const quitPlan = useQuitPlan()
   const themeColors = useThemeColors()
   if (status === 'error') return <OnboardingStorageErrorView />
-  if (status !== 'loading') return children
+  const isTobaccoUnread = hasTobacco && canCalculateScore(healthConsent) && !quitPlan.isRead
+  if (isTobaccoUnread && quitPlan.status === 'error') return <OnboardingStorageErrorView onRetry={quitPlan.retry} />
+  if (status !== 'loading' && !isTobaccoUnread) return children
   return (
     <View testID="me.profile.loading" style={[styles.loading, { backgroundColor: themeColors.background }]}>
       <ActivityIndicator color={themeColors.accent} />

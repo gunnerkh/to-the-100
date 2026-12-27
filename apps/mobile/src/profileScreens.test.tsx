@@ -89,7 +89,7 @@ const openEntry = async (field: ProfileField, setup: Setup = {}, answer = true) 
   const onClose = jest.fn()
   await render(
     <app.Providers>
-      <ProfileEntryScreen field={field} save={save} onClose={onClose} />
+      <ProfileEntryScreen field={field} save={save} onOpenQuitPlan={jest.fn()} onClose={onClose} />
     </app.Providers>,
   )
   await screen.findByTestId(`profile.edit.${field}`)
