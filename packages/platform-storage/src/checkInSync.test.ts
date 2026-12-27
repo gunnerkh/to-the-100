@@ -635,6 +635,21 @@ describe('a cleared night says so', () => {
     expect(await marks()).toEqual([1])
   })
 
+  // The steps of `applyRekey` when a row sent again lands on a row whose delete still waits (architecture 5.3.12).
+  it('a night that never reached the account survives when the account\'s row replaces a waiting delete', async () => {
+    await repository.putSyncRecords([remote()])
+    await repository.deleteDay(day, options())
+    await save({ mood: 4, ...night })
+    await db.run('UPDATE checkins SET sleep_sync = 2 WHERE deleted = 0')
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+    await repository.putSyncRecords([remote({ ...none, updatedAt: later(1) })])
+    await outbox.discard([{ table: 'checkins', id: 'id-1' }])
+    expect(await repository.loadDay(day)).toMatchObject({ id: 'server-1', mood: 2, ...night })
+    // Only the store's own sending of the night waits.
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', record: { ...night, sleepOnlyIfEmpty: true } }])
+  })
+
   it('phone migration 22 leaves the check-ins and a full queue as they are, with no night marked', async () => {
     const old = await openMemoryDatabase()
     await runMigrations(old, migrations.filter(({ version }) => version < 22))

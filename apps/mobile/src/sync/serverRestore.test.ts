@@ -52,6 +52,8 @@ const createServer = () => {
     /** The opened server that nobody prepared: it refuses with no current restore. */
     unprepared: false,
     keepsRefusing: false,
+    /** Deletes of this row are refused as invalid. */
+    refusesDeleteOf: null as string | null,
     afterCall: null as ((fn: RpcFunction, table: string) => Promise<void>) | null,
   }
   const stamp = () => `2026-12-26T10:${String(Math.floor((clock += 1) / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}.000001+00:00`
@@ -102,7 +104,7 @@ const createServer = () => {
     if (fn === 'sync_push') {
       const result = { accepted: [] as Row[], dropped: [] as string[], rejected: [] as { id: string; reason: string }[], rekeyed: [] as { from_id: string; record: Row }[] }
       for (const change of args.p_records as Change[]) {
-        const stored = store(table, change)
+        const stored = change.record.deleted && change.record.id === server.refusesDeleteOf ? 'invalid' : store(table, change)
         if (stored === 'dropped') result.dropped.push(change.record.id)
         else if (stored === 'invalid') result.rejected.push({ id: change.record.id, reason: stored })
         else if (stored.id === change.record.id) result.accepted.push(stored)
@@ -220,6 +222,30 @@ describe('no lost day', () => {
     server.restore('r1', backup)
     for (const phone of newerFirst ? [newer, older, newer] : [older, newer, older]) await phone.sync.syncNow()
     expect([server.days(), await older.days(), await newer.days()]).toEqual([{ [day1]: 3 }, { [day1]: 3 }, { [day1]: 3 }])
+  })
+
+  // The day was deleted and entered again before the restore, which brings the deleted row back under its old id. The server
+  // refuses the delete, so the new row lands on the old one while the delete still waits here.
+  it('the older version that landed on a row with a waiting delete is not sent as a new edit over a newer one', async () => {
+    const server = createServer()
+    const [older, newer] = [await openPhone(server), await openPhone(server)]
+    await older.save(day1, 1)
+    await older.sync.syncNow()
+    const backup = server.backUp()
+    const deletedId = server.rows('checkins')[0]?.id ?? null
+    await older.sync.checkIns.deleteDay(day1, saved())
+    await older.save(day1, 2)
+    await older.sync.syncNow()
+    await newer.sync.syncNow()
+    await newer.save(day1, 3)
+    await newer.sync.syncNow()
+    server.restore('r1', backup)
+    server.refusesDeleteOf = deletedId
+    await older.sync.syncNow()
+    expect(server.days()).toEqual({ [day1]: 2 })
+    for (const phone of [newer, older, newer]) await phone.sync.syncNow()
+    expect([server.days(), await older.days(), await newer.days()]).toEqual([{ [day1]: 3 }, { [day1]: 3 }, { [day1]: 3 }])
+    expect([await older.waiting(), await newer.waiting()]).toEqual([[], []])
   })
 
   it('a day deleted after the backup stays deleted', async () => {

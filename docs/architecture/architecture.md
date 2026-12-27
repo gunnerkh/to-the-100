@@ -1040,7 +1040,9 @@ Every accepted write gets a new `updated_at`, or other phones would not download
 | a live row, and the re-sent one is a tombstone | deleted (delete wins) |
 | an older version | the re-sent one is stored |
 | the same or a newer version | nothing is written, except a night (below); the phone gets the stored row |
-| another live row for the same day (natural key) | the same comparison; the answer is `rekeyed`, with the row that won |
+| another live row for the same day (natural key) | the same comparison; the answer is `rekeyed`, with the row that won. If this phone's delete of that row still waits, the winner replaces it and nothing is queued (below) |
+
+**A re-sent row that lands on a row whose delete still waits on this phone** (Hirao, 28 Dec 2026, review of #600). Without a newer edit here, `applyRekey` discards the delete, removes the re-sent row (`mergeInto`), stores the winner and discards the pushed insert last, in this order. The delete goes first, or the store takes the winner for a waiting edit and marks its night unsent. The insert goes last, or a stop leaves a tombstone that no pull replaces. Nothing is queued, except the store's own sending of a night the account doesn't have: queued as a new edit, the winner would lose its original stamp and beat a newer version on another phone. An edit made during the push still moves onto the row, as an update.
 
 So with phone A on version 2 and phone B on version 3, version 3 wins in either order. A new edit made after the restore beats both. A waiting offline edit carries no original stamp and wins as the last write, as always.
 

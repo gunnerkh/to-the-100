@@ -179,9 +179,14 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // Read again: without what the server has just stored.
     const movingCopy = async () => (await store.getRecords(table, [fromId])).get(fromId)
     // A row sent again after a restore of the server is not the last word: the server compared the versions and answered
-    // with the winner, so that one moves (architecture 5.3.12).
-    const pushedCopy = async () => (entry.originalStamp === null ? ((await movingCopy()) ?? record) : record)
-    const moving = newerEdit ? ((await movingCopy()) ?? newerEdit) : targetDeletePending ? await pushedCopy() : undefined
+    // with the winner. That one is stored in place of the waiting delete and not sent: as a new edit, without its original
+    // stamp, it would beat a newer version another phone still has (architecture 5.3.12).
+    const winnerReplacesDelete = targetDeletePending && !newerEdit && entry.originalStamp !== null
+    const moving = newerEdit
+      ? ((await movingCopy()) ?? newerEdit)
+      : targetDeletePending && !winnerReplacesDelete
+        ? ((await movingCopy()) ?? record)
+        : undefined
     const moved = moving === undefined ? undefined : { ...moving, id: record.id }
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
@@ -194,7 +199,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // the server rekeys it again; after it, the queued update (or, with nothing to move, the next pull, as the server
     // stamped its record on this write) brings the day back. Never a tombstone with nothing pending.
     if (moved) await outbox.enqueue(table, moved, 'update')
+    // The delete goes before the winner is stored, or the store would take the winner for a waiting edit of this phone.
+    if (winnerReplacesDelete) await outbox.discard([{ table, id: record.id }])
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
+    // The pushed insert goes last: until then a stop sends it again, and the server answers with the winner again. A later
+    // pull would not bring the day back over the tombstone.
+    if (winnerReplacesDelete) await store.putRecords(table, [record])
     await outbox.discard([{ table, id: fromId }])
     if (moved) {
       await store.putRecords(table, [moved])
