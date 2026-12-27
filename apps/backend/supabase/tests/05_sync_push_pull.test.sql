@@ -76,13 +76,13 @@ select is_empty(
   'sync_pull and sync_table_mode run as the caller (security invoker)');
 select ok(
   (select p.prosecdef and pg_get_userbyid(p.proowner) = 'sync_writer'
-   from pg_proc p where p.oid = 'public.sync_push(text, jsonb, integer)'::regprocedure),
+   from pg_proc p where p.oid = 'public.sync_push(text, jsonb, integer, uuid)'::regprocedure),
   'RF-15: sync_push is security definer, owned by sync_writer');
 select ok(
-  not has_function_privilege('anon', 'public.sync_push(text, jsonb, integer)', 'execute')
-  and not has_function_privilege('anon', 'public.sync_pull(text, text, integer, integer)', 'execute')
-  and has_function_privilege('authenticated', 'public.sync_push(text, jsonb, integer)', 'execute')
-  and has_function_privilege('authenticated', 'public.sync_pull(text, text, integer, integer)', 'execute'),
+  not has_function_privilege('anon', 'public.sync_push(text, jsonb, integer, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.sync_pull(text, text, integer, integer, uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.sync_push(text, jsonb, integer, uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.sync_pull(text, text, integer, integer, uuid)', 'execute'),
   'only signed-in users can call sync_push and sync_pull');
 
 -- Act as A.
