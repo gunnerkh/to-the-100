@@ -105,10 +105,11 @@ select is((select sleep_end from public.checkins where day = '2026-12-26'), '202
   'and they can be confirmed again');
 
 -- Times sent only if there are none yet (RF-227). Other phones may have saved the night since the sender's last download.
-select results_eq(
-  $$ select col.is_nullable::text, col.column_default::text from information_schema.columns col
-     where col.table_schema = 'public' and col.table_name = 'checkins' and col.column_name = 'sleep_only_if_empty' $$,
-  $$ values ('YES', null::text) $$, 'the marker can be left out');
+select ok(
+  exists (select 1 from information_schema.columns col
+    where col.table_schema = 'public' and col.table_name = 'checkins' and col.column_name = 'sleep_only_if_empty'
+      and col.is_nullable = 'YES' and col.column_default is null),
+  'the marker can be left out');
 insert into pushes values ('import_late', public.sync_push('checkins', $$[{"op": "update", "record": {
   "id": "f5000000-0000-0000-0000-0000000000a1", "sleep_start": "2026-12-25T20:00:00Z", "sleep_end": "2026-12-26T04:00:00Z", "sleep_only_if_empty": true}}]$$));
 select results_eq(
