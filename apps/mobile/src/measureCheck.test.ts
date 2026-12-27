@@ -55,7 +55,7 @@ describe('the last weight on this phone', () => {
     expect(lastWeightFor('2026-12-05', { periodic: [], ...setup, setupWeightKg: null })).toBeNull()
   })
 
-  // Dr. Fatima, 28 December 2026 (rulings-2026-12-27-saved-weight.md).
+  // Dr. Fatima, 28 December 2026 (rulings-2026-12-27.md, section 5, condition 1).
   it('is the one from the health app when that is newer; on the same day the typed one', () => {
     const healthWeights = [{ day: '2026-12-03', kg: 72.4 }, { day: '2026-12-01', kg: 72.8 }]
     expect(lastWeightFor('2026-12-05', { ...setup, periodic: [weight('2026-12-02', 79)], healthWeights })).toEqual({ value: 72.4, ageDays: 2 })
