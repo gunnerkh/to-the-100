@@ -23,6 +23,9 @@ import type {
 // Server limits (apps/backend sync_push and sync_pull).
 const maxPushBatch = 500
 const maxPullPage = 1000
+// After a restore of the server a run starts again. Twice: another restore can come in between. A server that goes on
+// refusing is then an ordinary failure, not an endless loop.
+const maxRestoresFollowed = 2
 
 type RunTotals = {
   pushed: number
@@ -112,6 +115,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const retry: RetryOptions = { ...givenRetry, isRetryable: (error) => isRetryableSyncError(error) && givenRetry.isRetryable(error) }
   checkSize('retry.maxAttempts', retry.maxAttempts, 100)
 
+  /**
+   * What was parked and is in no result yet. A run that starts again after a restore, or ends with an error, has saved it all
+   * the same, and the app acts on it (a refused review day goes).
+   */
+  let parkedSinceResult: PushRejection[] = []
+
   /** A request, tried again with back-off. The consent is asked before every try: a "no" can come while one waits (RF-131). */
   const send = <T>(table: SyncTable, request: () => Promise<T>): Promise<T> =>
     withRetry(async () => {
@@ -175,7 +184,15 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     if (newerEdit || targetDeletePending) await store.markSent?.(table, [{ ...entry, stored: record }])
     // Read again: without what the server has just stored.
     const movingCopy = async () => (await store.getRecords(table, [fromId])).get(fromId)
-    const moving = newerEdit ? ((await movingCopy()) ?? newerEdit) : targetDeletePending ? ((await movingCopy()) ?? record) : undefined
+    // A row sent again after a restore of the server is not the last word: the server compared the versions and answered
+    // with the winner. That one is stored in place of the waiting delete and not sent: as a new edit, without its original
+    // stamp, it would beat a newer version another phone still has (architecture 5.3.12).
+    const winnerReplacesDelete = targetDeletePending && !newerEdit && entry.originalStamp !== null
+    const moving = newerEdit
+      ? ((await movingCopy()) ?? newerEdit)
+      : targetDeletePending && !winnerReplacesDelete
+        ? ((await movingCopy()) ?? record)
+        : undefined
     const moved = moving === undefined ? undefined : { ...moving, id: record.id }
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
@@ -188,7 +205,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // the server rekeys it again; after it, the queued update (or, with nothing to move, the next pull, as the server
     // stamped its record on this write) brings the day back. Never a tombstone with nothing pending.
     if (moved) await outbox.enqueue(table, moved, 'update')
+    // The delete goes before the winner is stored, or the store would take the winner for a waiting edit of this phone.
+    if (winnerReplacesDelete) await outbox.discard([{ table, id: record.id }])
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
+    // The pushed insert goes last: until then a stop sends it again, and the server answers with the winner again. A later
+    // pull would not bring the day back over the tombstone.
+    if (winnerReplacesDelete) await store.putRecords(table, [record])
     await outbox.discard([{ table, id: fromId }])
     if (moved) {
       await store.putRecords(table, [moved])
@@ -270,7 +292,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     const snapshot = await outbox.peek(waiting)
     for (const [table, entries] of groupByTable(snapshot)) {
       for (const batch of chunk(entries, pushBatchSize)) {
-        const changes = batch.map(({ operation, record }) => ({ operation, record }))
+        const changes = batch.map(({ operation, record, originalStamp }) => ({ operation, record, ...(originalStamp ? { originalStamp } : {}) }))
         let result: PushResult
         try {
           result = await send(table, () => transport.push(table, changes))
@@ -278,7 +300,14 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
           // A network failure says nothing about the change, so it is not counted (decision 5).
           return { phase: 'push', table, error }
         }
-        await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
+        const parkedBefore = totals.parked.length
+        try {
+          await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
+        } catch (error) {
+          // Undone with the transaction.
+          totals.parked.length = parkedBefore
+          throw error
+        }
       }
     }
     return undefined
@@ -367,7 +396,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
   const run = async (): Promise<SyncRunResult> => {
     await options.beforeRun?.()
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: parkedSinceResult, rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??
@@ -378,10 +407,24 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     return failure ? { ...totals, status: 'failed', ...failure } : { ...totals, status: 'complete' }
   }
 
+  const followsRestore = async (result: SyncRunResult): Promise<boolean> => {
+    if (result.status !== 'failed' || !(result.error instanceof SyncTransportError) || !result.error.serverRestore) return false
+    return (await options.followServerRestore?.(result.error.serverRestore)) ?? false
+  }
+
+  // The server refuses before it looks at a row, so a refused run has usually done nothing. If a restore came halfway, what
+  // the run did before is saved; of that only what was parked is in the result.
+  const runAfterRestores = async (): Promise<SyncRunResult> => {
+    let result = await run()
+    for (let followed = 0; followed < maxRestoresFollowed && (await followsRestore(result)); followed += 1) result = await run()
+    parkedSinceResult = []
+    return result
+  }
+
   let running: Promise<SyncRunResult> | undefined
 
   const sync: SyncClient['sync'] = () => {
-    running ??= run().finally(() => {
+    running ??= runAfterRestores().finally(() => {
       running = undefined
     })
     return running

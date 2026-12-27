@@ -289,12 +289,17 @@ describe('migration 12: the live row stored before sync waits for the first pull
     await runMigrations(database, migrations.slice(0, 11))
     return database
   }
+  // By hand: today's repository writes a column of the queue that version 11 doesn't have.
+  const insertQuitting = (database: SqlDatabase, id: string) =>
+    database.run('INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, stopped_ago, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+      id, quitting.status, quitting.quitDate, JSON.stringify(quitting.products), quitting.smokingAtHome === null ? null : Number(quitting.smokingAtHome),
+      quitting.answeredOn, quitting.stoppedAgo, options().updatedAt,
+    ])
 
   it('marks the live row as an untouched copy and queues nothing', async () => {
     const database = await atVersion11()
-    await createTobaccoRepository(database).save(quitting, options())
+    await insertQuitting(database, 't-1')
     await database.run("INSERT INTO tobacco (id, updated_at, deleted) VALUES ('t-gone', '2026-11-01T00:00:00.000Z', 1)")
-    await database.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
 
     await runMigrations(database, migrations)
 
@@ -304,8 +309,7 @@ describe('migration 12: the live row stored before sync waits for the first pull
 
   it('a server row then wins over the marked row; without one the row is queued once', async () => {
     const withServer = await atVersion11()
-    await createTobaccoRepository(withServer).save(quitting, options())
-    await withServer.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+    await insertQuitting(withServer, 't-1')
     await runMigrations(withServer, migrations)
     const repository = createTobaccoRepository(withServer)
     await repository.putSyncRecords([wire()])
@@ -314,8 +318,7 @@ describe('migration 12: the live row stored before sync waits for the first pull
     expect(await outboxOf(withServer)).toEqual([])
 
     const alone = await atVersion11()
-    await createTobaccoRepository(alone).save(quitting, options())
-    await alone.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+    await insertQuitting(alone, 't-2')
     await runMigrations(alone, migrations)
     expect(await createTobaccoRepository(alone).settleOnboardingCopy()).toBe('queued')
     expect(await outboxOf(alone)).toEqual([expect.objectContaining({ id: 't-2', operation: 'insert', record: expect.objectContaining({ status: 'quitting', products: ['vape', 'heatedTobacco'], smokingAtHome: true }) })])

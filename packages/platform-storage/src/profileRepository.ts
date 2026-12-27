@@ -1,4 +1,5 @@
 import { isUuid, randomUuidSql } from './consts/uuid'
+import { setupCopyStamp } from './knownRestores'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { ProfileInput, ProfileRow, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -276,7 +277,9 @@ export const createProfileRepository = (db: SqlDatabase, { onRecordChanged }: Re
         if (copyId === null) return
         const liveId = await liveProfileId(transaction)
         if (liveId === copyId) {
-          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged)
+          // With edits it isn't only a copy any more: it counts as new.
+          const stamp = Object.keys(edits).length > 0 ? null : setupCopyStamp
+          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged, stamp)
           outcome = 'queued'
           return
         }

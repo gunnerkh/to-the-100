@@ -167,6 +167,71 @@ describe('createSupabaseTransport', () => {
     expect(healthErasedEpoch(new SyncTransportError('server', undefined))).toBeNull()
   })
 
+  // Architecture 5.3.12; the answers are those of 20270109100000_server_restore.sql.
+  describe('a server that was restored from a backup', () => {
+    const refused = (details: string | null): RpcCaller => vi.fn(async () => ({ data: null, error: { code: 'PT410', message: 'server_restored', details }, status: 410 }))
+    const errorOf = (rpc: RpcCaller) => createSupabaseTransport(rpc).pull('checkins', null, 10).catch((caught: unknown) => caught)
+
+    it('sends the known restore id with push and pull, and nothing while none is known', async () => {
+      const rpc = respond({ accepted: [], records: [], has_more: false })
+      let known: string | null = null
+      const transport = createSupabaseTransport(rpc, { restoreId: async () => known })
+      await transport.pull('checkins', null, 10)
+      known = 'r1'
+      await transport.pull('checkins', null, 10)
+      await transport.push('checkins', [])
+      expect(rpc).toHaveBeenNthCalledWith(1, 'sync_pull', { p_table: 'checkins', p_cursor: null, p_limit: 10 })
+      expect(rpc).toHaveBeenNthCalledWith(2, 'sync_pull', { p_table: 'checkins', p_cursor: null, p_limit: 10, p_restore_id: 'r1' })
+      expect(rpc).toHaveBeenNthCalledWith(3, 'sync_push', { p_table: 'checkins', p_records: [], p_restore_id: 'r1' })
+    })
+
+    it('sends the original stamp beside the record, only for a row that has one, and only once a restore is known', async () => {
+      const rpc = respond({ accepted: [] })
+      let known: string | null = null
+      const record = { id: 'a1', updatedAt: '2026-11-30T10:00:00Z', deleted: false, deviceId: null }
+      const wire = { id: 'a1', updated_at: '2026-11-30T10:00:00Z', deleted: false, device_id: null }
+      const transport = createSupabaseTransport(rpc, { restoreId: async () => known })
+      const changes = [
+        { operation: 'insert', record, originalStamp: '2026-11-30T19:04:12.123456+00:00' },
+        { operation: 'insert', record, originalStamp: null },
+      ] as const
+      await transport.push('checkins', changes)
+      expect(rpc).toHaveBeenLastCalledWith('sync_push', { p_table: 'checkins', p_records: [{ op: 'insert', record: wire }, { op: 'insert', record: wire }] })
+      known = 'r1'
+      await transport.push('checkins', changes)
+      expect(rpc).toHaveBeenLastCalledWith('sync_push', {
+        p_restore_id: 'r1',
+        p_table: 'checkins',
+        p_records: [
+          { op: 'insert', record: wire, original_stamp: '2026-11-30T19:04:12.123456+00:00' },
+          { op: 'insert', record: wire },
+        ],
+      })
+    })
+
+    it('maps server_restored (PT410) with the restores of its detail; not tried again by itself', async () => {
+      const restores = [{ id: 'r1', since: '2026-12-20T09:00:00+00:00' }]
+      expect(await errorOf(refused(JSON.stringify({ current: 'r1', restores })))).toMatchObject({
+        kind: 'serverRestored',
+        retryable: false,
+        serverRestore: { current: 'r1', restores },
+      })
+      expect(await errorOf(refused('{"current": null, "restores": []}'))).toMatchObject({ serverRestore: { current: null, restores: [] } })
+    })
+
+    it.each([[null], ['no JSON'], ['[]'], ['{"current": 1, "restores": []}'], ['{"current": "r1"}'], ['{"current": "r1", "restores": [{"id": "r1"}]}']])(
+      'a detail it cannot read (%s) stays a refusal without restores',
+      async (details) => {
+        expect(await errorOf(refused(details))).toMatchObject({ kind: 'serverRestored', retryable: false, serverRestore: null })
+      },
+    )
+
+    it('maps health_epoch_ahead (PT412); not tried again by itself', async () => {
+      const rpc: RpcCaller = vi.fn(async () => ({ data: null, error: { code: 'PT412', message: 'health_epoch_ahead', details: '1' }, status: 412 }))
+      expect(await errorOf(rpc)).toMatchObject({ kind: 'healthEpochAhead', retryable: false })
+    })
+  })
+
   it('leaves other errors retryable', () => {
     expect(isRetryableSyncError(new Error('anything'))).toBe(true)
   })

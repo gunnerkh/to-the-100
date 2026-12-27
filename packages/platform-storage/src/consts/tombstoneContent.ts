@@ -165,6 +165,14 @@ const sleepTimesContent: ContentColumns = {
   },
 }
 
+// Migration 22, frozen: checkins gains `sleep_cleared` (its triggers are re-created).
+const sleepClearedContent: ContentColumns = {
+  checkins: {
+    ...sleepTimesContent.checkins,
+    sleep_cleared: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -177,6 +185,7 @@ export const tombstoneContent: ContentColumns = {
   ...foodDayMarkContent,
   ...setupAnswersContent,
   ...sleepTimesContent,
+  ...sleepClearedContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -518,4 +527,12 @@ export const sleepTimesStatements = (): string[] => [
   ...tombstoneContentStatements(sleepTimesContent),
   'UPDATE checkins SET sleep_sync = 2 WHERE deleted = 0 AND (sleep_start IS NOT NULL OR sleep_end IS NOT NULL)',
   "DELETE FROM sync_state WHERE key = 'cursor.checkins'",
+]
+
+// Migration 22 (architecture 5.3.12): whether the person removed the times a night had. 1 or nothing, never 0.
+export const sleepClearedStatements = (): string[] => [
+  'ALTER TABLE checkins ADD COLUMN sleep_cleared INTEGER CHECK (sleep_cleared = 1)',
+  'DROP TRIGGER checkins_tombstone_clear_update',
+  'DROP TRIGGER checkins_tombstone_clear_insert',
+  ...tombstoneContentStatements(sleepClearedContent),
 ]

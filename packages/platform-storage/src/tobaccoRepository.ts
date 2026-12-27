@@ -1,3 +1,4 @@
+import { setupCopyStamp } from './knownRestores'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -269,7 +270,7 @@ export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: Re
         await clearPendingCopy(transaction)
         const live = await transaction.getFirst<{ id: string }>('SELECT id FROM tobacco WHERE deleted = 0')
         if (live?.id === copyId) {
-          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged)
+          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged, setupCopyStamp)
           outcome = 'queued'
           return
         }
