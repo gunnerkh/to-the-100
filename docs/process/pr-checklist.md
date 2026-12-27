@@ -2,7 +2,7 @@
 
 Every pull request must pass this checklist before it is merged into `main`. The short version is in the PR template (`.github/pull_request_template.md`); this page explains each item.
 
-Sections A to D apply to **every** PR, and so do the [pre-device section](#until-test-phones-exist-t-rs11) and the [sprint rules](#sprint-rules-while-github-actions-is-paused) while they are in force. Sections E to M apply only when the PR touches that area; tick "Not affected" when it doesn't.
+Sections A to D apply to **every** PR, and so do the [pre-device section](#until-test-phones-exist-t-rs11) while it is in force, and the [checks and sprint rules](#checks-and-sprint-rules). Sections E to M apply only when the PR touches that area; tick "Not affected" when it doesn't.
 
 ## Until test phones exist (T-RS11)
 
@@ -12,19 +12,22 @@ Team decision T-RS11 (review sprint, 5 Dec 2026; RF-45). These rules apply until
 2. **Register ID first.** During the fix sprint the PR title starts with its register ID, for example "RF-28: ...", from the [findings register](review-findings-2026-12-05.md).
 3. **One review comment before merge.** Hirao reviews code, and Dr. Fatima reviews health wording. When the only reviewer is also the author, an AI code review counts instead. The comment has to be on the PR, not in chat.
 4. **Size.** Over about 400 changed lines, not counting tests, translations and data lists, the PR body gives a one-line reason.
-5. **Checks.** Local checks pass (`CI=true pnpm -s turbo run lint typecheck test --force`). For backend or sync PRs, the body gives the counts of the three Docker jobs run locally (see the sprint rules below); no CI run counts while GitHub Actions is paused.
+5. **Checks.** Local checks pass (`CI=true pnpm -s turbo run lint typecheck test --force`). For backend or sync PRs, the body gives the counts of the three Docker jobs run locally (see the rules below). The four jobs on GitHub are read before the merge.
 
-## Sprint rules while GitHub Actions is paused
+<a id="sprint-rules-while-github-actions-is-paused"></a>
 
-Team decisions T-SP2 to T-SP4 ([sprint planning, 10 Dec](../meetings/2026-12-10-sprint-planning.md)) and T-SC1, T-SC2 ([status check, 12 Dec](../meetings/2026-12-12-status-check.md)), and founder decision 82, all in the [decisions log](../product/decisions-log.md). They apply to every PR until the founder un-pauses GitHub Actions.
+## Checks and sprint rules
 
-1. **GitHub Actions is paused: run the local checks and, for backend or sync changes, the three Docker jobs before merge.** No CI run counts while Actions is paused.
+**GitHub Actions runs again since 27 Dec 2026:** four jobs for every pull request. It was paused before that. The rules below come from team decisions T-SP2 to T-SP4 ([sprint planning, 10 Dec](../meetings/2026-12-10-sprint-planning.md)) and T-SC1, T-SC2 ([status check, 12 Dec](../meetings/2026-12-12-status-check.md)), and founder decision 82, all in the [decisions log](../product/decisions-log.md). They apply to every PR.
+
+1. **Before every merge: run the local checks and, for backend or sync changes, the three Docker jobs, and read the four jobs on GitHub.**
+   - **On GitHub, every PR:** Typecheck and test, Database tests, Edge function tests, Sync and AI integration tests (`.github/workflows/ci.yml`). Wait until all four have finished on the PR's last commit. If one is red, find out why before merging, and write the reason in the PR. GitHub doesn't block the merge by itself (see [branch protection](#what-branch-protection-on-main-enforces-now)).
    - **Local checks, every PR.** From the worktree root: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. Paste the result line (tasks successful, cached and total) and the commit it ran on in the PR body.
    - **Docker jobs (T-SC2).** A PR that touches `apps/backend` (migrations, edge functions, SQL), `packages/platform-sync`, the sync code in `packages/platform-storage` or `apps/mobile/src/sync` also runs the Database, Edge function and Sync/AI jobs locally with Docker Desktop on (decision 82). The author pastes pass and fail counts for all three; the reviewer does not approve without them. The commands, as in `.github/workflows/ci.yml`:
      - Database: in `apps/backend`, `supabase db start`, `supabase test db`, `REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`.
      - Edge functions: from the repo root, `REQUIRE_DENO=1 bash apps/backend/scripts/test-functions.sh`.
      - Sync/AI: in `apps/backend`, `supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta`; then in `apps/mobile`, `REQUIRE_STACK=1 pnpm test:sync-integration --ci` and `REQUIRE_STACK=1 pnpm test:ai-integration --ci`; then in `apps/backend`, `supabase stop --no-backup`.
-   - **Build commit (T-SC1).** For a test build, go item 6 means the 40 local checks are green on the build commit, run by Hirao and written in the test plan. The Docker jobs are not part of go item 6.
+   - **Build commit (T-SC1).** For a test build, go item 6 means all local checks are green on the build commit, run by Hirao, with the result line in the test plan. The Docker jobs are not part of go item 6.
 2. **Fixed means rerunnable (T-SP2).** A register row moves to "fixed" only when its PR is merged **and** names a test or check Malik can rerun: test file and test name, a script, or file and line for a docs fix. Otherwise it stays "in PR". A code fix adds a test that fails on the old code and passes with the fix; say in the PR that you ran it both ways. A boundary test that the old code already passed (for example the minute before a cut-off) is named as a guard, not as the failing test.
 3. **Two open PRs each, and review order (T-SP3).** At most two open PRs per person; open a new one only when a slot is free (T-SC8). Hirao reviews in this order: safety (self-harm, consent, deletion, privacy), CI, build blockers, features, docs. A docs-only PR with no health wording and no code may be reviewed by Kataoka instead.
 4. **Every fix PR updates its own register row (T-SP4)** in the [findings register](review-findings-2026-12-05.md), in the same PR: status, PR number and the rerunnable test. If two open PRs touch the register, the later one merges `origin/main` in (never rebase or force-push, T-SP7). Kataoka checks the rows after each merge.
@@ -50,7 +53,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 
 ## C. Testing
 
-- **Automated tests added or updated** for the change; CI is green (while GitHub Actions is paused, the local checks instead; see [sprint rules](#sprint-rules-while-github-actions-is-paused)). CI ("Typecheck and test") runs typecheck, lint and unit tests. Lint enforces dependency direction, entry-point-only imports, named exports, `type` over `interface`, arrow functions and no `any`; clear names, small functions and no duplication in pass 2 still need a human.
+- **Automated tests added or updated** for the change; the local checks and the four jobs on GitHub are green (see [checks and sprint rules](#checks-and-sprint-rules)). The job "Typecheck and test" runs typecheck, lint and unit tests. Lint enforces dependency direction, entry-point-only imports, named exports, `type` over `interface`, arrow functions and no `any`; clear names, small functions and no duplication in pass 2 still need a human.
 - **Run the checks locally first** with Node 22.18 or later (`.nvmrc` pins 22.18.0, so `nvm use` picks it up; `app.config.ts` needs it) and pnpm: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
 - **Core logic is unit-tested** (`core-*` packages). Scoring changes must add or update spec test cases.
 - **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR. Until test phones exist, follow [T-RS11](#until-test-phones-exist-t-rs11) instead.
@@ -69,7 +72,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 | Rule | Setting |
 |---|---|
 | Pull request required | Yes; no direct pushes to `main` |
-| Required status checks | None. GitHub Actions is paused and the founder removed the required checks (12 Dec 2026, amends decision 69; [status check](../meetings/2026-12-12-status-check.md)). The local checks and Docker jobs in the [sprint rules](#sprint-rules-while-github-actions-is-paused) are required instead, by the team, not by GitHub |
+| Required status checks | None. The founder removed the required checks on 12 Dec 2026 (amends decision 69; [status check](../meetings/2026-12-12-status-check.md)). The four jobs run again since 27 Dec, but GitHub doesn't block a merge on them; whether it should is the founder's decision. The [checks](#checks-and-sprint-rules) are the team's own rule |
 | Branch up to date | Yes; the PR must be up to date with `main` before merging |
 | Conversations resolved | Yes; all review threads must be resolved |
 | Force pushes and branch deletion | Blocked |
@@ -172,10 +175,11 @@ A shared terminology list in `docs/process/glossary.md` with the approved Englis
 
 | Check | How | Status |
 |---|---|---|
-| Typecheck, lint and unit tests | Local checks before every merge: `CI=true pnpm -s turbo run lint typecheck test --force` (40 tasks). The same steps are in `.github/workflows/ci.yml` (job "Typecheck and test"), which is paused; while it is paused it runs nowhere and is not a required check | Done (local); CI paused |
+| Typecheck, lint and unit tests | Local checks before every merge: `CI=true pnpm -s turbo run lint typecheck test --force`, with the result line in the PR. The job "Typecheck and test" in `.github/workflows/ci.yml` runs typecheck, lint and tests again for every PR since 27 Dec 2026 | Done (local and on GitHub) |
+| Database, edge function, and sync and AI tests | Three more jobs in `.github/workflows/ci.yml`, for every PR; locally with Docker for backend and sync PRs | Done (local and on GitHub) |
 | Branch protection | Rules listed in [What branch protection on `main` enforces now](#what-branch-protection-on-main-enforces-now) | Done (0 approvals while solo; raise to 1 later) |
 | Dependency updates | Dependabot: npm weekly (dev dependencies grouped), GitHub Actions monthly (`.github/dependabot.yml`) | Done |
-| Lint | ESLint, in the local checks above and in the paused `ci.yml` job | Done |
+| Lint | ESLint, in the local checks above and in the job "Typecheck and test" | Done |
 | Missing translations | Vitest in `pnpm test` (`packages/core-i18n/src/checks/strings.test.ts`): every key in every launch language, no stale keys, no empty strings or plural branches, same placeholders as English | Done |
 | Forbidden health words | Same test file: banned words per language (EN, AZ, JA) from the glossary and compliance 2.3, plus the Azerbaijani rule "no ending glued on a placeholder or brand name"; reviewed exceptions with a reason in `packages/core-i18n/src/checks/allowList.ts` | Done |
 | Neutral notification text | Same scan over notification strings | To add |

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2, Connected data 1 to 5: iPhone</title>
+<!-- Light row, then the same five in dark. Open with #light or #dark to show one row only. 2150 px wide.
+     Spec and words: ../connected-data.md. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--card:#FFFFFF;--div:#F0E4CF;--sel:#FFF1D9}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--card:#3B2D21;--div:#59442F;--sel:#573F26}
+.set{width:2078px;margin:0 auto;display:grid;grid-template-columns:repeat(5,390px);justify-content:space-between}
+.set + .set{margin-top:44px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px}
+.back{height:48px;display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px;margin:8px 0 16px}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.card{background:var(--card);border-radius:28px;padding:0 16px}
+.card + .card,.note{margin-top:12px}
+.item{padding:8px 0}
+.item + .item,.step + .step{border-top:1px solid var(--div)}
+.go{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.go svg{width:24px;height:24px;color:var(--accent);flex:none;margin-left:auto}
+.step{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 0}
+.num{width:32px;height:32px;border-radius:16px;background:var(--sel);display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.btn{min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px;margin-top:24px;background:var(--accent);color:var(--on)}
+.gap{margin-top:12px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="chev"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
+<div class="set light" id="light"></div>
+<script>
+var NOTHING = 'Nothing has arrived yet.'
+var NO30 = 'No data found for the last 30 days.'
+var FOUND = 'Found in Apple Health.' // height, birth year, sex and wheelchair have no date
+var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete.']
+var latest = function (date) { return 'Latest data: ' + date }
+var items = function (list) { return '<div class="card">' + list.map(function (x) { return '<div class="item">' + x[0] + '<div class="small">' + x[1] + '</div></div>' }).join('') + '</div>' }
+var go = '<div class="card"><div class="go">Choose what Hale can read<svg viewBox="0 0 24 24"><use href="#chev"/></svg></div></div>'
+// With eight rows the last lines are below the edge of the phone: the page scrolls, and is drawn as it opens.
+var saved = '<div class="small note">' + SAVED[0] + '</div><div class="small" style="margin-top:8px">' + SAVED[1] + '</div>'
+var list = function (s) {
+  return '<h1>Connected data</h1>' + items([['Steps', s[0]], ['Sleep', s[1]], ['Workouts', s[2]], ['Weight', s[3]], ['Height', s[4]], ['Birth year', s[5]], ['Sex', s[6]], ['Wheelchair', s[7]]]) + go + saved
+}
+var steps = ['Open the Health app.', 'Tap your picture or initials at the top.', 'Tap Apps, then Hale.', 'Turn items on or off.']
+var screens = [
+  ['1. iPhone: everything found', list([latest('today'), latest('today'), latest('yesterday'), latest('3 December'), FOUND, FOUND, FOUND, FOUND])],
+  // The app can't know whether these are off or just empty, so it says only what is true in both cases.
+  ['2. iPhone: some items off or without data. Apple doesn\'t tell us which', list([latest('today'), latest('yesterday'), NO30, latest('3 December'), NOTHING, FOUND, FOUND, NOTHING])],
+  ['3. iPhone: nothing found', list([NO30, NO30, NO30, NO30, NOTHING, NOTHING, NOTHING, NOTHING])],
+  ['4. iPhone: the steps in words', '<h1>Choose what Hale can read</h1><div class="card">' + steps.map(function (x, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div>' + x + '</div></div>' }).join('') + '</div>'],
+  ['5. iPhone: not connected yet', '<h1>Connected data</h1><div>The app reads your steps, sleep, workouts, weight and height from Apple Health for your score and suggestions. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in Apple Health.</div><div class="gap">Next, your phone may ask what you want to share.</div><div class="btn">Connect Apple Health</div>']
+]
+var light = document.getElementById('light')
+light.innerHTML = screens.map(function (s) {
+  return '<div><div class="label">' + s[0] + '</div><div class="phone"><div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div><div class="page"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>' + s[1] + '</div></div></div>'
+}).join('')
+// The dark row is a copy of the light one: only the colours change.
+var dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+if (location.hash === '#light') dark.remove()
+if (location.hash === '#dark') light.remove()
+</script>
+</body>
+</html>
