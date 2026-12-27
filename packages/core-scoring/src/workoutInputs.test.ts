@@ -133,6 +133,12 @@ describe('active minutes from recorded workouts (scoring spec 6.1)', () => {
     expect(minutesOf([walk, workout('running', 1, 60, { at: 40 })])).toBe(20 + 120)
   })
 
+  it('without known pauses but with known weights, minutes that a run shares with the weights are taken off once', () => {
+    const sport = workout('sport', 1, 60, { pauses: 'unknown' })
+    const withWeights = { ...sport, strengthMinutes: 20, strengthActive: [part(sport, 40, 60)] }
+    expect(minutesOf([withWeights, workout('running', 1, 60, { at: 40 })])).toBe(40 + 80)
+  })
+
   it('unusable minutes count as 0', () => {
     const walk = workout('walking', 1, 60)
     expect(minutesOf([{ ...walk, minutes: Number.NaN }])).toBe(0)

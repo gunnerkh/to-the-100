@@ -79,7 +79,11 @@ const strengthTimeOf = (workout: WorkoutInput): readonly TimeSpan[] =>
 const minutesLeft = (workout: WorkoutInput, others: readonly WorkoutInput[], earlier: readonly WorkoutInput[]): number => {
   const taken = [...others.flatMap(strengthTimeOf), ...earlier.flatMap(activeTimeOf)]
   if (workout.active === null || workout.strengthActive === null) {
-    return nonNegative(workout.minutes - workout.strengthMinutes - minutesShared(activeTimeOf(workout), taken))
+    // `strengthMinutes` already takes the own strength off, so only what the others share beyond it comes off too.
+    const time = activeTimeOf(workout)
+    const ownStrength = strengthTimeOf(workout)
+    const sharedBeyondStrength = minutesShared(time, [...taken, ...ownStrength]) - minutesShared(time, ownStrength)
+    return nonNegative(workout.minutes - workout.strengthMinutes - sharedBeyondStrength)
   }
   return nonNegative(workout.minutes - minutesShared(workout.active, [...taken, ...workout.strengthActive]))
 }
@@ -122,7 +126,9 @@ const strengthMinutesEach = (workouts: readonly WorkoutInput[]) => {
 }
 
 /**
- * The strength days of one review week, by its `ageDays`: how many days ago each was, newest first. A day needs
+ * The strength days of one review week: how many days ago each was, newest first. `weekAgeDays` is the days from the
+ * week's last day to today in calendar days from midnight, as `daysAgo`. It isn't the week's `ageDays`: that counts from the
+ * check-in day (04:00), so between 00:00 and 04:00 it is one less. A day needs
  * `fitness.strengthDayMinMinutes` of recorded strength, added together, in whole minutes as in the health reader. The
  * days themselves, so a day that was also logged in the app counts once. Null when workouts can't be read or the week
  * wasn't read to its first day. The person's own answer still wins (`strengthDaysForWeek`).
