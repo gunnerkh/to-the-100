@@ -192,7 +192,7 @@ Seima, 27 December 2026, from the English with the evening changes. **NEEDS NATI
 | # | AZ | Back-translation | JA | Back-translation |
 |---|---|---|---|---|
 | 1 | Health Connect tətbiqinə qayıdın | Go back to the Health Connect app | ヘルスコネクトに戻る | Back to Health Connect |
-| 2 | {app} tətbiqi sağlamlıq məlumatlarınızdan necə istifadə edir | How the {app} app uses your health data | {app}による健康データの使い方 | How {app} uses health data |
+| 2 | Sağlamlıq məlumatlarınız {app} tətbiqində necə istifadə olunur | How your health data is used in the {app} app | {app}による健康データの使い方 | How {app} uses health data |
 | 3 | Versiya {version}, {date} | Version {version}, {date} | バージョン{version}、{date} | Version {version}, {date} |
 | 4 | Sağlamlıq məlumatları üzrə razılıq mətnini qəbul etsəniz və Health Connect tətbiqində icazə versəniz, {app} tətbiqi aşağıdakı məlumatları oxuyur. Hər məlumat növünü özünüz seçirsiniz. | If you accept the consent text about health information and give permission in the Health Connect app, the {app} app reads the data below. You choose each type of data yourself. | 健康情報の同意文に同意し、ヘルスコネクトで許可した場合に、{app}は下のデータを読み込みます。どのデータを許可するかは、種類ごとにご自身で選べます。 | If you agree to the health information consent text and allow it in Health Connect, {app} reads the data below. You can choose for each type which data to allow. |
 | 5 | Nəyi və nə üçün oxuyuruq | What we read and why | 読み込むデータとその理由 | The data we read and the reasons |
@@ -303,6 +303,8 @@ Seima, 27 December 2026, from the English with the evening changes. **NEEDS NATI
 | 50 | JA | 例外は最新の身長だけです。健康情報を削除する前のデータの場合があります。保存するのは、ご自身が承認した場合だけです。 (The only exception is the latest height. It may be data from before you deleted your health information. We save it only if you approve it.) | New English |
 
 **Seima, 27 December 2026:** all three are in the tables. The two AZ texts are word for word as above. In row 50 JA I joined the first two sentences (「例外は最新の身長だけで、…」), because the second one had no subject. The meaning is the same.
+
+**Row 2, AZ, changed after this check (Seima, 27 December 2026): approved for meaning by Dr. Fatima, 27 December 2026.** A title names the subject and makes no promise about where the data is; rows 19, 25 and 26 say what is on our servers. It must never be shortened to "only in the app". "Sağlamlıq məlumatlarınız {app} tətbiqində necə istifadə olunur" (How your health data is used in the {app} app) replaces "{app} tətbiqi sağlamlıq məlumatlarınızdan necə istifadə edir" (How the {app} app uses your health data). The longest word now has 14 letters instead of 17, so the title can grow to 150%. It still says what the page explains.
 
 **Answers to 6.6**
 - **1, row 8:** leaving out the part in Japanese is fine if the phone really shows 「エクササイズ」. If it shows another word, the part comes back. Not for outsiders before the check, in both languages.

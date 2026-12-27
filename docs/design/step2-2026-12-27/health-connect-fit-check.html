@@ -6,15 +6,15 @@
 <!-- LENGTH TEST ONLY. Seima's texts of 27 Dec 2026 (../../localisation/step2-health-connect-page-strings.md, section 6), approved for
      meaning by Dr. Fatima; a native speaker hasn't checked them yet. Today's build with accounts: steps and sleep only.
      Open with #titles, #az or #ja for one view; without a hash, all three. The page sets its own width.
-     #titles: the title at 200%, 150% and 130%, and a list that measures how far the longest piece of each short text can grow.
-     #az, #ja: the page at 100%, then at 200%. The title there stops at 130% (permissions.md 3.3).
+     #titles: the title at 200% and 150%, and a list that measures how far the longest piece of each short text can grow.
+     #az, #ja: the page at 100%, then at 200%. The title there stops at 150% (permissions.md 3.3).
      Phone: 360 x 800. A text that is too wide for its place gets "DOES NOT FIT" in the label above.
      Japanese: "|" marks where a title, a heading or the way back may break. Between two marks the words stay together. -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:max-content;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
 .set{--k:1;--t:1;display:flex;align-items:flex-start;gap:24px}
-.set.big{--k:2;--t:1.3}
+.set.big{--k:2;--t:1.5}
 .set + .set{margin-top:48px}
 .col{width:360px;flex:none}
 .label{font-size:20px;line-height:26px;min-height:52px;font-weight:600;margin-bottom:12px;display:flex;align-items:flex-end}
@@ -46,7 +46,7 @@ th,td{text-align:left;padding:8px 12px;border:1px solid #8C7355}
 var T = {
   az: {
     1: 'Health Connect tətbiqinə qayıdın',
-    2: 'Hale tətbiqi sağlamlıq məlumatlarınızdan necə istifadə edir',
+    2: 'Sağlamlıq məlumatlarınız Hale tətbiqində necə istifadə olunur', // shorter words, Seima, 27 Dec; Dr. Fatima is confirming the meaning
     3: 'Versiya 0.6, 27 dekabr 2026', // example
     4: 'Sağlamlıq məlumatları üzrə razılıq mətnini qəbul etsəniz və Health Connect tətbiqində icazə versəniz, Hale tətbiqi aşağıdakı məlumatları oxuyur. Hər məlumat növünü özünüz seçirsiniz.',
     5: 'Nəyi və nə üçün oxuyuruq',
@@ -224,7 +224,7 @@ function widest(pieces, size, weight, spacing) {
 function titles() {
   ;['az', 'ja'].forEach(function (lang) {
     var t = T[lang], set = newSet(lang, true)
-    ;[2, 1.5, 1.3].forEach(function (scale) {
+    ;[2, 1.5].forEach(function (scale) {
       var el = phone(set, lang.toUpperCase() + ', text 200%, title ' + Math.round(scale * 100) + '%', t, blocks(t).join(''))
       el.style.setProperty('--t', scale)
     })
@@ -237,9 +237,9 @@ function titles() {
       rows.push(['', 'Text in the cards', widest(words, 17, 600, 0), 296])
     }
     var box = document.createElement('div')
-    box.innerHTML = '<div class="label">' + lang.toUpperCase() + ', measured on this computer: 200% is needed</div><table><tr><th>Row</th><th>Text</th><th>Widest piece</th><th>Fits up to</th><th></th></tr>' + rows.map(function (r) {
-      var max = Math.floor(r[3] / r[2].width * 100)
-      return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2].piece + '</td><td>' + max + '%</td><td>' + (max < 200 ? 'DOES NOT FIT at 200%' : 'fits') + '</td></tr>'
+    box.innerHTML = '<div class="label">' + lang.toUpperCase() + ', measured on this computer: the title needs 150%, the rest 200%</div><table><tr><th>Row</th><th>Text</th><th>Widest piece</th><th>Fits up to</th><th></th></tr>' + rows.map(function (r) {
+      var max = Math.floor(r[3] / r[2].width * 100), need = r[0] === 2 ? 150 : 200
+      return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2].piece + '</td><td>' + max + '%</td><td>' + (max < need ? 'DOES NOT FIT at ' + need + '%' : 'fits') + '</td></tr>'
     }).join('') + '</table>'
     set.appendChild(box)
   })

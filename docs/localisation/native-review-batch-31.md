@@ -15,7 +15,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first | Dr. Fatima | Sending |
+| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. **Open:** row 2 AZ, changed after the check | Dr. Fatima | Sending |
 | 2 | The page is built and merged, so each row is the text in the app | Sulaman, then Kataoka | Sending |
 | 3 | Row 8: the word Health Connect itself shows for "Exercise", on a real phone in each language | Malik or Sulaman | Row 8 |
 | 4 | Founder sends it, **together with** [the page's text file](step2-health-connect-page-strings.md) | Founder | Answers |
@@ -64,6 +64,7 @@ It is the first sentence of `scoreInfo.change.paused`, whose AZ and JA Dr. Fatim
 10. **Row 25, AZ:** is it clear that the company may use the data only to run our servers?
 11. **Row 36, AZ:** is it clear that "iş barədə" means jobs?
 12. **Row 50, both:** is it clear that an older height can still be read after deleting, and is saved only if the person accepts it?
+13. **Row 2, AZ:** is "məlumatlarınız … istifadə olunur" fine in a title, or does it have to be "məlumatlarınızdan … istifadə olunur"? The shorter word lets the title grow with large text.
 
 ## 6. Comment sheet
 

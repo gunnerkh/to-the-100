@@ -11,8 +11,9 @@
 body{width:max-content;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;padding:40px 36px 48px}
 .light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--card:#FFFFFF;--div:#F0E4CF}
 .dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--card:#3B2D21;--div:#59442F}
-.set{--k:1;--w:390px;display:flex;align-items:flex-start;gap:32px}
-.set.large{--k:2;--w:360px}
+.set{--k:1;--t:1;--w:390px;display:flex;align-items:flex-start;gap:32px}
+/* The title stops at 150% (permissions.md 3.3). */
+.set.large{--k:2;--t:1.5;--w:360px}
 .set + .set{margin-top:56px}
 .col{width:var(--w);flex:none}
 .label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;white-space:nowrap}
@@ -29,7 +30,7 @@ body{width:max-content;background:#E7E3DB;font-family:-apple-system,BlinkMacSyst
 .back svg{width:24px;height:24px;flex:none}
 .home{position:absolute;z-index:1;left:50%;bottom:8px;width:120px;height:4px;margin-left:-60px;border-radius:2px;background:var(--sec)}
 .page{padding:0 16px}
-h1{font-size:calc(29px*var(--k));line-height:calc(36px*var(--k));font-weight:600;letter-spacing:-.2px;margin-top:8px}
+h1{font-size:calc(29px*var(--t));line-height:calc(36px*var(--t));font-weight:600;letter-spacing:-.2px;margin-top:8px}
 h2{font-size:calc(21px*var(--k));line-height:calc(27px*var(--k));font-weight:600;padding:28px 0 8px}
 b{font-weight:600}
 .version{font-size:calc(15px*var(--k));line-height:calc(20px*var(--k));color:var(--sec);margin:4px 0 12px}
