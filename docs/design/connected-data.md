@@ -85,7 +85,7 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | `connectedData.help` | Choose what {app} can read | Row and page title on iPhone |
 | Help page, steps 1 to 3 | Open the Health app. / Tap your picture or initials at the top. / Tap Apps, then {appIcon}. | From permissions 2.4. {appIcon}, because it is the name in the phone's own list. The path must be checked on a real iPhone |
 | Help page, step 4 | Turn items on or off. | |
-| `profile.weights.deleteBodyHealthApp` | This deletes the weight here, not in {healthApp}. | In Profile, [section 6](profile.md#6-weights-and-waists) |
+| `profile.weights.fromHealthApp`, `profile.weights.deleteBodyHealthApp` | In [Profile 6](profile.md#6-weights-and-waists) | Not on this screen. They come with the pull request that saves the weight |
 
 ## 7. Open
 

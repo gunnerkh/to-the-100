@@ -5,8 +5,8 @@
 <title>Connected data: do long lines fit at 360 wide? (for the team, not for the founder)</title>
 <!-- LENGTH TEST ONLY. The new Azerbaijani and Japanese lines are stand-ins by Halimat to test the length.
      They are not translations: Seima writes those. The item names (except Workouts), Back, "Open Health Connect",
-     the weight window's title, first line and buttons are the app's own words.
-     2696 px wide, two rows: AZ, then JA. Phone: 360 x 800, 32 pt status bar, 48 pt Android buttons at the bottom.
+     the weight window's title, its last sentence and the buttons are the app's own words.
+     2696 px wide, three rows: AZ, JA, then the weights from the health app in both. Phone: 360 x 800, 32 pt status bar, 48 pt Android buttons at the bottom.
      200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen.
      A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
 <style>
@@ -21,9 +21,13 @@ body{width:2696px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFon
 .back{min-height:48px;padding:0 16px;display:flex;align-items:center;color:#A84E0C;font-weight:600;flex:none}
 .scroll{flex:1;min-height:0;overflow:hidden}
 .big .scroll{overflow:visible}
+.scroll .dialog{border:2px solid #8C7355}
 .content{padding:8px 16px 64px}
 h1{font-size:calc(29px*var(--s));line-height:calc(36px*var(--s));font-weight:600;margin-bottom:16px}
-h2{font-size:21px;line-height:27px;font-weight:600}
+h2{font-size:calc(21px*var(--s));line-height:calc(27px*var(--s));font-weight:600}
+.weight{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.weight > div{flex:1;min-width:0}
+.weight > span{min-height:48px;display:flex;align-items:center;color:#A84E0C;font-weight:600;text-decoration:underline;flex:none}
 .small{font-size:calc(15px*var(--s));line-height:calc(20px*var(--s));color:#6B5744}
 .card{background:#fff;border-radius:28px;padding:0 16px}
 .gap{margin-top:12px}
@@ -53,7 +57,9 @@ var T = {
     choose: 'Hale tətbiqinin nələri oxuya biləcəyini seçin', open: 'Health Connect tətbiqini açın',
     saved: ['Bir məlumat növünü söndürsəniz, yeni heç nə oxunmur. Artıq saxlanılanlar qalır.', 'Onları silmək üçün Mən → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsinə keçin. Bu, yalnız bir növü yox, bütün sağlamlıq məlumatlarınızı silir. Yalnız doğum iliniz, cinsiniz və boyunuz şəxsi məlumatlarınızda qalır. Onları orada dəyişə bilərsiniz.'],
     steps: ['Health (Sağlamlıq) tətbiqini açın.', 'Yuxarıdakı şəklinizə və ya baş hərflərinizə toxunun.', 'Apps (Tətbiqlər), sonra Hale seçin.', 'Məlumat növlərini yandırın və ya söndürün.'],
-    del: ['Bu çəki silinsin?', '72,4 kq · 3 dekabr, cümə axşamı', 'Balınız onsuz yenidən hesablanacaq.', 'Bu, çəkini yalnız burada silir, Health Connect tətbiqində yox.', 'Qalsın', 'Silin']
+    weight: 'Çəki', rows: [['72,4 kq', '3 dekabr, cümə axşamı'], ['73 kq', '15 noyabr, bazar']],
+    fromApp: 'Bu çəki Health Connect tətbiqindən gəlir. Onu orada silsəniz, burada qala bilər. Onu burada da silə bilərsiniz.',
+    del: ['Bu çəki silinsin?', '72,4 kq · 3 dekabr, cümə axşamı', 'Bu, çəkini yalnız burada silir, Health Connect tətbiqində yox. Tətbiq həmin günün çəkisini bir daha köçürməyəcək, amma onu özünüz yaza bilərsiniz. Balınız onsuz yenidən hesablanacaq.', 'Qalsın', 'Silin']
   },
   ja: {
     back: '戻る', title: '連携しているデータ',
@@ -63,10 +69,21 @@ var T = {
     choose: 'ハレが読み込むデータを選ぶ', open: 'ヘルスコネクトを開く',
     saved: ['項目をオフにすると、新しいデータは読み込まれません。すでに保存したデータは残ります。', '削除するには、「自分」→「プライバシーとデータ」→「健康情報を削除する」を開いてください。1つの項目だけでなく、すべての健康情報が削除されます。生まれた年、性別、身長だけはプロフィールに残ります。プロフィールで変更できます。'],
     steps: ['「ヘルスケア」アプリを開きます。', '上にある自分の写真またはイニシャルをタップします。', '「アプリ」をタップして、「Hale」を選びます。', '項目をオンまたはオフにします。'],
-    del: ['この体重を削除しますか？', '72.4kg・12月3日（木）', 'この数値を除いて、スコアを計算しなおします。', 'ここにある体重だけを削除します。ヘルスコネクトの体重は削除されません。', '残しておく', '削除する']
+    weight: '体重', rows: [['72.4kg', '12月3日（木）'], ['73kg', '11月15日（日）']],
+    fromApp: 'この体重は、ヘルスコネクトから取り込んだものです。ヘルスコネクトで削除しても、ここに残ることがあります。ここでも削除できます。',
+    del: ['この体重を削除しますか？', '72.4kg・12月3日（木）', 'ここにある体重だけを削除します。ヘルスコネクトの体重は削除されません。この日の体重は、もう取り込まれませんが、自分で入力できます。この数値を除いて、スコアを計算しなおします。', '残しておく', '削除する']
   }
 }
 var html = ''
+var phone = function (lang, p) {
+  return '<div lang="' + lang + '"><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '"><div class="back">‹ ' + T[lang].back + '</div><div class="scroll"><div class="content">' + p[0] + '</div></div>' + p[3] + '</div></div>'
+}
+var weightList = function (t) {
+  return '<h1>' + t.weight + '</h1><div class="card">' + t.rows.map(function (w, i) { return '<div class="item"><div class="weight"><div>' + w[0] + '<div class="small">' + w[1] + '</div></div><span>' + t.del[4] + '</span></div>' + (i === 0 ? '<div class="small" style="padding:4px 0">' + t.fromApp + '</div>' : '') + '</div>' }).join('') + '</div>'
+}
+var weightWindow = function (t) {
+  return '<div class="dialog"><h2>' + t.del[0] + '</h2><div>' + t.del[1] + '</div><div style="margin-bottom:8px">' + t.del[2] + '</div><div class="btn pri">' + t.del[3] + '</div><div class="btn out">' + t.del[4] + '</div></div>'
+}
 ;['az', 'ja'].forEach(function (lang) {
   var t = T[lang]
   var list = function (states, end) {
@@ -75,24 +92,32 @@ var html = ''
   var iphone = list([t.today, t.today, t.nothing, t.date, t.old, t.arrived, t.arrived, t.nothing], '<div class="card gap"><div class="go"><div>' + t.choose + '</div></div></div>')
   var android = list([t.today, t.off, t.nothing, t.date, t.off], '<div class="btn out gap"><span>' + t.open + '</span></div>')
   var help = '<h1>' + t.choose + '</h1><div class="card">' + t.steps.map(function (x, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div>' + x + '</div></div>' }).join('') + '</div>'
-  var dialog = '<div class="shade"><div class="dialog"><h2>' + t.del[0] + '</h2><div>' + t.del[1] + '</div><div>' + t.del[2] + '</div><div style="margin-bottom:8px">' + t.del[3] + '</div><div class="btn pri">' + t.del[4] + '</div><div class="btn out">' + t.del[5] + '</div></div></div>'
   html += '<div class="set" lang="' + lang + '">'
   ;[
     [iphone, '', 'iPhone, 100%, as it opens', ''],
     [iphone, ' end', 'iPhone, 100%, scrolled to the end', ''],
     [android, '', 'Android, 100%', ''],
-    [android, '', 'deleting a weight, 100%', dialog],
+    [weightList(t), '', 'deleting a weight, 100%', '<div class="shade">' + weightWindow(t) + '</div>'],
     [iphone, ' big', 'iPhone, 200%, whole page', ''],
     [android, ' big', 'Android, 200%, whole page', ''],
     [help, ' big', 'steps in words, 200%', '']
-  ].forEach(function (p) {
-    html += '<div><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '"><div class="back">‹ ' + t.back + '</div><div class="scroll"><div class="content">' + p[0] + '</div></div>' + p[3] + '</div></div>'
-  })
+  ].forEach(function (p) { html += phone(lang, p) })
   html += '</div>'
 })
+// Third row: the weight list and the window. At 200% the window is drawn whole on a plain page; in the app it scrolls inside itself.
+html += '<div class="set">'
+;['az', 'ja'].forEach(function (lang) {
+  var t = T[lang]
+  ;[
+    [weightList(t), '', 'weight list, 100%', ''],
+    [weightList(t), ' big', 'weight list, 200%, whole page', ''],
+    [weightWindow(t), ' big', 'the window at 200%, drawn whole', '']
+  ].forEach(function (p) { html += phone(lang, p) })
+})
+html += '</div>'
 document.body.insertAdjacentHTML('beforeend', html)
 document.querySelectorAll('.phone').forEach(function (phone) {
-  var tooWide = Array.from(phone.querySelectorAll('h1,h2,.item div,.go div,.step div,.btn,.small,.dialog div')).some(function (el) { return el.scrollWidth > el.clientWidth })
+  var tooWide = Array.from(phone.querySelectorAll('h1,h2,.item div,.dialog,.go div,.step div,.btn,.small,.dialog div')).some(function (el) { return el.scrollWidth > el.clientWidth })
   if (tooWide) phone.previousElementSibling.textContent += ': DOES NOT FIT'
   if (phone.classList.contains('end')) { var s = phone.querySelector('.scroll'); s.scrollTop = s.scrollHeight }
 })
