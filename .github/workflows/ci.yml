@@ -50,6 +50,11 @@ jobs:
       run:
         working-directory: apps/backend
     steps:
+      # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
+      # starts. First step: a connection that already holds a port keeps it.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
       - uses: actions/checkout@v7
 
       # Third-party action pinned to a commit; the CLI version is pinned too.
@@ -105,6 +110,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
+      # starts. First step: a connection that already holds a port keeps it.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -142,3 +152,42 @@ jobs:
         if: always()
         working-directory: apps/backend
         run: supabase stop --no-backup
+
+  # RF-231: the server goes back to a backup and two phones come back (architecture 5.3.12, section 15). Two runs, each on a
+  # machine of its own: with the whole old database, and with none of its tables with answers. The script starts a
+  # stack of its own with its own project id and ports, empties and restores it, and removes it, also when a test fails. The
+  # keys are that stack's own development keys; no secrets or remote project.
+  restore-rehearsal:
+    name: Restore rehearsal (two phones, ${{ matrix.run }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [complete, left-out]
+    steps:
+      # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
+      # starts. First step: a connection that already holds a port keeps it.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55820-55829,55920-55929
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+
+      - name: Restore rehearsal
+        run: pnpm --filter @tothe100/backend test:restore
+        env:
+          REHEARSAL_RUN: ${{ matrix.run }}
