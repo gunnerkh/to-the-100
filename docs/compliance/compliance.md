@@ -31,7 +31,7 @@ The app must stay outside medical-device rules in every market. That depends on 
 
 ### 2.2 Product rules that keep the app in the wellness lane
 
-1. **No app-computed medical ranges.** Health numbers are scored on "measured in the last 12 months" plus the user's own answer about their doctor's target range ([scoring spec 6.5](../scoring/scoring-spec.md)).
+1. **No app-computed medical ranges.** Health numbers are scored on "measured in the last 12 months" plus the user's own answer about their doctor's target range: only a "Yes" counts; with "No", "Not sure" or no answer the reading is left out, never 0 ([scoring spec 6.5](../scoring/scoring-spec.md), RF-193, 27 Dec 2026, provisional until the physician signs).
 2. **Lab reports are import only.** AI extracts values, units and dates; the user confirms; the app never explains what a value means medically.
 3. **No disease prediction or lifespan prediction.** The score is "a habits score, not a medical test". No "biological age", "heart age", "years added" or risk percentages.
 4. **WHO-5 is a continuous trend with no cut-offs.** It never labels mood, never triggers alerts, never opens the crisis screen.

@@ -19,6 +19,7 @@ import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletion
 import { healthWordingReleaseProblem } from './healthWordingGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
+import { pendingSignOffs, signOffReleaseProblem } from './signOffGate'
 import { supportEmailReleaseProblem, webPageReleaseProblem } from './supportEmailGate'
 import { untranslatedReleaseProblem } from './untranslatedGate'
 
@@ -60,6 +61,20 @@ type EasProfile = {
 type EasConfig = { build: Record<string, EasProfile> }
 
 const easConfig: EasConfig = JSON.parse(read(join(appRoot, 'eas.json')))
+
+const packageScripts: Record<string, string> = JSON.parse(read(join(appRoot, 'package.json'))).scripts
+
+// EAS runs `eas-build-post-install` by its name. Without that line every check in this file stops running on EAS, and
+// nothing would show it.
+describe('the release checks run on EAS', () => {
+  it('eas-build-post-install runs the release check', () => {
+    expect(packageScripts['eas-build-post-install']).toBe('pnpm run release:check')
+  })
+
+  it('the release check runs this folder', () => {
+    expect(packageScripts['release:check']).toBe('jest --ci release/')
+  })
+})
 
 // The profile with everything it extends, the way EAS merges it (env, ios and android are merged key by key).
 const resolveProfile = (name: string): EasProfile => {
@@ -843,6 +858,39 @@ describe('unchecked health wording (#331)', () => {
     const refusal = healthWordingReleaseProblem('preview', { az: ['focusDetail.alcoholCaution', 'healthNumbers.safety.urgent'], ja: ['healthNumbers.step'] })
     expect(refusal).toMatch(/az: focusDetail\.alcoholCaution, healthNumbers\.safety\.urgent; ja: healthNumbers\.step\./)
     expect(refusal).toMatch(/A preview build needs the health-wording check first\./)
+  })
+})
+
+// Rules and texts the team may use before they are signed (feature plan step 2: 2g now, 2f later). EAS runs this file with
+// the profile's APP_VARIANT, so a preview or production build fails here until everyone has signed.
+describe('waiting for a signature (RF-193)', () => {
+  it('a preview or production build refuses while a signature is missing', () => {
+    expect(signOffReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it('the physician has not signed RF-193 yet: only a PR with the signed record may change this', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-193'))?.waitingFor).toEqual(['physician'])
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('%s build today: refused %s', (variant, isRefused) => {
+    expect(signOffReleaseProblem(variant) !== null).toBe(isRefused)
+  })
+
+  it.each(['preview', 'production'] as const)('everything signed, %s build: allowed', (variant) => {
+    expect(signOffReleaseProblem(variant, [])).toBeNull()
+  })
+
+  it('the refusal names every rule and who still has to sign', () => {
+    const refusal = signOffReleaseProblem('preview', [
+      { what: 'rule A', waitingFor: ['physician'] },
+      { what: 'text B', waitingFor: ['physician', 'counsel'] },
+    ])
+    expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature first\./)
   })
 })
 
