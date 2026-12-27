@@ -4,6 +4,7 @@ import {
   createCheckInRepository,
   createFocusRepository,
   createOnboardingRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createTobaccoRepository,
   createWeeklyAnswersRepository,
@@ -135,6 +136,7 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
   const weeklyRepositories = {
     weeklyAnswers: createWeeklyAnswersRepository(db),
     periodicAnswers: createPeriodicAnswersRepository(db),
+    healthWeights: createHealthWeightRepository(db),
     focus: createFocusRepository(db),
     state: createWeeklyReviewStateRepository(db),
   }

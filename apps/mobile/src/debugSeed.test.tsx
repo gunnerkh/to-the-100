@@ -4,15 +4,20 @@ import { historyFromSetup } from './reviewDays'
 import SeedHomeRoute from './app/debug/seed-home'
 import { setUpCheckIn } from './checkInTestHarness'
 import { DebugSeedScreen, HomeScreen } from './components'
+import { saveAppSeedHealthWeights } from './debugSeedServices'
 import {
   appSeedFlags,
   isDebugSeedEnabled,
   isSeedScenarioName,
   seedClockOffsetMs,
+  seedHealthWeightsFor,
   seedOnboardingFinishFor,
   seedRecordsFor,
+  seedScenarios,
+  type SeedScenarioName,
 } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
+import { useWeeklyReview } from './hooks'
 import { notBuiltTargetTestID } from './notBuiltTarget'
 import { parseAnswers } from './onboardingAnswers'
 import { openAppCheckInStore, openAppQuitPlanStore, openAppSync } from './onboardingServices'
@@ -41,6 +46,9 @@ jest.mock('expo-router', () => ({
 
 // The real store opens the encrypted database; in these tests it must never be reached at all.
 jest.mock('./onboardingServices', () => ({ openAppCheckInStore: jest.fn(), openAppDatabase: jest.fn(), openAppQuitPlanStore: jest.fn(), openAppSync: jest.fn() }))
+// Row IDs of the seeded weights: native too.
+let mockIds = 0
+jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${(mockIds += 1)}` }))
 // The dev clock's key-value file is native; the route test must not open it either.
 jest.mock('expo-sqlite/kv-store', () => ({
   SQLiteStorage: jest.fn(() => {
@@ -123,6 +131,8 @@ describe('seed link guard', () => {
     ['reviewDayTrendDown', true, undefined],
     ['reviewDayAreaAdded', false, '1'],
     ['reviewDayAreaAdded', true, ''],
+    ['healthWeights', false, '1'],
+    ['healthWeights', true, undefined],
   ])('%s with __DEV__ %s and EXPO_PUBLIC_E2E_SEED %p only goes Home and writes nothing', async (scenario, isDev, flag) => {
     setBuild(isDev, flag)
     mockScenario = scenario
@@ -517,6 +527,60 @@ describe('monthlyReviewDue scenarios', () => {
   it('are seed scenario names like the others', () => {
     expect(isSeedScenarioName('monthlyReviewDue')).toBe(true)
     expect(isSeedScenarioName('monthlyReviewDueHideWeight')).toBe(true)
+  })
+})
+
+// 2i: Profile's list with two weights from the health app, which no build may read yet (profile-weights-health-app.yaml).
+describe('healthWeights scenario', () => {
+  const saved = [
+    { day: '2026-11-28', kg: 74.6 },
+    { day: '2026-11-25', kg: 75.2 },
+  ]
+  // What Profile's list reads: the weekly review's data, without a restart after the seed.
+  const SavedWeights = () => <MockText testID="test.weights">{JSON.stringify(useWeeklyReview().data.healthWeights)}</MockText>
+
+  const seed = async (saveHealthWeights?: typeof saveAppSeedHealthWeights) => {
+    // Sunday 29 November 2026. The seed's own writer, on the tables of the test database.
+    const harness = await setUpWeeklyReview({ consent: false })
+    jest.mocked(openAppSync).mockResolvedValue({ healthWeights: harness.repositories.healthWeights, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
+    const onFinished = jest.fn()
+    await render(
+      <harness.Providers>
+        <DebugSeedScreen scenario="healthWeights" openCheckInStore={async () => harness.checkInStore} onFinished={onFinished} saveHealthWeights={saveHealthWeights} />
+        <SavedWeights />
+      </harness.Providers>,
+    )
+    return { ...harness, onFinished }
+  }
+
+  it('two weights next to each other, none from setup', async () => {
+    const { onFinished, repositories, onboardingRepository } = await seed(saveAppSeedHealthWeights)
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
+    expect(await repositories.healthWeights.load()).toEqual({ weights: saved, replacedDays: [], deletedDays: [] })
+    expect(screen.getByTestId('test.weights')).toHaveTextContent(JSON.stringify(saved))
+    const answers = parseAnswers(onboardingRepository.state?.answers)
+    expect(answers.profile).toMatchObject({ heightCm: 175, weightKg: null, hideWeight: false })
+    expect(onboardingRepository.consents.at(-1)?.granted).toBe(true)
+  })
+
+  it('one deleted here stays deleted when the link is opened again', async () => {
+    const { onFinished, repositories } = await seed(saveAppSeedHealthWeights)
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
+    await repositories.healthWeights.deleteWeight('2026-11-28', { updatedAt: 't' })
+    await saveAppSeedHealthWeights(seedHealthWeightsFor('healthWeights', '2026-11-29'), '2026-11-29')
+    expect((await repositories.healthWeights.load()).weights).toEqual([saved[1]])
+  })
+
+  it('without its writer it writes nothing and says so', async () => {
+    const { onFinished, repositories } = await seed()
+    expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
+    expect(onFinished).not.toHaveBeenCalled()
+    expect((await repositories.healthWeights.load()).weights).toEqual([])
+  })
+
+  it('no other scenario writes weights from the health app', () => {
+    const names = Object.keys(seedScenarios) as SeedScenarioName[]
+    expect(names.filter((name) => seedHealthWeightsFor(name, '2026-11-29').length > 0)).toEqual(['healthWeights'])
   })
 })
 

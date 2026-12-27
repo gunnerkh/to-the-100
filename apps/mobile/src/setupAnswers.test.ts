@@ -79,22 +79,22 @@ describe('hasLowWeight (compliance 6.3)', () => {
   const withWeight = (weightKg: number | null): OnboardingAnswers => ({ ...answers, profile: { ...answers.profile, weightKg } })
 
   it('uses the setup weight however old, with or without its day', () => {
-    expect(hasLowWeight(withWeight(48), { periodic: [], setupDay: '2020-01-01', now })).toBe(true)
-    expect(hasLowWeight(withWeight(48), { periodic: [], setupDay: null, now })).toBe(true)
+    expect(hasLowWeight(withWeight(48), { periodic: [], healthWeights: [], setupDay: '2020-01-01', now })).toBe(true)
+    expect(hasLowWeight(withWeight(48), { periodic: [], healthWeights: [], setupDay: null, now })).toBe(true)
   })
 
   it('uses the newest weight of all, and no weight or height is no protection', () => {
     const old = typed('weight', '2022-01-01', 48)
-    expect(hasLowWeight(withWeight(68), { periodic: [old], setupDay: '2021-01-01', now })).toBe(true)
-    expect(hasLowWeight(withWeight(68), { periodic: [old], setupDay: '2023-01-01', now })).toBe(false)
-    expect(hasLowWeight(withWeight(48), { periodic: [old, typed('weight', '2022-05-01', 68)], setupDay: '2021-01-01', now })).toBe(false)
-    expect(hasLowWeight(withWeight(null), { periodic: [typed('waist', '2026-12-01', 60)], setupDay, now })).toBe(false)
-    expect(hasLowWeight({ ...answers, profile: { ...answers.profile, heightCm: null, weightKg: 48 } }, { periodic: [], setupDay, now })).toBe(false)
+    expect(hasLowWeight(withWeight(68), { periodic: [old], healthWeights: [], setupDay: '2021-01-01', now })).toBe(true)
+    expect(hasLowWeight(withWeight(68), { periodic: [old], healthWeights: [], setupDay: '2023-01-01', now })).toBe(false)
+    expect(hasLowWeight(withWeight(48), { periodic: [old, typed('weight', '2022-05-01', 68)], healthWeights: [], setupDay: '2021-01-01', now })).toBe(false)
+    expect(hasLowWeight(withWeight(null), { periodic: [typed('waist', '2026-12-01', 60)], healthWeights: [], setupDay, now })).toBe(false)
+    expect(hasLowWeight({ ...answers, profile: { ...answers.profile, heightCm: null, weightKg: 48 } }, { periodic: [], healthWeights: [], setupDay, now })).toBe(false)
   })
 })
 
 describe('expiredBetween', () => {
-  const between = (from: string, to: string, periodic: ReturnType<typeof typed>[] = []) => expiredBetween(answers, { periodic, setupDay, from, to })
+  const between = (from: string, to: string, periodic: ReturnType<typeof typed>[] = []) => expiredBetween(answers, { periodic, healthWeights: [], setupDay, from, to })
 
   it('names the area only for the answer that became too old in between, with its day', () => {
     expect(between(addDays(setupDay, 85), addDays(setupDay, 90))).toEqual({})
@@ -109,7 +109,7 @@ describe('expiredBetween', () => {
 })
 
 describe('expiredDayFor', () => {
-  const expired = (day: string, periodic: ReturnType<typeof typed>[] = []) => expiredDayFor(answers, 'weight', day, { periodic, setupDay })
+  const expired = (day: string, periodic: ReturnType<typeof typed>[] = []) => expiredDayFor(answers, 'weight', day, { periodic, healthWeights: [], setupDay })
 
   it('gives the day of the newest answer, setup included, once it is too old', () => {
     expect(expired(addDays(setupDay, 90))).toBeNull()

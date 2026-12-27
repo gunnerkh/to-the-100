@@ -1,5 +1,5 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
-import { describeStorageFailure } from '@tothe100/platform-storage'
+import { describeStorageFailure, type HealthWeight } from '@tothe100/platform-storage'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
@@ -11,6 +11,7 @@ import {
   isOtherTobaccoRow,
   isSeedScenarioName,
   seedClockOffsetMs,
+  seedHealthWeightsFor,
   seedOnboardingFinishFor,
   seedRecordsFor,
   seedReviewDayFor,
@@ -19,7 +20,7 @@ import {
   seedWaitingReviewDayFor,
 } from '../../debugSeed'
 import type { DevClock } from '../../devClock'
-import { useCheckIn, useOnboarding, useOptionalQuitPlan, useSavedReadings, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors } from '../../hooks'
 import type { OnboardingAnswers, ProfileAnswers } from '../../onboardingAnswers'
 import { scoringQuitPlanFor, tobaccoRowFromOnboarding, type TobaccoRowValues } from '../../quitPlan'
 import type { QuitPlanStore } from '../../quitPlanStore'
@@ -42,6 +43,8 @@ export type DebugSeedScreenProps = {
   // Writes the scenario's profile to the synced profile row (debugSeedServices.ts). Every load lays that row over the
   // answers (RF-89), so without it a fresh install's empty row blanks the seeded birth year, sex and height.
   saveSyncedProfile?: (profile: ProfileAnswers) => Promise<void>
+  // Writes the scenario's weights from the health app, oldest first (debugSeedServices.ts). Needed by `healthWeights`.
+  saveHealthWeights?: (weights: readonly HealthWeight[], today: string) => Promise<void>
   // The tobacco row: a stored row that disagrees with the scenario's tobacco answer is reset to it. Without the store
   // such a row stops the seed with the error state instead.
   openQuitPlanStore?: () => Promise<QuitPlanStore>
@@ -66,6 +69,7 @@ export const DebugSeedScreen = ({
   clock,
   moveOnboardingFinish,
   saveSyncedProfile,
+  saveHealthWeights,
   openQuitPlanStore,
 }: DebugSeedScreenProps) => {
   const { t, i18n } = useTranslation()
@@ -81,6 +85,8 @@ export const DebugSeedScreen = ({
   const readingsEraseCount = useSavedReadings()?.readings.healthEraseCount
   const quitPlan = useOptionalQuitPlan()
   const reloadQuitPlan = quitPlan?.retry
+  // The saved weights are in the weekly review's data, which is read when the app opens.
+  const reloadWeekly = useOptionalWeeklyReview()?.reload
   // The tobacco row is read before the seed starts, so the live sources hold it (no quit plan provider: nothing to read).
   const isQuitPlanRead = quitPlan === null || quitPlan.status !== 'loading'
 
@@ -100,7 +106,7 @@ export const DebugSeedScreen = ({
     }
     const chosen = seedScenarioOf(scenario)
     const review = chosen.reviewDay
-    if ((review && (!clock || !moveOnboardingFinish)) || (chosen.trend && !moveOnboardingFinish)) {
+    if ((review && (!clock || !moveOnboardingFinish)) || (chosen.trend && !moveOnboardingFinish) || (chosen.healthWeights && !saveHealthWeights)) {
       setPhase('error')
       return
     }
@@ -128,6 +134,8 @@ export const DebugSeedScreen = ({
       if (profile && saveSyncedProfile) await saveSyncedProfile(profile)
       const finishedAt = seedOnboardingFinishFor(scenario, today)
       if (finishedAt && moveOnboardingFinish) await moveOnboardingFinish(finishedAt)
+      const weights = seedHealthWeightsFor(scenario, today)
+      if (weights.length > 0 && saveHealthWeights) await saveHealthWeights(weights, today)
       // The live tobacco row is the scoring base: one that disagrees with the scenario (a vape row from an earlier run)
       // is reset to the scenario's answer, or stops the seed when there is no store to reset it with.
       let resetRow: TobaccoRowValues | null = null
@@ -174,6 +182,7 @@ export const DebugSeedScreen = ({
       if (finishedAt || hadOffset || (clock?.offsetMs() ?? 0) !== 0) reloadOnboarding()
       retry()
       if (resetRow) reloadQuitPlan?.()
+      if (weights.length > 0) await reloadWeekly?.()
       onFinished()
     }
     seed().catch((error: unknown) => {
@@ -196,6 +205,8 @@ export const DebugSeedScreen = ({
     clock,
     moveOnboardingFinish,
     saveSyncedProfile,
+    saveHealthWeights,
+    reloadWeekly,
     openQuitPlanStore,
     scoringSources,
     reloadQuitPlan,

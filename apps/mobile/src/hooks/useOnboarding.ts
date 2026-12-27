@@ -8,6 +8,7 @@ import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, type ConsentMarket } from '../consts'
 import type { HealthLink } from '../healthAccess'
 import type { PauseReason } from '../healthConsent'
+import type { HealthWeightService } from '../healthWeight'
 import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
@@ -35,6 +36,10 @@ export type EmailSignIn = {
 // Platform services the onboarding screens use, injected so tests can pass fakes.
 export type OnboardingServices = {
   healthAdapter: HealthAdapter
+  // The latest weight from the health app (healthWeight.ts): the check-in asks for it. Left out: none is read (tests).
+  readLatestWeight?: HealthWeightService['readLatest']
+  // Profile's Delete on a weight from the health app. Left out: it can't be deleted (tests).
+  deleteHealthWeight?: HealthWeightService['deleteWeight']
   // The same reads for Connected data: they reject where `healthAdapter` answers "no data" for what is held back, and
   // don't start once `isWanted` says no (`createFlooredHealthAdapter`).
   healthReader: (isWanted: () => boolean) => HealthAdapter

@@ -41,7 +41,7 @@ describe('the shared check for height, weight and waist', () => {
 })
 
 describe('the last weight on this phone', () => {
-  const setup = { setupWeightKg: 80, completedAt: '2026-11-30T09:00:00.000Z' }
+  const setup = { setupWeightKg: 80, completedAt: '2026-11-30T09:00:00.000Z', healthWeights: [], isHealthOn: true }
   const weight = (answeredOn: string, value: number) => ({ answerType: 'weight' as const, answeredOn, value })
 
   it('is the newest one typed, not the one from setup, whatever the order of the rows', () => {
@@ -53,5 +53,21 @@ describe('the last weight on this phone', () => {
     expect(lastWeightFor('2026-12-05', { periodic: [], ...setup })).toEqual({ value: 80, ageDays: 5 })
     expect(lastWeightFor('2026-12-05', { periodic: [], ...setup, completedAt: null })).toBeNull()
     expect(lastWeightFor('2026-12-05', { periodic: [], ...setup, setupWeightKg: null })).toBeNull()
+  })
+
+  // Dr. Fatima, 28 December 2026 (rulings-2026-12-27.md, section 5, condition 1).
+  it('is the one from the health app when that is newer; on the same day the typed one', () => {
+    const healthWeights = [{ day: '2026-12-03', kg: 72.4 }, { day: '2026-12-01', kg: 72.8 }]
+    expect(lastWeightFor('2026-12-05', { ...setup, periodic: [weight('2026-12-02', 79)], healthWeights })).toEqual({ value: 72.4, ageDays: 2 })
+    expect(lastWeightFor('2026-12-05', { ...setup, periodic: [weight('2026-12-03', 78)], healthWeights })).toEqual({ value: 78, ageDays: 2 })
+    expect(lastWeightFor('2026-12-05', { ...setup, periodic: [], healthWeights })).toEqual({ value: 72.4, ageDays: 2 })
+    expect(lastWeightFor('2026-12-05', { ...setup, periodic: [], healthWeights: [{ day: '2026-11-30', kg: 72.4 }] })).toEqual({ value: 80, ageDays: 5 })
+    expect(lastWeightFor('2026-12-05', { ...setup, setupWeightKg: null, periodic: [], healthWeights })).toEqual({ value: 72.4, ageDays: 2 })
+  })
+
+  it('is never one from the health app without a valid health agreement', () => {
+    const healthWeights = [{ day: '2026-12-03', kg: 72.4 }]
+    expect(lastWeightFor('2026-12-05', { ...setup, periodic: [], healthWeights, isHealthOn: false })).toEqual({ value: 80, ageDays: 5 })
+    expect(lastWeightFor('2026-12-05', { ...setup, setupWeightKg: null, periodic: [], healthWeights, isHealthOn: false })).toBeNull()
   })
 })
