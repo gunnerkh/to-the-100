@@ -1,6 +1,8 @@
 import {
   aggregateGroupByPeriod,
   aggregateRecord,
+  ExerciseSegmentType,
+  ExerciseType,
   getGrantedPermissions,
   getSdkStatus,
   initialize,
@@ -11,29 +13,38 @@ import {
   SleepStageType,
 } from 'react-native-health-connect'
 import type { Permission, ReadRecordsOptions, RecordResult } from 'react-native-health-connect'
-import { healthConnectRecordTypes, requiredDataTypes } from './consts'
+import { toDailyWeights, toHeightCm } from './bodyMeasurements'
+import { coverageDayCount, healthConnectRecordTypes, healthConnectWorkoutKinds, profileDetails, requiredDataTypes } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthConnectSource, uniqueSources } from './dataSources'
-import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
+import { coveredMs, minuteMs, withoutPauses } from './intervals'
+import { bucketStartToLocalDateKey, createLocalDayRange, sleepQueryStart } from './localDays'
 import { mapHealthConnectPermission } from './permissionState'
 import type { HealthConnectSdkStatus } from './permissionState'
 import type {
   HealthAdapter,
   HealthDataType,
   HealthPermissionStatus,
+  HealthProfileDetail,
+  HealthProfileDetails,
   LocalDayRange,
+  RecordedWorkout,
   SleepSegment,
   SleepSegmentKind,
+  WorkoutKind,
 } from './types'
+import { startedFrom, toWorkouts } from './workouts'
 
 // Read-only, and no BackgroundAccessPermission or ReadHealthDataHistory: reads happen only in the foreground.
+// Workouts, weight and height have readers but are not asked for yet: the privacy text and the screens come first
+// (feature plan, 2a).
 const readPermissions: Permission[] = [
   { accessType: 'read', recordType: healthConnectRecordTypes.steps },
   { accessType: 'read', recordType: healthConnectRecordTypes.sleep },
 ]
 
-const sleepPageSize = 1000
-const maxSleepPages = 20
+const pageSize = 1000
+const maxPages = 20
 
 const toSdkStatus = (status: number): HealthConnectSdkStatus => {
   if (status === SdkAvailabilityStatus.SDK_AVAILABLE) {
@@ -68,6 +79,31 @@ export const sleepRecordToSegments = (record: RecordResult<'SleepSession'>): Sle
     kind: toSleepStageKind(stage.stage),
     sourceId,
   }))
+}
+
+const isKnownExercise = (name: string): name is keyof typeof healthConnectWorkoutKinds => Object.hasOwn(healthConnectWorkoutKinds, name)
+
+// A type newer than our list is 'other'.
+const workoutKindByType = (exerciseType: number): WorkoutKind => {
+  const name = Object.entries(ExerciseType).find(([, value]) => value === exerciseType)?.[0]
+  return name !== undefined && isKnownExercise(name) ? healthConnectWorkoutKinds[name] : 'other'
+}
+
+const toInterval = ({ startTime, endTime }: { startTime: string; endTime: string }) => ({ start: Date.parse(startTime), end: Date.parse(endTime) })
+
+// Only the times, the kind and the source are used: never the title, notes, laps or route. Health Connect has pauses only
+// as segments. Whether an app that writes none had a pause can't be seen, so its whole length counts.
+export const toRecordedWorkout = (record: RecordResult<'ExerciseSession'>): RecordedWorkout => {
+  const pauses = (record.segments ?? []).filter(({ segmentType }) => segmentType === ExerciseSegmentType.PAUSE)
+  const active = withoutPauses(toInterval(record), pauses.map(toInterval))
+  return {
+    start: new Date(record.startTime),
+    end: new Date(record.endTime),
+    minutes: Math.round(coveredMs(active) / minuteMs),
+    active,
+    kind: workoutKindByType(record.exerciseType),
+    sourceId: record.metadata?.dataOrigin ?? 'unknown',
+  }
 }
 
 const between = (start: Date, end: Date): ReadRecordsOptions['timeRangeFilter'] => ({
@@ -128,15 +164,15 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toDailySteps(buckets, range)
   }
 
-  const readSleepRecords = async (range: LocalDayRange) => {
+  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight'>(recordType: T, start: Date, end: Date) => {
     await ensureInitialized()
-    const records: RecordResult<'SleepSession'>[] = []
+    const records: RecordResult<T>[] = []
     let pageToken: string | undefined
-    for (let page = 0; page < maxSleepPages; page += 1) {
-      const result = await readRecords(healthConnectRecordTypes.sleep, {
-        timeRangeFilter: between(sleepQueryStart(range), range.end),
+    for (let page = 0; page < maxPages; page += 1) {
+      const result = await readRecords(recordType, {
+        timeRangeFilter: between(start, end),
         ascendingOrder: true,
-        pageSize: sleepPageSize,
+        pageSize,
         ...(pageToken ? { pageToken } : {}),
       })
       records.push(...result.records)
@@ -147,6 +183,8 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     }
     return records
   }
+
+  const readSleepRecords = (range: LocalDayRange) => readAllRecords(healthConnectRecordTypes.sleep, sleepQueryStart(range), range.end)
 
   const readSleepSegments = async (range: LocalDayRange) => (await readSleepRecords(range)).flatMap(sleepRecordToSegments)
 
@@ -165,6 +203,39 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     }
   }
 
+  const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
+    const records = await readAllRecords(healthConnectRecordTypes.workouts, range.start, range.end)
+    return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range)
+  }
+
+  const readWeights = async (range: LocalDayRange) => {
+    const records = await readAllRecords(healthConnectRecordTypes.weight, range.start, range.end)
+    const recordings = records.map((record) => ({
+      measuredAt: new Date(record.time),
+      kilograms: record.weight.inKilograms,
+      sourceId: record.metadata?.dataOrigin ?? 'unknown',
+    }))
+    return toDailyWeights(recordings, range)
+  }
+
+  // Health Connect has no birth date, sex or wheelchair use: those stay null, and the app asks. The height is searched only
+  // in the last 30 days, because older data needs the history permission, which we don't ask for.
+  const readProfileDetails = async (details: readonly HealthProfileDetail[] = profileDetails): Promise<HealthProfileDetails> => {
+    const noDetails = { birthYear: null, sex: null, heightCm: null, wheelchair: null }
+    if (!details.includes('heightCm')) {
+      return noDetails
+    }
+    await ensureInitialized()
+    const lastDays = createLocalDayRange(coverageDayCount)
+    const { records } = await readRecords(healthConnectRecordTypes.height, {
+      timeRangeFilter: between(lastDays.start, lastDays.end),
+      ascendingOrder: false,
+      pageSize: 1,
+    })
+    const metres = records[0]?.height.inMeters
+    return { ...noDetails, heightCm: toHeightCm(metres === undefined ? undefined : metres * 100) }
+  }
+
   return {
     platform: 'android',
     getPermissionStatus,
@@ -172,6 +243,9 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     readDailySteps,
     readSleepSegments,
     readDataSources,
+    readWorkouts,
+    readWeights,
+    readProfileDetails,
     openSettings: async () => openHealthConnectSettings(),
   }
 }

@@ -5,6 +5,7 @@ export {
   requiredDataTypes,
   stepsCoverageThreshold,
 } from './consts'
+export { toDailyWeights, toHeightCm } from './bodyMeasurements'
 export { computeSleepCoverage, computeStepsCoverage, coveragePercent } from './coverage'
 export { readHealthCoverageReport } from './coverageReport'
 export type { ReadHealthCoverageReportOptions } from './coverageReport'
@@ -22,8 +23,10 @@ export {
 } from './permissionState'
 export type { HealthConnectSdkStatus, HealthKitRequestStatus } from './permissionState'
 export { toSleepNights, toSleepSessions, unionMinutes } from './sleepNights'
+export { toWorkouts } from './workouts'
 export type {
   DailySteps,
+  DailyWeight,
   HealthAdapter,
   HealthCoverageReport,
   HealthDataSource,
@@ -32,8 +35,12 @@ export type {
   HealthPermissionState,
   HealthPermissionStatus,
   HealthPlatform,
+  HealthProfileDetail,
+  HealthProfileDetails,
   LocalDateKey,
   LocalDayRange,
+  RecordedWeight,
+  RecordedWorkout,
   SleepCoverage,
   SleepNight,
   SleepSegment,
@@ -41,4 +48,6 @@ export type {
   SleepSession,
   StepsBucket,
   StepsCoverage,
+  Workout,
+  WorkoutKind,
 } from './types'

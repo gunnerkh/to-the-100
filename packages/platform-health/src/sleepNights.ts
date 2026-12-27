@@ -1,33 +1,12 @@
 import { sleepSessionGapMinutes } from './consts'
+import { coveredMs, minuteMs, type Interval } from './intervals'
 import { toLocalDateKey } from './localDays'
 import type { LocalDayRange, SleepNight, SleepSegment, SleepSegmentKind, SleepSession } from './types'
-
-type Interval = { start: number; end: number }
-
-const minuteMs = 60_000
 
 const isValidSegment = (segment: SleepSegment) => segment.end.getTime() > segment.start.getTime()
 
 // Total minutes covered by the intervals, counting overlaps once (phone and watch recording the same night).
-export const unionMinutes = (intervals: readonly Interval[]): number => {
-  const sorted = [...intervals].sort((a, b) => a.start - b.start)
-  let totalMs = 0
-  let current: Interval | undefined
-  for (const interval of sorted) {
-    if (current && interval.start <= current.end) {
-      current.end = Math.max(current.end, interval.end)
-      continue
-    }
-    if (current) {
-      totalMs += current.end - current.start
-    }
-    current = { ...interval }
-  }
-  if (current) {
-    totalMs += current.end - current.start
-  }
-  return Math.round(totalMs / minuteMs)
-}
+export const unionMinutes = (intervals: readonly Interval[]): number => Math.round(coveredMs(intervals) / minuteMs)
 
 const intervalsOfKind = (segments: readonly SleepSegment[], kind: SleepSegmentKind): Interval[] =>
   segments
