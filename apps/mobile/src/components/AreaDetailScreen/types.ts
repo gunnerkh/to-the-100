@@ -11,6 +11,8 @@ export type AreaLink =
   | { to: 'connectHealth' }
   // Health numbers entry (health-numbers 3): straight to that number's number pad; null opens the chooser.
   | { to: 'healthNumberEntry'; number: HealthNumberId | null }
+  // Every saved reading (health-numbers 6).
+  | { to: 'pastReadings' }
   // One question of Areas to add; the page of the list is only opened from Home.
   | { to: 'addQuestion'; question: EntryQuestion }
   | { to: 'scoreConsent' }

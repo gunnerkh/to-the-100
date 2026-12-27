@@ -16,13 +16,15 @@ export type AppTextProps = {
   // Long press to copy (the cap state's support address, other-screens 3).
   selectable?: boolean
   isCentred?: boolean
+  // For a title whose longest word wouldn't fit at 200%.
+  maxScale?: number
   testID?: string
   // Lets a screen move screen-reader focus to this line (focus detail 5.1: the progress line as the fallback).
   ref?: Ref<ComponentRef<typeof Text>>
 }
 
 // Text that scales up to 200% and never truncates (design README 5).
-export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, isCentred = false, testID, ref }: AppTextProps) => {
+export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, isCentred = false, maxScale = maxFontSizeMultiplier, testID, ref }: AppTextProps) => {
   const themeColors = useThemeColors()
   const color = variant === 'secondary' || variant === 'quiet' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
@@ -34,7 +36,7 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
       accessibilityLabel={accessibilityLabel}
       testID={testID}
       selectable={selectable}
-      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      maxFontSizeMultiplier={maxScale}
       style={[styles[variant], isCentred && styles.centred, { color }]}
     >
       {children}

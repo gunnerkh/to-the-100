@@ -66,6 +66,7 @@ import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
+import { createPastReadingsStore, type PastReadingsStore } from './pastReadings'
 import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
@@ -735,8 +736,13 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
   })
 }
 
-// A reading saved on this phone: the entry screen writes it itself.
+// A reading saved, changed or deleted on this phone: the Health numbers screens write it themselves.
 export const appReadingChanges = createChangeSignal()
+
+const onReadingsChanged = (sync: AppSync) => (listener: () => void) => {
+  const unsubscribes = [appReadingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+}
 
 // The saved health readings, for the score, Home, Areas to add and the Health numbers page. Read again after a reading saved
 // here, a pull from another phone and a health erase.
@@ -745,14 +751,15 @@ export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> =
   const db = await openPersonalDatabase()
   return createSavedReadingsStore(
     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
-    {
-      readHealthEraseCount: () => readHealthEraseCount(db),
-      onExternalChange: (listener) => {
-        const unsubscribes = [appReadingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
-        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
-      },
-    },
+    { readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
   )
+}
+
+// The same readings with their values, for the past readings list and the change page.
+export const openAppPastReadingsStore = async (): Promise<PastReadingsStore> => {
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  return createPastReadingsStore(sync.healthNumbers, { readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) })
 }
 
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database. The three

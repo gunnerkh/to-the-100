@@ -1,0 +1,226 @@
+import type { HealthNumberRecord } from '@tothe100/platform-storage'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusNow, focusOn, type FocusTarget } from '../../accessibilityFocus'
+import type { HealthNumberId } from '../../areaDetail'
+import { longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing } from '../../consts'
+import { useStoreRead, useThemeColors } from '../../hooks'
+import { pastReadingsSections, type PastReadingsSection, type PastReadingsStore } from '../../pastReadings'
+import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
+import { TopBar } from '../TopBar'
+import { HealthNumbersGate } from './HealthNumbersGate'
+import { useHomeWithoutConsent } from './hooks'
+import { PastReadingRow } from './PastReadingRow'
+import { PastReadingsSkeleton } from './PastReadingsSkeleton'
+import { ReadingsLoadError } from './ReadingsLoadError'
+
+export type PastReadingsScreenProps = {
+  openStore: () => Promise<PastReadingsStore>
+  // Null: the chooser.
+  onAdd: (number: HealthNumberId | null) => void
+  onOpen: (id: string) => void
+  onBack: () => void
+  onHome: () => void
+}
+
+const firstRowCount = 20
+
+// Every saved reading (docs/design/health-numbers.md 6), from "See all readings" on the Health numbers page.
+export const PastReadingsScreen = (props: PastReadingsScreenProps) => (
+  <HealthNumbersGate testID="healthNumbers.list" onHome={props.onHome}>
+    <LoadedPastReadings {...props} />
+  </HealthNumbersGate>
+)
+
+const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastReadingsScreenProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const hasConsent = useHomeWithoutConsent(onHome)
+  const { status, data, retry } = useStoreRead(openStore, 'pastReadings')
+  const sections = useMemo(() => (data ? pastReadingsSections(data.records) : null), [data])
+  const titleRef = useRef<FocusTarget>(null)
+  // The controls that open another screen, by record ID or `add.<number>`.
+  const targets = useRef(new Map<string, FocusTarget>())
+  const openedFrom = useRef<string | null>(null)
+  const isInFront = useRef(true)
+
+  // Back from adding or changing one: the screen reader's focus goes to what was tapped, or to the title when it is gone.
+  const focusOpened = useCallback(() => {
+    const key = openedFrom.current
+    if (key !== null) focusNow({ current: targets.current.get(key) }, titleRef)
+  }, [])
+  useFocusEffect(
+    useCallback(() => {
+      isInFront.current = true
+      const frame = requestAnimationFrame(focusOpened)
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        onBack()
+        return true
+      })
+      return () => {
+        isInFront.current = false
+        cancelAnimationFrame(frame)
+        subscription.remove()
+      }
+    }, [focusOpened, onBack]),
+  )
+  // The list can be read again a moment after the return, and the row be gone only then. Behind another screen the focus
+  // stays there.
+  useEffect(() => {
+    const key = openedFrom.current
+    if (key === null || !isInFront.current || targets.current.get(key)) return undefined
+    openedFrom.current = null
+    const frame = focusOn(titleRef)
+    return () => cancelAnimationFrame(frame)
+  }, [data])
+
+  const setTarget = (key: string, target: FocusTarget) => {
+    if (target) targets.current.set(key, target)
+    else targets.current.delete(key)
+  }
+  const open = (key: string, go: () => void) => {
+    openedFrom.current = key
+    go()
+  }
+  const tryAgain = () => {
+    // The button goes while it loads.
+    focusNow(titleRef)
+    retry()
+  }
+
+  if (!hasConsent) return null
+  return (
+    <View testID="healthNumbers.list" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="healthNumbers.list.scroll" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section * 3 }]}>
+        <TopBar onBack={onBack} testID="healthNumbers.list.back">
+          <AppText variant="title" maxScale={longTitleMaxFontSizeMultiplier} ref={(view) => void (titleRef.current = view)} testID="healthNumbers.list.title">
+            {t(pillarLabelKeys.healthNumbers)}
+          </AppText>
+        </TopBar>
+        <PrimaryButton
+          ref={(view) => setTarget('add', view)}
+          label={t('pillar.healthNumbers.addReading')}
+          onPress={() => open('add', () => onAdd(null))}
+          testID="healthNumbers.list.add"
+        />
+        {sections ? (
+          <>
+            {sections.map((section) => (
+              <Section
+                key={section.number}
+                {...section}
+                setTarget={setTarget}
+                onAdd={() => open(`add.${section.number}`, () => onAdd(section.number))}
+                onOpen={(id) => open(id, () => onOpen(id))}
+              />
+            ))}
+            <View style={styles.besideCard}>
+              <AppText variant="secondary" testID="healthNumbers.list.label.helper">
+                {t('healthNumbers.list.helper')}
+              </AppText>
+            </View>
+          </>
+        ) : status === 'error' ? (
+          <ReadingsLoadError onRetry={tryAgain} testID="healthNumbers.list" />
+        ) : (
+          <PastReadingsSkeleton />
+        )}
+      </ScrollView>
+    </View>
+  )
+}
+
+type SectionProps = PastReadingsSection & {
+  setTarget: (key: string, target: FocusTarget) => void
+  onAdd: () => void
+  onOpen: (id: string) => void
+}
+
+const Section = ({ number, records, setTarget, onAdd, onOpen }: SectionProps) => {
+  const { t } = useTranslation()
+  const [isOlderShown, setOlderShown] = useState(false)
+  const firstOlder = useRef<FocusTarget>(null)
+  const name = t(`pillar.healthNumbers.${number}.name`)
+  const shown = isOlderShown ? records : records.slice(0, firstRowCount)
+  const showOlder = () => {
+    setOlderShown(true)
+    // The link is gone.
+    focusOn(firstOlder)
+  }
+
+  const rowFor = (reading: HealthNumberRecord, index: number) => (
+    <PastReadingRow
+      key={reading.id}
+      ref={(view) => {
+        setTarget(reading.id, view)
+        if (index === firstRowCount) firstOlder.current = view
+      }}
+      reading={reading}
+      onPress={() => onOpen(reading.id)}
+      testID={`healthNumbers.list.reading.${number}.${index + 1}`}
+    />
+  )
+
+  return (
+    <View testID={`healthNumbers.list.section.${number}`} style={styles.section}>
+      <View style={styles.besideCard}>
+        <AppText variant="question">{name}</AppText>
+      </View>
+      <DividedCard>
+        {records.length === 0 ? (
+          <View style={styles.empty}>
+            <AppText variant="quiet">{t('pillar.detail.notAddedYet')}</AppText>
+            <View style={styles.addLink}>
+              <TextLink
+                ref={(view) => setTarget(`add.${number}`, view)}
+                isFlush
+                isEndAligned
+                label={t('pillar.detail.addPart')}
+                accessibilityLabel={t('pillar.detail.addPartA11y', { part: name })}
+                onPress={onAdd}
+                testID={`healthNumbers.list.section.${number}.add`}
+              />
+            </View>
+          </View>
+        ) : (
+          shown.map(rowFor)
+        )}
+        {shown.length < records.length ? (
+          <TextLink isFlush label={t('healthNumbers.list.showOlder')} onPress={showOlder} testID={`healthNumbers.list.section.${number}.showOlder`} />
+        ) : null}
+      </DividedCard>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.item,
+    gap: spacing.section,
+  },
+  section: {
+    gap: spacing.cardGap,
+  },
+  besideCard: {
+    marginHorizontal: 4,
+  },
+  // "Add" beside "Not added yet" when both fit, else under it, at the end side, as on the Health numbers page.
+  empty: {
+    minHeight: 56,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.cardGap,
+  },
+  addLink: {
+    marginStart: 'auto',
+  },
+})

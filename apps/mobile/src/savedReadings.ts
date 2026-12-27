@@ -19,6 +19,9 @@ export type ReadingsForScore = Pick<SavedReadings, 'readings' | 'bloodSugarLeftO
 
 export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut: false, readings: [] }
 
+/** Any saved reading, also one that doesn't count. */
+export const hasSavedReadings = ({ readings }: SavedReadings): boolean => readings.length > 0
+
 export type SavedReadingsStore = {
   load: () => Promise<SavedReadings>
   readHealthEraseCount?: () => Promise<number>

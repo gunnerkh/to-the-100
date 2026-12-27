@@ -1,0 +1,104 @@
+import type { HealthNumberRecord } from '@tothe100/platform-storage'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { spacing } from '../../consts'
+import { numberForType } from '../../healthNumberEntry'
+import { useLeaveInFront, useStoreRead, useThemeColors } from '../../hooks'
+import type { PastReadingsStore } from '../../pastReadings'
+import { TopBar } from '../TopBar'
+import { EntryFlow } from './EntryFlow'
+import { HealthNumbersGate, HealthNumbersLoading } from './HealthNumbersGate'
+import { healthNumbersToast } from './healthNumbersToast'
+import { useEntryPreferences, useHomeWithoutConsent } from './hooks'
+import { ReadingsLoadError } from './ReadingsLoadError'
+import type { HealthNumberEntryServices } from './types'
+
+export type HealthNumberEditScreenProps = {
+  // The record ID of the reading.
+  id: string
+  openStore: () => Promise<PastReadingsStore>
+  services: HealthNumberEntryServices
+  // To the past readings.
+  onClose: () => void
+  onHome: () => void
+}
+
+// Change or delete a saved reading (docs/design/health-numbers.md 7): the entry's two steps, filled in.
+export const HealthNumberEditScreen = (props: HealthNumberEditScreenProps) => (
+  <HealthNumbersGate testID="healthNumbers.edit" onHome={props.onHome}>
+    <LoadedEditScreen {...props} />
+  </HealthNumbersGate>
+)
+
+const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNumberEditScreenProps) => {
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const hasConsent = useHomeWithoutConsent(onHome)
+  const preferences = useEntryPreferences(services, hasConsent)
+  const { status, data, retry } = useStoreRead(openStore, 'pastReadings')
+  const { leave } = useLeaveInFront()
+  // As it was when the page opened: a change on another phone doesn't replace what is being typed; the last save wins.
+  const [reading, setReading] = useState<HealthNumberRecord | null>(null)
+  const isDeleting = useRef(false)
+  const found = data?.records.find((record) => record.id === id)
+  if (found && !reading) setReading(found)
+  // Deleted on another phone, or with all health information.
+  const isGone = status === 'ready' ? !found : reading !== null && data === null
+
+  const close = useCallback(() => leave(onClose), [leave, onClose])
+  const closeAsGone = useCallback(
+    () =>
+      leave(() => {
+        healthNumbersToast.show('healthNumbers.edit.gone')
+        onClose()
+      }),
+    [leave, onClose],
+  )
+
+  useEffect(() => {
+    if (!isGone || !hasConsent || isDeleting.current) return undefined
+    // A frame later: an open window closes first (AppModal).
+    const frame = requestAnimationFrame(closeAsGone)
+    return () => cancelAnimationFrame(frame)
+  }, [closeAsGone, hasConsent, isGone])
+
+  const deleteReading = async () => {
+    isDeleting.current = true
+    try {
+      await services.deleteReading(id)
+    } catch (error) {
+      isDeleting.current = false
+      throw error
+    }
+  }
+
+  if (reading && preferences) {
+    return (
+      <EntryFlow
+        number={numberForType(reading.numberType)}
+        preferences={preferences}
+        services={services}
+        isOpen={hasConsent && !isGone}
+        onClose={close}
+        editing={{ reading, onDelete: deleteReading, onGone: closeAsGone }}
+      />
+    )
+  }
+  if (!hasConsent || isGone) return null
+  if (status !== 'error') return <HealthNumbersLoading testID="healthNumbers.edit" />
+  return (
+    <View testID="healthNumbers.edit" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <TopBar onBack={close} testID="healthNumbers.edit.back" />
+      <ReadingsLoadError onRetry={retry} testID="healthNumbers.edit" />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    paddingHorizontal: spacing.screenPadding,
+    gap: spacing.card,
+  },
+})

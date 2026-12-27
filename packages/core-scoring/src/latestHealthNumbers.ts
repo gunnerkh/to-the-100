@@ -31,7 +31,7 @@ export type LatestHealthNumbersOptions = {
   savedBy?: Date
 }
 
-type HealthNumberComponent = 'bloodPressure' | 'bloodSugar' | 'cholesterol'
+export type HealthNumberComponent = 'bloodPressure' | 'bloodSugar' | 'cholesterol'
 
 // HbA1c and fasting glucose share one component, and so do LDL and non-HDL; neither marker outranks the other.
 const componentByMarker: Readonly<Record<HealthNumberMarker, HealthNumberComponent>> = {
@@ -135,4 +135,10 @@ export const latestHealthNumbers = (
     cholesterol: toInput(latestFor('cholesterol', counted), todayNumber),
     bloodSugarLeftOut: options.bloodSugarLeftOut ?? false,
   }
+}
+
+/** The reading `latestHealthNumbers` takes for a component, so a screen can show that one, or null. */
+export const latestReadingFor = (component: HealthNumberComponent, readings: readonly StoredHealthReading[], today: string): StoredHealthReading | null => {
+  const todayNumber = dayNumberOf(today)
+  return todayNumber === null ? null : (latestFor(component, countedReadings(readings, todayNumber, undefined))?.reading ?? null)
 }

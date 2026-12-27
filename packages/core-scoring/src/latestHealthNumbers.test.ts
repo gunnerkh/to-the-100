@@ -1,7 +1,7 @@
 /** Which stored reading scores (scoring spec 6.5 and section 12 cases 20-22; Dr. Fatima's RF-27 ruling, section 3). */
 import { describe, expect, it } from 'vitest'
 import { calculateScore } from './calculateScore'
-import { latestHealthNumbers, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
+import { latestHealthNumbers, latestReadingFor, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
 import { baseInput, componentEarned, pillar } from './testing'
 
 const today = '2026-12-06'
@@ -211,6 +211,16 @@ describe('latestHealthNumbers', () => {
       expect(chosen([{ ...night, measuredOn: '2026-12-08' }])).toBeNull()
       expect(readingDayFor({ ...night, savedAt: 'unknown' })).toBe('2026-12-07')
     })
+  })
+
+  it('latestReadingFor gives the reading the score uses, also one with "No"', () => {
+    const readings = [
+      reading({ id: 'a', marker: 'hba1c', measuredOn: '2026-11-01' }),
+      reading({ id: 'b', marker: 'fasting_glucose', measuredOn: '2026-12-01', inTargetRange: 'no' }),
+      reading({ id: 'c', marker: 'hba1c', measuredOn: '2026-12-05', deleted: true }),
+    ]
+    expect(latestReadingFor('bloodSugar', readings, today)?.id).toBe('b')
+    expect(latestReadingFor('cholesterol', readings, today)).toBeNull()
   })
 
   it('blood sugar left out (HN8): unmeasured whatever readings exist', () => {

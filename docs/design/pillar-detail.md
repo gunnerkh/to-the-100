@@ -802,7 +802,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | What counts | `area.detail.whatCounts` | Part rows `area.detail.part.<componentId>` (for example `area.detail.part.steps`); add links `area.detail.addPart.<componentId>`; `area.detail.gapHelper` |
 | Your data | `area.detail.data` | Rows `area.detail.data.row0` … `.row6` (newest first) |
 | Points | `area.detail.points` | `area.detail.points.part.<componentId>`, `area.detail.weight`, `area.detail.source`, `area.detail.latest`, `area.detail.whyMatters`, `area.detail.howScoreWorks`, `area.detail.pointsHidden`, `area.detail.pointsFromQuit` (new, 1 Dec 2026: the Smoke-free S2 points line, either text, section 11) |
-| Health numbers rows | | `area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`); `area.detail.readingTarget.<number>` (the target line button); `area.detail.readingAdd.<number>` |
+| Health numbers rows | | `area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`); `area.detail.readingTarget.<number>` (the target line button); `area.detail.readingAdd.<number>`; `area.detail.readings.seeAll` (2c, with at least one saved reading) |
 | Target answer sheet | `area.target` | `area.target.answer.yes`, `.answer.no`, `.answer.notSure`, `area.target.close` |
 | Change focus sheet | `area.changeFocus` | `area.changeFocus.confirm`, `.keep`, `.close` |
 | Why this matters | `area.why` | `area.why.title`, `area.why.text`, `area.why.evidence`, `area.why.source0` … `.source2`, `area.why.needsInternet`, `area.why.howScoreWorks` |

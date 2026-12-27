@@ -535,6 +535,7 @@ describe('the links on Home and Activity', () => {
           expiredLine={(day) => day}
           readingDate={(day) => day}
           onOpen={onOpen}
+          onOpenReadings={onOpen}
           onConnectHealth={onConnectHealth}
         />
       </app.Providers>,

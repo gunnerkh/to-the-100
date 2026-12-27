@@ -78,6 +78,9 @@ export const lineHeights = {
 // 200% system text size (design README, section 5).
 export const maxFontSizeMultiplier = 2
 
+// The title "Health numbers" in Azerbaijani: at 200% its long word is wider than a small phone (Halimat, 27 Dec 2026).
+export const longTitleMaxFontSizeMultiplier = 1.5
+
 // Bottom tab labels grow only up to 1.2x (about 17 pt); design README, section 5 exception (RF-109).
 export const tabLabelMaxFontSizeMultiplier = 1.2
 
