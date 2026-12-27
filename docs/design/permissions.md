@@ -80,7 +80,7 @@ Checked with the SDK status before showing the Connect button:
 ### 3.3 Health Connect rationale screen ("How Hale uses your health data")
 **Not built yet (checked in the code, 27 Dec 2026).** The `react-native-health-connect` plugin adds the two entries below to the manifest, so Health Connect can open our app, but the app has no such page and none of its texts. `packages/platform-health/README.md` lists it as open. It must be there before the store build (3.2). It is row 2j of the [feature plan](../process/feature-plan-2026-12-26.md).
 
-**Pictures (27 Dec 2026, for the founder; not approved yet):** [health-connect-page.html](step2-2026-12-27/health-connect-page.html): `#light`, `#dark`, `#large` (200% on 360 wide), `#later` (with workouts, weight, height and blood pressure) and `#phone` (a build without accounts). English; Azerbaijani and Japanese follow Seima's texts.
+**Pictures (27 Dec 2026, for the founder; not approved yet):** [health-connect-page.html](step2-2026-12-27/health-connect-page.html): `#light`, `#dark`, `#large` (200% on 360 wide), `#later` (with workouts, weight, height and blood pressure) and `#phone` (a build without accounts). English. [health-connect-fit-check.html](step2-2026-12-27/health-connect-fit-check.html): length test for the team in Azerbaijani and Japanese, 360 wide (`#titles`, `#az`, `#ja`).
 
 **Two parts.** First (2j, now): the page below with the "Health Connect data" section only, enough for team builds outside the store. Second, before any store release: the full privacy policy under it (Layout, "Second part").
 
@@ -135,7 +135,9 @@ Required by Health Connect. Android only. One page, reached two ways (the same s
 The three texts here (heading, link, small text) aren't in the signed list yet: Dr. Fatima and Seima, with the second part. The page then has a second thing to tap (the link), so the sentence "the only thing that can be tapped" above changes.
 
 **Large text and screen reader**
-- Everything grows to 200%, the title and the top bar too. "Back to Health Connect" then takes two lines and stays in words, also from 150% (other pages show only the arrow there): here it says where it leads.
+- Everything grows to 200%, the top bar too. **Only the title stops at 130%** (proposal, 27 Dec 2026; the fit check decides): the Azerbaijani word "məlumatlarınızdan" is wider than a 360 pt phone above that. At 200% the headings (42 pt) are then a little larger than the title (38 pt). A shorter Azerbaijani title could go to 150%.
+- **Japanese lines** in the title, the headings and the way back break only at these marks (drawn with `joinCharacters`; the screen reader gets the plain text): ヘルスコネクトに|戻る · ハレによる|健康データの|使い方 · 読み込む|データと|その理由 · 保存場所と|保存期間 · 見ることが|できる人 · 決して|行わないこと · 停止と|削除の方法 · データを|守る方法.
+- "Back to Health Connect" then takes two lines and stays in words, also from 150% (other pages show only the arrow there): here it says where it leads.
 - Focus starts on the title. Order: title, version, introduction, then heading by heading; "Back to Health Connect" comes before the title. The title and every heading are marked as headings. Each line of the list is one element, not the whole row: some rows have five lines, too long to hear in one go. "→" is read as "then" (`pathArrowA11y`).
 - Test IDs: `healthConnectPage` with `.screen`, `.back`, `.title`, `.version`, and `.line.<key>` for each line, for example `.line.keptPhone`.
 
