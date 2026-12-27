@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ConnectStepReturn } from '../../connectStepReturn'
 import { addDays } from '../../checkInAnswers'
 import { spacing } from '../../consts'
-import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useScoreLoadError, useThemeColors } from '../../hooks'
 import { AreasSection } from './AreasSection'
 import { AreasToAddCard } from './AreasToAddCard'
 import { FocusCard } from './FocusCard'
@@ -43,7 +43,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const themeColors = useThemeColors()
   const { services } = useOnboarding()
   const { history: reviewDays } = useReviewDays()
-  const { status, checkInDay, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
+  const { checkInDay, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
   const [messageHeight, setMessageHeight] = useState(0)
   const messageOnHome = logNotSaved?.place === 'home' ? logNotSaved : null
   const home = useHomeView()
@@ -52,9 +52,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const canAddAreas = useOptionalWeeklyReview() !== null && quitPlan !== null
   // The Smoke-free pill follows an active quit plan (quit-plan 4, build note 5a), for smokers and vapers.
   const quitPhase = quitPlan?.phase ?? null
-  // The plan's first read failed: no number can be scored without it (architecture 6.3 section 3; RF-123).
-  const isQuitPlanFailed = quitPlan?.status === 'error' && !quitPlan.isRead
-  const isScoreFailed = status === 'error' || isQuitPlanFailed
+  const loadError = useScoreLoadError()
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
 
@@ -72,12 +70,13 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
         <ScoreCard
           card={home.scoreCard}
           layout={home.layout}
-          failed={isScoreFailed}
-          onRetry={isQuitPlanFailed ? quitPlan.retry : undefined}
+          failed={loadError !== null}
+          // The Today card retries the check-in.
+          onRetry={loadError?.source === 'checkIn' ? undefined : loadError?.retry}
           onOpen={onOpen}
         />
         {isLarge ? null : review}
-        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={isScoreFailed} />
+        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={loadError !== null} />
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}

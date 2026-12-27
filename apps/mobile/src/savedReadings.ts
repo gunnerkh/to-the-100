@@ -21,6 +21,7 @@ export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut:
 
 export type SavedReadingsStore = {
   load: () => Promise<SavedReadings>
+  readHealthEraseCount?: () => Promise<number>
   // A reading saved here, one from another phone, or a health erase. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
 }
@@ -30,9 +31,7 @@ export type SavedReadingsRepositories = {
   settings: Pick<HealthNumberSettingsRepository, 'getSettings'>
 }
 
-export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChange'> & {
-  readHealthEraseCount?: () => Promise<number>
-}
+export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChange' | 'readHealthEraseCount'>
 
 const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
 
@@ -61,6 +60,7 @@ export const createSavedReadingsStore = (
     return { latestOn, bloodSugarLeftOut, readings: rows.map(toStoredReading), healthEraseCount }
   },
   onExternalChange,
+  readHealthEraseCount,
 })
 
 export const isReadingCurrent = (measuredOn: string, today: string): boolean =>

@@ -1,4 +1,4 @@
-import { calculateScore, checkInDayFor, currentScoringConfig, measuredPillars, type MeasuredPillar, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
+import { calculateScore, checkInDayFor, currentScoringConfig, measuredPillars, readingDayFor, type MeasuredPillar, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -234,9 +234,9 @@ export const daysAfterNewReadings = (before: readonly StoredHealthReading[], aft
   const known = new Set(before.map(({ id }) => id))
   const windowStart = addDays(today, -backfillDayCount)
   const days = new Set<string>()
-  for (const { id, measuredOn, savedAt } of after) {
-    if (known.has(id)) continue
-    const from = [measuredOn, checkInDayFor(new Date(savedAt)), windowStart].sort().at(-1)!
+  for (const reading of after) {
+    if (known.has(reading.id)) continue
+    const from = [readingDayFor(reading), checkInDayFor(new Date(reading.savedAt)), windowStart].sort().at(-1)!
     for (let day = from; day < today; day = addDays(day, 1)) days.add(day)
   }
   return [...days].sort()
@@ -254,9 +254,12 @@ export type ScoreSnapshotStore = {
   rowFor: (day: string) => Promise<ScoreSnapshotRecord | null>
   /**
    * The latest live row on or before `onOrBefore`, or null: the last stored score Home shows at once on a cold start,
-   * before the check-ins and Health are read (build spec 3.4, RF-119).
+   * before the check-ins and Health are read (build spec 3.4, RF-119). Null too when the score last had no number
+   * (`noteShownNumber`): the old number must not come back for a moment.
    */
   latestRow: (onOrBefore: string) => Promise<ScoreSnapshotRecord | null>
+  /** Remembers whether today's score has a number, for `latestRow` on the next start. A day without one writes no row. */
+  noteShownNumber: (hasNumber: boolean, guard?: HealthEraseGuard) => Promise<void>
   /** Days from `fromDay` to `toDay` with a live row. */
   storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
   /** The stored scores by day, from `fromDay` to `toDay`, each as it was stored under its own scoring config (Progress, past weeks). */
@@ -318,6 +321,8 @@ export type ScoreSnapshotStoreDependencies = {
    * app opens a new store on each load (RF-113 12). Left out: kept in memory for this store only (tests).
    */
   healthEmptyLoads?: HealthEmptyLoadCount
+  /** platform-storage `noteScoreNumber` and `isScoreNumberGone`. Left out: not remembered (tests). */
+  scoreNumber?: { note: (hasNumber: boolean, guard?: HealthEraseGuard) => Promise<void>; isGone: () => Promise<boolean> }
   /** platform-storage `noteScoringAnswers` on the phone's database. Left out: no change is seen (tests). */
   noteScoringAnswers?: (answers: ScoringAnswerValues, options: NoteScoringAnswersOptions) => Promise<ScoringAnswerChanges>
 }
@@ -377,6 +382,7 @@ export const createScoreSnapshotStore = (
     onFirstPullFinished,
     requestFirstPull,
     healthEmptyLoads = memoryHealthEmptyLoads(),
+    scoreNumber,
     noteScoringAnswers,
   }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
@@ -386,7 +392,8 @@ export const createScoreSnapshotStore = (
     return outcome
   },
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
-  latestRow: (onOrBefore) => repository.latestScoreSnapshot(onOrBefore),
+  latestRow: async (onOrBefore) => ((await scoreNumber?.isGone()) ? null : repository.latestScoreSnapshot(onOrBefore)),
+  noteShownNumber: async (hasNumber, guard) => scoreNumber?.note(hasNumber, guard),
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
   scoresBetween: async (fromDay, toDay) => new Map((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => [row.day, row.score])),
   earliestDay: () => repository.earliestSnapshotDay(),

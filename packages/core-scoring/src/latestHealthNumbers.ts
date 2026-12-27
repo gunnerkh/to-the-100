@@ -1,3 +1,4 @@
+import { checkInDayFor, localDateKey } from './checkInDay'
 import type { HealthNumberInput, ScoringInput, TargetRangeAnswer } from './types'
 
 // Which stored health reading the score uses (scoring spec 6.5; Dr. Fatima's RF-27 ruling, 6 Dec 2026, section 3).
@@ -66,27 +67,40 @@ const savedAtTime = (savedAt: string): number => {
   return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time
 }
 
-type DatedReading = { reading: StoredHealthReading; day: number; savedAt: number }
+/**
+ * The day a reading belongs to for the score: `measuredOn`, except for one saved between midnight and 04:00 with the new
+ * calendar date. That one belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, step 1 rulings 5.7).
+ */
+export const readingDayFor = ({ measuredOn, savedAt }: Pick<StoredHealthReading, 'measuredOn' | 'savedAt'>): string => {
+  const time = savedAtTime(savedAt)
+  if (!Number.isFinite(time)) return measuredOn
+  const saved = new Date(time)
+  return measuredOn === localDateKey(saved) ? checkInDayFor(saved) : measuredOn
+}
+
+// `day` decides which reading counts; `measuredDay` is the date the person entered.
+type DatedReading = { reading: StoredHealthReading; day: number; measuredDay: number; savedAt: number }
 
 const compareIds = (a: string, b: string): number => {
   if (a === b) return 0
   return a > b ? 1 : -1
 }
 
-/** Positive when `a` is later: `measuredOn`, then `savedAt`, then record ID (a fixed order, so the result is stable). */
+/** Positive when `a` is later: its day (`readingDayFor`), then `savedAt`, then record ID (a fixed order, so the result is stable). */
 const compareLatest = (a: DatedReading, b: DatedReading): number =>
   a.day - b.day || a.savedAt - b.savedAt || compareIds(a.reading.id, b.reading.id)
 
 const isSavedBy = (savedAt: number, savedBy: Date | undefined): boolean =>
   savedBy === undefined || (Number.isFinite(savedAt) && savedAt <= savedBy.getTime())
 
-/** Live readings with a real measured date on or before `today`, with their day and save time worked out once. */
+/** Live readings with a real measured date and a day on or before `today`, with their day and save time worked out once. */
 const countedReadings = (readings: readonly StoredHealthReading[], today: number, savedBy: Date | undefined): DatedReading[] =>
   readings.flatMap((reading) => {
-    const day = dayNumberOf(reading.measuredOn)
+    const measuredDay = dayNumberOf(reading.measuredOn)
+    const day = dayNumberOf(readingDayFor(reading))
     const savedAt = savedAtTime(reading.savedAt)
-    if (reading.deleted || day === null || day > today || !isSavedBy(savedAt, savedBy)) return []
-    return [{ reading, day, savedAt }]
+    if (reading.deleted || measuredDay === null || day === null || day > today || !isSavedBy(savedAt, savedBy)) return []
+    return [{ reading, day, measuredDay, savedAt }]
   })
 
 const latestFor = (component: HealthNumberComponent, readings: readonly DatedReading[]): DatedReading | null =>
@@ -98,13 +112,13 @@ const latestFor = (component: HealthNumberComponent, readings: readonly DatedRea
 // the engine (`healthNumbers.validDays`), so a latest reading that is too old leaves the component unmeasured. So does one
 // answered "No" or "Not sure" (RF-193): it is passed on, not skipped, or an older "Yes" would count again.
 const toInput = (latest: DatedReading | null, today: number): HealthNumberInput | null =>
-  latest ? { measuredDaysAgo: today - latest.day, inTargetRange: latest.reading.inTargetRange } : null
+  latest ? { measuredDaysAgo: today - latest.measuredDay, inTargetRange: latest.reading.inTargetRange } : null
 
 /**
  * The health numbers input for `calculateScore`: per component, the single latest live reading across its markers,
  * measured on or before `today` (the check-in day, `checkInDayFor`). Deleted readings, readings dated after `today`
- * and readings with an impossible `measuredOn` are ignored, and with `savedBy` those saved after it. `savedAt` must carry its time zone; one without ranks
- * below every reading that has one. Throws a RangeError when `today` is not a real "YYYY-MM-DD" date, because a bad
+ * (but see `readingDayFor`) and readings with an impossible `measuredOn` are ignored, and with `savedBy` those saved after
+ * it. `savedAt` must carry its time zone; one without ranks below every reading that has one. Throws a RangeError when `today` is not a real "YYYY-MM-DD" date, because a bad
  * day would otherwise leave every component silently unmeasured.
  */
 export const latestHealthNumbers = (

@@ -29,10 +29,11 @@ const reading = (change: Partial<StoredHealthReading> = {}): StoredHealthReading
 
 const ready = (readings: StoredHealthReading[], change: Partial<SavedReadingsContextValue['readings']> = {}): SavedReadingsContextValue => ({
   status: 'ready',
+  isRead: true,
   readings: { ...noSavedReadings, readings, ...change },
   retry: () => undefined,
 })
-const unread = (status: 'loading' | 'error'): SavedReadingsContextValue => ({ status, readings: noSavedReadings, retry: () => undefined })
+const unread = (status: 'loading' | 'error'): SavedReadingsContextValue => ({ status, isRead: false, readings: noSavedReadings, retry: () => undefined })
 
 let db: SqlDatabase
 let latest: CheckInContextValue | null = null

@@ -207,10 +207,11 @@ export const useCheckInState = (
   // A failed read again keeps the number from the last good read on screen, but nothing is stored from it: the plan
   // may have changed since (a pulled row, its anniversary). The writer runs again once a read succeeds.
   const isQuitPlanFailed = quitPlanState?.status === 'error'
-  // No number while the saved readings load, as for the quit plan. After a failed read Health numbers says "not measured
-  // yet" and the number is the other areas'; nothing is stored from it, and the writer runs again once a read succeeds.
+  // No number while the saved readings load, as for the quit plan. After a failed first read Health numbers says "not
+  // measured yet" and the number is the other areas'; a failed read again keeps the last good readings. Nothing is stored
+  // after either, and the writer runs again once a read succeeds.
   const saved = useSavedReadings()
-  const readings = saved?.status === 'ready' ? saved.readings : null
+  const readings = saved?.isRead ? saved.readings : null
   const areReadingsLoading = saved?.status === 'loading'
   const haveReadingsFailed = saved?.status === 'error'
   const readingsEraseCount = readings?.healthEraseCount
@@ -745,6 +746,8 @@ export const useCheckInState = (
         },
       )
       .then(async () => {
+        // Before the weekly answers are in, an area can be missing for a moment.
+        if (weeklySettled) await snapshotStore.noteShownNumber(result.score !== null, guard).catch((error: unknown) => logStorageFailure('checkIn', error))
         await snapshotStore.save(day, result, guard)
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))

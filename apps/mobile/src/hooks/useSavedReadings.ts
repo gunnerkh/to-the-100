@@ -1,11 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { noSavedReadings, type SavedReadings, type SavedReadingsStore } from '../savedReadings'
 import { logStorageFailure } from '../storageFailureLog'
-import { useExternalReload } from './useExternalReload'
 
-type SavedReadingsState = { status: 'loading' | 'error' | 'ready'; readings: SavedReadings }
+type SavedReadingsState = {
+  // `error` after a failed read. A failed read again keeps the last good readings on screen, so `isRead` stays true, but no
+  // score is stored from them: they may have changed since.
+  status: 'loading' | 'error' | 'ready'
+  // False before the first good read, and when the last good one is from before a health erase.
+  isRead: boolean
+  readings: SavedReadings
+}
 
-// `retry` ("Try again") reads them again after a failed first read; otherwise it does nothing.
+// `retry` ("Try again") reads them again after a failed read; otherwise it does nothing.
 export type SavedReadingsContextValue = SavedReadingsState & { retry: () => void }
 
 export const SavedReadingsContext = createContext<SavedReadingsContextValue | null>(null)
@@ -13,42 +20,67 @@ export const SavedReadingsContext = createContext<SavedReadingsContextValue | nu
 // Null outside SavedReadingsProvider, so screens still work in tests that don't add it.
 export const useSavedReadings = (): SavedReadingsContextValue | null => useContext(SavedReadingsContext)
 
-export const useSavedReadingsState = (openStore: () => Promise<SavedReadingsStore>): SavedReadingsContextValue => {
-  const [value, setValue] = useState<SavedReadingsState>({ status: 'loading', readings: noSavedReadings })
-  const [attempt, setAttempt] = useState(0)
-  const storeRef = useRef<SavedReadingsStore | null>(null)
-  const localWrites = useRef<Promise<unknown>>(Promise.resolve())
+const unread = (status: 'loading' | 'error'): SavedReadingsState => ({ status, isRead: false, readings: noSavedReadings })
 
-  const apply = useCallback((readings: SavedReadings) => setValue({ status: 'ready', readings }), [])
+// Whether the health information was deleted after `readings` were read. False when that can't be read either.
+const isErasedSince = async ({ healthEraseCount }: SavedReadings, store: SavedReadingsStore | null): Promise<boolean> => {
+  if (healthEraseCount === undefined || !store?.readHealthEraseCount) return false
+  return store.readHealthEraseCount().then(
+    (count) => count !== healthEraseCount,
+    () => false,
+  )
+}
+
+export const useSavedReadingsState = (openStore: () => Promise<SavedReadingsStore>): SavedReadingsContextValue => {
+  const [value, setValue] = useState<SavedReadingsState>(() => unread('loading'))
+  const [attempt, setAttempt] = useState(0)
+  const lastRead = useRef<SavedReadings | null>(null)
+  const readAgain = useCallback(() => setAttempt((count) => count + 1), [])
 
   useEffect(() => {
     let isActive = true
-    const open = async () => {
+    let unsubscribe: (() => void) | undefined
+    const read = async () => {
+      let store: SavedReadingsStore | null = null
       try {
-        const store = await openStore()
-        storeRef.current = store
+        store = await openStore()
+        if (!isActive) return
+        // Heard before the read, and also after a failed one: a change during it (an erase, a pull) reads again, and this
+        // read is thrown away.
+        unsubscribe = store.onExternalChange?.(readAgain)
         const readings = await store.load()
-        if (isActive) apply(readings)
+        if (!isActive) return
+        lastRead.current = readings
+        setValue({ status: 'ready', isRead: true, readings })
       } catch (error) {
         logStorageFailure('savedReadings', error)
-        if (isActive) setValue({ status: 'error', readings: noSavedReadings })
+        if (lastRead.current && (await isErasedSince(lastRead.current, store)) && isActive) lastRead.current = null
+        if (!isActive) return
+        setValue(lastRead.current ? { status: 'error', isRead: true, readings: lastRead.current } : unread('error'))
       }
     }
-    void open()
+    void read()
     return () => {
       isActive = false
+      unsubscribe?.()
     }
-  }, [apply, attempt, openStore])
-
-  const load = useCallback((store: SavedReadingsStore) => store.load(), [])
-  useExternalReload({ isReady: value.status === 'ready', storeRef, localWrites, load, apply })
+  }, [attempt, openStore, readAgain])
 
   const hasFailed = value.status === 'error'
+  // After a failed read every return to the app reads again: the score writer waits for a good one, as for the quit plan.
+  useEffect(() => {
+    if (!hasFailed) return undefined
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState === 'active') readAgain()
+    })
+    return () => subscription.remove()
+  }, [hasFailed, readAgain])
+
   const retry = useCallback(() => {
     if (!hasFailed) return
-    setValue({ status: 'loading', readings: noSavedReadings })
-    setAttempt((count) => count + 1)
-  }, [hasFailed])
+    setValue((current) => (current.isRead ? current : unread('loading')))
+    readAgain()
+  }, [hasFailed, readAgain])
 
   return useMemo(() => ({ ...value, retry }), [value, retry])
 }

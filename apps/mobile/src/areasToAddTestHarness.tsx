@@ -13,6 +13,8 @@ import {
   createTobaccoRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
+  isScoreNumberGone,
+  noteScoreNumber,
   noteScoringAnswers,
   readHealthEraseCount,
   type SqlDatabase,
@@ -98,6 +100,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     ? createScoreSnapshotStore(createScoreSnapshotRepository(db), {
         now: () => now,
         newId: newTestId,
+        scoreNumber: { note: (hasNumber, guard) => noteScoreNumber(db, hasNumber, guard), isGone: () => isScoreNumberGone(db) },
         noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
       })
     : undefined

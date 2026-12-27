@@ -235,7 +235,8 @@ const healthNumbersStepFor = ({ input, shown }: NextStepContext): NextStep | nul
   return { kind: 'add', lineKey: 'pillar.healthNumbers.addFromTest', params: { number: missing }, action: 'addReading', number: missing }
 }
 
-const measuredStepFor = (context: NextStepContext): NextStep => {
+// Null: no card.
+const measuredStepFor = (context: NextStepContext): NextStep | null => {
   const { pillar } = context
   if (context.focus && context.focus.pillar === pillar.id && context.focus.actionKey) {
     const { actionKey, daysDone, target } = context.focus
@@ -244,6 +245,9 @@ const measuredStepFor = (context: NextStepContext): NextStep => {
   if (pillar.id === 'healthNumbers') {
     const missing = healthNumbersStepFor(context)
     if (missing) return missing
+    // Nothing to add, but a number doesn't count: "You have all 7 points" would sound like praise beside a "No".
+    const isCounted = (id: HealthNumberId) => (context.shown.find((part) => part.id === id)?.earned ?? null) !== null
+    if (!healthNumberOrder.every(isCounted)) return null
   }
   if (pillar.earned >= pillar.available) return { kind: 'allPoints', points: pillar.available }
   const idea = firstIdeaFor(context)

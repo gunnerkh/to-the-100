@@ -243,6 +243,11 @@ describe('daysAfterNewReadings', () => {
     expect(daysAfterNewReadings([], [reading('a', '2026-11-01', at(1))], '2026-12-12')).toHaveLength(7)
   })
 
+  it('one saved after midnight with the new date: from the check-in day it was saved in', () => {
+    const night = reading('a', '2026-12-10', new Date(2026, 11, 10, 1, 0).toISOString())
+    expect(daysAfterNewReadings([], [night], '2026-12-12')).toEqual(['2026-12-09', '2026-12-10', '2026-12-11'])
+  })
+
   it('a known, corrected or deleted reading marks no day', () => {
     const known = reading('a', '2026-12-10', at(10))
     expect(daysAfterNewReadings([known], [{ ...known, inTargetRange: 'no' }], '2026-12-12')).toEqual([])

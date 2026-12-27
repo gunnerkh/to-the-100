@@ -106,7 +106,7 @@ describe('What changed this week from the daily score rows', () => {
 
     const section = screen.getByTestId('scoreInfo.section.whatChanged')
     expect(section).toHaveTextContent(
-      'What changed this week' + 'Now counted in your score: Food.' + 'Not counted in your score right now: Health numbers. This area counts again once there\'s recent data for it.',
+      'What changed this week' + 'Now counted in your score: Food.' + 'Not counted in your score right now: Health numbers.',
     )
     expect(screen.getByTestId('scoreInfo.screen.change.added.food')).toHaveTextContent('Now counted in your score: Food.')
     expect(screen.getByTestId('scoreInfo.screen.change.paused.healthNumbers')).toBeTruthy()

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { primaryButtonHeight, radius, spacing } from '../../consts'
-import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, usePastWeeks, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useOnboarding, usePastWeeks, useScoreLoadError, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
 import { AppText } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
@@ -26,12 +26,9 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
   const insets = useSafeAreaInsets()
   const { services } = useOnboarding()
   const checkIn = useCheckIn()
-  const quitPlan = useOptionalQuitPlan()
   const { scoreCard, layout } = useHomeView()
   const { state, retry } = usePastWeeks(refreshKey)
-  // As on Home (RF-123): without the quit plan no score can be worked out.
-  const isQuitPlanFailed = quitPlan?.status === 'error' && !quitPlan.isRead
-  const isScoreFailed = checkIn.status === 'error' || isQuitPlanFailed
+  const loadError = useScoreLoadError()
 
   return (
     // The top inset is outside the scroll view: the status-bar strip stays solid and clear (MF-22).
@@ -44,8 +41,8 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
         <ProgressScoreCard
           card={scoreCard}
           layout={layout}
-          failed={isScoreFailed}
-          onRetry={isQuitPlanFailed ? quitPlan.retry : checkIn.retry}
+          failed={loadError !== null}
+          onRetry={loadError?.retry ?? checkIn.retry}
           onOpenConsent={() => onOpen({ to: 'scoreConsent' })}
         />
         <Pressable
@@ -61,7 +58,7 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
           <SmallIcon name="chevron-forward" size={20} color={themeColors.accent} />
         </Pressable>
         {/* The score card already says what went wrong. */}
-        {isScoreFailed ? null : <PastWeeksSection state={state} locale={localeFor(i18n.language, services.region)} onRetry={retry} />}
+        {loadError !== null ? null : <PastWeeksSection state={state} locale={localeFor(i18n.language, services.region)} onRetry={retry} />}
       </ScrollView>
     </View>
   )

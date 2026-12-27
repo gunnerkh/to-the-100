@@ -272,6 +272,7 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 
 - The reading line is the same for blood pressure, blood sugar and cholesterol, and the same for "No" and "Not sure". Otherwise it could look like a comment on the reading.
 - **Before there is a score,** Health numbers is never on the Home card and never first in the list, and a reading is never counted in "Add 1 more". Otherwise someone could add a reading with "No" and still see no score. Once there is a score, it can come first like any other area (confirmed 27 Dec 2026, with 2h).
+- **Readings saved between midnight and 04:00** (Sulaman, accepted 27 Dec 2026): for the score only, a reading with the new calendar date belongs to the check-in day in which it was saved. The date the person sees doesn't change. If two readings then fall on the same day, the one saved later counts, whatever its answer. This replaces "they count from their own day" in [RF-27, item 5](review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) for these readings only.
 - **The reading line after 2h: signed again, unchanged** (27 Dec 2026). It now shows only after "No" or "Not sure". It says what happens in the score and nothing about the reading.
 - **Two more texts, signed 27 Dec 2026 with 2h:**
 
