@@ -91,8 +91,8 @@ In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: 
 | 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96). Seima: "Scoring updated" text |
 | 2h, new | Saved readings count in the score | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again |
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
-| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. **Active minutes and strength wait for the score history work** (below) |
-| 2i, new | Save the latest weight from the health app, on the phone and in the account; in the export and both deletions | Gunduz: storage, sync (0.75). Sulaman: phone, screens (0.75) | The weight reader from 2a. **The score history work** (below) |
+| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: right after 2g |
+| 2i, new | Save the latest weight from the health app, on the phone and in the account; in the export and both deletions | Gunduz: storage, sync (0.75). Sulaman: phone, screens (0.75) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
 | 2b | Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. Hirao writes the storage rule (RF-39), Dr. Fatima approves it |
 | 2c | All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c |
@@ -113,7 +113,9 @@ In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: 
 - **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
 - **Condition for both:** the physician confirms the 28 days and the 10 minutes.
 
-**Waiting for the score history work.** A separate session is changing `core-scoring` for the score history. Active minutes, strength and the saved weight (2i) start when that is merged, so two people don't change the same code at once. The readers, the permissions and the other screens go on meanwhile.
+**The score history fix in the separate session (RF-223): we don't wait for it.** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
+- **Shared files:** `apps/mobile/src/scoreSnapshots.ts`, `apps/mobile/src/hooks/useCheckIn.ts`, `packages/platform-storage/src/scoreSnapshotRepository.ts` and scoring spec section 8. Whoever needs to change one of these tells the other side first.
+- **We tell that session when 2i is merged.** Its RF-223 test deletes the only weight, and 2i changes where a weight can come from.
 
 **2b, the storage rule (RF-39, HC4), waiting for Dr. Fatima's approval.** Blood pressure values from the health app are read live and never stored or synced. We store only the date, the person's answer about the doctor's target, and the source. Without an answer, the reading doesn't count. The server needs a change because its table requires a value and accepts only typed or lab-photo readings.
 
@@ -186,7 +188,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 - **Likely** uses half of that pace, **late** a quarter, for each person. I add one day per step for your answer on the pictures and for reviews. 1 January is off. These shares are my judgement.
 - **Why not the full pace:** it is one step only. Step 2 also needs readers for two phone systems, two scoring changes that can't run at the same time, and specs that aren't written yet. The server restore fix shares the reviews and the phone's database with us.
 - **The saved weight (2i) is new in step 2:** 0.75 day each for Gunduz and Sulaman. The build block now comes with 2g, which saves Sulaman 0.5. Step 2 grows from 17.25 to 17.5 days for Sulaman and from 7.75 to 8.5 for Gunduz. The step 2 dates still hold, but without spare time, because Gunduz's part sets the date. Step 3 moves by a day, and step 4 only in the slow case.
-- **The biggest risk in step 2 is waiting for the score history work.** These dates assume it is merged before Gunduz and Sulaman need it. I have no date for it yet. After that, each day of waiting can move step 2 by a day.
+- **Step 2 doesn't wait for the score history fix** of the separate session, so these dates don't change because of it. The biggest risks now are Gunduz's part, which has no spare time, and an answer on the pictures that takes more than a day.
 - **Family and later:** I correct those dates after step 2. Family is the largest and least certain step.
 
 **Why the 26 December update was one day later (late: two), history**
@@ -222,14 +224,15 @@ Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-21
 | When | Findings |
 |---|---|
 | **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer |
-| **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222, RF-223 |
+| **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222 |
+| **In the separate session, no date yet** | RF-226 (P1, before accounts), then RF-223 (score history) |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e) |
 | **Step 5** | RF-110. While Sulaman waits for Family's server: RF-170, RF-199, RF-151, RF-171, RF-187 |
 | **Step 6, before the full check** | RF-188 (Sulaman): texts the screen reader misses |
 | **After lab photos, before the full check ends** | RF-200 (Gunduz), with a phone migration |
 | **This week, no code in the app** | RF-202 leftovers: Hirao adds the decision to the F15 plan; Malik updates the walk-throughs and `docs/qa/e2e.md` |
 | **After the first lawyer files are sent** | RF-189 (Kataoka, Dr. Fatima): a short addition for the lawyers |
-| **With accounts and the server, before outsiders** | RF-159, RF-194, RF-195, RF-217, RF-224, **RF-226 (P1)**, RF-232 |
+| **With accounts and the server, before outsiders** | RF-159, RF-194, RF-195, RF-217, RF-224, RF-232 |
 | **On real phones** | RF-185, RF-166, RF-163 |
 | **No fixed place** | RF-59 (waits for the native reviewer), RF-96 (package updates), RF-213, RF-216 (what is left), RF-220, RF-230. RF-229: before any screen can delete one day's check-in |
 

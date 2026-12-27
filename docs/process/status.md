@@ -14,7 +14,7 @@ Last updated: 27 December 2026: step 1 of the feature plan is finished (#587) an
 
 **In a separate session:**
 - The fix for a server restore. It has phone migration 22, so the next one for the feature plan is 23.
-- The score history work in `core-scoring`. **Active minutes, strength and the saved weight in step 2 wait until it is merged.** We have no date for it yet, and waiting can move step 2.
+- After that: sign-up, RF-226 and the score history fix (RF-223), without a date yet. **Step 2 doesn't wait for them:** the score history fix changes no code in `core-scoring`, so active minutes and strength start right after 2g. We tell that session when the saved weight (2i) is merged, and both sides ask first before changing a shared file ([list](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
 **Workouts in the score (Kataoka: yes, 27 Dec):** active minutes come from recorded workouts, and a strength day needs 10 minutes. Conditions: the Activity page says where the minutes come from, and the physician confirms the 28 days and the 10 minutes ([plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
