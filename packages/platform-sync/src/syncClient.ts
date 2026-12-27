@@ -15,6 +15,7 @@ import type {
   SyncClient,
   SyncClientOptions,
   SyncCursor,
+  SyncLocal,
   SyncRunResult,
   SyncTable,
 } from './types'
@@ -97,6 +98,7 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
  */
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const { transport, outbox, store } = options
+  const inTransaction = options.inTransaction ?? ((task: (local: SyncLocal) => Promise<void>) => task({ outbox, store }))
   // Consents first here too: a second phone must learn of a withdrawal (or a new grant) before the server refuses
   // its health tables with consentRequired, which stops the pass.
   const requestedPullTables = options.pullTables ?? defaultPullTables
@@ -125,6 +127,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    * `forbidden` there means no consent.
    */
   const handleRejections = async (
+    { outbox }: SyncLocal,
     table: SyncTable,
     byId: ReadonlyMap<string, OutboxEntry>,
     rejected: readonly PushRejection[],
@@ -143,7 +146,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   /** The server has no row for a dropped update (deleted and purged): tombstone the local copy (decision 3). */
-  const handleDropped = async (table: SyncTable, dropped: readonly OutboxKey[], totals: RunTotals) => {
+  const handleDropped = async ({ outbox, store }: SyncLocal, table: SyncTable, dropped: readonly OutboxKey[], totals: RunTotals) => {
     await outbox.discard(dropped)
     if (dropped.length > 0) await store.markDeleted(table, dropped.map(({ id }) => id))
     totals.dropped.push(...dropped)
@@ -154,7 +157,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    * row under our id goes, the server row takes its place. An edit made during the push moves
    * onto the server's id as an update.
    */
-  const applyRekey = async (table: SyncTable, entry: OutboxEntry, { fromId, record }: PushRekey) => {
+  const applyRekey = async ({ outbox, store }: SyncLocal, table: SyncTable, entry: OutboxEntry, { fromId, record }: PushRekey) => {
     const pending = await outbox.pendingIds(table)
     const local = await store.getRecords(table, [fromId, record.id])
     const target = local.get(record.id)
@@ -169,7 +172,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // acknowledging first, because acknowledging would turn it into an update of an id the server does not have
     // before its move onto the server's id is safe in the outbox (RF-116).
     const newerEdit = fromCopy !== undefined && pending.has(fromId) && !sameContent(fromCopy, entry.record) ? fromCopy : undefined
-    if (newerEdit || targetDeletePending) await store.markSent?.(table, [entry])
+    if (newerEdit || targetDeletePending) await store.markSent?.(table, [{ ...entry, stored: record }])
     // Read again: without what the server has just stored.
     const movingCopy = async () => (await store.getRecords(table, [fromId])).get(fromId)
     const moving = newerEdit ? ((await movingCopy()) ?? newerEdit) : targetDeletePending ? ((await movingCopy()) ?? record) : undefined
@@ -178,8 +181,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
     // tombstone target holds them in a carry, which the moved record takes when it revives the tombstone.
     const targetIsLocal = target !== undefined
-    // RF-116: these writes are separate transactions (the store's repositories and the outbox each open their own),
-    // so they are ordered for a crash between any two. The outbox is written first, because it is what a later pass
+    // RF-116: in the app all of this is one transaction (`inTransaction`). The order also survives a stop between any two
+    // writes, for a store without one. The outbox is written first, because it is what a later pass
     // acts on: the moved update replaces a pending delete of the server's record (one entry per record), and the
     // pushed insert stays queued until the local row is gone. A crash before the discard pushes the insert again and
     // the server rekeys it again; after it, the queued update (or, with nothing to move, the next pull, as the server
@@ -195,6 +198,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const handleRekeyed = async (
+    local: SyncLocal,
     table: SyncTable,
     byId: ReadonlyMap<string, OutboxEntry>,
     rekeyed: readonly PushRekey[],
@@ -203,19 +207,29 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     for (const rekey of rekeyed) {
       const entry = byId.get(rekey.fromId)
       if (!entry) continue
-      await applyRekey(table, entry, rekey)
+      await applyRekey(local, table, entry, rekey)
       totals.rekeyed.push({ table, id: rekey.fromId })
       totals.pushed += 1
       totals.written += 1
     }
   }
 
-  const applyPushResult = async (table: SyncTable, batch: readonly OutboxEntry[], result: PushResult, totals: RunTotals) => {
+  const applyPushResult = async (
+    local: SyncLocal,
+    table: SyncTable,
+    batch: readonly OutboxEntry[],
+    result: PushResult,
+    totals: RunTotals,
+  ) => {
+    const { outbox, store } = local
     const byId = new Map(batch.map((entry) => [entry.id, entry]))
     const answered = new Set<string>()
 
     const accepted = result.accepted.filter((record) => byId.has(record.id))
-    const acknowledged = accepted.flatMap((record) => byId.get(record.id) ?? [])
+    const acknowledged = accepted.flatMap((stored) => {
+      const entry = byId.get(stored.id)
+      return entry ? [{ ...entry, stored }] : []
+    })
     if (acknowledged.length > 0) await store.markSent?.(table, acknowledged)
     await outbox.acknowledge(acknowledged)
     for (const record of accepted) answered.add(record.id)
@@ -223,11 +237,11 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
     const rekeyed = result.rekeyed.filter(({ fromId }) => byId.has(fromId) && !answered.has(fromId))
     for (const { fromId } of rekeyed) answered.add(fromId)
-    await handleRekeyed(table, byId, rekeyed, totals)
+    await handleRekeyed(local, table, byId, rekeyed, totals)
 
     const dropped = result.dropped.filter((id) => byId.has(id)).map((id) => ({ table, id }))
     for (const { id } of dropped) answered.add(id)
-    await handleDropped(table, dropped, totals)
+    await handleDropped(local, table, dropped, totals)
 
     const rejected: PushRejection[] = []
     for (const { id, reason } of result.rejected) {
@@ -239,7 +253,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     for (const entry of batch) {
       if (!answered.has(entry.id)) rejected.push({ table, id: entry.id, reason: 'unanswered' })
     }
-    await handleRejections(table, byId, rejected, totals)
+    await handleRejections(local, table, byId, rejected, totals)
 
     const { writes, discardPendingIds } = mergePushedRecords(accepted, await outbox.pendingIds(table))
     if (writes.length > 0) await store.putRecords(table, writes)
@@ -264,14 +278,13 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
           // A network failure says nothing about the change, so it is not counted (decision 5).
           return { phase: 'push', table, error }
         }
-        await applyPushResult(table, batch, result, totals)
+        await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
       }
     }
     return undefined
   }
 
-  const mergePage = async (table: SyncTable, records: PullPage['records'], totals: RunTotals) => {
-    if (records.length === 0) return
+  const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {
     const local = await store.getRecords(table, records.map((record) => record.id))
     const { writes, discardPendingIds } = mergePulledRecords(local, records, await outbox.pendingIds(table))
     if (writes.length > 0) await store.putRecords(table, writes)
@@ -286,7 +299,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    * there. Tombstone the live ones and discard their pending updates; pending inserts are new
    * on this phone and stay.
    */
-  const reconcile = async (table: SyncTable, seenIds: ReadonlySet<string>, totals: RunTotals) => {
+  const reconcile = async ({ outbox, store }: SyncLocal, table: SyncTable, seenIds: ReadonlySet<string>, totals: RunTotals) => {
     const pendingInserts = await outbox.pendingIds(table, 'insert')
     const unseen = (await store.listIds(table)).filter((id) => !seenIds.has(id) && !pendingInserts.has(id))
     const pending = await outbox.pendingIds(table)
@@ -324,7 +337,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         continue
       }
 
-      await mergePage(table, page.records, totals)
+      if (page.records.length > 0) await inTransaction((local) => mergePage(local, table, page.records, totals))
       if (seenIds) {
         for (const record of page.records) seenIds.add(record.id)
         await store.setFullPull(table, { seenIds: [...seenIds] })
@@ -339,7 +352,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         if (page.heldBack === true) totals.heldBack.push(table)
         // RF-111: a full pull that held rows back has not seen the whole table, so rows it did not return may be young,
         // not purged. The full-pull state stays; a later pass goes on from the cursor and reconciles then.
-        if (seenIds && page.heldBack !== true) await reconcile(table, seenIds, totals)
+        const seen = seenIds
+        if (seen && page.heldBack !== true) await inTransaction((local) => reconcile(local, table, seen, totals))
         return undefined
       }
       if (!moved) {

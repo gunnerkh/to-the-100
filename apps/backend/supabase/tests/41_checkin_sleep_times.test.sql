@@ -1,10 +1,10 @@
 -- Confirmed sleep times in checkins (RF-210 part S; docs/architecture/rf210-answers-sync.md section 5; migration
 -- 20270107100000): values, an older app that doesn't name them, clearing, two phones, own rows only, the health
--- agreement, the export, both deletes, and nothing for buddies. Tombstone guard: 19. Exact wire record without times: 06.
+-- agreement, the export, both deletes, nothing for buddies, and times sent only if there are none (RF-227). Tombstone guard: 19. Exact wire record without times: 06.
 -- A = 1111... (consent, two phones, erases), B = 2222... (consent), C = 3333... (no health consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(41);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -104,6 +104,54 @@ insert into pushes values ('confirm_again', public.sync_push('checkins', $$[{"op
 select is((select sleep_end from public.checkins where day = '2026-12-26'), '2026-12-26T06:00:00Z'::timestamptz,
   'and they can be confirmed again');
 
+-- Times sent only if there are none yet (RF-227). Other phones may have saved the night since the sender's last download.
+select results_eq(
+  $$ select col.is_nullable::text, col.column_default::text from information_schema.columns col
+     where col.table_schema = 'public' and col.table_name = 'checkins' and col.column_name = 'sleep_only_if_empty' $$,
+  $$ values ('YES', null::text) $$, 'the marker can be left out');
+insert into pushes values ('import_late', public.sync_push('checkins', $$[{"op": "update", "record": {
+  "id": "f5000000-0000-0000-0000-0000000000a1", "sleep_start": "2026-12-25T20:00:00Z", "sleep_end": "2026-12-26T04:00:00Z", "sleep_only_if_empty": true}}]$$));
+select results_eq(
+  $$ select mood::int, sleep_start, sleep_end, sleep_only_if_empty from public.checkins where day = '2026-12-26' $$,
+  $$ values (3, '2026-12-25T22:00:00Z'::timestamptz, '2026-12-26T06:00:00Z'::timestamptz, null::boolean) $$,
+  'an import leaves saved times and the other answers, and the marker is not stored');
+select results_eq(
+  $$ select (result -> 'accepted' -> 0 ->> 'sleep_end')::timestamptz, (result -> 'accepted' -> 0 ->> 'mood')::int from pushes where name = 'import_late' $$,
+  $$ values ('2026-12-26T06:00:00Z'::timestamptz, 3) $$,
+  'and its answer has what the account has');
+insert into pushes values ('import_first', public.sync_push('checkins', $$[
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000021", "day": "2026-12-21", "mood": 5, "deleted": false}},
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-000000000021", "sleep_start": "2026-12-20T22:00:00Z", "sleep_end": "2026-12-21T06:00:00Z", "sleep_only_if_empty": true}}]$$));
+select results_eq(
+  $$ select mood::int, sleep_start, sleep_end, sleep_only_if_empty from public.checkins where day = '2026-12-21' $$,
+  $$ values (5, '2026-12-20T22:00:00Z'::timestamptz, '2026-12-21T06:00:00Z'::timestamptz, null::boolean) $$,
+  'an import fills a night without times, and nothing else');
+insert into pushes values ('import_false', public.sync_push('checkins', $$[{"op": "update", "record": {
+  "id": "f5000000-0000-0000-0000-000000000021", "sleep_start": "2026-12-20T23:00:00Z", "sleep_end": "2026-12-21T07:00:00Z", "sleep_only_if_empty": false}}]$$));
+select results_eq(
+  $$ select sleep_end, sleep_only_if_empty from public.checkins where day = '2026-12-21' $$,
+  $$ values ('2026-12-21T07:00:00Z'::timestamptz, null::boolean) $$,
+  'false is an ordinary change, and is not stored either');
+insert into pushes values ('import_insert', public.sync_push('checkins', $$[
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000022", "day": "2026-12-22", "deleted": false, "sleep_start": "2026-12-21T22:00:00Z", "sleep_end": "2026-12-22T06:00:00Z", "sleep_only_if_empty": true}},
+  {"op": "insert", "record": {"id": "f5000000-0000-0000-0000-000000000023", "day": "2026-12-21", "deleted": false, "sleep_start": "2026-12-20T20:00:00Z", "sleep_end": "2026-12-21T04:00:00Z", "sleep_only_if_empty": true}}]$$));
+select results_eq(
+  $$ select day, sleep_end, sleep_only_if_empty from public.checkins where day in ('2026-12-21', '2026-12-22') order by day $$,
+  $$ values ('2026-12-21'::date, '2026-12-21T07:00:00Z'::timestamptz, null::boolean), ('2026-12-22'::date, '2026-12-22T06:00:00Z'::timestamptz, null::boolean) $$,
+  'as a new check-in: saved for a new day, and the saved times stay when it lands on another phone''s');
+insert into pushes values ('import_bad', public.sync_push('checkins', $$[{"op": "update", "record": {
+  "id": "f5000000-0000-0000-0000-000000000022", "sleep_start": "2026-12-22T09:00:00Z", "sleep_end": null, "sleep_only_if_empty": true}}]$$));
+select is((select jsonb_array_length(result -> 'accepted') from pushes where name = 'import_bad'), 1,
+  'saved times also stay when the import itself could not be saved');
+insert into pushes values ('import_tidy', public.sync_push('checkins', $$[
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-000000000021", "deleted": true, "sleep_start": "2026-12-20T20:00:00Z", "sleep_end": "2026-12-21T04:00:00Z", "sleep_only_if_empty": true}},
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-000000000022", "deleted": true}},
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-000000000022", "sleep_start": "2026-12-21T22:00:00Z", "sleep_end": "2026-12-22T06:00:00Z", "sleep_only_if_empty": true}}]$$));
+select results_eq(
+  $$ select day, deleted, sleep_end from public.checkins where day in ('2026-12-21', '2026-12-22') order by day $$,
+  $$ values ('2026-12-21'::date, true, null::timestamptz), ('2026-12-22'::date, true, null::timestamptz) $$,
+  'an import brings nothing back to a deleted check-in');
+
 -- A deleted check-in.
 insert into pushes values ('delete', public.sync_push('checkins', $$[{"op": "update", "record": {
   "id": "f5000000-0000-0000-0000-000000000011", "deleted": true,
@@ -130,7 +178,7 @@ alter table public.checkins enable trigger user;
 set local role authenticated;
 select set_eq(
   $$ select r ->> 'day' as day, (r ->> 'sleep_end')::timestamptz as sleep_end from jsonb_array_elements(public.sync_pull('checkins', null, 100) -> 'records') as r $$,
-  $$ values ('2026-12-11', null::timestamptz), ('2026-12-12', '2026-12-12T06:00:00Z'), ('2026-12-13', '2026-12-12T21:00:00Z'),
+  $$ values ('2026-12-11', null::timestamptz), ('2026-12-21', null), ('2026-12-22', null), ('2026-12-12', '2026-12-12T06:00:00Z'), ('2026-12-13', '2026-12-12T21:00:00Z'),
             ('2026-12-14', '2026-12-15T09:45:00Z'), ('2026-12-26', '2026-12-26T06:00:00Z') $$,
   'a new phone gets A''s times, nothing of B');
 reset role;
@@ -168,6 +216,13 @@ select set_eq(
   $$ values ('2026-12-12', '2026-12-11T05:00:00Z'::timestamptz), ('2026-12-13', '2026-12-12T14:00:00Z'),
             ('2026-12-14', '2026-12-14T18:00:00Z'), ('2026-12-26', '2026-12-25T22:00:00Z') $$,
   'the export has A''s times only');
+select is_empty(
+  $$ select 1 from jsonb_each(public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables') as t,
+     jsonb_array_elements(t.value) as r where r ? 'sleep_only_if_empty' $$,
+  'and not the marker');
+select ok(
+  (select bool_and(r ? 'mood' and r ? 'done_at' and r ? 'user_id') from jsonb_array_elements(public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'checkins') as r),
+  'every other column is still in it');
 reset role;
 
 -- Delete my health information ------------------------------------------------------------------------------------------

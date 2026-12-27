@@ -424,6 +424,29 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       expect(await serverCount('checkins', accountId)).toBe(0)
     }))
 
+  it('RF-227: B saves the night and a mood between A\'s download and A\'s push of its times from before the update: B\'s stay', () =>
+    withAccount('sleep-import', async (address, accountId) => {
+      const phoneA = await openPhone('A', address)
+      await confirmBeforeUpdate(phoneA)
+      // The server's answer to A's push shows that the account has no times: the import then waits in A's queue.
+      await syncUntil(phoneA, () => phoneA.sync.checkIns.hasSleepTimesToSend())
+      expect(await serverTimes(accountId)).toEqual([noTimes])
+
+      const phoneB = await openPhone('B', address)
+      await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay(sleepDay))?.mood === 4)
+      await phoneB.checkIns.saveAnswers(sleepDay, { mood: 1, ...otherNight })
+      await syncOk(phoneB)
+      expect(await serverTimes(accountId)).toEqual([otherNight])
+
+      await syncOk(phoneA)
+      expect(await phoneA.sync.checkIns.hasSleepTimesToSend()).toBe(false)
+      expect(await hasUnsentSleepTimes(phoneA.db)).toBe(false)
+      expect(await serverTimes(accountId)).toEqual([otherNight])
+      expect((await serverRows(accountId))[0]?.mood).toBe(1)
+      expect(await timesOn(phoneA)).toEqual(otherNight)
+      expect((await phoneA.sync.checkIns.loadDay(sleepDay))?.mood).toBe(1)
+    }))
+
   it('RF-210 closed: answer everything, sign out, sign in on an empty phone: the same answers and the same score', () =>
     withAccount('closing', async (address) => {
       const read = async (phone: Phone) => {

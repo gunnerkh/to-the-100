@@ -1,16 +1,35 @@
--- Rollback of 20270107100000_checkin_sleep_times.sql: drops checkins.sleep_start and sleep_end and restores the tombstone
--- content list (20270106100000).
--- DESTROYS every confirmed sleep time on the server. Phones keep the times they have: a check-in from a server without the
--- columns names no times, and the phone then leaves its own as they are. Phones don't have to be undone first: sync_push
--- ignores columns the table doesn't have.
--- Check-ins with times get a new updated_at first, so every phone downloads them once more, without the times. That is how
--- a phone learns that its copy is the only one: it then warns before a sign-out deletes it.
--- Tested by scripts/test-sleep-rollback.sh.
--- Known: a night cleared just before the rollback can come back from a phone that had not received the clear.
--- With live users, prefer a new migration that fixes the problem over this rollback.
+-- Rollback of 20270107100000_checkin_sleep_times.sql: drops checkins.sleep_start, sleep_end and sleep_only_if_empty, and
+-- restores the tombstone content list (20270106100000) and the export (20261213100000).
+-- ONLY FOR A SERVER WITHOUT REAL SLEEP TIMES. It would destroy every one of them, so it refuses while a check-in has any:
+-- write a new migration that fixes the problem instead. Whoever accepts the loss says so in the same session:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -c "set tothe100.accept_sleep_time_loss = 'yes'" -f <this file>
+-- What is lost then, also on phones:
+-- - Phones keep the times they have: a check-in from a server without the columns names no times. Check-ins with times get a
+--   new updated_at, so a phone downloads them again, learns that its copy is the only one and warns before a sign-out. A
+--   phone that signs out before that download (sync_pull holds a new row back for 10 seconds) deletes the last copy.
+-- - A night cleared just before can come back from a phone that had not received the clear.
+-- Phones don't have to be undone first: sync_push ignores columns the table doesn't have.
 -- To bring the columns back, first ship a phone migration that sets sleep_sync = 2 on every live check-in with times and
 -- clears the download position of the check-ins. Only then add the columns, and refuse older app versions: a phone still
 -- at sleep_sync = 0 would take the empty times as cleared. The position must be cleared again once the columns are back.
+-- Tested by scripts/test-sleep-rollback.sh.
+
+-- One block, so nothing is dropped unless the check passed. The lock: no push may land between the check and the drop.
+do $$
+begin
+  lock table public.checkins in access exclusive mode;
+  if current_setting('tothe100.accept_sleep_time_loss', true) is distinct from 'yes'
+    and exists (select 1 from public.checkins where sleep_end is not null and not deleted) then
+    raise exception 'checkins has confirmed sleep times, and this rollback would destroy them'
+      using hint = 'Write a new migration instead. To accept the loss: set tothe100.accept_sleep_time_loss = ''yes''.';
+  end if;
+  -- The trigger sets updated_at.
+  update public.checkins set day = day where sleep_end is not null and not deleted;
+  drop trigger keep_saved_sleep_times on public.checkins;
+  alter table public.checkins drop column sleep_only_if_empty, drop column sleep_end, drop column sleep_start;
+end;
+$$;
+drop function private.keep_saved_sleep_times();
 
 create or replace function private.tombstone_content_columns(p_table text)
 returns jsonb
@@ -53,8 +72,41 @@ as $$
 $$;
 revoke all on function private.tombstone_content_columns(text) from public;
 
--- No push may land between the new updated_at and the drop: its night would be lost without a warning.
-lock table public.checkins in access exclusive mode;
--- The trigger sets updated_at.
-update public.checkins set day = day where sleep_end is not null and not deleted;
-alter table public.checkins drop column sleep_end, drop column sleep_start;
+create or replace function public.export_user_data(p_user_id uuid)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_entry record;
+  v_rows jsonb;
+  v_live text;
+  v_tables jsonb := '{}'::jsonb;
+begin
+  for v_entry in
+    select r.table_schema, r.table_name, r.user_column
+    from private.user_data_tables r
+    where r.include_in_export
+    order by r.table_name
+  loop
+    v_live := case
+      when exists (
+        select 1 from information_schema.columns c
+        where c.table_schema = v_entry.table_schema and c.table_name = v_entry.table_name and c.column_name = 'deleted')
+      then ' and not t.deleted'
+      else ''
+    end;
+    execute format(
+      'select coalesce(jsonb_agg(to_jsonb(t) order by t.updated_at, t.id), ''[]''::jsonb)
+         from %I.%I t where t.%I = $1%s',
+      v_entry.table_schema, v_entry.table_name, v_entry.user_column, v_live)
+    into v_rows
+    using p_user_id;
+    v_tables := v_tables || jsonb_build_object(v_entry.table_name, v_rows);
+  end loop;
+
+  return jsonb_build_object('user_id', p_user_id, 'exported_at', now(), 'tables', v_tables);
+end;
+$$;

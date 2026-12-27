@@ -27,8 +27,9 @@ type CheckInRow = {
 // What the account knows of a row's sleep times (RF-210 part S).
 // - `same`: what the account has, or this phone never had any. The wire record leaves them out.
 // - `changed`: confirmed, changed or cleared here and not yet on the server. The wire record has both, null when cleared.
-// - `unsent`: confirmed before they synced (migration 21), or the server lost its columns (a rollback). Left out until the account's copy arrives: it wins when it has
-//   times, otherwise these are sent. So a time from before never replaces a newer one from another phone.
+// - `unsent`: confirmed before they synced (migration 21), or the server lost its columns (a rollback). Left out until the
+//   account's copy arrives: it wins when it has times, otherwise these are sent as an import (`queueSleepImport`). They stay
+//   `unsent` until the server answers, so a time from before never replaces a newer one from another phone.
 const sleepSync = { same: 0, changed: 1, unsent: 2 } as const
 
 type SleepColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end' | 'sleep_sync'>
@@ -76,7 +77,7 @@ export type CheckInRepository = {
   // carried until its revival (RF-114). Nothing is queued here; times the account turns out not to have are queued when
   // its record is written.
   removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
-  // Whether sleep times from before they synced were just queued, so the app asks for one more pass (RF-210 part S).
+  // Whether sleep times from before they synced wait in the queue, so the app asks for one more pass (RF-210 part S).
   hasSleepTimesToSend: () => Promise<boolean>
   // The server stored these pushed records: sleep times that are still the same count as sent, and an edit queued during
   // the push leaves them out. Sent again, they could replace a newer change from another phone.
@@ -221,6 +222,15 @@ const queueRow = async (db: SqlDatabase, id: string, operation: SyncOperation) =
   if (row) await enqueueSyncChange(db, checkInSyncTable, toCheckInSyncRecord(row), operation)
 }
 
+// Sleep times from before they synced (RF-227): only they go, and the server saves them only if it still has none for that
+// night. Another phone may have saved the night, or a mood, since the download that showed none. An answer given here before
+// the push replaces this entry; the server's answer to that one queues it again.
+const queueSleepImport = async (db: SqlDatabase, id: string) => {
+  const row = await rowById(db, id)
+  if (!row) return
+  await enqueueSyncChange(db, checkInSyncTable, { id, sleepStart: row.sleep_start, sleepEnd: row.sleep_end, sleepOnlyIfEmpty: true }, 'update')
+}
+
 const deviceAssignment = (deviceId: string | null | undefined): { sql: string[]; values: SqlValue[] } =>
   deviceId === undefined ? { sql: [], values: [] } : { sql: ['device_id = ?'], values: [deviceId] }
 
@@ -296,8 +306,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
     }
     const isAccountEmpty = record.sleepStart === null && record.sleepEnd === null
     if (!record.deleted && isAccountEmpty && local.sleep_sync === sleepSync.unsent && isSendableNight(record.day, local)) {
-      await upsertSyncRecord(transaction, record, { sleep_start: local.sleep_start, sleep_end: local.sleep_end, sleep_sync: sleepSync.changed })
-      await queueRow(transaction, record.id, 'update')
+      await upsertSyncRecord(transaction, record, local)
+      if (!isWaiting) await queueSleepImport(transaction, record.id)
       return
     }
     await upsertSyncRecord(transaction, record, {
@@ -441,8 +451,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
 
     hasSleepTimesToSend: async () =>
       (await db.getFirst(
-        `SELECT 1 AS found FROM checkins c JOIN sync_outbox o ON o.table_name = ? AND o.record_id = c.id
-         WHERE c.sleep_sync = ${sleepSync.changed} AND o.rejections = 0 AND o.parked = 0 LIMIT 1`,
+        `SELECT 1 AS found FROM sync_outbox
+         WHERE table_name = ? AND rejections = 0 AND parked = 0 AND json_extract(record, '$.sleepOnlyIfEmpty') = 1 LIMIT 1`,
         [checkInSyncTable],
       )) !== null,
 

@@ -318,10 +318,40 @@ describe('sleep times and the account', () => {
     expect(await queued()).not.toHaveProperty('sleepStart')
     await sent()
 
+    expect(await repository.hasSleepTimesToSend()).toBe(false)
     await repository.putSyncRecords([remote({ mood: 5, ...none, updatedAt: later(1) })])
-    expect(await queued()).toMatchObject({ mood: 5, ...night })
+    // Only the times, and only if the account still has none (RF-227).
+    expect(await outbox.peek(10)).toMatchObject([{ operation: 'update' }])
+    expect(await queued()).toEqual({ id: 'server-1', ...night, sleepOnlyIfEmpty: true })
     expect(await repository.hasSleepTimesToSend()).toBe(true)
     expect(await repository.loadDay(day)).toMatchObject(night)
+    expect(await db.getFirst('SELECT sleep_sync FROM checkins')).toEqual({ sleep_sync: 2 })
+
+    // The server's answer: another phone saved the night in between.
+    await sent()
+    await repository.putSyncRecords([remote({ mood: 1, ...otherNight, updatedAt: later(2) })])
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 1, ...otherNight })
+    expect(await db.getFirst('SELECT sleep_sync FROM checkins')).toEqual({ sleep_sync: 0 })
+    expect(await repository.hasSleepTimesToSend()).toBe(false)
+  })
+
+  it('a night changed while its import waits goes as an ordinary change', async () => {
+    await confirmedBefore()
+    await repository.putSyncRecords([remote({ ...none, updatedAt: later(1) })])
+    await repository.saveAnswers(day, otherNight, options())
+    expect(await queued()).toMatchObject({ day, ...otherNight })
+    expect(await queued()).not.toHaveProperty('sleepOnlyIfEmpty')
+  })
+
+  it('another answer while the import waits goes first; the import follows', async () => {
+    await confirmedBefore()
+    await repository.putSyncRecords([remote({ ...none, updatedAt: later(1) })])
+    await repository.saveAnswers(day, { mood: 5 }, options())
+    expect(await queued()).toMatchObject({ day, mood: 5 })
+    expect(await queued()).not.toHaveProperty('sleepStart')
+    await sent()
+    await repository.putSyncRecords([remote({ mood: 5, ...none, updatedAt: later(2) })])
+    expect(await queued()).toEqual({ id: 'server-1', ...night, sleepOnlyIfEmpty: true })
   })
 
   it('times from before the update give way to the account\'s', async () => {

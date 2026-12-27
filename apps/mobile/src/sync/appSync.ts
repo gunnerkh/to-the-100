@@ -98,6 +98,7 @@ import {
   type RefreshSession,
   type RpcCaller,
   type SyncClient,
+  type SyncClientOptions,
   type SyncRunResult,
   type SyncTable,
   type UnsyncedChanges,
@@ -716,35 +717,40 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // own, as the two can run at the same time. The erase, the account binding and the screens keep the plain handle.
   const createPassStorage = (options?: Parameters<typeof createHealthEraseGuard>[1]) => {
     const guard = createHealthEraseGuard(db, options)
-    const records = createRecordRepositories(guard.db, onRecordChanged)
-    const passState = createSyncStateRepository(guard.db)
-    const tables = localSyncTables({
-      userSettings: createUserSettingsRepository(guard.db),
-      consents: createConsentSyncRepository(guard.db),
-      checkIns: records.checkIns,
-      foodDays: records.foodDays,
-      weekly: { weeklyAnswers: records.weeklyAnswers, periodicAnswers: records.periodicAnswers, focus: records.focus },
-      tobacco: records.tobacco,
-      profile: records.profile,
-      focusDays: records.focusDays,
-      healthNumbers: records.healthNumbers,
-      healthNumberSettings: records.healthNumberSettings,
-      scoreSnapshots: records.scoreSnapshots,
-      setupAnswers: records.setupAnswers,
-      reviewDays: records.reviewDays,
-    })
-    return {
-      guard,
-      records,
-      state: passState,
-      outbox: createOutboxAdapter(createSyncOutboxRepository(guard.db)),
-      pullTables: pullTablesFor(tables),
-      store: createSyncStoreAdapter({
-        tables,
+    const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void) => {
+      const records = createRecordRepositories(passDb, onRecordChanged)
+      const passState = createSyncStateRepository(passDb)
+      const tables = localSyncTables({
+        userSettings: createUserSettingsRepository(passDb),
+        consents: createConsentSyncRepository(passDb),
+        checkIns: records.checkIns,
+        foodDays: records.foodDays,
+        weekly: { weeklyAnswers: records.weeklyAnswers, periodicAnswers: records.periodicAnswers, focus: records.focus },
+        tobacco: records.tobacco,
+        profile: records.profile,
+        focusDays: records.focusDays,
+        healthNumbers: records.healthNumbers,
+        healthNumberSettings: records.healthNumberSettings,
+        scoreSnapshots: records.scoreSnapshots,
+        setupAnswers: records.setupAnswers,
+        reviewDays: records.reviewDays,
+      })
+      return {
+        records,
         state: passState,
-        onWritten: (table) => listeners.get(table)?.forEach((listener) => listener()),
-      }),
+        outbox: createOutboxAdapter(createSyncOutboxRepository(passDb)),
+        pullTables: pullTablesFor(tables),
+        store: createSyncStoreAdapter({ tables, state: passState, onWritten }),
+      }
     }
+    const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
+    const inTransaction: NonNullable<SyncClientOptions['inTransaction']> = async (task) => {
+      const written = new Set<SyncTable>()
+      await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
+      // Only what was really saved, and only now that a screen can read it.
+      written.forEach(reload)
+    }
+    return { guard, inTransaction, ...storageOn(guard.db, reload) }
   }
   const fullPass = createPassStorage()
   const consentsPass = createPassStorage()
@@ -851,6 +857,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch }),
         outbox: fullPass.outbox,
         store: fullPass.store,
+        inTransaction: fullPass.inTransaction,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
         beforeRun: fullPass.guard.begin,
@@ -863,6 +870,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       transport: createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch }),
       outbox: consentsOnlyOutbox(storage.outbox),
       store: storage.store,
+      inTransaction: storage.inTransaction,
       pullTables: tables,
       retry: { isRetryable: isRetryableSyncError },
       beforeRun: storage.guard.begin,

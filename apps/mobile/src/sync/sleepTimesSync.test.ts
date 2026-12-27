@@ -66,7 +66,12 @@ const createAccount = () => {
       const sameDay = table === 'checkins' ? rows.find((row) => row.day === record.day) : undefined
       const before = rows.find(({ id }) => id === record.id) ?? sameDay
       const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null } : {}
-      const stored: Row = { ...columns, ...before, ...record, id: before?.id ?? record.id, updated_at: stamp() }
+      const { sleep_only_if_empty: isImport, ...sent } = record
+      // The trigger of 20270107100000 (RF-227).
+      const kept = isImport && before?.sleep_end ? { sleep_start: before.sleep_start, sleep_end: before.sleep_end } : {}
+      // sync_push ignores columns the table doesn't have.
+      if (!account.hasSleepColumns) for (const column of ['sleep_start', 'sleep_end']) delete (sent as Row)[column]
+      const stored: Row = { ...columns, ...before, ...sent, ...kept, id: before?.id ?? record.id, updated_at: stamp() }
       tables[table] = [...rows.filter(({ id }) => id !== stored.id), stored]
       return stored
     },
@@ -275,6 +280,94 @@ describe('an answer saved during the push of sleep times', () => {
   })
 })
 
+/** Starts `save` right after the phone runs a statement that `matches`, as a tap at that moment would. Once. */
+const saveAfter = ({ db }: Phone, matches: (sql: string, params: SqlParams) => boolean, save: () => Promise<void>) => {
+  const { run, getAll } = db
+  let saving: Promise<void> | undefined
+  const check = (sql: string, params: SqlParams = []) => {
+    if (!saving && matches(sql, params)) saving = save()
+  }
+  db.run = async (sql, params) => {
+    await run(sql, params)
+    check(sql, params)
+  }
+  db.getAll = async <Result,>(sql: string, params?: SqlParams) => {
+    const rows = await getAll<Result>(sql, params)
+    check(sql, params)
+    return rows
+  }
+  return async () => {
+    expect(saving).toBeDefined()
+    await saving
+  }
+}
+
+// The server's answer is handled in several steps on the phone. A tap between two of them must not be lost.
+describe('an answer saved while the phone handles what the server sent', () => {
+  const readsQueue = (sql: string) => sql.startsWith('SELECT record_id FROM sync_outbox')
+  const readsCopies = (sql: string) => sql.includes('FROM checkins WHERE id IN')
+  const otherPhoneMadeIt = (account: Account) => account.save('checkins', { id: newId(), day, mood: 3, deleted: false })
+
+  it("a time confirmed while a newer mood moves onto the account's check-in is sent too", async () => {
+    const account = createAccount()
+    const { id } = otherPhoneMadeIt(account)
+    const phone = await openPhone(account)
+    await phone.save({ mood: 4 })
+    account.setDuringPush(async () => {
+      await phone.save({ mood: 5 })
+      saved = saveAfter(phone, (sql, params) => sql.includes('INSERT INTO sync_outbox') && params[1] === id, () => phone.save(night))
+    })
+    let saved: () => Promise<void> = async () => undefined
+    await phone.sync.syncNow()
+    await saved()
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 5, ...inAccount(night) })
+    expect(await phone.sync.checkIns.loadDay(day)).toMatchObject({ mood: 5, ...night })
+  })
+
+  it.each([
+    ["an answer to a new check-in that moves onto the account's", otherPhoneMadeIt, readsCopies],
+    ['an answer to a check-in the account just took', () => undefined, readsQueue],
+  ])('%s is kept, whatever the answer', async (_name, prepare, matches) => {
+    const account = createAccount()
+    prepare(account)
+    const phone = await openPhone(account)
+    await phone.save({ mood: 4, drinks: 1 })
+    let saved: () => Promise<void> = async () => undefined
+    account.setDuringPush(async () => {
+      saved = saveAfter(phone, matches, () => phone.save({ mood: 5, ...night }))
+    })
+    await phone.sync.syncNow()
+    await saved()
+    // One more tap writes the whole row again: what the phone shows must be right by now.
+    await phone.save({ drinks: 2 })
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 5, drinks: 2, ...inAccount(night) })
+    expect(await phone.sync.checkIns.loadDay(day)).toMatchObject({ mood: 5, drinks: 2, ...night })
+  })
+
+  it('an answer saved while a download is stored is kept', async () => {
+    const account = createAccount()
+    const phone = await openPhone(account)
+    await phone.save({ mood: 4 })
+    await phone.sync.syncNow()
+    account.save('checkins', { id: account.onServer()!.id, drinks: 1 })
+    let saved: () => Promise<void> = async () => undefined
+    account.setBeforePull(async () => {
+      account.setBeforePull(async () => undefined)
+      saved = saveAfter(phone, readsQueue, () => phone.save({ mood: 5, ...night }))
+    })
+    await phone.sync.syncNow()
+    await saved()
+    await phone.save({ rested: 2 })
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 5, rested: 2, ...inAccount(night) })
+  })
+})
+
 describe('signing out', () => {
   it('both passes share one limit, and the second never starts after it', async () => {
     const account = createAccount()
@@ -326,6 +419,22 @@ describe('signing out', () => {
     expect(await phone.sync.signOut()).toMatchObject({ pending: 1 })
     expect(move).toBeDefined()
     await move
+  })
+
+  it('a server without the columns takes the other answers only: a time confirmed now is not marked as saved', async () => {
+    const account = createAccount()
+    const phone = await openPhone(account)
+    await phone.save({ mood: 3 })
+    await phone.sync.syncNow()
+    account.rollBack()
+    await phone.save(night)
+    // A mood saved during the push stays the newer copy here, so the server's answer isn't stored over it.
+    account.setDuringPush(() => phone.save({ mood: 5 }))
+    await phone.sync.syncNow()
+    expect(await phone.hasLine()).toBe(true)
+    await phone.sync.syncNow()
+    expect(await phone.hasLine()).toBe(true)
+    expect(await phone.times()).toEqual(night)
   })
 
   it('after a server rollback the phone has the only copy: the sign-out says so', async () => {
@@ -382,6 +491,66 @@ describe('times confirmed before the update', () => {
     await confirmBeforeUpdate(phone)
     expect(await phone.sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
     expect(account.onServer()).toMatchObject(inAccount(night))
+  })
+})
+
+describe('times from before the update, when another phone saves the night after the download (RF-227)', () => {
+  /** Phone A has downloaded the check-in without times and is about to send its own. */
+  const aboutToImport = async () => {
+    const account = createAccount()
+    const phone = await openPhone(account)
+    await confirmBeforeUpdate(phone)
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 4, ...inAccount(none) })
+    const pushes = account.pushed.length
+    return { account, phone, sent: () => account.pushed.slice(pushes) }
+  }
+
+  it("the other phone's times and mood stay, and arrive here", async () => {
+    const { account, phone, sent } = await aboutToImport()
+    const other = await openPhone(account)
+    await other.sync.syncNow()
+    await other.save({ mood: 1, ...otherNight })
+    await other.sync.syncNow()
+
+    await phone.sync.syncNow()
+    expect(sent().at(-1)).toEqual({ id: account.onServer()!.id, ...inAccount(night), sleep_only_if_empty: true })
+    expect(account.onServer()).toMatchObject({ mood: 1, ...inAccount(otherNight) })
+    expect(await phone.sync.checkIns.loadDay(day)).toMatchObject({ mood: 1, ...otherNight })
+    expect(await phone.hasLine()).toBe(false)
+  })
+
+  it("only a mood on the other phone: it stays, and these times are saved", async () => {
+    const { account, phone } = await aboutToImport()
+    account.save('checkins', { id: account.onServer()!.id, mood: 1 })
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 1, ...inAccount(night) })
+    expect(await phone.sync.checkIns.loadDay(day)).toMatchObject({ mood: 1, ...night })
+    expect(await phone.hasLine()).toBe(false)
+  })
+
+  it('a mood saved here meanwhile goes first, then the times', async () => {
+    const { account, phone } = await aboutToImport()
+    await phone.save({ mood: 5 })
+    await phone.sync.syncNow()
+    expect(await phone.hasLine()).toBe(true)
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 5, ...inAccount(night) })
+    expect(await phone.hasLine()).toBe(false)
+  })
+
+  it('a time changed here meanwhile is an ordinary change: the last one saved counts', async () => {
+    const { account, phone } = await aboutToImport()
+    account.save('checkins', { id: account.onServer()!.id, ...inAccount(night) })
+    await phone.save(otherNight)
+    await phone.sync.syncNow()
+    expect(account.onServer()).toMatchObject(inAccount(otherNight))
+  })
+
+  it('signing out while it waits counts it once', async () => {
+    const { account, phone } = await aboutToImport()
+    account.setAgreed(false)
+    expect(await phone.sync.signOut()).toMatchObject({ pending: 1 })
   })
 })
 

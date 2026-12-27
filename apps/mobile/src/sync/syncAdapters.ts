@@ -34,6 +34,7 @@ import {
   toTobaccoSyncRecord,
   type Outbox,
   type OutboxEntry,
+  type SentEntry,
   type SetupQuestion,
   type SyncRecord,
   type SyncStore,
@@ -183,7 +184,7 @@ export type LocalSyncTable = {
   removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
   listIds: () => Promise<readonly string[]>
   /** SyncStore `markSent`. */
-  markSent?: (entries: readonly OutboxEntry[]) => Promise<void>
+  markSent?: (entries: readonly SentEntry[]) => Promise<void>
 }
 
 export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
@@ -292,9 +293,10 @@ export const localSyncTables = ({
     ...localSyncTable(checkIns, toCheckInSyncRecord),
     markSent: (entries) =>
       checkIns.markSent(
-        entries.flatMap(({ record: pushed, sequence }) => {
+        entries.flatMap(({ record: pushed, sequence, stored }) => {
           const record = toCheckInSyncRecord(pushed)
-          return record ? [{ record, sequence }] : []
+          // A server without the sleep columns took the other answers only: these times aren't in the account.
+          return record && toCheckInSyncRecord(stored)?.sleepEnd !== undefined ? [{ record, sequence }] : []
         }),
       ),
   },
