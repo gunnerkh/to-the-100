@@ -883,7 +883,8 @@ reads version 5.
 
 Needs Docker (Docker Desktop, OrbStack or Colima) and the
 [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). No
-Supabase account is needed.
+Supabase account is needed. `pnpm test` also needs `jq` (`brew install jq`), here and at the repo root: it checks the
+sign-in settings.
 
 ```sh
 cd apps/backend
@@ -990,7 +991,8 @@ project until every one is right.
 | Anonymous sign-ins, Phone, Web3, SAML, passkeys, custom providers, OAuth server, manual linking, and every provider except Email | Off. When Apple or Google sign-in is built, the check changes with it |
 | Emails: Magic Link and Confirm signup | Subject and body of `supabase/templates/sign-in-code.html` |
 
-**The local stack has the same values.** Two differences, both from the Supabase CLI: without `[auth.email.smtp]` it
+**The local stack has the same values,** except the two URLs: `config.toml` has an address on this machine as Site URL and
+one redirect URL. Never copy those to a hosted project. Two more differences come from the Supabase CLI: without `[auth.email.smtp]` it
 ignores `email_sent`, and it doesn't apply the limits for each network address, so the test suites can create many
 users. The minute between two emails does apply. A script that needs codes faster asks for them with
 `auth.admin.generateLink`, as the integration tests do. After pulling this change, run `supabase stop` and
@@ -1027,7 +1029,9 @@ a missing or switched-off trigger on the local stack and in CI.
 **Known and open:**
 
 - A refused email change doesn't count for the minute between two emails, because Auth undoes its own note of the time. So
-  a signed-in person can use up the project's emails for the hour. Goes with the email service (RF-194).
+  a signed-in person can use up the project's emails for the hour, and others then get no code. The database can't stop
+  that. The email service must (RF-194), before the first accounts: a limit for each account that also counts refused
+  changes.
 - Wrong codes are counted for each network address, not for each account. A code of 8 digits would make guessing a hundred
   times harder, but changes what people type. The founder decides before launch; until then it is 6.
 

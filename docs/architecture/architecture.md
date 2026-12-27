@@ -2003,7 +2003,7 @@ The app signs in with a code sent by email. Supabase Auth also has an open passw
 
 **What a caller sees:** a password sign-up still answers 200 and sends a code to the address. Setting a password also answers 200 and stores nothing. An email change answers an error. A password sign-in always answers 400.
 
-**Open:** a refused email change doesn't count for the minute between two emails, so it can use up the project's emails (RF-194). Wrong codes are counted for each network address, not for each account; 8 digits instead of 6 would help, but changes what people type, so the founder decides before launch.
+**Open:** a refused email change doesn't count for the minute between two emails, so it can use up the project's emails. The email service needs a limit for each account that counts these too, before the first accounts (RF-194). Wrong codes are counted for each network address, not for each account; 8 digits instead of 6 would help, but changes what people type, so the founder decides before launch.
 
 **If passwords are ever wanted,** this section changes first: the trigger, both checks and the tests go together.
 
