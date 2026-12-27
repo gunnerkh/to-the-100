@@ -1,0 +1,234 @@
+import { isHealthErasedSince } from './healthErase'
+import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
+import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import type { SqlDatabase, WriteOptions } from './types'
+
+/** A weight from Apple Health or Health Connect: its calendar day ("YYYY-MM-DD") and kilograms, 1 decimal. */
+export type HealthWeight = { day: string; kg: number }
+
+export type SavedHealthWeights = {
+  /** Newest first. One, or two until the past days' scores are saved. However old: the low-weight protection needs it. */
+  weights: HealthWeight[]
+  /**
+   * Newest first: days whose number went because a later day has a weight, or had one that was deleted in our app. Their
+   * saved score keeps Body (RF-234). Not in it: a day deleted in our app, or in the health app without a later one.
+   */
+  replacedDays: string[]
+  /** Newest first: days whose weight was deleted in our app. A saved score that used it loses Body. */
+  deletedDays: string[]
+}
+
+export type HealthWeightSettled = {
+  isChanged: boolean
+  /** Days whose weight was gone from the health app at this reading. Their saved score loses Body. */
+  goneDays: string[]
+}
+
+/** One reading of the health app's weights, after the Health import floor. */
+export type HealthWeightReading = {
+  /** The last weight of each day. Days in the future are left out here. */
+  weights: readonly HealthWeight[]
+  /** The first and last day that were read. A saved weight outside them can't be checked. */
+  fromDay: string
+  toDay: string
+  /**
+   * Whether a missing day may count as "deleted in the health app": Android with the permission granted, iPhone never by
+   * itself (`null`: Apple hides a refused permission, so the reading must have another weight). False: never.
+   */
+  isAllowed: boolean | null
+}
+
+/** The wire record of a day's weight (backend `health_daily`, its weight columns). */
+export type HealthDailyRowSyncRecord = {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+  day: string
+  weightKg: number | null
+  /** The person deleted this day's weight here: no weight from the health app comes back for it. */
+  weightDeleted: boolean
+}
+
+type HealthDailyRow = { id: string; day: string; weight_kg: number | null; weight_deleted: 0 | 1; updated_at: string; deleted: 0 | 1; device_id: string | null }
+
+export type SettleHealthWeightOptions = WriteOptions & {
+  /** The check-in day: a weight of a later day waits for it (scores count from the check-in day). */
+  today: string
+  /**
+   * The scores of the last 7 days are saved. Until then an older weight stays next to a newer one, or those days would lose
+   * Body. True only right after the past days were written.
+   */
+  arePastDaysSaved: boolean
+}
+
+/**
+ * The latest weight from the health app (migration 23; architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
+ * One weight, no history: a newer one replaces it, and the older day's row stays without a number. A typed weight is in
+ * `periodic_answers`.
+ */
+export type HealthWeightRepository = SyncedTable<HealthDailyRowSyncRecord> & {
+  load: () => Promise<SavedHealthWeights>
+  /**
+   * Brings the saved weight in line with one reading, in one transaction. Call it only with a valid health agreement and
+   * after a reading that worked. Writes nothing after an erase since the reading
+   * (`unlessHealthErasedSince`).
+   */
+  settleReading: (reading: HealthWeightReading, options: SettleHealthWeightOptions) => Promise<HealthWeightSettled>
+  /**
+   * "Delete" in our app: the number goes, and no weight from the health app is copied for that day again. Older weights
+   * still saved stay. A day whose number has just gone by itself gets the mark too, so that promise holds for it. False when
+   * the day has no weight and never had one, or was deleted here before.
+   */
+  deleteWeight: (day: string, options: Pick<WriteOptions, 'updatedAt' | 'deviceId'>) => Promise<boolean>
+}
+
+export const healthDailySyncTable = 'health_daily'
+
+export const toHealthDailyRowSyncRecord = (row: HealthDailyRow): HealthDailyRowSyncRecord => ({
+  id: row.id,
+  updatedAt: row.updated_at,
+  deleted: row.deleted === 1,
+  deviceId: row.device_id,
+  day: row.day,
+  weightKg: row.weight_kg,
+  weightDeleted: row.weight_deleted === 1,
+})
+
+const spec: SyncedTableSpec<HealthDailyRow, HealthDailyRowSyncRecord> = {
+  table: healthDailySyncTable,
+  selectColumns: 'id, day, weight_kg, weight_deleted, updated_at, deleted, device_id',
+  toSyncRecord: toHealthDailyRowSyncRecord,
+  columns: ['day', 'weight_kg', 'weight_deleted'],
+  values: (record) => [record.day, record.weightKg, record.weightDeleted ? 1 : 0],
+  naturalKey: { column: 'day', value: (record) => record.day },
+}
+
+const kgRange = { min: 20, max: 400 }
+
+// How many past days get a missing score (the app's `backfillDayCount`).
+const pastScoreDays = 7
+
+const daysBefore = (day: string, days: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
+
+const roundedWeights = (weights: readonly HealthWeight[], today: string): HealthWeight[] =>
+  weights
+    .map(({ day, kg }) => ({ day, kg: Math.round(kg * 10) / 10 }))
+    .filter(({ day, kg }) => day <= today && kg >= kgRange.min && kg <= kgRange.max)
+    .sort((a, b) => b.day.localeCompare(a.day))
+
+const liveWeights = (db: SqlDatabase) =>
+  db.getAll<{ id: string; day: string; kg: number }>('SELECT id, day, weight_kg AS kg FROM health_daily WHERE deleted = 0 AND weight_kg IS NOT NULL ORDER BY day DESC')
+
+const loadSaved = async (db: SqlDatabase): Promise<SavedHealthWeights> => {
+  const rows = await db.getAll<{ day: string; kg: number | null; isDeletedHere: 0 | 1 }>(
+    'SELECT day, weight_kg AS kg, weight_deleted AS isDeletedHere FROM health_daily WHERE deleted = 0 ORDER BY day DESC',
+  )
+  const saved: SavedHealthWeights = { weights: [], replacedDays: [], deletedDays: [] }
+  let hasLater = false
+  for (const { day, kg, isDeletedHere } of rows) {
+    if (kg !== null) saved.weights.push({ day, kg })
+    else if (isDeletedHere) saved.deletedDays.push(day)
+    else if (hasLater) saved.replacedDays.push(day)
+    hasLater ||= kg !== null || isDeletedHere === 1
+  }
+  return saved
+}
+
+const readSavedHere = async (db: SqlDatabase): Promise<HealthWeight | null> => {
+  const row = await db.getFirst<{ day: string | null; kg: number | null }>(
+    "SELECT json_extract(value, '$.day') AS day, json_extract(value, '$.kg') AS kg FROM sync_state WHERE key = ? AND json_valid(value)",
+    [healthWeightSavedHereKey],
+  )
+  return row && row.day !== null && row.kg !== null ? { day: row.day, kg: row.kg } : null
+}
+
+const markSavedHere = (db: SqlDatabase, weight: HealthWeight) =>
+  db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [healthWeightSavedHereKey, JSON.stringify(weight)])
+
+type StampOptions = Pick<WriteOptions, 'updatedAt' | 'deviceId'>
+
+const updateRow = async (transaction: SqlDatabase, id: string, kg: number | null, { updatedAt, deviceId }: StampOptions, isDeletedHere = false) => {
+  const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
+  await transaction.run(`UPDATE health_daily SET weight_kg = ?, weight_deleted = ?, updated_at = ?${device.sql} WHERE id = ?`, [kg, isDeletedHere ? 1 : 0, updatedAt, ...device.values, id])
+  await queueRow(transaction, spec, id, 'update')
+}
+
+const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, options: WriteOptions) => {
+  const row = await transaction.getFirst<{ id: string }>('SELECT id FROM health_daily WHERE day = ? AND deleted = 0', [day])
+  if (row) {
+    await updateRow(transaction, row.id, kg, options)
+  } else {
+    const id = options.newId()
+    await transaction.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [id, day, kg, options.updatedAt, options.deviceId ?? null])
+    await queueRow(transaction, spec, id, 'insert')
+  }
+  await markSavedHere(transaction, { day, kg })
+}
+
+// Only the phone that copied a weight can tell that it is gone: another phone's health app may never have had it.
+const isGone = (saved: HealthWeight, savedHere: HealthWeight | null, { weights, fromDay, toDay, isAllowed }: HealthWeightReading): boolean =>
+  savedHere?.day === saved.day &&
+  saved.day >= fromDay &&
+  saved.day <= toDay &&
+  !weights.some(({ day }) => day === saved.day) &&
+  (isAllowed ?? weights.length > 0)
+
+export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepository => ({
+  ...createSyncedTable(db, spec, dropOrphanedSavedHere),
+
+  load: () => loadSaved(db),
+
+  settleReading: async (reading, options) => {
+    let isChanged = false
+    const goneDays: string[] = []
+    await db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      const { today } = options
+      const savedHere = await readSavedHere(transaction)
+      for (const saved of await liveWeights(transaction)) {
+        if (!isGone(saved, savedHere, reading)) continue
+        await updateRow(transaction, saved.id, null, options)
+        goneDays.push(saved.day)
+        isChanged = true
+      }
+
+      const deletedHere = new Set(
+        (await transaction.getAll<{ day: string }>('SELECT day FROM health_daily WHERE deleted = 0 AND weight_deleted = 1')).map(({ day }) => day),
+      )
+      const newest = roundedWeights(reading.weights, today).find(({ day }) => !deletedHere.has(day))
+      const latest = (await liveWeights(transaction))[0]
+      const isNewer = newest !== undefined && (latest === undefined || newest.day > latest.day)
+      // Corrected in the health app since this phone copied it. Compared with what this phone read then, so two phones with
+      // different numbers for one day don't overwrite each other in turn.
+      const isCorrected = newest !== undefined && newest.day === latest?.day && savedHere?.day === newest.day && savedHere.kg !== newest.kg
+      if (newest && (isNewer || isCorrected)) {
+        await saveWeight(transaction, newest, options)
+        isChanged = true
+      }
+
+      const [kept, ...older] = await liveWeights(transaction)
+      // A weight from 7 or more days ago counts for each past day that may still get a score.
+      const isOlderNeeded = !options.arePastDaysSaved && kept !== undefined && kept.day > daysBefore(today, pastScoreDays)
+      for (const { id } of isOlderNeeded ? [] : older) {
+        await updateRow(transaction, id, null, options)
+        isChanged = true
+      }
+      await dropOrphanedSavedHere(transaction)
+    })
+    return { isChanged, goneDays }
+  },
+
+  deleteWeight: async (day, options) => {
+    let isDeleted = false
+    await db.transaction(async (transaction) => {
+      const saved = await transaction.getFirst<{ id: string }>('SELECT id FROM health_daily WHERE day = ? AND deleted = 0 AND weight_deleted = 0', [day])
+      if (!saved) return
+      await updateRow(transaction, saved.id, null, options, true)
+      // The deleted number isn't kept anywhere, only the day (Dr. Fatima, condition 5).
+      await dropOrphanedSavedHere(transaction)
+      isDeleted = true
+    })
+    return isDeleted
+  },
+})

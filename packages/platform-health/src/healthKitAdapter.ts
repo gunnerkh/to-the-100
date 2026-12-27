@@ -225,6 +225,7 @@ export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): He
   readSleepSegments,
   readDataSources,
   readWorkouts,
+  canReadWeights: async () => null,
   readWeights,
   readProfileDetails,
   openSettings: openAppSettings,

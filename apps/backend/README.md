@@ -293,6 +293,14 @@ and the focus check on one id list, two-phone rekey, tombstone, pull, isolation,
 erase, the dropped column and an older phone's push). The rollback re-adds `progress_days` as 0
 on every row (every value written since #284 is 0) and puts back the older checks.
 
+## The weight from the health app over sync
+
+`health_daily` syncs only its weight columns for now (architecture 5.3.4, H4): the phone names `weight_kg` and
+`weight_deleted`, so the other columns stay as they are. `weight_deleted` = the person deleted that day's weight in the
+app. Migration `20270111100000_health_weight_deleted.sql` keeps it true whatever a phone sends, and the day never has a
+weight again; the health erase and the account deletion remove it. Not in the export, not for buddies. The server goes
+live before phone migration 23. Test `46_health_weight_deleted.test.sql`.
+
 ## Tobacco and the quit plan over sync
 
 The tobacco answer and the quit plan are one row of `tobacco` (architecture 6.3): `status`

@@ -276,6 +276,11 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       { id: idFor(17, 0), question: 'alcohol', answer: 'noOrRarely', updated_at: now, deleted: 0, device_id: deviceId },
       { id: idFor(17, 1), question: 'main_focus', answer: 'sleep', updated_at: now, deleted: 0, device_id: deviceId },
     ],
+    health_daily: [
+      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0 }),
+      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, updated_at: now, deleted: 0, device_id: deviceId },
+      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, updated_at: now, deleted: 0, device_id: deviceId },
+    ],
     review_days: [
       deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),
       { id: idFor(18, 0), from_day: dayAt(2), day: 'mon', updated_at: now, deleted: 0, device_id: deviceId },

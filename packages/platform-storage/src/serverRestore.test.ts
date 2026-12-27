@@ -8,6 +8,7 @@ import { eraseHealthData, localTableClasses } from './healthErase'
 import { createHealthEraseGuard } from './healthEraseGuard'
 import { hasUnsentSleepTimes } from './phoneOnlyDetails'
 import { createOnboardingRepository } from './onboardingRepository'
+import { createHealthWeightRepository, type HealthDailyRowSyncRecord } from './healthWeightRepository'
 import { createProfileRepository, profileCopyPendingKey } from './profileRepository'
 import { createReviewDaysRepository } from './reviewDaysRepository'
 import { runMigrations } from './runMigrations'
@@ -259,6 +260,44 @@ describe('sleep times', () => {
     expect(lost).toMatchObject({ id: 'lost', operation: 'insert', originalStamp: after, record: { day: '2026-12-21', mood: 3 } })
     expect(lost?.record).not.toHaveProperty('sleepEnd')
     expect(lost?.record).not.toHaveProperty('sleepOnlyIfEmpty')
+  })
+})
+
+// A deleted weight must not come back. The server never takes its mark away, so it goes without a stamp: the comparison could
+// only lose it.
+describe('the weight from the health app', () => {
+  const weights = () => createHealthWeightRepository(db)
+  const row = (day: string, updatedAt: string, fields: Partial<HealthDailyRowSyncRecord> = {}): HealthDailyRowSyncRecord => ({
+    id: `w-${day}`, updatedAt, deleted: false, deviceId: 'phone-a', day, weightKg: null, weightDeleted: false, ...fields,
+  })
+
+  it('a weight and a replaced day keep their stamps, a deleted day has none; older ones stay home', async () => {
+    await weights().putSyncRecords([
+      row('2026-12-17', before, { weightDeleted: true }),
+      row('2026-12-18', after),
+      row('2026-12-19', after, { weightDeleted: true }),
+      row('2026-12-20', phoneTime, { weightDeleted: true }),
+      row('2026-12-21', later, { weightKg: 71.4 }),
+    ])
+    await followServerRestore(db, restore)
+    const queued = (await queue('health_daily')).sort((a, b) => a.id.localeCompare(b.id))
+    expect(queued).toMatchObject([
+      { id: 'w-2026-12-18', operation: 'insert', originalStamp: after, record: { weightKg: null, weightDeleted: false } },
+      { id: 'w-2026-12-19', operation: 'insert', originalStamp: null, record: { weightKg: null, weightDeleted: true } },
+      { id: 'w-2026-12-20', operation: 'insert', originalStamp: null, record: { weightKg: null, weightDeleted: true } },
+      { id: 'w-2026-12-21', operation: 'insert', originalStamp: later, record: { weightKg: 71.4, weightDeleted: false } },
+    ])
+    expect(queued).toHaveLength(4)
+  })
+
+  it('a deletion that waits becomes an insert, and a second restore changes nothing about it', async () => {
+    await weights().putSyncRecords([row('2026-12-21', after, { weightKg: 71.4 })])
+    await weights().deleteWeight('2026-12-21', { updatedAt: phoneTime })
+    const waiting = [{ id: 'w-2026-12-21', operation: 'insert', originalStamp: null, record: { weightKg: null, weightDeleted: true } }]
+    await followServerRestore(db, restore)
+    expect(await queue()).toMatchObject(waiting)
+    await followServerRestore(db, { current: 'r2', restores: [{ id: 'r2', since }] })
+    expect(await queue()).toMatchObject(waiting)
   })
 })
 

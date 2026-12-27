@@ -5,6 +5,7 @@ import { createFocusRepository, focusSyncTable } from './focusRepository'
 import { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 import { createHealthNumberSettingsRepository, healthNumberSettingsSyncTable } from './healthNumberSettingsRepository'
 import { createHealthNumbersRepository, healthNumbersSyncTable } from './healthNumbersRepository'
+import { createHealthWeightRepository, healthDailySyncTable } from './healthWeightRepository'
 import { readKnownRestores, serverRestoresKey } from './knownRestores'
 import { createPeriodicAnswersRepository, periodicAnswersSyncTable } from './periodicAnswersRepository'
 import { createProfileRepository, profileCopyPendingKey, profileSyncTable } from './profileRepository'
@@ -45,6 +46,7 @@ const editTables: Readonly<Record<string, (db: SqlDatabase) => RecordSource>> = 
   [focusSyncTable]: createFocusRepository,
   [focusDaysSyncTable]: createFocusDaysRepository,
   [scoreSnapshotsSyncTable]: createScoreSnapshotRepository,
+  [healthDailySyncTable]: createHealthWeightRepository,
   [setupAnswersSyncTable]: createSetupAnswersRepository,
   [reviewDaysSyncTable]: createReviewDaysRepository,
 }
@@ -59,6 +61,10 @@ const firstId = '00000000-0000-0000-0000-000000000000'
 /** For a row without a server stamp: after everything in the backup, before every version with a stamp of its own. */
 const gapMicroseconds = 1000
 const maxIdsPerRead = 500
+
+// "The person deleted this day's weight" goes without a stamp, so it always counts. The server never takes the mark away (its
+// trigger `keep_weight_deleted`), but with a stamp it could lose to an offline change of another phone that came first.
+const isDeletedWeight = (table: string, record: SyncPayload): boolean => table === healthDailySyncTable && record.weightDeleted === true
 
 type ResentRow = { table: string; id: string; isDeleted: boolean; originalStamp: string }
 
@@ -94,7 +100,7 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
     const records = await readRecords(db, table, ofTable.map(({ id }) => id))
     for (const { id, originalStamp } of ofTable) {
       const record = records.get(id)
-      if (record) await enqueueSyncChange(db, table, record, 'insert', originalStamp)
+      if (record) await enqueueSyncChange(db, table, record, 'insert', isDeletedWeight(table, record) ? null : originalStamp)
     }
   }
 }

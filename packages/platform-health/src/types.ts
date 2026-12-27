@@ -169,6 +169,11 @@ export type HealthAdapter = {
    * earlier are left out before recordings are put together (the Health import floor, after a deletion).
    */
   readWorkouts: (range: LocalDayRange, since?: Date | null) => Promise<Workout[]>
+  /**
+   * Whether weights may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an empty
+   * reading there can't be told apart from a refused one.
+   */
+  canReadWeights: () => Promise<boolean | null>
   /** The last weight of each day that has one, oldest first. */
   readWeights: (range: LocalDayRange) => Promise<DailyWeight[]>
   /** `details`: only these are read, the others are null. Left out: all. Android has only the height. */

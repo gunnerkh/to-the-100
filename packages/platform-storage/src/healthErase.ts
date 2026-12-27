@@ -3,6 +3,7 @@ import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './healthEmptyLoads'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
+import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
@@ -38,6 +39,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   health_number_settings: 'health',
   // The daily score (RF-23, migration 16): erased with the answers it is calculated from, exported live only.
   score_snapshots: 'health',
+  // The latest weight from Apple Health or Health Connect (migration 23), exported only while there is a weight.
+  health_daily: 'health',
   // The alcohol answer and the main focus (RF-210, migration 20).
   setup_answers: 'health',
   // The weekly review day (RF-210): kept by the erase, as on the server.
@@ -65,6 +68,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  *   healthEmptyLoads.ts); erased, so the past days wait again after an erase.
  * - `scoreSnapshots.numberGone`: the score last had no number (scoreNumberGoneMark.ts); it comes from health answers.
  * - `scoreSnapshots.answers`: the answers the score last used and the day each changed (RF-219, scoringAnswers.ts).
+ * - `healthWeight.savedHere`: the day and number of the weight this phone copied from its health app (healthWeightRepository.ts).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
@@ -78,6 +82,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [healthEmptyLoadsKey]: 'health',
   [scoreNumberGoneKey]: 'health',
   [scoringAnswersKey]: 'health',
+  [healthWeightSavedHereKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',
@@ -268,7 +273,7 @@ export const isHealthErasedSince = async (transaction: SqlDatabase, healthEraseC
 export const healthErasedError = () => new StorageError('healthErased', 'The health data was erased since it was read; nothing was written.')
 
 // Rows of a health table and their queued changes, together. Not tombstones: these rows never left the phone.
-const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots', where: string, params: readonly string[]) => {
+const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots' | 'health_daily', where: string, params: readonly string[]) => {
   await transaction.run(`DELETE FROM sync_outbox WHERE table_name = '${table}' AND record_id IN (SELECT id FROM ${table} WHERE ${where})`, [...params])
   await transaction.run(`DELETE FROM ${table} WHERE ${where}`, [...params])
 }
@@ -277,7 +282,7 @@ const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 
  * The account's health erase on a database that never belonged to it before (RF-134; Dr. Fatima, 22 Dec 2026), in one
  * transaction: stores the server's epoch and erase time and clears the mark. What the person entered stays, whatever its
  * date. What was worked out from Health data the import floor no longer allows goes: automatic focus days up to the
- * erase day, and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
+ * erase day, weights from the health app up to that day, and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
  * so a score being worked out now is not stored either.
  *
  * Does nothing without the mark, and while an erase of this phone waits: that one is sent first. True when the account
@@ -294,6 +299,8 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
     isTakenOver = true
     await keepLaterImportSince(transaction, state.erasedAt)
     await removeUnsentRows(transaction, 'focus_days', "source = 'automatic' AND day <= ?", [localDayOf(state.erasedAt)])
+    await removeUnsentRows(transaction, 'health_daily', 'day <= ?', [localDayOf(state.erasedAt)])
+    await dropOrphanedSavedHere(transaction)
     await removeUnsentRows(transaction, 'score_snapshots', 'day <= ?', [localDayOf(state.erasedAt, scoreDaysAfterErase)])
     await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)
     await writeState(transaction, healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))

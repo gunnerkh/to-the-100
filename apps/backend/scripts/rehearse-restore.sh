@@ -5,8 +5,8 @@
 #   REHEARSE_PEOPLE=5000 bash ...           more made-up people (365 check-ins each), to see how long the steps take
 #
 # 1. A "live" database with made-up people, one migration behind. A real backup of it (pg_dump).
-# 2. Changes after the backup: the migration, edits, a new day, a deleted day, a health erase, an account deletion, a
-#    withdrawn consent, a sign-up, a changed email, sharing switched off.
+# 2. Changes after the backup: the migration, edits, a new day, a deleted day, a deleted and a replaced weight, a
+#    health erase, an account deletion, a withdrawn consent, a sign-up, a changed email, sharing switched off.
 # 3. The backup is restored (pg_restore) in a second database, and the runbook is followed. The commands are read from the
 #    README itself, so a step that is wrong there fails here. "Live" plays the old database.
 # 4. Then: nothing deleted, erased or withdrawn is back, and before any phone returns the server has every row it had. Phones
@@ -117,6 +117,17 @@ push_day() { # service, person, digits, month-day, answers, epoch
     \"id\": \"$(day_id "$3" "$4")\", \"day\": \"2026-${4:0:2}-${4:2:2}\", $5}}]', $6) -> 'accepted');"
 }
 
+# ana's weights from the health app, one row per day of November.
+weight_id() { echo "231a0000-0000-4000-8000-00000000$1"; } # four-digit day
+push_weight() { # operation, month-day, answers
+  as_person old ana "select jsonb_array_length(public.sync_push('health_daily', '[{\"op\": \"$1\", \"record\": {
+    \"id\": \"$(weight_id "$2")\", \"day\": \"2026-${2:0:2}-${2:2:2}\", $3}}]', 0) -> 'accepted');"
+}
+weights_of_ana() { # service
+  sql "$1" -c "select string_agg(to_char(day, 'DD') || ':' || coalesce(weight_kg::float8::text, '-') || ':' || coalesce(weight_deleted, false), ' '
+    order by day) from public.health_daily where user_id = '$(person ana)'"
+}
+
 join_up() { # person, email
   local id
   id="$(person "$1")"
@@ -137,6 +148,7 @@ done
 for entry in "ana aa" "ben bb" "cem cc" "dia dd" "fay ff" "gus 11"; do
   for day in 1101 1102 1103; do push_day old ${entry% *} ${entry#* } "$day" '"mood": 3' 0 >/dev/null; done
 done
+for day in 1101 1102; do push_weight insert "$day" '"weight_kg": 71.4' >/dev/null; done
 sql old -c "insert into public.buddies (id, user_id, buddy_user_id, share_score) values
     ('231d0000-0000-4000-8000-0000000000f1', '$(person fay)', '$(person gus)', true),
     ('231d0000-0000-4000-8000-00000000001f', '$(person gus)', '$(person fay)', true);
@@ -147,7 +159,7 @@ sql old <<'SQL'
 do $$
 declare v_table text;
 begin
-  foreach v_table in array array['checkins', 'profile', 'tobacco', 'user_settings', 'events', 'consents', 'buddies'] loop
+  foreach v_table in array array['checkins', 'health_daily', 'profile', 'tobacco', 'user_settings', 'events', 'consents', 'buddies'] loop
     execute format('alter table public.%I disable trigger user', v_table);
     execute format('update public.%I set updated_at = now() - interval ''9 days''', v_table);
     execute format('alter table public.%I enable trigger user', v_table);
@@ -185,6 +197,12 @@ apply_migration old "$latest"
 is "ana edits a day" "$(push_day old ana aa 1101 '"mood": 5' 0)" 1
 is "ana adds a day" "$(push_day old ana aa 1104 '"mood": 4' 0)" 1
 is "ana deletes a day" "$(push_day old ana aa 1102 '"deleted": true' 0)" 1
+is "ana deletes a weight in our app" "$(push_weight update 1101 '"weight_kg": null, "weight_deleted": true')" 1
+is "ana's other weight is replaced by a newer one" "$(push_weight update 1102 '"weight_kg": null, "weight_deleted": false'
+  push_weight insert 1103 '"weight_kg": 70.9, "weight_deleted": false')" $'1\n1'
+is "ana types a weight for the day of the deleted one" "$(as_person old ana "select jsonb_array_length(public.sync_push('periodic_answers',
+  '[{\"op\": \"insert\", \"record\": {\"id\": \"231b0000-0000-4000-8000-000000001101\", \"answer_type\": \"weight\",
+  \"answered_on\": \"2026-11-01\", \"value\": 72.4}}]', 0) -> 'accepted');")" 1
 is "ben erases the health information" \
   "$(as_person old ben "select public.erase_my_health_data('231e0000-0000-4000-8000-0000000000bb', 0, 0);")" 1
 is "ben adds a day after the erase" "$(push_day old ben bb 1105 '"mood": 2' 1)" 1
@@ -464,14 +482,20 @@ is "ana's three days: edited, deleted, untouched; and the new one" "$(sql restor
   to_char(day, 'DD') || ':' || coalesce(mood::text, '-') || ':' || deleted, ' ' order by day)
   from public.checkins where user_id = '$(person ana)'")" '01:5:false 02:-:true 03:3:false 04:4:false'
 
+ana_weights='01:-:true 02:-:false 03:70.9:false'
+is "ana's weights: deleted, replaced, new" "$(weights_of_ana restored)" "$ana_weights"
+is "and the typed one" "$(sql restored -c "select value::float8 from public.periodic_answers where user_id = '$(person ana)'")" 72.4
+
 say "the phones send the same rows again"
 stamps_before="$(sql restored -c "select md5(string_agg(id || ' ' || updated_at, ',' order by id)) from public.checkins")"
 for name in ana ben eli fay gus; do
   epoch=0
   [ "$name" != ben ] || epoch=1
   for table in $tables; do
-    changes="$(sql old -c "select coalesce(jsonb_agg(jsonb_build_object('op', 'insert', 'record', to_jsonb(t) - 'user_id' - 'updated_at',
-      'original_stamp', updated_at) order by deleted desc), '[]')
+    # A weight the person deleted goes without its stamp, as phones send it (architecture 5.3.12, section 3).
+    changes="$(sql old -c "select coalesce(jsonb_agg(jsonb_build_object('op', 'insert', 'record', to_jsonb(t) - 'user_id' - 'updated_at')
+      || case when to_jsonb(t) -> 'weight_deleted' = 'true' then '{}' else jsonb_build_object('original_stamp', updated_at) end
+      order by deleted desc), '[]')
       from public.$table t where user_id = '$(person "$name")' and updated_at > '$restored_to'::timestamptz - interval '24 hours'")"
     rejected="$(as_person restored "$name" \
       "select jsonb_array_length(public.sync_push('$table', \$rows\$${changes}\$rows\$, $epoch, '$restore_id') -> 'rejected');")"
@@ -479,11 +503,12 @@ for name in ana ben eli fay gus; do
   done
 done
 stamps_after="$(sql restored -c "select md5(string_agg(id || ' ' || updated_at, ',' order by id)) from public.checkins")"
-is "which writes nothing" "$stamps_after" "$stamps_before"
+is "which writes no check-in" "$stamps_after" "$stamps_before"
 old_rows="$(rows_of old)"
 restored_rows="$(rows_of restored)"
 left="$(LC_ALL=C comm -3 <(echo "$old_rows") <(echo "$restored_rows"))"
 is "both databases still have the same rows" "$left" ""
+is "ana's deleted weight is still deleted" "$(weights_of_ana restored)" "$ana_weights"
 # The end of a sign-in deletes nothing on a phone (serverRestore.test.ts). Here: the server still takes what waited there.
 is "an answer of gus that was never sent is taken after signing in again" "$(as_person restored gus \
   "select jsonb_array_length(public.sync_push('checkins', '[{\"op\": \"insert\", \"record\": {\"id\": \"$(day_id 11 1107)\",

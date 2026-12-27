@@ -806,6 +806,10 @@ export const en = {
       deleteSetupHiddenA11y: 'Delete weight from setup',
       deleteTitle: 'Delete this weight?',
       deleteBody: 'Your score will be worked out again without it.',
+      // Step 2 (2i), signed: never the health app's name (rulings of 27 Dec 2026, section 5).
+      fromHealthApp: 'This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too.',
+      deleteBodyHealthApp:
+        "This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight.",
       keep: 'Keep it',
       delete: 'Delete',
       deleted: 'Weight deleted.',
