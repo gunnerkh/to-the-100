@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 26 Dec 2026 (Halimat), with Hirao's review and Dr. Fatima's second round. Texts: [texts.md](step1-2026-12-26/texts.md), signed except one line (7.4). The score rule for the Alcohol row is in the app (RF-211, 7.4). **Built (1e-2, 27 Dec 2026):** weights and waists, "Hide my weight numbers" and Alcohol (not yet on a phone), and Tobacco |
+| Status | **1.0 for build**, 26 Dec 2026 (Halimat), with Hirao's review and Dr. Fatima's second round. Texts: [texts.md](step1-2026-12-26/texts.md), signed except one line (7.4). The score rule for the Alcohol row is in the app (RF-211, 7.4). **Built (1e-2, 27 Dec 2026):** weights and waists, "Hide my weight numbers", Alcohol and Tobacco; walked through on the iPhone simulator, not on a real phone |
 | Drawings | [screens-2.html](step1-2026-12-26/screens-2.html) 6, 8, 9 and 10 |
 | Rules | [Dr. Fatima's step 1 rulings, 3 and 5](../compliance/step1-rulings-2026-12-26.md#3-profile). The limits and signed words are there and are not repeated here |
 | Not in step 1 | Name, main focus, your why, typical day |
@@ -45,7 +45,7 @@ After each change the score and the low-BMI rule for Body ideas are worked out a
 
 ## 3. Large text (from 150%, checked at 195%)
 
-- **At every text size:** when label and value don't fit on one line with 12 pt between them, the value goes under its label, start-aligned, and may wrap there. Only that row changes. Label and value are never cut or squeezed into two narrow columns. The Azerbaijani Alcohol row ("Spirtli içkilər", "Xeyr və ya nadirən") does this at 100%.
+- **At every text size:** when label and value don't fit on one line with 12 pt between them, the value goes under its label, start-aligned, and may wrap there. Only that row changes. Label and value are never cut or squeezed into two narrow columns. The Azerbaijani Alcohol row ("Spirtli içkilər", "Xeyr və ya nadirən") does this at 100% on narrow phones; on an iPhone 17 it fits (picture, 27 Dec).
 - From 150% the value goes under its label in every row; the arrow stays at the end, in the middle of the row's height. The switch stays beside the first line of its label.
 - Field and unit stay on one line; the kg / lb choice stacks. The Save button scrolls with the page.
 - Windows scroll inside themselves. Both buttons stay reachable, stacked.

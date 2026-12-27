@@ -280,3 +280,15 @@ The numbers are those of [batch 28](native-review-batch-28.md), not of batch 27.
 
 - An invisible "may break here" character isn't enough: the phone still fills the first line and breaks where it is full. It needs a real line break, only when the text doesn't fit on one line.
 - The screen reader gets the text without the break, so it doesn't pause inside the name.
+
+**Later, from the pictures of weights, waists and alcohol** (iPhone simulator, 27 Dec 2026, Halimat; nothing here held up the merge). First the delete window, then the rest.
+
+| Where | Splits now | Keep together |
+|---|---|---|
+| Delete window, Japanese, 200% | 日曜 / 日; ス / コア; title 削除し / ますか | 日曜日; スコア; 削除しますか |
+| Delete window, Japanese, 100% too | しなおしま / す。 | しなおします。 |
+| "Hide my weight numbers" note, Japanese, 200% | これまでど / おり; だけで / す。 | これまでどおり; だけです。 |
+| "Added {date}" rows, English and Azerbaijani, 200% | 27 / December; 27 / dekabr | Day and month, with a no-break space in the drawn text only |
+| Delete window, English, 100% | "it." alone on the last line | "without it." |
+
+Also later: 16 pt between the delete window's text and "Keep it" (one change for all windows, if they share the component). Not yet seen in a picture: "Weight deleted." at 200% and in dark, the waist list and its window, the alcohol note in Azerbaijani and Japanese and at 200%, several weights with one "From setup", a phone 360 wide.
