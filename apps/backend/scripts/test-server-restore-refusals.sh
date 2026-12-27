@@ -23,7 +23,17 @@ cat > "$folder/bin/supabase" <<'STUB'
 echo "supabase $*" >> "$CALLS"
 exit 1
 STUB
-chmod +x "$folder/bin/docker" "$folder/bin/supabase"
+# The lock is an empty folder in /tmp, the same for every run. Here it is one in this test's folder, or a real rehearsal
+# next to it would decide what this test says.
+for name in mkdir rmdir; do
+  cat > "$folder/bin/$name" <<STUB
+#!/usr/bin/env bash
+last="\${@: -1}"
+case "\$last" in *.lock) exec /bin/$name "$folder/\$(basename "\$last")" ;; esac
+exec /bin/$name "\$@"
+STUB
+done
+chmod +x "$folder"/bin/*
 
 failed=0
 
@@ -33,6 +43,7 @@ prepare() {
   export CALLS="$folder/calls" ENDPOINT="unix:///var/run/docker.sock" FOUND="$own" EXISTING="" REHEARSAL_DIR="$folder/run"
   unset DOCKER_HOST DOCKER_CONTEXT
   : > "$CALLS"
+  rmdir "$folder/$project.lock" 2>/dev/null || true
   echo "container-1" > "$folder/run/container-id"
   echo "project_id = \"$project\"" > "$folder/run/backend/supabase/config.toml"
 }
@@ -50,6 +61,17 @@ refuses() { # what, command ("" for the whole rehearsal)
     failed=1
     echo "FAIL not refused in time: $1 (status $status)"
     printf '%s\n' "$output" "$changes" | sed 's/^/     /'
+  fi
+}
+
+expect_lock() { # gone or held, what
+  local found=gone
+  [ ! -d "$folder/$project.lock" ] || found=held
+  if [ "$found" = "$1" ]; then
+    echo "ok   $2"
+  else
+    failed=1
+    echo "FAIL $2 (the lock is $found)"
   fi
 }
 
@@ -83,8 +105,13 @@ done
 
 prepare; export DOCKER_HOST="tcp://192.0.2.1:2375"
 refuses "the whole rehearsal with Docker on another machine" ""
-prepare; EXISTING="container-9"
+# With a run folder that doesn't exist yet: or the refusal of an existing one would answer for the others.
+prepare; EXISTING="container-9" REHEARSAL_DIR="$folder/new-run"
 refuses "the whole rehearsal while a stack with its project id exists" ""
+expect_lock gone "a refused run gives its lock back"
+prepare; REHEARSAL_DIR="$folder/new-run"; mkdir "$folder/$project.lock"
+refuses "the whole rehearsal while another run holds the lock, with another run folder" ""
+expect_lock held "the other run keeps its lock"
 prepare
 refuses "the whole rehearsal while its folder exists" ""
 
@@ -105,7 +132,7 @@ prepare; export REHEARSAL_RUN=""
 refuses "a command that names no run" "restore"
 prepare; export REHEARSAL_RUN="tothe100"
 refuses "an unknown run" "restore"
-prepare; export REHEARSAL_RUN="" EXISTING="container-9"
+prepare; export REHEARSAL_RUN="" EXISTING="container-9" REHEARSAL_DIR="$folder/new-run"
 refuses "both runs while stacks with their project ids exist" ""
 
 # Nothing else may use the id, or this script would refuse to start next to it.

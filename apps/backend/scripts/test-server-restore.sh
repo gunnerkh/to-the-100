@@ -22,7 +22,8 @@
 #   - Docker on this machine (a unix socket), pinned for everything it calls;
 #   - the run's project id below. It is not an option, and nothing else uses it, not even the other run;
 #   - before a command writes anything, it checks that the container is the very one this run started (its id);
-#   - it starts nothing when anything with that project id exists already, and it removes only what it started.
+#   - it starts nothing when anything with that project id exists already or another run holds the lock, and it removes only
+#     what it started.
 # test-server-restore-refusals.sh proves the refusals.
 set -euo pipefail
 
@@ -271,6 +272,13 @@ fi
 # The whole rehearsal ------------------------------------------------------------------------------------------------------
 
 command -v supabase >/dev/null 2>&1 || stop "Supabase CLI not installed"
+# One run at a time for this project id, whatever REHEARSAL_DIR says. Held from before the look at what exists until this
+# run's stack is gone: otherwise two could both find nothing, and the first to finish would stop the other's stack.
+readonly lock="/tmp/${project_id}.lock"
+mkdir -m 700 "$lock" 2>/dev/null || stop "refused: another rehearsal of '${project_id}' is running. If you are sure that none is
+  (one was killed): rmdir ${lock}"
+trap 'rmdir "$lock"' EXIT
+trap 'exit 130' INT TERM
 left_over="$(existing)" || stop "Docker does not answer"
 [ -z "$left_over" ] || stop "refused: something with the project id '${project_id}' exists. Another rehearsal is running, or one was
   killed. If none is running: supabase stop --no-backup --project-id ${project_id}"
@@ -287,11 +295,11 @@ finish() {
     [ -z "$left_over" ] || { echo "test-server-restore: the stack could not be removed completely" >&2; status=1; }
   fi
   rm -rf "$run_folder"
+  rmdir "$lock" || status=1
   echo "test-server-restore: $([ "$status" = 0 ] && echo passed || echo FAILED) (${SECONDS}s)"
   exit "$status"
 }
 trap finish EXIT
-trap 'exit 130' INT TERM
 
 # A copy, so config.toml keeps its own project id and ports. Without the edge functions, secrets and a linked project.
 mkdir -p "$run_folder/backend/supabase"
