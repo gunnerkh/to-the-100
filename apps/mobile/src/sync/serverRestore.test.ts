@@ -61,7 +61,7 @@ const createServer = () => {
   let clock = 0
   let restores: { id: string; since: string }[] = []
   const originals = new Map<string, { original: string; storedAt: string }>()
-  const calls: { fn: RpcFunction; table: string; restoreId: unknown; code: string | undefined }[] = []
+  const calls: { fn: RpcFunction; table: string; restoreId: unknown; cursor: unknown; code: string | undefined }[] = []
   const server = {
     epoch: 0,
     agreed: true,
@@ -137,7 +137,7 @@ const createServer = () => {
 
   const rpc: RpcCaller = async (fn, args) => {
     const result = answer(fn, args)
-    calls.push({ fn, table: String(args.p_table ?? ''), restoreId: args.p_restore_id, code: result.error?.code })
+    calls.push({ fn, table: String(args.p_table ?? ''), restoreId: args.p_restore_id, cursor: args.p_cursor, code: result.error?.code })
     await server.afterCall?.(fn, String(args.p_table ?? ''))
     return result
   }
@@ -493,6 +493,84 @@ describe('when things go wrong halfway', () => {
     expect([await phone.days(), await phone.waiting()]).toEqual([all, []])
     server.unprepared = false
     expect(await phone.sync.syncNow()).toMatchObject({ status: 'complete' })
+  })
+})
+
+// `syncNow` can start one kind of pass while the scheduler's is still running: the full one and the consents-only one.
+describe('an answer from before the restore that comes after another pass followed it', () => {
+  type Phone = Awaited<ReturnType<typeof openPhone>>
+  /** Holds the answer to the next `fn` for `table`. `restoring` runs once it is held, then it is let go. */
+  const holdAnswer = async (server: Server, fn: RpcFunction, table: string, pass: () => Promise<unknown>, restoring: () => Promise<void>) => {
+    let letGo = () => undefined as void
+    const held = new Promise<void>((resolve) => {
+      server.afterCall = async (calledFn, calledTable) => {
+        if (calledFn !== fn || calledTable !== table) return
+        server.afterCall = null
+        resolve()
+        await new Promise<void>((release) => (letGo = release))
+      }
+    })
+    const late = pass()
+    await held
+    await restoring()
+    server.calls.length = 0
+    letGo()
+    return late
+  }
+  const open = async () => {
+    const server = createServer()
+    const consent = { isOn: true }
+    const [phone, other] = [await openPhone(server, async () => consent.isOn), await openPhone(server)]
+    await phone.decide(true)
+    await phone.save(day1, 1)
+    await phone.sync.syncNow()
+    await other.sync.syncNow()
+    const backup = server.backUp()
+    const restoreAndFollow = (isHealthOn: boolean) => async () => {
+      server.restore('r1', backup)
+      const before = consent.isOn
+      consent.isOn = isHealthOn
+      expect(await phone.sync.syncNow()).toMatchObject({ status: 'complete' })
+      consent.isOn = before
+    }
+    return { server, consent, phone, other, restoreAndFollow }
+  }
+  const firstPull = (server: Server, table: string) => server.calls.find((call) => call.fn === 'sync_pull' && call.table === table)
+  const passBoth = async (phones: readonly Phone[]) => {
+    for (const phone of [...phones, ...phones]) await phone.sync.syncNow()
+  }
+
+  it('the answer to a push: the change still waits, and is sent again', async () => {
+    const { server, phone, restoreAndFollow } = await open()
+    await phone.save(day2, 2)
+    expect(await holdAnswer(server, 'sync_push', 'checkins', phone.sync.syncNow, restoreAndFollow(false))).toMatchObject({ status: 'complete' })
+    expect([server.days(), await phone.days(), await phone.waiting()]).toEqual([{ [day1]: 1, [day2]: 2 }, { [day1]: 1, [day2]: 2 }, []])
+  })
+
+  it('the answer to a download: neither the row nor the position is stored, and the phone that has the row brings it', async () => {
+    const { server, phone, other, restoreAndFollow } = await open()
+    await other.save(day2, 2)
+    await other.sync.syncNow()
+    const position = await phone.db.getFirst<{ value: string }>("SELECT value FROM sync_state WHERE key = 'cursor.checkins'")
+    expect(await holdAnswer(server, 'sync_pull', 'checkins', phone.sync.syncNow, restoreAndFollow(false))).toMatchObject({ status: 'complete' })
+    expect([server.days(), await phone.days()]).toEqual([{ [day1]: 1 }, { [day1]: 1 }])
+    // The pass started again, from the position of before that answer.
+    expect(firstPull(server, 'checkins')).toMatchObject({ restoreId: 'r1', cursor: position?.value })
+    await passBoth([other, phone])
+    expect([server.days(), await phone.days(), await other.days()]).toEqual(Array(3).fill({ [day1]: 1, [day2]: 2 }))
+  })
+
+  it('the same for the consents-only pass, when the full one followed the restore', async () => {
+    const { server, consent, phone, other, restoreAndFollow } = await open()
+    await other.decide(false, '2026-12-26T09:59:00.000Z')
+    await other.sync.syncNow()
+    consent.isOn = false
+    expect(await holdAnswer(server, 'sync_pull', 'consents', phone.sync.syncNow, restoreAndFollow(true))).toMatchObject({ status: 'complete' })
+    expect(await phone.db.getAll('SELECT granted FROM consents')).toEqual([{ granted: 1 }])
+    expect(firstPull(server, 'consents')).toMatchObject({ restoreId: 'r1' })
+    await passBoth([other, phone])
+    expect(server.rows('consents')).toHaveLength(2)
+    expect(await phone.db.getAll('SELECT granted FROM consents ORDER BY granted')).toEqual([{ granted: 0 }, { granted: 1 }])
   })
 })
 

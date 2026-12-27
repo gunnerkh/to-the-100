@@ -339,6 +339,27 @@ describe('download positions and restore ids', () => {
     expect(await queuedIds()).toEqual(['a'])
   })
 
+  it('a pass that began before another one followed a restore writes nothing more', async () => {
+    const [late, other] = [createHealthEraseGuard(db), createHealthEraseGuard(db)]
+    await late.begin()
+    await other.begin()
+    await setState('cursor.checkins', `2026-12-24T09:00:00.000000Z,${noId}`)
+    await followServerRestore(db, restore)
+    const before = await everything()
+    const writes = [
+      () => late.db.run("UPDATE sync_state SET value = 'late' WHERE key = 'cursor.checkins'"),
+      () => late.db.execute('DELETE FROM sync_outbox'),
+      () => late.db.transaction((transaction) => transaction.run('DELETE FROM sync_state')),
+    ]
+    for (const write of writes) await expect(write()).rejects.toMatchObject({ code: 'restoreFollowed' })
+    expect(await everything()).toEqual(before)
+
+    // From its next start it writes again, also when it followed the restore itself.
+    await late.begin()
+    await late.db.run("INSERT INTO sync_state (key, value) VALUES ('x', '1')")
+    expect(await stateOf('x')).toBe('1')
+  })
+
   it('a pass keeps the restore id of its start', async () => {
     const guard = createHealthEraseGuard(db)
     await guard.begin()

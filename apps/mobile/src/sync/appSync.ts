@@ -40,7 +40,7 @@ import {
   readOtherAccountSeen,
   readSyncedProvider,
   setupAnswersCopiedKey,
-  isHealthErasedError,
+  isOutdatedPassError,
   runPendingVacuum,
   storeFirstScoreMark,
   syncedProviderKey,
@@ -1005,7 +1005,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // A pending server erase runs before every pass and blocks it until it succeeds, except for the waiting answers and
   // country (RF-136); `health_erased` follows the erase.
   const eraseAware = async (syncClient: SyncClient, { hasHealthTables = true } = {}): Promise<SyncRunResult> => {
-    const options = { isErasedDuringPass: isHealthErasedError, sendOnly: consentsSendOnly, hasHealthTables }
+    const options = { isOutdatedPass: isOutdatedPassError, sendOnly: consentsSendOnly, hasHealthTables }
     const result = await createHealthEraseAwareSync(syncClient, await healthEraseDeps(), options).sync()
     if (result.status === 'blocked') throw new HealthErasePendingError()
     return result

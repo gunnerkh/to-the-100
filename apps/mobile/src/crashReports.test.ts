@@ -192,6 +192,8 @@ describe('the storage codes', () => {
     healthConsentRequired: false,
     aiWithdrawalRequired: false,
     healthErased: false,
+    // Names no health topic, but the pass runs again by itself, so there is nothing to report.
+    restoreFollowed: false,
   }
   it('are the reviewed ones', () => {
     const reviewed = Object.entries(isReported).flatMap(([code, isSent]) => (isSent ? [code] : []))

@@ -56,7 +56,7 @@ export type { NoteScoringAnswersOptions, ScoringAnswerChanges, ScoringAnswerName
 export { scoringAnswersKey } from './scoringAnswersKey'
 export { clearFirstScoreMark, firstScoreMarkKey, queueFirstScoreEvent, readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
 export type { QueueFirstScoreEventInput } from './firstScoreMark'
-export { createHealthEraseGuard, isHealthErasedError } from './healthEraseGuard'
+export { createHealthEraseGuard, isHealthErasedError, isOutdatedPassError } from './healthEraseGuard'
 export type { HealthEraseGuard } from './healthEraseGuard'
 export { followServerRestore, resentTables } from './serverRestore'
 export type { ServerRestore } from './serverRestore'

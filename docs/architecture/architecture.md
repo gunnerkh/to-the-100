@@ -1005,6 +1005,7 @@ Assumes RF-225 (5.3.1) is merged. **PR 1 and PR 2 must both be merged before the
 - An id the server doesn't know is refused too when it has no restore at all (`current` is null). Then it was restored and opened without the preparation, and refusing is what protects the phone's rows. The phone changes nothing and tries again at the next pass.
 - The phone keeps the ids it knows as a list in `sync_state` (`server.restores`, the current one last). It takes the restores it doesn't know and uses the earliest `since`. A list is needed because a restore from an older backup can also lose earlier rows of `server_restores`.
 - **The id is read once per run**, in `beforeRun`, in the transaction that reads the health epoch (`createHealthEraseGuard.begin`), and stays the same for the whole run.
+- **An answer that comes after another pass followed the restore is not stored** (Hirao, 28 Dec 2026, review of #600). The full pass and the consents-only pass can run at the same time. An answer from before the restore is about rows the server has lost since: a row stored now would never be sent again, and a change that still waits would be taken as sent. So every guarded write of a pass compares the latest known restore id with the one from its start. If they differ, it writes nothing and throws `restoreFollowed`, and the pass runs again, as after an erase. A pass that follows the restore itself starts again anyway and isn't stopped.
 - **An app that doesn't send the argument** gets the same refusal once a restore exists. It loses and deletes nothing, but it doesn't sync, so a withdrawn consent on it doesn't reach the server until the app is updated. That is acceptable only because no such build has left the team.
 
 #### 3. What the phone does, in one transaction
@@ -1155,6 +1156,7 @@ The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In
 | It stops after it | The queue is in the database. The next pass is a normal one |
 | It stops after a push was stored but before the answer | The row is sent again with the same stamp: "same version", nothing is written |
 | A second restore during the recovery | A new refusal. Entries still waiting keep their original stamp; rows already accepted have new stamps after the second `since`, so they are queued again |
+| Another pass followed the restore while an answer was on its way | The answer is not stored, and the pass runs again (section 2) |
 | Several restores missed | Once, with the earliest unknown `since` |
 | A re-sent row is refused | Counted and parked, as today. The phone keeps it |
 | A change was parked before the refusal, or before an error ended the pass | It is in the result of the pass that ends normally, once. The app acts on it (a refused review day goes) |
