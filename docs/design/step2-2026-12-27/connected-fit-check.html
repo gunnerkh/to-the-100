@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connected data: do long lines fit at 360 wide? (for the team, not for the founder)</title>
+<!-- LENGTH TEST ONLY. The new Azerbaijani and Japanese lines are stand-ins by Halimat to test the length.
+     They are not translations: Seima writes those. The item names (except Workouts), Back, "Open Health Connect",
+     the weight window's title, first line and buttons are the app's own words.
+     2696 px wide, two rows: AZ, then JA. Phone: 360 x 800, 32 pt status bar, 48 pt Android buttons at the bottom.
+     200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen.
+     A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2696px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
+.set{display:flex;gap:16px;align-items:flex-start}
+.set + .set{margin-top:40px}
+.label{font-size:20px;line-height:26px;min-height:52px;font-weight:600;margin-bottom:12px;width:360px;display:flex;align-items:flex-end}
+.phone{--s:1;position:relative;width:360px;height:800px;background:#FFF8EC;padding-top:32px;font-size:calc(17px*var(--s));line-height:calc(23px*var(--s));display:flex;flex-direction:column;overflow:hidden}
+.phone.big{--s:2;height:auto;min-height:800px}
+.phone.big::after{content:"";position:absolute;left:0;right:0;top:800px;border-top:2px dashed #8C7355}
+.back{min-height:48px;padding:0 16px;display:flex;align-items:center;color:#A84E0C;font-weight:600;flex:none}
+.scroll{flex:1;min-height:0;overflow:hidden}
+.big .scroll{overflow:visible}
+.content{padding:8px 16px 64px}
+h1{font-size:calc(29px*var(--s));line-height:calc(36px*var(--s));font-weight:600;margin-bottom:16px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+.small{font-size:calc(15px*var(--s));line-height:calc(20px*var(--s));color:#6B5744}
+.card{background:#fff;border-radius:28px;padding:0 16px}
+.gap{margin-top:12px}
+.item{padding:8px 0}
+.item + .item,.step + .step{border-top:1px solid #F0E4CF}
+.go{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.go div{flex:1;min-width:0}
+.go::after{content:"›";color:#A84E0C;font-size:28px}
+.step{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 0}
+.step div:last-child{flex:1;min-width:0}
+.num{min-width:calc(32px*var(--s));height:calc(32px*var(--s));border-radius:calc(16px*var(--s));background:#FFF1D9;display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.btn{min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px}
+.pri{background:#A84E0C;color:#fff}
+.out{border:2px solid #A84E0C;color:#A84E0C;background:#fff}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.dialog{width:100%;background:#FFF8EC;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+<script>
+var T = {
+  az: {
+    back: 'Geri', title: 'Qoşulmuş məlumatlar',
+    names: ['Addımlar', 'Yuxu', 'Məşqlər', 'Çəki', 'Boy', 'Doğum ili', 'Cins', 'Əlil arabası'],
+    today: 'Son məlumat: bu gün', date: 'Son məlumat: 3 dekabr', old: 'Son məlumat: 14 sentyabr 2024',
+    nothing: 'Hələ heç bir məlumat gəlməyib.', arrived: 'Apple Health tətbiqində tapılıb.', off: 'Health Connect tətbiqində söndürülüb',
+    choose: 'Hale tətbiqinin nələri oxuya biləcəyini seçin', open: 'Health Connect tətbiqini açın',
+    saved: ['Bir məlumat növünü söndürsəniz, yeni heç nə oxunmur. Artıq saxlanılanlar qalır.', 'Onları silmək üçün Mən → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsinə keçin. Bu, yalnız bir növü yox, bütün sağlamlıq məlumatlarınızı silir. Yalnız doğum iliniz, cinsiniz və boyunuz şəxsi məlumatlarınızda qalır. Onları orada dəyişə bilərsiniz.'],
+    steps: ['Health (Sağlamlıq) tətbiqini açın.', 'Yuxarıdakı şəklinizə və ya baş hərflərinizə toxunun.', 'Apps (Tətbiqlər), sonra Hale seçin.', 'Məlumat növlərini yandırın və ya söndürün.'],
+    del: ['Bu çəki silinsin?', '72,4 kq · 3 dekabr, cümə axşamı', 'Balınız onsuz yenidən hesablanacaq.', 'Bu, çəkini yalnız burada silir, Health Connect tətbiqində yox.', 'Qalsın', 'Silin']
+  },
+  ja: {
+    back: '戻る', title: '連携しているデータ',
+    names: ['歩数', '睡眠', 'ワークアウト', '体重', '身長', '生まれた年', '性別', '車いす'],
+    today: '最新のデータ：今日', date: '最新のデータ：12月3日', old: '最新のデータ：2024年12月14日',
+    nothing: 'データはまだ届いていません。', arrived: 'ヘルスケアで見つかりました。', off: 'ヘルスコネクトでオフになっています',
+    choose: 'ハレが読み込むデータを選ぶ', open: 'ヘルスコネクトを開く',
+    saved: ['項目をオフにすると、新しいデータは読み込まれません。すでに保存したデータは残ります。', '削除するには、「自分」→「プライバシーとデータ」→「健康情報を削除する」を開いてください。1つの項目だけでなく、すべての健康情報が削除されます。生まれた年、性別、身長だけはプロフィールに残ります。プロフィールで変更できます。'],
+    steps: ['「ヘルスケア」アプリを開きます。', '上にある自分の写真またはイニシャルをタップします。', '「アプリ」をタップして、「Hale」を選びます。', '項目をオンまたはオフにします。'],
+    del: ['この体重を削除しますか？', '72.4kg・12月3日（木）', 'この数値を除いて、スコアを計算しなおします。', 'ここにある体重だけを削除します。ヘルスコネクトの体重は削除されません。', '残しておく', '削除する']
+  }
+}
+var html = ''
+;['az', 'ja'].forEach(function (lang) {
+  var t = T[lang]
+  var list = function (states, end) {
+    return '<h1>' + t.title + '</h1><div class="card">' + states.map(function (s, i) { return '<div class="item"><div>' + t.names[i] + '</div><div class="small">' + s + '</div></div>' }).join('') + '</div>' + end + '<div class="small gap">' + t.saved[0] + '</div><div class="small" style="margin-top:8px">' + t.saved[1] + '</div>'
+  }
+  var iphone = list([t.today, t.today, t.nothing, t.date, t.old, t.arrived, t.arrived, t.nothing], '<div class="card gap"><div class="go"><div>' + t.choose + '</div></div></div>')
+  var android = list([t.today, t.off, t.nothing, t.date, t.off], '<div class="btn out gap"><span>' + t.open + '</span></div>')
+  var help = '<h1>' + t.choose + '</h1><div class="card">' + t.steps.map(function (x, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div>' + x + '</div></div>' }).join('') + '</div>'
+  var dialog = '<div class="shade"><div class="dialog"><h2>' + t.del[0] + '</h2><div>' + t.del[1] + '</div><div>' + t.del[2] + '</div><div style="margin-bottom:8px">' + t.del[3] + '</div><div class="btn pri">' + t.del[4] + '</div><div class="btn out">' + t.del[5] + '</div></div></div>'
+  html += '<div class="set" lang="' + lang + '">'
+  ;[
+    [iphone, '', 'iPhone, 100%, as it opens', ''],
+    [iphone, ' end', 'iPhone, 100%, scrolled to the end', ''],
+    [android, '', 'Android, 100%', ''],
+    [android, '', 'deleting a weight, 100%', dialog],
+    [iphone, ' big', 'iPhone, 200%, whole page', ''],
+    [android, ' big', 'Android, 200%, whole page', ''],
+    [help, ' big', 'steps in words, 200%', '']
+  ].forEach(function (p) {
+    html += '<div><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '"><div class="back">‹ ' + t.back + '</div><div class="scroll"><div class="content">' + p[0] + '</div></div>' + p[3] + '</div></div>'
+  })
+  html += '</div>'
+})
+document.body.insertAdjacentHTML('beforeend', html)
+document.querySelectorAll('.phone').forEach(function (phone) {
+  var tooWide = Array.from(phone.querySelectorAll('h1,h2,.item div,.go div,.step div,.btn,.small,.dialog div')).some(function (el) { return el.scrollWidth > el.clientWidth })
+  if (tooWide) phone.previousElementSibling.textContent += ': DOES NOT FIT'
+  if (phone.classList.contains('end')) { var s = phone.querySelector('.scroll'); s.scrollTop = s.scrollHeight }
+})
+</script>
+</body>
+</html>

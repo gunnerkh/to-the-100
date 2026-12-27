@@ -44,6 +44,8 @@ Bottom sheet:
 - iOS shows its sheet only once per data type. Calling it again shows nothing for types already decided. Only a **new** data type (for example after an app update) brings the sheet back, for that type only.
 
 ### 2.4 How to turn it on later (help screen)
+**From Connected data (step 2)** the title is "Choose what Hale can read", step 4 is "Turn items on or off.", and there is no "Done" ([Connected data 2 and 6](connected-data.md#6-english)). First version:
+
 Pushed screen "Turn on Apple Health access", numbered steps with large text, because iOS has no public link straight to an app's Health permissions:
 1. "Open the Health app."
 2. "Tap your picture or initials at the top."
