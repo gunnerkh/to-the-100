@@ -76,7 +76,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 
 **Built 27 Dec 2026.** Only times the person confirmed, never a suggestion or a record from Apple Health or Health Connect, and only with a valid health agreement.
 
-**Server** (migration `20270108200000_checkin_sleep_times`, pgTAP 43): `checkins.sleep_start` and `sleep_end`, and the marker `sleep_only_if_empty` (below). Both or neither, end not before start, at most 25 hours (the day the clocks go back), and the night ends on the check-in's day in some time zone. Access, agreement, both deletes, the export and emptying on delete are those of `checkins`. No buddy view or function reads them. It goes live before the phone part.
+**Server** (migration `20270108200000_checkin_sleep_times`, pgTAP 43): `checkins.sleep_start` and `sleep_end`, the marker `sleep_only_if_empty` and `sleep_cleared` (both below). Both or neither, end not before start, at most 25 hours (the day the clocks go back), and the night ends on the check-in's day in some time zone. Access, agreement, both deletes, the export and emptying on delete are those of `checkins`. No buddy view or function reads them. It goes live before the phone part.
 
 **Empty or unknown.** `sync_push` changes only the fields a record names:
 
@@ -85,11 +85,13 @@ Deleting the account removes everything below from the server and the phone. Eve
 | Both times | Confirmed or changed here | Takes them |
 | Both `null` | Cleared here on purpose | Clears them, and the other phones follow |
 | Neither field | An older app, or this phone didn't change them | Keeps what it has |
-| Both times and `sleep_only_if_empty: true` | Confirmed before the update; the last download showed none (RF-227) | Takes them only if it still has none |
+| Both times and `sleep_only_if_empty: true` | Confirmed before the update; the last download showed none (RF-227) | Takes them only if it still has none and the person didn't clear that night |
 
 So a new mood on a phone that hasn't heard of a new time doesn't put the old time back.
 
 **The marker (RF-227).** A trigger on `checkins` reads it once the row is locked, so times that another phone saved a moment ago count. It then empties the marker: it is never stored and isn't in the export. `sync_push` is unchanged. An older app never sends it.
+
+**A cleared night (RF-227).** The same trigger sets `sleep_cleared` when a night that had times loses them, and empties it when times are saved again. A phone can't set it. Times with the marker leave such a night empty. The phone reads it: its own older times for that night go, and it doesn't send them again. Without that it would send them after every answer. The column isn't in the export.
 
 **Phone** (migration 21): `checkins.sleep_sync` says what the account knows of a row's times.
 
@@ -97,19 +99,19 @@ So a new mood on a phone that hasn't heard of a new time doesn't put the old tim
 |---|---|
 | 0 | The account has the same, or there never were any |
 | 1 | Changed here and not sent yet |
-| 2 | Confirmed before the update, or the server lost the columns (a rollback). Compared when the account's copy arrives: the account's times win, and if it has none, these are sent |
+| 2 | Confirmed before the update, or the server lost the columns (a rollback). Compared when the account's copy arrives: the account's times win, a night cleared there stays empty, and if it never had any, these are sent |
 
 - The migration marks times from before with 2 and clears the download position of the check-ins, so they are downloaded again once. When that shows times the account doesn't have, the app queues only those times with the marker, never the mood or other answers, and asks for one more pass. The night stays at 2 until the server answers. A new time given meanwhile goes as an ordinary change. Another answer given meanwhile goes first, and the times follow. Signing out runs it too, within the same time limit as the first pass.
 - **An answer saved while the times are being sent** leaves them out of its own record once the phone has the server's answer and that answer shows the times (`markSent`). So after an answered push the same times don't go again and can't replace a newer change from another phone. **If the answer is lost** (no connection, or the app stops), the phone sends the same change again, times and other answers. A change that another phone saved in between is then replaced. Every synced answer works this way (last write wins, architecture 5.3).
 - **An answer saved while the phone handles what the server sent:** the reads and writes around one server answer are one transaction on the phone (`inTransaction`), so the answer comes before or after all of it. Before, it could be lost between two steps, on the phone and in the account. This was so for every answer, not only sleep times.
-- **Server rollback:** the first live check-in that arrives without the two fields marks every night on the phone with 2, not only its own. **The rollback file refuses while there are confirmed sleep times**, so it is only for a server without real ones; otherwise write a new migration. Whoever accepts the loss sets `tothe100.accept_sleep_time_loss` in the same session. Check-ins with times then get a new `updated_at`, so a phone that syncs gets them again, is marked, and warns at sign-out. Not covered in that case: a sign-out before that download (new rows are held back for 10 seconds), a phone with health information off or offline, and a night cleared just before, which can come back from a phone that hadn't heard of it. Bringing the columns back needs the steps in the rollback file.
+- **Server rollback:** the first live check-in that arrives without the two fields marks every night on the phone with 2, not only its own. **The rollback file refuses while there are confirmed sleep times**, so it is only for a server without real ones; otherwise write a new migration. Whoever accepts the loss sets `tothe100.accept_sleep_time_loss` in the same session. Check-ins with times then get a new `updated_at`, so a phone that syncs gets them again, is marked, and warns at sign-out. Not covered in that case: a sign-out before that download (new rows are held back for 10 seconds), a phone with health information off or offline, and a night cleared just before, which can come back from a phone that hadn't heard of it (`sleep_cleared` goes with the other columns). Bringing the columns back needs the steps in the rollback file.
 - **Sign-out line:** "The sleep times you confirmed" shows only while a time on this phone isn't in the account yet (1 or 2). With health information off that is every time not sent before, so this line names them and `heldLine` doesn't.
 - **Times the server would refuse** (a clock change can give an end before the start) are sent as empty, or the whole check-in would be refused. They stay on the phone until the account's copy arrives. The score doesn't count them.
 - **Health delete on another phone:** waiting times are refused, then erased with the rest.
 - **Carried times** (`carry.checkins.<day>`, RF-114): when they land on the account's check-in and it has none, they are sent from there. The carry entry itself is never sent.
 - **Time zones:** both are moments in time, so the hours slept stay right after travel or a clock change. The clock times shown follow the phone's time zone, as before.
 - **Saved scores:** a downloaded time doesn't change the saved score of a past day (RF-219). Yesterday still takes late sleep and check-ins, as before.
-- **Known limit, only while a second phone still has the old app:** its times for a night were never sent. If the first phone has cleared that night, the second phone's time goes up when it updates. If both have a time, the account's wins, even when the one on the old app was confirmed later. The same happens when another phone saves and then clears a night between this phone's download and its push (RF-227).
+- **Known limit, only while a second phone still has the old app:** its times for a night were never sent. If both phones have a time, the account's wins, even when the one on the old app was confirmed later. A night the first phone cleared stays empty, but only if its times had reached the account: when they were saved and cleared before a sync, the account never had any and the second phone's time goes up.
 
 ## 6. Texts
 

@@ -187,6 +187,8 @@ export type CheckInSyncRecord = {
   // sender doesn't say (this phone didn't change them, or an app or server from before they synced), so saved times stay.
   sleepStart?: string | null
   sleepEnd?: string | null
+  // Only from the server: the person removed the times the account had, so times from before they synced don't go (RF-227).
+  sleepCleared?: boolean
 }
 
 export type ProfileInput = {

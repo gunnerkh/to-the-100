@@ -1,10 +1,10 @@
 -- Confirmed sleep times in checkins (RF-210 part S; docs/architecture/rf210-answers-sync.md section 5; migration
 -- 20270108200000): values, an older app that doesn't name them, clearing, two phones, own rows only, the health
--- agreement, the export, both deletes, nothing for buddies, and times sent only if there are none (RF-227). Tombstone guard: 19. Exact wire record without times: 06.
+-- agreement, the export, both deletes, nothing for buddies, and times sent only if there are none, which leave a cleared night empty (RF-227). Tombstone guard: 19. Exact wire record without times: 06.
 -- A = 1111... (consent, two phones, erases), B = 2222... (consent), C = 3333... (no health consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -99,10 +99,26 @@ select results_eq(
   $$ select mood::int, sleep_start, sleep_end from public.checkins where day = '2026-12-26' $$,
   $$ values (3, null::timestamptz, null::timestamptz) $$,
   'null clears both times, and nothing else');
+
+-- A phone that hadn't heard of the clear sends its times from before the update (RF-227).
+insert into pushes values ('import_cleared', public.sync_push('checkins', $$[{"op": "update", "record": {
+  "id": "f5000000-0000-0000-0000-0000000000a1", "sleep_start": "2026-12-25T20:00:00Z", "sleep_end": "2026-12-26T04:00:00Z", "sleep_only_if_empty": true}}]$$));
+select results_eq(
+  $$ select r -> 'sleep_start', r -> 'sleep_end', r -> 'sleep_cleared' from (select result -> 'accepted' -> 0 as r from pushes where name = 'import_cleared') a $$,
+  $$ values ('null'::jsonb, 'null'::jsonb, 'true'::jsonb) $$,
+  'an import leaves a cleared night empty, and its answer says that it was cleared');
+insert into pushes values ('import_cleared_again', public.sync_push('checkins', $$[
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-0000000000a1", "mood": 3, "sleep_cleared": false}},
+  {"op": "update", "record": {"id": "f5000000-0000-0000-0000-0000000000a1", "sleep_start": "2026-12-25T20:00:00Z", "sleep_end": "2026-12-26T04:00:00Z", "sleep_only_if_empty": true, "sleep_cleared": null}}]$$));
+select results_eq(
+  $$ select mood::int, sleep_end, sleep_cleared from public.checkins where day = '2026-12-26' $$,
+  $$ values (3, null::timestamptz, true) $$,
+  'also after another answer, and a phone cannot say that it was not cleared');
 insert into pushes values ('confirm_again', public.sync_push('checkins', $$[{"op": "update", "record": {
   "id": "f5000000-0000-0000-0000-0000000000a1", "sleep_start": "2026-12-25T22:00:00Z", "sleep_end": "2026-12-26T06:00:00Z"}}]$$));
 select is((select sleep_end from public.checkins where day = '2026-12-26'), '2026-12-26T06:00:00Z'::timestamptz,
   'and they can be confirmed again');
+select is((select sleep_cleared from public.checkins where day = '2026-12-26'), null, 'then the night no longer counts as cleared');
 
 -- Times sent only if there are none yet (RF-227). Other phones may have saved the night since the sender's last download.
 select ok(
@@ -152,6 +168,8 @@ select results_eq(
   $$ select day, deleted, sleep_end from public.checkins where day in ('2026-12-21', '2026-12-22') order by day $$,
   $$ values ('2026-12-21'::date, true, null::timestamptz), ('2026-12-22'::date, true, null::timestamptz) $$,
   'an import brings nothing back to a deleted check-in');
+select is_empty($$ select 1 from public.checkins where deleted and sleep_cleared is not null $$,
+  'and a deleted check-in keeps nothing about cleared times');
 
 -- A deleted check-in.
 insert into pushes values ('delete', public.sync_push('checkins', $$[{"op": "update", "record": {
@@ -219,8 +237,8 @@ select set_eq(
   'the export has A''s times only');
 select is_empty(
   $$ select 1 from jsonb_each(public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables') as t,
-     jsonb_array_elements(t.value) as r where r ? 'sleep_only_if_empty' $$,
-  'and not the marker');
+     jsonb_array_elements(t.value) as r where r ?| array['sleep_only_if_empty', 'sleep_cleared'] $$,
+  'and not the two columns that only sync needs');
 select ok(
   (select bool_and(r ? 'mood' and r ? 'done_at' and r ? 'user_id') from jsonb_array_elements(public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'checkins') as r),
   'every other column is still in it');

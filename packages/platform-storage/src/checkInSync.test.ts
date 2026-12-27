@@ -335,6 +335,14 @@ describe('sleep times and the account', () => {
     expect(await repository.hasSleepTimesToSend()).toBe(false)
   })
 
+  it('a night the person cleared in the account stays cleared: times from before the update go here too', async () => {
+    await confirmedBefore()
+    await repository.putSyncRecords([remote({ ...none, sleepCleared: true, updatedAt: later(1) })])
+    expect(await repository.loadDay(day)).toMatchObject(none)
+    expect(await repository.hasSleepTimesToSend()).toBe(false)
+    expect(await db.getFirst('SELECT sleep_sync FROM checkins')).toEqual({ sleep_sync: 0 })
+  })
+
   it('a night changed while its import waits goes as an ordinary change', async () => {
     await confirmedBefore()
     await repository.putSyncRecords([remote({ ...none, updatedAt: later(1) })])

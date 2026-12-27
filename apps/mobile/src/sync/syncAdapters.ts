@@ -103,6 +103,7 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
     ...(fields.sleepStart === undefined || fields.sleepEnd === undefined
       ? {}
       : { sleepStart: stringOrNull(fields.sleepStart), sleepEnd: stringOrNull(fields.sleepEnd) }),
+    ...(fields.sleepCleared === true ? { sleepCleared: true } : {}),
   }
 }
 

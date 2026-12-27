@@ -28,8 +28,9 @@ type CheckInRow = {
 // - `same`: what the account has, or this phone never had any. The wire record leaves them out.
 // - `changed`: confirmed, changed or cleared here and not yet on the server. The wire record has both, null when cleared.
 // - `unsent`: confirmed before they synced (migration 21), or the server lost its columns (a rollback). Left out until the
-//   account's copy arrives: it wins when it has times, otherwise these are sent as an import (`queueSleepImport`). They stay
-//   `unsent` until the server answers, so a time from before never replaces a newer one from another phone.
+//   account's copy arrives: it wins when it has times or the person cleared them there, otherwise these are sent as an import
+//   (`queueSleepImport`). They stay `unsent` until the server answers, so a time from before never replaces a newer one from
+//   another phone.
 const sleepSync = { same: 0, changed: 1, unsent: 2 } as const
 
 type SleepColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end' | 'sleep_sync'>
@@ -304,7 +305,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
       await upsertSyncRecord(transaction, record, isUnknown ? { ...local, sleep_sync: sleepSync.unsent } : local)
       return
     }
-    const isAccountEmpty = record.sleepStart === null && record.sleepEnd === null
+    // A cleared night is not empty: the person removed its times, so older ones here go too (RF-227).
+    const isAccountEmpty = record.sleepStart === null && record.sleepEnd === null && record.sleepCleared !== true
     if (!record.deleted && isAccountEmpty && local.sleep_sync === sleepSync.unsent && isSendableNight(record.day, local)) {
       await upsertSyncRecord(transaction, record, local)
       if (!isWaiting) await queueSleepImport(transaction, record.id)

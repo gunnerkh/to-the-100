@@ -4,6 +4,7 @@
 # - it runs when none has;
 # - it runs when the loss is accepted, and then reaches every phone that has sleep times: their check-ins get a new
 #   updated_at, so the next pull returns them without the times and the phone knows that its copy is the only one.
+# After it, the migration's row is gone from the migration history, so the next deployment runs it again.
 # Called by scripts/test.sh with the database container's name. Every run is one rolled-back transaction.
 set -euo pipefail
 
@@ -21,7 +22,17 @@ alter table public.checkins disable trigger set_updated_at;
 insert into public.checkins (user_id, day, mood, sleep_start, sleep_end, updated_at) values
   ('ffffffff-0000-4000-8000-00000000f0a0', '2026-12-25', 3, null, null, now() - interval '20 days'),
   ('ffffffff-0000-4000-8000-00000000f0a0', '2026-12-26', 4, '2026-12-25T22:00:00Z', '2026-12-26T06:00:00Z', now() - interval '20 days');
-alter table public.checkins enable trigger set_updated_at;"
+alter table public.checkins enable trigger set_updated_at;
+insert into supabase_migrations.schema_migrations (version) values ('${target}') on conflict (version) do nothing;"
+
+history_sql="
+do \$\$
+begin
+  if exists (select 1 from supabase_migrations.schema_migrations where version = '${target}') then
+    raise exception 'sleep rollback: ${target} is still in the migration history';
+  end if;
+end
+\$\$;"
 
 check_sql="
 do \$\$
@@ -65,7 +76,7 @@ if ! grep -q "checkins has confirmed sleep times, and this rollback would destro
   exit 1
 fi
 
-roll_back "update public.checkins set sleep_start = null, sleep_end = null where sleep_end is not null;" ""
-roll_back "set local tothe100.accept_sleep_time_loss = 'yes';" "$check_sql"
+roll_back "update public.checkins set sleep_start = null, sleep_end = null where sleep_end is not null;" "$history_sql"
+roll_back "set local tothe100.accept_sleep_time_loss = 'yes';" "$history_sql $check_sql"
 
-echo "ok   sleep rollback (refused while there are sleep times; runs without any, or when the loss is accepted, and phones then download those check-ins again)"
+echo "ok   sleep rollback (refused while there are sleep times; runs without any, or when the loss is accepted, and phones then download those check-ins again; its row leaves the migration history)"

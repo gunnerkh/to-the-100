@@ -65,13 +65,15 @@ const createAccount = () => {
       const rows = tables[table] ?? []
       const sameDay = table === 'checkins' ? rows.find((row) => row.day === record.day) : undefined
       const before = rows.find(({ id }) => id === record.id) ?? sameDay
-      const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null } : {}
+      const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
       const { sleep_only_if_empty: isImport, ...sent } = record
       // The trigger of 20270108200000 (RF-227).
-      const kept = isImport && before?.sleep_end ? { sleep_start: before.sleep_start, sleep_end: before.sleep_end } : {}
+      const hadTimes = Boolean(before?.sleep_end || before?.sleep_cleared)
+      const kept = isImport && hadTimes ? { sleep_start: before?.sleep_start, sleep_end: before?.sleep_end } : {}
       // sync_push ignores columns the table doesn't have.
       if (!account.hasSleepColumns) for (const column of ['sleep_start', 'sleep_end']) delete (sent as Row)[column]
       const stored: Row = { ...columns, ...before, ...sent, ...kept, id: before?.id ?? record.id, updated_at: stamp() }
+      if (account.hasSleepColumns && table === 'checkins') stored.sleep_cleared = hadTimes && !stored.sleep_end ? true : null
       tables[table] = [...rows.filter(({ id }) => id !== stored.id), stored]
       return stored
     },
@@ -119,6 +121,7 @@ const createAccount = () => {
         if (row.sleep_end !== null) row.updated_at = stamp()
         delete row.sleep_start
         delete row.sleep_end
+        delete row.sleep_cleared
       }
     },
   }
@@ -517,6 +520,44 @@ describe('times from before the update, when another phone saves the night after
     expect(sent().at(-1)).toEqual({ id: account.onServer()!.id, ...inAccount(night), sleep_only_if_empty: true })
     expect(account.onServer()).toMatchObject({ mood: 1, ...inAccount(otherNight) })
     expect(await phone.sync.checkIns.loadDay(day)).toMatchObject({ mood: 1, ...otherNight })
+    expect(await phone.hasLine()).toBe(false)
+  })
+
+  it('the other phone saves and then clears the night: it stays empty, also here, and nothing is sent again', async () => {
+    const { account, phone, sent } = await aboutToImport()
+    const other = await openPhone(account)
+    await other.sync.syncNow()
+    await other.save(otherNight)
+    await other.sync.syncNow()
+    await other.save(none)
+    await other.sync.syncNow()
+
+    await phone.sync.syncNow()
+    expect(sent().at(-1)).toMatchObject({ ...inAccount(night), sleep_only_if_empty: true })
+    expect(account.onServer()).toMatchObject({ mood: 4, ...inAccount(none) })
+    expect(await phone.times()).toEqual(none)
+    expect(await phone.hasLine()).toBe(false)
+    const pushes = sent().length
+    await phone.sync.syncNow()
+    expect(sent()).toHaveLength(pushes)
+  })
+
+  it('a night cleared before this phone updated: its old times are not sent', async () => {
+    const account = createAccount()
+    const other = await openPhone(account)
+    await other.save({ mood: 4, ...otherNight })
+    await other.sync.syncNow()
+    await other.save(none)
+    await other.sync.syncNow()
+    const pushes = account.pushed.length
+
+    const phone = await openPhone(account)
+    await confirmBeforeUpdate(phone)
+    await phone.sync.syncNow()
+    await phone.sync.syncNow()
+    expect(account.pushed.slice(pushes).filter((record) => 'sleep_start' in record)).toEqual([])
+    expect(account.onServer()).toMatchObject(inAccount(none))
+    expect(await phone.times()).toEqual(none)
     expect(await phone.hasLine()).toBe(false)
   })
 

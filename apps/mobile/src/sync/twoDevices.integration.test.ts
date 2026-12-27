@@ -447,6 +447,26 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       expect((await phoneA.sync.checkIns.loadDay(sleepDay))?.mood).toBe(1)
     }))
 
+  it('RF-227: B saves and then clears the night between A\'s download and A\'s push: it stays empty on both', () =>
+    withAccount('sleep-import-cleared', async (address, accountId) => {
+      const phoneA = await openPhone('A', address)
+      await confirmBeforeUpdate(phoneA)
+      await syncUntil(phoneA, () => phoneA.sync.checkIns.hasSleepTimesToSend())
+
+      const phoneB = await openPhone('B', address)
+      await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay(sleepDay))?.mood === 4)
+      await phoneB.checkIns.saveAnswers(sleepDay, otherNight)
+      await syncOk(phoneB)
+      await phoneB.checkIns.saveAnswers(sleepDay, noTimes)
+      await syncOk(phoneB)
+
+      await syncOk(phoneA)
+      expect(await serverTimes(accountId)).toEqual([noTimes])
+      expect(await timesOn(phoneA)).toEqual(noTimes)
+      expect(await phoneA.sync.checkIns.hasSleepTimesToSend()).toBe(false)
+      expect(await hasUnsentSleepTimes(phoneA.db)).toBe(false)
+    }))
+
   it('RF-210 closed: answer everything, sign out, sign in on an empty phone: the same answers and the same score', () =>
     withAccount('closing', async (address) => {
       const read = async (phone: Phone) => {

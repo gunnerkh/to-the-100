@@ -11,6 +11,8 @@
 -- - sleep_only_if_empty (RF-227) goes with times a phone had from before they synced: they are saved only while the account
 --   has none for that night, whatever another phone saved since the sender's last download. A trigger decides that under the
 --   row's lock and empties the marker, so it is never stored. sync_push is unchanged, and an older app never sends it.
+-- - sleep_cleared (RF-227): the person removed the times of that night, so times from before the update don't bring them
+--   back. The same trigger keeps it, whatever a phone sends. Phones read it: such a night is not sent again.
 -- - Not for buddies: buddy_shared_status reads done_at only, and buddies can't read the table.
 -- Existing rows get null and keep their updated_at. Nothing here depends on a region. The server goes live before the phone
 -- part (phone migration 21): that migration downloads the check-ins again once and expects the columns.
@@ -24,6 +26,7 @@ alter table public.checkins
   add column sleep_start timestamptz,
   add column sleep_end timestamptz,
   add column sleep_only_if_empty boolean,
+  add column sleep_cleared boolean,
   add constraint checkins_sleep_pair_check check ((sleep_start is null) = (sleep_end is null)),
   add constraint checkins_sleep_length_check check (sleep_end >= sleep_start and sleep_end <= sleep_start + interval '25 hours'),
   add constraint checkins_sleep_day_check check ((sleep_end at time zone 'UTC')::date between day - 1 and day + 1),
@@ -35,6 +38,8 @@ comment on column public.checkins.sleep_end is
 
 comment on column public.checkins.sleep_only_if_empty is
   'Only in what a phone sends: true = save these sleep times only if there are none yet. Always null once stored.';
+comment on column public.checkins.sleep_cleared is
+  'True = the account had sleep times for this night and the person removed them; otherwise null. Set by a trigger only.';
 
 -- Times sent only if there are none yet (RF-227) ----------------------------------------------------------------------------
 
@@ -46,10 +51,14 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  new.sleep_cleared := null;
   if tg_op = 'UPDATE' then
-    if new.sleep_only_if_empty and old.sleep_end is not null then
+    if new.sleep_only_if_empty and (old.sleep_end is not null or old.sleep_cleared) then
       new.sleep_start := old.sleep_start;
       new.sleep_end := old.sleep_end;
+    end if;
+    if new.sleep_end is null and (old.sleep_end is not null or old.sleep_cleared) then
+      new.sleep_cleared := true;
     end if;
   end if;
   new.sleep_only_if_empty := null;
@@ -60,11 +69,9 @@ revoke all on function private.keep_saved_sleep_times() from public;
 
 create trigger keep_saved_sleep_times
   before insert or update on public.checkins
-  for each row
-  when (new.sleep_only_if_empty is not null)
-  execute function private.keep_saved_sleep_times();
+  for each row execute function private.keep_saved_sleep_times();
 
--- Tombstone content: as in 20270106100000 plus the three columns ---------------------------------------------------------
+-- Tombstone content: as in 20270106100000 plus the four columns ----------------------------------------------------------
 
 create or replace function private.tombstone_content_columns(p_table text)
 returns jsonb
@@ -75,7 +82,8 @@ as $$
   select case p_table
     when 'checkins' then '{"mood": null, "mood_tags": null, "drinks": null, "smoke_free": null, "rested": null,
                            "good_groups": null, "limit_answer": null, "limit_groups": null, "extras": null,
-                           "done_at": null, "sleep_start": null, "sleep_end": null, "sleep_only_if_empty": null}'::jsonb
+                           "done_at": null, "sleep_start": null, "sleep_end": null, "sleep_only_if_empty": null,
+                           "sleep_cleared": null}'::jsonb
     when 'food_days' then '{"good_groups": [], "limit_groups": [], "source": null}'::jsonb
     -- No natural key, so the day is content too.
     when 'activities' then '{"day": null, "activity_type": null, "met": null, "minutes": null, "source": null}'::jsonb
@@ -107,7 +115,7 @@ as $$
 $$;
 revoke all on function private.tombstone_content_columns(text) from public;
 
--- Export: as in 20261213100000 without the marker, which is always empty -------------------------------------------------
+-- Export: as in 20261213100000 without the marker, which is always empty, and sleep_cleared, which only sync needs -------
 
 create or replace function public.export_user_data(p_user_id uuid)
 returns jsonb
@@ -136,7 +144,7 @@ begin
       else ''
     end;
     execute format(
-      'select coalesce(jsonb_agg(to_jsonb(t) - ''sleep_only_if_empty'' order by t.updated_at, t.id), ''[]''::jsonb)
+      'select coalesce(jsonb_agg(to_jsonb(t) - ''sleep_only_if_empty'' - ''sleep_cleared'' order by t.updated_at, t.id), ''[]''::jsonb)
          from %I.%I t where t.%I = $1%s',
       v_entry.table_schema, v_entry.table_name, v_entry.user_column, v_live)
     into v_rows

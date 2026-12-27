@@ -1,5 +1,5 @@
--- Rollback of 20270108200000_checkin_sleep_times.sql: drops checkins.sleep_start, sleep_end and sleep_only_if_empty, and
--- restores the tombstone content list (20270106100000) and the export (20261213100000).
+-- Rollback of 20270108200000_checkin_sleep_times.sql: drops checkins.sleep_start, sleep_end, sleep_only_if_empty and
+-- sleep_cleared, and restores the tombstone content list (20270106100000) and the export (20261213100000).
 -- ONLY FOR A SERVER WITHOUT REAL SLEEP TIMES. It would destroy every one of them, so it refuses while a check-in has any:
 -- write a new migration that fixes the problem instead. Whoever accepts the loss says so in the same session:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -c "set tothe100.accept_sleep_time_loss = 'yes'" -f <this file>
@@ -7,7 +7,8 @@
 -- - Phones keep the times they have: a check-in from a server without the columns names no times. Check-ins with times get a
 --   new updated_at, so a phone downloads them again, learns that its copy is the only one and warns before a sign-out. A
 --   phone that signs out before that download (sync_pull holds a new row back for 10 seconds) deletes the last copy.
--- - A night cleared just before can come back from a phone that had not received the clear.
+-- - A night cleared just before can come back from a phone that had not received the clear: sleep_cleared goes too, so
+--   the server no longer knows which nights were cleared.
 -- Phones don't have to be undone first: sync_push ignores columns the table doesn't have.
 -- To bring the columns back, first ship a phone migration that sets sleep_sync = 2 on every live check-in with times and
 -- clears the download position of the check-ins. Only then add the columns, and refuse older app versions: a phone still
@@ -26,7 +27,7 @@ begin
   -- The trigger sets updated_at.
   update public.checkins set day = day where sleep_end is not null and not deleted;
   drop trigger keep_saved_sleep_times on public.checkins;
-  alter table public.checkins drop column sleep_only_if_empty, drop column sleep_end, drop column sleep_start;
+  alter table public.checkins drop column sleep_cleared, drop column sleep_only_if_empty, drop column sleep_end, drop column sleep_start;
 end;
 $$;
 drop function private.keep_saved_sleep_times();
@@ -110,3 +111,5 @@ begin
   return jsonb_build_object('user_id', p_user_id, 'exported_at', now(), 'tables', v_tables);
 end;
 $$;
+
+delete from supabase_migrations.schema_migrations where version = '20270108200000';

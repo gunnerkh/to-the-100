@@ -175,6 +175,7 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `done_at` | ISO 8601 | when Done was tapped, from the phone (architecture 5.3.4 decision 9; migration `20261207100000`). Not before 2026 | not done (or saved by an app without the column) |
 | `sleep_start`, `sleep_end` | ISO 8601 | when the person fell asleep and woke up, **confirmed by them**; never a suggestion or a Health record (migration `20270108200000`, pgTAP 43). Both or neither; end not before start; at most 25 hours; ends within a day of `day` in UTC | not confirmed, or cleared |
 | `sleep_only_if_empty` | boolean | only on push: `true` = save the two times only if the account has none for that night (RF-227, times from before they synced). Then send only `id`, the two times and this | always, in every answer; not in the export |
+| `sleep_cleared` | boolean | only from the server: `true` = the person removed the times this night had, so a phone doesn't send older ones (RF-227). The server sets it and ignores what a phone sends | otherwise; not in the export |
 | `deleted` | boolean | tombstone (delete wins) | (never null) |
 | `device_id` | string | up to 64 characters | written before device ids existed |
 | `updated_at` | ISO 8601 | **set by the server**; ignored on push | (never null on pull) |
