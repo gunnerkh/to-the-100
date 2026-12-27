@@ -983,6 +983,7 @@ So with phone A on version 2 and phone B on version 3, version 3 wins in either 
 - **Only if the stored row has neither** times nor the mark, is live, and is for the same day. A tombstone is never filled, and an older night never replaces a stored one.
 - **The row keeps its version** (in `restored_row_stamps`), or the fill would make it look newer and a later correction would lose. It gets a new `updated_at`, so other phones download it.
 - **A phone says that a night was cleared:** `sleep_cleared: true` with empty times. The server used to mark only a night it had itself, but after a restore it may have lost that night. A phone can't take the mark away; only new times do. "No times" without the mark counts as nothing, because it may mean that there never were any.
+- **The same for a row that wins** (review of PR 594): a row sent again without times and without the mark leaves a stored night alone. Its other empty answers do count. So the order in which the phones come back doesn't matter. An ordinary edit without an original stamp still clears the night.
 
 **Rows the preparation or a migration changes.** Both set `updated_at`, so an old row from the backup would look newer than a phone's later edit. So right after the restore, **before the migrations**, the operator saves the id and `updated_at` of every row stamped after `since` (`scripts/save-restored-stamps.sql`, plain SQL: the restored database may be older than the functions). The preparation then looks for every synced row stamped after `since` whose stamp isn't the saved one, before it copies anything in. Its original stamp is the saved one, or `since` if none was saved.
 
@@ -1086,6 +1087,7 @@ The sign-out warning counts the queue, so rows still to be sent again are in it.
 
 #### 11. Accepted limits
 
+- **A night cleared by an app from before the mark** can come back after a restore: that app sends empty times without `sleep_cleared: true`, and they count as nothing (Hirao, 27 Dec 2026).
 - **A row purged long before the backup, edited offline on a phone that never heard of the delete.** The edit is stored, so the row comes back. Dropping it would lose real edits of rows the server lost.
 - **A row whose own stamp was never stored** (section 3, a `Z` stamp) gets `since` plus 1 ms. It doesn't beat a row in the backup that was edited within the 24-hour margin, even if the phone's was newer.
 - **Two restores, and a phone that missed the first.** A row accepted after the first restore has a later stamp than that phone's version, even if the phone's was newer.

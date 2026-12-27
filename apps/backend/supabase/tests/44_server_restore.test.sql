@@ -5,7 +5,7 @@
 -- rehearsal with real dumps is a later PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(107);
+select plan(112);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -563,6 +563,45 @@ select pg_temp.s_push('n9_mood', pg_temp.fresh(pg_temp.mood('3c', '2026-11-19'))
 select pg_temp.s_push('n9', pg_temp.again(pg_temp.night('3c', '2026-11-20'), now() - interval '40 hours'));
 select results_eq($$ select * from pg_temp.on_day('2026-11-19') $$, $$ values (4, null::timestamptz, null::boolean) $$,
   'a night of another day is not filled in');
+
+-- A row that wins but says nothing about the night ("no times" without the mark) leaves a stored night alone. The two rows
+-- in both orders, under one id and under two; the end is the same. Its other empty answers do count ("rested" is emptied).
+create function pg_temp.no_times(p_id text, p_day date, p_more jsonb default '{}') returns jsonb language sql as $$
+  select pg_temp.mood(p_id, p_day, '{"rested": null, "sleep_start": null, "sleep_end": null}' || p_more);
+$$;
+select pg_temp.s_push('w1_night', pg_temp.again(pg_temp.night('41', '2026-11-21', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('w1', pg_temp.again(pg_temp.no_times('41', '2026-11-21'), now() - interval '30 hours'));
+select pg_temp.s_push('w2', pg_temp.again(pg_temp.no_times('42', '2026-11-22'), now() - interval '30 hours'));
+select pg_temp.s_push('w2_night', pg_temp.again(pg_temp.night('42', '2026-11-22', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('w3_night', pg_temp.again(pg_temp.night('43', '2026-11-23', '{"rested": 2}'), now() - interval '40 hours'));
+select pg_temp.s_push('w3', pg_temp.again(pg_temp.no_times('44', '2026-11-23', '{"sleep_cleared": false}'), now() - interval '30 hours'));
+select pg_temp.s_push('w4', pg_temp.again(pg_temp.no_times('45', '2026-11-24'), now() - interval '30 hours'));
+select pg_temp.s_push('w4_night', pg_temp.again(pg_temp.night('46', '2026-11-24', '{"rested": 2}'), now() - interval '40 hours'));
+select results_eq(
+  $$ select c.day, c.mood::int, c.rested::int, c.sleep_start, c.sleep_end, c.sleep_cleared, s.original_stamp
+     from public.checkins c join private.restored_row_stamps s on s.record_id = c.id and s.stored_at = c.updated_at
+     where c.user_id = '43000000-0000-4000-8000-000000000002' and c.day between '2026-11-21' and '2026-11-24' order by c.day $$,
+  $$ select d::date, 4, null::int, (d - interval '2 hours')::timestamptz, (d + interval '6 hours')::timestamptz, null::boolean,
+       now() - interval '30 hours'
+     from generate_series('2026-11-21'::timestamp, '2026-11-24', '1 day') as d $$,
+  'the newer row wins, also with its empty answers, but "no times" without the mark leaves the night, in either order');
+select is((select result -> 'accepted' -> 0 ->> 'sleep_end' is not null from answers where name = 'w1')
+  and (select result -> 'rekeyed' -> 0 -> 'record' ->> 'sleep_end' is not null from answers where name = 'w3'), true,
+  'and the phone gets the night back in the answer');
+
+select pg_temp.s_push('w5_night', pg_temp.again(pg_temp.night('47', '2026-11-25'), now() - interval '40 hours'));
+select pg_temp.s_push('w5', pg_temp.again(pg_temp.cleared('47', '2026-11-25'), now() - interval '30 hours'));
+select pg_temp.s_push('w6_night', pg_temp.again(pg_temp.night('48', '2026-11-26'), now() - interval '40 hours'));
+select pg_temp.s_push('w6', pg_temp.again(pg_temp.cleared('49', '2026-11-26'), now() - interval '30 hours'));
+select results_eq($$ select * from pg_temp.on_day('2026-11-25') union all select * from pg_temp.on_day('2026-11-26') $$,
+  $$ values (1, null::timestamptz, true), (1, null, true) $$, 'a winning row with the mark does clear it, under either id');
+select pg_temp.s_push('w7_clear', '[{"op": "insert", "record": {"id": "43c00000-0000-4000-8000-000000000041",
+  "day": "2026-11-21", "mood": 4, "sleep_start": null, "sleep_end": null}}]');
+select results_eq($$ select * from pg_temp.on_day('2026-11-21') $$, $$ values (4, null::timestamptz, true) $$,
+  'an ordinary edit without an original stamp clears it, as always');
+select pg_temp.s_push('w8', pg_temp.again(pg_temp.no_times('42', '2026-11-22', '{"deleted": true}'), now() - interval '20 hours'));
+select ok((select c.deleted and c.sleep_start is null and c.sleep_end is null and c.sleep_cleared is null from public.checkins c
+  where c.id = '43c00000-0000-4000-8000-000000000042'), 'a delete sent again keeps no night');
 
 -- Stamps that make no sense
 select is(pg_temp.push('43000000-0000-4000-8000-000000000002', 'checkins', '[{"op": "insert", "original_stamp": "soon",

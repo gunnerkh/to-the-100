@@ -7,7 +7,8 @@
 --      its rows from after the backup again.
 --   2. private.restored_row_stamps: a row sent again gets a new updated_at, so other phones download it, and its original
 --      one is kept here. sync_push compares the original stamps, so the newest version wins whichever phone comes first.
---      A check-in that loses still fills a night the stored one has nothing about (private.fill_night), and a phone can
+--      A check-in that loses still fills a night the stored one has nothing about (private.fill_night), one that wins
+--      without a word about the night leaves the stored night alone, and a phone can
 --      say that a night was cleared (`sleep_cleared`), because the server may have lost the night it knew.
 --   3. A phone whose health epoch is higher than the server's is refused with PT412 `health_epoch_ahead`; nothing is
 --      deleted. Before, such a push was accepted.
@@ -327,6 +328,12 @@ begin
 
     -- The server sets these two; the client's values are never parsed.
     v_record := v_record - '{user_id,updated_at}'::text[];
+    -- A check-in sent again without times and without the "cleared" mark says nothing about its night (as in
+    -- private.fill_night). So these fields are left out, and if the row wins, a stored night stays.
+    if p_table = 'checkins' and v_change ->> 'original_stamp' is not null and v_record ->> 'sleep_start' is null
+       and v_record ->> 'sleep_end' is null and coalesce(v_record ->> 'sleep_cleared', '') <> 'true' then
+      v_record := v_record - '{sleep_start,sleep_end,sleep_cleared}'::text[];
+    end if;
     v_columns := array(select c from unnest(v_table_columns) as c where v_record ? c);
     v_insert_list := (select string_agg(format('%I', c), ', ') from unnest(v_columns) as c);
     v_select_list := (select string_agg(format('r.%I', c), ', ') from unnest(v_columns) as c);
