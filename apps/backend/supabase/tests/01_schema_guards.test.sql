@@ -97,8 +97,8 @@ select results_eq(
      where n.nspname = 'public' and p.prosecdef order by 1 $$,
   $$ values ('buddy_shared_status'::text), ('cancel_account_deletion'), ('erase_my_health_data'), ('health_consent_floors'),
             ('health_consent_ok'), ('health_erase_conflict'), ('health_erase_status'), ('health_import_since'),
-            ('leave_buddy_link'), ('register_account_deletion'), ('sync_push') $$,
-  'the only security-definer functions in public: the buddy gate, the buddy''s leave (RF-67, links where the caller is the buddy only), the health-consent check and floors (13.4), the health erase (F15) and the deletion receipt registration and cancel (architecture 5.4.2, caller''s own rows only), and sync_push as sync_writer (RF-15, RLS still applies)'
+            ('leave_buddy_link'), ('register_account_deletion'), ('server_restore_conflict'), ('sync_push') $$,
+  'the only security-definer functions in public: the buddy gate, the buddy''s leave (RF-67, links where the caller is the buddy only), the health-consent check and floors (13.4), the health erase (F15) and the deletion receipt registration and cancel (architecture 5.4.2, caller''s own rows only), the restore check (RF-231, no user data), and sync_push as sync_writer (RF-15, RLS still applies)'
 );
 
 select ok(

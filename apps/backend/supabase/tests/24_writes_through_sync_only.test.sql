@@ -64,7 +64,7 @@ select ok(pg_has_role('sync_writer', 'authenticated', 'usage'),
 select ok(
   (select p.prosecdef and pg_get_userbyid(p.proowner) = 'sync_writer'
      and array_to_string(p.proconfig, ',') like '%search_path=%'
-   from pg_proc p where p.oid = 'public.sync_push(text, jsonb, integer)'::regprocedure),
+   from pg_proc p where p.oid = 'public.sync_push(text, jsonb, integer, uuid)'::regprocedure),
   'sync_push is security definer as sync_writer, with a fixed search_path');
 
 -- Behaviour, as A ---------------------------------------------------------------------------------------------------
