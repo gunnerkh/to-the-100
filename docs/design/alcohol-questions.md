@@ -76,6 +76,7 @@ One size per line, in place of the two lines with dots: the drink at the start, 
 
 - The same list in the check-in, the weekly review's "Any days we missed?" and questions 2 and 3: one component.
 - **How the lists are stored** (Halimat, 27 Dec 2026): each list stays **one text**, under the keys it has today, `oneDrinkExamples` and `containerCounts`. One size per line, with "|" between drink and amount: "Beer (5%) | 250 ml". The app splits the text and never shows the "|". So English and Azerbaijani can have 3 and 5 lines and Japanese 5 and 7, no text is empty, and the drinks stay in the text files, where the checks and reviewers see them. A test for each language: every line has exactly one "|" and words on both sides. The number of lines is free. Dr. Fatima's words don't change; Azerbaijani and Japanese keep their own drinks ([Seima](../localisation/step2-alcohol-strings.md#3-drink-sizes)).
+- **The order stays, with no extra space, also when the screen ends exactly between two lines** (Halimat, 27 Dec 2026): the length test shows the open list alone, but in the app it opens lower on the page, so the edge falls elsewhere, and people scroll past the whole list to reach the answers.
 - The screen reader reads each size as one element, without the "|": "Beer (5%), 250 ml".
 - Pictures of the sizes come in step 3 (3e).
 
