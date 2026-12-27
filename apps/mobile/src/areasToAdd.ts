@@ -20,8 +20,9 @@ export type AreaItem = {
   id: AreaItemId
   pillar: PillarId
   questions: readonly AreaQuestion[]
-  // May be the list's first card and Home's suggestion. Never Health numbers while readings don't count (Dr. Fatima, step
-  // 1 ruling 5.7), nor Activity while its button leads nowhere.
+  // May be the list's first card and Home's suggestion. Never Activity while its button leads nowhere, nor Health numbers
+  // before there is a score: someone told "Add 1 more to see your score" could add a reading that doesn't count and still
+  // see none (Dr. Fatima, step 1 ruling 5.7).
   canLead: boolean
 }
 
@@ -99,18 +100,16 @@ const questionsFor = (id: AreaItemId, { hasHeight, hasWeight }: AreasToAddContex
   }
 }
 
-const { readingsCount } = areasToAddConfig
-
 const canAddNow = (id: AreaItemId, pillar: PillarResult, { alcohol, isStrengthAnswered, hasSavedReading }: AreasToAddContext): boolean => {
   if (pillar.measured || pillar.level === 'quitPlan' || isBuilding(pillar)) return false
   if (id === 'alcohol') return alcohol === null
   if (id === 'strength') return !isStrengthAnswered
-  if (id === 'healthNumbers') return readingsCount || !hasSavedReading
+  if (id === 'healthNumbers') return !hasSavedReading
   return true
 }
 
-const canLeadWith = (id: AreaItemId, { healthLink }: AreasToAddContext): boolean => {
-  if (id === 'healthNumbers') return readingsCount
+const canLeadWith = (id: AreaItemId, { healthLink, result }: AreasToAddContext): boolean => {
+  if (id === 'healthNumbers') return result.measuredCount >= minimumAreasForNumber
   if (id === 'activity') return healthScreenFor(healthLink) !== null
   return true
 }
@@ -152,7 +151,7 @@ export const areasToAdd = (context: AreasToAddContext): AreasToAddGroups => {
  */
 export const savedLineFor = (pillar: PillarResult, { alcohol, isStrengthAnswered, isReviewDay, hasSavedReading }: AreaAnswers): TranslationKey | null => {
   if (pillar.measured) return null
-  if (pillar.id === 'healthNumbers') return !readingsCount && hasSavedReading ? 'pillar.healthNumbers.savedNotCounted' : null
+  if (pillar.id === 'healthNumbers') return hasSavedReading ? 'pillar.healthNumbers.savedNotCounted' : null
   if (pillar.id === 'fitness') return isStrengthAnswered && !isReviewDay ? 'pillar.fitness.countsFromReview' : null
   if (pillar.id === 'alcohol') return alcohol === 'noOrRarely' ? 'pillar.alcohol.updatesItself' : null
   return null

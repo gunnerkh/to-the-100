@@ -1145,6 +1145,8 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 575).
       // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
       paused: '{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。',
+      // The first sentence of the line above (Dr. Fatima, 27 Dec 2026). NEEDS NATIVE REVIEW with it.
+      pausedHealthNumbers: '{area}は、今はスコアに入っていません。',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). 「禁煙プラン」 (G53) and

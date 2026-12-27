@@ -10,7 +10,8 @@ const localMinutes = (now: Date): number => now.getHours() * 60 + now.getMinutes
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 
-const localDateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+/** The calendar date of `date` in local time, "YYYY-MM-DD". */
+export const localDateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
 // Noon, so a daylight-saving change can't move the result to another date.
 const calendarDayBefore = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1, 12)

@@ -22,7 +22,7 @@ import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -106,7 +106,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const source: ScoreSource =
     score.status === 'noConsent'
       ? { status: 'noConsent' }
-      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error') || hasUnreadAnswers
+      : checkIn.status === 'error' || (pillarId === 'healthNumbers' && saved?.status === 'error' && !saved.isRead) || hasUnreadAnswers
         ? { status: 'error' }
         : pillar && areaAnswers.isReady && !isWaiting
           ? { status: 'ready', pillar }
@@ -171,6 +171,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     : state === 'scoreOff'
       ? ({ kind: score.status === 'noConsent' && score.isPaused ? 'scorePaused' : 'scoreOff' } as const)
       : null
+
+  const openFromStep = useTitleFocusWithoutStep(step !== null, titleRef, onOpen)
 
   const saveFocus = async (idea: FocusIdea) => {
     setPendingIdea(null)
@@ -264,7 +266,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onOpenHealth={openHealth} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>

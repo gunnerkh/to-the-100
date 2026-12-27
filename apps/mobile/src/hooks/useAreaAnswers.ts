@@ -17,9 +17,9 @@ const weeklyAnswerPillars: readonly PillarId[] = ['fitness', 'body', 'familyFrie
 export type StoredAreaAnswers = AreaAnswers & {
   // False while the weekly answers or the readings are still being read: what they hold would look missing.
   isReady: boolean
-  // False after a failed read too: whether a reading is saved isn't known, so Health numbers is never called not added.
+  // False after a failed first read too: whether a reading is saved isn't known, so Health numbers is never called not added.
   areReadingsKnown: boolean
-  // True while what is saved for the area isn't known, also after a failed read: the readings for Health numbers, the
+  // True while what is saved for the area isn't known, also after a failed first read: the readings for Health numbers, the
   // weekly answers for the areas they fill in. Such an area is never called not added.
   isUnread: (pillar: PillarId) => boolean
   // The question of the current review week that fills in the area: strength days, or days with a real conversation.
@@ -38,10 +38,10 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const { history } = useReviewDays()
   const data = weekly?.data ?? emptySnapshot
   const readings = saved?.readings ?? noSavedReadings
-  const areReadingsKnown = saved === null || saved.status === 'ready'
+  const areReadingsKnown = saved === null || saved.isRead
   const areWeeklyAnswersRead = weekly?.status === 'ready'
   const areWeeklyAnswersKnown = weekly === null || areWeeklyAnswersRead
-  const isReady = weekly?.status !== 'loading' && saved?.status !== 'loading'
+  const isReady = weekly?.status !== 'loading' && (areReadingsKnown || saved?.status !== 'loading')
 
   return useMemo(() => {
     const week = currentReviewWeekFor(today, history)

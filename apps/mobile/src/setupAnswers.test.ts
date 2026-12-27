@@ -14,7 +14,7 @@ const answers: OnboardingAnswers = {
   profile: { ...emptyProfile, birthYear: 1970, sex: 'female', heightCm: 170, weightKg: 68 },
   baseline: { ...emptyBaseline, closePeople: '3-5' },
 }
-const sources: DayScoringSources = { answers, records: [], country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, setupDay }
+const sources: DayScoringSources = { answers, records: [], country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, readings: null, setupDay }
 const areaOn = (day: string, id: string, change: Partial<DayScoringSources> = {}) =>
   scoreForDay(day, { ...sources, ...change }).pillars.find((pillar) => pillar.id === id)
 

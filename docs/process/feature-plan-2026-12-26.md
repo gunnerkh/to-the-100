@@ -90,7 +90,9 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 **Hirao builds 2h** (about 1.5 days) **and 2j** (2.5 days), because they don't fit in Sulaman's free time. **The trade-off:** Hirao has less time for reviews in step 2, so other PRs may wait longer. Reviews go before 2j.
 
-**Correction (Hirao, 26 Dec).** Readings don't reach the score at all today, so a reading can't cost anyone points now. The numbers in RF-193 came from the scoring code alone. The rule must be right before we connect readings to the score (2h).
+**2h is built (27 Dec):** saved readings are in the score, for today and past days (scoring spec 6.5, architecture 5.3.7).
+
+**Correction (Hirao, 26 Dec), true until 2h.** Readings don't reach the score at all today, so a reading can't cost anyone points now. The numbers in RF-193 came from the scoring code alone. The rule must be right before we connect readings to the score (2h).
 
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
@@ -108,7 +110,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 **Pictures:** Connected data and the alcohol questions are approved (decision 98), and All readings, change and delete (2c) too (decision 99). You see the real screens before we merge them (decision 90). **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
-**2g, Dr. Fatima's ruling (26 Dec): provisional, team builds only.** Your yes came on 27 Dec, and the rule is built: scoring spec 6.5, with the build block for 2f and 2g in `apps/mobile/release/signOffGate.ts`. RF-193 stays open until the physician signs. "Scoring updated" isn't needed: readings don't reach the score before 2h, so no day changes.
+**2g, Dr. Fatima's ruling (26 Dec): provisional, team builds only.** Your yes came on 27 Dec, and the rule is built: scoring spec 6.5, with the build block for 2f and 2g in `apps/mobile/release/signOffGate.ts`. RF-193 stays open until the physician signs. "Scoring updated" isn't needed: no reading was in the score before 2h, and 2h changes no stored day before the reading was saved.
 - With "No" or "Not sure", that reading is left out of the score. It neither adds nor costs points. This covers blood pressure, blood sugar and cholesterol.
 - The reading stays saved. "Ask your doctor what your target is" and all safety lines stay. The app says the reading isn't counted, never that it is fine.
 - Preview and production builds refuse until the physician signs. RF-193 stays open until then.
@@ -252,7 +254,7 @@ Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-21
 
 | When | Findings |
 |---|---|
-| **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one. RF-235 (Gunduz), a small fix after #592: the list of data sources still names apps after "Delete my health information". Only on the debug screen. Its register row comes with the fix |
+| **Step 2** | RF-193 (2g), which stays open until the physician signs. Readings are in the score since 2h, with this rule. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one. RF-235 (Gunduz), a small fix after #592: the list of data sources still names apps after "Delete my health information". Only on the debug screen. Its register row comes with the fix |
 | **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222 |
 | **In the separate session, no date yet** | RF-226 (P1, before accounts), then RF-223 (score history) |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e) |

@@ -170,10 +170,11 @@ const RootLayout = () => {
                   <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
                     {/* Outside the check-in: the score reads the quit plan, ended on its anniversary first (6.3). */}
                     <QuitPlanProvider openStore={openAppQuitPlanStore}>
+                      {/* Outside the check-in too: the score reads the saved readings. */}
+                      <SavedReadingsProvider openStore={openAppSavedReadingsStore}>
                       <CheckInProvider openStore={openAppCheckInStore}>
                         <FocusDaysProvider openStore={openAppFocusDaysStore}>
                         <MealLogProvider openStore={openAppMealLogStore}>
-                        <SavedReadingsProvider openStore={openAppSavedReadingsStore}>
                           <StatusBar style="auto" />
                           {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
                           <ReminderSync notifier={notifier} isStopped={appWipeState.isActive} />
@@ -190,10 +191,10 @@ const RootLayout = () => {
                           </Stack>
                           <QuitPlanToastHost />
                           <HealthNumbersToastHost />
-                        </SavedReadingsProvider>
                         </MealLogProvider>
                         </FocusDaysProvider>
                       </CheckInProvider>
+                      </SavedReadingsProvider>
                     </QuitPlanProvider>
                   </WeeklyReviewProvider>
                   </ReviewDaysProvider>

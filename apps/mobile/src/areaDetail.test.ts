@@ -216,6 +216,22 @@ describe('nextStepFor (section 5)', () => {
     const numbers = pillarResult({ id: 'healthNumbers', weight: 10, earned: 3, available: 4, components: [part('bloodPressure', 4, 3), part('bloodSugar', 3, null), part('cholesterol', 3, null)] })
     expect(nextStepFor(context({ pillar: numbers }))).toMatchObject({ kind: 'add', lineKey: 'pillar.healthNumbers.addFromTest', number: 'bloodSugar' })
   })
+
+  it('Health numbers with nothing to add: all points only when all three count, else no card; a focus still shows', () => {
+    const numbers = (bloodPressure: number | null, available: number) =>
+      pillarResult({ id: 'healthNumbers', weight: 10, earned: available, available, components: [part('bloodPressure', 4, bloodPressure), part('bloodSugar', 3, 3), part('cholesterol', 3, 3)] })
+    const yes = { measuredDaysAgo: 5, inTargetRange: 'yes' } as const
+    const withNo: ScoringInput = { ...input, healthNumbers: { bloodPressure: { measuredDaysAgo: 2, inTargetRange: 'no' }, bloodSugar: yes, cholesterol: yes } }
+    expect(nextStepFor(context({ pillar: numbers(4, 10) }))).toEqual({ kind: 'allPoints', points: 10 })
+    expect(nextStepFor(context({ pillar: numbers(null, 6), input: withNo }))).toBeNull()
+    const focus: NextStepContext['focus'] = { pillar: 'healthNumbers', action: 'x', actionKey: 'focusIdea.activity.walkAfterDinner', daysDone: 1, target: 5 }
+    expect(nextStepFor(context({ pillar: numbers(null, 6), input: withNo, focus }))).toMatchObject({ kind: 'focus' })
+  })
+
+  it('Health numbers with blood sugar left out and the others counting: no card', () => {
+    const numbers = pillarResult({ id: 'healthNumbers', weight: 10, earned: 7, available: 7, components: [part('bloodPressure', 4, 4), part('bloodSugar', 3, null), part('cholesterol', 3, 3)] })
+    expect(nextStepFor(context({ pillar: numbers, input: { ...input, healthNumbers: { bloodSugarLeftOut: true } } }))).toBeNull()
+  })
 })
 
 describe('areaCardFor: what the check-in asks now (RF-208)', () => {

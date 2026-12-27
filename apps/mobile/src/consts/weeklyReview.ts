@@ -24,10 +24,8 @@ export const weeklyReviewConfig = {
   minutes: { normal: 1, monthly: 2, quarterly: 4 },
 } as const
 
-// "Not now" on Home's "Areas to add" card, and the health readings (home-and-pillars A1, A2). `readingsCount`: health
-// readings are part of the score. False until the blood pressure rule is decided (2g); the saved-reading line and the
-// place of Health numbers in the list go with it.
-export const areasToAddConfig: { notNowDays: number; readingsCount: boolean } = { notNowDays: 14, readingsCount: false }
+// "Not now" on Home's "Areas to add" card (home-and-pillars A2).
+export const areasToAddConfig = { notNowDays: 14 } as const
 
 // Kg and cm (Dr. Fatima's step 1 rulings, 3.1). `accepted`: outside it a number is refused. `unasked`: outside it the app
 // asks "Is this right?"; also for a weight further than `lastWeightShare` from the last one of `lastWeightDays`.

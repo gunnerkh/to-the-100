@@ -1,4 +1,4 @@
-import { scoreMoves, type PillarFractionMap, type ScoreMoves, type ScoreResult } from '@tothe100/core-scoring'
+import { scoreMoves, type PillarFractionMap, type PillarId, type ScoreMoves, type ScoreResult } from '@tothe100/core-scoring'
 import type { ScoreSnapshotRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import type { LastWeeklyScoreState } from './homeState'
@@ -100,6 +100,9 @@ export const areaChangesFor = (state: WeeklyScoreState, current: ScoreResult): A
   const moves = weeklyMovesFor(state, current)
   return moves ? { added: moves.added, paused: moves.paused } : { added: [], paused: [] }
 }
+
+/** The line for an area that no longer counts. A health reading can be recent and not count (Dr. Fatima, 27 Dec 2026). */
+export const pausedAreaKey = (id: PillarId) => (id === 'healthNumbers' ? 'scoreInfo.change.pausedHealthNumbers' : 'scoreInfo.change.paused')
 
 /** What Home compares with: the weekly score, and whether an area was added or paused since (row 8, from `scoreMoves`). */
 export const lastWeeklyScoreFor = (state: WeeklyScoreState, current: ScoreResult): LastWeeklyScoreState => {

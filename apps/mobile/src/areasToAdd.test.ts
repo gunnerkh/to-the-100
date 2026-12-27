@@ -109,18 +109,22 @@ const measuredBy = {
 } as const satisfies Record<string, Partial<ScoringInput>>
 const measured = (...areas: (keyof typeof measuredBy)[]) => Object.assign({}, ...areas.map((area) => measuredBy[area])) as Partial<ScoringInput>
 
-describe('order until there is a score, and Health numbers while readings do not count (A9 cases 11a-11f)', () => {
-  it('11a: Health numbers has more points than Purpose, but the next item goes before it', () => {
+describe('order until there is a score, and Health numbers, whose reading may not count (A9 cases 11a-11f)', () => {
+  it('11a: with a score Health numbers comes before Purpose, by points', () => {
     const { result, items } = groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity', 'alcohol', 'sleep'), { isStrengthAnswered: true })
     expect(result.measuredCount).toBe(6)
-    expect(idsOf(items)).toEqual(['purpose', 'healthNumbers'])
+    expect(idsOf(items)).toEqual(['healthNumbers', 'purpose'])
   })
 
-  it('11a: the only item left: it stays an item but cannot lead', () => {
-    const { items } = groupsFor(measured('smokeFree', 'body', 'familyFriends', 'activity', 'alcohol'), { isStrengthAnswered: true })
-    const only = items.filter(({ id }) => id === 'healthNumbers')
-    expect(only).toMatchObject([{ canLead: false }])
-    expect(suggestedItem(only, { putOff: {}, today, hideWeight: false })).toBeNull()
+  it('11a: the only item left: it leads once there is a score, never before it', () => {
+    const five = { ...measured('smokeFree', 'body', 'familyFriends', 'activity'), purpose: { avgAnswer: 4 } }
+    const without = groupsFor(five, { isStrengthAnswered: true, alcohol: 'yes' })
+    expect(without.items).toMatchObject([{ id: 'healthNumbers', canLead: false }])
+    expect(suggestedItem(without.items, { putOff: {}, today, hideWeight: false })).toBeNull()
+    expect(promisedAreasFor(without.result)).toBeNull()
+    const withScore = groupsFor({ ...five, ...measured('sleep') }, { isStrengthAnswered: true, alcohol: 'yes' })
+    expect(withScore.items).toMatchObject([{ id: 'healthNumbers', canLead: true }])
+    expect(suggestedItem(withScore.items, { putOff: {}, today, hideWeight: false })?.id).toBe('healthNumbers')
   })
 
   it('11c: 5 measured, Strength the main focus: Purpose, Strength, Health numbers', () => {

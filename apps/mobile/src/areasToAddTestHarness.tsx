@@ -13,6 +13,8 @@ import {
   createTobaccoRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
+  isScoreNumberGone,
+  noteScoreNumber,
   noteScoringAnswers,
   readHealthEraseCount,
   type SqlDatabase,
@@ -84,6 +86,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   const checkIns = createCheckInRepository(db)
   const requestSync = jest.fn()
   const readEraseCount = () => readHealthEraseCount(db)
+  const readReadingsEraseCount = jest.fn(readEraseCount)
   const shared = { now: () => now, newId: newTestId, onSaved: requestSync }
   const weekly = createWeeklyReviewStore(
     {
@@ -98,6 +101,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     ? createScoreSnapshotStore(createScoreSnapshotRepository(db), {
         now: () => now,
         newId: newTestId,
+        scoreNumber: { note: (hasNumber, guard) => noteScoreNumber(db, hasNumber, guard), isGone: () => isScoreNumberGone(db) },
         noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
       })
     : undefined
@@ -120,11 +124,11 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
         >
           <WeeklyReviewProvider openStore={async () => weekly}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, { ...shared, onExternalChange: tobaccoChanges.subscribe })}>
-              <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots })}>
-                <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe })}>
+              <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe, readHealthEraseCount: readReadingsEraseCount })}>
+                <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots })}>
                   {children}
-                </SavedReadingsProvider>
-              </CheckInProvider>
+                </CheckInProvider>
+              </SavedReadingsProvider>
             </QuitPlanProvider>
           </WeeklyReviewProvider>
         </OnboardingProvider>
@@ -142,6 +146,9 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     readings,
     readingSettings,
     readingChanges,
+    // The erase count as the saved readings read it, so a test can make it fail.
+    readReadingsEraseCount,
+    scoreSnapshots,
     // A pull, or a health erase, changed the tobacco row.
     tobaccoChanges,
     checkIns,

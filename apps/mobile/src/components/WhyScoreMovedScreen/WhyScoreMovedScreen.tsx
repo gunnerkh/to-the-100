@@ -12,6 +12,7 @@ import { joinCharacters } from '../../japaneseBreaks'
 import { localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import { quitDateLabel } from '../../quitPlan'
+import { pausedAreaKey } from '../../scoreTrend'
 import { expiredBetween, type ExpiredAnswers } from '../../setupAnswers'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
 import { buildingA11y, buildingText, ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
@@ -224,7 +225,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   const whatChanged = (changes: WhyChanges, expired: ExpiredAnswers) => {
     const items = [
       ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }), detail: undefined })),
-      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: area(id) }), detail: lastAdded(expired, id) })),
+      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t(pausedAreaKey(id), { area: area(id) }), detail: lastAdded(expired, id) })),
     ]
     if (items.length === 0) return null
     return (
