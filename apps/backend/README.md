@@ -593,7 +593,8 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 ### Restoring a backup (RF-231, architecture 5.3.12)
 
 Migration `20270109100000_server_restore.sql`, pgTAP 44. After a restore the server lost rows that phones still have, and
-has rows again that were deleted. These steps make sure no newer row is lost and nothing deleted or withdrawn comes back.
+has rows again that were deleted. These steps make sure no newer row is lost, except product events, and
+nothing deleted or withdrawn comes back.
 **That holds only if the whole old database can be read.** If a table is left out (below), rows can be lost and deleted ones can
 be back.
 **Rehearsed on a local stack, server side only** (`scripts/rehearse-restore.sh` reads the commands below and runs them); the
@@ -635,7 +636,9 @@ export PGOPTIONS='-c statement_timeout=0'
    ```sh
    bash -euo pipefail <<'LOAD'
    left_out=''
-   since="'<restored_to>'::timestamptz - interval '24 hours'"
+   # The time of step 5, read back: a later one typed here would skip rows, and nothing would show it.
+   since="'$(psql "service=restored" -v ON_ERROR_STOP=1 -X -At -c "select restored_to - interval '24 hours' from restore_old.restore_times")'"
+   [ "$since" != "''" ] || { echo "step 5 saved no time" >&2; exit 1; }
    tables="$(psql "service=restored" -v ON_ERROR_STOP=1 -X -At -c "select table_schema || '.' || table_name || ' where ' ||
      case when is_synced then 'updated_at > ' else 'true' end from private.restored_tables() order by step")"
    while read -r t condition; do
@@ -691,8 +694,9 @@ be read, the server stays closed; the preparation refuses too.
 
 1. In step 7, name them: `left_out='checkins extras'`. In step 8:
    `select private.prepare_restored_server('<restored_to>', array['checkins', 'extras']);`
-2. If a part can be read, load that part by hand into `restore_old` in a table with the same name before step 8. It is only
-   counted, not copied. The check of step 9 then shows, for each table, the rows and people that are known, and everyone it
+2. If a part can be read, load that part by hand into `restore_old` in a table with the same name before step 8. A table made
+   by hand has no row-level security: `alter table restore_old.<table> enable row level security;` right after making it, before
+   any row goes in. The part is only counted, not copied. The check of step 9 then shows, for each table, the rows and people that are known, and everyone it
    may concern. Empty means that nothing could be read: then it may concern everyone.
 3. **Contact counsel at once, in every such case.** Loss of data can be a breach. Under the GDPR the authority must be told
    within 72 hours after we know of it (Art. 33), and Art. 34 says when people must be told; other markets have their own

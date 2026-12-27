@@ -1007,6 +1007,8 @@ begin
   join restore_old.health_epochs e on e.user_id = ev.user_id
   join private.event_names n on n.name = ev.name and n.reveals_health
   where ev.updated_at < e.erased_at;
+  -- An answer from setup always has the stamp of 1970 (5.3.12), also one given after the erase, so its stamp says nothing. The
+  -- preparation erases by epoch and doesn't look at stamps.
   for v_table in
     select r.table_name as name, r.user_column, 'true' as condition
     from private.user_data_tables r where r.table_schema = 'public' and r.erase_with_health
@@ -1014,7 +1016,8 @@ begin
   loop
     execute format(
       'select count(*) from public.%1$I as t join restore_old.health_epochs as e on e.user_id = t.%2$I and e.erased_at is not null
-       where %3$s and private.restored_row_version(%1$L, t.%2$I, to_jsonb(t)) < e.erased_at',
+       where %3$s and private.restored_row_version(%1$L, t.%2$I, to_jsonb(t)) < e.erased_at
+         and private.restored_row_version(%1$L, t.%2$I, to_jsonb(t)) <> ''1970-01-01T00:00:00Z''',
       v_table.name, v_table.user_column, v_table.condition)
     into v_count;
     problems := problems + v_count;
@@ -1043,6 +1046,13 @@ begin
     select c.table_schema, c.table_name as name from private.restored_tables() c
     where c.table_name <> 'account_deletions' and c.table_name <> all (v_left_out) order by c.step
   loop
+    -- Left out in step 7 and not prepared yet: a line in the report, or this would stop with an error and report nothing.
+    if to_regclass(format('restore_old.%I', v_table.name)) is null then
+      check_name := format('not loaded from the old database: %s.%s', v_table.table_schema, v_table.name);
+      problems := 1;
+      return next;
+      continue;
+    end if;
     check_name := format('differs from the old database: %s.%s', v_table.table_schema, v_table.name);
     execute format(
       'select count(*) from (select to_jsonb(o) from restore_old.%2$I as o where %3$s except select to_jsonb(t) from %1$I.%2$I as t) as d',

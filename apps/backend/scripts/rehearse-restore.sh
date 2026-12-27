@@ -307,7 +307,11 @@ begin
 end;
 $$;
 SQL
+# The operator types another time here than in step 5: two days later, so nothing would be new enough. It must not matter.
+typed_before="$restored_to"
+restored_to="$(sql restored -c "select '$restored_to'::timestamptz + interval '2 days'")"
 run_block 3 >/dev/null
+restored_to="$typed_before"
 is "every table there has row-level security" "$(sql restored -c "select count(*) from pg_tables
   where schemaname = 'restore_old' and not rowsecurity")" 0
 is "only answers from after \`since\` are loaded" "$(sql restored -c "select count(*) > 0

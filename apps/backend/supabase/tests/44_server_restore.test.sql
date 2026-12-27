@@ -5,7 +5,7 @@
 -- scripts/rehearse-restore.sh does that with real dumps.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(132);
+select plan(134);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -335,6 +335,9 @@ alter table restore_old.consents rename column decided_other to decided_at;
 alter table restore_old.weekly_answers rename to weekly_answers_not_loaded;
 select throws_like($$ select private.prepare_restored_server(now() - interval '24 hours') $$, '%weekly_answers%',
   'nor with a synced table missing, and it says which');
+select results_eq($$ select check_name, problems from private.check_restored_server() where check_name like 'not loaded%' $$,
+  $$ values ('not loaded from the old database: public.weekly_answers'::text, 1::bigint) $$,
+  'the check names it too, instead of stopping at it');
 
 -- A table that can't be read may be left out, but never what holds an erase, a deleted account, a decision or an account.
 select is((select string_agg(t || ' ' || (pg_temp.refusal(format(
@@ -547,6 +550,39 @@ reset role;
 select is((select count(*)::int from public.checkins where user_id = '43000000-0000-4000-8000-000000000004')
   + (select count(*)::int from private.restored_row_stamps where user_id = '43000000-0000-4000-8000-000000000004'
      and table_name <> 'profile'), 0, 'and W can delete them');
+
+-- W agrees again on a new phone. Its answer from setup carries the oldest stamp there is, so it loses to any real answer.
+-- Then the server is restored a second time: that valid answer is not "from before the erase".
+create temporary table second_restore (stored timestamptz, problems text) on commit drop;
+do $$
+declare v_table record; v_problems text; v_stored timestamptz;
+begin
+  insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at)
+  values ('43000000-0000-4000-8000-000000000004', 'health_processing', '1.0-eu', 'en', true, clock_timestamp());
+  perform pg_temp.push('43000000-0000-4000-8000-000000000004', 'tobacco', pg_temp.again(
+    '{"id": "43b00000-0000-4000-8000-000000000044", "status": "current", "products": ["cigarettes"]}', '1970-01-01T00:00:00Z'), 1);
+  v_stored := (select original_stamp from private.restored_row_stamps where record_id = '43b00000-0000-4000-8000-000000000044');
+  -- The second old database: the server as it is now.
+  for v_table in select c.table_schema, c.table_name from private.restored_tables() c loop
+    execute format('drop table restore_old.%I', v_table.table_name);
+    execute format('create table restore_old.%2$I as select * from %1$I.%2$I', v_table.table_schema, v_table.table_name);
+  end loop;
+  truncate restore_old.saved_row_stamps;
+  for v_table in select c.table_name from private.restored_tables() c where c.is_synced or c.table_name = 'user_settings' loop
+    execute format('insert into restore_old.saved_row_stamps select %1$L, id, updated_at from public.%1$I', v_table.table_name);
+  end loop;
+  update restore_old.restore_times set prepared_at = null, restored_to = now() - interval '1 hour';
+  perform private.prepare_restored_server(now() - interval '1 hour');
+  select string_agg(c.check_name || ' ' || c.problems, ', ') into v_problems
+  from private.check_restored_server() c where c.problems > 0;
+  raise exception using errcode = 'P4444', message = jsonb_build_object('stored', v_stored, 'problems', v_problems)::text;
+exception when sqlstate 'P4444' then
+  -- Undone: the tests below go on after the first restore.
+  insert into second_restore select * from jsonb_populate_record(null::second_restore, sqlerrm::jsonb);
+end;
+$$;
+select results_eq('select stored, problems from second_restore', $$ values ('1970-01-01T00:00:00Z'::timestamptz, null::text) $$,
+  'an answer from setup stored after an erase does not make the check of a second restore fail');
 
 -- N signs in on a phone after all. The same version changes nothing; an edit that was never sent wins.
 insert into answers values
