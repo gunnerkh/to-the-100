@@ -498,7 +498,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   what makes `not_found` mean "the account is gone": without it, a receipt purged after 1 year looked the same as a
   delete that never ran. Migration `20261212100000_account_deletion_requests.sql` (rollback in `rollbacks/`), pgTAP 18.
   **End to end on a running stack:** `pnpm --filter @tothe100/backend test:receipt`
-  (`scripts/test-receipt-roundtrip.sh`; not in CI yet, see the PR for the ready step). It starts the local stack if
+  (`scripts/test-receipt-roundtrip.sh`; also in CI). It starts the local stack if
   needed (Auth, PostgREST, Kong, edge runtime, Postgres; stopped again afterwards unless `KEEP_STACK=1`), creates a
   throwaway user, calls `delete-account` with a receipt hash, then checks: one receipt row whose bytes are that
   SHA-256 (so the `"\\x<hex>"` bytea format through PostgREST works), columns exactly `receipt_hash, created_at`, no
@@ -1049,7 +1049,8 @@ The "Database tests" job in `.github/workflows/ci.yml` installs the Supabase CLI
 version), runs `supabase db start` (Postgres only; it applies every migration), then
 `supabase test db` (pgTAP through pg_prove) and `bash scripts/test.sh` with `REQUIRE_DATABASE=1`
 (migration match and rollback check). It needs no secrets and no hosted project. The "Sync and AI integration tests" job
-has the full stack, so the sign-in takeover tests run there.
+has the full stack, so the sign-in takeover tests, the receipt round trip and `rehearse-restore.sh` run there. The restore
+rehearsal with phones has a job of its own.
 
 ## Rolling back a migration
 
