@@ -208,7 +208,7 @@ Route `/health-numbers`. Title "Health numbers" (existing area name).
 | D. Row (one button, at least 56 pt; test ID by position in its section, 1 = newest, section 12) | Line 1, body bold: the value as entered with its unit. BP "128/82 mmHg"; sugar and cholesterol with the test type: "HbA1c · 39 mmol/mol", "LDL cholesterol · 3.1 mmol/L". Line 2, secondary: date (and time) · "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, exists) · source when `lab_photo`: "From a lab report" (`healthNumbers.list.fromLab` **H**). ("From {healthApp}" waits for Health import, F6, later in Version 1.) Chevron (decorative) | as listed | `healthNumbers.list.reading.<number>.<position>` |
 | E. Section with no readings | "Not added yet" and a text link "Add" → entry for that number | `pillar.detail.notAddedYet`, `pillar.detail.addPart` | `healthNumbers.list.section.<number>.add` |
 | F. Blood sugar left out | Line under the heading: "Left out of your score" (`healthNumbers.sugar.leftOut`) | ruling 9 | `healthNumbers.list.sugarLeftOut` |
-| G. Footer, secondary | "Readings from the last 12 months count in your score. Older ones are kept here." | `healthNumbers.list.helper` **H** | `healthNumbers.list.label.helper` |
+| G. Footer, secondary | "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here." | `healthNumbers.list.helper` (signed again by Dr. Fatima, 27 Dec 2026) | `healthNumbers.list.label.helper` |
 
 - **No colour, mark, trend, chart, "latest" badge or "counted" tick** (ruling 3: no comparison between readings; a tick would make the others look rejected). Area detail says which reading counts.
 - More than 20 rows in a section: 20 and "Show older" (`healthNumbers.list.showOlder` **H**).
@@ -379,7 +379,7 @@ Open in her ruling and not decided here: the bands and safety wording (physician
 | `healthNumbers.saveError` | Couldn't save that. Try again. | Signed 12 Dec |
 | `healthNumbers.discard.title` / `.keep` / `.confirm` | Discard this reading? / Keep editing / Discard | Signed 12 Dec |
 | `healthNumbers.list.fromLab` | From a lab report | Signed 12 Dec |
-| `healthNumbers.list.helper` | Readings from the last 12 months count in your score. Older ones are kept here. | Signed 12 Dec |
+| `healthNumbers.list.helper` | The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here. | **Changed**, signed 27 Dec |
 | `healthNumbers.list.showOlder` | Show older | Signed 12 Dec |
 | `healthNumbers.list.loadError` | Couldn't load your readings. Try again. | Signed 12 Dec |
 | `healthNumbers.a11y.bp` | {top} over {bottom} | Signed 12 Dec |

@@ -322,11 +322,29 @@ describe('6.5 Health numbers', () => {
 
   it.each([
     ['yes', 3],
-    ['no', 1],
-    ['notSure', 1],
-  ] as const)('cholesterol with answer %s gives %d of 3', (inTargetRange, expected) => {
+    ['no', null],
+    ['notSure', null],
+  ] as const)('cholesterol with answer %s gives %s of 3', (inTargetRange, expected) => {
     const result = score({ healthNumbers: { cholesterol: { measuredDaysAgo: 30, inTargetRange } } })
     expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBe(expected)
+  })
+
+  it('no answer is never treated as good', () => {
+    const unanswered = { measuredDaysAgo: 30 }
+    // @ts-expect-error a reading without an answer isn't valid input; saved data could still hold one
+    const result = score({ healthNumbers: { cholesterol: unanswered } })
+    expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBeNull()
+  })
+
+  it('one "Yes" gives the area its full points, also with two "No"', () => {
+    const result = score({
+      healthNumbers: {
+        bloodPressure: { measuredDaysAgo: 30, inTargetRange: 'no' },
+        bloodSugar: { measuredDaysAgo: 30, inTargetRange: 'no' },
+        cholesterol: { measuredDaysAgo: 30, inTargetRange: 'yes' },
+      },
+    })
+    expect(pillar(result, 'healthNumbers').earned / pillar(result, 'healthNumbers').available).toBe(1)
   })
 
   it('all three numbers in range give 10 of 10', () => {

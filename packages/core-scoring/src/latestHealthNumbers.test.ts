@@ -17,12 +17,12 @@ const scoreReadings = (readings: StoredHealthReading[], bloodSugarLeftOut = fals
   calculateScore({ ...baseInput, healthNumbers: latestHealthNumbers(readings, today, { bloodSugarLeftOut }) })
 
 describe('scoring spec section 12: which reading scores (RF-27)', () => {
-  it('20: HbA1c "Yes" older than fasting glucose "No" gives blood sugar 1 of 3', () => {
+  it('20: HbA1c "Yes" older than fasting glucose "No" leaves blood sugar unmeasured', () => {
     const result = scoreReadings([
       reading({ id: 'a', marker: 'hba1c', measuredOn: '2026-11-06', inTargetRange: 'yes' }),
       reading({ id: 'b', marker: 'fasting_glucose', measuredOn: '2026-11-26', inTargetRange: 'no' }),
     ])
-    expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBe(1)
+    expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()
   })
 
   it('21: two blood pressure readings on the same day: the later saved_at counts', () => {
@@ -30,13 +30,21 @@ describe('scoring spec section 12: which reading scores (RF-27)', () => {
       reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-01T08:10:00Z', inTargetRange: 'notSure' }),
       reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:00:00Z', inTargetRange: 'yes' }),
     ])
-    expect(componentEarned(result, 'healthNumbers', 'bloodPressure')).toBe(1)
+    expect(componentEarned(result, 'healthNumbers', 'bloodPressure')).toBeNull()
   })
 
   it('22: a reading 366 days before the check-in day leaves the component unmeasured', () => {
     const result = scoreReadings([reading({ id: 'a', marker: 'ldl_cholesterol', measuredOn: '2025-12-05' })])
     expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBeNull()
     expect(pillar(result, 'healthNumbers').measured).toBe(false)
+  })
+
+  it('32: a newer "No" takes away the points of an earlier "Yes"; a newer "Yes" brings them back', () => {
+    const yes = reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01' })
+    const no = reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-01', inTargetRange: 'no' })
+    const yesAgain = reading({ id: 'c', marker: 'blood_pressure', measuredOn: '2026-12-05' })
+    const earned = (readings: StoredHealthReading[]) => componentEarned(scoreReadings(readings), 'healthNumbers', 'bloodPressure')
+    expect([earned([yes]), earned([yes, no]), earned([yes, no, yesAgain])]).toEqual([4, null, 4])
   })
 })
 
