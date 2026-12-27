@@ -1108,7 +1108,7 @@ It needs a **deletions log outside the database**: account deletions, health era
 
 **PR 1, server**
 - `apps/backend/supabase/migrations/20270109100000_server_restore.sql` and its rollback: the two tables (row-level security on, no grants to app roles; `restored_row_stamps` in the registry); the refusal and the comparison in `sync_push` (written as `sync_writer`, 5.3.9) and `sync_pull`; `health_erase_conflict` (higher epoch); one erase helper, shared with `erase_my_health_data`; the pause in `purge_tombstones_batch`; `private.prepare_restored_server` and `private.check_restored_server`. The rollback is only for a server that was never restored.
-- `apps/backend/supabase/tests/43_server_restore.test.sql`, and the function and table lists in `01`, `04` and `14`.
+- `apps/backend/supabase/tests/44_server_restore.test.sql`, and the function and table lists in `01`, `04` and `14`.
 - `apps/backend/scripts/save-restored-stamps.sql`, `apps/backend/scripts/check-restore.sql` and the runbook in `apps/backend/README.md`.
 
 **PR 2, phone** (after PR 587 is merged, which adds phone migration 21, and after PR 1 is live: a new app against an old server would not find the function)
@@ -1137,7 +1137,7 @@ MOB-003 is a separate fix and must be merged before any restore: its race can al
 
 #### 15. Tests (each must fail without the fix)
 
-**pgTAP 43**
+**pgTAP 44**
 1. After a restore, an unknown id and a missing id are refused before any row is judged, for push and pull. The current id passes. Without a restore, a missing id passes. The list has every restore and the right `since`.
 2. Every line of the table in section 4, in both orders; a new edit beats a re-send; the same stamp writes nothing.
 3. A re-sent tombstone is stored without content and blocks a later live re-send.

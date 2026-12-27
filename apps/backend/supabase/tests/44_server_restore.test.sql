@@ -89,8 +89,8 @@ insert into auth.users (id, email) values
   ('43000000-0000-4000-8000-00000000000e', 'rf231-e@example.test'),
   ('43000000-0000-4000-8000-000000000001', 'rf231-g@example.test'),
   ('43000000-0000-4000-8000-000000000002', 'rf231-s@example.test');
-select private.set_consent_floor('health_processing', m, 1, '1.0-' || m, 'pgTAP 43: start every market at 1',
-  'test 43', 'test 43')
+select private.set_consent_floor('health_processing', m, 1, '1.0-' || m, 'pgTAP 44: start every market at 1',
+  'test 44', 'test 44')
 from unnest(public.consent_markets()) as m
 where exists (select 1 from private.consent_floors f
               where f.purpose = 'health_processing' and f.market = m and f.required_major <> 1);
@@ -233,7 +233,7 @@ where id = '43500000-0000-4000-8000-000000000001';
 update restore_old.consent_floors set required_major = 2 where purpose = 'health_processing' and market = 'ww';
 insert into restore_old.consent_floor_changes
   (id, purpose, market, old_required_major, new_required_major, text_version, reason, changed_by, db_role, changed_at)
-select max(id) + 5, 'health_processing', 'ww', 1, 2, '2.0-ww', 'pgTAP 43: a floor raised after the backup', 'test 43',
+select max(id) + 5, 'health_processing', 'ww', 1, 2, '2.0-ww', 'pgTAP 44: a floor raised after the backup', 'test 44',
   'postgres', now() - interval '6 hours'
 from restore_old.consent_floor_changes;
 
@@ -331,8 +331,8 @@ select is((select count(*)::int from public.events where user_id = '43000000-000
 select is((select required_major from private.consent_floors where purpose = 'health_processing' and market = 'ww'), 2,
   'the raised floor is back');
 select throws_ok($$ update private.consent_floors set required_major = 0 $$, '42501', null, 'and the floors are guarded again');
-select lives_ok($$ select private.set_consent_floor('health_processing', 'ww', 3, '3.0-ww', 'pgTAP 43: the next change',
-  'test 43') $$, 'a later floor change gets a free number');
+select lives_ok($$ select private.set_consent_floor('health_processing', 'ww', 3, '3.0-ww', 'pgTAP 44: the next change',
+  'test 44') $$, 'a later floor change gets a free number');
 select is((select count(*)::int from pg_trigger t join pg_class c on c.oid = t.tgrelid
   join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'private') and t.tgenabled = 'D'), 0,
   'every trigger is on again');

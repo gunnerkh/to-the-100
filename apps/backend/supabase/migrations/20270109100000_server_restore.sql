@@ -17,7 +17,7 @@
 -- A server that was never restored behaves as before; an app that sends no p_restore_id works until the first restore.
 -- Export: restored_row_stamps is registered, not exported (ids and times only), and deleted with the account and by "Delete
 -- my health information", except the one of the profile (that row stays too). server_restores holds nothing about a person.
--- pgTAP: 43_server_restore. Rollback: rollbacks/20270109100000_server_restore.down.sql, only for a server that was never restored.
+-- pgTAP: 44_server_restore. Rollback: rollbacks/20270109100000_server_restore.down.sql, only for a server that was never restored.
 
 -- 1. Restores ----------------------------------------------------------------------------------------------------------------
 

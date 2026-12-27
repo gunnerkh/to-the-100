@@ -585,7 +585,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 
 ### Restoring a backup (RF-231, architecture 5.3.12)
 
-Migration `20270109100000_server_restore.sql`, pgTAP 43. After a restore the server lost rows that phones still have, and
+Migration `20270109100000_server_restore.sql`, pgTAP 44. After a restore the server lost rows that phones still have, and
 has rows again that were deleted. These steps make sure no newer row is lost and nothing deleted or withdrawn comes back.
 **Rehearsed on a local stack, server side only** (`scripts/rehearse-restore.sh` reads the commands below and runs them); the
 points under "Check on staging first" are open. Changing a command here? Run the rehearsal.
