@@ -16,7 +16,8 @@ const CheckInRoute = () => {
   return (
     <CheckInSheet
       focusFoodRequest={focusFoodRequest}
-      onClose={() => router.back()}
+      // A direct link opens the check-in with nothing under it: then it closes to Home.
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       onFinished={() => router.replace('/check-in-finished')}
       onNeedHelp={() => router.push('/need-help')}
       onSnapOrSay={(mode) => router.push({ pathname: '/snap', params: { mode, from: 'checkIn' } })}
