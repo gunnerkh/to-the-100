@@ -341,7 +341,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 - **The row looks the same whether the minutes add points or not.** Nothing on it says that they don't: no "0 of 5", no "—", no "Not added yet", no "Add", no "Check settings", no grey text. Only Points differs, by leaving out a line. Someone without step data still gets "Check settings" from the steps row and the next step card.
 - **Never "0 active minutes".** Below 1 minute after rounding, the row has no number.
 - **The explanation** stands inside the same card, under the name, help and number, as three short secondary lines, 4 pt apart, each its own text (never joined in code):
-  1. "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few or none doesn't count against you." (`pillar.activity.activeMinutes.canAdd`)
+  1. "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you." (`pillar.activity.activeMinutes.canAdd`)
   2. "Today's workouts count from tomorrow." (`pillar.activity.activeMinutes.fromTomorrow`)
   3. "Workouts longer than 8 hours aren't counted." (`pillar.activity.activeMinutes.tooLong`)
 - The three lines are the same for everyone and always there, except when the score is off or paused (S1). They never react to a workout, and there is no message about a single one.
@@ -791,7 +791,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.changeFocus.title` / `.body` / `.bodyTomorrow` / `.confirm` / `.keep` | Change this week's focus? / Your new focus starts today. Days already counted for {currentAction} stay counted. / Your new focus starts tomorrow. / Change focus / Keep current focus | N | PZ, GL G41 |
 | `pillar.why.title` / `.sourcesTitle` / `.needsInternet` | Why {area} matters / Sources / Needs internet | N | PZ |
 | `pillar.activity.activeMinutes.help` | From your recorded workouts. Running and interval training count double. | C, signed 27 Dec | HW |
-| `pillar.activity.activeMinutes.canAdd` | Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few or none doesn't count against you. | N, signed 27 Dec | HW, LEN |
+| `pillar.activity.activeMinutes.canAdd` | Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you. | N, signed 27 Dec | HW, LEN |
 | `pillar.activity.activeMinutes.fromTomorrow` | Today's workouts count from tomorrow. | N, signed 27 Dec | HW |
 | `pillar.activity.activeMinutes.tooLong` | Workouts longer than 8 hours aren't counted. | N, signed 27 Dec | HW |
 | `pillar.activity.whatCountsLines` | — | **Retired** (inventory 262; replaced by the part keys in 9.1-9.10) | — |

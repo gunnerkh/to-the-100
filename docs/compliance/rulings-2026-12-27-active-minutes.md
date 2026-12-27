@@ -47,7 +47,7 @@
 
 **The claim "never lower it" isn't used.** Two reasons: the score falls again when a workout is more than a week old, and to a person that is "lower". And a single recording can still lower the result, for example strength that overlaps a run and takes over the shared minutes.
 
-**For the Activity page, English signed:** "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few or none doesn't count against you."
+**For the Activity page, English signed:** "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you." (Last sentence changed later on 27 Dec, after Seima's note: "few or none" could sound as if little exercise were no problem.)
 
 **The help text in the app today must change with it** (`en.ts`, `activeMinutes.help`: "Brisk walking or more. Harder exercise counts double."). It isn't true for this rule: swimming and cycling count once however hard they are. English signed: "From your recorded workouts. Running and interval training count double."
 
