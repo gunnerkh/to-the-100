@@ -125,6 +125,8 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 3. **Not in 2d:** a time for typed readings. Storage has only a date for them (Q-H1), so slot F shows the date only.
 4. "Done" (primary) closes the sheet.
 
+**Over midnight (Halimat, 28 Dec 2026):** a new reading with nothing typed and no date chosen follows the day, so "Today" is the new day. Once a value is typed or a date is chosen, and for every saved reading, the date stays and only its word changes ("Today" becomes "Yesterday", then the date), without a message; the safety lines from "Next" stay too.
+
 **The calendar (2d; Halimat, 27 Dec 2026; replaces the phone's own picker).** Pictures 9 to 14 in [readings-2.html](step2-2026-12-27/readings-2.html).
 
 *Why our own:* on iPhone the quick way to another month in the phone's calendar is a wheel, which we don't use; ours looks and works the same on both phones, follows our sizes and needs no new package. The price: we build and test the screen reader part ourselves.
@@ -140,7 +142,7 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 
 - **Going back quickly:** the month name opens a page with "Year" (six buttons, newest first) and "Month" (twelve buttons). A year tap only marks the year; a month tap goes back to the calendar on that month. So any month in five years is two taps away. The shown year is marked when it opens. Back returns to the calendar. IDs `healthNumbers.when.year.y<yyyy>`, `healthNumbers.when.month.m<n>`.
 - **Days, months and arrows outside the range are not drawn:** nothing after today, nothing before the same day five years ago. No grey days that look tappable, and fewer stops for a screen reader. In change mode the range reaches back to the saved date if that is older.
-- **Opens on:** the date set now (today for a new reading; the saved date in change mode), already chosen, so Done always works. Moving to another month keeps the chosen day; the line in words still shows it.
+- **Opens on:** the date set now (for a new reading the date it has, usually today, also when that date became older than yesterday over midnight; the saved date in change mode), already chosen, so Done always works. Moving to another month keeps the chosen day; the line in words still shows it.
 - **"Another day" when an older date is set:** it is the marked choice, with the date under it (picture 13). A tap opens the calendar on that day. It opens the calendar also when it is already marked.
 - **Week start and names** come from the phone's language data (`Intl`): Monday first in Azerbaijani, Sunday first in Japanese, by region in English. No new strings for months and weekdays.
 - **Sizes:** 12 pt at the sides, so a day is at least 48 x 48 pt on a 360 pt phone. **Only inside the seven columns, text stops growing earlier** (Halimat, 27 Dec 2026): day numbers at 150% (18 → 27 pt), weekday names at 120% (15 → 18 pt). At 200% two-digit days touched each other and read as one long number. Now about 14 pt stays free between neighbours at 360 pt width. The tap area doesn't shrink: 48 pt wide, rows 56 pt high from 150%. Everything else in the window grows to 200%, also the chosen day in words, so the choice can always be read in full size. From 150% the month name stands on its own line above the arrows; years go to two columns and months to one. The window scrolls when a month has six weeks; it opens with the chosen day in view.
