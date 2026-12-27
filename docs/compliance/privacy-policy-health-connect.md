@@ -68,7 +68,7 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 > **Where it's kept and how long**
 >
 > - **On your phone:** we don't copy the individual records; they stay in Health Connect. The app keeps only one value per day (for example your steps for the day) and the sleep times you confirm in your check-in, in an encrypted database. They are deleted when you delete your health information, your account or the app.
-> - **On our servers:** we save to your account the sleep times you confirm in your check-in, and daily totals (for example your steps per day, when you slept, your latest weight, and the date of your latest blood pressure reading). They are encrypted and stored {STORAGE_REGION}. Our hosting provider stores them for us under a contract and may not use them for anything else.
+> - **On our servers:** if you sign in and have agreed to the health agreement, we save to your account the sleep times you confirm in your check-in, and daily totals (for example your steps per day, when you slept, your latest weight, and the date of your latest blood pressure reading). They are encrypted and stored {STORAGE_REGION}. Our hosting provider stores them for us under a contract and may not use them for anything else.
 > - We keep these sleep times and daily totals until you delete your health information or your account (see "How to stop and delete" below). Turning health information off doesn't delete them.
 >
 > **Who can see it**
