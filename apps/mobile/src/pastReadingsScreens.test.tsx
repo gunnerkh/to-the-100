@@ -475,6 +475,26 @@ describe('changing a reading', () => {
       await settle()
       expect(focus.mock.calls).toEqual([[row(1)]])
     })
+
+    it('Back with nothing changed: a sync that moves or removes the row later leaves the focus alone', async () => {
+      const app = await start({ readings: [pressure('2026-11-30', 128), pressure('2026-11-20', 126)] })
+      const focus = spyFocus()
+      await press(row(2))
+      focus.mockClear()
+      await press('healthNumbers.add.back')
+      expect(focus.mock.calls).toEqual([[row(2)]])
+      await act(async () => void (await jest.advanceTimersByTimeAsync(2000)))
+
+      await app.readings.updateReading(app.ids[1] ?? '', pressure('2026-12-01', 126), { updatedAt: '2026-12-02T12:00:00.000Z' })
+      await act(async () => app.readingChanges.notify())
+      await settle()
+      expect(labelOf(row(1))).toContain('126 over 82')
+      await app.readings.deleteReading(app.ids[1] ?? '', { updatedAt: '2026-12-02T12:01:00.000Z' })
+      await act(async () => app.readingChanges.notify())
+      await settle()
+      expect(screen.queryByTestId(row(2))).toBeNull()
+      expect(focus).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('a failed save stays on the page and says so', async () => {

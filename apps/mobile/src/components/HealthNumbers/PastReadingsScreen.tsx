@@ -27,6 +27,8 @@ export type PastReadingsScreenProps = {
 }
 
 const firstRowCount = 20
+// How long after the return a late read of the list may still move the focus.
+const lateReadMs = 2000
 
 // What was tapped, by its key in `targets`, and where its row was in the list.
 type Opened = { key: string; place: string | undefined }
@@ -60,7 +62,12 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
   useFocusEffect(
     useCallback(() => {
       isInFront.current = true
-      const frame = openedFrom.current ? focusOpened(openedFrom.current) : 0
+      const returnedFrom = openedFrom.current
+      const frame = returnedFrom ? focusOpened(returnedFrom) : 0
+      // After Back with nothing changed no read comes. Another row opened meanwhile stays remembered.
+      const forgetting = setTimeout(() => {
+        if (openedFrom.current === returnedFrom) openedFrom.current = null
+      }, lateReadMs)
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         onBack()
         return true
@@ -68,6 +75,7 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
       return () => {
         isInFront.current = false
         cancelAnimationFrame(frame)
+        clearTimeout(forgetting)
         subscription.remove()
       }
     }, [focusOpened, onBack]),
