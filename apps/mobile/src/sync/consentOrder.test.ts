@@ -72,7 +72,7 @@ const createServer = ({ rows = [otherPhonesNo], mark }: { rows?: Row[]; mark?: R
       return { data: { accepted: records.map((record) => ({ ...record, ...(mark ?? markFor(record)), updated_at: '2026-12-27T10:00:01.000001+00:00' })) }, error: null }
     }
     const isFirst = args.p_table === 'consents' && args.p_cursor === null
-    if (server.breaksAfterFirstPage) {
+    if (server.breaksAfterFirstPage && args.p_table === 'consents') {
       if (!isFirst) return { data: null, error: { code: 'XX000', message: 'down' } }
       return { data: { records: rows, next_cursor: `${lastNoAt}Z,${otherPhonesNo.id}`, has_more: true }, error: null }
     }
@@ -189,6 +189,28 @@ describe('signing in before the first answer', () => {
     await answer(true)
     await sync.syncNow()
     expect(server.pushed).toMatchObject([{ made_after: null }])
+  })
+})
+
+describe('a download that stops between two pages', () => {
+  it('claims a moment less until the last page is there: the next page can hold a "no" of the same time', async () => {
+    const server = createServer()
+    const { sync, answer } = await openPhone(server.rpc)
+    await answer(true)
+    userId = 'user-1'
+    server.breaksAfterFirstPage = true
+    await sync.syncNow()
+    expect(await stored()).toHaveLength(2)
+    await answer(false)
+    server.breaksAfterFirstPage = false
+    await sync.syncNow()
+    await answer(true)
+    await sync.syncNow()
+    expect(server.pushed).toHaveLength(3)
+    const [, between, after] = server.pushed
+    expect(String(between?.made_after) < `${lastNoAt}Z`).toBe(true)
+    expect(String(between?.made_after)).toMatch(/^2026-12-27T08:00:00\.12/)
+    expect(after?.made_after).toBe(`${lastNoAt}Z`)
   })
 })
 

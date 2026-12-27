@@ -28,6 +28,7 @@ export {
   createConsentSyncRepository,
   healthConsentPurpose,
   productImprovementConsentPurpose,
+  consentsHaveMorePagesKey,
   storeConsentsReadUpTo,
   toConsentSyncRecord,
 } from './consents'

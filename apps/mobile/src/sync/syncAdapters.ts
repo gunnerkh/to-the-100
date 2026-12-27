@@ -1,4 +1,5 @@
 import {
+  consentsHaveMorePagesKey,
   isConsentMarketSetting,
   type CheckInRepository,
   type CheckInSyncRecord,
@@ -363,6 +364,10 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
   },
   getCursor: (table) => state.get(cursorKey(table)),
   setCursor: (table, cursor) => state.set(cursorKey(table), cursor),
+  // Only a consent decision says how far this phone had downloaded (RF-226).
+  setHasMorePages: async (table, hasMore) => {
+    if (table === 'consents') await state.set(consentsHaveMorePagesKey, hasMore ? '1' : null)
+  },
   listIds: async (table) => [...((await tables[table]?.listIds()) ?? [])],
   getFullPull: async (table) => {
     const raw = await state.get(fullPullKey(table))

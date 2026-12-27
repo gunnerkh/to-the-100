@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
-import { createConsentSyncRepository, latestConsentIn, queueConsentsAgain, storeConsentsReadUpTo, type ConsentSyncRepository } from './consents'
+import { consentsHaveMorePagesKey, createConsentSyncRepository, latestConsentIn, queueConsentsAgain, storeConsentsReadUpTo, type ConsentSyncRepository } from './consents'
 import { migrations } from './consts/migrations'
 import { readHealthConsentFacts } from './healthConsentFacts'
 import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
@@ -67,6 +67,7 @@ beforeEach(async () => {
 
 describe('a decision says how far this phone had downloaded', () => {
   const download = (cursor: string) => createSyncStateRepository(db).set('cursor.consents', cursor)
+  const morePagesFollow = (follow: boolean) => createSyncStateRepository(db).set(consentsHaveMorePagesKey, follow ? '1' : null)
 
   it('with the time of the download position as it is, all six decimals', async () => {
     await download(`${position},8a1c3f50-0000-4000-8000-000000000001`)
@@ -107,6 +108,26 @@ describe('a decision says how far this phone had downloaded', () => {
     await download('2026-12-27T10:00:00.000001Z,b')
     await answerHealth(false, at('10:00:00'))
     expect(await sent()).toMatchObject([{ madeAfter: position }, { madeAfter: '2026-12-27T10:00:00.000001Z' }])
+  })
+
+  // Rows of one server transaction share their time, and a page can end between them: the next one can be a "no".
+  it('with a time before the last one while more pages follow, and the last one again after them', async () => {
+    await morePagesFollow(true)
+    await download(`${position},a`)
+    await answerHealth(true, at('09:00:00'))
+    await morePagesFollow(false)
+    await answerHealth(false, at('10:00:00'))
+    const [between, after] = await sent()
+    expect(String(between?.madeAfter) < position).toBe(true)
+    expect(Date.parse(String(between?.madeAfter))).toBeGreaterThan(Date.parse(position) - 5)
+    expect(after).toMatchObject({ madeAfter: position })
+  })
+
+  it('with nothing when more pages follow and the last time can\'t be read', async () => {
+    await morePagesFollow(true)
+    await download('x,a')
+    await answerHealth(true, at('09:00:00'))
+    expect(await sent()).toMatchObject([{ madeAfter: null }])
   })
 })
 
@@ -270,6 +291,27 @@ describe("the server's time counts, earlier or later", () => {
     const last = await answerHealth(false, at('09:20:00'))
     await sync.putSyncRecords([fromServer({ id: no, decidedAt: '2026-12-27T10:00:00+00:00' })])
     expect((await latestConsentIn(db, 'healthProcessing'))?.id).toBe(last)
+  })
+
+  it('keeps the last "no" last when only the answers before it have to move', async () => {
+    const no = await answerHealth(false, at('09:00:00'))
+    await sendAll()
+    await answerHealth(true, at('09:10:00'))
+    await answerHealth(false, at('09:20:00'))
+    await answerHealth(true, at('09:30:00'))
+    const last = await answerHealth(false, '2026-12-27T10:00:00.001Z')
+    await sync.putSyncRecords([fromServer({ id: no, decidedAt: '2026-12-27T10:00:00+00:00' })])
+    expect((await latestConsentIn(db, 'healthProcessing'))?.id).toBe(last)
+    expect(await isHealthOn()).toBe(false)
+  })
+
+  it('does not move an unsent answer that is late enough already', async () => {
+    const no = await answerHealth(false, at('09:00:00'))
+    await sendAll()
+    await answerHealth(true, at('09:10:00'))
+    const last = await answerHealth(false, at('11:00:00'))
+    await sync.putSyncRecords([fromServer({ id: no, decidedAt: '2026-12-27T10:00:00+00:00' })])
+    expect(await timeOf(last)).toBe(at('11:00:00'))
   })
 
   it('leaves an answer alone that the server already placed', async () => {

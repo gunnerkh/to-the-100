@@ -64,7 +64,8 @@ export const readHealthAnswersDiffer = async (db: SqlDatabase): Promise<readonly
 export const storeHealthAnswersDifferSeen = (db: SqlDatabase, ids: readonly string[]): Promise<void> =>
   db.transaction(async (transaction) => {
     const row = await transaction.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthAnswersDifferSeenKey])
-    const seen = row ? (JSON.parse(row.value) as string[]) : []
+    const stored: unknown = row ? JSON.parse(row.value) : []
+    const seen = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : []
     await transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [
       healthAnswersDifferSeenKey,
       JSON.stringify([...new Set([...seen, ...ids])]),

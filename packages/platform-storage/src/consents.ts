@@ -222,14 +222,24 @@ const consentsReadUpToKey = 'consents.readUpTo'
 export const storeConsentsReadUpTo = (db: SqlDatabase, position: string): Promise<void> =>
   db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [consentsReadUpToKey, position])
 
+/**
+ * `sync_state` key: set while a download of the decisions stopped between two pages (offline, the app closed). Decisions of one
+ * server transaction share their time and a page can end between them, so the last time is then not known to be complete.
+ */
+export const consentsHaveMorePagesKey = 'consents.hasMorePages'
+
 // The time part as the server wrote it, all six decimals: cut to milliseconds, a "yes" would seem to miss the last "no".
+// Between two pages a moment earlier (whole milliseconds, which is enough): claiming too little can only lead to "no".
 const receivedUpToIn = async (db: SqlDatabase): Promise<string | null> => {
   const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key IN (?, ?) ORDER BY key = ? DESC LIMIT 1', [
     downloadPositionKey,
     consentsReadUpToKey,
     downloadPositionKey,
   ])
-  return row?.value.split(',')[0] || null
+  const time = row?.value.split(',')[0] || null
+  if (time === null || !(await db.getFirst('SELECT 1 FROM sync_state WHERE key = ?', [consentsHaveMorePagesKey]))) return time
+  const parsed = Date.parse(time)
+  return Number.isNaN(parsed) ? null : new Date(parsed - 1).toISOString()
 }
 
 /**
@@ -460,19 +470,22 @@ const moveUnsentDecisionsBefore = (db: SqlDatabase, purpose: string, from: strin
   )
 }
 
-// An answer the server has not placed yet was given after the one that moves, so it stays after it. What waits to be sent
-// doesn't change: the server puts it in place itself.
+// An answer the server has not placed yet was given after the one that moves, so it stays after it, and after the unsent ones
+// before it. What waits to be sent doesn't change: the server puts it in place itself.
 const keepUnsentDecisionsAfter = async (db: SqlDatabase, purpose: string, id: string, movedTo: string) => {
   const purposes = purposesOrderedWith(purpose)
-  const later = await db.getAll<{ id: string }>(
-    `SELECT id FROM consents
-     WHERE purpose IN (${placeholders(purposes.length)}) AND recorded_at <= ? AND updated_at = recorded_at
+  const later = await db.getAll<{ id: string; recorded_at: string }>(
+    `SELECT id, recorded_at FROM consents
+     WHERE purpose IN (${placeholders(purposes.length)}) AND updated_at = recorded_at
        AND rowid > (SELECT rowid FROM consents WHERE id = ?)
      ORDER BY recorded_at, rowid`,
-    [...purposes, movedTo, id],
+    [...purposes, id],
   )
-  for (const [index, decision] of later.entries()) {
-    const time = new Date(Date.parse(movedTo) + index + 1).toISOString()
+  let previous = movedTo
+  for (const decision of later) {
+    if (decision.recorded_at > previous) return
+    const time = new Date(Date.parse(previous) + 1).toISOString()
+    previous = time
     await db.run('UPDATE consents SET recorded_at = ?, updated_at = ? WHERE id = ?', [time, time, decision.id])
   }
 }

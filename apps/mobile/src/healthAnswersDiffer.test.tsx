@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavigationContext } from 'expo-router/react-navigation'
 import { initialAppLockSnapshot, type AppLockSnapshot } from './appLock'
 import { createChangeSignal } from './changeSignal'
@@ -74,6 +74,22 @@ const showHome = async (...args: Parameters<typeof openHome>) => {
   await render(opened.tree({}, opened.home))
   await screen.findByTestId('home.today', { includeHiddenElements: true })
   return opened
+}
+
+// Only the lock changes, as in the app: Home and its stores stay as they are.
+const locked: Partial<AppLockSnapshot> = { setting: 'on', isLocked: true }
+const showHomeWithLock = async (ids: string[]) => {
+  const { notice, tree, home } = await openHome(ids)
+  const inside = tree({}, home).props.children as ReactNode
+  let change: (lock: Partial<AppLockSnapshot>) => void = () => undefined
+  const LockHost = () => {
+    const [lock, setLock] = useState<Partial<AppLockSnapshot>>({})
+    change = setLock
+    return <AppLockContext.Provider value={lockValue(lock)}>{inside}</AppLockContext.Provider>
+  }
+  await render(<LockHost />)
+  await waitFor(() => expect(dialog()).toBeTruthy())
+  return { notice, setLock: (lock: Partial<AppLockSnapshot>) => act(async () => change(lock)) }
 }
 
 describe('the dialog', () => {
@@ -155,6 +171,26 @@ describe('the dialog', () => {
     await screen.findByTestId('home.today', { includeHiddenElements: true })
     expect(notice.read).not.toHaveBeenCalled()
     await view.rerender(tree({}, home))
+    await waitFor(() => expect(dialog()).toBeTruthy())
+  })
+
+  it('is gone after unlocking when a newer answer arrived under the lock', async () => {
+    const { notice, setLock } = await showHomeWithLock(['pair'])
+    await setLock(locked)
+    await notice.learn([])
+    // The read after unlocking takes a while: the old notice must not show until then.
+    notice.read.mockImplementation(() => new Promise(() => undefined))
+    await setLock({})
+    expect(dialog()).toBeNull()
+  })
+
+  it('stays under the lock when nothing changed, and brings no other one there', async () => {
+    const { notice, setLock } = await showHomeWithLock(['pair'])
+    await setLock(locked)
+    expect(dialog()).toBeTruthy()
+    await notice.learn(['another'])
+    expect(dialog()).toBeNull()
+    await setLock({})
     await waitFor(() => expect(dialog()).toBeTruthy())
   })
 

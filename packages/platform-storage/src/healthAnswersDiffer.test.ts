@@ -3,7 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { createConsentSyncRepository } from './consents'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
-import { readHealthAnswersDiffer, storeHealthAnswersDifferSeen } from './healthAnswersDiffer'
+import { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswersDifferSeen } from './healthAnswersDiffer'
 import { runMigrations } from './runMigrations'
 import type { ConsentSyncRecord, SqlDatabase } from './types'
 
@@ -70,6 +70,14 @@ describe('readHealthAnswersDiffer', () => {
     await storeHealthAnswersDifferSeen(db, ['yes'])
     expect(await exportLocalData(db)).toEqual(before)
     expect(await db.getAll('SELECT 1 FROM sync_outbox')).toEqual([])
+  })
+
+  it('what was seen is stored again when the stored value is not a list of ids', async () => {
+    await add({ id: 'yes', granted: true, at: '09:00:00', mark: 'no' })
+    await add({ id: 'no', granted: false, at: '09:00:00' })
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [healthAnswersDifferSeenKey, '{"a":1}'])
+    await storeHealthAnswersDifferSeen(db, ['yes'])
+    expect(await readHealthAnswersDiffer(db)).toEqual([])
   })
 })
 
