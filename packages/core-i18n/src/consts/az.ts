@@ -1081,7 +1081,7 @@ export const az: TranslationResource = {
       addFirst: 'Qan təzyiqinizi əlavə edin. Aptekdə ölçdürmək təxminən 2 dəqiqə çəkir.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.',
-      // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 27).
+      // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'Bütün nəticələrə baxın',
       addFromTest: 'Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar.',
     },
@@ -2416,7 +2416,7 @@ export const az: TranslationResource = {
       confirm: 'Saxlamayın',
     },
     // Past readings, change and delete (2c), from batch 13, section 6. `list.helper` is new: Dr. Fatima approved its
-    // meaning, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 27).
+    // meaning, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 29).
     list: {
       fromLab: 'Analiz cavabından',
       helper: 'Hər göstərici üzrə ən yeni nəticəniz son 12 ayda ölçülübsə və onun həkiminizin dediyi aralıqda olduğunu özünüz bildirmisinizsə, balınızda nəzərə alınır. Bütün nəticələriniz burada saxlanılır.',

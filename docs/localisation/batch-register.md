@@ -46,6 +46,7 @@
 | [26](native-review-batch-26.md) | 25 Dec | 3 | Progress, the list of past weeks (`progress.past.*`): what the screen reader says for a week without a score (`noScore`), the heading (`title`) and the loading error (`loadError`) | **Row 1 passed** 25 Dec, no changes. **Rows 2 and 3 waiting:** AZ and JA meaning. English of all 3 rows signed 25 Dec | **Not yet:** after Dr. Fatima's check and once the text is merged. Then it can go together with batches 22 to 25 | No | No (25 Dec) | Not in the app yet | |
 | [27](native-review-batch-27.md) | 26 Dec | 113 | Step 1: Areas to add, reminder settings, language and units, Profile with the checks on a number, tobacco answers during a quit plan, "Save your score" (`onboarding.save.*`), what signing out deletes (`account.signOut.*`), areas saved but not measured. Same rows as [step1-strings.md](step1-strings.md) | **Passed** 26 Dec, with changes to rows 14 (JA), 105 and 107 (AZ), made. JA rows 108 and 109 for team builds only. English signed 26 Dec | **Not yet:** once the texts are merged, part by part | No | No (26 Dec) | Not in the app yet | |
 | [28](native-review-batch-28.md) | 26 Dec | 11 | Step 1, the screen "Help and contact" (`settings.help.*`), with "Email us" and "Needs internet" used again. Same rows as [step1-strings.md, section 11](step1-strings.md#11-help-and-contact-1f-batch-28) | **Waiting:** AZ and JA meaning of rows 1 to 5. English signed 26 Dec | **Not yet:** after Dr. Fatima's check and once the texts are merged | No | No (26 Dec) | Rows 9 and 10 only | |
+| [29](native-review-batch-29.md) | 27 Dec | 15 | Step 2, 2c: the list of all your readings (`healthNumbers.list.*`, `a11y.bp`, `pillar.healthNumbers.seeAll`), changing one (`healthNumbers.edit.*`) and deleting one (`healthNumbers.delete.*`, `deletedToast`). **Replaces** old rows 22 to 35 in batch 13, section 6. Row 13 LEGAL | **Passed** 27 Dec: rows 3, 10 and 13, no changes. The other rows have no health wording. English signed 12 Dec, rows 3, 10 and 13 on 27 Dec | **Not yet:** once 2c is merged. Then with batches 27 and 28 | No | Yes, all 15 rows, as drafts with 2c (27 Dec) | Yes as of 27 Dec, all 15 rows | |
 
 ## What the founder can send now
 
@@ -114,7 +115,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | 9 | The English isn't signed yet (its section 1) | Dr. Fatima, Halimat |
 | 11, rows 1-8 and 10 | On hold until counsel has cleared the 1.0 text. Then new AZ and JA, Dr. Fatima's check, and a native legal reader | Counsel |
 | 13, rows 23-30 | The physician hasn't signed the English | Physician |
-| 13, section 6 | Drafts for later screens that aren't in the app yet | Sulaman |
+| 13, section 6 | Drafts for later screens that aren't in the app yet. Its old rows 22 to 35 are in batch 29 | Sulaman |
 | [22](native-review-batch-22.md) (replaces batch 21 row 13 and question 3) | **Can be sent once RF-183 is merged and the 14 files above have gone out.** Send it on its own; the reviewers already have the brief and the glossary. Nothing to leave out. It doesn't wait for counsel | Kataoka tells the founder when RF-183 is merged |
 | [23](native-review-batch-23.md) | Merged in #553. Send it with batch 22; the message needs one more line about it | Kataoka |
 | [24](native-review-batch-24.md) | Merged in #556. Send it with batches 22 and 23 | Dr. Fatima, then Kataoka |
@@ -122,6 +123,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [26](native-review-batch-26.md) | Dr. Fatima hasn't checked the AZ and JA of rows 2 and 3, and the text isn't merged. After that it can go with batches 22 to 25 | Dr. Fatima, Sulaman, then Kataoka |
 | [27](native-review-batch-27.md) | The texts aren't in the app yet. Each part can go once it is merged | The builders, then Kataoka |
 | [28](native-review-batch-28.md) | Dr. Fatima hasn't checked the AZ and JA of rows 1 to 5, and the texts aren't merged. After that it can go with batch 27 | Dr. Fatima, Sulaman, then Kataoka |
+| [29](native-review-batch-29.md) | 2c isn't merged yet. After that it can go with batches 27 and 28 | Sulaman, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches
