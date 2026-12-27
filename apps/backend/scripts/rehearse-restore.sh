@@ -34,6 +34,9 @@ case "$docker_host" in
   unix://*) ;;
   *) stop "refused: Docker is not on this machine ($docker_host)" ;;
 esac
+# Pinned for every docker command below: a DOCKER_CONTEXT would win over the address that was just checked.
+export DOCKER_HOST="$docker_host"
+unset DOCKER_CONTEXT
 project_id="$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml)"
 [ -n "$project_id" ] || stop "no project_id in supabase/config.toml"
 container="supabase_db_${project_id}"
