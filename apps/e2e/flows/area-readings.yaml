@@ -79,6 +79,11 @@ env:
     visible:
       id: area.detail.pillar.healthNumbers
     timeout: 5000
+# "Reading saved." stays for 4 seconds over the bottom of the page and takes the taps there.
+- extendedWaitUntil:
+    notVisible:
+      id: home.toast.healthNumbers
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: area.detail.readings.seeAll
@@ -159,6 +164,10 @@ env:
     timeout: 5000
 
 # 4. Delete it.
+- extendedWaitUntil:
+    notVisible:
+      id: home.toast.healthNumbers
+    timeout: 10000
 - waitForAnimationToEnd
 - tapOn:
     id: healthNumbers.list.reading.bloodPressure.1
@@ -197,9 +206,9 @@ env:
     visible:
       id: home.toast.healthNumbers
     timeout: 5000
-- takeScreenshot: area-readings-05-deleted-${LANGUAGE}
 - assertVisible:
     text: 'Reading deleted\.'
+- takeScreenshot: area-readings-05-deleted-${LANGUAGE}
 - extendedWaitUntil:
     visible:
       id: healthNumbers.list.section.bloodPressure.add

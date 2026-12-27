@@ -31,14 +31,14 @@ jest.mock('react-native', () =>
 )
 
 type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
-type Fails = { read: boolean; change: boolean; remove: boolean }
+type Fails = { waits?: boolean; read: boolean; change: boolean; remove: boolean }
 let mockApp: App
 let mockFails: Fails
 let mockRequested: string[]
 
 const mockReadings = (): App['readings'] => ({
   ...mockApp.readings,
-  listReadings: async () => (mockFails.read ? Promise.reject(new Error('disk')) : mockApp.readings.listReadings()),
+  listReadings: async () => (mockFails.waits ? new Promise<never>(() => undefined) : mockFails.read ? Promise.reject(new Error('disk')) : mockApp.readings.listReadings()),
   updateReading: async (...values) => (mockFails.change ? Promise.reject(new Error('disk')) : mockApp.readings.updateReading(...values)),
   deleteReading: async (...values) => (mockFails.remove ? Promise.reject(new Error('disk')) : mockApp.readings.deleteReading(...values)),
 })
@@ -196,6 +196,15 @@ describe('the list', () => {
     expect(screen.getByTestId(row(1))).toBeTruthy()
   })
 
+  it('while it loads: still rows that say "Loading…", with the word itself after a second', async () => {
+    mockFails.waits = true
+    await start({ readings: [pressure('2026-11-30', 128)] })
+    expect(screen.getByTestId('healthNumbers.list.state.loading').props.accessibilityLabel).toBe('Loading…')
+    expect(screen.queryByText('Loading…')).toBeNull()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(1000)))
+    expect(screen.getByText('Loading…')).toBeTruthy()
+  })
+
   it('without the health agreement both pages go to Home', async () => {
     const { path } = await start({ consent: false })
     expect(path()).toBe('/')
@@ -307,6 +316,47 @@ describe('changing a reading', () => {
     await press('healthNumbers.add.save')
     expect(screen.getByText('Please check this reading')).toBeTruthy()
     expect((await app.readings.listReadings())[0]?.value).toBe(128)
+  })
+
+  it("an unusual value of another day has only the doctor's line, by the date of the reading (34)", async () => {
+    await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await changeTop('190')
+    await press('healthNumbers.add.save')
+    expect(screen.getByTestId('healthNumbers.check.confirm.line.doctor')).toBeTruthy()
+    expect(screen.queryByTestId('healthNumbers.check.confirm.line.urgent')).toBeNull()
+    expect(screen.queryByTestId('healthNumbers.check.confirm.button.call')).toBeNull()
+  })
+
+  it('blood sugar in Azerbaijani: filled in with a comma and its own unit; the answer alone can be changed', async () => {
+    const sugar: HealthNumberInput = { numberType: 'fasting_glucose', value: 5.6, valueSecondary: null, unit: 'mmol/L', measuredOn: '2026-11-30', inTargetRange: 'yes', source: 'manual' }
+    const app = await start({ readings: [sugar], language: 'az' })
+    await press(row(1, 'bloodSugar'))
+    expect(screen.getByTestId('healthNumbers.add.value').props.value).toBe('5,6')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.target.notSure')
+    await press('healthNumbers.add.back')
+    await press('healthNumbers.add.back')
+    // The answer is a change too.
+    expect(screen.getByTestId('healthNumbers.discard')).toBeTruthy()
+    await press('healthNumbers.discard.button.keep')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.save')
+    expect(await app.readings.listReadings()).toEqual([expect.objectContaining({ ...sugar, inTargetRange: 'not_sure' })])
+  })
+
+  it('200% text in Azerbaijani: the boxes are stacked, no text has a fixed line count, and both buttons of the window scroll with it', async () => {
+    mockFontScale = 2
+    await start({ readings: [pressure('2026-11-30', 128)], language: 'az' })
+    await press(row(1))
+    expect(screen.queryByTestId('healthNumbers.add.slash')).toBeNull()
+    const page = within(screen.getByTestId('healthNumbers.edit'))
+    expect(page.getAllByText(/./).filter(({ props }) => props.numberOfLines !== undefined)).toEqual([])
+    expect(page.getByTestId('healthNumbers.edit.button.delete')).toBeTruthy()
+    await press('healthNumbers.edit.button.delete')
+    const window = within(screen.getByTestId('healthNumbers.delete.scroll'))
+    expect(window.getByTestId('healthNumbers.delete.button.keep')).toBeTruthy()
+    expect(window.getByTestId('healthNumbers.delete.button.confirm')).toBeTruthy()
   })
 
   it('a failed save stays on the page and says so', async () => {
