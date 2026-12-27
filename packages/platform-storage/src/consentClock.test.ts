@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
-import { createConsentSyncRepository, type ConsentSyncRepository, type HealthDecisionInput } from './consents'
+import { createConsentSyncRepository, healthConsentPurpose, latestConsentIn, type ConsentSyncRepository, type HealthDecisionInput } from './consents'
 import { migrations } from './consts/migrations'
 import { readHealthConsentFacts } from './healthConsentFacts'
 import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
@@ -187,6 +187,22 @@ describe('a "yes" from another phone and this phone\'s later "no", which the ser
     await sync.putSyncRecords([denial])
     await sync.putSyncRecords([grant])
     expect(await isHealthOn()).toBe(false)
+  })
+})
+
+// One phone never gives two decisions the same time, so these come from two phones and nobody knows which was first.
+describe('a "yes" and a "no" in the same millisecond', () => {
+  const time = '2026-12-27T09:00:00.123+00:00'
+  const grant = fromServer({ id: 'yes', decidedAt: time })
+  const denial = fromServer({ id: 'no', granted: false, decidedAt: time })
+
+  it.each([
+    ['the "yes" comes first', [grant, denial]],
+    ['the "no" comes first', [denial, grant]],
+  ])('count as "no" when %s', async (_, order) => {
+    for (const record of order) await sync.putSyncRecords([record])
+    expect(await isHealthOn()).toBe(false)
+    expect((await latestConsentIn(db, healthConsentPurpose))?.granted).toBe(false)
   })
 })
 

@@ -2,7 +2,7 @@
 -- A = 1111... (one phone, clock 3 days ahead at the "yes"), B = 2222... (a "no" from a second phone with the right clock).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -76,6 +76,20 @@ insert into pushes values ('b_offline', public.sync_push('consents', jsonb_build
   pg_temp.decision('b0000000-0000-0000-0000-000000000003', 'product_improvement', true, '2026-11-30T09:00:00Z'))));
 select is((select c.decided_at from public.consents c where c.id = 'b0000000-0000-0000-0000-000000000003'),
   '2026-11-30T09:00:00Z'::timestamptz, 'a time in the past is kept as it is');
+
+-- Two phones answered in the same millisecond, so nobody knows which came first: the "no" counts, in either order.
+insert into pushes values ('b_tie_no', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000005', 'product_improvement', false, '2026-11-30T09:00:00Z'))));
+select is((select c.decided_at from public.consents c where c.id = 'b0000000-0000-0000-0000-000000000005'),
+  '2026-11-30T09:00:00.001Z'::timestamptz, 'a "no" in the same millisecond as a stored "yes" comes just after it');
+insert into pushes values ('b_tie_yes', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000006', 'product_improvement', true, '2026-11-30T09:00:00.001Z'))));
+select is((select c.decided_at from public.consents c where c.id = 'b0000000-0000-0000-0000-000000000006'),
+  '2026-11-30T09:00:00Z'::timestamptz, 'a "yes" in the same millisecond as a stored "no" comes just before it');
+insert into pushes values ('b_other', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000007', 'health_processing', false, '2026-11-30T09:00:00Z'))));
+select is((select c.decided_at from public.consents c where c.id = 'b0000000-0000-0000-0000-000000000007'),
+  '2026-11-30T09:00:00Z'::timestamptz, 'answers to different questions may share a time');
 reset role;
 
 -- Every way in, not only sync_push.

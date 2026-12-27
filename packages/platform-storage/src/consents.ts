@@ -82,17 +82,23 @@ const rowToSyncRecord = (row: ConsentRow): ConsentSyncRecord => ({
 
 const placeholders = (count: number) => Array.from({ length: count }, () => '?').join(', ')
 
+/**
+ * One phone never gives two decisions the same time (`decisionTimeIn`), so equal times come from two phones and nobody
+ * knows which was first: the "no" counts. The server does the same (`private.limit_decided_at`).
+ */
+export const latestDecisionFirst = 'recorded_at DESC, granted ASC, rowid DESC'
+
 /** The latest decision for a purpose, or the latest one recorded at or before `at` (ISO 8601) when given. */
 export const latestConsentIn = async (db: SqlDatabase, purpose: string, at?: string): Promise<ConsentRecord | null> => {
   const row =
     at === undefined
       ? await db.getFirst<ConsentRow>(
-          `SELECT ${consentColumns} FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY recorded_at DESC, rowid DESC LIMIT 1`,
+          `SELECT ${consentColumns} FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY ${latestDecisionFirst} LIMIT 1`,
           [purpose],
         )
       : await db.getFirst<ConsentRow>(
           `SELECT ${consentColumns} FROM consents WHERE purpose = ? AND deleted = 0 AND recorded_at <= ?
-           ORDER BY recorded_at DESC, rowid DESC LIMIT 1`,
+           ORDER BY ${latestDecisionFirst} LIMIT 1`,
           [purpose, at],
         )
   return row ? toConsentRecord(row) : null
