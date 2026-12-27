@@ -134,6 +134,9 @@ The scoring does not depend heavily on either instrument, so neither refusal blo
 | C. App-written monthly question | One or two plain questions such as "Over the last two weeks, how often did you feel you enjoyed your days?" | Free | Not validated; must **not** paraphrase or re-order WHO-5 items (that could still be a derivative work: counsel to confirm); never called "WHO-5" or "validated"; mental-health advisor reviews wording |
 
 ### 6.2 AUDIT-C
+
+> **Chosen by the founder, 27 Dec 2026: our own three questions.** The signed words and the rules for the note are in [our three alcohol questions](alcohol-questions-2026-12-27.md). They replace the draft below.
+
 Use app-written drinking questions in onboarding, never called "AUDIT" or "validated", and not using AUDIT's answer options word for word (counsel to confirm that generic frequency and amount questions are fine, verify):
 
 1. "On how many days a week do you usually drink alcohol?" 0-7 stepper
