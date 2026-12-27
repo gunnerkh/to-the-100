@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Health readings: do long lines fit at 360 wide? (for the team, not for the founder)</title>
 <!-- LENGTH TEST ONLY. The words are the app's own (az.ts and ja.ts, 27 Dec 2026). Every value is invented.
-     3824 px wide, two rows: AZ, JA. Phone: 360 x 800, 32 pt status bar.
+     The two new window texts are Seima's drafts (step2-readings-strings.md).
+     3824 px wide, three rows: AZ, JA, then leaving the change page in both. Phone: 360 x 800, 32 pt status bar.
      200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen. Windows at 200% are drawn whole on a
      plain page; in the app they scroll inside themselves. Page titles stop at 150% (health-numbers.md 6).
      A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
@@ -71,7 +72,8 @@ var T = {
     counts: 'Nələr sayılır', measured: 'Ölçülüb: 3 dekabr 2026', ask: 'Sizin üçün hansı aralığın uyğun olduğunu həkiminizdən soruşun.', notCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.', seeAll: 'Bütün nəticələrə baxın',
     change: 'Nəticəni dəyişin', steps: ['Addım 1, cəmi 2', 'Addım 2, cəmi 2'], top: 'Üst rəqəm (sistolik)', bottom: 'Alt rəqəm (diastolik)', date: 'Ölçmə tarixi', when: '3 dekabr 2026 · Dəyişin', next: 'Növbəti', del: 'Bu nəticəni silin',
     today: 'Bu gün', yesterday: 'Dünən', done: 'Hazırdır', question: 'Həkiminizin dediyi aralıqdadırmı?', save: 'Nəticəni yadda saxlayın',
-    window: ['Bu nəticə silinsin?', 'O, balınızdan və bütün telefonlarınızdan silinəcək.', 'Saxlayın', 'Silin'], dot: ' · '
+    window: ['Bu nəticə silinsin?', 'Bu nəticə bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər.', 'Saxlayın', 'Silin'], dot: ' · ',
+    discard: ['Dəyişikliklər yadda saxlanılmasın?', 'Dəyişməyə davam edin', 'Saxlamayın']
   },
   ja: {
     back: '戻る', title: '健康の数値', add: '数値を追加', addShort: '追加', none: 'まだ追加していません',
@@ -82,10 +84,12 @@ var T = {
     counts: 'スコアに入るもの', measured: '2026年12月3日に測定', ask: 'どの範囲が目安になるか、医師に相談してみてください。', notCounted: '数値は保存されています。現在、スコアには使われていません。', seeAll: 'すべての数値を見る',
     change: '数値を変更', steps: ['全2ステップ中1ステップ目', '全2ステップ中2ステップ目'], top: '上の血圧（収縮期）', bottom: '下の血圧（拡張期）', date: '測定日', when: '2026年12月3日・変更', next: '次へ', del: 'この数値を削除する',
     today: '今日', yesterday: '昨日', done: '完了', question: '医師から言われた範囲内ですか？', save: '数値を保存',
-    window: ['この数値を削除しますか？', 'スコアからも、お使いのすべてのスマートフォンからも削除されます。', '残す', '削除する'], dot: '・'
+    window: ['この数値を削除しますか？', 'お使いのすべてのスマートフォンから削除されます。スコアが変わることがあります。', '残す', '削除する'], dot: '・',
+    discard: ['変更を保存せずに閉じますか？', '編集を続ける', '保存しない']
   }
 }
 var html = ''
+var windows = '' // third row: leaving the change page after a change
 ;['az', 'ja'].forEach(function (lang) {
   var t = T[lang]
   var bar = function (step) { return '<div class="top"><div class="back">‹ ' + t.back + '</div>' + (step ? '<div class="small">' + step + '</div>' : '') + '</div>' }
@@ -107,6 +111,9 @@ var html = ''
   var target = bar(t.steps[1]) + '<h2 style="margin-top:8px">' + t.question + '</h2>' + options([t.yes, t.no, t.notSure], 2) + '<div class="small" style="margin:8px 0">128/82 mmHg' + t.dot + t.dates[0] + '</div>' + btn(t.save, 0)
   var dateWindow = '<div class="dialog"><h2>' + t.date + '</h2><div>' + options([t.today, t.yesterday, t.dates[0]], 2) + '</div>' + btn(t.done, 8) + '</div>'
   var deleteWindow = '<div class="dialog"><h2>' + t.window[0] + '</h2><div>' + t.window[1] + '</div>' + btn(t.window[2], 8) + btn(t.window[3], 0, true) + '</div>'
+  var phone = function (p) {
+    return '<div lang="' + lang + '"><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '"><div class="view"' + (p[4] ? ' data-end' : '') + '><div class="page">' + p[0] + '</div></div>' + p[3] + '</div></div>'
+  }
   html += '<div class="set" lang="' + lang + '">'
   ;[
     [area, '', 'area page, 100%, scrolled to the end', '', true],
@@ -119,11 +126,12 @@ var html = ''
     [target, ' big', 'second step, 200%, whole page', ''],
     [dateWindow, ' big', 'date window, 200%, drawn whole', ''],
     [deleteWindow, ' big', 'delete window, 200%, drawn whole', '']
-  ].forEach(function (p) {
-    html += '<div><div class="label">' + lang.toUpperCase() + ', ' + p[2] + '</div><div class="phone' + p[1] + '"><div class="view"' + (p[4] ? ' data-end' : '') + '><div class="page">' + p[0] + '</div></div>' + p[3] + '</div></div>'
-  })
+  ].forEach(function (p) { html += phone(p) })
   html += '</div>'
+  var discardWindow = '<div class="dialog"><h2>' + t.discard[0] + '</h2>' + btn(t.discard[1], 8) + btn(t.discard[2], 0, true) + '</div>'
+  windows += phone([change, '', 'leaving after a change, 100%', '<div class="shade">' + discardWindow + '</div>']) + phone([discardWindow, ' big', 'leaving after a change, 200%, drawn whole', ''])
 })
+html += '<div class="set">' + windows + '</div>'
 document.body.insertAdjacentHTML('beforeend', html)
 document.querySelectorAll('[data-end]').forEach(function (el) { el.scrollTop = el.scrollHeight })
 document.querySelectorAll('.phone').forEach(function (phone) {
