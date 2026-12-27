@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
-import { useEntrySave, useLeaveOnce, useMeasureList, useOnboarding, useThemeColors, useUnits, type MeasureList } from '../../hooks'
+import { useEntrySave, useLeaveOnce, useMeasureList, useOnboarding, useQuitPlan, useThemeColors, useUnits, type MeasureList } from '../../hooks'
 import { localeFor } from '../../locale'
 import { measureDay, type ListedMeasure } from '../../measureList'
 import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
@@ -15,8 +15,8 @@ import { EntryStatus } from '../AreasToAddScreen'
 import { AppText, DividedCard, ToggleRow } from '../OnboardingParts'
 import { alcoholOptions } from '../OnboardingSteps'
 import { TopBar } from '../TopBar'
-import { measureListKeys, sexLabelKeys } from './consts'
-import { MeasuresGate, ProfileGate } from './ProfileGate'
+import { measureListKeys, sexLabelKeys, tobaccoLabelKeys } from './consts'
+import { ProfileGate } from './ProfileGate'
 import { ProfileRow } from './ProfileRow'
 
 export type ProfileScreenProps = {
@@ -26,10 +26,8 @@ export type ProfileScreenProps = {
 
 // Me → Profile (docs/design/profile.md 1). The second and third card only with the health agreement (profile 2).
 export const ProfileScreen = (props: ProfileScreenProps) => (
-  <ProfileGate>
-    <MeasuresGate>
-      <ProfileCards {...props} />
-    </MeasuresGate>
+  <ProfileGate hasMeasures hasTobacco>
+    <ProfileCards {...props} />
   </ProfileGate>
 )
 
@@ -39,6 +37,7 @@ const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
   const insets = useSafeAreaInsets()
   const leave = useLeaveOnce()
   const { answers, healthConsent, services, editProfile } = useOnboarding()
+  const { row: tobacco } = useQuitPlan()
   const units = useUnits()
   const lengthUnit = measureUnitFor('height', units)
   const weights = useMeasureList('weight')
@@ -135,7 +134,10 @@ const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
                 <EntryStatus message={message} testID="me.profile.hideWeight.error" />
               </View>
             </DividedCard>
-            <DividedCard>{row('alcohol', t('term.pillar.alcohol'), alcoholOption ? t(alcoholOption.labelKey) : null)}</DividedCard>
+            <DividedCard>
+              {row('tobacco', t('profile.tobacco.row'), tobacco === null ? null : t(tobaccoLabelKeys[tobacco.status]))}
+              {row('alcohol', t('term.pillar.alcohol'), alcoholOption ? t(alcoholOption.labelKey) : null)}
+            </DividedCard>
           </>
         ) : null}
       </ScrollView>

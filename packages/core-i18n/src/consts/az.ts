@@ -831,6 +831,10 @@ export const az: TranslationResource = {
       deleted: 'Bel ölçüsü silindi.',
     },
     tobacco: {
+      row: 'Tütün və ya nikotin',
+      planRunning: 'Tərk etmə planınız davam edir. Buradakı dəyişikliklər onu dayandırmır.',
+      quitting: 'Nəyi tərk edirsiniz?',
+      newDate: 'Tərk etmə tarixindən sonra yeni bir məhsuldan istifadə etməyə başlamısınızsa, tərk etmə planınızda yeni tarix seçə bilərsiniz.',
       needAnswer: 'Əvvəlcə hər suala cavab seçin.',
     },
   },

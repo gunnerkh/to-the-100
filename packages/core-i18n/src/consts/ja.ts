@@ -832,6 +832,10 @@ export const ja: TranslationResource = {
       deleted: '腹囲を削除しました。',
     },
     tobacco: {
+      row: 'たばこ・ニコチン',
+      planRunning: '禁煙プランは続いています。ここで変更しても、プランは止まりません。',
+      quitting: 'やめるものは何ですか？',
+      newDate: '禁煙開始日のあとに新しく使いはじめたものがある場合は、禁煙プランで新しい日付を選べます。',
       needAnswer: '先に、それぞれの質問の答えを選んでください。',
     },
   },

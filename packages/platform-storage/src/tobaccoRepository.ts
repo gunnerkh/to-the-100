@@ -74,6 +74,12 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    */
   save: (input: TobaccoInput, options: WriteOptions) => Promise<void>
   /**
+   * A change in Me: `change` gets the live row as it is inside the write's own transaction, so a row pulled from another
+   * phone while a screen was open is never replaced by what that screen showed. Null from `change`, or no live row:
+   * nothing is written. True when the row was written and queued, as with `save`.
+   */
+  edit: (change: (current: TobaccoRecord) => TobaccoInput | null, options: Omit<WriteOptions, 'newId'>) => Promise<boolean>
+  /**
    * The one-time copy of the onboarding answer: stored only when there is no live row, not queued, and marked as an
    * untouched copy until `settleOnboardingCopy`. Returns false (and stores nothing) when a live row exists, or when
    * the stored onboarding answer's tobacco status is empty (cleared by a health erase, MF-20).
@@ -175,29 +181,41 @@ const insertRow = (db: SqlDatabase, id: string, input: TobaccoInput, { updatedAt
     [id, ...valuesOf(input), updatedAt, deviceId ?? null],
   )
 
+// A real write on the live row, queued in the same transaction.
+const updateLiveRow = async (
+  transaction: SqlDatabase,
+  id: string,
+  input: TobaccoInput,
+  { updatedAt, deviceId }: Omit<WriteOptions, 'newId'>,
+  onRecordChanged: RepositoryHooks['onRecordChanged'],
+): Promise<void> => {
+  const deviceSql = deviceId === undefined ? '' : ', device_id = ?'
+  await transaction.run(
+    `UPDATE tobacco SET status = ?, quit_date = ?, products = ?, smoking_at_home = ?, answered_on = ?, stopped_ago = ?,
+       updated_at = ?${deviceSql} WHERE id = ?`,
+    [...valuesOf(input), updatedAt, ...(deviceId === undefined ? [] : [deviceId]), id],
+  )
+  // The untouched copy never reached the server: this real write sends it as new.
+  const wasHeldCopy = (await pendingCopyId(transaction)) === id
+  await clearPendingCopy(transaction)
+  await queueRow(transaction, spec, id, wasHeldCopy ? 'insert' : 'update', onRecordChanged)
+}
+
+const loadLiveRow = async (db: SqlDatabase): Promise<TobaccoRecord | null> => {
+  const row = await db.getFirst<TobaccoRow>(`SELECT ${selectColumns} FROM tobacco WHERE deleted = 0`)
+  return row ? toRecord(row) : null
+}
+
 export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): TobaccoRepository => ({
   ...createSyncedTable(db, spec),
 
-  load: async () => {
-    const row = await db.getFirst<TobaccoRow>(`SELECT ${selectColumns} FROM tobacco WHERE deleted = 0`)
-    return row ? toRecord(row) : null
-  },
+  load: () => loadLiveRow(db),
 
   save: (input, { updatedAt, newId, deviceId }) =>
     db.transaction(async (transaction) => {
       const live = await transaction.getFirst<{ id: string }>('SELECT id FROM tobacco WHERE deleted = 0')
-      const device = deviceId === undefined ? null : deviceId
       if (live) {
-        const deviceSql = deviceId === undefined ? '' : ', device_id = ?'
-        await transaction.run(
-          `UPDATE tobacco SET status = ?, quit_date = ?, products = ?, smoking_at_home = ?, answered_on = ?, stopped_ago = ?,
-             updated_at = ?${deviceSql} WHERE id = ?`,
-          [...valuesOf(input), updatedAt, ...(deviceId === undefined ? [] : [device]), live.id],
-        )
-        // The untouched copy never reached the server: this real write sends it as new.
-        const wasHeldCopy = (await pendingCopyId(transaction)) === live.id
-        await clearPendingCopy(transaction)
-        await queueRow(transaction, spec, live.id, wasHeldCopy ? 'insert' : 'update', onRecordChanged)
+        await updateLiveRow(transaction, live.id, input, { updatedAt, deviceId }, onRecordChanged)
         return
       }
       const id = newId()
@@ -205,6 +223,19 @@ export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: Re
       await clearPendingCopy(transaction)
       await queueRow(transaction, spec, id, 'insert', onRecordChanged)
     }),
+
+  edit: (change, options) => {
+    let isWritten = false
+    return db
+      .transaction(async (transaction) => {
+        const current = await loadLiveRow(transaction)
+        const next = current && change(current)
+        if (!next) return
+        await updateLiveRow(transaction, current.id, next, options, onRecordChanged)
+        isWritten = true
+      })
+      .then(() => isWritten)
+  },
 
   saveOnboardingCopy: (input, { updatedAt, newId, deviceId }) => {
     let saved = false

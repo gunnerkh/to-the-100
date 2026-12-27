@@ -1,5 +1,4 @@
-// Test IDs of Me → Profile, its entry pages and the units in Me (docs/design/profile.md 8, language-and-units.md 9). The
-// Tobacco row comes with the other half of 1e-2.
+// Test IDs of Me → Profile, its entry pages and the units in Me (docs/design/profile.md 8, language-and-units.md 9).
 
 export const profileTestIds: readonly string[] = [
   'tabs.me.profile',
@@ -14,6 +13,7 @@ export const profileTestIds: readonly string[] = [
   'me.profile.waist',
   'me.profile.hideWeight',
   'me.profile.hideWeight.error',
+  'me.profile.tobacco',
   'me.profile.alcohol',
   ...['me.weights', 'me.waists'].flatMap((list) =>
     ['', '.back', '.empty', '.add', '.row0', '.row0.delete', '.row1', '.delete', '.delete.detail', '.delete.error', '.keep', '.confirm'].map((part) => `${list}${part}`),
@@ -27,6 +27,24 @@ export const profileTestIds: readonly string[] = [
   'profile.edit.sex.answer.preferNotToSay',
   'profile.edit.wheelchair.answer.yes',
   'profile.edit.wheelchair.answer.no',
+]
+
+// Profile 7: the setup question (e2e.md 4, "5 Tobacco") under its own prefix.
+export const profileTobaccoTestIds: readonly string[] = [
+  'me.tobacco',
+  'me.tobacco.back',
+  'me.tobacco.save',
+  'me.tobacco.error',
+  'me.tobacco.whyWeAsk',
+  ...['never', 'usedTo', 'yes'].map((answer) => `me.tobacco.answer.${answer}`),
+  ...['under1y', '1to5y', '5to15y', 'over15y'].map((time) => `me.tobacco.stopped.${time}`),
+  ...['cigarettes', 'vape', 'hookah', 'heatedTobacco', 'cigarsOrPipe'].map((product) => `me.tobacco.type.${product}`),
+  ...['increase', 'decrease', 'value'].map((part) => `me.tobacco.perDay.${part}`),
+  'me.tobacco.smokeAtHome.yes',
+  'me.tobacco.smokeAtHome.no',
+  // Only with a quit plan running.
+  'me.tobacco.openPlan',
+  'me.tobacco.newDate',
 ]
 
 export const unitTestIds: readonly string[] = [

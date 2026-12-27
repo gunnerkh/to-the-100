@@ -15,7 +15,7 @@ import { healthNumbersToast } from '../HealthNumbers'
 import { AppText, DividedCard, doesFooterScroll, PrimaryButton, TextLink } from '../OnboardingParts'
 import { measureListKeys } from './consts'
 import { MeasureDeleteDialog } from './MeasureDeleteDialog'
-import { MeasuresGate, ProfileGate } from './ProfileGate'
+import { ProfileGate } from './ProfileGate'
 
 export type MeasureListScreenProps = {
   kind: ListedMeasure
@@ -26,10 +26,8 @@ export type MeasureListScreenProps = {
 // Me → Profile → Weight or Waist (profile.md 6): every number the person typed, newest first. No change since last time, no
 // arrow, no chart and no colour (ruling 3.5).
 export const MeasureListScreen = (props: MeasureListScreenProps) => (
-  <ProfileGate>
-    <MeasuresGate>
-      <LoadedList {...props} />
-    </MeasuresGate>
+  <ProfileGate hasMeasures>
+    <LoadedList {...props} />
   </ProfileGate>
 )
 

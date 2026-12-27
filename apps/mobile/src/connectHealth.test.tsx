@@ -98,9 +98,11 @@ type Options = {
   // Runs before the saved answers are read: a slow or failed start.
   readFirst?: () => Promise<number>
   completedAt?: string | null
+  // Profile reads the tobacco row: with the quit plan provider, as in the app.
+  hasQuitPlan?: boolean
 }
 
-const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language, readFirst, completedAt }: Options = {}) => {
+const openApp = async ({ at = '/me', platform = 'android', saved = null, consent = false, phone: initial, language, readFirst, completedAt, hasQuitPlan = false }: Options = {}) => {
   jest.replaceProperty(Platform, 'OS', platform)
   const phone = createHealthPhone(platform, initial)
   const changes = createHealthConsentChanges()
@@ -113,6 +115,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
     onHealthConsentChanged: changes.subscribe,
     readHealthEraseCount: readFirst,
     completedAt,
+    tobacco: hasQuitPlan ? null : undefined,
   })
   let ids = 0
   mockGate = createAiConsentGate({
@@ -621,7 +624,7 @@ it('Azerbaijani: the step has its own text, with the app name filled in', async 
 })
 
 it('Me → Profile: the row opens the screen, and has the focus again after Back', async () => {
-  await openApp({ at: '/me' })
+  await openApp({ at: '/me', hasQuitPlan: true })
   await press('tabs.me.profile')
   expect(screen).toHavePathname('/profile')
   focus.mockClear()

@@ -5,7 +5,7 @@ import { createI18n, en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
 import { appHasTestId, readAppTestIds } from './appTestIds'
 import { extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, listSubflows, needsSeedLink, textWithSubflows } from './flows'
-import { profileTestIds, unitTestIds } from './profileTestIds'
+import { profileTestIds, profileTobaccoTestIds, unitTestIds } from './profileTestIds'
 import { isValidTestId } from './testIds'
 
 // Me → Profile and the units. The units are kept in secure storage, which on iPhone outlives clearState, so a flow that
@@ -17,7 +17,7 @@ const mobileSource = join(packageRoot, '..', 'mobile', 'src')
 const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 const fullText = (flow: (typeof flows)[number]) => textWithSubflows(flow.path, flow.text).join('\n')
 const unitTap = /- tapOn:\n +id: (?:me\.language\.(?:weight|length)|area\.add\.unit)\./g
-const listed = [...profileTestIds, ...unitTestIds]
+const listed = [...profileTestIds, ...profileTobaccoTestIds, ...unitTestIds]
 // Put together from two variables, which the reader of the app's IDs doesn't follow: these are looked up in their components.
 const isComposed = (testId: string) =>
   /^(me\.language\.(weight\.(kg|lb)|length\.(cm|ftIn))|profile\.edit\.(height\.field\.inches|sex\.answer\.(female|male|preferNotToSay)))$/.test(testId)
@@ -30,7 +30,7 @@ describe('Profile flows', () => {
   const { t } = createI18n({ language: 'en' })
 
   it('run by default and need no seed', () => {
-    expect(profileFlows.map((flow) => flow.name)).toEqual(['profile-and-units.yaml', 'profile-weights-alcohol.yaml'])
+    expect(profileFlows.map((flow) => flow.name).sort()).toEqual(['profile-and-units.yaml', 'profile-tobacco.yaml', 'profile-weights-alcohol.yaml'])
     expect(profileFlows.every((flow) => isRunnableByDefault(flow) && !needsSeedLink(flow))).toBe(true)
   })
 
@@ -78,6 +78,23 @@ describe('Profile flows', () => {
     ]
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
   })
+
+  it('profile-tobacco.yaml expects the strings from core-i18n, and shows the page without and with a running plan', () => {
+    const text = textOf('profile-tobacco.yaml')
+    const label = t('profile.tobacco.row')
+    const expected = [
+      row(label, t('onboarding.tobacco.never')),
+      row(label, t('common.yes')),
+      row(label, t('home.areas.quitPlan')),
+      t('profile.tobacco.needAnswer'),
+      t('profile.tobacco.planRunning'),
+      t('profile.tobacco.quitting'),
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+    const planStarts = text.indexOf('- runFlow: subflows/start-quit-plan.yaml')
+    expect(text.indexOf('id: me.tobacco.save')).toBeLessThan(planStarts)
+    expect(text.lastIndexOf('id: me.tobacco.save')).toBeGreaterThan(planStarts)
+  })
 })
 
 describe('flows that choose a unit', () => {
@@ -116,7 +133,7 @@ describe('Profile and unit test IDs', () => {
   })
 
   it('every flow uses only listed ones', () => {
-    const own = /^((tabs\.)?me\.profile|me\.(weights|waists|alcohol)|profile\.edit|me\.language\.(weight|length))(\.|$)/
+    const own = /^((tabs\.)?me\.profile|me\.(weights|waists|tobacco|alcohol)|profile\.edit|me\.language\.(weight|length))(\.|$)/
     for (const flow of allFiles) {
       expect(extractTestIds(flow.text).filter((testId) => own.test(testId) && !listed.includes(testId)), flow.name).toEqual([])
     }

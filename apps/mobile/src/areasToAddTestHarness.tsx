@@ -87,6 +87,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   const readings = createHealthNumbersRepository(db)
   const readingSettings = createHealthNumberSettingsRepository(db)
   const readingChanges = createChangeSignal()
+  const tobaccoChanges = createChangeSignal()
   const onboardingRepository = createOnboardingRepository(db)
   const i18n = createI18n({ language })
   const fakeServices = createFakeServices({ now: () => now, ...services })
@@ -100,7 +101,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
           services={fakeServices}
         >
           <WeeklyReviewProvider openStore={async () => weekly}>
-            <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, shared)}>
+            <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, { ...shared, onExternalChange: tobaccoChanges.subscribe })}>
               <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId })}>
                 <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe })}>
                   {children}
@@ -123,6 +124,9 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     readings,
     readingSettings,
     readingChanges,
+    // A pull, or a health erase, changed the tobacco row.
+    tobaccoChanges,
+    checkIns,
     requestSync,
     queued: async () => (await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox ORDER BY table_name')).map((row) => row.table_name),
     periodic: () => db.getAll('SELECT answer_type, answered_on, value, item_answers FROM periodic_answers WHERE deleted = 0'),

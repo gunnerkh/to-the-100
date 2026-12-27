@@ -1,26 +1,32 @@
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useOnboarding, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 
-// Profile's screens show the stored answers: nothing of them before those are read.
-export const ProfileGate = ({ children }: { children: ReactNode }) => {
-  const { status } = useOnboarding()
-  if (status === 'error') return <OnboardingStorageErrorView />
-  return status === 'loading' ? <Loading /> : children
+export type ProfileGateProps = {
+  // Weights and waists, and the tobacco answer, have their own reads. Without the health agreement they aren't shown.
+  hasMeasures?: boolean
+  hasTobacco?: boolean
+  children: ReactNode
 }
 
-// The same for the screens with weights and waists, which are read only with the health agreement. Once shown, a later read
-// doesn't take the screen away: a window may be open on it (AppModal).
-export const MeasuresGate = ({ children }: { children: ReactNode }) => {
-  const { healthConsent } = useOnboarding()
-  const { status, retry } = useWeeklyReview()
-  const [isShown, setShown] = useState(false)
-  const isRead = status === 'ready' || !canCalculateScore(healthConsent)
-  if (isRead && !isShown) setShown(true)
-  if (isRead || isShown) return children
-  return status === 'error' ? <OnboardingStorageErrorView onRetry={retry} /> : <Loading />
+// Profile's screens show the stored answers: nothing of them before those are read.
+export const ProfileGate = ({ hasMeasures = false, hasTobacco = false, children }: ProfileGateProps) => {
+  const { status, healthConsent } = useOnboarding()
+  const weekly = useWeeklyReview()
+  const quitPlan = useQuitPlan()
+  // Once read, a later read of the weights doesn't take the screen away: a window may be open on it (AppModal).
+  const [wereMeasuresRead, setMeasuresRead] = useState(false)
+  const isHealthOn = canCalculateScore(healthConsent)
+  const areMeasuresRead = status === 'ready' && (weekly.status === 'ready' || !isHealthOn)
+  if (areMeasuresRead && !wereMeasuresRead) setMeasuresRead(true)
+
+  if (status === 'error') return <OnboardingStorageErrorView />
+  if (status === 'loading') return <Loading />
+  if (hasMeasures && !areMeasuresRead && !wereMeasuresRead) return weekly.status === 'error' ? <OnboardingStorageErrorView onRetry={weekly.retry} /> : <Loading />
+  if (hasTobacco && isHealthOn && !quitPlan.isRead) return quitPlan.status === 'error' ? <OnboardingStorageErrorView onRetry={quitPlan.retry} /> : <Loading />
+  return children
 }
 
 const Loading = () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { tombstoneContent } from './consts/tombstoneContent'
@@ -45,6 +45,28 @@ describe('tobacco (architecture 6.3, migration 11)', () => {
     await repository.save({ ...smoker, status: 'quitting', quitDate: '2026-12-04' }, options('2026-12-03T10:00:00.000Z'))
     expect(await repository.load()).toMatchObject({ id: 't-1', status: 'quitting', quitDate: '2026-12-04', answeredOn: '2026-11-20' })
     expect((await db.getFirst<{ n: number }>('SELECT count(*) AS n FROM tobacco'))?.n).toBe(1)
+  })
+
+  it('edit gets the row as it is at the write, and queues what it returns', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.save(smoker, options())
+    await repository.save({ ...smoker, status: 'quitting', quitDate: '2026-12-04' }, options('2026-12-03T10:00:00.000Z'))
+    await db.run('DELETE FROM sync_outbox')
+    expect(await repository.edit((current) => ({ ...current, products: ['vape'] }), { updatedAt: '2026-12-03T11:00:00.000Z', deviceId: 'device-1' })).toBe(true)
+    expect(await repository.load()).toEqual({ ...smoker, status: 'quitting', quitDate: '2026-12-04', products: ['vape'], id: 't-1', updatedAt: '2026-12-03T11:00:00.000Z' })
+    expect(await db.getAll('SELECT record_id, operation FROM sync_outbox')).toEqual([{ record_id: 't-1', operation: 'update' }])
+  })
+
+  it('edit writes and queues nothing for null, or without a live row', async () => {
+    const repository = createTobaccoRepository(db)
+    const change = vi.fn(() => null)
+    expect(await repository.edit(change, options())).toBe(false)
+    expect(change).not.toHaveBeenCalled()
+    await repository.save(smoker, options())
+    await db.run('DELETE FROM sync_outbox')
+    expect(await repository.edit(change, options('2026-12-03T11:00:00.000Z'))).toBe(false)
+    expect((await repository.load())?.updatedAt).toBe('2026-12-03T09:00:00.000Z')
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
   })
 
   it('refuses a live row without a status, a plan without a quit date, and a date that is not a day', async () => {

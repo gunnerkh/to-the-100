@@ -9,7 +9,7 @@
 #   - "Keep it" keeps the weight. "Delete" takes it away: the message, the empty list, and "not added yet" on Profile.
 #   - Alcohol: a tap saves and closes, and the row shows the answer. With no drinks logged there is no safety note.
 # Maestro sees no element that is hidden from screen readers, so it can't look for the safety note itself: unit tests.
-# Not here, by hand (MT-ME-26, 27): "From setup", two phones, pounds and inches, the safety note, the score after a delete, the
+# Not here, by hand (MT-ME-28, 29): "From setup", two phones, pounds and inches, the safety note, the score after a delete, the
 # health agreement off, large text, AZ, JA, screen readers.
 # English text is checked against core-i18n in profileFlows.test.ts.
 appId: com.tothe100.app
