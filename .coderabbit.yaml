@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit gives an extra review on pull requests. It comments only: it never approves, changes code or merges.
+# The team's own reviews (docs/process/pr-checklist.md) stay required.
+language: en-US
+early_access: false
+tone_instructions: Use plain, short sentences. Name the file and line, the concrete failure and the smallest fix. Skip praise and style nits.
+reviews:
+  profile: chill
+  # The author writes the PR description; the summary stays in CodeRabbit's own comment. One exception: writing
+  # "@coderabbitai summary" in a description asks CodeRabbit to put its summary there. Don't use it.
+  high_level_summary: false
+  poem: false
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - ^main$
+    ignore_usernames:
+      - dependabot[bot]
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  path_filters:
+    - '!pnpm-lock.yaml'
+    - '!**/deno.lock'
+    - '!**/*.png'
+    - '!docs/meetings/**'
+    - '!docs/process/status-archive.md'
+  path_instructions:
+    - path: '**/*.{ts,tsx}'
+      instructions: |
+        TypeScript strict. Dependencies go apps -> feature -> platform -> core, and packages are imported only through their index.ts. Named exports (Expo Router route files and tool config files need a default export), arrow functions, `type` over `interface`, no `any`, no unchecked casts.
+        Look first for wrong results, lost or overwritten data, missing error handling and races.
+        Health data, answers, email addresses and tokens never go into logs, crash reports, analytics or error messages.
+        A fix needs a test that fails without it.
+    - path: apps/mobile/**
+      instructions: |
+        Expo and React Native, offline first. Check loading, empty, error, offline and permission-denied states, text at 200% size, screen reader labels, dark mode, and English, Azerbaijani and Japanese.
+        The check-in day starts at 04:00 local time. Watch time zones and clock changes.
+        Every text a person sees comes from core-i18n.
+        Scores come only from core-scoring. A changed answer without a date counts from the check-in day it is given; earlier days that already have a score keep the areas it decides. Dated data may rescore up to 7 past days.
+        Text the person types in their own words goes through the self-harm check (useAutoHelpSheet, or onTypedText in Snap) before it is stored or sent to the AI, edits included. Need help must stay reachable offline and without signing in.
+    - path: packages/core-scoring/**
+      instructions: |
+        docs/scoring/scoring-spec.md is the source of truth. Scoring rules live only here, driven by the versioned config; a changed weight, threshold or table needs a new config version. Missing data is left out, never counted as 0, and fewer than 6 measured areas give no number. The same inputs always give the same score.
+        Past days (written by apps/mobile): a changed answer without a date (birth year, sex, height, wheelchair, alcohol, tobacco, quit plan) counts from the check-in day it is given. An earlier day that already has a score keeps the areas that answer decides; that day and later ones use the new answer (spec section 8). Dated data (a check-in, a weight, late Health data) may rescore up to 7 past days.
+    - path: '{packages/platform-sync,packages/platform-storage,apps/mobile/src/sync}/**'
+      instructions: |
+        Check two phones on one account, an older app version, retries, a write interrupted halfway, and a health delete on another phone. Health data syncs only with a valid health agreement. Raw Apple Health and Health Connect samples never leave the phone; only day totals may sync. A new column or table must be covered by health delete, account delete, sign-out and export.
+    - path: apps/backend/**
+      instructions: |
+        Every table needs row-level security. A person reads and writes only their own rows; server-only tables give app users no access. Buddies read shared data only through functions that check the link, the switch and the consent.
+        Check security definer functions for a fixed search_path, revoked default execute rights and access to other people's data. Code with the service role must check the user itself. Photos and audio are never stored, and no personal data or service-role key goes into pg_net. Migrations need a rollback and pgTAP tests, and must keep older app versions working.
+    - path: '{packages/core-self-harm-check,packages/core-ai-extraction,apps/backend/supabase/functions}/**'
+      instructions: |
+        Safety code. The self-harm check covers every language list, whatever the app language. On a match nothing is sent to the AI, stored, counted or logged. AI output must pass the strict schema and never gives medical advice. Never suggest removing or loosening a safety check.
+    - path: packages/core-i18n/**
+      instructions: |
+        Don't rewrite translations. Flag missing keys, changed placeholders and plural forms, and any wording that diagnoses, promises a health result or predicts lifespan.
+    - path: docs/**
+      instructions: |
+        Flag only contradictions with the code or with other documents, and broken links. Don't comment on style.
+chat:
+  auto_reply: true
+knowledge_base:
+  web_search:
+    enabled: false
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - docs/process/pr-checklist.md
+issue_enrichment:
+  auto_enrich:
+    enabled: false
+  planning:
+    enabled: false
