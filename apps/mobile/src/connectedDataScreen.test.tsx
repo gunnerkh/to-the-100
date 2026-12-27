@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
-import type { HealthPlatform } from '@tothe100/platform-health'
+import type { HealthAdapter, HealthPlatform } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
@@ -64,17 +64,31 @@ type Options = {
   days?: readonly string[]
   language?: string
   floor?: () => Promise<HealthImportFloor>
+  // The same for this page only: the check-in, which also reads Health, then has no delete protection and asks nothing.
+  pageFloor?: () => Promise<HealthImportFloor>
   // Opened from Me, and not by a link with nothing under it.
   isFromMe?: boolean
   link?: string
 }
 
-const openScreen = async ({ platform = 'android', saved = 'connected', consent = true, phone: initial = { allowed: ['steps', 'sleep'] }, days = [], language, floor, isFromMe = false, link = '/connected-data' }: Options = {}) => {
+const openScreen = async ({ platform = 'android', saved = 'connected', consent = true, phone: initial = { allowed: ['steps', 'sleep'] }, days = [], language, floor, pageFloor = floor, isFromMe = false, link = '/connected-data' }: Options = {}) => {
   const phone = createHealthPhone(platform, initial)
   const found = { days }
   const { readDailySteps, readSleepSegments } = phone.adapter
   phone.adapter.readDailySteps = async (range) => (await readDailySteps(range)).map((day) => (found.days.includes(day.date) ? day : { ...day, steps: null }))
   phone.adapter.readSleepSegments = async (range) => (await readSleepSegments(range)).filter(({ end }) => found.days.some((day) => new Date(`${day}T07:00:00`).getTime() === end.getTime()))
+  const pageReads = jest.fn()
+  const pageAdapter: HealthAdapter = {
+    ...phone.adapter,
+    readDailySteps: (range) => {
+      pageReads('steps')
+      return phone.adapter.readDailySteps(range)
+    },
+    readSleepSegments: (range) => {
+      pageReads('sleep')
+      return phone.adapter.readSleepSegments(range)
+    },
+  }
   const changes = createHealthConsentChanges()
   const openUrl = jest.fn(async () => undefined)
   const app = setUpCheckIn({
@@ -82,7 +96,12 @@ const openScreen = async ({ platform = 'android', saved = 'connected', consent =
     onboarding: { healthConnection: platform === 'ios' && saved === 'connected' ? 'requested' : saved },
     consent,
     language,
-    services: { healthAdapter: floor ? createFlooredHealthAdapter(phone.adapter, floor) : phone.adapter, healthImportFloor: floor, openUrl },
+    services: {
+      healthAdapter: floor ? createFlooredHealthAdapter(phone.adapter, floor) : phone.adapter,
+      healthReader: (isWanted) => (pageFloor ? createFlooredHealthAdapter(pageAdapter, pageFloor, isWanted) : pageAdapter),
+      healthImportFloor: pageFloor,
+      openUrl,
+    },
     onHealthConsentChanged: changes.subscribe,
   })
   const Layout = () => (
@@ -111,7 +130,7 @@ const openScreen = async ({ platform = 'android', saved = 'connected', consent =
     await settle()
   }
   const readCount = () => [phone.adapter.getPermissionStatus, readDailySteps, readSleepSegments].reduce((sum, read) => sum + jest.mocked(read).mock.calls.length, 0)
-  return { ...phone, found, openUrl, answerElsewhere, readCount, pathname: () => view.getPathname() }
+  return { ...phone, found, openUrl, answerElsewhere, readCount, pageReads, pathname: () => view.getPathname() }
 }
 
 describe('the rows', () => {
@@ -302,6 +321,27 @@ describe('the other states', () => {
     expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
   })
 
+  it('the delete protection could not be read for one item only: the same, not "No data found" for it', async () => {
+    const open: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
+    const pageFloor = jest.fn(async () => open).mockImplementationOnce(async () => open).mockRejectedValueOnce(new Error('failed'))
+    await openScreen({ pageFloor, days: ['2026-12-14'] })
+    expect(isShown('connectedData.state.error')).toBe(true)
+    expect(screen.queryByText(/No data found/)).toBeNull()
+    await press('connectedData.tryAgain')
+    expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
+  })
+
+  // A date corrected by the server moves the delete protection without a new health erase on this phone.
+  it('only the delete protection moved: the older day goes before the new reading is there', async () => {
+    const floor = { current: { canReadHealth: true, healthImportSince: null } as HealthImportFloor }
+    const app = await openScreen({ floor: async () => floor.current, days: ['2026-12-05'] })
+    expect(textOf('steps')).toHaveTextContent('StepsLatest data: 5 December')
+    floor.current = { canReadHealth: true, healthImportSince: new Date(2026, 11, 9, 12, 0).toISOString() }
+    app.adapter.readDailySteps = () => new Promise(() => undefined)
+    await comeBack()
+    expect(screen.queryByText(/Latest data/)).toBeNull()
+  })
+
   // Signed in, the server is asked once after the app opens (`healthImportFloor` in appSync.ts); later reads need no internet.
   it('signed in, app just opened offline: "couldn\'t be loaded"; once online, coming back shows the rows, and going offline keeps them', async () => {
     const net = { isOnline: false, isChecked: false }
@@ -388,6 +428,29 @@ describe('health information turned off while the page is open', () => {
     expect(app.readCount()).toBe(reads)
   })
 
+  // The page asks the delete protection first, then again for each item.
+  it.each([
+    ['first', 1],
+    ['second', 2],
+  ])('during the %s lookup of the delete protection: Health is not read any more', async (_name, stuckAt) => {
+    let lookUps = 0
+    let isStuck = true
+    const waiting: (() => void)[] = []
+    const pageFloor = async (): Promise<HealthImportFloor> => {
+      lookUps += 1
+      if (isStuck && lookUps >= stuckAt) await new Promise<void>((resolve) => void waiting.push(resolve))
+      return { canReadHealth: true, healthImportSince: null }
+    }
+    const app = await openScreen({ pageFloor, days: ['2026-12-14'] })
+    expect(lookUps).toBeGreaterThanOrEqual(stuckAt)
+    await app.answerElsewhere(false)
+    // From now on every lookup answers at once.
+    isStuck = false
+    await act(async () => waiting.forEach((resolve) => resolve()))
+    await settle()
+    expect(app.pageReads).not.toHaveBeenCalled()
+  })
+
   it('during a reading: what comes later is not shown', async () => {
     const app = await openScreen({ days: ['2026-12-14'] })
     let letGo = () => undefined as void
@@ -455,6 +518,15 @@ describe('taken away in the settings of the phone, and allowed again', () => {
     await comeBack()
     expect(isShown('connectedData.item.steps.off')).toBe(false)
     expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
+  })
+
+  it('Android, one, while the other is still being read: "Off" at once, and the other keeps its date', async () => {
+    const app = await openScreen({ days: ['2026-12-14'] })
+    app.adapter.readSleepSegments = () => new Promise(() => undefined)
+    app.phone.allowed = ['sleep']
+    await comeBack()
+    expect(textOf('steps')).toHaveTextContent('StepsOff in Health Connect')
+    expect(textOf('sleep')).toHaveTextContent('SleepLatest data: today')
   })
 
   // Apple answers a refused read with no data, so nothing on the page may say that an item is off.

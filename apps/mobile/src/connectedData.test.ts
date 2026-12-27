@@ -34,7 +34,7 @@ const setUp = ({ platform = 'ios', granted = allTypes, steps = {}, nights = [], 
   } as unknown as jest.Mocked<HealthAdapter>
   const permission = { state: 'granted', canRequest: false, grantedDataTypes: granted } as unknown as HealthPermissionStatus
   const read = async () => {
-    const rows = await readConnectedData({ adapter: floor ? createFlooredHealthAdapter(adapter, floor) : adapter, permission, now, items, readFloor: floor })
+    const rows = await readConnectedData({ adapter: floor ? createFlooredHealthAdapter(adapter, floor, () => true) : adapter, permission, now, items, readFloor: floor })
     return Object.fromEntries(rows.map(({ item, status }) => [item.id, status])) as Partial<Record<ConnectedItemId, (typeof rows)[number]['status']>>
   }
   return { adapter, read }
@@ -127,6 +127,37 @@ describe('what was found', () => {
     const { adapter, read } = setUp({ nights: ['2026-12-27'] })
     adapter.readDailySteps.mockRejectedValue(new Error('failed'))
     await expect(read()).rejects.toThrow()
+  })
+})
+
+describe('the delete protection changes during the reading', () => {
+  const open: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
+
+  // The first lookup and the last one work: only the one for steps doesn't.
+  it.each<[string, () => Promise<HealthImportFloor>]>([
+    ['fails', () => Promise.reject(new Error('failed'))],
+    ['holds back', async () => ({ canReadHealth: false, reason: 'offline' })],
+  ])('the lookup for one item %s: rejects, never "no data"', async (_name, lookUpSteps) => {
+    const floor = jest.fn(async (): Promise<HealthImportFloor> => open).mockImplementationOnce(async () => open).mockImplementationOnce(lookUpSteps)
+    await expect(setUp({ steps: { '2026-12-26': 6000 }, nights: ['2026-12-27'], floor }).read()).rejects.toThrow()
+  })
+
+  it('health information is deleted while steps are read: the day from before is not in the answer', async () => {
+    let current = open
+    const { adapter, read } = setUp({ steps: { '2026-12-10': 6000 }, floor: async () => current })
+    const readSteps = adapter.readDailySteps.getMockImplementation()!
+    adapter.readDailySteps.mockImplementationOnce(async (range) => {
+      current = { canReadHealth: true, healthImportSince: new Date(2026, 11, 22, 9, 0).toISOString() }
+      return readSteps(range)
+    })
+    expect(await read()).toEqual({ steps: { kind: 'nothingYet' }, sleep: { kind: 'nothingYet' } })
+  })
+
+  it('it never stands still: rejects, and does not read for ever', async () => {
+    let minute = 0
+    const { adapter, read } = setUp({ steps: { '2026-12-26': 6000 }, floor: async () => ({ canReadHealth: true, healthImportSince: new Date(2026, 11, 22, 9, (minute += 1)).toISOString() }) })
+    await expect(read()).rejects.toThrow()
+    expect(adapter.readDailySteps.mock.calls.length).toBeLessThanOrEqual(3)
   })
 })
 

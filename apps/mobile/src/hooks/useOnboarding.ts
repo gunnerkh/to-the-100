@@ -35,6 +35,9 @@ export type EmailSignIn = {
 // Platform services the onboarding screens use, injected so tests can pass fakes.
 export type OnboardingServices = {
   healthAdapter: HealthAdapter
+  // The same reads for Connected data: they reject where `healthAdapter` answers "no data" for what is held back, and
+  // don't start once `isWanted` says no (`createFlooredHealthAdapter`).
+  healthReader: (isWanted: () => boolean) => HealthAdapter
   // From when Health may be read after "Delete my health information", and whether it may be read at all now (decision
   // 53): `healthAdapter` answers "no data" for what it holds back, and Connected data must not say that. Left out: no limit
   // (tests).

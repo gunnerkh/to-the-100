@@ -305,6 +305,8 @@ export const createAppOnboardingServices = (): OnboardingServices => {
       createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor),
       (work) => appAccountGate().run(work),
     ),
+    healthReader: (isWanted) =>
+      gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, isWanted), (work) => appAccountGate().run(work)),
     healthImportFloor: () => appAccountGate().run(healthImportFloor),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),

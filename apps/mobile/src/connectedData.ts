@@ -127,39 +127,61 @@ export const connectedItems: readonly ConnectedItem[] = [
 export const itemsOn = (platform: HealthPlatform, items: readonly ConnectedItem[] = connectedItems): readonly ConnectedItem[] =>
   items.filter(({ isOn, platforms }) => isOn && platforms.includes(platform))
 
+// Ids, and not the reader package's types: it knows only the types that the app asks for today.
+const isKnownOff = ({ id }: ConnectedItem, platform: HealthPlatform, { grantedDataTypes }: HealthPermissionStatus): boolean =>
+  platform === 'android' && !(grantedDataTypes as readonly string[]).includes(id)
+
+// The rows of an earlier reading while a new one runs: what the phone says is off now says so at once.
+export const withKnownOff = (rows: readonly ConnectedRow[], platform: HealthPlatform, permission: HealthPermissionStatus): readonly ConnectedRow[] =>
+  rows.map((row) => (isKnownOff(row.item, platform, permission) ? { ...row, status: { kind: 'off' } } : row))
+
 export type ReadConnectedDataOptions = {
+  // Its reads reject when they were held back (`healthReader` of the services).
   adapter: HealthAdapter
   permission: HealthPermissionStatus
   now: Date
   readFloor?: () => Promise<HealthImportFloor>
+  // Told at each look at the delete protection, before the reading ends: from when Health may be read.
+  onFloor?: (healthImportSince: string | null) => void
   items?: readonly ConnectedItem[]
 }
 
+// The delete protection moves once for a health erase, and once more when the server corrects its time.
+const maxReadings = 3
+
 /**
  * The rows, from the last 30 days. Rejects when a reading failed or the delete protection held it back: the screen may
- * say "No data found" only after a reading that worked.
+ * say "No data found" only after a reading that worked. Read again when the delete protection moved meanwhile: a day from
+ * before the erase could be among the findings.
  */
-export const readConnectedData = async ({ adapter, permission, now, readFloor, items }: ReadConnectedDataOptions): Promise<ConnectedRow[]> => {
+export const readConnectedData = async ({ adapter, permission, now, readFloor, onFloor, items }: ReadConnectedDataOptions): Promise<ConnectedRow[]> => {
   const { platform } = adapter
   const range = createLocalDayRange(coverageDayCount, now)
-  // Ids, and not the reader package's types: it knows only the types that the app asks for today.
-  const allowed = new Set<string>(permission.grantedDataTypes)
 
   const readErasedAt = async (): Promise<string | null> => {
     const floor = await readFloor?.()
     if (floor && !floor.canReadHealth) throw new Error('Health is held back')
-    return floor?.healthImportSince ?? null
+    const healthImportSince = floor?.healthImportSince ?? null
+    onFloor?.(healthImportSince)
+    return healthImportSince
   }
 
-  await readErasedAt()
-  const findings = await Promise.all(
-    itemsOn(platform, items).map(async (item) => ({
-      item,
-      finding: platform === 'android' && !allowed.has(item.id) ? ('off' as const) : await item.read(adapter, range),
-    })),
-  )
-  // Asked again: a reading held back meanwhile answered "no data".
-  const erasedAt = await readErasedAt()
+  const readFindings = () =>
+    Promise.all(
+      itemsOn(platform, items).map(async (item) => ({
+        item,
+        finding: isKnownOff(item, platform, permission) ? ('off' as const) : await item.read(adapter, range),
+      })),
+    )
+
+  const readUnderOneFloor = async (before: string | null, readingsLeft: number): Promise<{ findings: Awaited<ReturnType<typeof readFindings>>; erasedAt: string | null }> => {
+    if (readingsLeft === 0) throw new Error('The delete protection keeps moving')
+    const findings = await readFindings()
+    const erasedAt = await readErasedAt()
+    return erasedAt === before ? { findings, erasedAt } : readUnderOneFloor(erasedAt, readingsLeft - 1)
+  }
+
+  const { findings, erasedAt } = await readUnderOneFloor(await readErasedAt(), maxReadings)
   const firstDay = range.dateKeys[0]
   // Older data may then be in the health app, but we don't read it.
   const isErasedRecently = erasedAt !== null && firstDay !== undefined && toLocalDateKey(new Date(erasedAt)) >= firstDay

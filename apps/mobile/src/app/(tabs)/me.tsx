@@ -90,6 +90,11 @@ const MeScreen = () => {
       const rowRef = openedRow.current
       openedRow.current = null
       if (!rowRef) return undefined
+      // Connected data has no row once health information is off: the health row instead.
+      if (!rowRef.current) {
+        setFocusHealthRequest((value) => value + 1)
+        return undefined
+      }
       const frame = focusOn(rowRef)
       return () => cancelAnimationFrame(frame)
     }, [onScreenFocus]),

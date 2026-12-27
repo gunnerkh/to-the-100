@@ -90,7 +90,7 @@ const start = async ({ isSignedIn = true, isOffline = false, days = ['2026-12-10
   const readSteps = jest.fn(async (range: { dateKeys: readonly string[] }) => range.dateKeys.map((date) => ({ date, steps: found.days.includes(date) ? 9000 : null })))
   const adapter = { ...phone.adapter, readDailySteps: readSteps, readSleepSegments: async () => [] }
   // As `createAppOnboardingServices` puts them together.
-  const services = createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(adapter, importFloor), healthImportFloor: importFloor })
+  const services = createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(adapter, importFloor), healthReader: (isWanted) => createFlooredHealthAdapter(adapter, importFloor, isWanted), healthImportFloor: importFloor })
   const openStore = async () =>
     createOnboardingStore(openOnboardingRepository(db), {
       now: () => now,

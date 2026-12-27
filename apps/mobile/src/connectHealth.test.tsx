@@ -268,6 +268,26 @@ describe('after "Agree and continue" in Me', () => {
   })
 })
 
+describe('back in Me from Connected data', () => {
+  it('its row has the focus', async () => {
+    await openApp({ consent: true, saved: 'connected', phone: { allowed: ['steps'] } })
+    await press('me.connectedData')
+    focus.mockClear()
+    await press('connectedData.back')
+    expect(await lastFocus()).toBe('me.connectedData')
+  })
+
+  it('health information was turned off meanwhile, so the row is gone: the health row has the focus', async () => {
+    const app = await openApp({ consent: true, saved: 'connected', phone: { allowed: ['steps'] } })
+    await press('me.connectedData')
+    focus.mockClear()
+    await app.turnOffElsewhere()
+    expect(app.pathname()).toBe('/me')
+    expect(isShown('me.connectedData')).toBe(false)
+    expect(await lastFocus()).toBe('me.privacy.healthData')
+  })
+})
+
 // The button moved from Privacy and data to Connected data (connected-data.md 4).
 describe('Connect on Connected data', () => {
   it.each<[string, Options, boolean]>([
