@@ -6,6 +6,7 @@ import {
   piecewisePoints,
   roundTo2,
   scaleFraction,
+  toHundredths,
   upperBandPoints,
 } from './math'
 import type { ComponentId, ComponentResult, HealthNumberInput, PillarId, ScoringInput } from './types'
@@ -43,12 +44,26 @@ export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Compo
   const hours = config.inputRanges.hoursPerDay
   const { sittingHoursPerDay, tvHoursPerDay, activeMinutesWeek } = activity
 
-  return [
-    scaled('steps', movementFraction(input, config)),
-    scaled('activeMinutes', isPresent(activeMinutesWeek) ? lerpIn(activeMinutesWeek, rules.activeMinutes) : null),
-    points('sitting', isPresent(sittingHoursPerDay) ? upperBandPoints(clampTo(sittingHoursPerDay, hours), rules.sitting) : null),
-    points('tv', isPresent(tvHoursPerDay) ? upperBandPoints(clampTo(tvHoursPerDay, hours), rules.tv) : null),
-  ]
+  const steps = scaled('steps', movementFraction(input, config))
+  const activeMinutes = scaled('activeMinutes', isPresent(activeMinutesWeek) ? lerpIn(activeMinutesWeek, rules.activeMinutes) : null)
+  const sitting = points('sitting', isPresent(sittingHoursPerDay) ? upperBandPoints(clampTo(sittingHoursPerDay, hours), rules.sitting) : null)
+  const tv = points('tv', isPresent(tvHoursPerDay) ? upperBandPoints(clampTo(tvHoursPerDay, hours), rules.tv) : null)
+
+  const counts = steps.earned !== null && raisesResult(activeMinutes, [steps, sitting, tv])
+  return [steps, counts ? activeMinutes : { ...activeMinutes, earned: null }, sitting, tv]
+}
+
+/**
+ * True when the result with `part` is higher than without it. Only for active minutes (spec 6.1): few recorded minutes
+ * don't show that someone wasn't active. Compares the points as they are added up, in whole hundredths so that equal is
+ * exactly equal, before the result is rounded.
+ */
+const raisesResult = (part: ComponentResult, others: readonly ComponentResult[]): boolean => {
+  if (part.earned === null) return false
+  const measured = others.filter((other) => other.earned !== null)
+  const earned = measured.reduce((sum, other) => sum + toHundredths(other.earned ?? 0), 0)
+  const max = measured.reduce((sum, other) => sum + other.max, 0)
+  return toHundredths(part.earned) * max > earned * part.max
 }
 
 // An unknown age is never treated as older: the general adult range applies (spec section 10).

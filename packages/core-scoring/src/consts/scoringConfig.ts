@@ -107,9 +107,9 @@ export type ScoringConfig = {
     activeMinutes: LerpRange
     /**
      * Active minutes from recorded workouts (scoring spec 6.1). `timesCounted`: how often each minute counts, 0 = not
-     * here. `measuredWithinDays`: without a workout that counts here in this many days, the part is not measured.
+     * here.
      */
-    workouts: { timesCounted: Record<WorkoutKind, 0 | 1 | 2>; measuredWithinDays: number }
+    workouts: { timesCounted: Record<WorkoutKind, 0 | 1 | 2> }
     sitting: UpperBandTable
     tv: UpperBandTable
   }
@@ -123,12 +123,8 @@ export type ScoringConfig = {
     quitModeYears: number
     quitModeSmokingDaysForCurrent: number
   }
-  /**
-   * `automaticWindowDays`: a strength-type Health workout in this many days before a week's end makes the user
-   * "automatic" (the weekly question is hidden, and a week with no workout counts as 0; architecture 5.3.4, H3).
-   * `strengthDayMinMinutes`: recorded strength minutes, added together, that make a strength day (6.4).
-   */
-  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange; automaticWindowDays: number; strengthDayMinMinutes: number }
+  /** `strengthDayMinMinutes`: recorded strength minutes, added together, that make a strength day (6.4). */
+  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange; strengthDayMinMinutes: number }
   healthNumbers: { validDays: number }
   sleep: { duration: UpperBandTable; regularity: PiecewiseTable }
   familyFriends: {
@@ -261,7 +257,6 @@ export const scoringConfigV1: ScoringConfig = {
         gentle: 0,
         other: 0,
       },
-      measuredWithinDays: 28,
     },
     sitting: {
       bands: [
@@ -300,7 +295,6 @@ export const scoringConfigV1: ScoringConfig = {
     vo2maxPercentile: { from: 10, to: 75 },
     cardioEstimateMax: 2,
     strengthDays: { from: 0, to: 2 },
-    automaticWindowDays: 28,
     strengthDayMinMinutes: 10,
   },
   healthNumbers: { validDays: 365 },

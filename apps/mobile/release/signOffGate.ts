@@ -19,11 +19,12 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     // rulings-2026-12-27-active-minutes.md, section 5, items 1 to 5.
-    what: '2a: active minutes from recorded workouts (which kinds count once or double, every walk, wheelchair activity, the 28 days, the 8 hours)',
+    what: '2a: active minutes from recorded workouts (which kinds count once or double, every walk, wheelchair activity, recorded workouts can only raise the Activity result, the 8 hours)',
     waitingFor: ['physician'],
   },
   {
-    what: '2a: a strength day needs at least 10 minutes of recorded strength',
+    // Section 5, item 6.
+    what: '2a: a strength day needs at least 10 minutes of recorded strength, and a week without an answer and without a recorded strength day is left out, not 0',
     waitingFor: ['physician'],
   },
 ]

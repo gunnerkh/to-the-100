@@ -675,17 +675,17 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - Reason: the question is the same question about a normal week, and `firstScore.ts` already passes it as `weeksAnswered: 1`. Counting it means the first review (day 3 to 9) measures strength days, instead of the user waiting two more weeks for an area they already answered. Storing it as a real weekly row means it syncs, survives sign-out, and ages out of the 4-week window by itself: no special case in the input builder.
 - Why the week before: the first review writes the review week's row. If the onboarding answer sat in that row, the review answer would replace it and the user would still have one week.
 - Trade-off: a habit answer ("a normal week") counts like a "this week" answer for at most 4 weeks.
-- Changes (Sulaman, about 0.5 day): `feature-onboarding` writes the row when onboarding completes (with health consent only, as for every answer). The mapping 0 · 1 · 2+ → 0, 1, 2 moves from `firstScore.ts` into `core-scoring` (5.3.1, decision 4). Not written for users with automatic strength workouts (decision 3).
+- Changes (Sulaman, about 0.5 day): `feature-onboarding` writes the row when onboarding completes (with health consent only, as for every answer). The mapping 0 · 1 · 2+ → 0, 1, 2 moves from `firstScore.ts` into `core-scoring` (5.3.1, decision 4). Written for everyone who answers, also with recorded strength (Dr. Fatima, 27 Dec 2026, [ruling 6.3](../compliance/rulings-2026-12-27-active-minutes.md#63-the-weekly-strength-question-accepted)).
 
 **3 (H3). Strength days per week follow one rule, per review week, worked out in `core-scoring`:**
 1. The weekly answer, if not null. **The answer wins** over logged sessions and over workouts.
-2. Otherwise, the number of distinct local days in that week with at least 10 minutes of recorded strength, added together (27 Dec 2026; `strengthWeekFromWorkouts`), **or** a strength session logged by voice or chip (`activities`), counted once per day.
-3. Otherwise, if the user had such a day of recorded strength in the 28 days before the week's end (an "automatic" user, so the question was hidden): 0.
-4. Otherwise `null` (not answered). `fitness.weeksAnswered` counts the non-null weeks among the last 4.
-- Reason: the user's own answer is the most deliberate source; logged days fill a skipped question; an automatic user whose watch recorded nothing that week did no tracked strength exercise, and leaving them unmeasured would hide the area exactly when it drops.
-- The 28 days move from the review config into `core-scoring` (`fitness.automaticWindowDays: 28`); the review reads the same value to decide whether to show the question, so the two can never disagree.
-- Trade-off: an automatic user who also does untracked exercise at home is scored on tracked workouts only. The question comes back after 28 days without a tracked workout.
-- Changes (Sulaman, about 1 day): `core-scoring` helper `fitnessFromWeeks(weeks, config)` taking `{ answer, loggedDays, automatic }` per week; spec tests for each of the four steps; scoring spec 6.4 text.
+2. Otherwise, the number of distinct local days in that week with at least 10 minutes of recorded strength, added together (27 Dec 2026; `strengthDaysFromWorkouts` returns the days themselves), **or** a strength session logged by voice or chip (`activities`). A day with both counts once.
+3. Otherwise `null` (not answered), never 0. `fitness.weeksAnswered` counts the non-null weeks among the last 4.
+- **Changed 27 Dec 2026 (Kataoka, Dr. Fatima, [ruling 6.3](../compliance/rulings-2026-12-27-active-minutes.md#63-the-weekly-strength-question-accepted)): everyone is asked every week.** The recorded days are shown as information, never filled in. The "automatic" user, the hidden question, the automatic 0 and the 28 days are gone, also from the config.
+- Reason: the user's own answer is the most deliberate source, and recorded days fill a skipped question. A watch doesn't see push-ups at home, so "nothing recorded" isn't "nothing done".
+- Trade-off: someone who skips the question in weeks without strength can look better than they are. That is already so for everyone without a watch.
+- Open: recorded weeks aren't saved, so on Android the fourth week back drops out from day 3 after the review day (scoring spec 6.4). The pull request that first uses recorded strength days saves complete weeks.
+- Changes (Sulaman, about 1 day): `core-scoring` helper `fitnessFromWeeks(weeks, config)` taking the answer and the recorded or logged days per week; spec tests for each of the three steps; scoring spec 6.4 text.
 
 **4 (H4). Typed weight goes in `periodic_answers` with `answer_type 'weight'`, not in `health_daily`.**
 - Reason: `health_daily` stays a pure copy of what Apple Health or Health Connect reported, one row per day, which the import can overwrite and rebuild at any time. A `weight_source` column would make the import column-aware ("do not overwrite a typed weight") and still allow only one weight per day. Typed weight is a user answer with a date, exactly like typed waist, which already lives in `periodic_answers`.

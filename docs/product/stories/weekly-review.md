@@ -54,7 +54,7 @@ As a user, I want only the 2-4 questions that apply to me, so that the review ta
 
 Acceptance criteria:
 - Asked of everyone: days with a real conversation with someone I care about, then "Mostly in person or by phone?"; hours sitting outside work and hours of TV or videos (half hours; no device data is used).
-- Strength days: only for users without automatic strength workouts from Health.
+- Strength days: asked of everyone. If workouts from Health show strength exercise that week, a line says on how many days; nothing is filled in (27 Dec).
 - Cigarettes a day: only for smokers not in quit mode. If lower than last time, a soft offer "You're smoking less. Want a quit plan?" that can be ignored.
 - "Fill in other days this week?": only for users with fewer than 4 check-in days this week, listing up to 6 earlier days with quick food and drinks taps. In the first review, only days since onboarding count.
 - "Your typical day": whenever it hasn't been answered (normally the first review only).

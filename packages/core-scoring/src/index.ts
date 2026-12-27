@@ -60,7 +60,6 @@ export {
   effectiveSocialDays,
   familyFriendsFromWeeks,
   fitnessFromWeeks,
-  isAutomaticStrengthUser,
   isPeriodicAnswerCurrent,
   latestPeriodicValue,
   latestWeightKg,
@@ -77,7 +76,7 @@ export type {
   WeeklyAnswerWeek,
   WeeklyReviewSources,
 } from './weeklyInputs'
-export { activeMinutesFromWorkouts, strengthWeekFromWorkouts } from './workoutInputs'
+export { activeMinutesFromWorkouts, strengthDaysFromWorkouts } from './workoutInputs'
 export type { WorkoutInput, WorkoutsReadOptions } from './workoutInputs'
 export { currentScoringConfig, focusWeekMaxDays, previousScoringConfigOf, scoringConfigHistory, scoringConfigV1 } from './consts/scoringConfig'
 export type { ClockTime, ScoringConfig } from './consts/scoringConfig'

@@ -103,7 +103,7 @@ export type ScoringInput = {
     vo2maxPercentile?: number | null
     vo2maxSource?: 'measured' | 'estimate'
     strengthDaysPerWeek?: number | null
-    /** Weeks with a strength answer (or automatic workouts) in the last 4. Strength needs `minimumData.strengthWeeksAnswered`. */
+    /** Weeks with a strength answer or a recorded strength day in the last 4. Strength needs `minimumData.strengthWeeksAnswered`. */
     weeksAnswered: number
   }
   healthNumbers?: {
