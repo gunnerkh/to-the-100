@@ -134,7 +134,7 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 | "Back" | To Today · Yesterday · Another day, with nothing changed | `healthNumbers.when.calendar.back` |
 | Title "Date measured" | `healthNumbers.entry.date` | — |
 | Month row | An arrow on each side (48 pt) for one month back or forward. Between them the month and year, underlined with a small arrow: opens the year and month page | `healthNumbers.when.calendar.previous`, `.month`, `.next` |
-| Weekday letters and days | Seven columns. A tap chooses a day and doesn't close the window. The chosen day is a filled circle with a bold number | `healthNumbers.when.calendar.day<n>` (`day14`) |
+| Weekday names (short) and days | Seven columns. A tap chooses a day and doesn't close the window. The chosen day is a filled circle with a bold number | `healthNumbers.when.calendar.day<n>` (`day14`) |
 | The chosen day in words | "Sunday 14 September 2025", 17 pt bold, so a wrong tap is seen | `healthNumbers.when.calendar.chosen` |
 | "Done" (primary) | Sets the date and closes the whole window. Slot F reads "14 September 2025 · Change" | `healthNumbers.when.calendar.done` |
 
@@ -143,7 +143,7 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 - **Opens on:** the date set now (today for a new reading; the saved date in change mode), already chosen, so Done always works. Moving to another month keeps the chosen day; the line in words still shows it.
 - **"Another day" when an older date is set:** it is the marked choice, with the date under it (picture 13). A tap opens the calendar on that day. It opens the calendar also when it is already marked.
 - **Week start and names** come from the phone's language data (`Intl`): Monday first in Azerbaijani, Sunday first in Japanese, by region in English. No new strings for months and weekdays.
-- **Sizes:** 12 pt at the sides, so a day is at least 48 x 48 pt on a 360 pt phone. Day numbers grow to 200%, rows then 56 pt. Weekday letters stop at 150%. From 150% the month name stands on its own line above the arrows; years go to two columns and months to one. The window scrolls when a month has six weeks; it opens with the chosen day in view.
+- **Sizes:** 12 pt at the sides, so a day is at least 48 x 48 pt on a 360 pt phone. **Only inside the seven columns, text stops growing earlier** (Halimat, 27 Dec 2026): day numbers at 150% (18 → 27 pt), weekday names at 120% (15 → 18 pt). At 200% two-digit days touched each other and read as one long number. Now about 14 pt stays free between neighbours at 360 pt width. The tap area doesn't shrink: 48 pt wide, rows 56 pt high from 150%. Everything else in the window grows to 200%, also the chosen day in words, so the choice can always be read in full size. From 150% the month name stands on its own line above the arrows; years go to two columns and months to one. The window scrolls when a month has six weeks; it opens with the chosen day in view.
 - **Screen reader:** each day is a button read as its full date, with "selected" on the chosen one; empty places are skipped. After an arrow the new month is announced and focus stays on the arrow; if the arrow goes away, focus moves to the month name. After a month tap focus goes to the month name. Arrows: "Previous month", "Next month". Month name: "September 2025. Choose month and year, button". No swipe is needed.
 
 - Dates in the user's locale (AZ "23 noy, b.e."; JA 「11/23（月）」, area detail 7); 24-hour times in AZ and JA, the phone's setting in EN.
@@ -311,12 +311,14 @@ Same route, `/health-numbers/[id]`, but **one page**, no "1 of 2": its numbers a
 
   | What happened | What the person sees |
   |---|---|
-  | **Replaced by a newer reading from another phone** (only an unanswered one can be) | The page closes at once to where it came from, **with no message**: "This reading was deleted." would be wrong. The newer reading stands there, with its question if its numbers are on this phone and it has no answer. Screen reader focus goes to that reading. A chosen but unsaved answer is not kept and **never moved to the newer reading**: it was given for another number |
+  | **Replaced from another phone,** by a newer reading or by the same one saved there too (only an unanswered one can be) | The page closes at once to where it came from, **with no message**: "This reading was deleted." would be wrong. The reading that took its place stands there, with its question if its numbers are on this phone and it has no answer. Screen reader focus goes to that reading. A chosen but unsaved answer is not kept and **never moved to that reading**: it was given for another row, mostly with another number |
   | Deleted, in our app or in the health app | The page closes with "This reading was deleted." (`healthNumbers.edit.gone`) |
   | "Delete my health information", or the agreement turned off | Closes to Home, no message (3) |
 
   - An open delete window or "Discard your changes?" closes with the page. If Save or Delete was tapped just as the reading was replaced, the same happens: no "Reading saved." or "Reading deleted.", because neither is true.
-  - **How the app tells them apart:** replaced = the open reading had no answer, its tombstone has no `measured_at`, and a newer blood pressure is saved. Everything else is a deletion. The check runs after the whole pull is saved, so the newer reading is already there.
+  - **How the app tells them apart** (Hirao, 27 Dec 2026): **Replaced** = the open reading had no answer, its row is now deleted without `measured_at`, and a live blood pressure is saved that is newer (in the order the score uses) or was measured less than 60 seconds apart. The app compares with the time it read when the page opened. Everything else is a deletion. The check runs after the whole pull is saved, and also when "Save" finds the reading gone.
+  - Less than 60 seconds apart is the same reading, saved by both phones: one row goes, the other stays in its place in the list, and the page closes in the same way.
+  - Known limit, harmless: if the reading was deleted in the health app on the other phone and a newer one is saved, the page also closes without a message.
   - Known limit, accepted: the person has to answer again, for the newer reading. It takes another phone syncing in the same moment, and a message would explain more than it helps. No new text.
 - Large text: one column, the page scrolls; the numbers and the safety lines come first, then the question. Screen reader order as in the table; the title is announced on opening, the number is read as "131 over 84 millimetres of mercury".
 
@@ -582,7 +584,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 21. Yesterday → saved with yesterday's date. Part 1: the sheet shows only Today and Yesterday. **(Part 2)** Another day → calendar; no day after today and none before the same day 5 years ago is drawn; the arrow at each end is gone.
 21a. **(2d)** From December 2026: month name → 2025 → September → 14 → "Sunday 14 September 2025" → Done → "14 September 2025 · Change". Open again: "Another day" is marked with that date. Back from the calendar: the date is unchanged.
 21b. **(2d)** Change a reading of 3 December: the calendar opens on it, chosen; no "saved date" choice any more. Tap Today by mistake, then Another day → 3 December is still easy to pick back.
-21c. **(2d)** 360 x 800 at 200%, three languages: every day at least 48 pt wide, six-week month scrolls to Done, week starts on Monday (AZ) and Sunday (JA). VoiceOver and TalkBack read full dates and "selected".
+21c. **(2d)** 360 x 800 at 200%, three languages: every day at least 48 pt wide, a clear gap between two-digit days and between weekday names, the chosen day in words at full size, six-week month scrolls to Done, week starts on Monday (AZ) and Sunday (JA). VoiceOver and TalkBack read full dates and "selected".
 22. No time for typed readings in 2d (Q-H1).
 22a. Part 1: "5.0" in mmol/L → step 2 line and the saved value show "5" (AZ "5,0" → "5"); "5.6" stays "5.6".
 23. Reading at 01:30 today counts as today for the urgent line (Q-H2).
@@ -607,6 +609,8 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 28e. A newer import on this phone while an unanswered reading is open: the page stays, the answer can be saved. After it closes, the import runs and the newer reading shows. Back without an answer → the newer one has replaced it.
 28f. Another phone replaces the open, unanswered reading, with "Yes" chosen but not saved: the page closes with no message and no toast; the newer reading shows as not answered; "Yes" is saved nowhere. The same with the delete window open.
 28g. The open reading is deleted on another phone, or in the health app with no newer reading: "This reading was deleted.". "Delete my health information" or the agreement turned off while it is open: Home at once, no waiting, and the waiting import doesn't bring anything back.
+28h. Both phones save the same reading offline, and the page of the row that goes is open: it closes without a message, and the other row is still there.
+28i. The open reading was replaced, and Save is tapped before the page has closed: no "Reading saved.", no error line; the page closes without a message.
 
 **Past readings (part 2)**
 29. Three BP readings newest first; no colour, tick, arrow or badge on any row; answer words in line 2.

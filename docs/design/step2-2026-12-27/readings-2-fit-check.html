@@ -7,7 +7,7 @@
      (step2-connected-data-strings.md in the Connected data branch). `new2d`: Seima's texts (../../localisation/step2-2d-strings.md, 0.1).
      4576 px wide, three rows: AZ, JA, then the English calendar. Phone: 360 x 800, 32 pt status bar.
      200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen. Windows are drawn whole on a plain page.
-     Page titles and the letters over the calendar stop at 150% (health-numbers.md 4.6 and 6).
+     Page titles and day numbers stop at 150%, weekday names at 120% (health-numbers.md 4.6 and 6).
      A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -53,8 +53,10 @@ b{font-weight:600}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .days span{text-align:center;color:#6B5744;font-size:calc(15px*var(--t));line-height:calc(24px*var(--t))}
 .days div{height:48px;display:flex;align-items:center;justify-content:center;font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums}
-.big .days div{height:56px}
+.big .days div{height:56px;font-size:27px}
+.big .days span{font-size:18px;line-height:28px}
 .days div.on{background:#A84E0C;color:#fff;border-radius:28px;font-weight:600}
+.big .days div.on{height:48px;align-self:center}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .pick div{min-height:48px;border-radius:26px;background:#fff;border:1px solid #8C7355;display:flex;align-items:center;justify-content:center}
 .big .pick{grid-template-columns:repeat(2,minmax(0,1fr))}
