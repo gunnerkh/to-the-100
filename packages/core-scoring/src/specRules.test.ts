@@ -330,7 +330,8 @@ describe('6.5 Health numbers', () => {
   })
 
   it('no answer is never treated as good', () => {
-    const unanswered = { measuredDaysAgo: 30 } as unknown as NonNullable<NonNullable<ScoringInput['healthNumbers']>['cholesterol']>
+    const unanswered = { measuredDaysAgo: 30 }
+    // @ts-expect-error a reading without an answer isn't valid input; saved data could still hold one
     const result = score({ healthNumbers: { cholesterol: unanswered } })
     expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBeNull()
   })

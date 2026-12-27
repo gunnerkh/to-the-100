@@ -37,7 +37,8 @@ type CrisisLineDetails = {
   sourceUrl: string
 }
 
-// A verified entry must say who verified it and when (need-help.md 5.2 step G); a draft has neither.
+// A verified entry says when it was verified and in which role, never the person's name (need-help.md 5.2 step G).
+// A draft has neither.
 type VerifiedEntry = { verified: true; verifiedBy: string; dateChecked: string }
 type DraftEntry = { verified: false; verifiedBy: null; dateChecked: null }
 
