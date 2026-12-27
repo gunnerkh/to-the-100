@@ -128,7 +128,7 @@ The examples above show the format only. They are not answers.
 | Draft questions (3.4 item 4) and follow-up questions | 1-2 |
 | **Total** | **about 11-17 hours**, over about 1-2 weeks in short sessions |
 
-**Contract:** hourly with a cap (for example 18 hours), confidentiality (no public MT or AI tools, no sharing the list), we own the text they write, a reviewer name for the sign-off record, and the right to stop at any time and be paid for hours worked (section 1.1). Kataoka collects 2-3 quotes.
+**Contract:** hourly with a cap (for example 18 hours), confidentiality (no public MT or AI tools, no sharing the list), we own the text they write, a reviewer name for the sign-off record (kept privately, never in this public repository), and the right to stop at any time and be paid for hours worked (section 1.1). Kataoka collects 2-3 quotes.
 
 ---
 

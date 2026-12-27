@@ -37,7 +37,7 @@ The clear changes are already made in need-help.md (draft 0.3) and paywall.md. T
 
 1. Sign off the EN strings (need-help 7.1) and the back-translations of AZ and JA.
 2. Review the phrase lists and the test set thresholds (H2).
-3. Call or message every line in section 2 and fill in "verified by" and "date checked" in `crisisLines.v1`.
+3. Call or message every line in section 2 and fill in "verified by" (the role, never the name) and "date checked" in `crisisLines.v1`.
 4. Confirm that "If you're in danger now, call {number}" is the wording they want for the emergency block.
 
 ---
