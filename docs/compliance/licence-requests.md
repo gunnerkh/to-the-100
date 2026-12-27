@@ -26,7 +26,7 @@ WHO's permissions page says Creative Commons use covers only non-commercial use,
 > **Since 27 Dec 2026 these steps are for WHO-5 only,** when the team plans the wellbeing questions.
 
 1. Founder fills in the brackets below and signs.
-2. Submit the WHO-5 and AUDIT-C requests as **two separate** entries in the WHO form, each with a direct link to the WHO document, and paste the email text into the description field.
+2. Submit the WHO-5 request in the WHO form, with a direct link to the WHO document, and paste the email text into the description field. No request for AUDIT-C: we use our own three questions (decision 97).
 3. Send the WHO-5 courtesy note (section 3.2) to the Psychiatric Research Unit (find the current contact on the Region Hovedstaden Psychiatry website; verify).
 4. Send the Japanese-translation requests (section 5) only after we have confirmed who holds the rights.
 5. Log each reference ID and date in the tracker (section 7). Chase after 3 weeks. If there is no answer after 6 weeks, start the fallback (section 6) so the screens are not blocked.

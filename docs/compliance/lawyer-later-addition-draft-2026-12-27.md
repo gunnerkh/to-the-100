@@ -17,7 +17,7 @@ On iPhone, users do the same in Apple Health. In our app they can still turn off
 
 **Questions**
 1. Is it enough that a single item can be turned off only in the phone's health settings?
-2. A user can't delete one item alone in the app (for example only the steps), only all health information. Is that enough? What must we do if someone asks us to delete just one item?
+2. A user can't delete one item alone in the app (for example only the steps), only all health information. One exception is planned: a single weight from the health app can be deleted in Profile (section 2). Is that enough? What must we do if someone asks us to delete just one item?
 
 ## 2. More items from the phone's health app **[planned, not read today]**
 
@@ -27,7 +27,7 @@ Attachment B already names exercise sessions and weight as planned. New:
 - **On iPhone also birth year** (not the full date), **sex and wheelchair use,** from Apple Health.
 - Height and these three only fill in the user's profile. Each one is saved only if the user accepts it. After "Delete my health information", birth year, sex and height stay in the profile, as today; wheelchair use is deleted. The delete text in attachment B would say so for height.
 - **Weight:** we would keep the latest weight with its date, on the phone and, for users who are signed in, in their account on our server. It counts in the score for 90 days, and Android lets us read only about 30 days back. After the 90 days we keep it only so that the app can hold back its "Body" suggestions for someone with a low weight, until there is a newer weight or the user deletes it.
-- **When a newer weight replaces it, or the user deletes it,** we remove the number. An older weight can stay for a short time next to a newer one, until the score for the past days is worked out. The date without a number stays until the user deletes all health information or the account. For a weight deleted in our app we also keep a "deleted here" mark, so that the same weight isn't copied again.
+- **When a newer weight replaces it, or the user deletes it,** we remove the number. An older weight can stay for a short time next to a newer one, until the score for the past days is worked out, or until the newer one is 7 days old, whichever comes first. Then we remove its number. The date without a number stays until the user deletes all health information or the account. For a weight deleted in our app we also keep a "deleted here" mark, so that the same weight isn't copied again.
 - **Less is saved than attachment B planned.** It marks "one value per day (for example your steps for the day)" and daily totals on our server as planned. The app reads steps, sleep and exercise sessions when it is used, and doesn't save them. It saves what it works out from them: the daily score, the result for each area, and the days that count for the weekly focus (for example, days with 7,000 steps or more). **[We tell you before that changes.]**
 
 The lines in attachment B would become:
@@ -69,4 +69,5 @@ We don't use the published questionnaire AUDIT-C. We wrote three questions of ou
 - The texts in attachment D about turning health information off, and about starting again after a delete, change too when these items are read ([rulings of 27 Dec, 3.1](rulings-2026-12-27.md#31-app-texts-that-change-in-the-pull-request-that-asks-for-the-permissions)). Add them here before sending.
 - Part 1 says that past scores stay. Don't send it before the score history fix is merged.
 - Before sending: Hirao and Sulaman confirm what is saved and where, and Dr. Fatima checks every statement against the build.
+- Blood pressure from the health app isn't in this addition yet. Before anyone outside the team gets it, add: what is saved and where, that a single reading can be deleted too (part 1, question 2), the "deleted here" mark, and that a phone offline for more than 30 days can bring a deleted reading back ([rulings 6.1](rulings-2026-12-27.md#61-hiraos-storage-rule-accepted-27-dec-2026)).
 - If attachment B gets a new version for another reason, parts 1 and 2 go into it, and only part 3 is sent as an addition.
