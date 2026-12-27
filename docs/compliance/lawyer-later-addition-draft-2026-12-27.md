@@ -39,7 +39,7 @@ The lines in attachment B would become:
 **Questions**
 1. The health agreement says "the health data you allow us to read". Does that cover these items, or must we name them and ask users again? (See question L13.)
 2. Wheelchair use can show a disability. Is it enough that the user allows it in Apple Health, has agreed to the health agreement, and accepts it in the profile?
-3. May the dates of replaced and deleted weights, without a number, stay until the user deletes all health information or the account?
+3. May the dates of replaced and deleted weights, without a number, stay until the user deletes all health information or the account? For a replaced weight, the app needs the date to tell "replaced" from "deleted", so that yesterday's score stays right. For a deleted weight, it needs the date so that the same weight isn't copied again.
 4. The export shows such a date, but not the "deleted here" mark. May we leave the mark out of the export?
 
 ## 3. Our own three questions about alcohol
