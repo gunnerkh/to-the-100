@@ -373,7 +373,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
       )}
 
       {number === 'bloodPressure' ? (
-        <View style={isStacked ? styles.group : styles.boxesInRow}>
+        <View style={isStacked ? styles.boxesStacked : styles.boxesInRow}>
           <ValueBox
             ref={topRef}
             label={t('healthNumbers.entry.bp.top')}
@@ -623,6 +623,10 @@ const styles = StyleSheet.create({
   },
   group: {
     gap: spacing.item,
+  },
+  // More space than between a label and its own box (Halimat, 27 Dec).
+  boxesStacked: {
+    gap: spacing.card,
   },
   boxesInRow: {
     flexDirection: 'row',
