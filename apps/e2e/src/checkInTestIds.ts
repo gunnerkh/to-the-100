@@ -20,6 +20,8 @@ export const checkInTestIds = [
   // Card A: sleep confirm, only when no sleep data arrived
   'checkIn.sleep',
   'checkIn.sleep.answer.yes',
+  'checkIn.sleep.confirmed',
+  'checkIn.sleep.clear',
   // Card B: mood, always. Faces 1 (very low) to 5 (very happy; face 1 is not used by a flow yet); "Need help?" is always on the card
   'checkIn.mood',
   'checkIn.mood.answer.2',

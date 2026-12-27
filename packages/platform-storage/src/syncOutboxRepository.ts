@@ -63,7 +63,8 @@ const nextSequence = async (db: SqlDatabase): Promise<number> => {
 export const enqueueSyncChange = async (
   db: SqlDatabase,
   table: string,
-  record: SyncPayload,
+  // The whole record, or for a table that allows it (check-in sleep times, RF-227) only the fields to change.
+  record: { id: string } & Partial<SyncPayload>,
   operation: SyncOperation,
 ): Promise<void> => {
   const sequence = await nextSequence(db)

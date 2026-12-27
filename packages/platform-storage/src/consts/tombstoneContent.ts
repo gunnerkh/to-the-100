@@ -157,6 +157,14 @@ const setupAnswersContent: ContentColumns = {
   },
 }
 
+// Migration 21, frozen: checkins gains `sleep_sync`, which only this phone has (its triggers are re-created).
+const sleepTimesContent: ContentColumns = {
+  checkins: {
+    ...migration9Content.checkins,
+    sleep_sync: '0',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -168,6 +176,7 @@ export const tombstoneContent: ContentColumns = {
   ...scoreSnapshotsContent,
   ...foodDayMarkContent,
   ...setupAnswersContent,
+  ...sleepTimesContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -497,4 +506,16 @@ export const setupAnswersStatements = (): string[] => [
    ) STRICT`,
   'CREATE UNIQUE INDEX review_days_from_day_live ON review_days (from_day) WHERE deleted = 0',
   ...tombstoneContentStatements(setupAnswersContent),
+]
+
+// Migration 21 (RF-210 part S): how the sleep times of a check-in stand against the account's (checkInRepository.ts,
+// `sleepSync`). Times confirmed before this are marked 2: the account may not have them. Clearing the download position
+// brings every check-in again once, now with the account's times.
+export const sleepTimesStatements = (): string[] => [
+  'ALTER TABLE checkins ADD COLUMN sleep_sync INTEGER NOT NULL DEFAULT 0 CHECK (sleep_sync IN (0, 1, 2))',
+  'DROP TRIGGER checkins_tombstone_clear_update',
+  'DROP TRIGGER checkins_tombstone_clear_insert',
+  ...tombstoneContentStatements(sleepTimesContent),
+  'UPDATE checkins SET sleep_sync = 2 WHERE deleted = 0 AND (sleep_start IS NOT NULL OR sleep_end IS NOT NULL)',
+  "DELETE FROM sync_state WHERE key = 'cursor.checkins'",
 ]

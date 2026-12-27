@@ -42,6 +42,7 @@ const checkIns = (days: number): Row[] =>
       extras: index % 6 === 0 ? '["sauna","hobby"]' : null,
       sleep_start: `${day}T23:10:00.000Z`,
       sleep_end: `${day}T06:45:00.000Z`,
+      sleep_sync: index % 3,
       done_at: isAnswered ? onThisPhone(day) : null,
       updated_at: index % 2 === 0 ? onThisPhone(day) : fromServer(day),
       deleted: 0,

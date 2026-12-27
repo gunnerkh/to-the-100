@@ -72,6 +72,15 @@ describe('Me → Sign out', () => {
     expect(shown()).toEqual(['review', 'sleep', 'setup'])
   })
 
+  it('sleep times the account has: no line (RF-210 part S)', async () => {
+    const db = await withHalfReview(false)
+    await createCheckInRepository(db).saveAnswers('2026-12-19', { sleepStart: '23:00', sleepEnd: '07:00' }, options)
+    await db.run('UPDATE checkins SET sleep_sync = 0')
+    await openSignOut({ reasons: ['travel'] }, db)
+    await screen.findByTestId('me.signOut.phoneOnly')
+    expect(shown()).toEqual(['review', 'setup'])
+  })
+
   it('a finished review is not an unfinished one', async () => {
     await openSignOut({ reasons: ['travel'] }, await withHalfReview(true))
     await screen.findByTestId('me.signOut.phoneOnly')

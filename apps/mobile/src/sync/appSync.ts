@@ -17,6 +17,7 @@ import {
   createSetupAnswersRepository,
   countHeldReviewDay,
   countHeldSetupAnswers,
+  countSleepTimesToCompare,
   countWaitingReviewDays,
   profileCopyPendingKey,
   queueFirstScoreEvent,
@@ -97,6 +98,7 @@ import {
   type RefreshSession,
   type RpcCaller,
   type SyncClient,
+  type SyncClientOptions,
   type SyncRunResult,
   type SyncTable,
   type UnsyncedChanges,
@@ -715,35 +717,40 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // own, as the two can run at the same time. The erase, the account binding and the screens keep the plain handle.
   const createPassStorage = (options?: Parameters<typeof createHealthEraseGuard>[1]) => {
     const guard = createHealthEraseGuard(db, options)
-    const records = createRecordRepositories(guard.db, onRecordChanged)
-    const passState = createSyncStateRepository(guard.db)
-    const tables = localSyncTables({
-      userSettings: createUserSettingsRepository(guard.db),
-      consents: createConsentSyncRepository(guard.db),
-      checkIns: records.checkIns,
-      foodDays: records.foodDays,
-      weekly: { weeklyAnswers: records.weeklyAnswers, periodicAnswers: records.periodicAnswers, focus: records.focus },
-      tobacco: records.tobacco,
-      profile: records.profile,
-      focusDays: records.focusDays,
-      healthNumbers: records.healthNumbers,
-      healthNumberSettings: records.healthNumberSettings,
-      scoreSnapshots: records.scoreSnapshots,
-      setupAnswers: records.setupAnswers,
-      reviewDays: records.reviewDays,
-    })
-    return {
-      guard,
-      records,
-      state: passState,
-      outbox: createOutboxAdapter(createSyncOutboxRepository(guard.db)),
-      pullTables: pullTablesFor(tables),
-      store: createSyncStoreAdapter({
-        tables,
+    const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void) => {
+      const records = createRecordRepositories(passDb, onRecordChanged)
+      const passState = createSyncStateRepository(passDb)
+      const tables = localSyncTables({
+        userSettings: createUserSettingsRepository(passDb),
+        consents: createConsentSyncRepository(passDb),
+        checkIns: records.checkIns,
+        foodDays: records.foodDays,
+        weekly: { weeklyAnswers: records.weeklyAnswers, periodicAnswers: records.periodicAnswers, focus: records.focus },
+        tobacco: records.tobacco,
+        profile: records.profile,
+        focusDays: records.focusDays,
+        healthNumbers: records.healthNumbers,
+        healthNumberSettings: records.healthNumberSettings,
+        scoreSnapshots: records.scoreSnapshots,
+        setupAnswers: records.setupAnswers,
+        reviewDays: records.reviewDays,
+      })
+      return {
+        records,
         state: passState,
-        onWritten: (table) => listeners.get(table)?.forEach((listener) => listener()),
-      }),
+        outbox: createOutboxAdapter(createSyncOutboxRepository(passDb)),
+        pullTables: pullTablesFor(tables),
+        store: createSyncStoreAdapter({ tables, state: passState, onWritten }),
+      }
     }
+    const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
+    const inTransaction: NonNullable<SyncClientOptions['inTransaction']> = async (task) => {
+      const written = new Set<SyncTable>()
+      await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
+      // Only what was really saved, and only now that a screen can read it.
+      written.forEach(reload)
+    }
+    return { guard, inTransaction, ...storageOn(guard.db, reload) }
   }
   const fullPass = createPassStorage()
   const consentsPass = createPassStorage()
@@ -850,6 +857,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch }),
         outbox: fullPass.outbox,
         store: fullPass.store,
+        inTransaction: fullPass.inTransaction,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
         beforeRun: fullPass.guard.begin,
@@ -862,6 +870,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       transport: createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch }),
       outbox: consentsOnlyOutbox(storage.outbox),
       store: storage.store,
+      inTransaction: storage.inTransaction,
       pullTables: tables,
       retry: { isRetryable: isRetryableSyncError },
       beforeRun: storage.guard.begin,
@@ -1156,6 +1165,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         scheduler.request('settleHeld')
       }
     }
+    // Sleep times from before they synced, which the pull showed the account doesn't have (RF-210 part S): one more pass.
+    if (await fullPass.records.checkIns.hasSleepTimesToSend()) scheduler.request('recordSaved')
     await settleOnboardingCopies(heldBack)
   }
 
@@ -1381,17 +1392,35 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     resume: scheduler.resume,
     signOut: async () => {
       // Offline, refused or slow: the count below says what did not make it.
+      let isOver = false
+      const lastPasses = async () => {
+        const passed = await trackedSyncNow()
+        // A complete pass may only just have found sleep times the account doesn't have (RF-210 part S). One more sends them,
+        // within the same limit, and never after it: the phone may be wiped by then.
+        if (typeof passed !== 'object' || passed.status !== 'complete') return
+        if ((await own.checkIns.hasSleepTimesToSend()) && !isOver) await trackedSyncNow()
+      }
       await withinLimit(
-        trackedSyncNow().catch(() => undefined),
+        lastPasses().catch(() => undefined),
         signOutSyncLimitMs,
       )
-      const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
-      const held = await countHeldOnboardingCopies(db)
-      // A change of the review day can be made with health information off; it then waits here for good, so it is held too.
-      const waitingReviewDays = await countWaitingReviewDays(db)
-      const consentOn = held + waitingReviewDays > 0 && (await hasHealthConsent())
+      isOver = true
+      let changes = { pending: 0, stuck: 0 }
+      let held = 0
+      let waitingReviewDays = 0
+      let sleepTimes = 0
+      // One transaction: a pass that is still running can move a night into the outbox between two counts, and both miss it.
+      await db.transaction(async (transaction) => {
+        changes = await countUnsyncedChanges(createSyncOutboxRepository(transaction), { db: transaction, tables: localOnlyRecordTables })
+        held = await countHeldOnboardingCopies(transaction)
+        // A change of the review day can be made with health information off; it then waits here for good, so it is held too.
+        waitingReviewDays = await countWaitingReviewDays(transaction)
+        // With health information off they are named by the screen's line about sleep times, not by the held line.
+        sleepTimes = await countSleepTimesToCompare(transaction)
+      })
+      const consentOn = held + waitingReviewDays + sleepTimes > 0 && (await hasHealthConsent())
       return {
-        pending: changes.pending + (consentOn ? held : -waitingReviewDays),
+        pending: changes.pending + (consentOn ? held + sleepTimes : -waitingReviewDays),
         stuck: changes.stuck,
         heldOnPhone: held + waitingReviewDays > 0 && !consentOn,
         healthErasePending: (await eraseStore.getState()).serverErasePending,

@@ -297,7 +297,7 @@ describe('an erase at every point of a pass (RF-131)', () => {
     expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
   })
 
-  it('the same with an edit made during the upload, erased just before that edit is queued again: it is not sent', async () => {
+  it('the same with an edit made during the upload, erased while the phone moves that edit: it is not sent', async () => {
     const server = createServer()
     const sync = await open(server.rpc)
     await sync.checkIns.saveAnswers(otherDay, { mood: 2 }, at())
@@ -305,19 +305,22 @@ describe('an erase at every point of a pass (RF-131)', () => {
     const pass = sync.syncNow()
     await reached
     await sync.checkIns.saveAnswers(otherDay, { mood: 1 }, at())
-    // The pass reads the edited day, and the erase commits before the pass writes anything.
+    // The erase starts right after the pass read the edited day. It waits until the pass has moved the edit, then deletes it.
     const { getAll } = db
+    let erasing: Promise<void> | undefined
     db.getAll = async <Row,>(sql: string, params?: SqlParams) => {
       const rows = await getAll<Row>(sql, params)
       if (/FROM checkins WHERE id IN/.test(sql)) {
         db.getAll = getAll
-        await erased(sync)
+        erasing = erased(sync)
       }
       return rows
     }
     release()
-    expect(await pass).toMatchObject({ status: 'complete' })
-    expect(db.getAll).toBe(getAll)
+    await pass
+    expect(erasing).toBeDefined()
+    await erasing
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
     expect(server.calls.filter((name) => name === 'sync_push:checkins')).toHaveLength(1)
     expect([server.rows('checkins'), await liveDays(), await queued('checkins')]).toEqual([[], [], 0])
   })

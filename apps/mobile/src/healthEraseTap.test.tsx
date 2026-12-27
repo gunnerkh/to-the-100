@@ -134,7 +134,7 @@ const dayOf = async ({ sync }: Phone, day: string) => {
   return answers
 }
 
-/** What the phone and the server hold for `day`. Sleep times never leave the phone. */
+/** What the phone and the server hold for `day`. The sleep times: sleepTimesSync.test.ts. */
 const expectDay = async ({ phone, server }: App, day: string, answers: Partial<CheckInAnswers> | null) => {
   const expected = answers && { ...emptyCheckIn, doneAt: null, ...answers }
   expect(await dayOf(phone, day)).toEqual(expected)

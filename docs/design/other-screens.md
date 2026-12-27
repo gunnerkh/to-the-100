@@ -863,7 +863,7 @@ Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). 
 | Heading | `heading` | With the card | Saved only on this phone |
 | Intro | `intro` | With the card | If you sign out now, these are deleted and won't come back: |
 | 1 | `unfinishedReview` | An unfinished weekly review exists | The answers in your unfinished weekly review |
-| 2 | `sleepTimes` | Until Part S, at least one time confirmed | The sleep times you confirmed |
+| 2 | `sleepTimes` | A time confirmed on this phone isn't in the account yet (RF-210 part S), also with health information off | The sleep times you confirmed |
 | 3 | `logDetails` | At least one food or drink log | Some details of your food and drink logs, such as amounts of alcohol |
 | 4 | `setupAnswers` | At least one of the four answered. One fixed text, whatever was answered | Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke |
 | Last | `export` | With the card | To keep a copy, export your data first. |
