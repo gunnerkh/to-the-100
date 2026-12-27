@@ -74,7 +74,7 @@ All seven are `pending` and `seed`, so each needs `--include-pending` and the de
 | Check | Run A (23:20 on D) | Runs B and C (00:20 or 03:20 on D: the check-in day is still D-1) |
 |---|---|---|
 | Home → Today → Steps row | A number: **6,654** of the goal (111 + 6,543) | A number: **4,321** of the goal (D-1) |
-| `tothe100://debug/health` (development only; reads Health Connect directly, **without** the app's floor) | D-1 4,321; D 6,654 | D-1 4,321; D 111 |
+| `tothe100://debug/health` (development only; reads steps and sleep from Health Connect directly, **without** the app's floor; only the list of apps uses it) | D-1 4,321; D 6,654 | D-1 4,321; D 111 |
 
 If C1 shows no number, Health Connect isn't feeding the app: stop and record Env, the rest of the run would prove nothing.
 
