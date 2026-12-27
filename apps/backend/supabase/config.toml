@@ -158,6 +158,11 @@ max_indexes = 5
 # Vector Buckets is available to Supabase Pro plan.
 # [storage.vector.buckets.documents-openai]
 
+# SEC-001 (architecture 8.1): people sign in with a code sent by email, never with a password. The sign-in settings below
+# are the ones every hosted project needs too; nothing here is looser for local use. This file does not reach a hosted
+# project by itself: set them there by hand (README "Sign-in settings"). scripts/check-release-config.sh checks this
+# file, scripts/check-launch.sh the hosted project. The local difference: without [auth.email.smtp] the CLI ignores
+# email_sent, and the rate limits per address of the network are not applied, so the test suites can run.
 [auth]
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
@@ -176,7 +181,7 @@ enable_refresh_token_rotation = true
 # Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
-# Allow/disallow new user signups to your project.
+# Allow/disallow new user signups to your project. Must stay on: with it off, a new person can't get a code either.
 enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
@@ -211,21 +216,23 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
+# Allow/disallow new user signups via email to your project. Must stay on: the same switch covers codes and passwords, so
+# passwords are kept out by migration 20270110100000 instead.
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
-# If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# If enabled, users need to confirm their email address before signing in. Must stay on (SEC-001): off, registering any
+# address gives a session for it at once.
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
-secure_password_change = false
+secure_password_change = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-max_frequency = "1s"
+max_frequency = "60s"
 # Number of characters used in the email OTP.
 otp_length = 6
-# Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# Number of seconds before the email OTP expires (defaults to 1 hour). templates/sign-in-code.html says "10 minutes".
+otp_expiry = 600
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]

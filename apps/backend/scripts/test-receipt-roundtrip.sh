@@ -15,7 +15,7 @@
 #      the deleted user 401 (the original problem, kept as a regression marker)
 #   8. the anon key cannot call account_deletion_receipt_found through PostgREST; the service role can, with "\\x<hex>"
 #   9. the edge runtime's logs contain neither receipt nor hash
-# Then it removes its own receipt and deletion-log rows. Tokens, keys, the receipt and the password are never printed.
+# Then it removes its own receipt and deletion-log rows. Tokens, keys, the receipt and the sign-in code are never printed.
 #
 # Skips with exit 0 when the Supabase CLI or Docker is missing, like scripts/test.sh; with REQUIRE_DATABASE=1 a skip
 # is a failure. KEEP_STACK=1 leaves a stack this script started running (a stack that was already running is
@@ -148,15 +148,18 @@ done
 [ "$ready" = "1" ] || { echo "${prefix}: FAILED: account-deletion-status did not answer (last HTTP ${code:-none})"; exit 1; }
 pass "edge runtime serves account-deletion-status without any key (400 for a bad body)"
 
-# 2. A throwaway user. The address uses the reserved .test domain; the password is random and never printed.
+# 2. A throwaway user. The address uses the reserved .test domain. It signs in with a code, as the app does (no account
+# has a password, SEC-001); generate_link answers the code without sending an email.
 email="receipt-$(openssl rand -hex 6)@example.test"
-password="$(openssl rand -hex 24)"
 code="$(call POST /auth/v1/admin/users \
-  "{\"email\":\"${email}\",\"password\":\"${password}\",\"email_confirm\":true}" "$work_dir/service.h")"
+  "{\"email\":\"${email}\",\"email_confirm\":true}" "$work_dir/service.h")"
 user_id="$(body_field id)"
 [ "$code" = "200" ] && [ -n "$user_id" ] || { echo "${prefix}: FAILED: could not create a user (HTTP ${code})"; exit 1; }
-code="$(call POST '/auth/v1/token?grant_type=password' \
-  "{\"email\":\"${email}\",\"password\":\"${password}\"}" "$work_dir/anon.h")"
+code="$(call POST /auth/v1/admin/generate_link "{\"type\":\"magiclink\",\"email\":\"${email}\"}" "$work_dir/service.h")"
+sign_in_code="$(body_field email_otp)"
+[ "$code" = "200" ] && [ -n "$sign_in_code" ] || { echo "${prefix}: FAILED: could not get a sign-in code (HTTP ${code})"; exit 1; }
+code="$(call POST /auth/v1/verify \
+  "{\"type\":\"email\",\"email\":\"${email}\",\"token\":\"${sign_in_code}\"}" "$work_dir/anon.h")"
 access_token="$(body_field access_token)"
 rm -f "$work_dir/body"
 [ "$code" = "200" ] && [ -n "$access_token" ] || { echo "${prefix}: FAILED: could not sign the user in (HTTP ${code})"; exit 1; }
