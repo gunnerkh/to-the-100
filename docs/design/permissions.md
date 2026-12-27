@@ -114,11 +114,11 @@ Required by Health Connect. Android only. One page, reached two ways (the same s
 
 | Heading | Cards (rows of the list; "+" = together in one row) |
 |---|---|
-| What we read and why (5) | 6 · 7 · 8 · 9 · 10 · 11 — then a second card: 12 · 13 · 14 |
+| What we read and why (5) | 6 · 7 · 8 · 9 · 10 · 11 — then a second card: 12 · 13 · 14 · 14b |
 | Where it's kept and how long (15) | 16+17 · 18 · 19 · 20+21 · 22 · 23+24 · 25+26 · 27 |
 | Who can see it (28) | 29 or 30 · 31 · 32 |
 | What we never do (33) | 34 · 35 · 36 · 37 |
-| How to stop and delete (38) | Stop: 39+40 · 41+42 — one item: 43 · 44 — health information: 45+46 or 47+48 · 49+50 — everything: 51 or 52 · 53+54 — last: 55 · 56 |
+| How to stop and delete (38) | Stop: 39+40 · 41+42 — one item: 43 · 44 — keep a copy first: 56 (a card of its own, before both ways to delete everything saved) — health information: 45+46+48, with accounts 45+47+47b+47c+48 · 49+50 — everything: 51, with accounts 52+52b · 53+54 — last: 55 |
 | How we protect it (57) | 58+59+60 |
 | Contact (61) | 62 · 63 · 64 · 65. When 62 and 63 are known, the address opens the mail app (a second thing that can be tapped; decide then) |
 
@@ -136,7 +136,7 @@ The three texts here (heading, link, small text) aren't in the signed list yet: 
 
 **Large text and screen reader**
 - Everything grows to 200%, the title and the top bar too. "Back to Health Connect" then takes two lines and stays in words, also from 150% (other pages show only the arrow there): here it says where it leads.
-- Focus starts on the title. Order: title, version, introduction, then heading by heading; "Back to Health Connect" comes before the title. The title and every heading are marked as headings. Each row is one element. "→" is read as "then" (`pathArrowA11y`).
+- Focus starts on the title. Order: title, version, introduction, then heading by heading; "Back to Health Connect" comes before the title. The title and every heading are marked as headings. Each line of the list is one element, not the whole row: some rows have five lines, too long to hear in one go. "→" is read as "then" (`pathArrowA11y`).
 - Test IDs: `healthConnectPage` with `.screen`, `.back`, `.title`, `.version`, and `.line.<key>` for each line, for example `.line.keptPhone`.
 
 **Rules:**

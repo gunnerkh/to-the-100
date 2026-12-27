@@ -15,7 +15,7 @@ body{width:max-content;background:#E7E3DB;font-family:-apple-system,BlinkMacSyst
 .set.large{--k:2;--w:360px}
 .set + .set{margin-top:56px}
 .col{width:var(--w);flex:none}
-.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:78px;display:flex;align-items:flex-end}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;white-space:nowrap}
 .phone,.part{position:relative;width:var(--w);background:var(--bg);color:var(--text);font-size:calc(17px*var(--k));line-height:calc(23px*var(--k));overflow:hidden}
 .phone{height:844px;border-radius:44px}
 .set.large .phone{height:800px}
@@ -68,7 +68,8 @@ var T = {
   11: ['B', '<b>Blood pressure:</b> your readings and when they were taken. For your "Health numbers" area. We ask you if a reading is in the target range your doctor gave you. Your score uses your answer, not the numbers. We don\'t check the numbers or warn you about them.'],
   12: ['', "We don't read anything else from Health Connect."],
   13: ['', "We read at most the last 31 days, and only while you're using Hale. We only read. We never add or change anything in Health Connect."],
-  14: ['', "We use this data only to show it to you in Hale, and for your habits score, your weekly focus and your suggestions. The score is about habits. It's not a medical test. It doesn't diagnose anything or predict your health. If you have questions about your health, talk to your doctor."],
+  14: ['', "We use this data only to show it to you in Hale, and for your habits score, your weekly focus and your suggestions."],
+  '14b': ['', "The score is about habits. It's not a medical test. It doesn't diagnose anything or predict your health. If you have questions about your health, talk to your doctor."],
   15: ['', "Where it's kept and how long"],
   16: ['', "We don't save your steps or your sleep from Health Connect. They stay in Health Connect, and Hale reads them there when you use it."],
   17: ['W', "We don't save your workouts from Health Connect either."],
@@ -90,7 +91,7 @@ var T = {
   36: ['', 'We never use it for decisions about loans, insurance or jobs, and we never give it to anyone for that.'],
   37: ['', 'We never give it to anyone else without your clear permission, unless the law requires it.'],
   38: ['', 'How to stop and delete'],
-  39: ['', 'You can turn off any item here in Health Connect at any time.'],
+  39: ['', 'You can turn off any item in Health Connect at any time.'],
   40: ['', "Hale then stops reading it. Data we don't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change."],
   41: ['', '<b>Stop everything:</b> in Hale, go to Me → Privacy and data and turn off "Health information for your score". Hale then stops reading from Health Connect and stops using your health information. What\'s already saved stays, but isn\'t used. If you want to turn it on again, we show you the agreement first.'],
   42: ['A', "What's already in your account stays there, until you delete it."],
@@ -98,27 +99,30 @@ var T = {
   44: ['B', '<b>Delete a blood pressure reading:</b> if you delete it in Health Connect, we delete our copy and your answer the next time we read your blood pressure, if we can still read that day. You can also delete it in Hale.'],
   45: ['', '<b>Delete your health information:</b> in Hale, go to Me → Privacy and data → Delete my health information. The app first shows you what is deleted and what stays.'],
   46: ['P', 'It is deleted from this phone straight away.'],
-  47: ['A', 'It is deleted from this phone and our servers straight away, and from backup copies within 30 days. If this phone is offline, our servers delete it the next time you open Hale here, signed in and with an internet connection. Your other phones delete it the next time you open Hale there, signed in and with an internet connection.'],
+  47: ['A', 'It is deleted from this phone and our servers straight away, and from backup copies within 30 days.'],
+  '47b': ['A', 'If this phone is offline, our servers delete it the next time you open Hale here, signed in and with an internet connection.'],
+  '47c': ['A', 'Your other phones delete it the next time you open Hale there, signed in and with an internet connection.'],
   48: ['', "We keep a record of what you agreed to and turned off, to show that we followed your choices. Your health data isn't in it."],
   49: ['', "After you delete your health information, Hale doesn't bring back the days you deleted. If health information is still on, it reads only new data. Steps start again with the next full day, at midnight. To stop that, turn off health information first."],
   50: ['H', 'Only your latest height can be older. We save it only if you accept it.'],
   51: ['P', '<b>Delete everything:</b> in Hale, go to Me → Privacy and data → Delete my account. Everything Hale has saved on this phone is deleted.'],
-  52: ['A', "<b>Delete your account:</b> in Hale, go to Me → Privacy and data → Delete my account. Everything is deleted from this phone and our servers straight away, and from backup copies within 30 days. For 30 days, we keep a note about the deletion, so that we can finish it and answer questions. It has your account's ID, the dates of each step, the number of tries, any error code, and whether an Apple sign-in had to be cancelled."],
+  52: ['A', "<b>Delete your account:</b> in Hale, go to Me → Privacy and data → Delete my account. Everything is deleted from this phone and our servers straight away, and from backup copies within 30 days."],
+  '52b': ['A', "For 30 days, we keep a note about the deletion, so that we can finish it and answer questions. It has your account's ID and technical details, such as dates and error codes. Your health data isn't in it."],
   53: ['', 'If you delete the app from your phone, everything it saved on the phone is deleted too.'],
   54: ['A', 'Your account stays. To delete it, do that in Hale first.'],
   55: ['', 'None of this deletes anything in Health Connect. You can delete that data in Health Connect itself.'],
-  56: ['', 'To keep a copy, first go to Me → Privacy and data → Export my data.'],
+  56: ['', '<b>Keep a copy first:</b> before you delete your data in Hale, you can save a copy. Go to Me → Privacy and data → Export my data.'], // stands before 45
   57: ['', 'How we protect it'],
   58: ['', 'What we save on your phone is encrypted.'],
   59: ['A', 'What we save in your account is encrypted on the way to our servers and on our servers.']
 }
 // [heading, card, card, …]. A card has rows; a row has one or more lines that belong together. The order is the order of the list.
 var SECTIONS = [
-  [5, [[6], [7], [8], [9], [10], [11]], [[12], [13], [14]]],
+  [5, [[6], [7], [8], [9], [10], [11]], [[12], [13], [14], ['14b']]],
   [15, [[16, 17], [18], [19], [20, 21], [22], [23, 24], [27]]],
   [28, [[29], [31], [32]]],
   [33, [[34], [35], [36], [37]]],
-  [38, [[39, 40], [41, 42]], [[43], [44]], [[45, 46, 47, 48], [49, 50]], [[51], [52], [53, 54]], [[55], [56]]],
+  [38, [[39, 40], [41, 42]], [[43], [44]], [[56]], [[45, 46, 47, '47b', '47c', 48], [49, 50]], [[51], [52, '52b'], [53, 54]], [[55]]],
   [57, [[58, 59]]]
 ]
 function blocks(build, mark) {
@@ -171,11 +175,11 @@ function parts(set, name, all, limit) {
 var VIEWS = {
   light: function (set) { today(set, 'A', 'The whole page', 1500) },
   dark: function (set) { today(set, 'A', 'The whole page', 1500) },
-  phone: function (set) { today(set, 'P', 'The whole page, build without accounts', 1500) },
-  large: function (set) { today(set, 'A', 'The whole page at 200%', 2600) },
+  phone: function (set) { today(set, 'P', 'Without accounts', 1500) },
+  large: function (set) { today(set, 'A', 'Whole page, 200%', 2600) },
   later: function (set) {
     var all = blocks('AWKHB', true)
-    var made = parts(set, 'Later, with workouts, weight, height and blood pressure. Blue line: new', all, 1700)
+    var made = parts(set, 'Later (blue line: new)', all, 1700)
     var note = document.createElement('div')
     note.className = 'outside'
     note.textContent = 'Note, not on the screen: before any store release, the full privacy policy follows here, under a line and its own heading.'
@@ -184,8 +188,8 @@ var VIEWS = {
 }
 function today(set, build, name, limit) {
   var all = blocks(build, false)
-  phone(set, 'When it opens from Health Connect', all)
-  phone(set, 'Further down: the way back stays at the top', all, 'h38')
+  phone(set, 'As it opens', all)
+  phone(set, 'Further down', all, 'h38')
   parts(set, name, all, limit)
 }
 var only = location.hash.slice(1)
