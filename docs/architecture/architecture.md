@@ -1004,8 +1004,8 @@ So with phone A on version 2 and phone B on version 3, version 3 wins in either 
 **Tombstones ("markers") must live longer.** A phone may return months later with a live copy of a row that another phone sent again and that was then deleted and purged. It would bring the row back. So the purge of markers pauses while a row in `server_restores` exists. Dr. Fatima's conditions (27 Dec 2026):
 
 - **Only for tables whose markers are emptied** (5.3.5). `extras` is left out: its markers keep `extra_type`, which is content, and no phone holds that table yet. `profile`, `user_settings`, ended buddy links, events and AI counts keep their normal purge.
-- "Delete my health information" still removes the health markers and the person's `restored_row_stamps`, **except the one of the profile**. Account deletion removes everything.
-- **Why the profile's stamp stays:** the erase clears the wheelchair answer and so gives the profile a new time. Without the stamp, a newer height on a phone that comes back later would lose. It holds the row id, the owner and two times. After a restore the erase writes the profile even when there was no wheelchair answer, so the stamp doesn't show who had one. A phone that hasn't heard of the erase can't bring the answer back (`keep_erased_wheelchair`). The stamp ends with the marker pause.
+- "Delete my health information" still removes the health markers and the `restored_row_stamps` of the rows it deletes. **Rows that it keeps keep theirs** (the profile, settings, review days), or a newer version on a phone that comes back later would lose. Account deletion removes everything.
+- **Why the profile's stamp matters most:** the erase clears the wheelchair answer and so gives the profile a new time. Without the stamp, a newer height on a phone that comes back later would lose. It holds the row id, the owner and two times. After a restore the erase writes the profile even when there was no wheelchair answer, so the stamp doesn't show who had one. A phone that hasn't heard of the erase can't bring the answer back (`keep_erased_wheelchair`). The stamp ends with the marker pause.
 - Markers stay out of exports, buddy views and statistics.
 - **Every restore records an end date** (`markers_end_at`), at most 12 months later. Nothing happens by itself on that date. **Before it passes, stopping later phones from reviving rows must be built.**
 
@@ -1080,7 +1080,7 @@ Per phone: only the rows changed since the backup, about 10 a day, so about 10 r
 |---|---|---|
 | Export | Left out | Registered, left out: no content |
 | Delete my account | Gone with the database | Deleted through the registry |
-| Delete my health information | The ids stay; they aren't about the person. Queued health rows go, as today | The user's stamps are deleted by the erase, except the profile's (section 4) |
+| Delete my health information | The ids stay; they aren't about the person. Queued health rows go, as today | The erase deletes the stamps of the rows it deletes (section 4) |
 | Sign-out | Gone with the database. The next sign-in learns the id with one refused request and has nothing to send | Unchanged |
 
 The sign-out warning counts the queue, so rows still to be sent again are in it.

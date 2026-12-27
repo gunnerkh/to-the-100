@@ -19,7 +19,7 @@
 --
 -- A server that was never restored behaves as before; an app that sends no p_restore_id works until the first restore.
 -- Export: restored_row_stamps is registered, not exported (ids and times only), and deleted with the account and by "Delete
--- my health information", except the one of the profile (that row stays too). server_restores holds nothing about a person.
+-- my health information", except those of rows that it keeps (the profile, settings, review days). server_restores holds nothing about a person.
 -- pgTAP: 44_server_restore. Rollback: rollbacks/20270109100000_server_restore.down.sql, only for a server that was never restored.
 
 -- 1. Restores ----------------------------------------------------------------------------------------------------------------
@@ -602,7 +602,8 @@ grant execute on function public.sync_pull(text, text, integer, integer, uuid) t
 -- 5. The erase, shared -------------------------------------------------------------------------------------------------------
 
 -- Everything "Delete my health information" deletes for one person. Used by erase_my_health_data and by the preparation of
--- a restored server. The profile row stays, so its restore stamp stays too; every other stamp of the person goes.
+-- a restored server. The restore stamps go with their rows. Rows that stay (the profile, the settings, review days) keep
+-- theirs: without it a newer version on a phone that comes back later would lose.
 -- p_restored: this server was restored, or is being prepared. Then the profile is written even without a wheelchair answer,
 -- so the times next to it do not show who had one (Dr. Fatima, 27 Dec 2026).
 create function private.erase_health_rows(p_user_id uuid, p_restored boolean)
@@ -623,7 +624,10 @@ begin
     execute format('delete from public.%I where %I = $1', v_entry.table_name, v_entry.user_column)
     using p_user_id;
   end loop;
-  delete from private.restored_row_stamps s where s.user_id = p_user_id and s.table_name <> 'profile';
+  delete from private.restored_row_stamps s
+  where s.user_id = p_user_id and exists (
+    select 1 from private.user_data_tables r
+    where r.table_schema = 'public' and r.table_name = s.table_name and r.erase_with_health);
 
   -- RF-18 (Dr. Fatima 2026-12-06, 4.2 condition 2): events that show the person stored health data go too. The
   -- other events stay (they are not health data); account deletion removes all of them.

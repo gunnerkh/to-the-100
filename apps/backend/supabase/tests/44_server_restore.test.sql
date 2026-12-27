@@ -5,7 +5,7 @@
 -- rehearsal with real dumps is a later PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(112);
+select plan(113);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -687,6 +687,11 @@ insert into answers values
     '{"id": "43100000-0000-4000-8000-000000000001", "birth_year": 1963, "height_cm": 161}', now() - interval '40 hours')));
 select pg_temp.stamp('profile', '43100000-0000-4000-8000-000000000002', now() - interval '1 minute');
 select pg_temp.stamp('profile', '43100000-0000-4000-8000-000000000001', now() - interval '1 minute');
+-- S's first phone also sent an older review day and market. "Delete my health information" keeps both rows.
+select pg_temp.push('43000000-0000-4000-8000-000000000002', 'review_days', pg_temp.again(
+  jsonb_build_object('id', '43b00000-0000-4000-8000-000000000002', 'from_day', current_date, 'day', 'mon'), now() - interval '40 hours'));
+select pg_temp.push('43000000-0000-4000-8000-000000000002', 'user_settings', pg_temp.again(
+  '{"id": "43500000-0000-4000-8000-000000000002", "consent_market": "eu"}', now() - interval '20 hours'));
 update private.restored_row_stamps set stored_at = now() - interval '1 minute' where table_name = 'profile'
   and record_id in ('43100000-0000-4000-8000-000000000002', '43100000-0000-4000-8000-000000000001');
 select pg_temp.act_as('43000000-0000-4000-8000-000000000002');
@@ -697,10 +702,19 @@ select public.erase_my_health_data('43e00000-0000-4000-8000-000000000001');
 reset role;
 select results_eq(
   $$ select table_name, record_id, original_stamp, stored_at from private.restored_row_stamps
-     where user_id in ('43000000-0000-4000-8000-000000000001', '43000000-0000-4000-8000-000000000002') order by record_id $$,
+     where user_id in ('43000000-0000-4000-8000-000000000001', '43000000-0000-4000-8000-000000000002')
+       and table_name not in ('review_days', 'user_settings') order by record_id $$,
   $$ values ('profile'::text, '43100000-0000-4000-8000-000000000001'::uuid, now() - interval '40 hours', now()),
             ('profile', '43100000-0000-4000-8000-000000000002', now() - interval '40 hours', now()) $$,
-  'after the erase only the profile''s stamp stays, the same with and without a wheelchair answer');
+  'after the erase no stamp of a health row stays, and the profile''s is the same with and without a wheelchair answer');
+select pg_temp.push('43000000-0000-4000-8000-000000000002', 'review_days', pg_temp.again(
+  jsonb_build_object('id', '43b00000-0000-4000-8000-000000000002', 'from_day', current_date, 'day', 'sat'), now() - interval '30 hours'));
+select pg_temp.push('43000000-0000-4000-8000-000000000002', 'user_settings', pg_temp.again(
+  '{"id": "43500000-0000-4000-8000-000000000002", "consent_market": "uk"}', now() - interval '10 hours'));
+select results_eq(
+  $$ select r.day::text, u.consent_market::text from public.review_days r join public.user_settings u using (user_id)
+     where r.id = '43b00000-0000-4000-8000-000000000002' $$,
+  $$ values ('sat', 'uk') $$, 'the review day and the market keep their stamps, so a newer one from the second phone still wins');
 insert into answers values
   ('s_second', pg_temp.push('43000000-0000-4000-8000-000000000002', 'profile', pg_temp.again(
     '{"id": "43100000-0000-4000-8000-000000000002", "birth_year": 1962, "height_cm": 172, "wheelchair": true}',
@@ -715,7 +729,7 @@ select results_eq(
   $$ select height_cm::int, wheelchair from public.profile where user_id = '43000000-0000-4000-8000-000000000002' $$,
   $$ values (173, null::boolean) $$, 'nor when that phone has the profile under another id');
 select is((select count(*)::int from private.restored_row_stamps where user_id = '43000000-0000-4000-8000-000000000002'
-    and table_name <> 'profile')
+    and table_name not in ('profile', 'review_days', 'user_settings'))
   + (select count(*)::int from public.checkins where user_id = '43000000-0000-4000-8000-000000000002'), 0,
   '"Delete my health information" removes the health rows, their markers and their stamps');
 set local role service_role;
