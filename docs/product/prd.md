@@ -191,7 +191,7 @@ Acceptance criteria:
 Manual or voice entry of blood pressure, blood sugar and cholesterol; photo import of lab reports. Importing a lab report as a PDF file is in Coming soon (decision 71).
 
 Acceptance criteria:
-- Points for a value measured in the last 12 months plus the user's own answer to "Is this in the target range your doctor gave you?". The app never computes or labels a range.
+- A value counts in the score only if it was measured in the last 12 months **and** the user answers "Yes" to "Is this in the target range your doctor gave you?". It then gives full points. With "No" or "Not sure" it stays saved but is left out of the score, never counted as 0 (decision 96; team builds only until the physician signs; [scoring spec 6.5](../scoring/scoring-spec.md#65-health-numbers-10)). The app never computes or labels a range.
 - Lab import extracts values, units and date; the user confirms every value. **The photo is used only to read the values, then discarded: never stored or synced** (decision 67). Only the values the user confirms are kept (Dr. Fatima's ruling, PR #207). Keeping the photo, encrypted, on the phone is in Coming soon.
 - No interpretation text ("high", "abnormal") anywhere.
 - A lab report photo never counts toward the 3 free AI logs a day (team decision, [paywall 1](../design/paywall.md#1-what-is-paid-and-what-is-free)).
