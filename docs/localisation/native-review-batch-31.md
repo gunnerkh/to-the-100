@@ -15,7 +15,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | The AZ and JA of the page have the same meaning as the signed English | Dr. Fatima | Sending |
+| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first | Dr. Fatima | Sending |
 | 2 | The page is built and merged, so each row is the text in the app | Sulaman, then Kataoka | Sending |
 | 3 | Row 8: the word Health Connect itself shows for "Exercise", on a real phone in each language | Malik or Sulaman | Row 8 |
 | 4 | Founder sends it, **together with** [the page's text file](step2-health-connect-page-strings.md) | Founder | Answers |
@@ -36,7 +36,11 @@ The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-revie
 
 **The texts are in [step2-health-connect-page-strings.md](step2-health-connect-page-strings.md): English in section 2, AZ and JA with back-translations in section 6, with the same row numbers.** They are in one place only, so a correction never has to be made twice.
 
-**Look at these first:** 11 to 14b, 20, 30, 32, 34 to 37, 40, 41, 47 to 47c, 49, 50, 52 and 52b.
+**Read these first (Dr. Fatima's list):**
+- **Azerbaijani:** 7, 25, 36, 37 and 50
+- **Japanese:** 37, 47b and 50
+
+**Then, in both languages:** 11 to 14b, 20, 30, 32, 34, 35, 40, 41, 47 to 47c, 49, 52 and 52b.
 
 ## 4. Row 66
 
@@ -56,6 +60,10 @@ It is the first sentence of `scoreInfo.change.paused`, whose AZ and JA Dr. Fatim
 6. **Rows 10, 22 and 50, JA:** is 「承認」 natural for accepting a height, or is there a simpler word?
 7. **Row 56, both:** "nüsxə" / 「控え」 is the app's word for the copy a person keeps. Is it clear?
 8. **Row 66, both:** does it sound neutral, and not like something is wrong?
+9. **Row 7, AZ:** does "nə vaxt yatdığınız" mean when the person was asleep, and not when they went to bed?
+10. **Row 25, AZ:** is it clear that the company may use the data only to run our servers?
+11. **Row 36, AZ:** is it clear that "iş barədə" means jobs?
+12. **Row 50, both:** is it clear that an older height can still be read after deleting, and is saved only if the person accepts it?
 
 ## 6. Comment sheet
 
