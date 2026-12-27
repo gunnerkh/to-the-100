@@ -102,7 +102,7 @@ In this order where it matters: 2g, 2h, 2c, 2b, 2d. 2c comes straight after 2h: 
 
 **Pictures:** all readings, Connected data, alcohol questions. **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
-**2g, Dr. Fatima's ruling (26 Dec): provisional, team builds only.**
+**2g, Dr. Fatima's ruling (26 Dec): provisional, team builds only.** Your yes came on 27 Dec, and the rule is built: scoring spec 6.5, with the build block for 2f and 2g in `apps/mobile/release/signOffGate.ts`. RF-193 stays open until the physician signs. "Scoring updated" isn't needed: readings don't reach the score before 2h, so no day changes.
 - With "No" or "Not sure", that reading is left out of the score. It neither adds nor costs points. This covers blood pressure, blood sugar and cholesterol.
 - The reading stays saved. "Ask your doctor what your target is" and all safety lines stay. The app says the reading isn't counted, never that it is fine.
 - Preview and production builds refuse until the physician signs. RF-193 stays open until then.
