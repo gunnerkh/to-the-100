@@ -1,13 +1,11 @@
 import type { CrashReports } from '@tothe100/platform-crash-reports'
-import { useCallback, useEffect, useRef, useState, type Ref, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
 import type { AiConsentGate } from '../../aiConsent'
-import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import type { ExportMyData } from '../../exportFlow'
 import { aiConsentPlaceholders, countryOptions, lineHeights, maxFontSizeMultiplier, radius, spacing, storeNameKeys, typography } from '../../consts'
-import { connectHealthLabelKeys, type HealthLink } from '../../healthAccess'
 import { newNotice, useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue, type Notice } from '../../hooks'
 import { CardRow, CardRowButton, CardRowLine } from '../CardRow'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -25,12 +23,9 @@ export type PrivacySectionProps = {
   onOpenCountry: () => void
   // Above 0 and changed: the person comes back from the country screen, so its row gets focus.
   focusCountryRequest?: number
-  // Whether this phone is connected to Apple Health or Health Connect; the row that connects it shows only while it isn't
-  // (permissions 7.1). Null while health information is off.
-  healthLink?: HealthLink | null
-  onConnectHealth?: () => void
-  // Me comes back into view after that step: focus goes to its row, else to the health row.
-  connectStepReturn?: ConnectStepReturn
+  // Above 0 and changed: Me comes back into view after the Connect step that followed a "yes" to the health agreement, so
+  // the health row gets focus.
+  focusHealthRequest?: number
   // Changes when Me comes back into view, so the rows show what the consent screens stored.
   reloadKey: number
   // RF-196: the row shows only where reports can be sent (an address in a release build). Off opens the question.
@@ -215,21 +210,19 @@ type LinkRowProps = {
   value?: string
   onPress: () => void
   focusRequest?: number
-  ref?: RefObject<ViewInstance | null>
-  testID: 'me.privacy.connectHealth' | 'me.privacy.country' | 'me.privacy.deleteHealth' | 'me.privacy.deleteAccount'
+  testID: 'me.privacy.country' | 'me.privacy.deleteHealth' | 'me.privacy.deleteAccount'
 }
 
 // A plain row with a chevron, the same style as the setting rows. No red and no bin icon (other-screens, Delete my
 // health information, entry row).
-const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID, ref }: LinkRowProps) => {
+const LinkRow = ({ label, helper, value, onPress, focusRequest = 0, testID }: LinkRowProps) => {
   const themeColors = useThemeColors()
-  const ownRef = useRef<ViewInstance>(null)
-  const rowRef = ref ?? ownRef
+  const rowRef = useRef<ViewInstance>(null)
   useEffect(() => {
     if (focusRequest === 0) return undefined
     const frame = focusOn(rowRef)
     return () => cancelAnimationFrame(frame)
-  }, [focusRequest, rowRef])
+  }, [focusRequest])
   const line = value ?? helper
   return (
     <CardRowButton
@@ -270,9 +263,7 @@ export const PrivacySection = ({
   onTurnOnHealthData,
   onOpenCountry,
   focusCountryRequest = 0,
-  healthLink = null,
-  onConnectHealth = () => undefined,
-  connectStepReturn = noConnectStepReturn,
+  focusHealthRequest = 0,
   reloadKey,
   crashReports,
   onOpenCrashReports = () => undefined,
@@ -299,12 +290,11 @@ export const PrivacySection = ({
   const storeUrl = appStoreUrl()
   const healthRowRef = useRef<ViewInstance>(null)
   const aiRowRef = useRef<ViewInstance>(null)
-  const connectRowRef = useRef<ViewInstance>(null)
   useEffect(() => {
-    if (connectStepReturn.count === 0) return undefined
-    const frame = connectStepReturn.openedFrom === 'link' ? focusOn(connectRowRef, healthRowRef) : focusOn(healthRowRef)
+    if (focusHealthRequest === 0) return undefined
+    const frame = focusOn(healthRowRef)
     return () => cancelAnimationFrame(frame)
-  }, [connectStepReturn])
+  }, [focusHealthRequest])
   // Where the section starts in Me's scroll view, so the Export row can be scrolled into view.
   const sectionTop = useRef(0)
   const onLayout = (event: LayoutChangeEvent) => {
@@ -381,17 +371,6 @@ export const PrivacySection = ({
                 </View>
               ) : null}
             </CardRow>
-            {health.setting.state === 'on' && healthLink === 'notConnected' ? (
-              <CardRow>
-                <LinkRow
-                  label={t(connectHealthLabelKeys[Platform.OS === 'ios' ? 'ios' : 'android'])}
-                  helper={t('me.privacy.connectHealthHelper')}
-                  onPress={onConnectHealth}
-                  ref={connectRowRef}
-                  testID="me.privacy.connectHealth"
-                />
-              </CardRow>
-            ) : null}
             {isAiAvailable ? (
               <CardRow>
                 <SettingRow

@@ -1922,7 +1922,7 @@ describe('Try again after a wipe that failed', () => {
   it('after a failed wipe nothing is read from Health and no pass runs, also with the database still open (RF-145)', async () => {
     await openAsOwner()
     const sync = await app.services.openAppSync()
-    const { healthAdapter } = app.services.createAppOnboardingServices()
+    const { healthAdapter, healthReader } = app.services.createAppOnboardingServices()
     const range = { dateKeys: ['2026-12-20'], start: new Date(2026, 11, 20), end: new Date(2026, 11, 21) }
     await healthAdapter.readDailySteps(range)
     expect(mockReadSteps).toHaveBeenCalled()
@@ -1931,6 +1931,8 @@ describe('Try again after a wipe that failed', () => {
     mockReadSteps.mockClear()
     requests.length = 0
     expect(await healthAdapter.readDailySteps(range)).toEqual([{ date: '2026-12-20', steps: null }])
+    // Connected data hears that it was held back.
+    await expect(healthReader(() => true).readDailySteps(range)).rejects.toThrow('Health is held back')
     sync.request('foreground')
     jest.advanceTimersByTime(60_000)
     await settle()

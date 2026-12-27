@@ -9,6 +9,8 @@ export type AreaLink =
   | { to: 'checkIn' }
   // While this phone isn't connected to Apple Health or Health Connect (permissions 7.1).
   | { to: 'connectHealth' }
+  // "Check settings", while it is.
+  | { to: 'connectedData' }
   // Health numbers entry (health-numbers 3): straight to that number's number pad; null opens the chooser.
   | { to: 'healthNumberEntry'; number: HealthNumberId | null }
   // One question of Areas to add; the page of the list is only opened from Home.
@@ -24,5 +26,5 @@ export type AreaLink =
 
 export type OpenAreaLink = (link: AreaLink) => void
 
-// With the link that was tapped, so focus can go back to it.
-export type OpenConnectStep = (link: FocusRef) => void
+// The Connect step or Connected data, with the link that was tapped, so focus can go back to it.
+export type OpenHealthScreen = (to: 'connectHealth' | 'connectedData', link: FocusRef) => void

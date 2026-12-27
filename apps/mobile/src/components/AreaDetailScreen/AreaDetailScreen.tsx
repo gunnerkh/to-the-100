@@ -36,7 +36,7 @@ import { ChangeFocusSheet } from './ChangeFocusSheet'
 import { NextStepCard } from './NextStepCard'
 import { PointsSection } from './PointsSection'
 import { AreaPicture } from './AreaPicture'
-import type { OpenAreaLink } from './types'
+import type { OpenAreaLink, OpenHealthScreen } from './types'
 import { WhatCountsSection } from './WhatCountsSection'
 import { YourDataSection } from './YourDataSection'
 
@@ -44,7 +44,7 @@ export type AreaDetailScreenProps = {
   pillar: PillarId
   onOpen: OpenAreaLink
   onBack: () => void
-  // The page comes back into view after the Connect step: focus goes to the link that opened it, else the title.
+  // The page comes back into view after the Connect step or Connected data: focus goes to the link that opened it, else the title.
   connectStepReturn?: ConnectStepReturn
 }
 
@@ -77,9 +77,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const titleRef = useRef<ViewInstance>(null)
   const makeFocusRef = useRef<ViewInstance>(null)
   const connectLink = useRef<FocusRef | null>(null)
-  const openConnectStep = (link: FocusRef) => {
+  const openHealth: OpenHealthScreen = (to, link) => {
     connectLink.current = link
-    onOpen({ to: 'connectHealth' })
+    onOpen({ to })
   }
   useEffect(() => {
     if (connectStepReturn.count === 0) return undefined
@@ -266,7 +266,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onConnectHealth={openConnectStep} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>
@@ -291,7 +291,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 expiredLine={(day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, language, locale) })}
                 readingDate={(day) => mediumDate(day, language, locale)}
                 onOpen={onOpen}
-                onConnectHealth={openConnectStep}
+                onOpenHealth={openHealth}
               />
             ) : null}
             {dataList ? <YourDataSection list={dataList} today={today} language={language} locale={locale} /> : null}

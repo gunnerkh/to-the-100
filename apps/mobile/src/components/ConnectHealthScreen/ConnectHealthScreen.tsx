@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Platform, View, type ViewInstance } from 'react-native'
 import { focusNow } from '../../accessibilityFocus'
+import { longTitleMaxFontSizeMultiplier } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
 import { useHealthConnection, useLeaveOnce, useOnboarding } from '../../hooks'
 import { AppText, LoadingLine, PrimaryButton, SecondaryButton } from '../OnboardingParts'
@@ -119,6 +120,7 @@ export const ConnectHealthScreen = ({ onClose }: ConnectHealthScreenProps) => {
     <SnapFrame
       title={title}
       hasPageTitle
+      titleMaxScale={longTitleMaxFontSizeMultiplier}
       titleRef={titleRef}
       onClose={close}
       testID="me.connectHealth"

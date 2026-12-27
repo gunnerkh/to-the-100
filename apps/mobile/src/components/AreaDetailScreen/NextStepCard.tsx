@@ -8,10 +8,10 @@ import type { EntryQuestion } from '../../areasToAdd'
 import { clockTimeLabel, dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
-import { connectHealthLabelKeys } from '../../healthAccess'
+import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
-import type { AreaLink, OpenAreaLink, OpenConnectStep } from './types'
+import type { AreaLink, OpenAreaLink, OpenHealthScreen } from './types'
 
 const actionLabelKeys: Record<AreaAction, TranslationKey> = {
   checkIn: 'home.startCheckIn',
@@ -33,8 +33,8 @@ const actionTestIDs: Record<AreaAction, string> = {
 
 export type ActionTarget = { number?: HealthNumberId; question?: EntryQuestion }
 
-// Null: the screen behind the action is not built yet (Connected data), so no button or link shows. The texts around it
-// stay.
+// Null: no button or link shows here for the action; the texts around it stay. "Check settings" depends on the phone:
+// `healthScreenFor`.
 export const linkForAction = (action: AreaAction, { number, question }: ActionTarget = {}): AreaLink | null => {
   switch (action) {
     case 'checkIn':
@@ -65,28 +65,31 @@ export type NextStepCardProps = {
   // From localeFor: the day-start {time} follows the phone's region ("04:00" on a GB phone, "4:00 AM" on a US one; RF-108).
   locale: string
   onOpen: OpenAreaLink
-  onConnectHealth: OpenConnectStep
+  onOpenHealth: OpenHealthScreen
   onMakeFocus: (idea: FocusIdea) => void
   // "Make it my focus": focus comes back here from the sheet it can open.
   makeFocusRef?: Ref<ViewInstance>
 }
 
 // Slot D (section 5): the first card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, locale, onOpen, onConnectHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
-  const connectRef = useRef<ViewInstance>(null)
+  const healthRef = useRef<ViewInstance>(null)
 
   const button = (action: AreaAction, target: ActionTarget = {}, label?: string) => {
-    if (action === 'checkSettings' && healthLink === 'notConnected') {
+    if (action === 'checkSettings') {
+      const to = healthScreenFor(healthLink)
+      if (!to) return null
+      const isConnect = to === 'connectHealth'
       return (
         <View style={styles.button}>
           <PrimaryButton
-            ref={connectRef}
-            label={t(connectHealthLabelKeys[services.healthAdapter.platform])}
-            onPress={() => onConnectHealth(connectRef)}
-            testID="area.detail.nextStep.connectHealth"
+            ref={healthRef}
+            label={t(isConnect ? connectHealthLabelKeys[services.healthAdapter.platform] : actionLabelKeys.checkSettings)}
+            onPress={() => onOpenHealth(to, healthRef)}
+            testID={isConnect ? 'area.detail.nextStep.connectHealth' : actionTestIDs.checkSettings}
           />
         </View>
       )

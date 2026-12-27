@@ -10,7 +10,7 @@ const today = '2026-12-26'
 
 const groupsFor = (input: Partial<ScoringInput> = {}, context: Partial<AreasToAddContext> = {}) => {
   const result = calculateScore({ ...nothing, ...input })
-  return { result, ...areasToAdd({ result, mainFocus: null, ...noAreaAnswers, canConnectHealth: false, ...context }) }
+  return { result, ...areasToAdd({ result, mainFocus: null, ...noAreaAnswers, healthLink: null, ...context }) }
 }
 const idsOf = (items: readonly AreaItem[]) => items.map((item) => item.id)
 const questionsOf = (items: readonly AreaItem[], id: AreaItem['id']) => items.find((item) => item.id === id)?.questions
@@ -152,10 +152,11 @@ describe('order until there is a score, and Health numbers, whose reading may no
     expect(idsOf(items)).toEqual(['strength', 'healthNumbers', 'purpose'])
   })
 
-  it('Activity with a phone that is connected already has no button, so it does not lead', () => {
+  it('Activity leads with "Connect" or "Check settings"; without a button it does not', () => {
     const all = measured('smokeFree', 'body', 'familyFriends', 'alcohol', 'sleep', 'mood')
-    expect(idsOf(groupsFor(all, { canConnectHealth: true }).items)[0]).toBe('activity')
-    expect(idsOf(groupsFor(all, { canConnectHealth: false }).items).slice(0, 2)).toEqual(['strength', 'activity'])
+    expect(idsOf(groupsFor(all, { healthLink: 'notConnected' }).items)[0]).toBe('activity')
+    expect(idsOf(groupsFor(all, { healthLink: 'connected' }).items)[0]).toBe('activity')
+    expect(idsOf(groupsFor(all, { healthLink: 'unsupported' }).items).slice(0, 2)).toEqual(['strength', 'activity'])
   })
 })
 
@@ -209,11 +210,14 @@ describe('the line and link of an item', () => {
     ['healthNumbers', { to: 'healthNumberEntry', number: null }],
     ['activity', { to: 'connectHealth' }],
   ] as const)('%s opens %j', (id, link) => {
-    expect(itemLinkFor(groupsFor().items.find((item) => item.id === id)!, noAreaAnswers, true)).toEqual(link)
+    expect(itemLinkFor(groupsFor().items.find((item) => item.id === id)!, noAreaAnswers, 'notConnected')).toEqual(link)
   })
 
-  it('Activity on a connected phone opens nothing yet', () => {
-    expect(itemLinkFor(groupsFor().items.find((item) => item.id === 'activity')!, noAreaAnswers, false)).toBeNull()
+  it('Activity: "Check settings" on a connected phone; nothing on a phone that cannot share health data, or before that is known', () => {
+    const linkOn = (healthLink: AreasToAddContext['healthLink']) => itemLinkFor(groupsFor().items.find((item) => item.id === 'activity')!, noAreaAnswers, healthLink)
+    expect(linkOn('connected')).toEqual({ to: 'connectedData' })
+    expect(linkOn('unsupported')).toBeNull()
+    expect(linkOn(null)).toBeNull()
   })
 })
 

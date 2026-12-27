@@ -85,9 +85,10 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - **Active minutes and strength:** after 2h.
 - **Phone database, one at a time:** the restore fix (22), 2i, 2b, 2f. The restore fix is likely merged on Mon 28 December, and 2i waits for it.
 - **Sulaman's screens:** Connected data (2e) first, then the alcohol questions (2f).
-- **If step 2 slips, 2f moves out first.** Nothing depends on it, and people outside the team can't get it until three people have signed.
+- **Hirao:** the active minutes and strength rules, then 2j.
+- **If step 2 gets too full, 2f moves out first,** to step 3. Nothing depends on it, and people outside the team can't get it until three people have signed. It frees time for Sulaman and Gunduz. You approved it, so we tell you first. **Second is 2j:** it must be in before the first Android build outside the team, not before the end of step 2.
 
-**Hirao builds 2h,** about 1.5 days, because it doesn't fit in Sulaman's free time. **The trade-off:** Hirao has less time for reviews in step 2, so other PRs may wait longer.
+**Hirao builds 2h** (about 1.5 days) **and 2j** (2.5 days), because they don't fit in Sulaman's free time. **The trade-off:** Hirao has less time for reviews in step 2, so other PRs may wait longer. Reviews go before 2j.
 
 **2h is built (27 Dec):** saved readings are in the score, for today and past days (scoring spec 6.5, architecture 5.3.7).
 
@@ -95,16 +96,17 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
-| 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96) |
+| 2g | **Merged.** The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96) |
 | 2h, new | **Built, approved by Sulaman (27 Dec).** Saved readings count in the score. A past day counts a reading only if it was measured and saved by that day | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again. It changes `scoreSnapshots.ts`, so the separate session is told first |
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
-| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h |
-| 2i, new | **Storage built, in review (27 Dec); waits for the restore fix.** Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
-| 2b | **Reader in progress (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
-| 2c | **In progress (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
+| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h. Halimat's pictures of the strength line and the Activity page, then your yes: **still open** |
+| 2i, new | **Storage built, in review (27 Dec); waits for the restore fix. Server part written, its tests wait for Docker.** Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
+| 2j, new | **Android: the page "How Hale uses your health data",** which Health Connect opens from its own screens ([spec](../design/permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). First version: only the "Health Connect data" section of the privacy policy | Hirao (2.5 days, with a 0.5-day trial first); Sulaman reviews; Malik tests (0.5) | Your yes to an Android emulator or phone for the trial, and your yes to the pictures: **both still open.** Details below |
+| 2b | **Reader approved. Server part written, its tests wait for Docker (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
+| 2c | **Pull request 596 (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c. Your yes to its pictures: not recorded yet |
-| 2e | Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. Doesn't wait for the score history fix (below) |
-| 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
+| 2e | **Built, in its last review (27 Dec).** Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. Doesn't wait for the score history fix (below) |
+| 2f | **Server part written, its tests wait for Docker (27 Dec).** Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
 
 **Pictures:** Connected data and the alcohol questions are approved (decision 98), and All readings, change and delete (2c) too (decision 99). You see the real screens before we merge them (decision 90). **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
@@ -113,12 +115,22 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - The reading stays saved. "Ask your doctor what your target is" and all safety lines stay. The app says the reading isn't counted, never that it is fine.
 - Preview and production builds refuse until the physician signs. RF-193 stays open until then.
 
-**2a, two rules for workouts (Kataoka: yes to both, with conditions, 27 Dec)**
-- **Active minutes come from recorded workouts on both phones,** not from Apple's exercise minutes. They are measured only if there was a workout in the last 28 days, so people who never record workouts lose nothing. This changes scoring spec 6.1.
-  - **Condition:** the Activity page says that these minutes come from recorded workouts.
-  - **Trade-offs:** a brisk walk that nobody recorded gives no active minutes on iPhone, but still counts as steps. Someone who records one workout and then stops can get 0 of 5 points until day 28; then the part is not measured again.
-- **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
-- **Condition for both:** the physician confirms the 28 days and the 10 minutes.
+**2a, the rules for workouts (Kataoka and Dr. Fatima, 27 Dec): team builds only**
+- **Active minutes come from recorded workouts on both phones,** not from Apple's exercise minutes. They count only if they make the Activity result higher than it is without them. This replaces the earlier 28-day rule and changes scoring spec 6.1.
+  - **Text for the Activity page, English signed:** "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few or none doesn't count against you."
+  - **Trade-offs:** the score is more generous, and a few minutes may change nothing at first. A brisk walk that nobody recorded gives no active minutes, but still counts as steps.
+- **A strength day needs at least 10 minutes of recorded strength that day,** added together. **Everyone gets the weekly strength question.** Recorded days show as information, and the person's own answer always wins, also when it is 0. A week without an answer and without a recorded strength day is "not answered", never 0.
+- **State:** the scoring part is built in the branch `active-minutes` and is being changed to these rules. Halimat designs the strength line and the Activity page. **You see the pictures of both before we build them.**
+- **Before anyone outside the team gets it:** the physician confirms that recorded workouts may only add points, and the 10 minutes.
+
+**2j, the page that Health Connect opens (found by Halimat, 27 December).** Google requires it. Today Health Connect can open our app, but the page and its text don't exist. The specs call it the "rationale screen"; no plan or list had it.
+- **How (Hirao):** a small Android page of its own, drawn natively, because Back must return to Health Connect and not to Hale. **A half-day trial comes first,** on Android 13 and 14.
+- **Ready:** the English, Azerbaijani and Japanese texts, approved for meaning. The native review is still to come.
+- **It waits for you:** your yes to the pictures, and to an Android emulator or phone. On 12 December you chose to test only on the iPhone simulator for now (decision 85).
+- **2a doesn't wait for 2j.** Until the page is there, builds stay in the team. Once it is there, each new permission changes its text in the same pull request.
+- **Latest:** before the first Android build for anyone outside the team.
+- **Done means:** it opens from Health Connect on Android 13 and 14, also when Hale is closed, locked, offline or not signed in, and Back returns to Health Connect. Malik also checks this on real phones later.
+- **Second part, before the first build for anyone outside the team:** the full privacy policy in the app, under that section, and a "Privacy policy" link above the tick box of the health agreement, on iPhone too ([spec](../design/other-screens.md#the-privacy-policy-before-the-health-agreement-separate-piece-later)). Preview and production builds must refuse while the text is missing; that check is part of this piece. **Gunduz, 1.5 days, during step 5** after 5a to 5d; Malik 0.5. It waits for the final policy text from the lawyers and the company details (founder items 4, g, 10 and a), then for Seima. We can build it before that with the draft.
 
 **The score history fix in the separate session (RF-223): step 2 doesn't wait for it.** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
 - **2e doesn't wait for the score history fix (Dr. Fatima, 27 December).** The old text promised that past scores stay when an item is turned off. Today, scores from up to 7 days back can still change. The new signed text says so: "What's already saved stays, but your recent scores may change." The old sentence can't be in any build before the fix is merged ([Connected data](../design/connected-data.md), [rulings, section 1](../compliance/rulings-2026-12-27.md)).
@@ -201,9 +213,10 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 - **Why not the full pace:** it is one step only. Step 2 also needs readers for two phone systems, and two scoring changes that can't run at the same time. The server restore fix shares the reviews and the phone's database with us.
 - **The saved weight (2i) is new in step 2:** 1 day each for Gunduz and Sulaman. The build block now comes with 2g, which saves Sulaman 0.5. Step 2 grows from 17.25 to 17.75 days for Sulaman and from 7.75 to 8.75 for Gunduz. The likely date still holds, but only just: Gunduz's part sets it, and one slip makes it 3 January.
 - **Blood pressure (2b) has a newer estimate (27 December):** Gunduz 2 days, Sulaman 2, Malik 0.5. I count Gunduz's reader (1 day) on top, because the new task list leaves it out. Then Gunduz has 3 instead of 2.5 and Sulaman 2 instead of 2.5. Step 2 becomes 17.25 days for Sulaman and 9.25 for Gunduz; Malik's testing is never in these sizes. **The dates stay for now,** but by the same method the likely one is now right on the edge of Sunday 3 January. Hirao confirmed this (27 December).
+- **The page for Health Connect (2j) is new in step 2:** 2.5 days (Hirao's estimate). Hirao builds it, so Sulaman stays at 17.25 instead of 19.75. **No date moves,** because Gunduz's part sets the date: likely Sat 2 January, right on the edge of Sun 3 January. The risk is slower reviews. If your yes to Android testing comes late, 2j moves to step 3 and the rest of step 2 goes on. Its second part (Gunduz, 1.5 days, during step 5) isn't in the sizes.
 - **Why the late dates moved (Hirao, 27 December):**
   - Gunduz's part alone already fills the slow case.
-  - Not in the sizes: 2h (Hirao, 1.5 days), the active minutes and strength rules (about 1 day), and Hirao's reviews for two sessions.
+  - Not in the sizes: 2h (Hirao, 1.5 days), 2j (Hirao, 2.5, added after this check), the active minutes and strength rules (about 1 day), and Hirao's reviews for two sessions.
   - Changes to the phone's database go one at a time.
 - **Step 2 doesn't wait for the score history fix** of the separate session, also not Connected data (2e), since its text changed on 27 December. The biggest risks now are Gunduz's part, which has no spare time, the restore fix, because 2i waits for it, and Sulaman's screens, which come one after another.
 - **Checked again later on 27 December: the dates stay.** You approved the pictures the same day and 2h is built, which helps. But 2h and 2i aren't merged yet, so I don't move any date forward. If the restore fix isn't merged by Tue 29 December, 2i goes first with the next free number.
@@ -237,11 +250,11 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 
 ## 4. Open findings
 
-Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. Hirao checked the places for RF-212 to RF-232 on 27 December. RF-215 was already set for step 3. RF-234 is taken (Gunduz); the next free number is RF-235.
+Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. Hirao checked the places for RF-212 to RF-232 on 27 December. RF-215 was already set for step 3. RF-234 and RF-235 are taken (Gunduz); the next free number is RF-236.
 
 | When | Findings |
 |---|---|
-| **Step 2** | RF-193 (2g), which stays open until the physician signs. Readings are in the score since 2h, with this rule. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one |
+| **Step 2** | RF-193 (2g), which stays open until the physician signs. Readings are in the score since 2h, with this rule. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one. RF-235 (Gunduz), a small fix after #592: the list of data sources still names apps after "Delete my health information". Only on the debug screen. Its register row comes with the fix |
 | **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222 |
 | **In the separate session, no date yet** | RF-226 (P1, before accounts), then RF-223 (score history) |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e) |

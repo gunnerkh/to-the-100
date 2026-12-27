@@ -16,7 +16,7 @@ export type HomeLink =
   | { to: 'focusPicker' }
   | { to: 'area'; pillar: PillarId }
   // Areas to add: the list, and the item of Home's card. `connectHealth` is "Connect Apple Health" or "Connect to Health
-  // Connect" too, while this phone isn't connected (permissions 7.1).
+  // Connect" too, while this phone isn't connected (permissions 7.1); `connectedData` is "Check settings" while it is.
   | { to: 'areasToAdd' }
   | ItemLink
 
