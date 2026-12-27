@@ -218,12 +218,13 @@ describe('no quit plan running (7.2)', () => {
   })
 
   it('left open into the day the quit date turns 1 year: a changed home answer keeps the exact date', async () => {
-    const now = new Date('2026-12-02T12:00:00+09:00')
+    // The phone's own noon, so the day is the same in every time zone (the check-in day starts at 04:00 local time).
+    const now = new Date(2026, 11, 2, 12)
     const yearAgoTomorrow: TobaccoInput = { ...finished, quitDate: '2025-12-03' }
     const app = await start(yearAgoTomorrow, { now })
     await open()
     await pressAll('smokeAtHome.yes')
-    now.setTime(new Date('2026-12-03T12:00:00+09:00').getTime())
+    now.setTime(new Date(2026, 11, 3, 12).getTime())
     await act(async () => app.tobaccoChanges.notify())
     await settle()
     expect(app.seen.plan?.today).toBe('2026-12-03')

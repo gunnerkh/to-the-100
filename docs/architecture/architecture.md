@@ -267,6 +267,16 @@ The server enforces the same rule, so a client that skips it cannot bring a row 
 
 Two things are unchanged: append-only tables (`consents`, `events`) never update or delete over sync, and account deletion (5.4) removes rows rather than writing tombstones.
 
+**A consent decision's time (RF-225, 27 Dec 2026).** The latest decision counts, and its time comes from the phone, whose clock can be wrong. Three rules correct a clock that was ahead:
+
+1. The phone records a new decision later than every earlier one it must follow (health and AI reading share one order), at least 1 ms.
+2. The server never stores a time in the future (beyond a few milliseconds when many arrive together): `private.limit_decided_at` changes it to the moment the decision is stored, in whole milliseconds (phones keep no more) and at least 1 ms after the person's other decisions. Decisions of one person are stored one after another, also from two phones at once: with `private.lock_people`, the lock that buddy links use as well. A "yes" and a "no" to the same question with the same time come from two phones, and nobody knows which was first: the "no" counts, on the server (it goes 1 microsecond after the "yes", so it never passes a later one) and on the phone. A decision is never refused for a time in the future; one without a time is still refused.
+3. The phone takes over the server's time when it is earlier than its own. The answer, version and language of a stored decision never change. An unsent AI "yes" before it moves along.
+
+An AI "no" also takes older AI grants off the phone's queue. A refused grant would otherwise be sent again and stored after the "no".
+
+**Not covered (RF-226): two phones that haven't synced, one with a wrong clock.** The server orders their decisions by the times it gets, so one that is sent late can win over a newer one from the other phone. The fix is to send the phone's current time with each push, so the server can correct by the difference.
+
 **4. Move onboarding out of `apps/mobile` before the check-in screens start.** That move is now the first task of the next mobile feature, not "later".
 
 > **Amended for Version 1 (6 Dec 2026, team decision T-RS3, RF-28).** The move below never happened, and about 44,000 lines now live in `apps/mobile/src`. Features stay in the app for Version 1, as folders under `apps/mobile/src/features/<name>`, with a lint rule that blocks imports between feature folders. Pure rules still move to `core-*` as they are touched. The rules are in 3.2. The plan below is kept for after launch and is not a task now.
