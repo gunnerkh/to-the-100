@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
-import { createCheckInRepository, createSetupAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createCheckInRepository, createScoreSnapshotRepository, createSetupAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, Text } from 'react-native'
@@ -17,7 +17,7 @@ import { spacing } from './consts'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { useCheckIn, useFocusOffer, useOnboarding } from './hooks'
 import { emptyAnswers, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
-import { safeAreaMetrics } from './onboardingTestHarness'
+import { createFakeHealthAdapter, safeAreaMetrics } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 import { createMemoryUnits } from './unitTestHarness'
 
@@ -497,6 +497,62 @@ describe('Alcohol', () => {
     await start({ onboarding: { alcohol: 'yes' }, drinkDays: 5, url: '/profile/alcohol' })
     expect(screen.getByTestId('me.alcohol.answer.yes')).toBeOnTheScreen()
     expect(screen.queryByTestId('me.alcohol.caution', { includeHiddenElements: true })).toBeNull()
+  })
+
+  // RF-219. In this direction only: from "Yes" with drinks logged, the points come from the drinks either way.
+  it.each([
+    ['before the copy to the account (no alcohol row)', false],
+    ['after the copy to the account (an alcohol row)', true],
+  ])('"No or rarely" changed to "Yes", then a restart, %s: yesterday keeps its score', async (_name, isCopied) => {
+    const today = '2026-12-02'
+    const yesterday = addDays(today, -1)
+    const granted = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
+    const restartable = { storesScores: true, services: { healthAdapter: createFakeHealthAdapter('android', granted) } }
+    const open = async (app: Awaited<ReturnType<typeof setUpAreasToAdd>>, url: string) => {
+      const view = await renderRouter(
+        { _layout: () => <app.Providers><Stack screenOptions={{ headerShown: false }} /></app.Providers>, 'profile/index': ProfileRoute, 'profile/alcohol': AlcoholRoute },
+        { initialUrl: url },
+      )
+      for (let tick = 0; tick < 5; tick += 1) await settle()
+      return view
+    }
+    const app = await setUpAreasToAdd({
+      ...restartable,
+      onboarding: {
+        alcohol: 'noOrRarely',
+        profile: { ...known, weightKg: 73 },
+        tobacco: { ...emptyAnswers.tobacco, status: 'never' },
+        baseline: { ...emptyAnswers.baseline, closePeople: '3-5' },
+        healthConnection: 'connected',
+      },
+      // 7 areas with Alcohol, so there is still a number (6) without it.
+      seed: async (db) => {
+        for (let back = 0; back < 12; back += 1) {
+          await createCheckInRepository(db).saveAnswers(addDays(today, -back), { mood: 4, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }, { updatedAt: 't', newId: newTestId })
+        }
+        if (isCopied) await createSetupAnswersRepository(db).settleSetupAnswers({ updatedAt: '2026-11-20T10:00:00.000Z', newId: newTestId })
+      },
+    })
+    const alcoholRow = async () => (await createSetupAnswersRepository(app.db).load()).alcohol
+    const scoreOf = async (day: string) => (await createScoreSnapshotRepository(app.db).listScoreSnapshots(day, day))[0]
+
+    const first = await open(app, '/profile/alcohol')
+    expect(await alcoholRow()).toBe(isCopied ? 'noOrRarely' : undefined)
+    const before = await scoreOf(yesterday)
+    expect(before?.pillarFractions.alcohol).toBe(1)
+    expect((await scoreOf(today))?.pillarFractions.alcohol).toBe(1)
+    await press('me.alcohol.answer.yes')
+    expect(await alcoholRow()).toBe(isCopied ? 'yes' : undefined)
+    await first.unmount()
+
+    await open(await setUpAreasToAdd({ ...restartable, restartOn: app.db }), '/profile')
+    expect(rowLabel('alcohol')).toBe('Alcohol, Yes')
+    const after = await scoreOf(yesterday)
+    expect(after?.score).toBe(before?.score)
+    expect(after?.pillarFractions).toEqual(before?.pillarFractions)
+    const todayAfter = await scoreOf(today)
+    expect(todayAfter?.pillarFractions).toHaveProperty('smokeFree')
+    expect(todayAfter?.pillarFractions).not.toHaveProperty('alcohol')
   })
 
   it('not saved: the screen stays and says so', async () => {
