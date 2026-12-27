@@ -2735,7 +2735,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-ONB | 5 | 16 | 1 | 22 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 1 | 11 | 0 | 12 |
+| MT-AREA | 2 | 11 | 0 | 13 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 10 | 1 | 12 |
 | MT-FOC | 1 | 4 | 0 | 5 |
@@ -2749,7 +2749,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 11 | 7 | 0 | 18 |
-| **All** | **70** | **101** | **7** | **178** |
+| **All** | **71** | **101** | **7** | **179** |
 
 ### 18.2 Stories and areas to cases
 

@@ -37,14 +37,14 @@ The widths are read from the fit check's page code. "200%" is the largest text s
 | 3 | Heading over the months | 328 pt | 5 / 2 / 1 |
 | 4, 5 | Read aloud only: left and right arrow | No limit | — |
 | 6 | Read aloud only: the month name | No limit | — |
-| 7 | Own page of every imported reading whose numbers are on this phone, always, between `healthNumbers.safety.urgent` and `healthNumbers.safety.doctor` | 328 pt. **Not in the fit check yet** | 59 / 69 / 41 |
+| 7 | Own page of every imported reading whose numbers are on this phone, always, between `healthNumbers.safety.urgent` and `healthNumbers.safety.doctor` | 328 pt. In the fit check, "imported reading", 100% and 200% | 59 / 69 / 41 |
 | 8 | Text link on the area page; label of the switch on the blood sugar entry screen | Link 296 pt, switch label 261 pt | 33 / 35 / 12 |
 | 9 | Under row 8, both places | 296 pt and 328 pt (small text) | 41 / 43 / 19 |
 | 10 | Area page, blood sugar row, also announced; All readings, under the blood sugar heading | 296 pt, and 328 pt (small text) | 22 / 40 / 12 |
 | 11 | Text link on the area page, in the place of row 8 | 296 pt | 14 / 22 / 8 |
 
-- In Azerbaijani, rows 1, 2, 3, 8 and 9 are word for word the same as the stand-ins in the fit check. Row 11 is three letters longer, and row 10 is 16 characters longer, so row 10 needs a new look at 200%. In Japanese, no row is more than one character longer than its stand-in.
-- Row 7 needs a new drawing at 200% in both languages, together with the two lines around it.
+- **Text:** the fit check has the final Azerbaijani and Japanese texts of all visible rows (1 to 3 and 7 to 11), word for word. Row 7 is drawn between the two lines around it.
+- **Look:** Halimat reported that rows 7 and 10 fit at 200% in the drawing. **Still open:** a look at 200% on a real phone, in both languages, once the screens are built.
 
 ## 3. Notes
 

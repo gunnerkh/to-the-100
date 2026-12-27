@@ -112,10 +112,10 @@ const pressure = (measuredOn: string, value: number, change: Partial<HealthNumbe
 })
 const hba1c: HealthNumberInput = { numberType: 'hba1c', value: 39, valueSecondary: null, unit: 'mmol/mol', measuredOn: '2026-10-05', inTargetRange: 'not_sure', source: 'lab_photo' }
 
-type Setup = { readings?: HealthNumberInput[]; url?: string; consent?: boolean; language?: 'en' | 'az' | 'ja' }
+type Setup = { readings?: HealthNumberInput[]; url?: string; consent?: boolean; language?: 'en' | 'az' | 'ja'; now?: () => Date }
 
-const start = async ({ readings = [], url = '/health-numbers', consent, language }: Setup = {}) => {
-  mockApp = await setUpAreasToAdd({ consent, language })
+const start = async ({ readings = [], url = '/health-numbers', consent, language, now }: Setup = {}) => {
+  mockApp = await setUpAreasToAdd({ consent, language, services: now ? { now } : {} })
   const ids: string[] = []
   for (const [index, input] of readings.entries()) {
     ids.push((await mockApp.readings.insertReading(input, { updatedAt: `2026-12-01T10:00:${String(index).padStart(2, '0')}.000Z`, newId: newTestId })).id)
@@ -346,6 +346,23 @@ describe('changing a reading', () => {
     expect(screen.queryByTestId('healthNumbers.when.option.savedDate')).toBeNull()
   })
 
+  it('open over midnight: the saved date stays the same day, and is still a choice after another is tapped', async () => {
+    let clock = new Date(2026, 11, 2, 23, 50)
+    const app = await start({ readings: [pressure('2026-12-01', 128)], now: () => clock })
+    await press(row(1))
+    expect(screen.getByTestId('healthNumbers.add.when')).toHaveTextContent('Yesterday · Change')
+    clock = new Date(2026, 11, 3, 0, 1)
+    await act(async () => void (await jest.advanceTimersByTimeAsync(11 * 60 * 1000)))
+    expect(screen.getByTestId('healthNumbers.add.when')).toHaveTextContent('1 December 2026 · Change')
+    await press('healthNumbers.add.when')
+    expect(screen.getByTestId('healthNumbers.when.option.savedDate')).toBeSelected()
+    await press('healthNumbers.when.option.today')
+    await press('healthNumbers.when.done')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.save')
+    expect((await app.readings.listReadings())[0]?.measuredOn).toBe('2026-12-03')
+  })
+
   it('Back asks only after a change', async () => {
     const { path } = await start({ readings: [pressure('2026-11-30', 128)] })
     await press(row(1))
@@ -415,7 +432,7 @@ describe('changing a reading', () => {
   it('"Next" and Back start at the top, with the focus on the question and on the title', async () => {
     await start({ readings: [pressure('2026-11-30', 128)] })
     await press(row(1))
-    const { scrollTo } = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock }
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
     scrollTo.mockClear()
     const focus = spyFocus()
     await press('healthNumbers.add.next')
@@ -696,6 +713,21 @@ describe('the Health numbers page', () => {
     expect(app.path()).toBe('/area/healthNumbers')
     expect(screen.queryByTestId('area.detail.readings.seeAll')).toBeNull()
     expect(labelOf('area.detail.reading.bloodPressure')).toBe('Blood pressure. Not added yet')
+  })
+
+  it('changed on another phone, and only the values fail to be read again: no old value beside the new answer', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)], url: '/area/healthNumbers' })
+    expect(labelOf('area.detail.reading.bloodPressure')).toContain('128 over 82')
+    await app.readings.updateReading(app.ids[0] ?? '', pressure('2026-11-30', 151, { inTargetRange: 'no' }), { updatedAt: '2026-12-02T09:00:00.000Z' })
+    mockFails.read = true
+    await act(async () => app.readingChanges.notify())
+    await settle()
+    expect(labelOf('area.detail.reading.bloodPressure')).toContain(`${target}: No`)
+    expect(labelOf('area.detail.reading.bloodPressure')).not.toContain('128')
+    mockFails.read = false
+    await act(async () => app.readingChanges.notify())
+    await settle()
+    expect(labelOf('area.detail.reading.bloodPressure')).toContain('151 over 82')
   })
 
   it('a reading older than 12 months shows no value', async () => {

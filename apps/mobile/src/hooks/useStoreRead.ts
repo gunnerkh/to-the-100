@@ -49,7 +49,10 @@ export const useStoreRead = <Data extends ErasableData>(
   const [state, setState] = useState<StoreReadState<Data>>({ status: 'loading', data: null })
   const [attempt, setAttempt] = useState(0)
   const lastRead = useRef<Data | null>(null)
+  // Counts up at once, before React runs the effect again: a read that ends in between is from before the change.
+  const generation = useRef(0)
   const readAgain = useCallback(() => {
+    generation.current += 1
     // After a failed first read the error stays until this read ends; "Try again" shows loading (`retry`).
     setState((current) => (current.data ? { ...current, status: 'loading' } : current))
     setAttempt((count) => count + 1)
@@ -57,23 +60,25 @@ export const useStoreRead = <Data extends ErasableData>(
 
   useEffect(() => {
     let isActive = true
+    const startedAs = generation.current
+    const isCurrent = () => isActive && generation.current === startedAs
     let unsubscribe: (() => void) | undefined
     const read = async () => {
       let store: ReadableStore<Data> | null = null
       try {
         store = await openStore()
-        if (!isActive) return
+        if (!isCurrent()) return
         // Heard before the read, and also after a failed one: a change during it (an erase, a pull) reads again, and this
         // read is thrown away.
         unsubscribe = store.onExternalChange?.(readAgain)
         const data = await store.load()
-        if (!isActive) return
+        if (!isCurrent()) return
         lastRead.current = data
         setState({ status: 'ready', data })
       } catch (error) {
         logStorageFailure(context, error)
-        if (lastRead.current && (await isErasedSince(lastRead.current, store, !keepsWhenUnsure)) && isActive) lastRead.current = null
-        if (!isActive) return
+        if (lastRead.current && (await isErasedSince(lastRead.current, store, !keepsWhenUnsure)) && isCurrent()) lastRead.current = null
+        if (!isCurrent()) return
         setState({ status: 'error', data: lastRead.current })
       }
     }

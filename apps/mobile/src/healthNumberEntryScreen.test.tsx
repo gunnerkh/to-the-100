@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Keyboard, TextInput } from 'react-native'
+import { AppState, Keyboard, TextInput, type AppStateStatus } from 'react-native'
 import type { HealthNumberType } from '@tothe100/core-health-numbers'
 import { defaultHealthNumberSettings, type HealthNumberInput, type HealthNumberSettingsChange } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
@@ -54,7 +54,7 @@ const createFakeServices = (lastTypes: Partial<Record<HealthNumberId, HealthNumb
   return fake
 }
 
-type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>>; readFirst?: () => Promise<number>; completedAt?: string | null }
+type Options = { number?: HealthNumberId | null; region?: string; consent?: boolean; lastTypes?: Partial<Record<HealthNumberId, HealthNumberType>>; readFirst?: () => Promise<number>; completedAt?: string | null; now?: () => Date }
 
 let account: ReturnType<typeof useOnboarding>
 const AccountProbe = () => {
@@ -62,11 +62,11 @@ const AccountProbe = () => {
   return null
 }
 
-const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes, readFirst, completedAt }: Options = {}) => {
+const renderEntry = async ({ number = 'bloodPressure', region = 'AZ', consent = true, lastTypes, readFirst, completedAt, now }: Options = {}) => {
   const services = createFakeServices(lastTypes)
   const onClose = jest.fn()
   const onHome = jest.fn()
-  const harness = setUpCheckIn({ consent, services: { region }, readHealthEraseCount: readFirst, completedAt })
+  const harness = setUpCheckIn({ consent, services: { region, ...(now ? { now } : {}) }, readHealthEraseCount: readFirst, completedAt })
   await render(
     <harness.Providers>
       <HealthNumberEntryScreen number={number} services={services} onClose={onClose} onHome={onHome} />
@@ -270,6 +270,86 @@ describe('saving a reading (design 4.8; cases 6, 25, 26; NF-11)', () => {
     await press('healthNumbers.add.target.yes')
     await press('healthNumbers.add.save')
     await waitFor(() => expect(services.saved[0]?.measuredOn).toBe('2026-11-29'))
+  })
+})
+
+// The date is the calendar date (Q-H2): the page can stay open into the next day.
+describe('open over midnight', () => {
+  const when = () => screen.getByTestId('healthNumbers.add.when')
+  let clock: Date
+  beforeEach(() => {
+    jest.useFakeTimers()
+    clock = new Date(2026, 10, 30, 23, 50)
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+  const open = () => renderEntry({ now: () => clock })
+  const passMidnight = async () => {
+    clock = new Date(2026, 11, 1, 0, 1)
+    await act(async () => void (await jest.advanceTimersByTimeAsync(11 * 60 * 1000)))
+  }
+  const saveIt = async () => {
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.target.yes')
+    await press('healthNumbers.add.save')
+    await act(async () => void (await jest.advanceTimersByTimeAsync(100)))
+  }
+
+  it('nothing typed yet: "Today" is the new day, also when it is saved', async () => {
+    const { services } = await open()
+    await screen.findByTestId('healthNumbers.add.top')
+    await passMidnight()
+    expect(when()).toHaveTextContent('Today · Change')
+    await fillBp('128', '82')
+    await saveIt()
+    expect(services.saved.map(({ measuredOn }) => measuredOn)).toEqual(['2026-12-01'])
+  })
+
+  it('a value typed before midnight keeps its date, now called "Yesterday"', async () => {
+    const { services } = await open()
+    await fillBp('128', '82')
+    await passMidnight()
+    expect(when()).toHaveTextContent('Yesterday · Change')
+    expect(screen.getByTestId('healthNumbers.add.top').props.value).toBe('128')
+    await saveIt()
+    expect(services.saved.map(({ measuredOn }) => measuredOn)).toEqual(['2026-11-30'])
+  })
+
+  it('a date chosen before midnight stays that date, with nothing typed too', async () => {
+    await open()
+    await screen.findByTestId('healthNumbers.add.top')
+    await press('healthNumbers.add.when')
+    await press('healthNumbers.when.option.today')
+    await press('healthNumbers.when.done')
+    await passMidnight()
+    expect(when()).toHaveTextContent('Yesterday · Change')
+  })
+
+  it('"Today" chosen after midnight, in a window that was already open, saves the new date', async () => {
+    const { services } = await open()
+    await fillBp('128', '82')
+    await press('healthNumbers.add.when')
+    await passMidnight()
+    expect(isSelected('healthNumbers.when.option.yesterday')).toBe(true)
+    await press('healthNumbers.when.option.today')
+    await press('healthNumbers.when.done')
+    expect(when()).toHaveTextContent('Today · Change')
+    await saveIt()
+    expect(services.saved.map(({ measuredOn }) => measuredOn)).toEqual(['2026-12-01'])
+  })
+
+  it('a return to the app the next morning reads the date again, without waiting for a timer', async () => {
+    const listeners = new Set<(state: AppStateStatus) => void>()
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.add(listener)
+      return { remove: () => void listeners.delete(listener) }
+    })
+    await open()
+    await fillBp('128', '82')
+    clock = new Date(2026, 11, 1, 8, 0)
+    await act(async () => listeners.forEach((listener) => listener('active')))
+    expect(when()).toHaveTextContent('Yesterday · Change')
   })
 })
 

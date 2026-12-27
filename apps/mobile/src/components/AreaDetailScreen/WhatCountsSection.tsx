@@ -111,9 +111,10 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
     if (pillar === 'healthNumbers') {
       const savedOn = savedReadings.latestOn[part.id as HealthNumberId]
       const savedLine = savedOn === undefined ? null : isReadingCurrent(savedOn, today) ? t('pillar.healthNumbers.measured', { date: readingDate(savedOn) }) : expiredLine(savedOn)
-      // The one the score reads, so the value belongs to the date and the answer under it.
+      // The one the score reads, in the same version, so the value belongs to the date and the answer under it: the values
+      // are read separately, and one of the two reads can fail.
       const latest = latestReadingFor(part.id as HealthNumberId, savedReadings.readings, today)
-      const record = latest && isReadingCurrent(latest.measuredOn, today) ? (records.find(({ id }) => id === latest.id) ?? null) : null
+      const record = latest && isReadingCurrent(latest.measuredOn, today) ? (records.find(({ id, updatedAt }) => id === latest.id && updatedAt === latest.changedAt) ?? null) : null
       return <ReadingRow key={part.id} record={record} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />

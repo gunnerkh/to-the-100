@@ -42,15 +42,22 @@ jest.mock('./onboardingServices', () => ({
 }))
 
 type ServerRow = Record<string, unknown> & { id: string }
+type Pushed = { op: string; record: ServerRow }
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isPushed = (entry: unknown): entry is Pushed => isObject(entry) && typeof entry.op === 'string' && isObject(entry.record) && typeof entry.record.id === 'string'
+const pushedRecords = (records: unknown): readonly Pushed[] => {
+  if (!Array.isArray(records) || !records.every(isPushed)) throw new Error('sync_push without records')
+  return records
+}
 
 // The server's `keep_tombstone`: no push changes a deleted row, and the phone gets the empty row back.
 const deleteWins =
   (server: Server): RpcCaller =>
   async (fn, args) => {
     if (fn !== 'sync_push') return server.rpc(fn, args)
-    const pushed = args.p_records as unknown as { op: string; record: ServerRow }[]
-    const records = pushed.map((entry) => ({ ...entry, record: server.rows(String(args.p_table)).find(({ id, deleted }) => id === entry.record.id && deleted === true) ?? entry.record }))
-    return server.rpc(fn, { ...args, p_records: records } as unknown as typeof args)
+    const records = pushedRecords(args.p_records).map((entry) => ({ ...entry, record: server.rows(String(args.p_table)).find(({ id, deleted }) => id === entry.record.id && deleted === true) ?? entry.record }))
+    return server.rpc(fn, { ...args, p_records: records })
   }
 
 const opened: { stop: () => void }[] = []
@@ -101,7 +108,11 @@ const press = async (testID: string) => {
 const type = async (value: string) => void (await fireEvent.changeText(await screen.findByTestId('healthNumbers.add.top'), value))
 
 const row = 'healthNumbers.list.reading.bloodPressure.1'
-const rowLabel = () => screen.getByTestId(row).props.accessibilityLabel as string
+const rowLabel = (): string => {
+  const label: unknown = screen.getByTestId(row).props.accessibilityLabel
+  if (typeof label !== 'string') throw new Error('The row has no label')
+  return label
+}
 
 // The same reading on phone A and phone B; the screens are B's, on All readings.
 const start = async () => {

@@ -19,7 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusTarget } from '../../accessibilityFocus'
 import type { HealthNumberId } from '../../areaDetail'
-import { addDays, dateKey } from '../../checkInAnswers'
+import { addDays } from '../../checkInAnswers'
 import { largeTextFontScale, longTitleMaxFontSizeMultiplier, maxFontSizeMultiplier, spacing } from '../../consts'
 import {
   checkStepOne,
@@ -49,6 +49,7 @@ import { BackButton } from '../TopBar'
 import { ConfirmSheet } from './ConfirmSheet'
 import { answerKeys, typeLabelKeys } from './consts'
 import { healthNumbersToast } from './healthNumbersToast'
+import { useCalendarDay } from './hooks'
 import type { HealthNumberEntryPreferences, HealthNumberEntryServices } from './types'
 import { ValueBox } from './ValueBox'
 import { WhenSheet } from './WhenSheet'
@@ -105,8 +106,8 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const { services: onboardingServices, consentMarket: market } = useOnboarding()
   const language = i18n.language
   const separator = decimalSeparatorFor(language)
-  // The calendar date of the reading (Q-H2), not the 04:00 check-in day. Read once: the screen is short-lived.
-  const [today] = useState(() => dateKey(onboardingServices.now()))
+  // For the date of the reading (Q-H2). It moves on while the page is open.
+  const today = useCalendarDay(onboardingServices.now)
 
   const emptyForm = (): EntryForm => {
     const type = number === 'bloodPressure' ? 'blood_pressure' : (preferences.lastTypes[number] ?? null)
@@ -124,6 +125,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const [checked, setChecked] = useState<Checked | null>(null)
   const [answer, setAnswer] = useState(startAnswer)
   const [isWhenOpen, setWhenOpen] = useState(false)
+  const [isDayChosen, setDayChosen] = useState(false)
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [isDiscardOpen, setDiscardOpen] = useState(false)
   const [saveError, setSaveError] = useState(false)
@@ -132,12 +134,13 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const [wasOpen, setWasOpen] = useState(isOpen)
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen)
-    setForm(isOpen ? startForm : emptyForm())
+    setForm(isOpen && editing ? startForm : emptyForm())
     setStep(1)
     setBlocked(null)
     setChecked(null)
     setAnswer(isOpen ? startAnswer : null)
     setWhenOpen(false)
+    setDayChosen(false)
     setConfirmOpen(false)
     setDiscardOpen(false)
     setSaveError(false)
@@ -184,6 +187,9 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const hasInput = editing
     ? answer !== startAnswer || (Object.keys(startForm) as (keyof EntryForm)[]).some((field) => form[field] !== startForm[field])
     : form.value.trim() !== '' || form.valueSecondary.trim() !== ''
+  // Over midnight a typed, chosen or saved reading keeps its date, and only the word for it changes. An untouched page
+  // follows the day.
+  if (!editing && !hasInput && !isDayChosen && form.measuredOn !== today) setForm({ ...form, measuredOn: today })
   const yesterday = addDays(today, -1)
   const dayText = (day: string) => {
     if (day === today) return t('common.today')
@@ -564,7 +570,10 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
         visible={isWhenOpen}
         choices={whenChoices}
         day={form.measuredOn}
-        onChoose={(day) => update({ measuredOn: day })}
+        onChoose={(day) => {
+          setDayChosen(true)
+          update({ measuredOn: day })
+        }}
         onDone={() => setWhenOpen(false)}
         returnFocusRef={whenRef}
       />
