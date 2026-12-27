@@ -120,11 +120,11 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
         >
           <WeeklyReviewProvider openStore={async () => weekly}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, { ...shared, onExternalChange: tobaccoChanges.subscribe })}>
-              <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots })}>
-                <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe })}>
+              <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe, readHealthEraseCount: readEraseCount })}>
+                <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots })}>
                   {children}
-                </SavedReadingsProvider>
-              </CheckInProvider>
+                </CheckInProvider>
+              </SavedReadingsProvider>
             </QuitPlanProvider>
           </WeeklyReviewProvider>
         </OnboardingProvider>

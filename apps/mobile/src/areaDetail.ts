@@ -3,6 +3,7 @@ import {
   isBuilding,
   type ComponentId,
   type ComponentResult,
+  type HealthNumberInput,
   type PillarId,
   type PillarProgress,
   type PillarResult,
@@ -215,9 +216,20 @@ const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, drinksAlcohol, canOf
 const firstIdeaFor = (context: NextStepContext): FocusIdea | null =>
   firstIdeaForArea(context.pillar.id, { ...offerOf(context), typicalDay: context.typicalDay, excludeAction: context.focus?.action ?? null })
 
-// Health numbers (section 10): the first missing number, in order.
-const healthNumbersStepFor = (context: NextStepContext): NextStep | null => {
-  const missing = healthNumberOrder.find((id) => context.shown.find((part) => part.id === id)?.earned === null)
+/**
+ * The reading that decides a number's part, when it is from the last 12 months; it counts only with "Yes". Null for one
+ * left out of the score.
+ */
+export const currentReadingFor = (id: HealthNumberId, input: ScoringInput | null): HealthNumberInput | null => {
+  const reading = input?.healthNumbers?.[id] ?? null
+  return reading !== null && reading.measuredDaysAgo <= currentScoringConfig.healthNumbers.validDays ? reading : null
+}
+
+// Health numbers (section 10): the first missing number, in order. Not one with a saved reading that doesn't count, nor
+// blood sugar left out of the score: there is nothing to add.
+const healthNumbersStepFor = ({ input, shown }: NextStepContext): NextStep | null => {
+  const isLeftOut = (id: HealthNumberId) => id === 'bloodSugar' && input?.healthNumbers?.bloodSugarLeftOut === true
+  const missing = healthNumberOrder.find((id) => shown.find((part) => part.id === id)?.earned === null && currentReadingFor(id, input) === null && !isLeftOut(id))
   if (!missing) return null
   if (missing === 'bloodPressure') return { kind: 'add', lineKey: 'pillar.healthNumbers.addFirst', action: 'addReading', number: missing }
   return { kind: 'add', lineKey: 'pillar.healthNumbers.addFromTest', params: { number: missing }, action: 'addReading', number: missing }

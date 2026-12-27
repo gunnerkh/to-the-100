@@ -9,7 +9,7 @@ import type { SqlDatabase } from './types'
 // One JSON value in `sync_state`: on this phone only, never queued or sent. Its class is `health` in
 // `syncStateMarkClasses`, so "Delete my health information" removes it, and every wipe deletes it with the database.
 
-export const scoringAnswerNames = ['birthYear', 'sex', 'heightCm', 'wheelchair', 'alcohol', 'tobacco', 'setupWeight', 'setupClosePeople'] as const
+export const scoringAnswerNames = ['birthYear', 'sex', 'heightCm', 'wheelchair', 'alcohol', 'tobacco', 'setupWeight', 'setupClosePeople', 'bloodSugarLeftOut'] as const
 
 export type ScoringAnswerName = (typeof scoringAnswerNames)[number]
 
@@ -42,6 +42,8 @@ const lastWriteQueries: Readonly<Partial<Record<ScoringAnswerName, string>>> = {
   wheelchair: profileWrite,
   alcohol: "SELECT updated_at FROM setup_answers WHERE question = 'alcohol' AND deleted = 0",
   tobacco: 'SELECT updated_at FROM tobacco WHERE deleted = 0',
+  // Only while it is left out: the row also holds the units, and turned back on it has no date of its own.
+  bloodSugarLeftOut: 'SELECT updated_at FROM health_number_settings WHERE deleted = 0 AND blood_sugar_left_out = 1',
 }
 
 // The one-time copy moves these to dated answers (setupAnswersRepository.ts): gone from the setup answers is then no change.

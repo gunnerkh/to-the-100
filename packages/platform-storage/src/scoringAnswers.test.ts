@@ -19,6 +19,7 @@ const answers: ScoringAnswerValues = {
   tobacco: '["current"]',
   setupWeight: '70',
   setupClosePeople: '"3-5"',
+  bloodSugarLeftOut: 'false',
 }
 const stored = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [scoringAnswersKey]))?.value
 const setState = (key: string, value: string) =>
@@ -46,6 +47,7 @@ describe('the day an answer of the score changed (RF-219)', () => {
     ['tobacco', `INSERT INTO tobacco (id, status, products, updated_at) VALUES ('t', 'former', '[]', ?)`],
     ['alcohol', `INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('a', 'alcohol', 'noOrRarely', ?)`],
     ['heightCm', `INSERT INTO profile (id, height_cm, updated_at) VALUES ('p', 180, ?)`],
+    ['bloodSugarLeftOut', `INSERT INTO health_number_settings (id, blood_sugar_left_out, blood_sugar_left_out_on, updated_at) VALUES ('h', 1, '2026-12-21', ?)`],
   ] as const)("another phone's %s, given yesterday and pulled today, counts from yesterday", async (name, insert) => {
     await noteScoringAnswers(db, answers, { day: '2026-12-20' })
     await db.run(insert, [noonOf(21)])

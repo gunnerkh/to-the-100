@@ -1,4 +1,4 @@
-import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
+import { checkInDayFor, currentScoringConfig, type StoredHealthReading } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import {
   clearHealthEmptyLoads,
@@ -19,6 +19,7 @@ import {
   checkInDayEnd,
   createHealthEmptyLoadCount,
   createScoreSnapshotStore,
+  daysAfterNewReadings,
   daysAfterWeeklyChanges,
   daysToBackfill,
   isHealthMissing,
@@ -114,6 +115,8 @@ const sources: DayScoringSources = {
   weekly,
   quitPlan: { status: 'active', quitDate: addDays(today, -1) },
   tobaccoRow: null,
+  // Saved today with an earlier date: a cut-off a day early leaves it out.
+  readings: { bloodSugarLeftOut: false, readings: [{ id: 'pressure', marker: 'blood_pressure', measuredOn: '2026-12-13', savedAt: liveNow.toISOString(), inTargetRange: 'yes' }] },
   setupDay: '2026-11-01',
 }
 
@@ -130,6 +133,7 @@ const liveScore = ({ now = liveNow, history = checkInHistoryFor(today) }: { now?
       weekly: weeklyScoringSources(weekly, history.at(-1)!, answers.profile.heightCm),
       quitPlan: sources.quitPlan,
       tobaccoRow: null,
+      readings: sources.readings,
       setupDay: '2026-11-01',
     },
   )
@@ -204,6 +208,45 @@ describe('a backfilled past day', () => {
     // The last drink is today's: the 6 days after it are not measured or below full, the 7th has full points.
     expect(alcoholOn(addDays(today, 6), changed)?.measured).toBe(false)
     expect(alcoholOn(addDays(today, 7), changed)?.fraction).toBe(1)
+  })
+})
+
+describe('health readings on a past day (2h)', () => {
+  const healthNumbersOn = (day: string, readings: StoredHealthReading[], bloodSugarLeftOut = false) =>
+    scoreForDay(day, { ...sources, readings: { readings, bloodSugarLeftOut } }).pillars.find((pillar) => pillar.id === 'healthNumbers')?.fraction
+  const reading = (change: Partial<StoredHealthReading>): StoredHealthReading => ({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-01', savedAt: new Date(2026, 11, 8, 12, 0).toISOString(), inTargetRange: 'yes', ...change })
+
+  it('counts from the day it was both measured and saved', () => {
+    expect([7, 8, 9].map((day) => healthNumbersOn(`2026-12-0${day}`, [reading({})]))).toEqual([null, 1, 1])
+    // Saved before 04:00: still the check-in day before.
+    expect([7, 8].map((day) => healthNumbersOn(`2026-12-0${day}`, [reading({ savedAt: new Date(2026, 11, 8, 3, 59).toISOString() })]))).toEqual([1, 1])
+  })
+
+  it('a "No" saved later leaves the days before it as they were', () => {
+    const no = reading({ id: 'b', measuredOn: '2026-12-02', savedAt: new Date(2026, 11, 9, 12, 0).toISOString(), inTargetRange: 'no' })
+    expect([8, 9].map((day) => healthNumbersOn(`2026-12-0${day}`, [reading({}), no]))).toEqual([1, null])
+  })
+
+  it('leaves blood sugar out', () => {
+    expect(healthNumbersOn('2026-12-09', [reading({ marker: 'hba1c' })])).toBe(1)
+    expect(healthNumbersOn('2026-12-09', [reading({ marker: 'hba1c' })], true)).toBeNull()
+  })
+})
+
+describe('daysAfterNewReadings', () => {
+  const at = (day: number) => new Date(2026, 11, day, 12, 0).toISOString()
+  const reading = (id: string, measuredOn: string, savedAt: string): StoredHealthReading => ({ id, marker: 'blood_pressure', measuredOn, savedAt, inTargetRange: 'yes' })
+
+  it('the days from the later of measured and saved to yesterday, at most 7 back; none for one saved today', () => {
+    expect(daysAfterNewReadings([], [reading('a', '2026-12-01', at(12))], '2026-12-12')).toEqual([])
+    expect(daysAfterNewReadings([], [reading('a', '2026-12-01', at(10))], '2026-12-12')).toEqual(['2026-12-10', '2026-12-11'])
+    expect(daysAfterNewReadings([], [reading('a', '2026-11-01', at(1))], '2026-12-12')).toHaveLength(7)
+  })
+
+  it('a known, corrected or deleted reading marks no day', () => {
+    const known = reading('a', '2026-12-10', at(10))
+    expect(daysAfterNewReadings([known], [{ ...known, inTargetRange: 'no' }], '2026-12-12')).toEqual([])
+    expect(daysAfterNewReadings([known], [], '2026-12-12')).toEqual([])
   })
 })
 

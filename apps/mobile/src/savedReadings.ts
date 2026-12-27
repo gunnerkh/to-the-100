@@ -1,17 +1,23 @@
-import { currentScoringConfig } from '@tothe100/core-scoring'
-import type { HealthNumberSettingsRepository, HealthNumbersRepository } from '@tothe100/platform-storage'
+import { currentScoringConfig, type StoredHealthReading } from '@tothe100/core-scoring'
+import type { HealthNumberRecord, HealthNumberSettingsRepository, HealthNumbersRepository, TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
 import { numberForType } from './healthNumberEntry'
 import { daysBetween } from './homeState'
 
-// Which health numbers have a saved reading, and from when. Never a value or the answer about the doctor's target.
+// Which health numbers have a saved reading, and what the score reads of them. Never a value.
 export type SavedReadings = {
   // "YYYY-MM-DD" of the newest reading per number.
   latestOn: Partial<Record<HealthNumberId, string>>
   bloodSugarLeftOut: boolean
+  // Every saved reading, for `latestHealthNumbers`: a past day counts only the ones measured and saved by then.
+  readings: readonly StoredHealthReading[]
+  // The health erase count from before they were read (RF-131). Undefined when the store has none.
+  healthEraseCount?: number
 }
 
-export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut: false }
+export type ReadingsForScore = Pick<SavedReadings, 'readings' | 'bloodSugarLeftOut'>
+
+export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut: false, readings: [] }
 
 export type SavedReadingsStore = {
   load: () => Promise<SavedReadings>
@@ -24,11 +30,27 @@ export type SavedReadingsRepositories = {
   settings: Pick<HealthNumberSettingsRepository, 'getSettings'>
 }
 
+export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChange'> & {
+  readHealthEraseCount?: () => Promise<number>
+}
+
+const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
+
+const toStoredReading = ({ id, numberType, measuredOn, savedAt, updatedAt, inTargetRange }: HealthNumberRecord): StoredHealthReading => ({
+  id,
+  marker: numberType,
+  measuredOn,
+  // Only a row from an older server has no save time. The last write is never earlier.
+  savedAt: savedAt ?? updatedAt,
+  inTargetRange: targetAnswers[inTargetRange],
+})
+
 export const createSavedReadingsStore = (
   { readings, settings }: SavedReadingsRepositories,
-  { onExternalChange }: Pick<SavedReadingsStore, 'onExternalChange'> = {},
+  { onExternalChange, readHealthEraseCount }: SavedReadingsStoreOptions = {},
 ): SavedReadingsStore => ({
   load: async () => {
+    const healthEraseCount = await readHealthEraseCount?.()
     const [rows, { bloodSugarLeftOut }] = await Promise.all([readings.listReadings(), settings.getSettings()])
     const latestOn: SavedReadings['latestOn'] = {}
     for (const { numberType, measuredOn } of rows) {
@@ -36,7 +58,7 @@ export const createSavedReadingsStore = (
       const known = latestOn[number]
       if (known === undefined || measuredOn > known) latestOn[number] = measuredOn
     }
-    return { latestOn, bloodSugarLeftOut }
+    return { latestOn, bloodSugarLeftOut, readings: rows.map(toStoredReading), healthEraseCount }
   },
   onExternalChange,
 })
@@ -44,6 +66,9 @@ export const createSavedReadingsStore = (
 export const isReadingCurrent = (measuredOn: string, today: string): boolean =>
   daysBetween(measuredOn, today) <= currentScoringConfig.healthNumbers.validDays
 
-/** A reading that would count once readings count: from the last 12 months, and not left out (home-and-pillars A1). */
+/**
+ * A reading from the last 12 months that isn't left out, whatever the answer about the doctor's target. In an area that
+ * isn't measured it is a "No" or "Not sure", so it is saved but doesn't count (home-and-pillars A1).
+ */
 export const hasSavedReadingFor = ({ latestOn, bloodSugarLeftOut }: SavedReadings, today: string): boolean =>
   Object.entries(latestOn).some(([number, measuredOn]) => !(number === 'bloodSugar' && bloodSugarLeftOut) && isReadingCurrent(measuredOn, today))

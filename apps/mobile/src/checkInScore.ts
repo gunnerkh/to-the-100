@@ -4,6 +4,7 @@ import {
   calculateScore,
   checkInDayFor,
   foodFromCheckIns,
+  latestHealthNumbers,
   moodFromCheckIns,
   restedFromCheckIns,
   sleepFromNightlyHours,
@@ -24,6 +25,7 @@ import type { CheckInRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
+import type { ReadingsForScore } from './savedReadings'
 import { setupAnswerInputs } from './setupAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
 
@@ -94,6 +96,10 @@ export type CheckInScoringContext = {
   // The live tobacco row (architecture 6.3), the scoring base when there is one. Null or left out before the row exists
   // (before the first pull, or without the health-data consent): the onboarding answer then.
   tobaccoRow?: TobaccoRowValues | null
+  // The saved health readings; null or left out when they aren't read.
+  readings?: ReadingsForScore | null
+  // A past day: only readings saved by its end count (scoring spec 6.5).
+  readingsSavedBy?: Date
 }
 
 // Smoke-free from the check-ins, one of three core-scoring calls (architecture 6.3 section 2); the app does no date
@@ -162,7 +168,11 @@ export const checkInScoringInputFor = (
   const { weeks = [], periodic = [], healthWeights, heightCm = answers.profile.heightCm } = context.weekly ?? {}
   // The review's answers first: on the same day they win over setup.
   const dated = [...periodic, ...setupAnswerInputs(answers, context.setupDay, day)]
-  return withWeeklyReviewInputs(input, { weeks, periodic: dated, healthWeights, heightCm }, config)
+  const { readings, readingsSavedBy } = context
+  const healthNumbers = readings
+    ? latestHealthNumbers(readings.readings, day, { bloodSugarLeftOut: readings.bloodSugarLeftOut, savedBy: readingsSavedBy })
+    : undefined
+  return withWeeklyReviewInputs({ ...input, healthNumbers }, { weeks, periodic: dated, healthWeights, heightCm }, config)
 }
 
 export const calculateCheckInScore = (

@@ -172,6 +172,21 @@ describe('latestHealthNumbers', () => {
     },
   )
 
+  describe('a past day (savedBy): only readings saved by its end', () => {
+    const savedBy = new Date('2026-12-06T18:59:59.999Z')
+    const latestOf = (readings: StoredHealthReading[]) => latestHealthNumbers(readings, today, { savedBy }).bloodPressure
+
+    it('one saved later never counts, whatever its date; up to that moment it does', () => {
+      const yes = reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01' })
+      expect(latestOf([yes, reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-06T19:00:00Z', inTargetRange: 'no' })])).toEqual({ measuredDaysAgo: 35, inTargetRange: 'yes' })
+      expect(latestOf([yes, reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-06T22:59:59.999+04:00', inTargetRange: 'no' })])).toEqual({ measuredDaysAgo: 5, inTargetRange: 'no' })
+    })
+
+    it('one with an unreadable save time does not count', () => {
+      expect(latestOf([reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:10:00' })])).toBeNull()
+    })
+  })
+
   it('blood sugar left out (HN8): unmeasured whatever readings exist', () => {
     const result = scoreReadings([reading({ id: 'a', marker: 'hba1c' }), reading({ id: 'b', marker: 'blood_pressure' })], true)
     expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()

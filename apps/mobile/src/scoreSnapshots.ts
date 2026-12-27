@@ -1,4 +1,4 @@
-import { calculateScore, measuredPillars, currentScoringConfig, type MeasuredPillar, type ScoreResult } from '@tothe100/core-scoring'
+import { calculateScore, checkInDayFor, currentScoringConfig, measuredPillars, type MeasuredPillar, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -17,6 +17,7 @@ import { addDays, dateOf } from './checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
+import type { ReadingsForScore } from './savedReadings'
 import { areasKeptOn, scoringAnswerValues, withStoredAreas, type ScoringAnswerSources } from './scoringAnswers'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
 import type { HealthEraseGuard } from './weeklyReviewStore'
@@ -31,6 +32,9 @@ import type { HealthEraseGuard } from './weeklyReviewStore'
 //   change to the weekly review answers (a review filed late for a finished week): the days that count them (RF-113 1).
 // - A changed answer without a date (birth year, sex, height, wheelchair, alcohol, tobacco, the quit plan) counts from the
 //   day it is given: a day before it keeps the areas it decides (RF-219, scoringAnswers.ts).
+// - A health reading counts on a past day only if it was measured and saved by that day (scoring spec 6.5), so one saved
+//   today with last week's date changes no earlier score. One from another phone that arrives late marks the days it
+//   counted on (`daysAfterNewReadings`).
 // - Past days wait for this phone's first full pull when signed in (RF-113 2), and are not written while Health is
 //   connected but returned nothing (RF-113 3), until that has held for 3 loads over at least 2 days (RF-113 12).
 
@@ -69,6 +73,8 @@ export type DayScoringSources = {
   weekly: WeeklyScoringData | null
   quitPlan: ScoringQuitPlan | null
   tobaccoRow: TobaccoRowValues | null
+  /** The saved health readings, as they are now; null when they aren't read. */
+  readings: ReadingsForScore | null
   /** The check-in day setup finished (`setupDayFor`); null when not known. */
   setupDay: string | null
 }
@@ -100,8 +106,9 @@ const healthAtEndOf = (health: HealthCoverageReport | null, day: string): Health
 export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResult => {
   const dateKeys = checkInHistoryFor(day)
   const records = sources.records.filter((record) => record.day >= dateKeys[0]! && record.day <= day)
+  const dayEnd = checkInDayEnd(day)
   const input = checkInScoringInputFor(sources.answers, records, {
-    now: checkInDayEnd(day),
+    now: dayEnd,
     country: sources.country,
     dateKeys,
     setupDay: sources.setupDay,
@@ -109,6 +116,8 @@ export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResul
     weekly: sources.weekly ? weeklyScoringSources(sources.weekly, day, sources.answers.profile.heightCm) : undefined,
     quitPlan: sources.quitPlan,
     tobaccoRow: sources.tobaccoRow,
+    readings: sources.readings,
+    readingsSavedBy: dayEnd,
   })
   return calculateScore(input)
 }
@@ -213,6 +222,22 @@ export const daysAfterWeeklyChanges = (before: WeeklyAnswerSaves, after: WeeklyA
     // The earliest day it counted on, before or after the change.
     const from = [was?.from, now?.from].filter((day): day is string => day !== undefined).sort()[0]!
     for (let day = from < windowStart ? windowStart : from; day < today; day = addDays(day, 1)) days.add(day)
+  }
+  return [...days].sort()
+}
+
+/**
+ * The past days a reading that wasn't here before counts on: from the day it was both measured and saved, to yesterday,
+ * at most `backfillDayCount` days back. None for a reading saved today, only for one that arrived late from another phone.
+ */
+export const daysAfterNewReadings = (before: readonly StoredHealthReading[], after: readonly StoredHealthReading[], today: string): string[] => {
+  const known = new Set(before.map(({ id }) => id))
+  const windowStart = addDays(today, -backfillDayCount)
+  const days = new Set<string>()
+  for (const { id, measuredOn, savedAt } of after) {
+    if (known.has(id)) continue
+    const from = [measuredOn, checkInDayFor(new Date(savedAt)), windowStart].sort().at(-1)!
+    for (let day = from; day < today; day = addDays(day, 1)) days.add(day)
   }
   return [...days].sort()
 }

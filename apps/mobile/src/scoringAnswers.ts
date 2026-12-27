@@ -3,6 +3,7 @@ import { scoringAnswerNames, type PillarFractions, type ScoringAnswerChanges, ty
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
+import type { ReadingsForScore } from './savedReadings'
 
 // RF-219 (Dr. Fatima): a changed answer counts from the check-in day it is given, also when it corrects a mistake. An
 // earlier day that is scored again (late steps or sleep, a late check-in) keeps the areas the answer decides as its row
@@ -20,12 +21,15 @@ export const areasOfAnswer: Readonly<Record<ScoringAnswerName, readonly PillarId
   // Held in the setup answers until their copy: a deleted one leaves no trace of the days it counted.
   setupWeight: ['body'],
   setupClosePeople: ['familyFriends'],
+  // "Leave blood sugar out of my score". The readings themselves have a date.
+  bloodSugarLeftOut: ['healthNumbers'],
 }
 
 export type ScoringAnswerSources = {
   answers: OnboardingAnswers
   quitPlan: ScoringQuitPlan | null
   tobaccoRow: TobaccoRowValues | null
+  readings: ReadingsForScore | null
 }
 
 // What the score reads of the tobacco answer, so the one-time copy of the setup answer to its row is no change.
@@ -47,6 +51,7 @@ export const scoringAnswerValues = (sources: ScoringAnswerSources): ScoringAnswe
     tobacco: JSON.stringify(tobaccoValueOf(sources)),
     setupWeight: JSON.stringify(profile.weightKg),
     setupClosePeople: JSON.stringify(baseline.closePeople),
+    bloodSugarLeftOut: JSON.stringify(sources.readings?.bloodSugarLeftOut ?? false),
   }
 }
 

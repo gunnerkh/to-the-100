@@ -22,10 +22,13 @@ import { useReviewDays } from './useReviewDays'
 import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
+import { useSavedReadings } from './useSavedReadings'
 import type { ScoringQuitPlan } from '../quitPlan'
+import type { ReadingsForScore } from '../savedReadings'
 import { logStorageFailure } from '../storageFailureLog'
 import {
   backfillDayCount,
+  daysAfterNewReadings,
   daysAfterWeeklyChanges,
   daysToBackfill,
   isHealthMissing,
@@ -137,7 +140,7 @@ export type CheckInContextValue = {
   // The health erase count from before `health` and the check-ins were read (RF-131). Undefined when the store has none.
   healthEraseCount: number | undefined
   // Everything but the check-ins that today's score is calculated from, as they are now: the onboarding answers, the
-  // country, Health, the weekly review answers, the quit plan and the tobacco row. Read by the dev seed (DebugSeedScreen),
+  // country, Health, the weekly review answers, the quit plan, the tobacco row and the saved readings. Read by the dev seed (DebugSeedScreen),
   // so a row it writes is scored from the same sources as Home.
   scoringSources: () => Omit<DayScoringSources, 'records'>
   toast: CheckInToast | null
@@ -204,6 +207,13 @@ export const useCheckInState = (
   // A failed read again keeps the number from the last good read on screen, but nothing is stored from it: the plan
   // may have changed since (a pulled row, its anniversary). The writer runs again once a read succeeds.
   const isQuitPlanFailed = quitPlanState?.status === 'error'
+  // No number while the saved readings load, as for the quit plan. After a failed read Health numbers says "not measured
+  // yet" and the number is the other areas'; nothing is stored from it, and the writer runs again once a read succeeds.
+  const saved = useSavedReadings()
+  const readings = saved?.status === 'ready' ? saved.readings : null
+  const areReadingsLoading = saved?.status === 'loading'
+  const haveReadingsFailed = saved?.status === 'error'
+  const readingsEraseCount = readings?.healthEraseCount
   const [status, setStatus] = useState<CheckInStatus>('loading')
   const [storedScore, setStoredScore] = useState<StoredScore | null>(null)
   // Read by the load below without reloading on each change: a retry after an error shows loading, even on a new day.
@@ -515,7 +525,7 @@ export const useCheckInState = (
   const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
-    if (status !== 'ready' || isQuitPlanUnread) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (status !== 'ready' || isQuitPlanUnread || areReadingsLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
@@ -529,11 +539,12 @@ export const useCheckInState = (
       weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
       quitPlan,
       tobaccoRow,
+      readings,
     }
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, records, services, setupDay, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:
@@ -552,14 +563,15 @@ export const useCheckInState = (
   // and never shown, because the check-in answers themselves were saved.
   // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
   // A past day that has a row keeps the areas of an answer changed after that day (RF-219, scoringAnswers.ts).
-  // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now.
+  // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now. The
+  // same for the saved readings.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
-  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, setupDay, isWeeklySettled, mayReadHealth })
-  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, setupDay, isWeeklySettled, mayReadHealth }
+  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled, mayReadHealth })
+  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled, mayReadHealth }
   const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
-    const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, setupDay: setupDayNow } = snapshotSources.current
-    return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, setupDay: setupDayNow }
+    const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow } = snapshotSources.current
+    return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow }
   }, [])
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
   const backfilledLoad = useRef<number | null>(null)
@@ -568,6 +580,7 @@ export const useCheckInState = (
   const healthCounted = useRef<{ load: number; isMissing: boolean; isWaitOver: Promise<boolean> } | null>(null)
   // The weekly review answers as the writer last saw them; a change marks the past days that count them (RF-113 1).
   const weeklySeen = useRef<WeeklyAnswerSaves | null>(null)
+  const readingsSeen = useRef<ReadingsForScore['readings'] | null>(null)
   // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
   // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
   // an old comparison never shows.
@@ -589,16 +602,16 @@ export const useCheckInState = (
     }
   }, [])
   useEffect(() => {
-    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading || isQuitPlanFailed) return
+    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading || isQuitPlanFailed || haveReadingsFailed) return
     const store = storeRef.current
     if (!store) return
     const { result } = scored.state
     const day = scored.day
     const { isWeeklySettled: weeklySettled, weeklyData: weeklyNow, mayReadHealth: healthExpected, ...rest } = snapshotSources.current
     const sources = { ...rest, weekly: weeklyNow }
-    // RF-131: a score worked out from data an erase has deleted since is never stored. The older of the two reads counts:
-    // the check-ins with Health, or the onboarding answers.
-    const eraseCounts = [healthEraseCount, answersHealthEraseCount].filter((count): count is number => count !== undefined)
+    // RF-131: a score worked out from data an erase has deleted since is never stored. The oldest read counts:
+    // the check-ins with Health, the onboarding answers, or the saved readings.
+    const eraseCounts = [healthEraseCount, answersHealthEraseCount, readingsEraseCount].filter((count): count is number => count !== undefined)
     const guard: HealthEraseGuard = { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined }
     if (weeklySettled && weeklyNow) {
       const saves = weeklyAnswerSaves(weeklyNow)
@@ -606,6 +619,13 @@ export const useCheckInState = (
         for (const changedDay of daysAfterWeeklyChanges(weeklySeen.current, saves, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
       }
       weeklySeen.current = saves
+    }
+    if (rest.readings) {
+      const now = rest.readings.readings
+      if (readingsSeen.current) {
+        for (const changedDay of daysAfterNewReadings(readingsSeen.current, now, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
+      }
+      readingsSeen.current = now
     }
     const isHealthMissingNow = isHealthMissing(healthExpected, rest.health)
     const shouldBackfill = weeklySettled && backfilledLoad.current !== loadCount
@@ -729,7 +749,7 @@ export const useCheckInState = (
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
-  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, healthEraseCount, answersHealthEraseCount])
+  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, haveReadingsFailed, healthEraseCount, answersHealthEraseCount, readingsEraseCount])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(
