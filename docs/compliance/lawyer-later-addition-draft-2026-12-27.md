@@ -28,6 +28,8 @@ Attachment B already names exercise sessions and weight as planned. New:
 - Height and these three only fill in the user's profile. Each one is saved only if the user accepts it. After "Delete my health information", birth year, sex and height stay in the profile, as today; wheelchair use is deleted. The delete text in attachment B would say so for height.
 - **Weight:** we would keep the latest weight with its date, because it counts in the score for 90 days and Android lets us read only about 30 days back. **[On the phone; saving it in the account too isn't decided.]**
 
+- **Less is saved than attachment B planned.** It marks "one value per day (for example your steps for the day)" and daily totals on our server as planned. The app reads steps, sleep and exercise sessions when it is used, and doesn't save them. It saves what it works out from them: the daily score, the result for each area, and the days that count for the weekly focus (for example, days with 7,000 steps or more). **[We tell you before that changes.]**
+
 The lines in attachment B would become:
 
 > **Exercise sessions:** for your "Activity" and "Fitness and strength" areas. We use the start, the end, the length, the kind of exercise and the app it came from. We work out your active minutes and your days with strength exercise from them. We don't use or keep titles, notes, routes, distance or calories.
