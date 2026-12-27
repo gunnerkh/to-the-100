@@ -5,13 +5,13 @@
 <title>Health readings 9 to 24: do long lines fit at 360 wide? (for the team, not for the founder)</title>
 <!-- LENGTH TEST ONLY. Every value is invented. Words: the app's own (az.ts, ja.ts) and Seima's rows 37 to 40
      (step2-connected-data-strings.md in the Connected data branch). STAND-INS BY HALIMAT, not translations: everything in `mine`.
-     4200 px wide, three rows: AZ, JA, then the English calendar. Phone: 360 x 800, 32 pt status bar.
+     4576 px wide, three rows: AZ, JA, then the English calendar. Phone: 360 x 800, 32 pt status bar.
      200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen. Windows are drawn whole on a plain page.
      Page titles and the letters over the calendar stop at 150% (health-numbers.md 4.6 and 6).
      A text that is too wide for its place gets "DOES NOT FIT" in the label above the phone. -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:4200px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
+body{width:4576px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px;color:#3B2A1A}
 .set{display:flex;gap:16px;align-items:flex-start}
 .set + .set{margin-top:40px}
 .label{font-size:20px;line-height:26px;min-height:78px;font-weight:600;margin-bottom:12px;width:360px;display:flex;align-items:flex-end}
@@ -69,26 +69,28 @@ var T = {
     date: 'Ölçmə tarixi', choices: ['Bu gün', 'Dünən', 'Başqa gün'], done: 'Hazırdır', next: 'Növbəti', other: '14 sentyabr 2025', full: '14 sentyabr 2025, bazar', name: 'Sentyabr 2025',
     days: ['B.e.', 'Ç.a.', 'Ç.', 'C.a.', 'C.', 'Ş.', 'B.'], first: 0, years: ['2026', '2025', '2024', '2023', '2022', '2021'],
     months: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'],
-    typed: ['128/82 mmHg', '3 dekabr 2026'], time: '26 dekabr 2026, 08:40', measured: ['Ölçülüb: 3 dekabr 2026', 'Ölçülüb: 26 dekabr 2026, 08:40'],
+    typed: ['128/82 mmHg', '3 dekabr 2026'], time: '27 dekabr 2026, 08:40', measured: ['Ölçülüb: 3 dekabr 2026', 'Ölçülüb: 27 dekabr 2026, 08:40'],
     target: 'Həkiminizin dediyi aralıqda: Bəli', question: 'Həkiminizin dediyi aralıqdadırmı?', answers: ['Bəli', 'Xeyr', 'Əmin deyiləm'], save: 'Yadda saxlayın', need: 'Yadda saxlamaq üçün cavab seçin.', del: 'Bu nəticəni silin',
     open: 'Bu sual hələ cavablanmayıb, ona görə nəticə balınızda nəzərə alınmır.',
     helper: 'Hər göstərici üzrə yalnız sualına cavab verdiyiniz ən yeni nəticə balınızda nəzərə alına bilər. O, son 12 ayda ölçülübsə və həkiminizin dediyi aralıqda olduğunu bildirmisinizsə, nəzərə alınır. Cavab verdiyiniz nəticələr burada saxlanılır. Başqa bir sağlamlıq tətbiqindən gələn nəticə üzrə suala cavab verməmisinizsə, daha yeni nəticə onu əvəz edir.',
     elsewhere: 'Rəqəmlər bu telefonda yoxdur. Onlar yalnız məlumatı oxuyan telefonda saxlanılır.',
     window: ['Bu nəticə silinsin?', 'Bu nəticə bütün telefonlarınızda bu tətbiqdən silinəcək. Gəldiyi sağlamlıq tətbiqindən isə silinmir. Bu tətbiq onu bir daha köçürməyəcək. Balınız dəyişə bilər.', 'Saxlayın', 'Silin'],
-    mine: { source: 'Başqa bir sağlamlıq tətbiqindən', year: 'İl', month: 'Ay', leave: 'Qan şəkəri balımda nəzərə alınmasın', leaveHelper: 'Onda balınız qan şəkəri olmadan hesablanır.', left: 'Balınızda nəzərə alınmır', again: 'Yenidən nəzərə alın' }
+    urgent: 'İndi özünüzü pis hiss edirsinizsə, 112 nömrəsinə zəng edin.', doctor: 'Bu nəticə ilə bağlı sualınız olsa, həkiminizlə danışın.',
+    mine: { notChecked: 'Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı sizə xəbərdarlıq etmir.', source: 'Başqa bir sağlamlıq tətbiqindən', year: 'İl', month: 'Ay', leave: 'Qan şəkəri balımda nəzərə alınmasın', leaveHelper: 'Onda balınız qan şəkəri olmadan hesablanır.', left: 'Balınızda nəzərə alınmır', again: 'Yenidən nəzərə alın' }
   },
   ja: {
     back: '戻る', title: '健康の数値', bp: '血圧', sugar: '血糖値', add: '数値を追加', counts: 'スコアに入るもの',
     date: '測定日', choices: ['今日', '昨日', '別の日'], done: '完了', next: '次へ', other: '2025年9月14日', full: '2025年9月14日（日）', name: '2025年9月',
     days: ['日', '月', '火', '水', '木', '金', '土'], first: 1, years: ['2026年', '2025年', '2024年', '2023年', '2022年', '2021年'],
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
-    typed: ['128/82 mmHg', '2026年12月3日'], time: '2026年12月26日 8:40', measured: ['2026年12月3日に測定', '2026年12月26日 8:40に測定'],
+    typed: ['128/82 mmHg', '2026年12月3日'], time: '2026年12月27日 8:40', measured: ['2026年12月3日に測定', '2026年12月27日 8:40に測定'],
     target: '医師から言われた範囲内：はい', question: '医師から言われた範囲内ですか？', answers: ['はい', 'いいえ', 'わかりません'], save: '保存', need: '保存するには、回答を選んでください。', del: 'この数値を削除する',
     open: 'まだ回答がないため、スコアには使われていません。',
     helper: 'それぞれの数値について、スコアに使われることがあるのは、質問に回答した記録のうち、いちばん新しいものだけです。過去12か月以内の記録で、医師から言われた範囲内だと回答している場合に使われます。回答した記録は、ここに残ります。別の健康管理アプリから取り込んだ記録に回答していない場合は、より新しい記録に置き換わります。',
     elsewhere: '数値はこのスマートフォンにはありません。データを読み込んだスマートフォンにだけ保存されています。',
     window: ['この数値を削除しますか？', 'お使いのすべてのスマートフォンで、このアプリから削除されます。取り込み元の健康管理アプリからは削除されません。もう一度取り込まれることはありません。スコアが変わることがあります。', '残す', '削除する'],
-    mine: { source: '別の健康管理アプリから', year: '年', month: '月', leave: '血糖値をスコアに含めない', leaveHelper: 'スコアは血糖値を除いて計算されます。', left: 'スコアに含めていません', again: 'もう一度スコアに含める' }
+    urgent: '今、具合が悪いと感じる場合は、119に電話してください。', doctor: 'この数値について気になることがあれば、医師に相談してみてください。',
+    mine: { notChecked: 'このアプリは、これらの数値を確認したり、数値について警告したりしません。', source: '別の健康管理アプリから', year: '年', month: '月', leave: '血糖値をスコアに含めない', leaveHelper: 'スコアは血糖値を除いて計算されます。', left: 'スコアに含めていません', again: 'もう一度スコアに含める' }
   },
   en: {
     back: 'Back', date: 'Date measured', done: 'Done', full: 'Sunday 14 September 2025', name: 'September 2025',
@@ -131,7 +133,7 @@ var months = function (t) {
   var list = bar + '<h1>' + t.title + '</h1>' + btn(t.add) + '<div class="section"><h2>' + t.bp + '</h2><div class="card">' + row(['131/84 mmHg', t.time, m.source, t.open]) + row([t.bp, t.time, m.source, t.target, t.elsewhere]) + row([t.typed[0], t.typed[1], t.target]) + '</div></div>' +
     '<div class="section"><h2 style="margin:0">' + t.sugar + '</h2>' + small(m.left) + '</div><div style="margin-top:24px">' + small(t.helper) + '</div>'
   var head = bar + '<h1>' + t.bp + '</h1>'
-  var answer = head + '<div class="number">131/84 mmHg</div>' + small(t.time) + small(m.source) + '<h2 style="margin-top:24px">' + t.question + '</h2>' + options(t.answers) + btn(t.save) + '<div style="margin-top:8px">' + small(t.need) + '</div>' + btn(t.del, true)
+  var answer = head + '<div class="number">131/84 mmHg</div>' + small(t.time) + small(m.source) + [t.urgent, m.notChecked, t.doctor].map(function (x, i) { return '<div style="margin-top:' + (i ? 8 : 16) + 'px">' + x + '</div>' }).join('') + '<h2 style="margin-top:24px">' + t.question + '</h2>' + options(t.answers) + btn(t.save) + '<div style="margin-top:8px">' + small(t.need) + '</div>' + btn(t.del, true)
   var elsewhere = head + '<div style="margin:16px 0">' + t.elsewhere + '</div>' + small(t.time) + small(m.source) + small(t.target) + btn(t.del, true)
   var deleteWindow = '<h2 style="margin-top:16px">' + t.window[0] + '</h2><div style="margin-top:8px">' + t.window[1] + '</div>' + btn(t.window[2]) + btn(t.window[3], true)
   html += '<div class="set">'
@@ -145,7 +147,8 @@ var months = function (t) {
     [areaImported, 'area page, imported blood pressure, 200%', true],
     [list, 'all readings, 100%', false],
     [list, 'all readings, 200%', true],
-    [answer, 'imported reading, 200%', true],
+    [answer, 'imported reading, 100%', false],
+    [answer, 'imported reading, 200%: is the "unwell" line above the dashed line?', true],
     [elsewhere + '<hr style="margin:24px 0">' + entryEnd, 'without numbers, then the end of the blood sugar entry, 200%', true]
   ].forEach(function (p) { add(lang, p) })
   html += '</div>'
