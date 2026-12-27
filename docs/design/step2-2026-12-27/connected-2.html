@@ -46,10 +46,10 @@ h2{font-size:21px;line-height:27px;font-weight:600}
 </svg>
 <div class="set light" id="light"></div>
 <script>
-var NO30 = 'Nothing in the last 30 days.' // waiting for Dr. Fatima's signature
+var NO30 = 'No data found for the last 30 days.'
 var FOUND = 'Found in Health Connect.' // height has no date
 var OFF = 'Off in Health Connect'
-var SAVED = ["If you turn an item off, nothing new is read. What's already saved stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
+var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
 var latest = function (date) { return 'Latest data: ' + date }
 var saved = '<div class="small note">' + SAVED[0] + '</div><div class="small" style="margin-top:8px">' + SAVED[1] + '</div>'
 var list = function (s) {

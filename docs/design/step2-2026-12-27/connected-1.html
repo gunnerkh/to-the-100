@@ -44,9 +44,9 @@ h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px;margin:8
 <div class="set light" id="light"></div>
 <script>
 var NOTHING = 'Nothing has arrived yet.'
-var NO30 = 'Nothing in the last 30 days.' // waiting for Dr. Fatima's signature
+var NO30 = 'No data found for the last 30 days.'
 var FOUND = 'Found in Apple Health.' // height, birth year, sex and wheelchair have no date
-var SAVED = ["If you turn an item off, nothing new is read. What's already saved stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
+var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
 var latest = function (date) { return 'Latest data: ' + date }
 var items = function (list) { return '<div class="card">' + list.map(function (x) { return '<div class="item">' + x[0] + '<div class="small">' + x[1] + '</div></div>' }).join('') + '</div>' }
 var go = '<div class="card"><div class="go">Choose what Hale can read<svg viewBox="0 0 24 24"><use href="#chev"/></svg></div></div>'

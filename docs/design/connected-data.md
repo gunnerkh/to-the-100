@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Draft 0.3**, 27 Dec 2026 (Halimat), with Hirao's review. The founder sees the pictures before the build. English signed by Dr. Fatima, except "Nothing in the last 30 days.", which is waiting for signature (section 6) |
+| Status | **Draft 0.4**, 27 Dec 2026 (Halimat), with Hirao's review. The founder sees the pictures before the build. All English is signed by Dr. Fatima (section 6) |
+| **Must not ship before** | The score history fix (SCO-002, audit session) is merged. The text about saved data promises that past scores stay, so turning steps off must not change yesterday's finished score |
 | Pictures | [connected-1.html](step2-2026-12-27/connected-1.html) (1 to 5, iPhone), [connected-2.html](step2-2026-12-27/connected-2.html) (6 to 10, Android and deleting a weight), light and dark. [connected-fit-check.html](step2-2026-12-27/connected-fit-check.html): length test for the team, 360 wide |
 | Rulings | [Dr. Fatima, 27 Dec 2026](../compliance/rulings-2026-12-27.md), sections 1, 3 and 5 |
 | Goal | See in a few seconds what arrives from Apple Health or Health Connect, and what to do when something doesn't |
@@ -42,16 +43,18 @@ No primary button, except in the states "Not connected" and "Health Connect miss
 |---|---|---|
 | **1. Not allowed. Comes first when another row would be true too** | "Off in Health Connect" | Can't be known. The row says what the latest reading found, as below |
 | 2. Steps, Sleep, Workouts, Weight: found | "Latest data: {date}" | "Latest data: {date}" |
-| The same four: nothing found | "Nothing in the last 30 days." (**waiting for signature**) | The same |
+| The same four: nothing found | "No data found for the last 30 days." | The same |
 | 3. Height: found | "Found in {healthApp}." | "Found in {healthApp}." |
-| Height: nothing found | "Nothing in the last 30 days." (**waiting for signature**) | "Nothing has arrived yet.", because here the app reads a height of any age |
+| Height: nothing found | "No data found for the last 30 days." | "Nothing has arrived yet.", because here the app reads a height of any age |
+| **Any row that would say "No data found…", when health information was deleted in the last 30 days** | "Nothing has arrived yet." | "Nothing has arrived yet." |
 | 4. Birth year, Sex, Wheelchair | Not read, no rows | Found: "Found in {healthApp}." Otherwise "Nothing has arrived yet." |
 
 - **Everything comes from the latest reading.** The app stores no steps, sleep or workouts from the health app; it reads the last 30 days each time. So the screen can't know about older data and doesn't say anything about it (Hirao, 27 Dec 2026).
-- **Weight, once it is saved (2i):** the date of the saved weight, which can be older than 30 days. "Nothing in the last 30 days." only when none is saved and none is found. On Android "Off in Health Connect" still comes first.
+- **Weight, once it is saved (2i):** the date of the saved weight, also when it is older than 30 days. "No data found for the last 30 days." only when none is saved and none is found. On Android "Off in Health Connect" still comes first.
 - The date is "today", "yesterday", "3 December", or "14 December 2025" when it isn't this year. In the middle of the line, so small letters: not `common.today`.
 - Height, birth year, sex and wheelchair have no date from the reader. They never show the answer, also not "No" for the wheelchair. "Found in {healthApp}." doesn't mean that it is in the profile: that needs the person's yes (2a).
-- **After "Delete my health information"** the rows show what is found after it. Exceptions: height, birth year and sex can still be read, so they can say "Found in {healthApp}." again at once. Wheelchair is never read again, so it stays "Nothing has arrived yet."
+- **"No data found" only after a reading that worked.** If the reading failed, or our delete protection blocked it, the screen shows the state "Can't be read" (4).
+- **After "Delete my health information"** the rows show what is found after it. For 30 days "No data found for the last 30 days." could be untrue: older data may be in the health app, but we don't read it. So those rows say "Nothing has arrived yet." Exceptions: height, birth year and sex can still be read, so they can say "Found in {healthApp}." again at once. Wheelchair is never read again, so it stays "Nothing has arrived yet."
 - Android, steps allowed but nothing found: also the text in [permissions 3.4](permissions.md#34-after-the-system-screen) (many phones need an app that records steps), once Sulaman has confirmed it per brand and Dr. Fatima has signed it.
 
 ## 4. States of the screen
@@ -63,7 +66,7 @@ No primary button, except in the states "Not connected" and "Health Connect miss
 | Health Connect missing or too old | The texts and the button of 7.1, part 4 |
 | Phone not supported | `onboarding.consent.unsupported`, no button. "Check settings" doesn't show |
 | Status not read yet | A small spinner, no rows |
-| Can't be read | "This setting couldn't be loaded." (the text Privacy and data uses today) and "Try again" |
+| Can't be read: the status or a reading failed, or our delete protection blocked the reading | No rows, never "No data found". "This setting couldn't be loaded." (the text Privacy and data uses today) and "Try again" |
 | Offline | Works the same |
 
 The status is read when the screen opens and each time the app comes back to the front, so a change made in Health Connect shows at once.
@@ -81,11 +84,11 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | Key | English | Note |
 |---|---|---|
 | `connectedData.latest` | Latest data: {date} | As on the area pages |
-| `connectedData.nothingRecent` | Nothing in the last 30 days. | **Waiting for signature.** Steps, sleep, workouts, weight; on Android also height |
-| `connectedData.nothingYet` | Nothing has arrived yet. | iPhone: height, birth year, sex, wheelchair |
+| `connectedData.nothingRecent` | No data found for the last 30 days. | Steps, sleep, workouts, weight; on Android also height |
+| `connectedData.nothingYet` | Nothing has arrived yet. | iPhone: height, birth year, sex, wheelchair. Both phones: the row above, for 30 days after a delete |
 | `connectedData.found` | Found in {healthApp}. | Height; on iPhone also birth year, sex, wheelchair |
 | `connectedData.offInHealthConnect` | Off in Health Connect | |
-| `connectedData.savedStays` | If you turn an item off, nothing new is read. What's already saved stays. | First paragraph |
+| `connectedData.savedStays` | If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays. | First paragraph. Not before SCO-002 is merged (top of this page) |
 | `connectedData.savedDelete` | To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there. | Second paragraph, 8 pt under the first. The two always show together |
 | `connectedData.help` | Choose what {app} can read | Row and page title on iPhone |
 | Help page, steps 1 to 3 | Open the Health app. / Tap your picture or initials at the top. / Tap Apps, then {appIcon}. | From permissions 2.4. {appIcon}, because it is the name in the phone's own list. The path must be checked on a real iPhone |
@@ -97,17 +100,19 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | Question | For |
 |---|---|
 | No switches (section 1): the policy draft is changed, and attachment B stays as it is. Only `permissions.rationale.stopBody` is open: it changes in the pull request that builds this screen. New English, signed: "You can turn off any item here in Health Connect at any time." | Sulaman, Seima |
-| "Nothing in the last 30 days.": signature | Dr. Fatima |
+| SCO-002, the score history fix: merged before this screen ships | Kataoka, audit session |
 | Is there an allowed link that opens the Health app (R3)? If not, the help page has only words | Sulaman |
 
 ## 8. Tests (Malik)
 
 1. Android, all allowed; only steps; none; then changed in Health Connect: the rows are right on return.
-2. iPhone, everything refused: "Nothing in the last 30 days." for steps, sleep, workouts and weight, "Nothing has arrived yet." for the other four, never "Off". Birth year, sex and wheelchair never show the answer; "Found in Apple Health." goes when the next reading finds nothing.
+2. iPhone, everything refused: "No data found for the last 30 days." for steps, sleep, workouts and weight, "Nothing has arrived yet." for the other four, never "Off". Birth year, sex and wheelchair never show the answer; "Found in Apple Health." goes when the next reading finds nothing.
 3. Weight numbers hidden: no number anywhere here. Blood pressure: only the date.
 4. "Check settings" on Home and Activity opens this screen; not on an unsupported phone; "Connect…" instead while not connected.
-5. Turn Steps and Weight off in Health Connect or Apple Health, add new data there, come back: nothing new is read. Saved scores and the saved weight (2i) stay. Steps show as no data, on Android at once. The text about saved data shows.
-6. Android, weight off with a saved weight: "Off in Health Connect", not the date. A saved weight of 45 days ago with access on: its date.
+5. Turn Steps off in Health Connect or Apple Health, add new steps there, come back: nothing new is read and steps show "—", on Android at once. **Past scores are unchanged, yesterday's finished score included** (needs SCO-002). The same with Weight off: the saved weight (2i) stays. The new text about saved data shows.
+6. Android, weight off with a saved weight: "Off in Health Connect", not the date. Both phones, a saved weight of 45 days ago with access on and no newer one: its own date, not "No data found".
 7. "Delete my health information", then open the screen: height, birth year and sex can be found again; wheelchair says "Nothing has arrived yet.", also with an answer in Apple Health.
 8. Android, every item turned off later: "Connect to Health Connect" with the text about saved data. A phone that was never connected: without it.
-9. AZ and JA at 200% on 360 x 800.
+9. Health information deleted 5 days ago, and steps in the health app only from before that: "Nothing has arrived yet." Deleted more than 30 days ago and no steps since: "No data found for the last 30 days."
+10. A reading that fails, and one that our delete protection blocks: "This setting couldn't be loaded." and "Try again", no rows. When "Try again" works: the rows.
+11. AZ and JA at 200% on 360 x 800.
