@@ -29,6 +29,18 @@ describe('Connected data flow', () => {
     expect(flowMatchesText(text, createI18n({ language: 'en' }).t('settings.connectedData'))).toBe(true)
   })
 
+  it('expects the iPhone rows from core-i18n', () => {
+    const { t } = createI18n({ language: 'en' })
+    for (const item of ['steps', 'sleep'] as const) expect(flowMatchesText(text, `${t(`connectedData.item.${item}`)}. ${t('connectedData.nothingRecent')}`)).toBe(true)
+  })
+
+  // "Don't Allow" in setup counts as connected on an iPhone, so the page would show its rows instead of Connect.
+  it('does not answer the Health window before the page has offered Connect', () => {
+    const steps = textWithSubflows(tagged[0]?.path ?? '', text).join('\n')
+    expect(steps).toContain('onboarding.consent.notNow')
+    expect(text).not.toContain('setup-check-in-user.yaml')
+  })
+
   it('never taps what leaves the app', () => {
     expect(text).not.toMatch(/- tapOn:\n +id: connectedData\.(openPlayStore|openHealthConnect)/)
   })

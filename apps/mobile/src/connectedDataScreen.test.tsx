@@ -1,7 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { createI18n } from '@tothe100/core-i18n'
 import type { HealthPlatform } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, AppState, Text, type AppStateStatus } from 'react-native'
 import ConnectedDataHelpRoute from './app/connected-data/help'
@@ -61,9 +62,11 @@ type Options = {
   days?: readonly string[]
   language?: string
   floor?: () => Promise<HealthImportFloor>
+  // Opened from Me, and not by a link with nothing under it.
+  isFromMe?: boolean
 }
 
-const openScreen = async ({ platform = 'android', saved = 'connected', consent = true, phone: initial = { allowed: ['steps', 'sleep'] }, days = [], language, floor }: Options = {}) => {
+const openScreen = async ({ platform = 'android', saved = 'connected', consent = true, phone: initial = { allowed: ['steps', 'sleep'] }, days = [], language, floor, isFromMe = false }: Options = {}) => {
   const phone = createHealthPhone(platform, initial)
   const found = { days }
   const { readDailySteps, readSleepSegments } = phone.adapter
@@ -92,10 +95,20 @@ const openScreen = async ({ platform = 'android', saved = 'connected', consent =
       'connected-data/index': ConnectedDataRoute,
       'connected-data/help': ConnectedDataHelpRoute,
     },
-    { initialUrl: '/connected-data' },
+    { initialUrl: isFromMe ? '/me' : '/connected-data' },
   )
+  if (isFromMe) await act(async () => router.push('/connected-data'))
   await settle()
-  return { ...phone, found, openUrl, pathname: () => view.getPathname() }
+  // Another phone's answer, as a sync brings it.
+  const answerElsewhere = async (granted: boolean) => {
+    const latest = app.repository.consents.at(-1)
+    if (!latest) throw new Error('No health agreement')
+    app.repository.consents.push({ ...latest, id: `consent-${app.repository.consents.length}`, granted, recordedAt: '2026-12-14T15:01:00.000Z' })
+    await act(async () => changes.notify())
+    await settle()
+  }
+  const readCount = () => [phone.adapter.getPermissionStatus, readDailySteps, readSleepSegments].reduce((sum, read) => sum + jest.mocked(read).mock.calls.length, 0)
+  return { ...phone, found, openUrl, answerElsewhere, readCount, pathname: () => view.getPathname() }
 }
 
 describe('the rows', () => {
@@ -292,4 +305,102 @@ it('the title of the Connect step grows to 150% at most: its long Azerbaijani wo
   await renderRouter({ _layout: () => <app.Providers><Stack /></app.Providers>, index: () => <ConnectHealthScreen onClose={jest.fn()} /> })
   await settle()
   expect(screen.getByTestId('me.connectHealth.title')).toHaveProp('maxFontSizeMultiplier', longTitleMaxFontSizeMultiplier)
+})
+
+describe('health information turned off while the page is open', () => {
+  it.each(['android', 'ios'] as const)('%s: closes to Me, no row stays, and nothing more is read, also on return', async (platform) => {
+    const app = await openScreen({ platform, days: ['2026-12-14'] })
+    expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
+    await app.answerElsewhere(false)
+    expect(app.pathname()).toBe('/me')
+    expect(isShown('connectedData.screen')).toBe(false)
+    const reads = app.readCount()
+    await comeBack()
+    expect(app.readCount()).toBe(reads)
+  })
+
+  it('during a reading: what comes later is not shown', async () => {
+    const app = await openScreen({ days: ['2026-12-14'] })
+    let letGo = () => undefined as void
+    const { readDailySteps } = app.adapter
+    app.adapter.readDailySteps = async (range) => {
+      await new Promise<void>((resolve) => (letGo = resolve))
+      return readDailySteps(range)
+    }
+    await comeBack()
+    await app.answerElsewhere(false)
+    await act(async () => letGo())
+    await settle()
+    expect(app.pathname()).toBe('/me')
+    expect(screen.queryByText(/Latest data/)).toBeNull()
+  })
+
+  it('iPhone, with the steps in words on top: they stay, and Back goes on to Me', async () => {
+    const app = await openScreen({ platform: 'ios', days: ['2026-12-14'], isFromMe: true })
+    await press('connectedData.help')
+    await app.answerElsewhere(false)
+    expect(app.pathname()).toBe('/connected-data/help')
+    expect(screen.queryByText(/Latest data/, { includeHiddenElements: true })).toBeNull()
+    await press('connectedData.helpPage.back')
+    expect(app.pathname()).toBe('/me')
+  })
+})
+
+describe('taken away in the settings of the phone, and allowed again', () => {
+  it('Android, both: Connect with the text about saved data, then the rows again', async () => {
+    const app = await openScreen({ days: ['2026-12-14'] })
+    app.phone.allowed = []
+    await comeBack()
+    expect(isShown('connectedData.state.notConnected')).toBe(true)
+    expect(isShown('connectedData.saved')).toBe(true)
+    expect(screen.queryByText(/Latest data/)).toBeNull()
+    app.phone.allowed = ['steps', 'sleep']
+    await comeBack()
+    expect(isShown('connectedData.connect')).toBe(false)
+    expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
+  })
+
+  it('Android, one: its row is off, and it is not read; allowed again, its date is back', async () => {
+    const app = await openScreen({ days: ['2026-12-14'] })
+    const { readDailySteps } = app.adapter
+    const readSteps = jest.fn(readDailySteps)
+    app.adapter.readDailySteps = readSteps
+    app.phone.allowed = ['sleep']
+    await comeBack()
+    expect(isShown('connectedData.item.steps.off')).toBe(true)
+    expect(readSteps).not.toHaveBeenCalled()
+    app.phone.allowed = ['steps', 'sleep']
+    await comeBack()
+    expect(isShown('connectedData.item.steps.off')).toBe(false)
+    expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
+  })
+
+  // Apple answers a refused read with no data, so nothing on the page may say that an item is off.
+  it.each(['en', 'az', 'ja'])('iPhone, %s: only what was found; never off, on or refused', async (language) => {
+    const { t } = createI18n({ language })
+    const app = await openScreen({ platform: 'ios', days: ['2026-12-14'], language })
+    app.found.days = []
+    await comeBack()
+    for (const item of ['steps', 'sleep'] as const) {
+      expect(textOf(item)).toHaveProp('accessibilityLabel', `${t(`connectedData.item.${item}`)}. ${t('connectedData.nothingRecent')}`)
+      expect(isShown(`connectedData.item.${item}.off`)).toBe(false)
+    }
+    expect(screen.queryByText(t('connectedData.offInHealthConnect'))).toBeNull()
+    expect(screen.queryByText(/Health Connect/)).toBeNull()
+    app.found.days = ['2026-12-14']
+    await comeBack()
+    expect(textOf('steps')).toHaveTextContent(t('connectedData.latest', { date: t('connectedData.today') }), { exact: false })
+  })
+})
+
+it.each(['android', 'ios'] as const)('%s: the page never opens a prompt, and reads only steps and sleep', async (platform) => {
+  const app = await openScreen({ platform, phone: { allowed: ['steps', 'sleep'], fails: true }, days: ['2026-12-14'] })
+  await press('connectedData.tryAgain')
+  app.phone.fails = false
+  await press('connectedData.tryAgain')
+  app.phone.allowed = ['sleep']
+  await comeBack()
+  app.phone.allowed = []
+  await comeBack()
+  for (const other of [app.adapter.requestPermissions, app.adapter.readWorkouts, app.adapter.readWeights, app.adapter.readProfileDetails]) expect(other).not.toHaveBeenCalled()
 })
