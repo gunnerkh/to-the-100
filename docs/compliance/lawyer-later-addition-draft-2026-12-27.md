@@ -11,7 +11,7 @@
 
 Attachment B says that a user can turn off one item "in Health Connect **[planned: or in To-the-100 under Me → Connected data]**". **We no longer plan the part in brackets for the first version.** The new sentence is:
 
-> **Stop reading one item:** turn it off in Health Connect. Me → Connected data shows you the way. We stop reading it straight away. What we already saved stays until you delete it (below).
+> **Stop reading one item:** turn it off in Health Connect. Me → Connected data shows you the way. We stop reading it straight away. Data we don't save, such as your steps, then no longer shows in the app. What's already saved, such as your past scores, stays until you delete it (below).
 
 On iPhone, users do the same in Apple Health. In our app they can still turn off all health information, or delete all of it.
 
@@ -65,5 +65,6 @@ We don't use the published questionnaire AUDIT-C. We wrote three questions of ou
 
 - Sources: [rulings of 27 Dec](rulings-2026-12-27.md), [our three alcohol questions](alcohol-questions-2026-12-27.md), [policy draft 0.5](privacy-policy-health-connect.md).
 - The texts in attachment D about turning health information off, and about starting again after a delete, change too when these items are read ([rulings of 27 Dec, 3.1](rulings-2026-12-27.md#31-app-texts-that-change-in-the-pull-request-that-asks-for-the-permissions)). Add them here before sending.
+- Part 1 says that past scores stay. Don't send it before the score history fix (SCO-002) is merged.
 - Before sending: Hirao and Sulaman confirm what is saved and where, and Dr. Fatima checks every statement against the build.
 - If attachment B gets a new version for another reason, parts 1 and 2 go into it, and only part 3 is sent as an addition.
