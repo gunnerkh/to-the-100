@@ -6,6 +6,8 @@
 -- Check-ins with times get a new updated_at first, so every phone downloads them once more, without the times. That is how
 -- a phone learns that its copy is the only one: it then warns before a sign-out deletes it.
 -- Tested by scripts/test-sleep-rollback.sh.
+-- Known: a night cleared just before the rollback can come back from a phone that had not received the clear.
+-- With live users, prefer a new migration that fixes the problem over this rollback.
 -- To bring the columns back, first ship a phone migration that sets sleep_sync = 2 on every live check-in with times and
 -- clears the download position of the check-ins. Only then add the columns, and refuse older app versions: a phone still
 -- at sleep_sync = 0 would take the empty times as cleared. The position must be cleared again once the columns are back.
@@ -51,6 +53,8 @@ as $$
 $$;
 revoke all on function private.tombstone_content_columns(text) from public;
 
+-- No push may land between the new updated_at and the drop: its night would be lost without a warning.
+lock table public.checkins in access exclusive mode;
 -- The trigger sets updated_at.
 update public.checkins set day = day where sleep_end is not null and not deleted;
 alter table public.checkins drop column sleep_end, drop column sleep_start;
