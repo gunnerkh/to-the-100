@@ -113,6 +113,9 @@ export const createFakeHealthAdapter = (
     readDailySteps: jest.fn(async (range) => range.dateKeys.map((date) => ({ date, steps: 9000 }))),
     readSleepSegments: jest.fn(async () => []),
     readDataSources: jest.fn(async () => ({ steps: [], sleep: [] })),
+    readWorkouts: jest.fn(async () => []),
+    readWeights: jest.fn(async () => []),
+    readProfileDetails: jest.fn(async () => ({ birthYear: null, sex: null, heightCm: null, wheelchair: null })),
     openSettings: jest.fn(async () => undefined),
   }
 }
