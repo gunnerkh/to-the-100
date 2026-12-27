@@ -103,6 +103,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
   - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
   - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
+- Exception: in a calendar's seven columns, day numbers grow up to 1.5x (27 pt) and weekday names up to 1.2x (18 pt), so that neighbours don't run together. Days stay at least 48 x 48 pt, and the chosen day is written out below at full size ([health numbers 4.6](health-numbers.md#46-date-and-time)).
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
 - Screen readers: every control labelled; the score reads "Your score: 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".

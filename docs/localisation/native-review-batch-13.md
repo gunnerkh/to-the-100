@@ -162,6 +162,8 @@ Notes for Dr. Fatima:
 
 The 12 Dec drafts for keys that `en.ts` doesn't have yet are kept here unchanged, so they aren't lost with the unmerged branch. They are **not** part of this batch. They go into the files, are re-checked against the English then and are sent in a later batch when Sulaman adds parts 2 and 3. HW rows also need Dr. Fatima's check.
 
+**Old rows 22 to 35 are in [batch 29](native-review-batch-29.md) since 27 Dec 2026** (the readings list, 2c). Rows 23 and 31 have new texts there.
+
 | Old # | Key | English (signed 12 Dec) | AZ (draft) | JA (draft) | Flags |
 |---|---|---|---|---|---|
 | 11 | `healthNumbers.when.otherDay` | Another day | Başqa gün | 別の日 | — |

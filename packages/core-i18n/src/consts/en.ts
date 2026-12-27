@@ -1063,6 +1063,8 @@ export const en = {
       addReadingA11y: 'Add a reading, {number}',
       addFirst: 'Add a blood pressure reading. A pharmacy reading takes 2 minutes.',
       savedNotCounted: "Your reading is saved. It doesn't count in your score right now.",
+      // The link under the readings (2c).
+      seeAll: 'See all readings',
       addFromTest: 'Add your {number} from a recent test. A photo of the lab report works.',
     },
   },
@@ -2273,8 +2275,8 @@ export const en = {
   // signed English, byte for byte: ruling 8 (entry, checks, safety lines) and ruling 11 (the design's H strings, signed
   // 12 Dec 2026), docs/compliance/health-numbers-ruling-2026-12-05.md. Any change to the English goes back to her. The
   // safety lines and the confirm sheet's wording still wait for the physician (ruling 10, open item 1). Never "high",
-  // "low", "normal" or a range here (ruling 3). Keys for the past readings, change and delete, and the lab photo come
-  // with F7 parts 2 and 3.
+  // "low", "normal" or a range here (ruling 3). `list.helper` was signed again on 27 Dec 2026
+  // (RF-193), and so were `delete.body` and `edit.discardTitle`. Keys for the lab photo come with F7 part 3.
   healthNumbers: {
     step: '{step} of {count}',
     entry: {
@@ -2348,6 +2350,30 @@ export const en = {
       keep: 'Keep editing',
       confirm: 'Discard',
     },
+    // Past readings, change and delete (health-numbers 6 and 7; 2c). `list.helper` was signed again with 2h (step 1
+    // rulings 5.7): only in the list, never beside the question about the target range.
+    list: {
+      fromLab: 'From a lab report',
+      helper: "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here.",
+      showOlder: 'Show older',
+      loadError: "Couldn't load your readings. Try again.",
+    },
+    a11y: {
+      bp: '{top} over {bottom}',
+    },
+    edit: {
+      title: 'Change reading',
+      delete: 'Delete this reading',
+      discardTitle: 'Discard your changes?',
+      gone: 'This reading was deleted.',
+    },
+    delete: {
+      title: 'Delete this reading?',
+      body: 'It will be deleted from all your phones. Your score may change.',
+      keep: 'Keep it',
+      confirm: 'Delete',
+    },
+    deletedToast: 'Reading deleted.',
   },
   // In-app settings text (F7Q1 option a, Hirao, PR #299): never under `notifications.*`, which is lock-screen text
   // only. Me -> Notifications (NT7); signed by Dr. Fatima 12 Dec 2026 (notifications.md item 6). The screen comes later.

@@ -7,6 +7,7 @@ import { appHasTestId, readAppTestIds } from './appTestIds'
 import { areaEntryTestIds, areaIdsAwaitingApp, areaPillarIds, areaRulingCopy, areasToAddTestIds, proposedAreaFlowTestIds, retiredAreaCopy } from './areaTestIds'
 import { extractSubflowFiles, extractTestIds, isRunnableByDefault, listFlows, listSubflows } from './flows'
 import type { FlowFile } from './flows'
+import { readingsAreaTestIds } from './healthNumbersTestIds'
 import { isValidTestId } from './testIds'
 
 // F8 flows (area detail and How your score works), written before the screens. F8 is on main, so they are not
@@ -86,6 +87,7 @@ describe('Area detail flows (F8)', () => {
       'area-health-off.yaml',
       'area-large-text-az.yaml',
       'area-large-text-ja.yaml',
+      'area-readings.yaml',
       'area-smoke-free.yaml',
       'scoreinfo-screen.yaml',
     ])
@@ -110,8 +112,8 @@ describe('Area detail flows (F8)', () => {
     }
   })
 
-  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F8 and Areas to add IDs', (_name, flow) => {
-    const known = [...proposedAreaFlowTestIds, ...areasToAddTestIds]
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F8, Areas to add and readings IDs', (_name, flow) => {
+    const known = [...proposedAreaFlowTestIds, ...areasToAddTestIds, ...readingsAreaTestIds]
     const unknown = extractTestIds(flow.text).filter((testId) => isAreaId(testId) && !known.includes(testId))
     expect(unknown).toEqual([])
   })

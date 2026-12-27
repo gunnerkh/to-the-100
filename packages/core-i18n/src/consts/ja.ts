@@ -147,7 +147,7 @@ export const ja: TranslationResource = {
       // HW: 10 g each (glossary G52); placeholder text until the drink pictures exist
       oneDrinkExamples: 'ビール 5% 250ml・日本酒 15% 80ml・焼酎 25% 50ml・ウイスキー 40% 30ml（ハイボール1杯）',
       containersTitle: 'よくある量',
-      containerCounts: '350ml缶ビール 約1.4・500ml缶ビール 約2・日本酒1合（180ml）約2・チューハイ350ml缶：5%で約1.4、7%で約1.9、9%で約2.5',
+      containerCounts: '350ml缶ビール 約1.4・500ml缶ビール 約2・日本酒1合（180ml）約2・チューハイ350ml缶：5%で約1.4、7%で約2、9%で約2.5',
     },
     food: {
       question: '今日は何を食べましたか？',
@@ -1085,6 +1085,8 @@ export const ja: TranslationResource = {
       addFirst: '血圧の数値を追加してください。薬局やドラッグストアで測れば、2分ほどです。',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotCounted: '数値は保存されています。現在、スコアには使われていません。',
+      // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
+      seeAll: 'すべての数値を見る',
       addFromTest: '最近の検査の{number}を追加してください。検査結果の用紙を撮影しても追加できます。',
     },
   },
@@ -2422,6 +2424,30 @@ export const ja: TranslationResource = {
       keep: '編集を続ける',
       confirm: '保存しない',
     },
+    // Past readings, change and delete (2c), from batch 13, section 6. `list.helper` is new: Dr. Fatima approved its
+    // meaning, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 29).
+    list: {
+      fromLab: '検査結果の用紙から',
+      helper: 'それぞれのいちばん新しい数値は、過去12か月以内のもので、医師から言われた範囲内だとご自身で回答している場合に、スコアに使われます。保存した数値は、すべてここに残ります。',
+      showOlder: '以前の数値を表示',
+      loadError: '数値を読み込めませんでした。もう一度お試しください。',
+    },
+    a11y: {
+      bp: '上が{top}、下が{bottom}',
+    },
+    edit: {
+      title: '数値を変更',
+      delete: 'この数値を削除する',
+      discardTitle: '変更を保存せずに閉じますか？',
+      gone: 'この数値は削除されました。',
+    },
+    delete: {
+      title: 'この数値を削除しますか？',
+      body: 'お使いのすべてのスマートフォンから削除されます。スコアが変わることがあります。',
+      keep: '残す',
+      confirm: '削除する',
+    },
+    deletedToast: '数値を削除しました。',
   },
   settings: {
     // The row in Me and the page title. NEEDS NATIVE REVIEW.

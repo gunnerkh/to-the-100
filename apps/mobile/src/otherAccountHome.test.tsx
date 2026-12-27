@@ -12,6 +12,7 @@ import type * as MockTimers from 'timers'
 import {
   bindAccount,
   createCheckInRepository,
+  createHealthNumbersRepository,
   createOnboardingRepository,
   deleteEncryptedDatabase,
   openEncryptedDatabase,
@@ -29,6 +30,8 @@ import CheckInRoute from './app/check-in'
 import ConnectedDataRoute from './app/connected-data/index'
 import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
+import ReadingRoute from './app/health-numbers/[id]'
+import PastReadingsRoute from './app/health-numbers/index'
 import { closeScreensMs } from './consts'
 import { cacheUri, phoneFiles } from './fileSystemTestHarness'
 import NeedHelpRoute from './app/need-help'
@@ -317,6 +320,10 @@ const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
 const realWipeScreens = { isOn: false }
 const SignOutOrStandIn = () => (realWipeScreens.isOn ? <SignOutRoute /> : <PersonalScreen />)
 const DeleteAccountOrStandIn = () => (realWipeScreens.isOn ? <DeleteAccountRoute /> : <PersonalScreen />)
+// The list of readings and the change page, except in their own tests.
+const realReadings = { isOn: false }
+const PastReadingsOrStandIn = () => (realReadings.isOn ? <PastReadingsRoute /> : <PersonalScreen />)
+const ReadingOrStandIn = () => (realReadings.isOn ? <ReadingRoute /> : <PersonalScreen />)
 const ConnectedDataOrStandIn = () => (mockHealth.isOn ? <ConnectedDataRoute /> : <PersonalScreen />)
 const standInRoutes = personalRoutes.map(({ name }) => name).filter((name) => !builtHere.includes(name))
 
@@ -333,6 +340,8 @@ const routes = {
   'check-in': CheckInRoute,
   'connected-data/index': ConnectedDataOrStandIn,
   country: CountryRoute,
+  'health-numbers/index': PastReadingsOrStandIn,
+  'health-numbers/[id]': ReadingOrStandIn,
   snap: SnapOrStandIn,
   'sign-out': SignOutOrStandIn,
   'delete-account': DeleteAccountOrStandIn,
@@ -467,6 +476,7 @@ beforeEach(async () => {
   seededAnswers.value = '{}'
   realSnap.isOn = false
   realProgress.isOn = false
+  realReadings.isOn = false
   Object.assign(mockHealth, { isOn: false, reads: 0, waits: false, waiting: [] })
   realWipeScreens.isOn = false
   mockFileDelete.mode = 'works'
@@ -779,6 +789,76 @@ describe("another account's tap in the check-in (RF-126)", () => {
       .map(({ pillar_fractions: fractions }) => (fractions as { mood: number }).mood)
     expect(sentMoods.length).toBeGreaterThan(0)
     expect(new Set(sentMoods)).toEqual(new Set([moodBefore]))
+  }, 30_000)
+})
+
+// Health-numbers 6 and 7: the readings are the most private thing on these two screens.
+describe("the owner's health readings when another account signs in", () => {
+  const readingId = '00000000-0000-4000-8000-000000000901'
+  const seedReading = async () => {
+    realReadings.isOn = true
+    await seedPhoneOfUserA()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(
+      { numberType: 'blood_pressure', value: 128, valueSecondary: 82, unit: 'mmHg', measuredOn: '2026-12-20', inTargetRange: 'yes', source: 'manual' },
+      { updatedAt: new Date().toISOString(), newId: () => readingId, deviceId: 'phone-a' },
+    )
+    return readings
+  }
+  const settleTimes = async (times: number) => {
+    for (let turn = 0; turn < times; turn += 1) await settle()
+  }
+  const shown = () => screen.queryAllByTestId(/^healthNumbers/, { includeHiddenElements: true })
+  const hidden = { includeHiddenElements: true }
+
+  it.each(['/health-numbers', `/health-numbers/${readingId}`])('a cold start on %s shows none of them', async (path) => {
+    await seedReading()
+    mockStoreSession(session('user-b'))
+    await startApp(path)
+    await settleTimes(6)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+  })
+
+  it('the list and the change page open: both go, and a "Save reading" tapped before the check ends changes and sends nothing', async () => {
+    const readings = await seedReading()
+    mockStoreSession(session('user-a'))
+    await startApp('/health-numbers')
+    await settleTimes(4)
+    await press('healthNumbers.list.reading.bloodPressure.1')
+    await settleTimes(4)
+    expect(screen).toHavePathname(`/health-numbers/${readingId}`)
+    await fireEvent.changeText(screen.getByTestId('healthNumbers.add.top'), '124')
+    await press('healthNumbers.add.next')
+
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    mockPushes.length = 0
+    await fireEvent.press(screen.getByTestId('healthNumbers.add.save', hidden))
+    await letOwnerReadsGo()
+    await settleTimes(6)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+    expect(screen.queryByText(/128|124/, hidden)).toBeNull()
+    expect((await readings.listReadings()).map(({ value }) => value)).toEqual([128])
+    expect(mockPushes).toEqual([])
+  }, 30_000)
+
+  it('the owner alone: a change saved here shows in the list, on the services of the app itself', async () => {
+    const readings = await seedReading()
+    mockStoreSession(session('user-a'))
+    await startApp('/health-numbers')
+    await settleTimes(4)
+    await press('healthNumbers.list.reading.bloodPressure.1')
+    await settleTimes(4)
+    await fireEvent.changeText(screen.getByTestId('healthNumbers.add.top'), '124')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.save')
+    await settleTimes(6)
+    expect(screen).toHavePathname('/health-numbers')
+    expect(screen.getByTestId('healthNumbers.list.reading.bloodPressure.1').props.accessibilityLabel).toContain('124 over 82')
+    expect((await readings.listReadings()).map(({ value }) => value)).toEqual([124])
   }, 30_000)
 })
 

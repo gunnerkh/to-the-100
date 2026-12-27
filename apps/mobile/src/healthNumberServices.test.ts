@@ -18,13 +18,20 @@ const reading: HealthNumberInput = {
 const record = (input: Partial<HealthNumberRecord>): HealthNumberRecord => ({ ...reading, id: 'r', savedAt: 't', updatedAt: 't', ...input })
 
 const setUp = (rows: HealthNumberRecord[] = []) => {
-  const calls = { inserts: [] as unknown[], settings: [] as unknown[], events: [] as string[], saved: 0, urls: [] as string[] }
+  const calls = { inserts: [] as unknown[], updates: [] as unknown[], deletes: [] as unknown[], settings: [] as unknown[], events: [] as string[], saved: 0, urls: [] as string[] }
   const dependencies: HealthNumberEntryDependencies = {
     readings: {
       listReadings: async () => rows,
       insertReading: async (input, options) => {
         calls.inserts.push([input, options.updatedAt, options.deviceId])
         return record(input)
+      },
+      updateReading: async (id, input, options) => {
+        calls.updates.push([id, input, options.updatedAt, options.deviceId])
+        return rows.some((row) => row.id === id) ? record({ ...input, id }) : null
+      },
+      deleteReading: async (id, options) => {
+        calls.deletes.push([id, options.updatedAt, options.deviceId])
       },
     },
     settings: {
@@ -57,10 +64,29 @@ describe('createHealthNumberEntryServices', () => {
     expect(calls.saved).toBe(1)
   })
 
+  it('a change or a delete asks for a pass, also when the reading is gone, and records no event', async () => {
+    const { services, calls } = setUp([record({ id: 'a' })])
+    expect(await services.changeReading('a', reading)).toBe(true)
+    expect(await services.changeReading('gone', reading)).toBe(false)
+    await services.deleteReading('a')
+    expect(calls.updates).toEqual([
+      ['a', reading, '2026-11-30T14:00:00.000Z', 'device'],
+      ['gone', reading, '2026-11-30T14:00:00.000Z', 'device'],
+    ])
+    expect(calls.deletes).toEqual([['a', '2026-11-30T14:00:00.000Z', 'device']])
+    expect(calls.saved).toBe(3)
+    expect(calls.events).toEqual([])
+  })
+
   it('a failed write rejects and records no event', async () => {
     const events: string[] = []
     const failing = createHealthNumberEntryServices({
-      readings: { listReadings: async () => [], insertReading: async () => Promise.reject(new Error('disk')) },
+      readings: {
+        listReadings: async () => [],
+        insertReading: async () => Promise.reject(new Error('disk')),
+        updateReading: async () => null,
+        deleteReading: async () => undefined,
+      },
       settings: { getSettings: async () => defaultHealthNumberSettings, saveSettings: async () => defaultHealthNumberSettings },
       now: () => new Date(),
       newId: () => 'x',

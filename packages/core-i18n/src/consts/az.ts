@@ -1081,6 +1081,8 @@ export const az: TranslationResource = {
       addFirst: 'Qan təzyiqinizi əlavə edin. Aptekdə ölçdürmək təxminən 2 dəqiqə çəkir.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.',
+      // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
+      seeAll: 'Bütün nəticələrə baxın',
       addFromTest: 'Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar.',
     },
   },
@@ -2415,6 +2417,30 @@ export const az: TranslationResource = {
       keep: 'Dəyişməyə davam edin',
       confirm: 'Saxlamayın',
     },
+    // Past readings, change and delete (2c), from batch 13, section 6. `list.helper` is new: Dr. Fatima approved its
+    // meaning, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 29).
+    list: {
+      fromLab: 'Analiz cavabından',
+      helper: 'Hər göstərici üzrə ən yeni nəticəniz son 12 ayda ölçülübsə və onun həkiminizin dediyi aralıqda olduğunu özünüz bildirmisinizsə, balınızda nəzərə alınır. Bütün nəticələriniz burada saxlanılır.',
+      showOlder: 'Köhnələri göstərin',
+      loadError: 'Nəticələrinizi yükləmək mümkün olmadı. Yenidən cəhd edin.',
+    },
+    a11y: {
+      bp: 'üst {top}, alt {bottom}',
+    },
+    edit: {
+      title: 'Nəticəni dəyişin',
+      delete: 'Bu nəticəni silin',
+      discardTitle: 'Dəyişikliklər yadda saxlanılmasın?',
+      gone: 'Bu nəticə silinib.',
+    },
+    delete: {
+      title: 'Bu nəticə silinsin?',
+      body: 'Bu nəticə bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər.',
+      keep: 'Saxlayın',
+      confirm: 'Silin',
+    },
+    deletedToast: 'Nəticə silindi.',
   },
   settings: {
     // The row in Me and the page title. NEEDS NATIVE REVIEW.
