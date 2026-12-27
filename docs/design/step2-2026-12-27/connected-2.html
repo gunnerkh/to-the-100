@@ -46,7 +46,8 @@ h2{font-size:21px;line-height:27px;font-weight:600}
 </svg>
 <div class="set light" id="light"></div>
 <script>
-var NOTHING = 'Nothing has arrived yet.'
+var NO30 = 'Nothing in the last 30 days.' // waiting for Dr. Fatima's signature
+var FOUND = 'Found in Health Connect.' // height has no date
 var OFF = 'Off in Health Connect'
 var SAVED = ["If you turn an item off, nothing new is read. What's already saved stays.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. Only your birth year, sex and height stay in your profile. You can change them there.']
 var latest = function (date) { return 'Latest data: ' + date }
@@ -61,9 +62,9 @@ var weights = '<h1>Weight</h1><div class="card">' + [['72.4 kg', 'Thursday 3 Dec
 var add = '<div class="foot"><div class="btn pri">Add weight</div></div>'
 var dialog = '<div class="shade"><div class="dialog"><h2>Delete this weight?</h2><div>72.4 kg · Thursday 3 December</div><div style="margin-bottom:8px">This deletes the weight here, not in Health Connect. The app won\'t copy a weight from that day again, but you can type one. Your score will be worked out again without it.</div><div class="btn pri">Keep it</div><div class="btn out">Delete</div></div></div>'
 var screens = [
-  ['6. Android: everything on', list([latest('today'), latest('today'), latest('yesterday'), latest('3 December'), latest('12 December')]), ''],
-  ['7. Android: two items off, one without data', list([latest('today'), OFF, NOTHING, latest('3 December'), OFF]), ''],
-  // Nothing allowed any more counts as "not connected" (permissions 7.1). The last paragraph shows because data was read before.
+  ['6. Android: everything on', list([latest('today'), latest('today'), latest('yesterday'), latest('3 December'), FOUND]), ''],
+  ['7. Android: two items off, one without data', list([latest('today'), OFF, NO30, latest('3 December'), OFF]), ''],
+  // Nothing allowed any more counts as "not connected" (permissions 7.1). The text about saved data shows because this phone's saved answer is still "connected".
   ['8. Android: everything turned off later', '<h1>Connected data</h1><div>The app reads your steps, sleep, workouts, weight and height from Health Connect for your score and suggestions. It never changes anything there.</div><div class="gap">Next, your phone may ask what you want to share.</div><div class="btn pri" style="margin-top:24px">Connect to Health Connect</div>' + saved, ''],
   ['9. Profile, Weight: the first one is from Health Connect', weights, add],
   ['10. Deleting that weight', weights, add + dialog]

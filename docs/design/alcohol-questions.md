@@ -55,6 +55,7 @@ From top to bottom:
 - **"Clear"** (`common.clear`) under the answers, only when one is saved: it clears at once, closes, and the row shows "—". A cleared answer counts as not answered, so "An alcohol-free day" isn't offered (Dr. Fatima). No window: it is one tap to answer again.
 - **"Yes" chosen now:** saves and stays on the page, and the three rows appear. Before, it closed.
 - **"No or rarely":** saves and closes, as today, and **deletes the three answers** in the same save (Dr. Fatima, section 5). The safety note was already on the page if it applied.
+- **The three answers count only while the alcohol answer is "Yes".** With any other answer, or none, the app ignores them everywhere: no rows, no safety note and no blocked idea because of them. This matters with two phones: one that was offline can still send its three answers after the other phone saved "No or rarely" (Hirao, 27 Dec 2026).
 - "Delete my health information" removes them too.
 - The Alcohol row in Profile still says only "Yes" or "No or rarely".
 - Not saved: "That wasn't saved. Try again." (`common.saveError`), and the old answer stays.
@@ -102,4 +103,5 @@ Decided 27 Dec 2026 (Dr. Fatima): she approved the pictures; the "These answers 
 4. Profile: change, Clear, then "No or rarely". The three answers are gone from the phone, the account and the export.
 5. 6 or 7 days, or a heavy day (for each answer about sex): the note on the Alcohol page and in Profile before the first tap. "Not sure" alone: not on those two; on the focus page of "An alcohol-free day" it shows.
 6. EN, AZ and JA at 100%, the next size up, 145% and 200% on 360 x 800: no word cut, broken or outside its button, the note above the first answer. Close the app on page 2 and on page 3: setup reopens there with the "These answers…" line. At 100% on an iPhone 17 every answer of question 1 is visible without scrolling.
-7. Preview and production builds refuse until the three signatures are there.
+7. Two phones: phone B is offline and has 6 days saved. Phone A saves "No or rarely". B comes online: on both phones no rows and no safety note because of the three answers.
+8. Preview and production builds refuse until the three signatures are there.

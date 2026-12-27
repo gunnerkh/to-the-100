@@ -52,7 +52,7 @@ var T = {
   az: {
     back: 'Geri', title: 'Qoşulmuş məlumatlar',
     names: ['Addımlar', 'Yuxu', 'Məşqlər', 'Çəki', 'Boy', 'Doğum ili', 'Cins', 'Əlil arabası'],
-    today: 'Son məlumat: bu gün', date: 'Son məlumat: 3 dekabr', old: 'Son məlumat: 14 sentyabr 2024',
+    today: 'Son məlumat: bu gün', old: 'Son məlumat: 14 dekabr 2025', no30: 'Son 30 gündə heç bir məlumat yoxdur.',
     nothing: 'Hələ heç bir məlumat gəlməyib.', arrived: 'Apple Health tətbiqində tapılıb.', off: 'Health Connect tətbiqində söndürülüb',
     choose: 'Hale tətbiqinin nələri oxuya biləcəyini seçin', open: 'Health Connect tətbiqini açın',
     saved: ['Bir məlumat növünü söndürsəniz, yeni heç nə oxunmur. Artıq saxlanılanlar qalır.', 'Onları silmək üçün Mən → Məxfilik və məlumatlar → Sağlamlıq məlumatlarınızı silin bölməsinə keçin. Bu, yalnız bir növü yox, bütün sağlamlıq məlumatlarınızı silir. Yalnız doğum iliniz, cinsiniz və boyunuz şəxsi məlumatlarınızda qalır. Onları orada dəyişə bilərsiniz.'],
@@ -64,7 +64,7 @@ var T = {
   ja: {
     back: '戻る', title: '連携しているデータ',
     names: ['歩数', '睡眠', 'ワークアウト', '体重', '身長', '生まれた年', '性別', '車いす'],
-    today: '最新のデータ：今日', date: '最新のデータ：12月3日', old: '最新のデータ：2024年12月14日',
+    today: '最新のデータ：今日', old: '最新のデータ：2025年12月14日', no30: '過去30日間のデータはありません。',
     nothing: 'データはまだ届いていません。', arrived: 'ヘルスケアで見つかりました。', off: 'ヘルスコネクトでオフになっています',
     choose: 'ハレが読み込むデータを選ぶ', open: 'ヘルスコネクトを開く',
     saved: ['項目をオフにすると、新しいデータは読み込まれません。すでに保存したデータは残ります。', '削除するには、「自分」→「プライバシーとデータ」→「健康情報を削除する」を開いてください。1つの項目だけでなく、すべての健康情報が削除されます。生まれた年、性別、身長だけはプロフィールに残ります。プロフィールで変更できます。'],
@@ -89,8 +89,8 @@ var weightWindow = function (t) {
   var list = function (states, end) {
     return '<h1>' + t.title + '</h1><div class="card">' + states.map(function (s, i) { return '<div class="item"><div>' + t.names[i] + '</div><div class="small">' + s + '</div></div>' }).join('') + '</div>' + end + '<div class="small gap">' + t.saved[0] + '</div><div class="small" style="margin-top:8px">' + t.saved[1] + '</div>'
   }
-  var iphone = list([t.today, t.today, t.nothing, t.date, t.old, t.arrived, t.arrived, t.nothing], '<div class="card gap"><div class="go"><div>' + t.choose + '</div></div></div>')
-  var android = list([t.today, t.off, t.nothing, t.date, t.off], '<div class="btn out gap"><span>' + t.open + '</span></div>')
+  var iphone = list([t.today, t.today, t.no30, t.old, t.arrived, t.arrived, t.arrived, t.nothing], '<div class="card gap"><div class="go"><div>' + t.choose + '</div></div></div>')
+  var android = list([t.today, t.off, t.no30, t.old, t.off], '<div class="btn out gap"><span>' + t.open + '</span></div>')
   var help = '<h1>' + t.choose + '</h1><div class="card">' + t.steps.map(function (x, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div>' + x + '</div></div>' }).join('') + '</div>'
   html += '<div class="set" lang="' + lang + '">'
   ;[
