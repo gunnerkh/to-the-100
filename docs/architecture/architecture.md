@@ -1157,6 +1157,7 @@ The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In
 | A second restore during the recovery | A new refusal. Entries still waiting keep their original stamp; rows already accepted have new stamps after the second `since`, so they are queued again |
 | Several restores missed | Once, with the earliest unknown `since` |
 | A re-sent row is refused | Counted and parked, as today. The phone keeps it |
+| A change was parked before the refusal, or before an error ended the pass | It is in the result of the pass that ends normally, once. The app acts on it (a refused review day goes) |
 | The preparation fails | Its transaction is undone. The server stays closed |
 
 #### 9. Load

@@ -115,6 +115,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const retry: RetryOptions = { ...givenRetry, isRetryable: (error) => isRetryableSyncError(error) && givenRetry.isRetryable(error) }
   checkSize('retry.maxAttempts', retry.maxAttempts, 100)
 
+  /**
+   * What was parked and is in no result yet. A run that starts again after a restore, or ends with an error, has saved it all
+   * the same, and the app acts on it (a refused review day goes).
+   */
+  let parkedSinceResult: PushRejection[] = []
+
   /** A request, tried again with back-off. The consent is asked before every try: a "no" can come while one waits (RF-131). */
   const send = <T>(table: SyncTable, request: () => Promise<T>): Promise<T> =>
     withRetry(async () => {
@@ -294,7 +300,14 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
           // A network failure says nothing about the change, so it is not counted (decision 5).
           return { phase: 'push', table, error }
         }
-        await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
+        const parkedBefore = totals.parked.length
+        try {
+          await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
+        } catch (error) {
+          // Undone with the transaction.
+          totals.parked.length = parkedBefore
+          throw error
+        }
       }
     }
     return undefined
@@ -383,7 +396,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
   const run = async (): Promise<SyncRunResult> => {
     await options.beforeRun?.()
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: parkedSinceResult, rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??
@@ -400,10 +413,11 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   // The server refuses before it looks at a row, so a refused run has usually done nothing. If a restore came halfway, what
-  // the run did before is saved; only its counts are left out of the result.
+  // the run did before is saved; of that only what was parked is in the result.
   const runAfterRestores = async (): Promise<SyncRunResult> => {
     let result = await run()
     for (let followed = 0; followed < maxRestoresFollowed && (await followsRestore(result)); followed += 1) result = await run()
+    parkedSinceResult = []
     return result
   }
 

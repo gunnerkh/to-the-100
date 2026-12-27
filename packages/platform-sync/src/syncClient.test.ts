@@ -1195,6 +1195,76 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
     expect(server.calls.pull).toHaveLength(2)
   })
 
+  describe('a change parked before the restart', () => {
+    const parked = [{ table: 'checkins', id: 'bad', reason: 'invalid' }]
+    const refusedTwice = async (options: Partial<SyncClientOptions>) => {
+      const env = setup(options)
+      env.server.control.rejectIds.add('bad')
+      await saveLocally(env.local, env.outbox, record('bad'), 'insert')
+      for (let pass = 0; pass < 2; pass += 1) expect((await env.client.sync()).parked).toEqual([])
+      return env
+    }
+
+    it('is in the result of the pass, and not in the next one', async () => {
+      const { server, client } = await refusedTwice({ followServerRestore: async () => true })
+      let isRefused = false
+      server.control.beforePull = async () => {
+        if (isRefused) return
+        isRefused = true
+        throw restored()
+      }
+      expect(await client.sync()).toMatchObject({ status: 'complete', parked })
+      expect(isRefused).toBe(true)
+      expect((await client.sync()).parked).toEqual([])
+    })
+
+    it('is in the result of the next pass when this one ends with an error', async () => {
+      const stop = new Error('the storage stopped the pass')
+      let stops = false
+      const { server, client } = await refusedTwice({
+        beforeRun: async () => {
+          if (stops) throw stop
+        },
+        followServerRestore: async () => {
+          stops = true
+          return true
+        },
+      })
+      server.control.beforePull = async () => {
+        server.control.beforePull = undefined
+        throw restored()
+      }
+      await expect(client.sync()).rejects.toBe(stop)
+      stops = false
+      expect((await client.sync()).parked).toEqual(parked)
+      expect((await client.sync()).parked).toEqual([])
+    })
+
+    it('is not in any result when its transaction was undone', async () => {
+      const stop = new Error('undone')
+      let isUndone = false
+      const env = setup()
+      const client = createSyncClient({
+        transport: env.server.transport,
+        outbox: env.outbox,
+        store: env.local.store,
+        pullTables: [],
+        inTransaction: async (task) => {
+          await task({ outbox: isUndone ? { ...env.outbox, park: async () => undefined } : env.outbox, store: env.local.store })
+          if (isUndone) throw stop
+        },
+      })
+      env.server.control.rejectIds.add('bad')
+      await saveLocally(env.local, env.outbox, record('bad'), 'insert')
+      for (let pass = 0; pass < 2; pass += 1) await client.sync()
+      isUndone = true
+      await expect(client.sync()).rejects.toBe(stop)
+      isUndone = false
+      await env.outbox.discard([{ table: 'checkins', id: 'bad' }])
+      expect((await client.sync()).parked).toEqual([])
+    })
+  })
+
   it('a server that keeps refusing: two more tries, then an ordinary failure with nothing counted or parked', async () => {
     let follows = 0
     const { server, local, outbox, client } = setup({
