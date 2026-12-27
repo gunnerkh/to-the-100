@@ -2765,7 +2765,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **71** | **101** | **7** | **179** |
+| **All** | **72** | **101** | **7** | **180** |
 
 ### 18.2 Stories and areas to cases
 
